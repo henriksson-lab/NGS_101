@@ -1,8 +1,64 @@
 # NicE-seq
 
-## Current native graph — batch08 (2026-10-18)
+## Amplified library for the deposited HCT116 sample
 
-The current native graph preserves the defining direct ligation-to-streptavidin-capture route. The standard source resuspends beads in40µL and amplifies a4µL aliquot; the remaining suspension stays explicitly unresolved. Raw nuclei contain no adapters. Source-known dA-tailing now produces opposed3′A ends; historical5′ chemistry remains unassigned. The actual adapter-ligated bead-bound original molecules are the PCR substrate.
+The model follows the original 250,000-cell HCT116 preparation through
+sonication, end repair, dA tailing, ligation, direct streptavidin capture
+and PCR of the bead aliquot. The source says ten PCR cycles usually
+sufficed. Internal biotin stays on the original molecules. The newly
+copied sequence does not inherit the original chemical label.
+[Ponnaluri et al., NicE-seq library construction](https://doi.org/10.1186/s13059-017-1247-6) ·
+[GSM2579632](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2579632)
+
+The HCT116 250,000-cell GEO record links SRX2741932. Its NextSeq 500
+paired run, SRR5453766, provided 104,226 matched 76-base pairs from the
+first 4 MiB compressed bytes of each ENA FASTQ. A read-through match
+required an adapter at base offset 20 or later and reverse-complement
+agreement of the preceding insert with its mate to within two
+mismatches. Read 1 had 4,005 full 34-base opposite-primer intervals.
+Read 2 had 4,458 full 33-base opposite-primer intervals. Among Read 1
+matches spanning the next six bases, 1,524 carried **TGACCA**. The most
+frequent continuation was `AT` (968 exact `TGACCAAT` strings), the
+beginning of reverse-complemented P7. In 178 pairs, both mates covered
+at least eight bases of their respective distal arms beyond the
+opposite Read 1 site or the index adjacent to the opposite Read 2 site.
+The matching insert prefixes and the complementary opposite arms
+support library read-through. The sampled reads do not extend to both
+physical flow-cell termini. The 76 bases describe archive mates.
+Instrument cycles, index read acquisition and indexing settings remain open.
+[SRR5453766](https://www.ebi.ac.uk/ena/browser/view/SRR5453766)
+
+**Inferred amplified structure.** The 2017 article names an NEB Illumina
+adaptor with E7370S at ligation and E7370S at PCR. The June 2016 E7370
+guide lists the E7335 oligos among compatible sets. The April 2016 E7335
+manual prints the universal primer on p. 7 and Index 4 on p. 8. The
+vendor's Index 4 order carries `TGGTCA` in the ordered strand, which
+explains the opposite strand's `TGACCA` and the observed flanks.
+The compatible universal order supplies the outer P5 continuation.
+The compatible indexed order supplies the outer P7 continuation.
+These combined reagent and read-through findings support the depicted
+amplified structure for this sample. The study's purchased stock and
+lot remain open, as do the native pre-PCR hairpin state and the timing
+of any USER treatment.
+
+| NEB reference order | Sequence, 5′→3′ |
+|---|---|
+| E7337A adaptor | `/5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTC[dU]ACACTCTTTCCCTACACGACGCTCTTCCGATC*T` |
+| Universal PCR primer E6861A | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T` |
+| Index 4 PCR primer E7314A | `CAAGCAGAAGACGGCATACGAGATTGGTCAGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T` |
+
+The asterisk marks the terminal phosphorothioate bond printed in the
+vendor guide. The folded contact views show how the inferred primer
+pair completes both ends if the recommended adapter opened. This is
+a reference for the sequence transfer through PCR. The production
+route preserves the article's direct capture and omits any unverified
+USER timing or interposed cleanup.
+[NEB E7370 v4.0 §§1.2 and 1.4](https://studylib.net/doc/18513683/neb-%23e7370s---new-england-biolabs) ·
+[NEB E7335 v3.1 Figure 1 and pp. 5, 7–8](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+## Earlier native graph review (2026-10-18)
+
+The October graph preserved the defining direct ligation-to-streptavidin-capture route. The standard source resuspends beads in40µL and amplifies a4µL aliquot; the remaining suspension stays explicitly unresolved. Raw nuclei contain no adapters. Source-known dA-tailing now produces opposed3′A ends; historical5′ chemistry remains unassigned. The actual adapter-ligated bead-bound original molecules are the PCR substrate.
 
 Internally biotinylated original DNA remains distinct from copied library daughters. Copying does not establish biotin incorporation into daughter DNA or physical removal of the original templates. Source-positive paired-end acquisition is declared, with unknown native read lengths, index scheme and primer landing; the paper's explicit75bp NextSeq statement belongs to its separate ATAC comparison.
 
@@ -14,7 +70,7 @@ This is a capped migration pass, not full source review or accepted missing info
 
 ## Earlier source audit and model description (historical)
 
-The following records preserve earlier source readings and the former model. Their Orsi graph/endpoint descriptions are superseded by the native graph above.
+The following records preserve earlier source readings and the former model.
 
 Ponnaluri et al., *Genome Biology* (2017),
 [doi:10.1186/s13059-017-1247-6](https://doi.org/10.1186/s13059-017-1247-6).
@@ -40,7 +96,7 @@ Ponnaluri et al., *Genome Biology* (2017),
    quenched with 125 mM glycine. NP-40 cytosolic buffer isolates nuclei.
 2. 🟢 Nt.CviPII recognizes `CCD` (`D` = A, G or T) and nicks one strand where chromatin
    permits access. The new 3′-OH primes *E. coli* DNA polymerase I. Polymerase extension
-   plus 5′→3′ exonuclease displacement translates the nick through a tract of DNA.
+   coupled to 5′→3′ exonuclease activity translates the nick through a tract of DNA.
 3. 🟢 The 200-µl labeling reaction contains 2.5 U Nt.CviPII, DNA polymerase I and 30 µM
    each dNTP, including 6 µM biotin-14-dATP and 6 µM biotin-16-dCTP. It runs for 2 h at
    37 °C with 800-r.p.m. mixing. Biotin is therefore internal to accessible DNA, not an
@@ -84,9 +140,9 @@ keeps that order and does not import the later vendor manual's intervening clean
 The 2023 vendor manual makes USER treatment conditional on use of NEBNext adapters;
 its separate WGBS loop-adapter/USER recipe in GEO does not assign that adapter to NicE-seq.
 
-The current model uses **role-level library ends**. The previous compatible six-base
+The previous model used **role-level library ends**. The previous compatible six-base
 single-i7 shell was a repository-selected example, not a recovered study oligo identity;
-it has been removed. No index width, index-read count, exact adapter arms or base-level
+that example was removed. At that stage, no index width, index-read count, exact adapter arms or base-level
 sequencing primer sites are assigned. Adapter ligation and PCR geometry remain explicitly
 unavailable pending reconciliation of the study-specific oligos. These are open model
 questions, not accepted claims that the authors never supplied the information.
@@ -107,9 +163,8 @@ yet been read. No read-cycle length or index architecture is inferred from the i
 ## Remaining source obligations
 
 The review remains in progress. The actual linked NEB oligo hub and relevant historical
-manual identity, study experiment metadata, and bounded processing links require their
-own original-source dispositions. The registered E7370 product page returned HTTP 403;
-that is an availability result, not a missing-sequence finding. No blanket absence claim
+manual identity and run settings require their own original-source dispositions. The
+source and archive evidence above covers the displayed sample. The registered E7370 product page was readable on 2026-12-19 after the earlier HTTP 403. No blanket absence claim
 is accepted from the scraper's empty article/supplement output.
 
 ## Bounded curation round 2 (2026-10-16)
@@ -162,3 +217,7 @@ streptavidin capture and does not specify if or when USER was used.
 The ligation illustration is confined to the stem. The model leaves
 the distal loop state, PCR binding sites and sequencing index scheme
 unresolved. No reads were sampled.
+
+### Adaptor opening before capture (2026-12-20)
+
+🟢 NicE-seq Methods (PMC5488340, NicE-seq library construction): fragments are "ligated with NEB Illumina adaptor (E7370S)" and, "without further purification", mixed with streptavidin beads; USER is not mentioned. 🟢 NEB E7370 v4.0 §§2.4–2.5: with NEBNext hairpin adaptors, 3 µl USER enzyme is added to the ligation mixture (37 °C, 15 min) before any cleanup. 🟡 The deposited SRR5453766 read-through shows both opened read arms and the TGACCA index, so the hairpin loop was opened. The model therefore places an inferred USER step in the ligation mixture, before capture (this needs no added purification), and draws the bead-bound substrate as the opened adaptor-flanked fragment. The library PCR now has exact NEBNext universal / Index 4 primer geometry on that substrate. 🔴 The Methods do not mention USER, so its timing is an inference from the named kit's procedure.

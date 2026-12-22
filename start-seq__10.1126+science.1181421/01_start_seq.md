@@ -39,18 +39,38 @@ continuity, its published body, and the depositor’s explicit use of the
 standard Illumina small-RNA linkers. The inferred RNA body is
 {{= chem.STANDARD_LINKER_5.top }}. The depositor reverses the manufacturer’s
 ligation order, so the model keeps the study’s 3′-first order and uses the
-standard 5′ linker only after TAP. The exact kit revision, distal adapter
-chemistry, 3′ linker, and primers remain open. The custom branch in
-GSM463299 supplies independent linker and primer roles. No public reads
-were sampled.
+standard 5′ linker only after TAP. The model shows the source-supported v1 and v1.5
+possibilities for the standard branch and leaves the executed revision open.
+GSM463299 preserves its separate custom linker and RT-primer roles. No public
+reads were sampled.
 
-[Henriques et al., Molecular Cell (2013)](https://doi.org/10.1016/j.molcel.2013.10.001) is a later study: its scRNA-seq section delegates the 3′ library method to Nechaev 2010 and adds synthetic capped spike-ins for selected experiments. Its short-RNA qPCR uses a distinct poly(A)/RT procedure; that is not assigned to the 2010 sequencing library. Its extended-methods original remains access-blocked.
+[Henriques et al., Molecular Cell (2013)](https://doi.org/10.1016/j.molcel.2013.10.001) is a later study: its scRNA-seq section delegates the 3′ library method to Nechaev 2010 and adds synthetic capped spike-ins for selected experiments. Its short-RNA qPCR uses a distinct poly(A)/RT procedure; that is not assigned to the 2010 sequencing library. Its extended methods are documented separately below.
 
-## Original supplement and remaining work
+## Original supplement and reciprocal library
 
-The exact defining original is `NIHMS401007-supplement-supp_material.pdf`, identified by the PMC JATS. Current PMC download routes return a gate; the TDM Cloud record provides no attachment. The original published article also identifies the Science DC1 landing; its registered retrieval returned HTTP 403. The identified author ResearchGate SOM record currently offers request-only access, not the original file. No speculative PDF filename is counted as another original document.
+The exact 2010 Supporting Online Material was recovered from
+EMBL-EBI. Methods pp. 3–4 name reciprocally complementary RNA
+adapters and the corresponding DNA RT primer for the custom
+3′-reading library. PCR follows the Illumina Small RNA kit
+protocol. The visible candidate swaps the two standard v1
+adapter arms and uses their reverse-complementary windows.
+RT copies from the reciprocal 3′ arm, GX1 extends from the
+reciprocal 5′ arm, and GX2 copies the GX1 daughter. Both
+original kit PCR ends are present in the inferred duplex.
+The compatible sequencing primer reads first from the original
+RNA 3′ end in this orientation. Exact custom synthesis orders,
+terminal modifications, and instrument cycle counts remain open.
+[Original 2010 supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC3435875/NIHMS401007-supplement-supp_material.pdf) · [Illumina v1 and v1.5 orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 
-The missing source remains an access blocker, not confirmed scientific absence. The remaining seven GEO samples, linked processing README, experiment metadata and other chemistry-relevant source children remain explicit obligations in the review. The above 5′ linker inference leaves the other ordered library reagents and run assignments open. No missing-information claim is accepted.
+The original reports a 47–145-nt gel selection after standard
+3′ ligation and 51–150 nt after custom 3′ ligation. Both routes
+recover their 70–170-nt two-linker RNAs before RT and the
+90–190-bp amplified DNA after PCR. Ethanol recovery and MinElute
+purification precede the final EB eluate. No public reads were sampled.
+
+The recovered [Henriques 2013 supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC3845087/NIHMS530973-supplement-01.pdf) documents
+later qPCR oligos and scRNA-seq processing. These do not identify
+the original 2010 custom stock orders.
 
 ## Bounded pass 2026-10-17 (round breadth-first-19)
 
@@ -59,23 +79,20 @@ Re-read the defining PMC3435875 JATS main text (`science.1181421_PMC3435875.xml.
 
 [Illumina’s Small RNA v1 and v1.5 component reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 independently lists the same 5′ RNA adapter body used in the model.
-It lists a different 3′ adapter for each kit revision, so the common
-5′ sequence leaves the study-specific 3′ stock unassigned.
+The two 3′ stocks differ internally while providing the same PCR1 terminal site.
 
 The standard 5′-read preparation (GSM463298 extraction protocol) assigns
 the first ligation to the Illumina small-RNA 3′ linker. Illumina’s historical
 v1/v1.5 oligo reference documents a 5′ phosphate for v1 and 5′ adenylation
 for v1.5. Both are consistent with attachment at the RNA 3′ hydroxyl.
-The workflow now marks this single-strand junction while leaving the exact
-kit and linker activation unassigned. The custom branch retains its own
-unresolved linker stocks.
+The open standard route shows the compatible v1 stock. The v1.5 variant is
+shown separately. The actual study revision and custom linker activation remain open.
 [Original sample methods](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298) · [Illumina v1 and v1.5 oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 
-For the standard 5′-read preparation, the Illumina v1/v1.5 reference
-PCR Primer 2 has a checked terminal contact on the copied standard
-5′ linker. This requires first-strand synthesis to reach that linker.
-The study-era primer stock and opposite binding site remain open.
-The custom 3′-read preparation has a separate primer assignment.
+PCR Primer 2 has a 21-base terminal contact on the copied 5′ linker.
+PCR Primer 1 binds the GX2 daughter at the copy of the RT-primer region.
+Both calculations apply to the compatible v1 and v1.5 standard products.
+The custom 3′-read preparation has the inferred reciprocal contacts described above.
 [Illumina v1/v1.5 oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 
 ### Acquisition of the two end-reading libraries
@@ -89,8 +106,49 @@ reads were sampled.
 
 ## Source follow-up
 
-The original untreated 5′ sample GSM463298 delegates library amplification to the Illumina Small RNA cloning procedure. Rev D of the historical Illumina guide includes separate post-PCR 6% PAGE recovery of the amplified library. The preview adds this as a reference handoff for that branch. The native band, exact revision and applicability to the other sample’s custom linker route remain open.
+The original untreated 5′ sample GSM463298 delegates library amplification to the Illumina Small RNA cloning procedure. Rev D of the historical Illumina guide includes separate post-PCR 6% PAGE recovery of the amplified library. The recovered original now gives the native 90–190-bp band in both routes. The historical vendor guide remains a kit reference.
 
 ## Source follow-up
 
 Both official sample records, untreated 5′ GSM463298 and LacZ-depleted 3′ GSM463301, describe excision of the 25–100-nt RNA interval and subsequent extraction of that RNA before polyphosphatase. The graph now tracks the gel slice and recovered RNA separately from the spent gel. Extraction reagents remain open.
+
+
+## Compatible standard-library orders and fixed boundaries
+
+The authors' GSM463298 extraction field assigns both linkers and the RT/PCR
+reagents to the standard Illumina small-RNA kit. Illumina's v1/v1.5 component
+reference prints the following orders in 5′→3′ orientation. The visible
+route shows v1 as a compatible study model. The observed library revision
+is open.
+
+| Role | Ordered sequence and end modifications |
+|---|---|
+| 5′ RNA linker | `GUUCAGAGUUCUACAGUCCGACGAUC` |
+| v1 3′ RNA linker | `P-UCGUAUGCCGUCUUCUGCUUGUidT` |
+| v1.5 3′ linker | `/5rApp/ATCTCGTATGCCGTCTTCTGCTTG/3ddC/` |
+| RT primer and PCR Primer 1 (GX1) | `CAAGCAGAAGACGGCATACGA` |
+| PCR Primer 2 (GX2) | `AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA` |
+| Small RNA sequencing primer | `CGACAGGTTCAGAGTTCTACAGTCCGACGATC` |
+
+The RT primer contacts 21 bases in either 3′ linker. The primary v1 RT
+product starts from the primer and does not carry the distal U or inverted
+dT. GX2 binds the copied 5′ linker for 21 bases and adds the upstream
+flow-cell sequence. GX1 copies the GX2 product. These contacts yield the
+same outer 5′ and 3′ termini in both compatible variants. The v1.5
+product includes three additional bases, `ATC`, between the sense insert
+and the downstream PCR1-derived region. On both variants the kit
+sequencing primer enters at the RNA 5′ end.
+[Original GSM463298 methods](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298) · [Illumina component orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+GSM463299 assigns the original study's independent custom 3′-read library.
+The deposit specifically replaces both linkers and the RT primer while
+retaining standard kit reagents for amplification. The standard PCR
+orders are compatible candidates. The custom primer footprints, exact
+terminal order and 3′ sequencing contact remain open pending download
+request 189. No reads were sampled before the procedural sources were
+resolved.
+[Original GSM463299 methods](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463299)
+
+## Linker ligase and linker labels (2026-12-20)
+
+🟢 Supplementary Methods p. 2–3: both linker ligations add the RNA adapter with "1µl of 10x buffer for RNA ligase, 1µl of RNAse inhibitor, and 1µl of ssRNA ligase 1", 6 h at 20 °C; the 5′ linker is "treated with ssRNA ligase as above". The ligase inputs now name ssRNA ligase 1 instead of an unassigned formulation. The custom reciprocal linkers are not printed in the supplement or GEO records (GSM463301 calls them custom 3′ and 5′ small RNA linkers); their drawn windows stay inferred from the Illumina v1 small RNA linkers, now stated as such in the input names.

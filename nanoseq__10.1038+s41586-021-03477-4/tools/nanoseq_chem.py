@@ -10,7 +10,14 @@ Information Notes 2 and 4):
 * xGen Duplex Seq Adapters (IDT 1080799) carry a 3-nt random barcode followed by a 3' T
   overhang, optionally preceded by a spacer base (read-processing Methods). The full
   adapter strands are not printed in the inspected sources.
+* INFERRED arms (2026-12-20 standard-chemistry rule): the published NanoPCR1/NanoPCR2
+  qPCR primers are the 5' parts of TruSeq Read 1 and Read 2, the Protocol Exchange UDI
+  primers end in the full TruSeq Read 1/Read 2 sites, and reads start directly with the
+  NNN barcode.  The adapter top strand is therefore drawn as TruSeq Read 1-NNN-T and
+  its partner as NNN'-TruSeq Read 2 complement (TruSeq-type Y fork).
 """
+import illumina as il
+from chemdraw import revcomp
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -71,20 +78,25 @@ def umi(name: str, ident: str) -> Segment:
                    feature=feature(ident, "umi", "random"))
 
 
+STEM = 13   # TruSeq Read 1 3' end and Read 2-complement 5' end are complementary
+R1_FORK = Segment("INFERRED Read 1 arm, single-stranded fork", il.TRUSEQ_READ1[:-STEM], "r1", inferred=True)
+R1_STEM = Segment("INFERRED Read 1 arm, stem", il.TRUSEQ_READ1[-STEM:], "r1", inferred=True)
+R2_STEM = Segment("INFERRED Read 2 arm complement, stem", revcomp(il.TRUSEQ_READ2)[:STEM], "r2", inferred=True)
+R2_FORK = Segment("INFERRED Read 2 arm complement, single-stranded fork", revcomp(il.TRUSEQ_READ2)[STEM:], "r2", inferred=True)
+assert revcomp(R1_STEM.top) == R2_STEM.top
+
+
 def duplex_adapter_end() -> Scene:
-    """Source-known adapter end: ...NNN-T-3' overhang; the remaining arm is not printed."""
-    top = [Segment("xGen adapter arm (not printed)", "[adapter arm]", placeholder=True,
-                   inferred=True),
+    """Source-known ...NNN-T-3' overhang on inferred TruSeq-type Y arms."""
+    top = [R1_FORK, R1_STEM,
            umi("3-nt random barcode", "nanoseq_adapter_umi"),
            Segment("adapter 3' T overhang", "T")]
-    bottom = [Segment("barcode complement", "nnn", placeholder=True),
-              Segment("adapter arm partner (not printed)", "[arm partner]",
-                      placeholder=True, inferred=True)]
-    sc = Scene(); sc.strand("adapter top", top, label="xGen Duplex Seq Adapter end")
+    bottom = [Segment("barcode complement", "nnn", placeholder=True), R2_STEM, R2_FORK]
+    sc = Scene(); sc.strand("adapter top", top, label="INFERRED — xGen Duplex Seq Adapter (TruSeq-type arms)")
     sc.anneal("adapter bottom", bottom, to="adapter top",
               pair=("barcode complement", "3-nt random barcode"),
-              label="xGen Duplex Seq Adapter end",
-              unpaired=("adapter arm partner (not printed)",))
+              label="INFERRED — partner strand",
+              unpaired=(R2_FORK.name,))
     sc.overhang("adapter top", "adapter 3' T overhang", polarity="3-prime", owner="adapter",
                 text="3′ T")
     return sc

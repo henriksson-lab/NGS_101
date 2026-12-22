@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the oxBS and matched bisulfite schematic."""
+"""Build original oxRRBS and the separate later reference schematic."""
 from pathlib import Path
 import sys
 
@@ -7,71 +7,58 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
-import seqprimers as sp
-from chemdraw import (duplex_rows, panel, protocol_graph_panels,
-                      workflow_from_protocol_graph, workflow_panel)
+import oxrrbs_2012 as original
+from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import AnnotationSlot
-from protocol_views import HandoffSection, assemble_page
+from protocol_views import SequencingReadout, assemble_page
 
 OUT = HERE.parent / "oxbs-seq.html"
+protocol_graph = original.protocol_graph
+PCR_PRIMER_EXCEPTIONS = original.PCR_PRIMER_EXCEPTIONS
 
 
 def render() -> str:
-    spec = chem.SPEC
-    graph = spec.protocol_graph()
-    endpoints = []
-    for title, library, caption in (
-        ("2013 oxBS reference endpoint", spec.FINAL_LIBRARY, spec.FINAL_CAPTION),
-        *spec.EXTRA_MOLECULAR_STATES,
-    ):
-        unpaired = tuple(s.name + "'" for s in library if s.is_role_token())
-        endpoints.extend((f"<h3>{title}</h3>",
-                          panel(duplex_rows(library, label="library", unpaired=unpaired),
-                                cls="long", caption=caption)))
+    graph = protocol_graph()
+    later = chem.reference_graph()
+    ox_endpoint = SequencingReadout(
+        "oxrrbs_stock", caption="Original 2012 oxRRBS with inferred outer ends and Read 1 contact")
+    bs_endpoint = SequencingReadout(
+        "rrbs_stock", caption="Matched 2012 RRBS with inferred outer ends and Read 1 contact")
+
     return assemble_page(graph, (
-        head(spec.TITLE), '<main class="wrap" data-protocol-complete="true">',
-        f'<h1>{spec.TITLE}</h1>', info(spec.SOURCE),
-        '<p>The displayed libraries follow the published 2013 sonicated TruSeq '
-        'reference. The defining 2012 oxRRBS library construction has a separate '
-        'source scope.</p>',
-        f'<p class="research-notes"><a href="{spec.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Expressed in the original DNA strand’s orientation, both libraries report unmodified C as T '
-        'and 5mC as C. Original 5hmC reports C in ordinary BS and T in oxBS. '
-        'Compare C calls at the same genomic position in the matched libraries to '
-        'estimate 5hmC. The 2013 reference names MiSeq or HiSeq. Mate direction, '
-        'index acquisition, read-primer sites and cycle counts remain open.</p>',
-        '<p>The 2013 reference shows inferred TruSeq dT and insert dA junction bases. '
-        'The complete historical strand orders remain open.</p>',
-        *endpoints[:2], AnnotationSlot.INTRO,
-        '<h2>From fragmented DNA to the oxidative bisulfite library</h2>',
-        '<p>Form the adapted DNA and split it into matched aliquots. '
-        'The ordinary BS aliquot goes directly to bisulfite. The route below '
-        'traces the aliquot that receives oxidation first.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "oxbs_sequencing_stock", stop_steps={"spike_controls"},
-            omit_unchanged={"step9_cleanup", "exchange_buffer", "recover_oxidized",
-                            "oxbs_epitect_bind", "oxbs_epitect_recover",
-                            "oxbs_cleanup", "oxbs_allocate_library_qc"}),
-            caption="Fragmented DNA through adapter ligation, oxidation and bisulfite conversion"),
-        '<details><summary>Ordinary BS comparison and final library</summary>',
-        *endpoints[2:],
-        workflow_panel(workflow_from_protocol_graph(graph, "bs_amplified",
-                                                   stop_steps={"reserve_bs_aliquot"},
-                                                   omit_unchanged={"bs_epitect_bind",
-                                                                   "bs_epitect_recover"}), cls="long"),
+        head(chem.SPEC.TITLE), '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true">',
+        f'<h1>{chem.SPEC.TITLE}</h1>', info(chem.SPEC.SOURCE + " " + original.SOURCE),
+        f'<p class="research-notes"><a href="{chem.SPEC.NOTES}">Research notes</a></p>',
+        '<p>The original 2012 mouse ES-cell experiment starts with MspI fragments. '
+        'Matched portions of one adapter-ligated preparation provide the oxidized and '
+        'ordinary bisulfite libraries. Both branches recover desulfonated DNA from the FFPE column '
+        'workup before PCR. <a href="#sequencing-readout">Jump to sequencing readout</a>.</p>',
+        '<h2>Original 2012 oxRRBS preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "oxrrbs_stock"),
+                       caption="MspI digestion to the recovered oxidized sequencing library"),
+        workflow_panel(workflow_from_protocol_graph(graph, "rrbs_stock", stop_steps={"split"}),
+                       caption="Matched library from the reserved nonoxidized aliquot"),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>The GAIIx run yields one 40-base read. The illustrated unmodified terminal C '
+        'is reported as T after PCR. An original 5mC at an informative position reads as C '
+        'in both libraries. Original 5hmC reads as T after oxidation and as C in ordinary BS. '
+        'The difference in C calls at a matched genomic position estimates 5hmC. '
+        'The source reprocessed the first three low-diversity positions with OLB.</p>',
+        '<h3>Oxidized oxRRBS library</h3>', ox_endpoint.render_library(graph),
+        '<h3>Nonoxidized RRBS library</h3>', bs_endpoint.render_library(graph),
+        '</section>',
+        '<details><summary>2013 sonicated TruSeq reference workflow</summary>',
+        '<p>The later whole-genome method starts from sonicated DNA and uses TruSeq DNA LT '
+        'Set A FC-121-2001. It reports MiSeq or HiSeq without assigning acquired read cycles. '
+        'Its kit-specific arms remain a separate source question.</p>',
+        workflow_panel(workflow_from_protocol_graph(later, "oxbs_sequencing_stock"),
+                       caption="2013 reference oxidation and bisulfite preparation", reference=True),
+        workflow_panel(workflow_from_protocol_graph(later, "bs_sequencing_stock",
+                                                    stop_steps={"reserve_bs_aliquot"}),
+                       caption="Matched 2013 nonoxidized reference", reference=True),
         '</details>',
-        '<details><summary>Acquisition scope and readout table</summary>',
-        sp.read_spec_table(spec.READ_SPECS),
-        info(spec.SEQUENCING_ENDING),
-        '</details>',
-        '<details><summary>Full preparations, control DNA and library acquisition</summary>',
-        protocol_graph_panels(graph, collapse_precursors=True),
-        '</details>',
-        '<details><summary>Historical library roles and source interpretation</summary>',
-        info(spec.CAVEAT), AnnotationSlot.AFTER_WORKFLOW, HandoffSection(),
-        '</details></main>',
+        '</main>',
     ), collapse_detail_views=True)
 
 

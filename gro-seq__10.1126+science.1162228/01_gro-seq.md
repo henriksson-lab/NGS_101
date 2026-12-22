@@ -54,8 +54,9 @@ copy. That history is retained in the source ledger; it no longer blocks reading
 (“~190 base – 90 base adapters”), each of the two libraries had a pre-amplification
 complexity of 1 × 10⁹ molecules estimated by re-amplifying a known aliquot, and 50
 molecules were conventionally cloned and sequenced as quality control before the
-Illumina 1G Genome Analyzer run. The ~90-base adapter contribution **bounds** the
-combined adapter contribution, leaving the individual oligo assignments open.
+Illumina 1G Genome Analyzer run. The source estimates a combined adapter contribution of about 90 bases.
+This approximate size measurement does not locate the difference from the
+70- and 73-base kit products described below.
 
 🟢 SOM Methods lines 654–657: the run-on reaction buffer supplies 500 µM ATP, GTP and
 BrUTP with 2 µM CTP plus 0.33 µM α-32P-CTP, mixed with an equal volume of nuclei and run
@@ -88,16 +89,48 @@ readout. The report dates its library sequencing to May and December 2008.
 as an inferred study assignment. The schematic carries it through first
 ligation, the recaptured RNA and the derived cDNA. At the second ligation,
 the recaptured RNA retains its repaired 3′ hydroxyl and the historical 3′
-adapter stock is shown separately. Exact GRO-seq kit revision, distal adapter
-modifications, 3′ adapter and primer assignments remain open. No public
-reads were sampled.
+adapter stock is shown separately. Its exact sequence and modifications
+remain open. No public reads were sampled.
 
 The Science SOM reports Phusion amplification of the IMR90 cDNA
 after RNA digestion. Illumina 11251913 Rev. A lists GX1 and GX2
 for this kit family, and the 2008-era miRNA study prints their orders.
-In the conditional reference, the 21-base terminal GX2 arm pairs
-with the copy of the inferred GRO-seq 5′ RNA adapter. The exact
-GRO-seq primer order and the opposite contact remain open.
+In the conditional Small RNA v1 reference, the 21-base GX2 footprint
+pairs with the first-strand copy of the 5′ RNA adapter. GX1 and the RT
+primer have the same order. GX1 binds the GX2 daughter. The candidate
+RT primer leaves the final 3′ adapter U and inverted dT outside the copy.
+
+| Stock shared by Small RNA v1 and v1.5 | Order, 5′ to 3′ |
+|---|---|
+| RT primer and GX1 | `CAAGCAGAAGACGGCATACGA` |
+| GX2 | `AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA` |
+| Sequencing primer | `CGACAGGTTCAGAGTTCTACAGTCCGACGATC` |
+
+The conditional v1 PCR product contains **70 adapter-derived bases**. GX2
+supplies 44 bases, including 21 bases shared with the 5′ RNA adapter.
+Copying adds the remaining five bases of the 5′ adapter and the 21-base
+RT-primer interval. In v1.5 the preadenylated DNA 3′ adaptor contributes
+three more bases, ATC, between the RNA-derived insert and the shared
+RT-primer interval. The calculated v1.5 product has **73 adapter-derived
+bases**. Both reactions produce the same PCR termini and the same Read 1
+entry immediately before the 5′ end of the RNA-derived insert.
+[Illumina v1 and v1.5 oligo orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+🟡 The open PCR and readout show the shared terminal sequences as inferred
+for the original library. The source names the historical Illumina Small
+RNA kit for both adapters and RT, uses Illumina-specified PCR primers and
+sequences from the RNA fragment's 5′ end. Those observations support the
+shared kit-family model. The reported **about 90 adapter-derived bases**
+exceeds both calculated kit totals. The diagram draws the
+v1 junction (inferred, see below); the v1.5 model is shown separately.
+
+The inventors’ published patent repeats the native Methods in paragraphs
+[0240]–[0247] and the approximate size estimate in [0222]. Figure 1
+confirms the RNA 5′ read entry. The 2009 Illumina product catalogue lists
+the same SRA adapters, RT primer and GX1/GX2 in the full and oligo-only
+packages. The source description does not specify a catalogue code.
+[Published patent US20100062946A1](https://patents.google.com/patent/US20100062946A1/en) ·
+[Illumina 2009 catalogue, PDF pp. 11–12](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_gene_expression_analysis.pdf)
 
 The later PMC5880289 method uses poly(A) tailing, oligo(dT)-containing NTI223, circularization
 and abasic-spacer cleavage. Those operations and oligos are not a reconstruction of the
@@ -109,7 +142,8 @@ correction, not a publication error.
 
 🟢 The original Illumina 1G experiment produced **33-base reads** from the 5′ end of
 fragmented BrU-containing RNA. The read 5′ coordinate was used for polymerase-position
-analysis. It is not an exact identification of a known current sequencing-primer family.
+analysis. The displayed Read 1 landing sequence is inferred from the historical
+kit family and is shared by its v1 and v1.5 protocols.
 
 🟢 Iterative computational trimming from the read 3′ end down to a minimum of 29 bases
 increased unique alignments. rRNA alignments were removed computationally. These are
@@ -117,12 +151,15 @@ post-sequencing analysis operations and do not physically trim or discard librar
 
 ## Remaining original-source scope
 
-The source checklist remains in progress. Remaining obligations include the
-nuclei-isolation predecessor Strobl and Eick (1992; SOM reference 39),
-PNK 3′-phosphatase provenance Cameron and Uhlenbeck (1977; reference 21), and
-exact historical kit revision and component applicability. Full result-figure/table and remaining linked-reference scope
-is not claimed from the bounded original Methods/Figure S1 reading. No missing-information
-claim is accepted at this checkpoint.
+The source checklist remains in progress. Strobl and Eick (1992,
+SOM reference 39) was reviewed separately for the nuclei-isolation
+context. Core specifies the two PNK treatments in the SOM End Repair
+Methods and cites Cameron and Uhlenbeck (1977, reference 21) for the
+3′-phosphatase activity. The original biochemical paper remains
+subscription-gated. Exact historical kit revision and component
+applicability remain open. ENA SRP000629 lists five 33-base single-end
+Genome Analyzer runs across SRX003135 and SRX003136. No reads were sampled.
+[Cameron and Uhlenbeck publisher PDF](https://pubs.acs.org/doi/pdf/10.1021/bi00642a027)
 
 [Illumina’s Small RNA v1 and v1.5 component reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 independently lists the same 5′ RNA adapter body used in the model.
@@ -135,7 +172,17 @@ reference for the second ligation. Illumina's component table specifies
 block printed in the independent 2008-era implementation. The diagram
 shows the recaptured RNA's repaired 3′ hydroxyl, the candidate adapter's
 5′ phosphate, and the sealed local product with its distal inverted dT.
-The exact GRO-seq kit revision and occupied 3′ adapter remain unresolved.
+🟡 Since 2026-12-20 this Small RNA v1 adapter is drawn in the main route
+rather than only as a reference. The SOM (Adapter ligations, text lines
+691–695) adds "either the 5′- or 3′- adapter oligo (Small RNA Isolation Kit,
+Illumina)" with T4 RNA ligase 1 in both reactions, 5′ adapter first. That
+matches the 2007 v1 guide 11251913 Rev. A (pp. 9–12). It does not match the
+preadenylated DNA 3′ adapter of v1.5. In v1 the RT primer/GX1 site covers
+the first 21 adapter bases, so the cDNA and final library have no
+adapter-derived bases between the insert and the GX1-derived end. The v1.5
+alternative (ATC at that junction) stays in the closed comparison. The
+study does not name its kit revision, so the 3′ adapter, the junction and
+the PCR geometry are marked inferred.
 
 The second ligation now marks the recaptured RNA’s repaired 3′ hydroxyl
 and the Illumina adapter’s 5′ ligating terminus. The defining Supporting

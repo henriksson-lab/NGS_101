@@ -105,3 +105,14 @@ has its own reference graph. Kit revisions and native primer and index
 contacts remain open. No reads were sampled.
 [PNCTR replicate A archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERX5445999&rettype=full&retmode=xml) ·
 [PNCTR replicate B archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERX5446000&rettype=full&retmode=xml)
+
+## Publication review (2026-12-21)
+
+E6350 rRNA depletion and the E7765 directional prep with NEBNext
+barcoded primers are standard vendor chemistry, so no exact study
+revision is needed. The schematic draws the NEBNext adaptor, USER
+opening, a barcoded i7 primer (P7 + index + Read 2 region) and the
+Universal primer as inferred 🟡; the i7 member (6 or 8 bases) stays a
+labelled placeholder. Samples were demultiplexed, so an i7 index read
+was acquired but its length is not reported. Read 1 uses the TruSeq
+Read 1 site, 75 cycles, matching the deposited 75-base reads.

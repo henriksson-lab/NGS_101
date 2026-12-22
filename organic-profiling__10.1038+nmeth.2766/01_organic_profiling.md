@@ -83,3 +83,23 @@ The defining Supplementary Figure 1c places AMPure XP cleanups immediately after
 both sides of the retained MNase fragment from the ligated precursor. Fig. 1c
 supports that continuity through AMPure and PCR. The local view leaves the
 outer adapter arms and the first-cycle primer contacts open.
+
+## Standard TruSeq adapters and P5/P7 enrichment primers (2026-12-20)
+
+🟡 Supplementary Figure 1c names TruSeq adapters for the 2014 libraries. Under
+the 2026-12-20 standard-vendor-chemistry rule, the native ligation now draws the
+standard TruSeq Universal Adapter and TruSeq single-index (LT) Indexed Adapter
+strands from Illumina *Adapter Sequences*, marked inferred. The authors' later
+Orsi 2015 Basic Protocol 3 (PMC4410783 lines 812–832) prints exactly these two
+strands under the names "TruSeq Universal Adapter" and "TruSeq Indexed Adapter",
+which supports the identification. The 6-base LT index stays a family
+placeholder because no source reports each sample's index.
+
+🟡 The 2014 sources name no PCR primers. The P5/P7 enrichment primers
+(`{{= chem.ORSI_P5_PCR }}`, `{{= chem.ORSI_P7_PCR }}`) are taken from the authors'
+2015 protocol and marked inferred. The PCR now starts from the full Y-ligated
+molecule: the P7 primer pairs to the P7 complement on each ligated strand, and
+the P5 site exists only on that copy (detail view). The readout declares the
+standard TruSeq Read 1, Index 1 and Read 2 primers on the linear library; the
+25-cycle paired-end run is source-stated, while an index read is not reported
+(declared as an unassigned role).

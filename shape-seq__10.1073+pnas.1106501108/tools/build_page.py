@@ -37,7 +37,7 @@ def render():
            "identifies the solvent control. Both identifiers are inline in Read 1."),
         panel(duplex_rows(plan.library, label="SHAPE-Seq v1 read-site reference", unpaired=variable),
               cls="long", caption="Read 1 enters beside the treatment handle. Read 2 enters from the "
-              "opposite end beside the cDNA stop. The target-specific RT-primer bases and first-cycle PCR assembly remain open."),
+              "opposite end beside the cDNA stop. The RT-primer region is inferred from the printed cassette and the PCR primers from the matching Illumina PE adapters."),
         '<h2>How the cDNA records a stop and an identifier</h2>',
         '<p>Reverse transcription adds the treatment handle and copies the RNA cassette barcode. '
         'RNA hydrolysis leaves the cDNA available for adapter ligation. The ligated arm puts '

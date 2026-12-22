@@ -1,12 +1,14 @@
 """meta3C restriction-ligation library from mixed microbial populations."""
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature,
-                      workflow_panel)
+from chemdraw import Construct, Scene, Segment, feature
+import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from chemdraw import revcomp
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
+from protocol_views import SourceRead
 TITLE="meta3C — metagenomic chromosome-conformation capture"
 NOTES="01_meta3c.html"
 SOURCE='Defining source: <a href="https://doi.org/10.7554/eLife.03318">Marbouty et al., <i>eLife</i> (2014)</a>.'
@@ -19,22 +21,58 @@ def oligos():
     return [f"<b>{name}</b> (Table 1, 5′→3′): <code>{sequence}</code>"
             for name, sequence in (("MM70, yeast/river", MM70), ("MM71, yeast/river", MM71),
                                    ("MM76, bacteria", MM76), ("MM77, bacteria", MM77))]
-# Endpoint geometry is not yet reconstructed from the historical kit original.
-# Do not assign canonical index reads to the published inline-tag library.
-FINAL_LIBRARY = Construct([role("custom PE end / inline tag / random bases"),
-                           role("microbial 3C fragment"),
-                           role("opposite custom PE end / inline tag / random bases")],
-                          name="source-limited meta3C library")
-SEQ_PRIMERS = ()
-CAVEAT = "The graph selects the bacterial HpaII/MM76–MM77 route. Table 1 also lists yeast/river adapters; river chromatin uses HaeIII. Exact historical kit primer and adapter-end geometry remain unverified, so final ends are role tokens."
+PE_REFERENCE = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm"
+
+
+def adapted_strand():
+    """Keep contiguous Table 1 intervals without assigning the ligation-end chemistry."""
+    umi = feature("adapter_n6", "umi", "random",
+                  note="Methods: six Ns on each adapter collapse PCR duplicates")
+    tag = feature("meta3c_library_tag", "inline_barcode", "fixed",
+                  note="Methods: small tag in the custom adapters demultiplexes libraries")
+    return (
+        Segment("MM77 PE site", MM77[:33]),
+        Segment("Read 1 N6", MM77[33:39], feature=umi),
+        Segment("Read 1 tag", MM77[39:42], feature=tag),
+        Segment("MM77 terminal T", MM77[42:]),
+        role("3C fragment and ligation register"),
+        Segment("Read 2 tag", MM76[:3], feature=tag),
+        Segment("Read 2 N6", MM76[3:9], feature=umi),
+        Segment("MM76 PE site", MM76[9:]),
+    )
+
+
+# Standard Illumina PE PCR Primers 1.0 and 2.0 (Illumina adapter-sequence document). The
+# eLife Methods name the PE kit without printing the PCR primers; the custom MM76/MM77
+# adapters carry exactly the 33-base PE contacts these primers use, so they are drawn inferred.
+PE_PCR_PRIMER_1 = il.TRUSEQ_P5_FULL
+PE_PCR_PRIMER_2 = il.PE_PCR_PRIMER_2
+if not (PE_PCR_PRIMER_1.endswith(MM77[:33]) and revcomp(PE_PCR_PRIMER_2).startswith(MM76[9:])):
+    raise AssertionError("PE PCR primers do not land on the printed MM76/MM77 PE intervals")
+ADAPTED_INTERVAL = Construct(adapted_strand(), name="inferred custom-adapter-ligated strand")
+FINAL_LIBRARY = Construct((
+    Segment("P5 (PE PCR Primer 1.0 tail)", PE_PCR_PRIMER_1[:-33], "p5", inferred=True),
+    *adapted_strand(),
+    Segment("PE PCR Primer 2.0 tail and P7 (rc)", revcomp(PE_PCR_PRIMER_2)[33:], "p7", inferred=True),
+), name="inferred meta3C library")
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "Candidate PE Read 1 contact", il.TRUSEQ_READ1, PE_REFERENCE,
+              "The 33-base reference primer matches the complement of the printed MM77 interval."),
+    sp.custom("Read 2", "Candidate PE Read 2 contact", il.PE_READ2_PRIMER, PE_REFERENCE,
+              "The 33-base 3′ interval matches MM76. Pairing of the outer four bases remains open."),
+)
+CAVEAT = ("The graph follows the bacterial MM76–MM77 library. Table 1 also lists separate "
+          "yeast and river libraries. The outer P5 and P7 ends come from the standard Illumina "
+          "PE PCR primers and are inferred; the paper does not print its PCR primers.")
 SEQUENCING_ENDING = "HiSeq2000 paired-end (Methods 2 × 100; Results gives 2 × 104 for the bacterial library); inline tags demultiplex libraries and six random bases on each adapter identify PCR duplicates."
-SEQUENCING_UNAVAILABLE = "Historical PE-930-1001 primer sites and custom-adapter ligation geometry have not been reconstructed."
-READ_CYCLES = "100 (Methods) or 104 (Results, bacterial library)"
-READ_SPECS = tuple(sp.read_spec(r, READ_CYCLES,
-    "Table 1 places six random bases and a short fixed library tag at the adapter end adjacent to the insert; "
-    "Methods (PE-read processing) says the tag is at the beginning of each sequence, whereas MM77 read 5′→3′ from its Read 1 primer site gives N6 before the tag. "
-    "Exact cycle boundaries are unresolved because the kit primer site and adapter geometry are not reconstructed.",
+SEQUENCING_INTRO = ("The historical Illumina PE primer reference supports the candidate entry windows "
+                    "on the printed adapters. The occupied study contacts and exact read cycles remain open.")
+READ_SPECS = tuple(SourceRead(
+    r, "unassigned",
+    "Genomic or contact-junction sequence with adapter-derived N6 and inline tag. "
+    "The candidate entry puts N6 before the tag; the Methods describe a tag at the beginning.",
     "extract_then_include") for r in ("Read 1", "Read 2"))
+
 
 def bacterial_adapters():
     """Table 1 bacterial ordering strands, split only where the paper assigns meaning."""
@@ -56,31 +94,7 @@ def bacterial_adapters():
                        Segment("MM77 3' T", MM77[42:])],
               label="MM77 (ordering strand)")
     return sc
-def adapter_input_panel():
-    """Show existing ordering strands at the generic library ligation boundary."""
-    prepared = Scene()
-    prepared.strand("prepared DNA", [role("kit-prepared fragments")])
-    ligated = Scene()
-    ligated.strand("ligated DNA", [role("adapter-ligated fragments")])
-    adapters = bacterial_adapters()
-    workflow = Workflow(MolecularState("After historical PE kit processing",
-                                       tuple(prepared.rows())),
-                        track_graph=False)
-    workflow.react("Supply the custom paired-end adapters",
-                   tuple(prepared.rows()) + tuple(adapters.rows()),
-                   name="Custom adapter ligation inputs",
-                   note="The ordering strands are shown free. The available source does "
-                        "not establish their assembled geometry at the ligation site.")
-    workflow.react("Ligate the adapters", ligated.rows(),
-                   name="Adapter-ligated fragments",
-                   note="The exact DNA–adapter junction and kit-prepared ends remain open.")
-    return workflow_panel(workflow, caption="Source-printed adapter strands in library setup")
-
-
-TOPOLOGY_PANELS = (("Custom adapter ligation setup", adapter_input_panel()),)
-
-
-FINAL_CAPTION="Paired-end reads include ordinary genomic fragments and restriction-junction contact products."
+FINAL_CAPTION = "INFERRED — bacterial meta3C library with standard Illumina PE PCR ends"
 
 
 def protocol_graph():
@@ -157,7 +171,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR)
     graph.react("kit_processing", "Process DNA with PE-930-1001 before ligation", StepKind.MAGIC,
                 ((recovered, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (prepared,),
-                reason="Historical PE-930-1001 kit original remains uninspected; terminal preparation is not reconstructed.")
+                reason="The article names PE-930-1001. Its revision and the terminal prep steps used in this adaptation remain open.")
     adapter = graph.input(
         "paired_end_adapter", "bacterial custom paired-end adapter pair MM76/MM77 (Table 1)",
         MaterialKind.ADAPTER, state=bacterial_adapters(),
@@ -165,11 +179,14 @@ def protocol_graph():
     adapter_ligase = graph.input("adapter_ligase", "T4 DNA ligase for custom PE adapter ligation",
                                  MaterialKind.CATALYST)
     ligated = graph.product("adapter_ligated", "adapter-ligated meta3C fragments",
-                            MaterialKind.MOLECULAR, state=None)
-    graph.react("ligate_adapters", "Ligate custom PE adapters (3 h RT), then 65 °C 20 min",
+                            MaterialKind.MOLECULAR, state=ADAPTED_INTERVAL, inferred=True,
+                            source="eLife Table 1 and Illumina's PE DNA oligo register. End chemistry remains open.")
+    ligation_program = graph.input("ligation_program", "3 h at room temperature, then 65 °C for 20 min",
+                                   MaterialKind.CONDITION, source=SOURCE)
+    graph.react("ligate_adapters", "Ligate the custom PE adapters to the fragments",
                 StepKind.LIGATION,
                 ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (adapter_ligase, InputRole.CATALYST)), (ligated,),
+                 (adapter_ligase, InputRole.CATALYST), (ligation_program, InputRole.CONDITION)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The defining paper names custom paired-end adapters but does not print their ligation-end geometry."))
     size_matrix = graph.input("size_selection", "PippinPrep 400–800 bp size selection",
@@ -184,12 +201,17 @@ def protocol_graph():
                 (selected, rejected))
     graph.discard(rejected, "falls outside the retained library-size range")
 
-    forward = graph.input("pcr_forward", "custom paired-end PCR forward primer",
-                          MaterialKind.OLIGO, inferred=True,
-                          source=SOURCE + " (primer sequence not printed)")
-    reverse = graph.input("pcr_reverse", "custom paired-end PCR reverse primer",
-                          MaterialKind.OLIGO, inferred=True,
-                          source=SOURCE + " (primer sequence not printed)")
+    forward = graph.input("pcr_forward", "Illumina PE PCR Primer 1.0 (inferred standard)",
+                          MaterialKind.OLIGO, inferred=True, source=PE_REFERENCE,
+                          state=Construct([Segment("PE PCR Primer 1.0", PE_PCR_PRIMER_1, "p5", inferred=True)]))
+    reverse = graph.input("pcr_reverse", "Illumina PE PCR Primer 2.0 (inferred standard)",
+                          MaterialKind.OLIGO, inferred=True, source=PE_REFERENCE,
+                          state=Construct([Segment("PE PCR Primer 2.0", PE_PCR_PRIMER_2, "p7", inferred=True)]))
+    pe_geometry = lambda: PCRGeometry.exact(
+        ADAPTED_INTERVAL, PCRPrimer("PE PCR Primer 1.0", PE_PCR_PRIMER_1, 33, inferred=True),
+        PCRPrimer("PE PCR Primer 2.0", PE_PCR_PRIMER_2, 33, inferred=True),
+        statement="INFERRED — the standard Illumina PE PCR primers pair with the 33-base PE "
+                  "intervals printed in MM77 and MM76 (Table 1). The paper does not print its PCR primers.")
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase (not named in the paper)",
                              MaterialKind.CATALYST)
     trial = graph.product("trial_template", "Size-selected material allocated to test PCRs",
@@ -203,8 +225,7 @@ def protocol_graph():
     graph.react("trial_pcr", "Run test PCRs on the size-selected library", StepKind.PCR,
                 ((trial, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (trial_amplified,), geometry=PCRGeometry.unavailable(
-                    trial.state, reason="Trial-specific primer orders and binding sites are unassigned."))
+                (trial_amplified,), geometry=pe_geometry())
     assessment = graph.product("trial_assessment", "Test PCR assessment", MaterialKind.QC)
     cycles = graph.product("cycle_decision", "Production cycle count selected from the test reactions",
                            MaterialKind.CONDITION)
@@ -215,24 +236,24 @@ def protocol_graph():
     library = graph.product(
         "amplified_library", "PCR-amplified meta3C library",
         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
-        source=SOURCE + " (role-only endpoint; historical kit geometry unresolved)")
+        source=SOURCE + " (documented custom adapter intervals; outer PCR-derived arms unassigned)")
     graph.react("library_pcr", "Amplify the production library in eight reactions at the selected cycle count", StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (cycles, InputRole.CONDITION)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    production.state,
-                    reason="The defining paper does not print the custom paired-end PCR primers."))
+                (library,), geometry=pe_geometry())
     minelute = graph.input("minelute", "Qiagen MinElute column recovery", MaterialKind.SELECTION)
     clean = graph.product("sequencing_library", "MinElute-purified meta3C sequencing library",
-                          MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+                          MaterialKind.LIBRARY, state=library.state, inferred=True)
     pcr_flow = graph.product("minelute_flowthrough", "MinElute flow-through and washes",
                              MaterialKind.WASTE)
     graph.react("final_cleanup", "Recover PCR products on MinElute columns", StepKind.CLEANUP,
                 ((library, InputRole.TEMPLATE), (minelute, InputRole.SELECTION)),
                 (clean, pcr_flow))
     graph.discard(pcr_flow, "unbound PCR-reaction material removed by the column")
-    graph.sequence(clean, SequencingPlan(limitation=SEQUENCING_ENDING))
+    graph.sequence(clean, SequencingPlan(
+        library=clean.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        limitation="Both distal PCR-derived ends and the occupied study primer registers remain open."))
     graph.annotate(SourceDiscrepancy(
         "sequencing_library", "Published read lengths differ for the bacterial library",
         (SourceClaim("Results, first meta3C paragraph (PMC4381813 JATS line 129)",
@@ -246,7 +267,7 @@ def protocol_graph():
         "microbial_community", "formaldehyde", "crosslink", "restriction_enzyme",
         "digest", "lysis", "lyse", "proximity_ligase", "proximity_ligation", "crosslink_reversal",
         "reverse_crosslinks", "covaris", "shear", "paired_end_adapter",
-        "adapter_ligase", "ligate_adapters", "size_selection", "size_select",
+        "adapter_ligase", "ligation_program", "ligate_adapters", "size_selection", "size_select",
         "pcr_forward", "pcr_reverse", "pcr_polymerase", "allocate_pcr", "trial_pcr",
         "assess_trial", "cycle_decision", "library_pcr",
         "sequencing_library", "qiaquick", "column_cleanup", "library_kit", "kit_processing",

@@ -146,3 +146,13 @@ contributions separate. The sheared mixture includes candidate fragments
 with and without retained P1. The source does not assign individual genomic
 sequences or the historical run configuration.
 [Published RAD library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/)
+
+## Restoration review — 2026-12-20
+
+🟢 Re-read the published PMC2557064 Methods (line 141, RAD library preparation and sequencing), Results line 72 with Figure 1, and the Discussion. The article lists no Supporting Information. Sequencing is described only as "Illumina Solexa protocols were followed for sequencing" on a Genome Analyzer.
+
+🟡 Under the 2026-12-20 standard-chemistry rule the period Illumina genomic Read 1 primer is drawn as inferred on the final library without an exact historical protocol revision. It reads the inline barcode first, then the SbfI remnant.
+
+🔴 The cited archive submission SRA001825.1 returns no record in NCBI SRA (E-utilities) and a 404 from the ENA browser API. No stickleback read runs made public before 2010 were found in ENA. No matched run configuration could therefore be checked, and no reads were sampled. The acquired cycle count and run assignment are unassigned study values and are shown as open on the page.
+
+The graph's `historical_readout` item is covered as `excluded` with this review as its reason. The page carries the finished-schematic marker, uses the graph-derived route, and places the readout after the workflow. Heat inactivation, ligation time and shearing size are reaction conditions rather than step labels.

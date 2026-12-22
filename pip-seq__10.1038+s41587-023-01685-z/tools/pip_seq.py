@@ -15,10 +15,10 @@ from protocol_graph import (DetailView, Disposition, Terminal, InputRole, Materi
                             MolecularRelation, ProtocolGraph, SequencingPlan, StepKind)
 
 CELL_CASSETTE = feature("cell_barcode_cassette", "cell_barcode", "combinatorial",
-                        note="four barcode blocks; internal boundaries unassigned")
+                        note="four barcode blocks; block sequences and boundaries not printed by Clark et al.")
 UMI_FEATURE = feature("umi", "umi", "random")
 I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed",
-                     note="Vendor N701 reference; study member unassigned")
+                     note="Vendor N701 example; the paper does not report the N70x member used per library")
 FEATURES = {"ligated barcode/linker cassette": CELL_CASSETTE, "UMI": UMI_FEATURE,
             "i7 index read": I7_FEATURE}
 
@@ -63,11 +63,11 @@ def bead_ligation_inputs() -> tuple[Scene, Scene, Scene]:
     seed.strand("bead primer seed", bead_seed_segments(), mod5="5Acryd")
     barcodes = Scene()
     barcodes.strand("barcode donor", [
-        seg("round-specific barcode donor", "[sequence and ends unassigned]", placeholder=True),
+        seg("round-specific barcode donor", "[sequence not printed by Clark et al.]", placeholder=True),
     ])
     splint = Scene()
     splint.strand("complementary oligo", [
-        seg("round-specific splint", "[sequence and contacts unassigned]", placeholder=True),
+        seg("round-specific splint", "[sequence not printed by Clark et al.]", placeholder=True),
     ])
     return seed, barcodes, splint
 
@@ -119,8 +119,7 @@ def tagged_pcr_reference():
         PCRPrimer("Vendor N701 reference", nx.n7xx_primer(revcomp(I7_INDEX_READ)), len(nx.S7)),
         statement="The published P5 primer lands across the SMART handle and the first "
                   "two junction bases. The standard N701 annealing arm binds the copied "
-                  "s7 end. Study-specific N70x member, gap fill and first-copy occupancy "
-                  "remain unresolved.")
+                  "s7 end. The paper does not report the N70x member used per library.")
 
 
 
@@ -166,7 +165,7 @@ def final_scene() -> Scene:
 
 def protocol_graph() -> ProtocolGraph:
     source = "Defining source: https://doi.org/10.1038/s41587-023-01685-z"
-    unresolved = source + "; prototype barcode-block and splint sequences remain unassigned"
+    unresolved = source + "; Clark et al. do not print the prototype barcode-block or splint sequences"
     graph = ProtocolGraph("PIP-seq", authority=source)
     seed_view, barcode_view, splint_view = bead_ligation_inputs()
     bead_seed = graph.input("bead_seed", "hydrogel bead primer seed",
@@ -180,7 +179,7 @@ def protocol_graph() -> ProtocolGraph:
     annealed_seed_view = deepcopy(bead_seed.state)
     first_splint = splints.state.strands["complementary oligo"]
     annealed_seed_view.strand("annealed complementary oligo", first_splint.segs,
-                              label="Splint present after annealing; paired register unassigned")
+                              label="Splint present after annealing; its sequence and pairing are not printed")
     annealed_seed = graph.product("annealed_bead_seed", "Prototype bead seed after first splint annealing",
                                  MaterialKind.MOLECULAR, state=annealed_seed_view)
     graph.react("bead_splint_annealing", "Anneal the complementary oligo to the bead seed",
@@ -205,8 +204,8 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=AdapterLigationGeometry.unavailable(
                     "The first splint is annealed before barcode ligation. Subsequent rounds "
                     "repeat the annealing and ligation with the next donor. Delley and Abate "
-                    "used a different seed. The exact prototype contacts and junctions "
-                    "remain unassigned.",
+                    "used a different seed. Clark et al. do not print the prototype barcode "
+                    "donors or splints, so the contacts and junctions are not drawn.",
                     annealed_seed.state, barcode_cassettes.state),
                 source=unresolved)
     barcode_source = source + "; Methods, Synthesis of barcoded bead templates"
@@ -251,11 +250,11 @@ def protocol_graph() -> ProtocolGraph:
                                  barcode_source)
     junction_source = "Published PIP-seq Methods, Synthesis of barcoded bead templates, PMC10635830 line 255"
     tail_view = Scene()
-    tail_junction = Segment("unassigned donor 5′ junction interval",
-                            "[donor 5′ junction unresolved]", placeholder=True, inferred=True)
+    tail_junction = Segment("capture-tail donor 5′ bases",
+                            "[donor 5′ bases not printed by Clark et al.]", placeholder=True, inferred=True)
     tail_view.strand("capture tail", [tail_junction, *capture_tail_segments()],
                      label="UMI and poly(T) donor region")
-    tail_view.note("capture tail", "The 5′ end participates in attachment. The source prints the 3′ UMI–poly(T) region; the 5′ sequence, activation and occupied register remain unassigned.")
+    tail_view.note("capture tail", "The 5′ end participates in attachment. Clark et al. print only the 3′ UMI–poly(T) region; they do not print the donor's 5′ bases, its 5′ phosphate or the splint for this round.")
     capture_tail = graph.input(
         "capture_tail", "Prototype capture-tail donor, known 3′ region",
         MaterialKind.ADAPTER, state=tail_view,
@@ -267,9 +266,9 @@ def protocol_graph() -> ProtocolGraph:
     completed_bead.strand("bead primer", [*recipient.segs, *donor.segs], mod5=recipient.mod5,
                           label="INFERRED — completed bead-bound capture primer")
     completed_bead.junction("bead primer", recipient.segs[-1].name, donor.segs[0].name,
-                            "Reported bead-primer 3′ to capture-tail 5′ attachment; local bases unresolved")
+                            "Reported bead-primer 3′ to capture-tail 5′ attachment; junction bases not printed")
     completed_bead.note("bead primer", "The 5′ bead attachment and the printed capture region "
-                        "carry through the final ligation. The intervening terminal register is unresolved.")
+                        "carry through the final ligation. The paper does not print the bases at this junction.")
     ligation_mix = graph.product(
         "functionalized_bead_ligation_mix", "Completed bead primers in the final ligation mixture",
         MaterialKind.MOLECULAR, state=completed_bead, inferred=True, source=unresolved,
@@ -280,8 +279,9 @@ def protocol_graph() -> ProtocolGraph:
                  (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligation_mix,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The recovered bead supplies the receiving 3′ end and the printed capture "
-                    "region is on the donor’s 3′ side. Donor 5′ chemistry and the "
-                    "occupied splint register remain unassigned.",
+                    "region is on the donor’s 3′ side. Clark et al. do not print the donor’s "
+                    "5′ bases or the splint for this round; their cited method (Delley and "
+                    "Abate 2021) uses a different seed and end oligo.",
                     washed_barcode_beads.state, capture_tail.state, splints.state),
                 source=junction_source)
     donor_reference = deepcopy(capture_tail.state)
@@ -291,7 +291,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView(
         "capture_tail_ligation", "INFERRED — capture-tail donor polarity",
         "The terminal UMI–poly(T) block is appended by ligation. This view marks the "
-        "inferred receiving-side end of its donor and leaves the splint register unassigned.",
+        "inferred receiving-side end of its donor. The paper does not print the splint "
+        "that positions this end.",
         state=donor_reference))
     stopped_tail = after_heat("capture_tail", ligation_mix)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
@@ -433,7 +434,7 @@ def protocol_graph() -> ProtocolGraph:
     )
     tagged_preview.note(
         "top", "The retained SMART handle and adjacent bead junction come from amplified cDNA. "
-        "The distal Tn5 join and opposing PCR contact remain unresolved.")
+        "This regional view does not draw the distal Tn5 join; the N70x contact appears on the bead-end reference.")
     tagged = graph.product(
         "tagged_cdna", "Tagmented WTA mixture, including fragments lacking the selected end pair",
         MaterialKind.MOLECULAR, state=tagged_preview)
@@ -453,8 +454,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((nt.id, "neutralize_tagged_cdna"), xt_source)
     p5 = graph.input("p5_primer", "Published bead-end-selective P5 primer",
                      MaterialKind.OLIGO, state=p5_library_primer())
-    p7 = graph.input("p7_primer", "N7xx indexed P7 primer; study member unassigned",
-                     MaterialKind.OLIGO)
+    p7 = graph.input("p7_primer", "Standard Nextera N70x indexed P7 primer (member per library not reported)",
+                     MaterialKind.OLIGO, inferred=True, state=Construct([
+                         seg("P7", il.P7, "p7", inferred=True),
+                         seg("N70x i7 index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                             feature=I7_FEATURE),
+                         seg("s7", nx.S7, "s7", inferred=True),
+                     ], name="Nextera N70x primer family"))
     xt_pcr_mix = graph.input("xt_pcr_mix", "Nextera XT library PCR catalyst contribution",
                              MaterialKind.CATALYST)
     final = final_library()
@@ -467,8 +473,9 @@ def protocol_graph() -> ProtocolGraph:
                     ready.state,
                     (PCRStrandContact("bottom", p5.id, p5.state, len(rt.SMART_HANDLE) + 2),),
                     "The published P5 primer binds the copied SMART handle and the two adjacent "
-                    "bead-junction bases on this retained regional strand. The native s7 join "
-                    "and the occupied N7xx contact remain open."),
+                    "bead-junction bases on this retained regional strand. The N70x s7 contact "
+                    "is shown on the copied bead-end reference; the Tn5 join on this "
+                    "regional strand is not drawn."),
                 source=unresolved)
     reference = tagged_pcr_reference()
     graph.annotate(DetailView(ready.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",
@@ -502,7 +509,7 @@ def protocol_graph() -> ProtocolGraph:
         library=loaded.state, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"},
-        limitation="Exact cell-barcode cycle boundaries remain unavailable while the prototype barcode blocks and splints remain unassigned."))
+        limitation="Clark et al. do not print the prototype barcode blocks or splints, so the cell-barcode cycle boundaries are not drawn."))
     graph.declare_reviewed_scope((
         "bead_seed", "barcode_cassettes", "barcode_splints", "ligase",
         "bead_splint_annealing", "bead_ligation", "capture_tail", "capture_tail_ligation",

@@ -94,3 +94,37 @@ The private preview follows the `TTACCCG` site shown for native yeast Reb1 in Fi
 The exact 2011 Extended Experimental Procedures identifies the two P2 strands, the native P2 extension primer, the two P1 strands and the separate P2/P1 PCR primers. The native P2 extension primer is 23 bases, while its printed P2 PCR counterpart is 21 bases. The selected P2 extension contact pairs against a 23-base interval of the inferred adapter-derived strand. Its remaining template bases, the actual native P2 and P1 sealing registers and the presence of exact downstream PCR contacts are separate claims.
 
 The regional P1 precursor reuses the opposing genomic strand and the daughter copied from the preceding P2-primed extension. The selected Reb1 motif and its complement stay paired. The recovered procedure also places nick repair before λ exonuclease, RecJf after λ, TEV recovery in yeast and AMPure recovery after P1 ligation. Study-specific acquisition instructions and programmed cycles remain open. [Published Cell Figure 1 and Experimental Procedures](https://www.cell.com/article/S0092867411013511/pdf) · [NIHMS338311 Extended Experimental Procedures](https://www.ebi.ac.uk/biostudies/files/S-EPMC3243364/NIHMS338311-supplement-01.doc)
+
+## Seals, PCR contacts and deposited Reb1 runs (2026-12-20 review)
+
+🟢 Extended Experimental Procedures steps 1–15 print the end state of every adapter strand:
+P2 short `5′ OH-AGAGAATGAGG-OH 3′`, P2 long `5′ Phos-AACTGCCCCGGGTTCCTCATTCTCT-OH 3′`,
+P2 extension primer `5′ OH-CTGCCCCGGGTTCCTCATTCTCT-OH 3′`, P1 `5′ OH-TCTCTATGGGCAGTCGGTGAT-OH 3′`
+and `5′ OH-ATCACCGACTGCCCATAGAGAGG-OH 3′`, PCR primers
+`5′ OH-CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT-OH 3′` and `5′ OH-CTGCCCCGGGTTCCTCATTCT-OH 3′`.
+Step 1 polishes with T4 DNA polymerase only.
+
+🟡 Seals inferred from those states: at P2 only the long strand's 3′-OH can join a 5′-phosphorylated
+DNA end; the 5′-OH short strand leaves a nick that the phi29 nick repair (step 3) displaces, giving
+each strand a 3′ copy of the long P2 strand. λ exonuclease then starts at the long strand's 5′
+phosphate. At P1 both strands are 5′-OH, so the blunt end can join only the 5′ phosphate left by λ
+exonuclease on the retained strand; the partner strand stays nicked against the P2-primed copy.
+The P1 PCR primer ends in the ligated P1 short-strand sequence and the P2 PCR primer pairs inside
+the repaired P2 interval two bases from its genomic end; both contacts are computed. The library is
+bounded by the two printed PCR primers.
+
+🟢 SRA044886 (metadata fetched 2026-12-20 to `sra-SRA044886-full.xml`, no reads downloaded):
+Reb1 replicate 2 (TCCC) and replicate 3 (TAGC) share SRR346400, a 35-base SOLiD System 3.0 F3 run
+in which bases 1–4 are the barcode and 5–35 genomic; replicate 1 (GGGCTT) is in SRR346368 with a
+10-base R3 read holding a 6-base barcode. The printed adapters carry no barcode. This is recorded
+as a source discrepancy on the page. 🟡 The model draws replicate 2 with TCCC between the printed P1
+sequence and the genomic boundary, the position implied by the F3 layout; the barcoded adapter
+orders and the replicate 1 P2-side barcode construction remain unpublished (🔴). SOLiD run
+preparation follows the manufacturer (standard vendor chemistry rule, 2026-12-20); the F3 primer
+is not drawn.
+
+🔴 Still held: the seals and contacts above are read from the NIHMS338311 author supplement. The
+published Cell Supplemental Information (Extended Experimental Procedures,
+https://www.cell.com/cell/fulltext/S0092867411013511, doi:10.1016/j.cell.2011.11.013) returned
+HTTP 403 / a challenge page to automated retrieval on 2026-12-20 and must be downloaded
+interactively and compared before the graph hold can be covered.

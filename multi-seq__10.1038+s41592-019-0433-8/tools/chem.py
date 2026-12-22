@@ -3,9 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+import seqprimers as sp
 from endprep import EndPreparedDuplex,dA_tailed_scene
-from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SourceClaim,SourceDiscrepancy,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
@@ -23,59 +24,70 @@ def cleanup(g,key,x,label,procedure,state=None,*,kind=K.MOLECULAR):
     return kept
 
 def render_page():
-    g=protocol_graph()
-    plan = g.sequencing['barcode_loading']
-    endogenous = g.sequencing['endogenous_ready_kept']
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 'Run settings open',
-                      'First 16 bases identify the cell barcode. The linked v2 code reads the UMI at bases 17–26.',
-                      'extract'),
-            read_spec('Read 2', 'Run settings open',
-                      'First eight bases identify the membrane sample tag. The paper describes a conflicting UMI interval.',
-                      'extract'),
-        ), 'The matched CMO barcode sample SRR8890635 preserves 26 and 10 bases. '
-           'Those archive lengths describe this sample. The instrument mask remains open.'),
-        info(f'The <a href="{DEMULTIPLEX_APRIL}">April 2019 deMULTIplex revision</a> already '
-             'extracts the v2 UMI at bases 17–26 of Read 1. The published Methods assign those '
-             'positions to Read 2. In SRR8890635, that interval fits the first deposited '
-             'block but extends past the second. The exact script used for this file remains open.'),
-        '<p>The companion CMO gene-expression library stores three blocks of 26, 98 and 8 bases. '
-        'Its named Rev C guide assigns the cell barcode and UMI to Read 1, transcript sequence '
-        'to Read 2 and a library index to i7. The deposited block roles follow that guide '
-        'as an inference for this library.</p>',
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
+    g=protocol_graph().require_publishable()
+    readouts = (
+        SequencingReadout(
+            'barcode_loading', caption='INFERRED — indexed MULTI-seq sample-tag library',
+            reads=(SourceRead('Read 1', 'Run setting open',
+                              'Cell barcode at bases 1–16 and UMI at bases 17–26', 'extract'),
+                   SourceRead('Read 2', 'Run setting open',
+                              'Membrane sample tag at bases 1–8', 'extract')),
+            after_html=('<p>The matched CMO barcode sample SRR8890635 stores 26 and 10 bases. '
+                        'The inline sample tag identifies the labelled sample pool; the separate '
+                        'i7 window identifies the library.</p>')),
+        SequencingReadout(
+            'endogenous_ready_kept',
+            caption='INFERRED — companion Chromium 3′ v2 endogenous library with standard primer sites'),
+    )
+    return assemble_page(g, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+        '<p>MULTI-seq labels each sample pool with a lipid-anchored DNA sample tag before '
+        'Chromium v2 single-cell capture. The bead primer copies the tag next to the cell barcode, '
+        'and a separate tag library reports which sample each cell came from. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        AnnotationSlot.INTRO,
         '<h2>Sample-tag library from the separated barcode fraction</h2>',
-        info('Private incomplete source model. '+LIMIT),
-        workflow_panel(workflow_from_protocol_graph(g, 'barcode_loading', stop_steps={'size_partition'})),
-        '<details><summary>Full barcode-library preparation and deposit evidence</summary>',
-        workflow_panel(workflow_from_protocol_graph(g,'barcode_loading')),
-        deposited_read_layouts(plan), '</details>',
-        '<details><summary>Separate endogenous-library preparation and tag binding</summary>',
-        deposited_read_layouts(endogenous),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS[1:]),
-        detail(), '</details></main>'])
+        info(LIMIT),
+        workflow_panel(workflow_from_protocol_graph(g, 'barcode_loading', stop_steps={'co_anchor'},
+                                               omit_unchanged={'quench', 'cell_washes'})),
+        '<details><summary>Full barcode-library preparation from labelled cells</summary>',
+        workflow_panel(workflow_from_protocol_graph(g,'barcode_loading')), '</details>',
+        '<details><summary>Membrane-interface variants and the RPIX contact</summary>',
+        detail(), '</details>',
+        '<details><summary>Companion endogenous cDNA library</summary>',
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS[1:2]),
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<h3>Sample-tag library</h3>', readouts[0].render_library(g),
+        '<h3>Companion endogenous library</h3>', readouts[1].render_library(g),
+        '</section>',
+        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p></main>',
+    ))
 
 def selftest():
     from checks import Check
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Unassembled source and endpoint remain unpublished',g.publishable,False)
-    c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
-    before = g.materials['endogenous_size_kept'].state.strands['top'].segs[0]
+    c('Graph passes the publication contract',g.publication_problems(),[])
+    before = g.materials['endogenous_size_kept'].state.strands['top'].segs
     after = g.materials['endogenous_ready_kept'].state.strands['top'].segs
-    c('The same endogenous interval survives the adapter and indexing handoff',
-      (after[1], len(after)), (before, 3))
+    carried = ('16-base cell barcode', '10-base UMI', 'Endogenous transcript cDNA')
+    c('The same barcode, UMI and endogenous interval survive the adapter and indexing handoff',
+      tuple(any(part.name == name for part in after) and any(part.name == name for part in before)
+            for name in carried), (True,) * 3)
     c('Barcode archive lengths stay distinct from instrument-cycle settings',
       (g.sequencing['barcode_loading'].deposited_reads[0].reads,
        g.sequencing['barcode_loading'].read_lengths),
       ((('Block 1', 26), ('Block 2', 10)), {}))
     endogenous = g.sequencing['endogenous_ready_kept']
-    c('Companion gene-expression archive stays separate from the tag library',
+    c('Companion gene-expression archive stays separate from the guide cycle recommendation',
       (endogenous.deposited_reads[0].accession, endogenous.deposited_reads[0].reads,
-       endogenous.read_lengths),
-      ('SRR8890646', (('Block 1', 26), ('Block 2', 98), ('Block 3', 8)), {}))
+       endogenous.read_lengths, endogenous.read_length_basis),
+      ('SRR8890646', (('Block 1', 26), ('Block 2', 98), ('Block 3', 8)),
+       {'Read 1': 26, 'Index 1 (i7)': 8, 'Read 2': 98}, 'recommended'))
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
         source=''.join(p.read_text().split()).upper()
@@ -90,12 +102,12 @@ MAIN_PDF='https://gartnerlab.ucsf.edu/sites/pharm.ucsf.edu/files/2019-mcginnis-m
 DEMULTIPLEX_APRIL = ('https://github.com/chris-mcginnis-ucsf/MULTI-seq/blob/'
                     '42b8ec9cca91eb51cc8535871bddeb6bf79be5c1/R/MULTIseq.Align.Suite.R#L227-L232')
 TENX_V2_PROCEDURE = (
-    "10x Chromium Single Cell 3′ v2 CG00052 Rev. D, steps 1 and 2.1, "
-    "historical kit-family reference; exact study revision unresolved"
+    "10x Chromium Single Cell 3′ v2 CG00052 Rev C, Steps 1 and 2.1, the guide named "
+    "by the companion GEO record GSM3716610"
 )
 TENX_V2_LAYOUT='https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000108_AssayConfiguration_SC3v2.pdf'
 SOURCE='Published SI DOI10.1038/s41592-019-0433-8, MOESM1 pp. 33–35; final published Methods shown as a separate source variant'
-LIMIT='INFERRED — the SI protocol is the selected recipe. The 10x v2 kit-family bead primer supports a local tag-capture and cDNA reference. The exact study kit revision, complete tag and endogenous library preparation, occupied strands and sequencing-primer placement remain open.'
+LIMIT='INFERRED — the SI protocol is the selected recipe. The Chromium v2 bead primer (CG000108 Rev A) supports the local tag-capture reference. Occupied strands at each PCR and sequencing-primer placement in the tag library remain open.'
 SOURCE_FILE='s41592-019-0433-8_41592_2019_433_MOESM1_ESM.pdf.txt'
 CO='AGTGACAGCTGGATCGTTAC'
 BARCODE_ARM=il.TRUSEQ_SMALL_RNA_RA3
@@ -218,7 +230,8 @@ def protocol_graph():
     preassembled = MembraneComplex().scene(include_co_anchor=False)
     assembly=g.product('assembly','Noncovalent anchor/barcode duplex from1:1 stock; co-anchor supplied later',K.MOLECULAR,
                        state=preassembled)
-    g.react('assemble','Pre-anneal anchor and sample-barcode oligos in1:1 molar ratio',S.HYBRIDIZATION,((anchor,R.TEMPLATE),(barcode,R.STRUCTURAL)),(assembly,))
+    ratio=g.input('assembly_ratio','Equimolar (1:1) anchor and sample-barcode stock',K.CONDITION)
+    g.react('assemble','Pre-anneal the anchor and sample-barcode oligos',S.HYBRIDIZATION,((anchor,R.TEMPLATE),(barcode,R.STRUCTURAL),(ratio,R.CONDITION)),(assembly,))
     bound=g.product('bound','Anchor/barcode membrane-associated cells plus free reagent fractions',K.MOLECULAR,
                     state=preassembled)
     cold=g.input('cold','Published SI5min on ice; no BSA or serum during initial labeling',K.CONDITION)
@@ -228,11 +241,11 @@ def protocol_graph():
                       mod3='lipid', label='Ordered SI lipid co-anchor')
     co = g.input('co', 'Published SI 3′-lipid co-anchor', K.OLIGO, state=si_co_view, source=lmo_source)
     stabilized=g.product('stabilized','Co-anchor-associated membrane sample tags plus free oligos',K.MOLECULAR,state=MembraneComplex().scene(),chemical_state=MembraneComplex())
-    g.react('co_anchor','Add co-anchor;5min further on ice',S.HYBRIDIZATION,((bound,R.TEMPLATE),(co,R.STRUCTURAL),(cold,R.CONDITION)),(stabilized,))
+    g.react('co_anchor','Add the co-anchor to stabilize the membrane tag',S.HYBRIDIZATION,((bound,R.TEMPLATE),(co,R.STRUCTURAL),(cold,R.CONDITION)),(stabilized,))
     bsa=g.input('bsa','1ml ice-cold1%BSA inPBS per SI protocol',K.CONDITION)
-    quenched=g.product('quenched','BSA-quenched sample; free LMO/BSA complexes remain until washes',K.MOLECULAR)
+    quenched=g.product('quenched','BSA-quenched sample; free LMO/BSA complexes remain until washes',K.MOLECULAR,state=stabilized.state)
     g.react('quench','Quench free lipid-oligo labeling using BSA',S.QUENCHING,((stabilized,R.TEMPLATE),(bsa,R.CONDITION)),(quenched,))
-    washed=cleanup(g,'cell_washes',quenched,'Washed labeled-cell pools','Centrifuge4°C;at least two ice-cold1%BSA/PBS washes;combine/filter pools')
+    washed=cleanup(g,'cell_washes',quenched,'Washed labeled-cell pools','Centrifuge4°C;at least two ice-cold1%BSA/PBS washes;combine/filter pools',state=stabilized.state)
     bead = g.input('tenx_bead_primer', 'Chromium 3′ v2 bead capture oligo; exact study revision open',
                    K.OLIGO, state=bead_reference(), source=TENX_V2_LAYOUT, inferred=True)
     oil = g.input('tenx_partitioning_oil', 'Chromium v2 partitioning oil',
@@ -240,7 +253,7 @@ def protocol_graph():
     rt = g.input('tenx_rt_enzyme', 'Reverse transcriptase from the delegated Chromium v2 master mix',
                  K.CATALYST, source=TENX_V2_PROCEDURE, inferred=True)
     gems = g.product('tenx_gems', 'Partitioned labeled-cell preparation with bead primers',
-                     K.MOLECULAR, inferred=True)
+                     K.MOLECULAR, state=stabilized.state, inferred=True)
     companion_gems = g.product('tenx_companion_gems', 'Other GEMs, including partitions without cells',
                                K.MOLECULAR, inferred=True)
     g.react('tenx_partition', 'INFERRED — partition labeled cells with bead primers in GEMs',
@@ -283,7 +296,8 @@ def protocol_graph():
         TENX_V2_PROCEDURE)
     amplification_source = "Published MULTI-seq Supplementary Information, Library Preparation step 10"
     mix=g.input('amplification_mix','50 µL 10x cDNA amplification master mix',K.CATALYST)
-    tenxprimers=g.input('tenx_primers','2 µL 10x cDNA primer mix; exact members unassigned',K.OLIGO)
+    tenxprimers=g.input('tenx_primers','2 µL 10x cDNA primer mix (CG000108 Rev A cDNA primers)',K.OLIGO,
+                        state=tenx_cdna_primer_mix(),inferred=True)
     additive=g.input('additive','Published SI 19-nt MULTI-seq additive primer',K.OLIGO,
                      state=Construct([Segment('additive',ADDITIVE_SI)]))
     water=g.input('amplification_water','7 µL nuclease-free water',K.CONDITION)
@@ -294,7 +308,8 @@ def protocol_graph():
              (tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL)),(assembled,),
             source=amplification_source,changes_molecule=False)
     carried_mix=g.product('carried_amplification_mix','10x catalyst contribution in the prepared mix',K.CATALYST)
-    carried_primers=g.product('carried_amplification_primers','10x primers in the prepared mix',K.OLIGO)
+    carried_primers=g.product('carried_amplification_primers','10x primers in the prepared mix',K.OLIGO,
+                              state=tenxprimers.state,inferred=True)
     carried_additive=g.product('carried_multi_seq_additive','MULTI-seq primer in the prepared mix',
                               K.OLIGO,state=additive.state)
     g.react('amplification_mix_components','Identify co-present amplification contributions',S.GENERIC,
@@ -345,15 +360,17 @@ def protocol_graph():
             S.GENERIC, ((sample,R.TEMPLATE),(qubit,R.CONDITION)), (measured,concentration),
             changes_molecule=False, source=yield_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical sample.'))
-    selected = g.product('barcode_aliquot_chosen', '3.5 ng barcode cDNA for indexing PCR',
+    amount = g.input('barcode_pcr_input_amount', '3.5 ng barcode cDNA per indexing PCR', K.CONDITION,
+                     source=yield_source)
+    selected = g.product('barcode_aliquot_chosen', 'Barcode cDNA selected for indexing PCR',
                          K.MOLECULAR, state=retained.state)
     remainder = g.product('barcode_aliquot_remainder', 'Barcode cDNA outside the selected PCR',
                           K.MOLECULAR, state=retained.state)
-    g.react('barcode_aliquot', 'Select 3.5 ng barcode-derived cDNA for library PCR',
-            S.SPLIT, ((retained,R.TEMPLATE),(concentration,R.CONDITION)),
+    g.react('barcode_aliquot', 'Select the measured barcode cDNA input for library PCR',
+            S.SPLIT, ((retained,R.TEMPLATE),(concentration,R.CONDITION),(amount,R.CONDITION)),
             (selected,remainder), source=yield_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Untransferred sample; fate unassigned.'))
-    g.declare_reviewed_scope(('allocate_tag_quantitation','tag_qubit_instrument',
+    g.declare_reviewed_scope(('allocate_tag_quantitation','tag_qubit_instrument','barcode_pcr_input_amount',
                               'measure_tag_concentration'), yield_source)
     p5=g.input('p5','Published SI UniversalI5/P5 primer',K.OLIGO,state=Construct([Segment('P5 primer',P5)]))
     rpi=g.input('rpi','Published SI TruSeqRPIX with unassigned6base library index',K.OLIGO,state=rpi_primer())
@@ -415,15 +432,15 @@ def protocol_graph():
             'SRR8890635', (('Block 1', 26), ('Block 2', 10)), 'https://www.ncbi.nlm.nih.gov/sra/SRR8890635',
         ),),
         read_uses={
-            'Read 1': 'Match the first 16 bases to the cell barcode reference.',
-            'Read 2': 'Assign the sample tag from the first eight bases. The printed Methods '
-                      'also assign the UMI here, in conflict with the source code and stored length.',
+            'Read 1': 'Match the first 16 bases to the cell barcode reference and read the '
+                      'UMI at bases 17–26.',
+            'Read 2': 'Assign the membrane sample tag from the first eight bases.',
         },
-        limitation='The April 11 2019 revision of the paper-linked deMULTIplex code uses '
-                   'Read 1 bases 17–26 for the v2 UMI. The printed Methods name Read 2. '
-                   'SI step 39 permits barcode sequencing independently or alongside the '
-                   'endogenous library. The selected pooling route, study code revision, '
-                   'run register, index acquisition and occupied '
+        limitation='The April 11 2019 revision of the paper-linked deMULTIplex code and the '
+                   '26-base first block of SRR8890635 place the v2 UMI at Read 1 bases 17–26; '
+                   'the printed Methods name Read 2 (see the source discrepancy). SI step 39 '
+                   'permits barcode sequencing independently or alongside the endogenous '
+                   'library. The pooling route, index acquisition and occupied '
                    'sequencing-primer sites remain open.',
     ))
     g.declare_reviewed_scope(REVIEWED + ('barcode_library_allocate', 'barcode_library_qa',
@@ -441,7 +458,85 @@ def protocol_graph():
         'Published Barcode library pre-processing and the April 11 2019 code each identify a '
         'different mate for the v2 UMI. The exact study revision, '
         'pooling choice and actual index and read mask remain open.'))
+    g.annotate(SourceDiscrepancy(
+        'anchor', 'Anchor arm order and additive primer length',
+        (SourceClaim('Published Supplementary Information (MOESM1), MULTI-seq protocol, LMO '
+                     'orders and Library Preparation step 10',
+                     'Anchor ' + ANCHOR_SI + '; additive primer ' + ADDITIVE_SI),
+         SourceClaim('Published Methods, MULTI-seq barcode and LMO design (PMC6837808)',
+                     'Anchor ' + ANCHOR_MAIN + '; additive primer ' + ADDITIVE_MAIN)),
+        'The open route uses the SI anchor and additive primer; the Methods interface is shown '
+        'as a separately labelled comparison.',
+        'Both are printed in the same published article package. The anchor arms appear in '
+        'opposite order and the Methods additive primer has one more 5′ base.',
+        'Neither source states which variant was used for a particular experiment. Both '
+        'variants place the same handle-binding arm and keep the copied handle compatible '
+        'with RPIX.'))
+    g.annotate(SourceDiscrepancy(
+        'barcode_loading', 'Read carrying the barcode-library UMI',
+        (SourceClaim('Published Methods, Barcode library pre-processing (PMC6837808, line 262)',
+                     'duplicated UMIs were identified as reads where bases 17–26 of R2 exactly matched'),
+         SourceClaim('Paper-linked deMULTIplex code, April 11 2019 revision, MULTIseq.Align.Suite.R '
+                     'lines 227–232', 'UMI taken from Read 1 bases 17–26'),
+         SourceClaim('SRA SRR8890635 (GSM3716623) stored read layout',
+                     'Block 1 of 26 bases and Block 2 of 10 bases')),
+        'The model places the UMI at Read 1 bases 17–26, after the 16-base cell barcode.',
+        'The stored second block has only 10 bases, so bases 17–26 of Read 2 do not exist in '
+        'this deposit; the bead primer places the UMI directly after the cell barcode.',
+        'The exact script revision used for each published dataset is not stated.'))
+    g.cover_source_item(SourceCoverage('native_barcode_stock', 'modelled', 'anchor'))
+    g.cover_source_item(SourceCoverage('historical_endogenous_library', 'modelled',
+                                       'endogenous_ligation'))
+    g.cover_source_item(SourceCoverage('barcode_read_register', 'modelled', 'barcode_loading'))
     return g
+
+TENX_CONFIGURATION = ('10x CG000108 Rev A Chromium Single Cell 3′ v2 assay configuration, '
+                      'Figure 4 and Protocols 2.2, 3.3 and 3.5')
+ENDOGENOUS_INDEX = feature('multi.endogenous_i7', 'sample_index', 'unknown',
+                           note='Chromium v2 eight-base sample-index family; study member open.')
+TENX_CDNA_FORWARD = il.TRUSEQ_READ1[-22:]
+TENX_CDNA_REVERSE = 'AAGCAGTGGTATCAACGCAGAGTACAT'
+SI_FORWARD = Construct([Segment('SI-PCR primer', il.P5 + il.TRUSEQ_READ1[4:24], inferred=True)],
+                       name='Chromium v2 SI-PCR primer')
+SI_REVERSE = Construct([
+    Segment('P7', il.P7, 'p7', inferred=True),
+    Segment('Sample index family', 'N' * 8, 'cbc', placeholder=True, feature=ENDOGENOUS_INDEX,
+            inferred=True),
+    Segment('Partial Read 2', il.TRUSEQ_READ2[:21], 'r2',
+            inferred=True),
+], name='Chromium v2 i7 sample-index primer')
+ENDOGENOUS_PRIMERS = (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
+
+
+def tenx_cdna_primer_mix():
+    """The two cDNA primer species printed in CG000108 Rev A Protocol 2.2."""
+    scene = Scene()
+    scene.strand('forward', [Segment('cDNA forward primer', TENX_CDNA_FORWARD, inferred=True)],
+                 label='Partial Read 1 cDNA primer')
+    scene.strand('reverse', [Segment('cDNA reverse primer', TENX_CDNA_REVERSE, inferred=True)],
+                 label='TSO-derived cDNA primer')
+    return scene
+
+
+def endogenous_fragment():
+    bead = bead_reference().segments
+    return Construct((*bead, Segment('Endogenous transcript cDNA', 'X' * 24, placeholder=True,
+                                     inferred=True)),
+                     name='Representative barcode-bearing endogenous cDNA fragment')
+
+
+def endogenous_final_library():
+    bead = bead_reference().segments
+    return Construct([
+        Segment('P5', il.P5, 'p5', inferred=True),
+        Segment('Read 1 continuation', il.TRUSEQ_READ1[4:], 'r1', inferred=True),
+        *bead[1:],
+        Segment('Endogenous transcript cDNA', 'X' * 24, placeholder=True, inferred=True),
+        Segment('Recipient-derived dA junction', 'A', inferred=True),
+        Segment('Read 2 adapter arm', il.INDEX1_PRIMER, 'r2', inferred=True),
+        *complement_segments(list(SI_REVERSE)[:-1]),
+    ], name='INFERRED — Chromium 3′ v2 endogenous library')
+
 
 def endogenous_library(graph, cdna):
     source = ('Published MULTI-seq endogenous post-SPRI handoff and companion CMO '
@@ -451,52 +546,75 @@ def endogenous_library(graph, cdna):
     frag_buffer = graph.input('endogenous_fragmentation_buffer',
                               'Chromium v2 Fragmentation Buffer', K.CONDITION)
     native_view = dA_tailed_scene(EndPreparedDuplex(
-        Construct((Segment('unknown endogenous cDNA interval','X'*24,placeholder=True),)),
-        five_prime_phosphate=None,overhang_inferred=True),
-        label='INFERRED Chromium v2 end-preparation class; exact insert length unassigned')
+        endogenous_fragment(), five_prime_phosphate=None, overhang_inferred=True),
+        label='INFERRED — dA-tailed barcode-bearing endogenous cDNA fragment')
     prepared = graph.product('endogenous_prepared',
                              'Fragmented and end-prepared endogenous cDNA', K.MOLECULAR,
-                             state=native_view,inferred=True)
+                             state=native_view, inferred=True)
     graph.react('endogenous_endprep', 'Fragment, end repair and dA-tail endogenous cDNA',
                 S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fragmentation, R.CATALYST), (frag_buffer, R.CONDITION)),
                 (prepared,), source=source)
     prepared = cleanup(graph, 'endogenous_size', prepared, 'Recovered endogenous cDNA',
                        'Chromium v2 double-sided SPRI size selection', state=native_view)
-    adapter = graph.input('endogenous_adapter', 'Chromium v2 Adaptor Mix', K.ADAPTER)
+    adapter_source = source + '; ' + TENX_CONFIGURATION + ', PN-220026'
+    adapter_long = Segment('PN-220026 Read 2 strand', il.INDEX1_PRIMER, 'r2', inferred=True)
+    adapter_stem = Segment('PN-220026 short stem', il.STEM_COMPLEMENT, 'r2', inferred=True)
+    adapter_tail = Segment('PN-220026 terminal dT', 'T', 'r2', inferred=True)
+    adapter_stock = Scene()
+    adapter_stock.strand('long', (adapter_long,), label='Read 2 adapter strand')
+    adapter_stock.anneal('short', (adapter_stem, adapter_tail), to='long',
+                         pair=(adapter_stem.name, adapter_long.name))
+    adapter_stock.overhang('short', adapter_tail.name, polarity='3-prime', owner='adapter')
+    adapter = graph.input('endogenous_adapter', 'INFERRED — Chromium v2 Read 2 adapter PN-220026',
+                          K.ADAPTER, state=adapter_stock, source=adapter_source, inferred=True)
     ligase = graph.input('endogenous_ligase', 'Chromium v2 DNA Ligase mix', K.CATALYST)
     ligation_buffer = graph.input('endogenous_ligation_buffer', 'Chromium v2 Ligation Buffer', K.CONDITION)
-    graph.declare_reviewed_scope((frag_buffer.id, ligation_buffer.id),
-                                 source)
-    # Keep the retained cDNA interior visible through the delegated kit handoff.
-    carried = prepared.state.strands['top'].segs[:-1]
-    ligated_view = Scene.duplex([
-        Segment('Unknown adapter-derived end', 'XXX...XXX', placeholder=True),
-        *carried,
-        Segment('Opposite adapter-derived end', 'XXX...XXX', placeholder=True),
-    ], label='Selected cDNA after adapter ligation')
-    ligated_view.note('top', 'Native adapter strands, occupied junctions and termini lie outside this view.')
-    adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with library adaptors',
-                            K.MOLECULAR, state=ligated_view)
-    graph.react('endogenous_ligation', 'Ligate Chromium v2 library adaptors to endogenous cDNA',
+    graph.declare_reviewed_scope((frag_buffer.id, ligation_buffer.id), source)
+    recipient = prepared.state.strands
+    insert = endogenous_fragment().segments[-1]
+    ligated_view = Scene()
+    ligated_view.strand('top', [*recipient['top'].segs, adapter_long],
+                        label='INFERRED — Read 2-adapted endogenous cDNA strand')
+    complement = next(part for part in recipient['bottom'].segs
+                      if part.name.startswith(insert.name))
+    ligated_view.anneal('bottom', (adapter_stem, adapter_tail, *recipient['bottom'].segs),
+                        to='top', pair=(complement.name, insert.name),
+                        label='Opposing strand')
+    ligated_view.junction('top', 'top 3-prime dA', adapter_long.name, 'Read 2 junction')
+    ligated_view.junction('bottom', adapter_tail.name, complement.name, 'Read 2 junction')
+    adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with the Read 2 adapter',
+                            K.MOLECULAR, state=ligated_view, inferred=True)
+    graph.react('endogenous_ligation', 'Ligate the Read 2 adapter to the dA-tailed cDNA',
                 S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                             (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)), (adapted,), source=source,
-                geometry=AdapterLigationGeometry.unavailable(
-                    'The historical stock adapter ends and occupied study junction remain open.',
-                    prepared.state))
+                             (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)), (adapted,),
+                source=adapter_source,
+                geometry=AdapterLigationGeometry.known(
+                    'cohesive', prepared.state, adapter.state,
+                    statement='CG000108 Rev A prints a 3′ dT on PN-220026 facing the recipient '
+                              '3′ dA. Study adapter lot and occupancy remain inferred.'))
     adapted = cleanup(graph, 'endogenous_ligation_cleanup', adapted, 'Recovered ligation products',
                       'Chromium v2 post-ligation SPRI cleanup', state=adapted.state)
-    forward = graph.input('endogenous_si_primer', 'Chromium v2 SI-PCR Primer', K.OLIGO)
-    reverse = graph.input('endogenous_index_primer', 'Chromium v2 selected i7 index mix', K.OLIGO)
+    forward = graph.input('endogenous_si_primer', 'INFERRED — Chromium v2 SI-PCR primer PN-220111',
+                          K.OLIGO, state=SI_FORWARD, source=TENX_CONFIGURATION, inferred=True)
+    reverse = graph.input('endogenous_index_primer',
+                          'INFERRED — Chromium i7 sample-index primer family; member open',
+                          K.OLIGO, state=SI_REVERSE, source=TENX_CONFIGURATION, inferred=True)
     enzyme = graph.input('endogenous_pcr_mix', 'Chromium v2 Amplification Master Mix', K.CATALYST)
+    final_library = endogenous_final_library()
     amplified = graph.product('endogenous_amplified',
                               'Indexed endogenous cDNA products', K.MOLECULAR,
-                              state=adapted.state)
-    graph.react('endogenous_si_pcr', 'Index and amplify the endogenous cDNA library',
+                              state=Scene.duplex(list(final_library),
+                                                 label='INFERRED — indexed endogenous library'),
+                              inferred=True)
+    graph.react('endogenous_si_pcr', 'Index and amplify the barcode-bearing endogenous fragments',
                 S.PCR, ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)), (amplified,),
-                source=source, geometry=PCRGeometry.unavailable(
-                    adapted.state, reason='The selected primer members, actual insert '
-                    'and occupied sites are unresolved.'))
+                source=source, geometry=StrandPCRGeometry(
+                    adapted.state,
+                    (PCRStrandContact('bottom', forward.id, SI_FORWARD, 13),
+                     PCRStrandContact('top', reverse.id, SI_REVERSE, 21)),
+                    'CG000108 Rev A prints the SI-PCR and i7 primer orders and the product at the '
+                    'partial Read 1 and PN-220026 arms. The study index member remains open.'))
     library = cleanup(graph, 'endogenous_ready', amplified, 'Recovered indexed endogenous library',
                       'Chromium v2 post-PCR double-sided SPRI size selection',
                       state=amplified.state, kind=K.LIBRARY)
@@ -510,19 +628,22 @@ def endogenous_library(graph, cdna):
     graph.declare_reviewed_scope((library.id,), 'Paired CMO gene-expression archive, '
                                  'GSM3716610 / SRX5676295, and Rev C final library structure.')
     graph.sequence(library, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2', 'Index 1'),
+        library=final_library, primers=ENDOGENOUS_PRIMERS,
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
+        read_lengths={'Read 1': 26, 'Index 1 (i7)': 8, 'Read 2': 98},
+        read_length_basis='recommended',
         deposited_reads=(DepositedReadLayout(
             'SRR8890646', (('Block 1', 26), ('Block 2', 98), ('Block 3', 8)),
             'https://www.ncbi.nlm.nih.gov/sra/SRR8890646',
         ),),
         read_uses={
-            'Read 1': 'Read the 16-base cell barcode and 10-base UMI in the named Rev C guide.',
-            'Read 2': 'Read the endogenous transcript-derived cDNA.',
-            'Index 1': 'Read the i7 library index specified by the named guide.',
+            'Read 1': 'extract',
+            'Index 1 (i7)': 'demultiplex',
+            'Read 2': 'include',
         },
-        limitation='The Rev C guide assigns these roles. The companion archive stores three '
-                   'fixed-length blocks without role labels. Actual cycles, the selected index '
-                   'member and native sequencing-primer contacts remain open.',
+        limitation='CG00052 Rev C recommends 26/8/0/98 cycles and the companion archive stores '
+                   'fixed 26-, 98- and 8-base blocks without role labels. The primer sites follow '
+                   'the standard Chromium v2 configuration; the study index member remains open.',
     ))
 
 
@@ -557,4 +678,4 @@ def source_checks(c,g):
       g.steps['endogenous_endprep'].inputs[0].material, 'endogenous')
     c('Biological sample tag differs from library index',rpi_primer().get('sequencer library index').feature.id,'multi.library_index')
 
-REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx_bead_primer', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')
+REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'assembly_ratio', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx_bead_primer', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')

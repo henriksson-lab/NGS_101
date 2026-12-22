@@ -128,5 +128,18 @@ linked originals.
   ≥ 5% PhiX on MiSeq v3. These are expected sizes, not a fixed biological interval.
 - 🟢 Klindworth JATS text 84 re-checked: S-D-Bact-0341-b-S-17 and S-D-Bact-0785-a-A-21
   equal the two PCR1 locus portions.
-- Open: complete Nextera XT index-primer strands, the Klindworth Tables archives and
-  the SILVA primer-evaluation archive (section 7) stay deferred.
+- Open: the Klindworth Tables archives and the SILVA primer-evaluation archive
+  (section 7) stay deferred.
+
+## 9. Index-PCR primers as standard chemistry (2026-12-20)
+
+🟡 Under the 2026-12-20 user rule for standard vendor chemistry, the complete
+index-PCR primers are drawn as the standard Nextera XT strands from Illumina's
+*Adapter Sequences* document (`lib/nextera.py`): S5xx = P5 · i5 · `TCGTCGGCAGCGTC`
+and N7xx = P7 · i7 · `GTCTCGTGGGCTCGG`, marked inferred for the guide's named
+Nextera XT Index Kit (FC-131-1001/-1002). The guide prints the eight-base index
+values (p. 23) but not the complete primer strands; no exact kit-manual revision
+is required for this standard part. The index segments stay family placeholders
+because the guide selects no sample index pair. Reaction volumes, concentrations,
+bead ratios and thermal programs are now condition inputs on their steps rather
+than visible labels.

@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from seqprimers import read_spec, read_spec_table
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from pcr import PCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -184,9 +184,20 @@ def protocol_graph():
          'ipod_forward_primer', 'ipod_reverse_primer', 'ipod_pcr_mix', 'ipod_index_pcr',
          'ipod_post_pcr_cleanup_condition', 'ipod_post_pcr_cleanup'),
         'Published PMC8282354 Methods, Sample Preparation and Library Preparation lines 272–310.')
+    g.annotate(SourceDiscrepancy(
+        'clarify', 'Lysate clarification force in the article and its correction',
+        (SourceClaim('Published PMC8282354 Methods, IPOD-HR interface extraction',
+                     'Clarified for 10 minutes at 169,000 x g at 4 °C.'),
+         SourceClaim('Published correction PMC9045836 (journal.pbio.3001557)',
+                     'Clarified for 10 minutes at 15,900 x g at 4 °C.')),
+        'The model uses the corrected 15,900 x g.',
+        'The authors corrected the force printed in the original Methods.',
+        'None for the drawn molecules; the step only removes insoluble material.'))
     g.add_source_item(SourceItem('published_correction','Originalmain274pre-interface169000xg replacedbypublished2022correction15900xg10min4C; modelusescorrectedforce. Phaseextraction21130xg2mindistinct.','SourceMethods326–328 RNAPsignalsubtraction/inputnormalizationcomputationalonly, notphysicalRNApolymeraseorDNAdepletion.'));return g
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
     graph = protocol_graph()
     start = graph.materials['white_disc']
     route = Workflow(MolecularState('Protein-associated DNA retained at the phase interface',
@@ -209,6 +220,7 @@ def render_page():
         '<p><a href="01_ipod-hr.html">Research notes</a></p>',
         '<p>The selected wild-type K-12 experiment sequences three separately prepared DNA '
         'fractions. IPOD retains protein-associated DNA from the phase interface.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', '76 reported / 75 stored', 'Genomic fragment, first mate', 'include'),

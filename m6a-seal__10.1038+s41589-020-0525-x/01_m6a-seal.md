@@ -4,7 +4,7 @@ Wang Y, Xiao Y, Dong S, Yu Q, Jia G. *Antibody-free enzyme-assisted chemical app
 
 ## Source scope
 
-The published main HTML is a subscription preview: identity and abstract are accessible, but full Methods were not acquired. The actual published supplement MOESM1 was read at Table1, Table2 heading/selected qPCR rows, Figures1–19 captions and Note3. This is positive preparative evidence, not a complete protocol review. No full-library graph or public schematic is claimed. Published material takes precedence over automatically downloaded preprint 10.1101/790683; the preprint was not read or used. MOESM2 and data workbooks remain uninspected. The mandatory oligo scraper was run against the source bundle, and relevant source pointers were checked; hits do not establish an operational sequencing adapter.
+The published version of record (user download 2026-12-22) and its Methods are now read; see **Published Methods and the modelled library (2026-12-22)** at the end, which supersedes earlier statements here that the full Methods were inaccessible and that the page follows the directional kit.
 
 ## Distinct preparation and positive findings
 
@@ -87,3 +87,15 @@ end preparation. The conditional input and IP library routes now follow that
 handoff. The guide postdates publication and describes the directional kit.
 The article and deposit differ in kit naming and when input RNA was reserved.
 [NEB E7760/E7765 revision 4.0, §4](https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf)
+
+## Published Methods and the modelled library (2026-12-22)
+
+Sources read this round: the published article PDF (`user_ye_s41589-020-0525-x.pdf`), Methods sections **Expression and purification of recombinant human FTO protein**, **Human cell culture and isolation of poly(A)+ RNA**, **FTO oxidation of m6A to hm6A in poly(A)+ RNA**, **DTT labeling of hm6A-modified RNA**, **Biotinylation of DTT-labeled RNA**, **m6A-SEAL-seq and library construction** and **Data preprocessing** (text lines 1410–1600). The user copies of MOESM1, MOESM3 and MOESM4 are byte-identical to the publisher supplements already read.
+
+🟢 Published route: HEK293T poly(A)+ RNA (TRIzol, oligo(dT)25 Dynabeads) is fragmented with the NEB magnesium module. FTO (human aa 31–505, 0.2 µM) oxidizes m6A to hm6A in Fe(II)/L-ascorbate/α-KG/HEPES pH 7.0 at 37 °C for 5 min. 200 mM DTT in HEPES pH 4.0 at 37 °C for 3 h converts hm6A to the thiol-bearing dm6A. MTSEA-XX-biotin (100 µM, HEPES pH 7.0, EDTA, 20% DMF, 25 °C, 1 h) tags the thiol. 50 ng labeled RNA is saved as input; the rest is captured on MyOne Streptavidin C1 beads, washed in high-salt buffer and released by two 100 mM DTT elutions (37 °C 15 min, 50 °C 5 min), combined and ethanol-precipitated. Libraries use the **NEBNext Ultra II RNA Library Prep Kit for Illumina**; human libraries are sequenced on HiSeq X Ten PE150.
+
+🔴→ declared: **Kit name.** The article names the non-directional Ultra II RNA kit; the authors' GEO records name the Ultra II Directional kit. **Input timing.** The article reserves labeled RNA as input; the GEO input record reserves fragmented RNA before labeling. Both are published-versus-deposited conflicts, not errors in the article. The model follows the published article (published version first) and shows both conflicts on the page as source discrepancies. Strandedness of the deposited libraries is left open.
+
+🟡 Standard vendor chemistry (2026-12-20 rule): kit random-primed first strand, dNTP second strand, Ultra II End Prep, NEBNext loop adaptor with dU, USER opening, NEBNext Universal and Index PCR primers and TruSeq read sites are drawn inferred from the NEB E7770 manual and E7335 component orders. The index member is not reported, so the i7 window is a placeholder and the index read is unassigned. Any extra kit fragmentation of the already fragmented RNA is not stated and not modelled.
+
+The page now shows the enriched HEK293T replicate-1 library (GSM4487610) from poly(A) RNA through FTO/DTT/biotin labeling, streptavidin capture, DTT release and the NEBNext library steps to the paired-end readout, with the matched input library as a closed view.

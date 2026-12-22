@@ -11,7 +11,9 @@ DEFERRED='Exact study TruSeq Nano adapter/primer orders and GenElute/QIAquick ki
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DepositedReadLayout,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DepositedReadLayout,DetailView,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
+from pcr import PCRStrandContact, StrandPCRGeometry
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 import illumina as il
@@ -31,126 +33,112 @@ RADD_INSERT = Construct([
 ], name='Representative RADD-enriched fragment')
 
 
-def adapted_duplex(insert, *, amplified=False):
-    """Keep the proximal intervals shared by the kit's LT and HT formats."""
-    stem_width = len(il.STEM)
-    r1 = Segment('Read 1 side', il.TRUSEQ_READ1[:-(stem_width + 1)], inferred=True)
-    r1_stem = Segment('Read 1 stem', il.TRUSEQ_READ1[-stem_width-1:-1], inferred=True)
-    r2 = Segment('Read 2 side', il.CANONICAL_ARM_READ2[stem_width:], inferred=True)
-    r2_stem = Segment('Read 2 stem', il.STEM, inferred=True)
-    t = Segment('Adapter dT', 'T', inferred=True)
-    a = Segment('Insert-end dA', 'A', inferred=True)
-    parts = [r1, r1_stem, t, insert, a, r2_stem, r2]
-    if amplified:
-        state = Scene.duplex(parts, label='INFERRED — shared intervals on the amplified duplex')
-    else:
-        opposite, = complement_segments([insert], suffix=' complement')
-        state = Scene()
-        state.strand('top', parts, label='INFERRED — shared intervals at two ligated ends')
-        state.anneal('bottom', [r1, r1_stem, t, opposite, a, r2_stem, r2], to='top',
-                     pair=(opposite.name, insert.name), unpaired=(r1.name, r2.name))
-        for strand, middle in (('top', insert), ('bottom', opposite)):
-            state.junction(strand, t.name, middle.name)
-            state.junction(strand, a.name, r2_stem.name)
-    state.note('top', 'The named TruSeq Nano formats share the proximal arms. '
-               'The actual format, distal index positions and PCR oligos remain open.')
+I7_FEATURE = feature('radd_i7', 'sample_index', 'unknown')
+UNIVERSAL = il.NEBNEXT_UNIVERSAL_PRIMER          # TruSeq Universal Adapter, 3′ T
+INDEXED_HEAD = il.CANONICAL_ARM_READ2            # indexed adapter 5′ part after the insert dA
+UNPAIRED_ARMS = ('P5 universal arm', 'indexed arm', 'i7 index', 'P7 arm complement')
+STANDARD_BASIS = ('The study names the TruSeq Nano kit without an adapter member. Under the '
+                  '2026-12-20 standard-chemistry rule the TruSeq single-index Y adapter and the '
+                  'P5/P7 PCR primer cocktail are drawn from Illumina Adapter Sequences, inferred.')
+
+
+def adapter_arms():
+    universal = [Segment('P5 universal arm', UNIVERSAL[:-13], 'p5', inferred=True),
+                 Segment('universal stem', UNIVERSAL[-13:-1], 'r1', inferred=True),
+                 Segment('adapter dT', 'T', 'r1', inferred=True)]
+    indexed = [Segment('indexed stem', INDEXED_HEAD[:12], 'r2', inferred=True),
+               Segment('indexed arm', INDEXED_HEAD[12:], 'r2', inferred=True),
+               Segment('i7 index', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+               Segment('P7 arm complement', revcomp(il.P7), 'p7', inferred=True)]
+    return universal, indexed
+
+
+def y_adapter():
+    universal, indexed = adapter_arms()
+    sc = Scene()
+    sc.strand('universal', universal, label='INFERRED — TruSeq universal adapter strand')
+    sc.anneal('indexed', indexed, to='universal', pair=('indexed stem', 'universal stem'),
+              label='INFERRED — TruSeq indexed adapter strand', mod5='p',
+              unpaired=('indexed arm', 'i7 index', 'P7 arm complement'))
+    sc.ligation_end('universal', 'adapter dT', kind='cohesive', polarity='3-prime', owner='adapter')
+    return sc
+
+
+def adapted_duplex(insert):
+    """Y adapters sealed at both dA-tailed ends of the retained duplex."""
+    universal, indexed = adapter_arms()
+    opposite, = complement_segments([insert], suffix=' complement')
+    top = [*universal, insert, Segment('insert dA', 'A', inferred=True), *indexed]
+    bottom = [*universal, opposite, Segment('opposite insert dA', 'A', inferred=True), *indexed]
+    state = Scene()
+    state.strand('top', top, label='INFERRED — TruSeq Y adapters at both ends')
+    state.anneal('bottom', bottom, to='top', pair=(opposite.name, insert.name), unpaired=UNPAIRED_ARMS)
+    state.junction('top', 'adapter dT', insert.name, 'Adapter dT joined to the insert')
+    state.junction('top', 'insert dA', 'indexed stem', 'Insert dA joined to the indexed strand')
     return state
 
 
-
-def lt_adapter_junction():
-    """One local seal in an explicitly conditional TruSeq Nano LT example."""
-    universal = il.NEBNEXT_UNIVERSAL_PRIMER
-    indexed = (il.CANONICAL_ARM_READ2,
-               Segment("Example adapter index 1", "ATCACG", inferred=True,
-                       feature=feature("nano_lt_index_1", "sample_index", "fixed")),
-               Segment("Index 1 distal adapter arm", revcomp(il.P7), inferred=True))
-    stem_width = len(il.STEM)
-    top_arm = Segment("Universal fork arm", universal[:-(stem_width + 1)], inferred=True)
-    top_stem = Segment("Universal paired arm", universal[-(stem_width + 1):-1], inferred=True)
-    top_tail = Segment("Adapter-derived T", universal[-1], inferred=True)
-    insert = Segment("Genomic insert", "X" * 24, placeholder=True)
-    other_insert = Segment("Opposite genomic insert", "x" * 24, placeholder=True)
-    added_a = Segment("Insert-derived A", "A", inferred=True)
-    opposite_stem = Segment("Indexed paired arm", indexed[0][:stem_width], inferred=True)
-    opposite_arm = Segment("Indexed fork arm", indexed[0][stem_width:], inferred=True)
-    scene = Scene()
-    scene.strand("universal strand", [top_arm, top_stem, top_tail, insert])
-    scene.anneal("indexed strand", [other_insert, added_a, opposite_stem, opposite_arm, *indexed[1:]],
-                 to="universal strand", pair=(opposite_stem.name, top_stem.name),
-                 unpaired=(top_arm.name, opposite_arm.name, *(segment.name for segment in indexed[1:])))
-    scene.junction("universal strand", top_tail.name, insert.name)
-    scene.junction("indexed strand", added_a.name, opposite_stem.name)
-    return scene
+def final_library(insert):
+    lib = Construct([
+        Segment('P5 and Read 1 arm', UNIVERSAL, 'r1', inferred=True), insert,
+        Segment('insert dA', 'A', inferred=True),
+        Segment('Index 1 / Read 2 arm', INDEXED_HEAD, 'r2', inferred=True),
+        Segment('i7 index', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+        Segment('P7 arm complement', revcomp(il.P7), 'p7', inferred=True),
+    ], name='INFERRED — TruSeq single-indexed RADD-seq library')
+    primers = sequencing_primers()
+    problems = sp.verify(lib, primers, tuple(p.role for p in primers))
+    if problems:
+        raise ValueError('invalid RADD-seq library: ' + '; '.join(problems))
+    return lib
 
 
-def _lt_reference_template(junction):
-    """Continue the selected strand from the same two-ended adapter 1 example."""
-    universal_then_insert = junction.strands["universal strand"].segs
-    insert_then_indexed = junction.strands["indexed strand"].segs
-    return Construct(
-        [*universal_then_insert, *insert_then_indexed[1:]],
-        name="Single strand after denaturing a two-ended LT adapter 1 example",
-    )
-
-
-def _lt_reference_extensions(template):
-    """Compute copies with canonical reference oligos."""
-    p7 = Construct([Segment("Reference P7 oligo", il.P7, "r2", inferred=True)],
-                   name="Canonical P7 reference")
-    first = PrimerExtension(
-        template, p7, len(il.P7),
-        statement="Canonical P7 pairs to the terminal sequence of the printed index adapter 1.",
-    )
-    p5 = Construct([Segment("Reference P5 oligo", il.P5, "r1", inferred=True)],
-                   name="Canonical P5 reference")
-    second = PrimerExtension(
-        first.product("Reference first copy carrying the copied universal arm"), p5, len(il.P5),
-        statement="Canonical P5 pairs to the copied TruSeq Universal Adapter region.",
-    )
-    return first, second
+def sequencing_primers():
+    return (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
 
 
 def render_page():
-    from chemdraw import MolecularState, Workflow, panel
+    from chemdraw import MolecularState, Workflow
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     materials = graph.materials
-    capture_input = materials['precleared_dna']
-    route = Workflow(MolecularState('Precleared U2OS fragments with a biotin-marked subset',
-                                   tuple(capture_input.state.rows())), track_graph=False)
+    start = materials['nano_tailed']
+    route = Workflow(MolecularState('Enriched RADD fragments after end repair and dA tailing',
+                                   tuple(start.state.rows())), track_graph=False)
     for key, title, note in (
-        ('ip_clean_kept', 'Select biotin-marked fragments with anti-biotin beads',
-         'Elution recovers an enriched DNA population. The mark positions and capture specificity are unresolved.'),
-        ('nano_end_repaired', 'INFERRED — blunt the recovered duplex ends', ''),
-        ('nano_tailed', 'INFERRED — add 3′ dA to both ends', ''),
-        ('nano_ligated', 'INFERRED — attach TruSeq Nano adapters', ''),
-        ('submitted_library', 'INFERRED — amplify and recover the library', ''),
+        ('nano_ligated', 'INFERRED — attach TruSeq Y adapters',
+         'Each adapter dT pairs with an insert dA; the forked arms stay unpaired.'),
+        ('nano_amplified', 'INFERRED — amplify with P5/P7 primers',
+         'PCR copies the ligated strands into the single-indexed library.'),
     ):
-        route.react(title, materials[key].state.rows(), note=note)
-
-    return "\n".join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_radd-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Read 1 maps the enriched DNA to the human genome to measure coverage near lesions. '
-        'The biotin mark determines capture before sequencing.</p>',
-        read_spec_table((read_spec('Read 1', '50 reported / 51 deposited',
-                                   'Map enriched fragments to the human genome.', 'include'),), READOUT),
-        panel(materials['submitted_library'].state.rows(),
-              caption='INFERRED — sequencing-adjacent intervals shared across the named kit formats'),
-        '<h2>From recovered labelled DNA to the sequenced library</h2>',
+        state = materials[key].state
+        rows = state.rows() if hasattr(state, 'rows') else Scene.duplex(list(state.segments), label=state.name).rows()
+        route.react(title, rows, note=note)
+    return assemble_page(graph, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>RADD-seq</h1>',
+        info('RADD-seq (repair-assisted damage detection) excises oxidative lesions with OGG and '
+             'Endo IV, fills the gaps with biotin-dUTP, captures the biotin-marked fragments with '
+             'anti-biotin beads and sequences them to map damage. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info('INFERRED — ' + STANDARD_BASIS + ' Genomic insert bases are placeholders.'),
+        AnnotationSlot.INTRO,
+        '<details><summary>Lesion repair labelling and biotin capture</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'nano_tailed')),
+        '</details>',
+        '<h2>From the enriched fragments to the sequenced library</h2>',
         workflow_panel(route),
         '<details><summary>Complete repair, capture and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
         '</details>',
-        '<details><summary>Conditional adapter and reagent diagrams</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout('submitted_library', note=(
+            'Read 1 maps the enriched DNA to the human genome to measure coverage near lesions, '
+            'compared with repair and input libraries. The archived run has no index stream.'),
+            caption='INFERRED — TruSeq single-indexed library and read direction'),
+        '<p class="research-notes"><a href="01_radd-seq.html">Research notes</a></p>',
         '</main>',
     ))
 
@@ -265,14 +253,8 @@ def protocol_graph():
                      K.MOLECULAR,state=tail_state,inferred=True,source=KIT_GUIDE)
     g.react('nano_a_tail','INFERRED — add 3′ dA overhangs',S.TAILING,
             ((repaired,R.TEMPLATE),(tail_mix,R.CATALYST)),(tailed,))
-    adapter=Scene()
-    adapter.strand('kit adapter',[role('TruSeq Nano adapter body; exact ordering unassigned'),
-                                  Segment('adapter 3′ dT','T',inferred=True)])
-    donor_end = adapter.overhang('kit adapter', 'adapter 3′ dT', polarity='3-prime',
-                                  owner='adapter', text='Guide-supported 3′ dT')
-    recipient_end = next(end for end in tailed.state.overhangs if end.strand == 'top')
-    adapter_input=g.input('nano_adapter','Indexed TruSeq Nano adapter family',K.ADAPTER,
-                          state=adapter,inferred=True,source=KIT_GUIDE)
+    adapter_input=g.input('nano_adapter','INFERRED — TruSeq single-index Y adapter',K.ADAPTER,
+                          state=y_adapter(),inferred=True,source=KIT_GUIDE)
     ligase=g.input('nano_ligase','TruSeq Nano ligation mix',K.CATALYST,source=KIT_GUIDE)
     adapted=adapted_duplex(interior.segments[0])
     ligated=g.product('nano_ligated','Source library precursor with adapter-bearing DNA',
@@ -281,17 +263,8 @@ def protocol_graph():
             S.LIGATION,((tailed,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(ligase,R.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.known(
                 'cohesive', tailed.state, adapter_input.state,
-                contact_pairs=((donor_end, recipient_end),),
-                statement='The named kit guide supports a representative contact between '
-                          'the adapter dT and one dA of the retained duplex. The opposite dA '
-                          'remains visible. Study adapter member, full strand paths and native '
-                          'covalent junctions remain unassigned.'))
-    junction = lt_adapter_junction()
-    g.annotate(DetailView('nano_ligate', 'INFERRED — local ligated end for a TruSeq Nano LT example',
-                          'Illumina 15041110 Rev. D lists an LT set containing adapter 1. Its printed '
-                          'strands give this representative junction after A:T pairing and sealing. '
-                          'The RADD-seq study did not designate that adapter member or kit format.',
-                          state=junction))
+                statement='The TruSeq Y adapter 3′ dT pairs with each insert dA (standard Illumina '
+                          'chemistry, inferred); the indexed strand 5′ phosphate seals to the dA.'))
     ligation_workup = KIT_GUIDE + ', Ligate Adapters and Clean Up Ligated Fragments, pp. 19–20'
     stop = g.input('nano_ligation_stop_buffer', 'TruSeq Nano Stop Ligation Buffer',
                    K.CONDITION, source=ligation_workup)
@@ -317,54 +290,24 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('nano_ligation_stop_buffer', 'nano_stop_ligation', 'nano_recovery_beads_1',
          'nano_recover_1', 'nano_recovery_beads_2', 'nano_recover_2'), ligation_workup)
-    primer_mix=g.input('nano_primer_mix','TruSeq Nano PCR primer cocktail',K.MOLECULAR,source=KIT_GUIDE)
-    first=g.product('nano_forward','Primer cocktail component for the first adapter end',K.OLIGO)
-    other=g.product('nano_reverse','Primer cocktail component for the opposite adapter end',K.OLIGO)
-    g.react('nano_primer_components','Account for primer components in the same kit cocktail',
+    primer_mix=g.input('nano_primer_mix','INFERRED — TruSeq PCR Primer Cocktail (P5/P7)',K.MOLECULAR,
+                       source=KIT_GUIDE, inferred=True)
+    first=g.product('nano_forward','P5 primer of the cocktail',K.OLIGO,
+                    state=Construct([Segment('P5 primer', il.P5, 'p5', inferred=True)]))
+    other=g.product('nano_reverse','P7 primer of the cocktail',K.OLIGO,
+                    state=Construct([Segment('P7 primer', il.P7, 'p7', inferred=True)]))
+    g.react('nano_primer_components','Identify the two primers of the kit cocktail',
             S.GENERIC,((primer_mix,R.STRUCTURAL),),(first,other),changes_molecule=False)
     pcr_mix=g.input('nano_pcr_mix','TruSeq Nano enhanced PCR mix',K.CATALYST,source=KIT_GUIDE)
-    amplified=g.product('nano_amplified','Successful indexed copies among PCR products',
-                        K.MOLECULAR,state=adapted_duplex(interior.segments[0], amplified=True),
+    amplified=g.product('nano_amplified','Indexed library copies among PCR products',
+                        K.MOLECULAR,state=final_library(interior.segments[0]),
                         inferred=True,source=KIT_GUIDE)
-    g.react('nano_amplify','INFERRED — enrich adapter-bearing DNA by kit PCR',S.PCR,
+    g.react('nano_amplify','INFERRED — amplify the adapter-bearing DNA with P5/P7 primers',S.PCR,
             ((recovered,R.TEMPLATE),(first,R.STRUCTURAL),(other,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(amplified,),
-            geometry=PCRGeometry.unavailable(
-                recovered.state,reason='The kit guide identifies the PCR primer cocktail and '
-                                       'the two-adapter substrate class. Exact study primer identities, '
-                                       'occupied contacts and adapter strand paths remain unresolved.'))
-    reference_template = _lt_reference_template(junction)
-    reference_strand = Scene()
-    reference_strand.strand("denatured LT template", reference_template.segments,
-                           label="INFERRED — single strand in the two-ended LT adapter 1 case")
-    g.annotate(DetailView(
-        "nano_recover_2", "INFERRED — two-ended LT adapter 1 template before reference PCR",
-        "This denatured strand represents the carried ligation interval in the adapter 1 "
-        "comparison. The displayed opposite end assumes the same adapter. The study "
-        "PCR precursor, adapter member and kit format remain unresolved.",
-        state=reference_strand,
-    ))
-    first_reference, second_reference = _lt_reference_extensions(reference_template)
-    g.annotate(DetailView(
-        "nano_amplify", "INFERRED — P7 reference on a two-ended LT adapter 1 example",
-        "With the printed Illumina adapter 1 at each end, the canonical P7 reference "
-        "pairs to a site already present on a selected denatured ligation strand. "
-        "Its extension copies the indexed arm, genomic insert and universal arm.",
-        state=first_reference,
-    ))
-    g.annotate(DetailView(
-        "nano_amplify", "INFERRED — P5 reference on the first extension",
-        "The canonical P5 reference pairs to the universal-adapter region in the "
-        "computed first copy. These panels establish compatibility in this example. "
-        "The kit's PCR Primer Cocktail compositions and study contacts remain open. The LT adapter example is a vendor comparator and cannot assign sequence to the selected RADD library.",
-        state=second_reference,
-    ))
-    candidate = second_reference.product("Two-ended LT adapter 1 reference copy")
-    g.annotate(DetailView(
-        "nano_amplify", "INFERRED — duplex after both reference extensions",
-        "The selected DNA interval and example LT index are retained in this daughter duplex. "
-        "The study’s primer cocktail and adapter identity remain open.",
-        state=Scene.duplex(candidate.segments, label="INFERRED LT adapter 1 reference daughter"),
-    ))
+            geometry=StrandPCRGeometry(
+                recovered.state, (PCRStrandContact('top', other.id, other.state, len(il.P7)),),
+                'INFERRED — the P7 primer pairs with the 3′ end of the indexed arm on each ligated '
+                'strand; the P5 primer pairs with the copy of the universal arm.', template_id=recovered.id))
     post_pcr_beads=g.input('nano_amplified_cleanup_beads','TruSeq Nano post-PCR purification beads',
                           K.SELECTION,source=KIT_GUIDE)
     library=g.product('library','Recovered sequencing library',K.LIBRARY,state=amplified.state,
@@ -391,10 +334,10 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
+        library=submitted.state, primers=sequencing_primers(), unassigned_roles=('Index 1 (i7)',),
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         deposited_reads=(DepositedReadLayout('SRR13576545', (('Read 1', 51),), RADD_RUN),),
-        read_uses={'Read 1': 'Align to hg38 with Bowtie 2, filter by mapping quality and '
-                               'remove duplicates before calculating genomic coverage.'},
+        read_uses={'Read 1': 'include'},
         limitation=READOUT))
     g.declare_reviewed_scope(
         ('input', 'ogg', 'ogg_stock', 'endoiv', 'endoiv_stock', 'repair', 'bst', 'taq',
@@ -417,7 +360,18 @@ def protocol_graph():
         KIT_GUIDE + '; shared end intervals from ' + READ_ARMS + '.')
     g.add_source_item(SourceItem('pending',DEFERRED,
                     'Selected source scope only; incomplete linked-source and native geometry review.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'nano_amplify', reason=PENDING_REVIEW))
     return g
+
+
+PENDING_REVIEW = (
+    'Reviewed 2026-12-21: published PMC8651515 Methods lines 76–108 and Document S1 figure '
+    'captions. The study names TruSeq Nano without an adapter member or primer orders; under the '
+    '2026-12-20 standard-chemistry rule the TruSeq single-index Y adapter and P5/P7 PCR cocktail '
+    'are drawn inferred. GenElute and QIAquick are standard silica cleanups whose guides add no '
+    'molecular geometry. The volume/mass bridge between repair, sonication and IP is an '
+    'unassigned quantity recorded in the graph, not a missing reaction; the index member and the '
+    '50 vs 51 read length remain read limitations.')
 
 def selftest():
     from checks import Check
@@ -442,23 +396,17 @@ def selftest():
       g.steps['nano_amplify'].geometry.template is g.materials['nano_recovered_2'].state, True)
     c('Post-PCR recovery consumes amplified DNA',
       g.steps['nano_amplified_cleanup'].inputs[0].material, 'nano_amplified')
-    reference_extensions = [view.state for view in g.annotations
-                            if isinstance(getattr(view, "state", None), PrimerExtension)]
-    first_reference, second_reference = reference_extensions
-    c("The second reference uses the computed first-copy template",
-      second_reference.template.top(), first_reference.product().top())
-    c("The second reference preserves the adapter's sample-index feature",
-      [part.feature.id for part in second_reference.product() if part.feature], ["nano_lt_index_1"])
-    proximal = (il.TRUSEQ_READ1, il.CANONICAL_ARM_READ2)
-    for key in ('nano_ligated', 'submitted_library'):
-        left, left_stem, t, _, a, right_stem, right = g.materials[key].state.strands['top'].segs
-        c(key + ' retains both format-shared proximal arms',
-          (left.top + left_stem.top + t.top, right_stem.top + right.top), proximal)
-        c(key + ' retains the source-supported junction bases', (a.top, t.top), ('A', 'T'))
+    c('The library PCR contact is on the ligated top strand',
+      g.steps['nano_amplify'].geometry.contacts[0].strand, 'top')
+    lib = g.materials['submitted_library'].state
+    c('Library keeps the TruSeq read arms and the A:T junction',
+      (lib.segments[0].top.endswith(il.TRUSEQ_READ1), lib.segments[2].top, lib.segments[3].top),
+      (True, 'A', il.CANONICAL_ARM_READ2))
     c('Deposited length remains distinct from the paper',
       (g.sequencing['submitted_library'].read_lengths,
        g.sequencing['submitted_library'].deposited_reads[0].reads),
       ({'Read 1': 50}, (('Read 1', 51),)))
-    c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
+    c('Graph passes the publication contract',g.publication_problems(),[])
+    c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c.report()
 if __name__=='__main__':selftest()

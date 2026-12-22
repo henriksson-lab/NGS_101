@@ -53,6 +53,11 @@ are examples only.
 
 ## Final libraries
 
+The open preparation follows the shared GEM and preamplification, then the
+three separate indexing routes. The mixed preparation shows the retained
+gel-bead-derived intervals from CG000338 Rev A, p. 79. The rest of each
+intermediate is shown by molecular role where its sequence or contact is open.
+
 - 🟢 RNA: `P5 (25 nt as printed)–i5 N10–TruSeq Read 1–N16–N12–T30VN–cDNA–Read 2 arm–i7 N10–P7 rc`
   (guide p79). Another 10x guide was reported in this repository's TEA-seq audit to print a 29-nt
   P5 prefix; not re-checked in this pass.
@@ -120,3 +125,15 @@ gives its 15-base code as `CTCATTGTAACTCCT`. The tag cDNA and indexed
 library show its reverse complement. The placement relative to the
 poly(dT)VN and PCR handle remains an inference, with the original
 conjugate's poly(A) extent and any linker still open.
+
+## Visible primer limits made specific (2026-12-20, round 2026-12-20-unresolved-primers)
+
+No new originals. The four commercial-primer limits now state who does not print what:
+10x does not print the Pre-Amp Primer (CG000338 Rev A §4.1), cDNA Primers PN-2000089
+(§6.1), Dual Index Kit TT Set A primer (§7.5) or SI-PCR Primer B / Sample Index N Set A
+(§5.1) oligo sequences, and the article does not report the index wells used. 🔴 The
+DOGMA-seq sources do not print the sequencing primers that read the antibody-tag
+library's RPI-x (TruSeq small-RNA) arm and its index, or the run cycle settings; SRA
+block lengths for the digitonin control runs are recorded with the readout.
+Possible next step: decide whether the Illumina TruSeq small-RNA Read 2/Index primers can
+be declared as standard vendor chemistry for the tag library (2026-12-20 rule).

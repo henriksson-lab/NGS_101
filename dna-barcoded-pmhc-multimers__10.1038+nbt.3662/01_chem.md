@@ -57,3 +57,10 @@ reads. The two UMI regions are combined for deduplication within each
 reporter identity. The baseline's specific primer member, chip, read
 length and starting register remain open. The final published Online
 Methods remain unreviewed. [UCL accepted manuscript](https://discovery.ucl.ac.uk/id/eprint/10051958/)
+
+## Published article check, 21 December 2026
+
+Europe PMC lists no PMC full text for this article (PMID 27571370). The
+publisher serves a preview only. The accepted manuscript cannot stand in
+for the published Online Methods. The protocol stays disabled until the
+published article has been obtained and read. [Published article](https://doi.org/10.1038/nbt.3662)

@@ -119,3 +119,24 @@ QC and washing operations. The exact occupied ends and the downstream
 10-to-12 µL transfer remain open. The cost workbook estimates ReadyMix
 consumption per 3,000-cell sample. The molecular reaction uses the
 per-PCR aliquot in Methods.
+
+## Hold review (2026-12-20)
+
+- **Volume trace.** 🟢 Methods, Library preparation (JATS line 118): the fragmented RNA is eluted
+  in 10 µl, and the next sentence mixes 12 µl of RNA into the 20 µl second RT. The listed
+  components add up to 20 µl only with 12 µl of RNA. This internal inconsistency is now declared
+  as a published discrepancy in the graph and listed in the central register. The model
+  carries the fragmented RNA forward without assigning a transferred volume. A second declared
+  discrepancy covers the instrument: the Methods give NovaSeq 6000 for sc-rDSeq, while the
+  selected PC9 archive record lists a NextSeq 2000.
+- **Inherited bead factory and pre-IVT steps.** These are still held. The sc-rDSeq Methods cite
+  refs 16 and 17 for device operation and hydrogel bead production, and ref. 18 for the steps up
+  to IVT.
+  - Ref. 17 (Sun et al. 2021, STAR Protocols, PMC8488600) has now been read. Its bead section
+    sends the reader to Zilionis et al. 2017 for polyacrylamide bead production and barcoding.
+  - Zilionis et al. 2017, steps 127–142, matches the graph's inherited post-RT operations: oil
+    removal, PFO droplet breaking, column recovery, ExoI and HinfI digestion, AMPure cleanup,
+    second-strand synthesis and T7 IVT.
+  - Ref. 16 (Bavli et al. 2021, Dev Cell, 10.1016/j.devcel.2021.04.026) could not be retrieved.
+    There is no PMC copy, and the publisher returned HTTP 403 and 429. It stays a relevant
+    unread source, so the `inheritance` hold remains and the protocol stays disabled.

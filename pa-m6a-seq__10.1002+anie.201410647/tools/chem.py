@@ -5,8 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from seqprimers import custom
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -44,6 +45,13 @@ KIT_COMPONENTS = (
     "Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA, "
     "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm"
 )
+
+
+READ1 = custom(
+    "Read 1", "INFERRED — candidate Read 1 contact on the RA5 copy", TRUSEQ_SMALL_RNA_RA5,
+    KIT_COMPONENTS,
+    "Kit-family RA5 sequence as DNA; the read starts at the first insert base. The loaded "
+    "Genome Analyzer primer is not named in the study.")
 
 
 def kit_adapter(end, polarity):
@@ -194,15 +202,16 @@ def build_library(b):
     g.react("library_load", "Submit the prepared library for sequencing", S.GENERIC,
             ((b.x, R.TEMPLATE),), (endpoint,), changes_molecule=False)
     g.sequence(endpoint, SequencingPlan(
-        library=library, acquired_roles=("Read 1",),
+        library=library, primers=(READ1,), acquired_roles=("Read 1",),
+        read_lengths={"Read 1": 50},
         deposited_reads=(DepositedReadLayout(
             "SRR1168293", (("Read 1", 50),),
             "https://www.ncbi.nlm.nih.gov/sra/SRR1168293",
         ),),
         limitation="For the human anti-m6A replicate GSM1326565, NCBI SRR1168293 reports "
-                   "a single 50-base archived read on an Illumina Genome Analyzer. Run "
-                   "statistics leave the acquisition mask, loaded primers, kit revision and "
-                   "gel selection open. The published Experimental Section trims adapters "
+                   "a single 50-base archived read on an Illumina Genome Analyzer. The "
+                   "50-cycle read and its RA5 contact are inferred from that record and the kit "
+                   "design. The published Experimental Section trims adapters "
                    "and the first and last bases before alignment to the human reference.",
     ))
     g.add_source_item(SourceItem(
@@ -212,11 +221,17 @@ def build_library(b):
         "The guide supports the conditional library continuation. Exact study revision, "
         "oligo orders, gel window and sequencing settings remain open.",
     ))
+    g.cover_source_item(SourceCoverage(
+        "kit_family", "modelled", "library_pcr",
+        "Reviewed 2026-12-21: TruSeq Small RNA is standard Illumina chemistry. Under the "
+        "2026-12-20 vendor rule the v22 component orders and the Rev. C gel window are drawn "
+        "as inferred with the kit named; no exact study revision is needed.",
+    ))
 
 
 def protocol_graph():
     b=B('PA-m6A-seq associatedEnglishsource preparation',AUTHORITY,'ActualHeLacells; upstreamcultureconditionsoutsidegraph',K.BIOLOGICAL);g=b.g
-    b.op('label_4su','Source4SUmetabolicincorporationinHeLaRNA',inputs=(b.stock('four_su','Actual4-thiouridinenucleosidemolecularsupply, dose/timeunassembled'),b.cond('label_conditions','Sourcegrowthmediumlabeling; metabolicphosphorylation/incorporationsitesunassembled')),product='SourceRNAcellularpopulations including4SU/m6Apositionsunassigned; no4SU-to-Cchemicalconversion')
+    b.op('label_4su','Incorporate 4-thiouridine into HeLa RNA',inputs=(b.stock('four_su','4-thiouridine at 200 µM in the culture medium (SI p. S6)'),b.cond('label_conditions','Culture as in PAR-CLIP (Hafner et al. 2010, supplement): 4SU added about 14 h before harvest; inherited timing, inferred')),product='SourceRNAcellularpopulations including4SU/m6Apositionsunassigned; no4SU-to-Cchemicalconversion')
     b.op('extract_rna','SourceRNApreparationbeforeoligodTselection, detailedstocksunassembled',S.MAGIC,(b.stock('rna_extract_stock','ActualRNAextractionpreparationmolecularstock; internalworkup/fractionsunassembled'),))
     mrna=g.product('mrna_bound','SourceoligodT-capturedfull-length4SU-mRNApreparation, yield/lengthdistributionunassigned',K.MOLECULAR);flow=g.product('polya_flow','ActualnonretainedRNA/workupfraction',K.MOLECULAR)
     g.react('polya_capture','SourceoligodT-conjugatedmagneticbeadspurify4SU-mRNA',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('oligodt_beads','ActualsourceoligodTmagneticbeads; wholecapturearm/formulationunassembled',K.SELECTION,R.SELECTION)),(mrna,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'NonretainedRNAfractionnotimplicitlysequenced.'));b.x=mrna
@@ -313,6 +328,12 @@ def protocol_graph():
         'Supporting Materials and Methods p. S8 assigns the printed short primers to the '
         'separate 21-mer Sanger model. Study index, gel selection and exact occupied sequencing contacts remain open.',
     ))
+    g.cover_source_item(SourceCoverage(
+        'source_limits', 'modelled', 'library',
+        'Reviewed 2026-12-21: the per-sample RPI index stays a labelled sample-index '
+        'placeholder; the gel window follows the kit guide (inferred); Read 1 is a candidate '
+        'contact on the RA5 copy matching SRR1168293 single 50-base reads.',
+    ))
     return g
 
 PAGE_FILE = 'pa-m6a-seq.html'
@@ -322,7 +343,7 @@ def render_page():
     from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import diagram, read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'PA-m6A-seq library preparation'
@@ -342,30 +363,33 @@ def render_page():
     ):
         workflow.react(step_title, graph.materials[material].state.rows())
     workflow.react('INFERRED — amplify and recover the indexed library', library_view.rows())
+    graph.require_publishable()
     return "\n".join((
         head(title),
-        '<main class="wrap"><h1>' + title + '</h1>',
+        '<main class="wrap" data-protocol-complete="true"><h1>' + title + '</h1>',
         '<p><a href="01_pa-m6a-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', '50 stored', 'Antibody-protected RNA fragment', 'include'),),
-                        plan.limitation),
-        info('A T-to-C transition can locate a nearby crosslinked 4-thiouridine. The '
-             'retained, aligned fragment supports a candidate m6A region.'),
-        info('The named TruSeq kit supports the conditional adapter and primer positions. '
-             'The study kit revision and index sequence remain open.'),
-        panel(library_view.rows(),
-              caption='INFERRED — conditional TruSeq Small RNA library reference'),
+        info('The named TruSeq Small RNA kit supplies the adapter and primer positions, drawn as '
+             'inferred from Illumina documents. The study index sequence remains a placeholder. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
         '<h2>From poly(A) RNA to the indexed library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full affinity capture, UV treatment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
-        '<details><summary>Matched HeLa replicate archive</summary>',
-        deposited_read_layouts(plan), '</details>',
         '<details><summary>Independent normal rabbit IgG control</summary>',
         info('Figure 1a uses a parallel rabbit IgG precipitation and the same UV step to '
              'check the antibody-associated signal. The reported sequencing route uses anti-m6A.'),
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        diagram(Construct(library_view.strands['top'].segs), (READ1,),
+                caption='INFERRED — TruSeq Small RNA library and candidate Read 1 contact'),
+        read_spec_table((read_spec('Read 1', 50, 'Antibody-protected RNA fragment; a T-to-C '
+                                   'transition can locate a nearby crosslinked 4-thiouridine',
+                                   'include'),),
+                        plan.limitation),
+        '<details><summary>Matched HeLa replicate archive</summary>',
+        deposited_read_layouts(plan), '</details>',
+        '</section>',
         '</main>',
     ))
 
@@ -404,5 +428,5 @@ def selftest():
         ] + [g.materials[key].state.top() for key in ('rt_primer', 'pcr_common', 'pcr_indexed')]
         c('Five conditional adapter and primer orders match the vendor component sheet',
           [order in text for order in orders], [True] * 5)
-    c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
+    c('Publishable graph',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

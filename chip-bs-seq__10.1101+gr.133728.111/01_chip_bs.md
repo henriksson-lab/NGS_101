@@ -193,3 +193,28 @@ on the Genome Analyzer IIx and reports 79,361,626 deposited reads at
 35 bases each. The Methods' 36-base acquisition statement and the
 assignment of the two preparative size fractions have separate scope.
 [SRA run record](https://www.ncbi.nlm.nih.gov/sra/SRR363943)
+
+## 2026-12-20 hold review: methylated adapter and LPX primers
+
+The graph hold `predecessors` (remaining cited originals and historical kit geometry) was
+reviewed against Brinkman Methods lines 144–150 and Gu et al. 2011, *Nature Protocols*
+6:468 (doi:10.1038/nprot.2010.190), which Brinkman cites as a source of this preparation.
+
+- 🟢 Brinkman: “Illumina genomic DNA adapters containing 5-methylcytosine instead of cytosine
+  (ATDBio)” and “Illumina primers LPX 1.1 and 2.1”.
+- 🟢 Gu 2011 Table 2 prints the ATDBio methylated standard adapter
+  (top `ACACTCTTTCCCTACACGACGCTCTTCCGATCxT`, bottom `pGATcGGAAGAGcTcGTATGccGTcTTcTGcTTG`,
+  every C as 5mC, x = phosphorothioate) and PCR primers LPX1.1
+  (`AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCxT`) and LPX2.1
+  (`CAAGCAGAAGACGGCATACGAGCTCTTCCGATCxT`). These equal the Illumina Genomic DNA adapter and
+  PCR primers 1.1/2.1 (Illumina Adapter Sequences v16).
+- 🟡 Applying these orders to Brinkman is inferred from the shared vendor, names and cited
+  derivation. LPX2.1 is the reverse complement of the dA-joined bottom oligo, so it primes each
+  separated converted strand; LPX1.1 pairs to the copied top-oligo sequence of the first copy.
+  Read 1 uses the standard Illumina Genomic DNA sequencing primer (inferred).
+
+The model now draws both sealed adapter ends, the two converted strands with protected
+adapters, the LPX contacts and the final library. The hold is covered as modelled. The
+publisher supplement (genome.cshlp.org DC1) is still unretrieved; its main-text pointers are
+to results figures and Table S1 mapping statistics. Earlier statements here that the adapter
+arms and LPX orders “remain open” are historical.

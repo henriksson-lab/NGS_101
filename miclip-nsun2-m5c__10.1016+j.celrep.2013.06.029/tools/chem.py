@@ -8,8 +8,9 @@ from chemdraw import MolecularState, Scene, Segment, Workflow, feature, revcomp,
 from protocol_model import closed_circle, role
 from circular import CircularizationGeometry
 from restriction import RestrictionEnzyme
-from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SourceDiscrepancy,SourceClaim,AnnotationSlot,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
+from protocol_views import render_annotations
 from pcr import PCRGeometry
 from protocol_views import deposited_read_layouts
 from seqprimers import read_spec, read_spec_table
@@ -24,6 +25,13 @@ ICLIP_CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 DEPOSITED_SAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150'
 DEPOSITED_RUN = 'https://www.ncbi.nlm.nih.gov/sra/SRR747665'
 UMI_LENGTH=5
+PCR_PRIMER_EXCEPTIONS = {
+    'pcr': ('mmc9 miCLIP Methods (text lines 608-609) amplify linearized cDNA "using primers '
+            'complementary to the adaptor regions" for 25 or 35 cycles and print no primer orders. '
+            'The Methods delegate the procedure to König et al. (2010), whose P5/P3 Solexa PCR primers '
+            'match the 2010 RT-primer arms; the 2013 inverse adapter arms are not printed, so those '
+            'whole predecessor primers are not assigned to this library.'),
+}
 AUTHORITY='Published PMC3730056 main 86–90, 134, 158 and mmc9 Extended Methods 595–611/Fig. S1; cited König 2010 Supplementary Methods, pp. 2–4 (conditional RT and cut-oligo reference).'
 @dataclass(frozen=True)
 class TrappedClass:
@@ -102,7 +110,7 @@ def render_page():
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=caption)
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        head(TITLE), '<main class="wrap"' + (' data-protocol-complete="true"' if graph.publishable else '') + '><h1>' + TITLE + '</h1>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The five random bases identify original cDNAs. After barcode and adapter trimming, '
         'mapped read stops identify candidate NSUN2 sites.</p>',
@@ -111,13 +119,11 @@ def render_page():
                         'The matched HEK293 replicate archive contains one fixed 50-base read. '
                         'Its exact barcode positions, instrument mask and sequencing-primer landing remain open.'),
         deposited_read_layouts(plan, 'HEK293 miCLIP replicate 1'),
-        info('Private partial preview. The selected bases follow from the reported '
-             'BamHI operation and a conditional alignment from the cited iCLIP method. '
-             'The studied fixed handles and whole sequencing library remain unresolved.'),
-        info('The article reports 3.5 M urea for RNA recovery; the GEO record says '
-             '7 M and also lists TruSeq mRNA library preparation alongside the '
-             'miCLIP-specific route. The model follows the article for RNA recovery '
-             'and uses its custom cDNA preparation. The deposited wording remains unresolved.'),
+        info('INFERRED — The 2013 Methods perform miCLIP as described for iCLIP (König et al., 2010). '
+             'The fixed RT-primer handles and cut oligo shown here follow that cited method, with the '
+             '2013 five-base random barcode. The study did not print its own linker, RT, cut-oligo or '
+             'PCR orders, so those handles, the native PCR contacts and the run cycles remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered RNA to the miCLIP library</h2>',
         workflow_panel(retained),
         '<details><summary>Full cDNA circle opening, library PCR and quality-control handoff</summary>',
@@ -292,6 +298,38 @@ def protocol_graph():
                    'instrument cycles and the full original RT order remain unresolved.'))
     g.add_source_item(SourceItem('version_boundary','2013Methods158/mmc9five-random cDNA tracing; cited2010publishedSI2098–2121three-random+two-experiment.', 'Differentmethodversions, no publication-errorclaim or silentthree-for-five replacement; wholepredecessorprimer/catalystrecipesnotinherited.'))
     g.add_source_item(SourceItem('chemical_scope','Main86/Fig1: Cys321attacksRNAcytosinering; C271Aimpairsrelease; noUV.', 'Qualitative protein/peptide–RNAclassonly; Ala271isnotdeclarednucleophile, peptideisnotnucleotide, preciseatoms/methylationoccupancyunassembled.'))
+    g.declare_reviewed_scope((
+        'cells', 'expression_construct', 'transfection', 'lysis_buffer', 'lyse', 'dnase', 'rnase',
+        'nuclease', 'clear', 'clear_conditions', 'beads', 'myc_antibody', 'ip', 'wash',
+        'wash_conditions', 'pnk3', 'pnk3_conditions', 'dephos3', 'linker', 'rna_ligase',
+        'linker_ligate', 'pnk5', 'radio_atp', 'label5', 'elute', 'gel_membrane',
+        'gel_membrane_conditions', 'proteinase', 'proteinase_k', 'urea', 'gel_qc',
+    ), 'Published Supplemental Experimental Procedures (mmc9), miCLIP, text lines 594-611, and '
+       'Figure S1 legend lines 720-724 (RNase I dilution; ethidium-stained post-PCR gel), '
+       'reviewed 2026-12-20. Exact linker order and reagent amounts are not printed.')
+    g.cover_source_item(SourceCoverage('version_boundary', 'modelled', 'rt_primer', reason=(
+        'Reviewed 2026-12-20: mmc9 miCLIP Methods state the library was made "as described '
+        'previously (König et al., 2010)" with a 5-nucleotide random barcode. The RT primer '
+        'declares the 2013 five random bases; the fixed handle and cut oligo follow the '
+        'delegated 2010 supplement as a labelled inference. The 2010 3+2 barcode is a different '
+        'version, not a publication error.')))
+    g.cover_source_item(SourceCoverage('chemical_scope', 'modelled', 'express_trap', reason=(
+        'Reviewed 2026-12-20 against main text line 86 and Figure 1: the trapped product is '
+        'modelled as a qualitative Cys321-cytosine covalent class retained through proteolysis; '
+        'exact atoms and methylation occupancy are stated as open.')))
+    g.annotate(SourceDiscrepancy(
+        'proteinase', 'Urea concentration for RNA recovery',
+        (SourceClaim('Published Supplemental Experimental Procedures (mmc9), miCLIP',
+                     'RNA recovered with Proteinase K and 3.5 M urea.'),
+         SourceClaim('Author-deposited GEO sample GSM1084150, extraction protocol',
+                     '7 M urea; the record also lists TruSeq mRNA library preparation.')),
+        'The model follows the published 3.5 M urea and the custom circularization/BamHI route.',
+        'The published Methods are the version of record for the miCLIP preparation. The GEO '
+        'extraction field also carries Trizol/oligo-dT and TruSeq mRNA lines that appear to '
+        'describe the study\'s separate mRNA-sequencing libraries. The delegated iCLIP procedure '
+        '(König et al. 2010, Supplementary Methods) adds 130 µl of a PK/7 M urea stock to a 200 µl '
+        'proteinase K digest, so the deposited 7 M may name a stock rather than a final concentration.',
+        'Which concentration was actually used for the deposited replicate is not resolved.'))
     return g
 
 def selftest():
@@ -317,5 +355,6 @@ def selftest():
             for material, name in (('rt_product', 'primer-bearing cDNA'), ('bamhi_cut_product', 'cDNA'),
                                    ('library', 'top'))),
       ('nsun2_miclip.umi',) * 3)
-    c('Incompleteprivategraph',bool(g.publication_problems()),True);c.report()
+    c('Selected route is publishable after source review',g.publication_problems(),[])
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()
 if __name__=='__main__':selftest()

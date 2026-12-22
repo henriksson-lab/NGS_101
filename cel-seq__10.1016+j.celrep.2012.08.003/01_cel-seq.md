@@ -1,5 +1,33 @@
 # CEL-seq and CEL-seq2: barcoded 3' RNA-seq by T7 linear amplification
 
+## Current evidence for the original 2012 library ends
+
+The original 2012 detailed protocol names the TruSeq Small RNA RA3 adapter,
+RTP, RP1 and a uniquely indexed RPIX oligo. The March 2011 Illumina Rev C
+guide identifies the kit stocks, and the manufacturer sequence table gives
+the corresponding common primer families. The finished library diagram
+uses those families as a labelled inference. The selected stock revision,
+adapter end modifications, index member and actually loaded sequencing
+oligos remain open. [Original protocol, pp. 6–8](https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc4.pdf) ·
+[March 2011 Rev C guide](https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf) ·
+[Illumina sequence table, document 1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+RP1 anneals to the copied RA5 arm of the incoming RTP-derived cDNA.
+RPIX binds the copied RTP interval of that daughter. Reciprocal copying
+then carries both outer primer tails into the retained library, alongside the
+2012 source’s eight-base cell barcode and anchored poly(T). The candidate
+Read 1 binds upstream of the cell barcode. Read 2 starts on the opposite
+side and reads the transcript’s 3′ tag. The original reports at least
+15 bases for Read 1 and 50 bases for Read 2, with the library index acquired
+when needed. The diagram shows the vendor's six-base reference family.
+[Published article and supplement, Sequencing](https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc5.pdf)
+
+Earlier source-review records below preserve the history of the unresolved
+outer-arm model. The exact [May 2012 Rev D guide](https://support.illumina.com/documents/MyIllumina/b76a55b0-4ac7-4ee7-aa23-0e993cf7f467/TruSeq_SmallRNA_SamplePrep_Guide_15004197_D.pdf)
+remains inaccessible through the tested legacy route. The guide could
+establish the contemporaneous kit documentation. The study supplement does
+not identify a revision or a single RPIX stock.
+
 ## Active native migration, 2026-10-18
 
 Source scope: Published CellReports original+S1 j.celrep.2012.08.003_mmc5.pdf.txt Results75–100 and ExperimentalProcedures450–493; original detailed CEL-Seq Protocol2012-07-16 j.celrep.2012.08.003_mmc4.pdf.txt primer design38–85, amplification93–214, fragmentation216–248, library259–429.

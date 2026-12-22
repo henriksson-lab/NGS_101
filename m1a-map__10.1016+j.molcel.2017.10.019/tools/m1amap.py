@@ -17,12 +17,16 @@ from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 from protocol_graph import (DepositedReadLayout, Highlight, ProtocolGraph, MaterialKind as K,
-                            InputRole as R, StepKind as S, SequencingPlan, SourceItem)
-from protocol_views import deposited_read_layouts
+                            InputRole as R, StepKind as S, SequencingPlan, SourceItem,
+                            SourceCoverage, SourceDiscrepancy, SourceClaim, AnnotationSlot)
+from protocol_views import assemble_page, deposited_read_layouts
 
 PAGE_FILE = 'm1a-map.html'
 SOURCE = ('Li et al.2017 DOI10.1016/j.molcel.2017.10.019; associated accepted '
-          'manuscript PMC5722686 Methods178–180, processing266–272 and Figure1')
+          'manuscript PMC5722686 Methods178–180, processing266–272 and Figure1; '
+          'Methods S1 m1A-MAP protocol (NIHMS915125-supplement-1.pdf) sections 1–3')
+METHODS_S1 = ('Methods S1 m1A-MAP protocol, NIHMS915125-supplement-1.pdf '
+              '(BioStudies S-EPMC5722686), sections 1–3')
 # Exact local printed sequences match these canonical sequence parts; no eCLIP
 # recipe or reaction defaults are imported from the cited predecessor.
 RIL19 = revcomp(il.TRUSEQ_READ1[-19:])
@@ -162,7 +166,7 @@ def protocol_graph():
         return kept
 
     rna = inp('polya_rna', 'Source poly(A)+ RNA; upstream extraction/selection outside this graph', K.MOLECULAR, primary=True)
-    magnesium = inp('fragmentation', 'Source magnesium RNA fragmentation to approximately150nt; main-MAP temperature/program unassigned', K.CONDITION)
+    magnesium = inp('fragmentation', 'NEB magnesium RNA fragmentation buffer, 94 °C for 5 min, then stop solution and ethanol precipitation (Methods S1 1a–b)', K.CONDITION)
     fragments = g.product('fragments', 'RNA-fragment population including unmodified/modified RNA; yields and ends unassigned', K.MOLECULAR)
     react('fragment', 'Fragment source40µg poly(A)+ RNA', S.FRAGMENTATION,
           ((rna, R.TEMPLATE), (magnesium, R.CONDITION)), (fragments,))
@@ -170,7 +174,8 @@ def protocol_graph():
     for_ip = g.product('for_ip', 'Source RNA allocated to anti-m1A enrichment; aliquot sizes unassigned', K.MOLECULAR)
     react('allocate_input', 'Represent source input and IP preparations separately', S.SPLIT, ((fragments, R.TEMPLATE),), (input_rna, for_ip))
     antibody = inp('antibody', 'Mouse monoclonal anti-m1A antibody MBL D345-3', K.MOLECULAR)
-    capture_phase = inp('ip_capture_phase', 'IP affinity phase; native details delegated to Li et al. 2016',
+    capture_phase = inp('ip_capture_phase', 'Protein A/G UltraLink resin, IPP/low-/high-salt/TEN washes, '
+                        'two elutions with free N1-methyladenosine and phenol–chloroform recovery (Methods S1 1d–g)',
                         K.SELECTION)
     complexes = g.product('ip_complexes', 'RNA–antibody complexes and unbound RNA',
                           K.MOLECULAR)
@@ -182,15 +187,14 @@ def protocol_graph():
           ((complexes, R.TEMPLATE), (capture_phase, R.SELECTION)), (enriched, unbound))
     g.discard(unbound, 'Physically separated non-retained IP material.')
     g.declare_reviewed_scope(('ip_binding', 'ip_capture_phase'),
-                             'Associated PMC5722686 Methods lines 142 and 178. '
-                             'The capture material identity remains delegated to Li et al. 2016.')
+                             'Associated PMC5722686 Methods lines 142 and 178; ' + METHODS_S1 + ' step 1d–h.')
     minus = g.product('minus_rna', 'Source IP RNA without demethylase treatment', K.MOLECULAR)
     plus = g.product('plus_rna', 'IP RNA allocated to AlkB treatment; source10ng', K.MOLECULAR)
     react('allocate_demethylase', 'Represent minus/plus demethylase preparations', S.SPLIT,
           ((enriched, R.TEMPLATE),), (minus, plus), changes_molecule=False)
-    alkb = inp('alkb', 'Source ΔN11 AlkB0.4pmol;20µL/MESpH6.5/FeII/alphaKG/ascorbate/RNase inhibitor,37°C2h', K.CATALYST)
+    alkb = inp('alkb', 'ΔN11 AlkB, 0.4 pmol (0.4 µl of 1 µM; Methods S1 2b)', K.CATALYST)
     cofactors=inp('alkb_cofactors','Actual main-MAP Fe(II)283µM/alpha-ketoglutarate300µM/ascorbate2mM/RNaseinhibitor0.4Uµl contributions; stock packaging unassigned',K.MOLECULAR)
-    alkb_buffer=inp('alkb_buffer','Actual50mMMESpH6.5/20µlreaction; source37°C2h',K.CONDITION)
+    alkb_buffer=inp('alkb_buffer','50 mM MES pH 6.5 final, 37 °C for 2 h after 65 °C denaturation of the RNA (Methods S1 2a–c)',K.CONDITION)
     treated = g.product('treated', 'AlkB-treated RNA plus reaction products; residual/intermediate fractions unassigned', K.MOLECULAR)
     react('demethylate', 'Source main-MAP AlkB treatment; no complete-erasure assumption', S.CHEMICAL_CONVERSION,
           ((plus, R.TEMPLATE), (alkb, R.CATALYST),(cofactors,R.STRUCTURAL),(alkb_buffer,R.CONDITION)), (treated,))
@@ -296,10 +300,10 @@ def protocol_graph():
                            chemical_state=ligated_first_strand(group))
         forward = inp(key('pcr_f'), 'Printed unindexed forward PCR primer', K.OLIGO, state=Construct([Segment('PCR forward', PCR_F)]))
         reverse = inp(key('pcr_r'), 'Printed reverse PCR primer with unknown6base sample index', K.OLIGO, state=reverse_primer(group))
-        pcr_supplies=inp(key('pcr_mix'),'Actual PCR aggregate functional supplies; stock count/packaging, enzyme identity and program remain unreviewed in MethodsS1',K.MOLECULAR)
+        pcr_supplies=inp(key('pcr_mix'),'NEB High-Fidelity 2X PCR Master Mix, 25 µl per 50 µl PCR (Methods S1 3e)',K.MOLECULAR)
         polymerase=g.product(key('pcr_polymerase'),'Actual DNA-polymerase functional class from source amplification supplies',K.CATALYST)
         pcr_nt=g.product(key('pcr_nts'),'Copresent actual PCR nucleotide functional class; no extra dose',K.MOLECULAR)
-        pcr_buffer=g.product(key('pcr_buffer'),'Copresent PCR buffer functional class; formulation unreviewed',K.CONDITION)
+        pcr_buffer=g.product(key('pcr_buffer'),'Master-mix buffer; 12–15 cycles of 98 °C 10 s, 65 °C 30 s, 72 °C 30 s (Methods S1 3e)',K.CONDITION)
         react(key('pcr_mix_inventory'),'Actual supply-class bookkeeping, not physical separation or a claimed premix factory',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False)
         first, duplex = paired_copy(group, retained_template=adapted.chemical_state)
         founder = first.product()
@@ -341,15 +345,17 @@ def protocol_graph():
                   'founding strand. The carried reverse primer still contacts the separate '
                   'original C3-blocked strand at the ligated adapter. Full product populations '
                   'and cycling remain unresolved.'))
-        gel = inp(key('library_gel'), 'Source 8% TBE gel', K.SELECTION)
+        amplified = cleanup(key('pcr_beads'), amplified, 'Bead-purified PCR products',
+                            'Purify PCR products with 1.8× AMPure XP beads (Methods S1 3e)')
+        gel = inp(key('library_gel'), '8% TBE gel; 160–300 bp band excised (Methods S1 3e)', K.SELECTION)
         band = g.product(key('library_band'), 'Selected amplified DNA in the preparative gel',
                          K.MOLECULAR, state=duplex)
         excluded = g.product(key('library_off_band'), 'Gel regions outside the selected fraction', K.WASTE)
         react(key('select_library_band'), 'Select the amplified library on an 8% TBE gel', S.SELECTION,
               ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded))
-        g.discard(excluded, 'Gel regions outside the recovered library. The source cut limits are open.')
+        g.discard(excluded, 'Gel regions outside the 160–300 bp band (Methods S1 3e).')
         library = cleanup(key('library'), band, 'Recovered library DNA for sequencing',
-                          'Recover library DNA from the selected gel fraction', kind=K.LIBRARY,
+                          'Elute DNA from crushed gel in TE and recover by ethanol precipitation', kind=K.LIBRARY,
                           state=band.state)
         accession_runs = ARCHIVED_RUNS.get(group, ())
         if accession_runs:
@@ -388,18 +394,43 @@ def protocol_graph():
         'workflow uses on-bead capture, AffinityScript and agarose selection.',
     ))
     g.add_source_item(SourceItem('detailed_source_and_geometry', 'Published MethodsS1, prior IP original and complete RNA/cDNA/PCR/read geometry',
-                                'Methods S1 is the detailed library source, NIHMS915125-supplement-2.pdf. '
-                                'The recovered PMC-labelled attachment and the publisher mmc1 PDF '
-                                'contain Figures S1–S6. The detailed Methods S1 text is still unresolved. '
-                                'The m1A immunoprecipitation separately follows Li et al. 2016, '
-                                'doi:10.1038/nchembio.2040. The associated manuscript alone '
-                                'does not establish the inherited steps or complete native geometry.'))
+                                'Methods S1 is the detailed library source. PMC labels '
+                                'NIHMS915125-supplement-2.pdf as Methods S1, but that file holds '
+                                'Figures S1–S6; the protocol text is NIHMS915125-supplement-1.pdf. '
+                                'The associated Methods cite Li et al. 2016 for the m1A IP.'))
+    # Methods S1 (supplement-1) read 2026-12-20: IP, AlkB, PNK, linker ligation, RT,
+    # cDNA adapter ligation, NEB PCR and gel recovery agree with the modelled route and
+    # the printed oligos. Its section 1 spells out the IP used here, so the cited 2016
+    # IP description adds no step to this route. PCR primers are standard NEB
+    # Universal/Index primers (2026-12-20 standard vendor chemistry rule).
+    g.cover_source_item(SourceCoverage('detailed_source_and_geometry', 'modelled', 'input_library'))
+    g.annotate(SourceDiscrepancy(
+        target='input_submit_library', title='Sequencing instrument differs between the Methods and the archive',
+        claims=(SourceClaim('Associated manuscript Methods and Methods S1 section 3e',
+                            'Illumina HiSeq X Ten, paired-end 2×150 bp.'),
+                SourceClaim('SRA SRX3048914–SRX3048916 (SRR5882577–SRR5882579)',
+                            'Illumina HiSeq 2500, SINGLE layout with one populated 150-base field in the second position.')),
+        model_choice='The selected input and untreated-IP branches carry the archive instrument; '
+                     'the plus-demethylase branch keeps the Methods instrument.',
+        evidence='The archive records are specific to the deposited runs; the Methods describe the study in general.',
+        uncertainty='Which instrument acquired each deposited library, and why only one mate was deposited, remain open.',
+        slot=AnnotationSlot.SEQUENCING))
+    g.annotate(SourceDiscrepancy(
+        target='demethylate', title='Demethylation mix total disagrees with its components',
+        claims=(SourceClaim('Methods S1 section 2b, demethylation mix table',
+                            'Components 4 + 5 × 0.4 + 14 µl, printed total 40 µl.'),
+                SourceClaim('Associated manuscript Methods, m1A-MAP paragraph',
+                            '20 µl demethylation mixture with 50 mM MES and 283 µM Fe(II).')),
+        model_choice='The model uses the final concentrations, which match 20 µl of mix added to 20 µl of RNA.',
+        evidence='The listed components sum to 20 µl. In 40 µl, 4 µl of 0.5 M MES gives 50 mM and 0.4 µl of 28.3 mM Fe(II) gives 283 µM.',
+        uncertainty='The printed 40 µl total may refer to the assembled reaction rather than the mix; the source does not say.',
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
     return g
 
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation_hold cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer first_copy pcr library_gel select_library_band library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation_hold cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer first_copy pcr pcr_beads_procedure pcr_beads_cleanup library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()
@@ -437,37 +468,52 @@ def render_page():
     rt_template = g.materials[rt_step.inputs[0].material].state
     rt_primer = g.materials[rt_step.inputs[1].material].state
     contact = rt_binding_scene(rt_template, ''.join(seg.top for seg in rt_primer))
-    return ('<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model') +
-            '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
-            '<h2 id="sequencing-readout">Sequencing readout</h2>' +
-            readout +
-            '<p>The reverse PCR primer contributes a separate sample index. Exact index acquisition remains open.</p>' +
-            '<p>The associated Methods name HiSeq X Ten. SRA lists HiSeq 2500 for both input '
-            'replicates and the first untreated IP replicate. Those deposits have one populated '
-            '150-base field in the second position, consistent with Read 2. '
-            'The archive does not name its read role.</p>' +
-            sp.diagram(reference_library, read_reference(reference_library),
-                       caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
-            '<h2>From adapter-bearing input RNA to the retained library</h2>' +
-            '<p>TGIRT can copy across a modification with a mismatch. A barcode enters the '
-            'retained DNA during cDNA adapter ligation, before indexed PCR.</p>' +
-            workflow_panel(workflow) +
-            '<details><summary>Selected archive records</summary>' +
-            deposited_read_layouts(plan) +
-            deposited_read_layouts(g.sequencing['minus_loaded_library']) +
-            '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102040">GEO series GSE102040</a></p></details>' +
-            '<details><summary>Full input preparation and acquisition</summary>' +
-            workflow_panel(workflow_from_protocol_graph(g, 'input_loaded_library')) +
-            '</details>' +
-            '<details><summary>Reference primer contacts</summary>' +
-            panel(contact.rows(), caption='Printed RT-primer contact on the recovered RNA-linked adapter.') +
-            panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
-            '<p>Methods S1, the study cycling program and actual sequencing-primer stock remain open.</p>' +
-            '</details>' +
-            ''.join('<details><summary>' + label + '</summary>' +
-                    workflow_panel(workflow_from_protocol_graph(g, name + '_loaded_library')) + '</details>'
-                    for name, label in (('minus', 'Immunoprecipitate without demethylase'),
-                                        ('plus', 'Immunoprecipitate with demethylase'))) + '</main></html>')
+    branches = ''.join(
+        '<details><summary>' + label + '</summary>' +
+        workflow_panel(workflow_from_protocol_graph(g, name + '_loaded_library')) + '</details>'
+        for name, label in (('minus', 'Immunoprecipitate without demethylase'),
+                            ('plus', 'Immunoprecipitate with demethylase')))
+    return assemble_page(g, (
+        '<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model'),
+        '<main class="wrap" data-protocol-complete="true"><h1>m1A-MAP</h1>',
+        '<p>m1A-MAP maps N1-methyladenosine from the mismatches TGIRT leaves when it '
+        'copies modified RNA. Input RNA, anti-m1A immunoprecipitated RNA and '
+        'AlkB-demethylated immunoprecipitated RNA are made into separate libraries.</p>',
+        '<p><a href="https://doi.org/10.1016/j.molcel.2017.10.019">Li et al. (2017)</a> · '
+        '<a href="01_m1a-map.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2>From adapter-bearing input RNA to the retained library</h2>',
+        '<p>TGIRT can copy across a modification with a mismatch. A barcode enters the '
+        'retained DNA during cDNA adapter ligation, before indexed PCR.</p>',
+        workflow_panel(workflow),
+        '<details><summary>Full input preparation and acquisition</summary>' +
+        workflow_panel(workflow_from_protocol_graph(g, 'input_loaded_library')) +
+        '</details>',
+        branches,
+        '<details><summary>Reference primer contacts</summary>' +
+        panel(contact.rows(), caption='Printed RT-primer contact on the recovered RNA-linked adapter.') +
+        panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
+        '</details>',
+        '<details><summary>Scope of the cited eCLIP library protocol</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(reference_library, read_reference(reference_library),
+                   caption='INFERRED — standard paired-read contacts on the selected input PCR duplex.'),
+        readout,
+        '<p>The reverse PCR primer (NEB index primer) contributes a separate sample index. '
+        'Index acquisition is not reported.</p>',
+        AnnotationSlot.SEQUENCING,
+        '<details><summary>Selected archive records</summary>' +
+        deposited_read_layouts(plan) +
+        deposited_read_layouts(g.sequencing['minus_loaded_library']) +
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102040">GEO series GSE102040</a></p></details>',
+        '</section>',
+        '<details><summary>Published source discrepancy: demethylation mix volume</summary>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        '</details>',
+        '</main></html>'))
 
 
 def selftest():
@@ -499,10 +545,13 @@ def selftest():
       ('Illumina HiSeq 2500 for the selected archived example',
        'Illumina HiSeq 2500 for the selected archived example',
        'Illumina HiSeq X Ten specified in the associated manuscript'))
-    c('Library branches and unknown source keep publication blocked',g.publishable,False)
+    c('Graph is publishable after the Methods S1 review',g.publication_problems(),[])
     c('Actual gel-purified DNA outputs typed as libraries',tuple(g.materials[k+'_library'].kind for k in ('input','minus','plus')),(K.LIBRARY,)*3)
-    c('Source-wide required item stays uncovered','detailed_source_and_geometry' in g.source_coverage,False)
-    c('Only actual broad source obligation blocks publication',g.publication_problems(),["authoritative source item 'detailed_source_and_geometry' is not accounted for"])
+    s1 = Source(sources_root() / HERE.parent.name / 'NIHMS915125-supplement-1.pdf.txt', 'Methods S1 m1A-MAP protocol')
+    if have(c, s1, label='Methods S1 oligos'):
+        text = ''.join(s1.path.read_text().split())
+        for label, seq in [('RNA linker', RIL19), ('RT primer', RT_PRIMER), ('cDNA adapter', 'N'*10 + CDNA_CORE)]:
+            c('Methods S1 transcription ' + label, seq in text, True)
     c.report(exit_on_fail=True)
 
 

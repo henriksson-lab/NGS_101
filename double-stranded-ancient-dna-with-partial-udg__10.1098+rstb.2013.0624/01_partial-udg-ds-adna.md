@@ -49,3 +49,21 @@ fill-in and a PCR that leaves the adapters short. The representative
 intermediates retain both barcode landmarks and keep the short adapter
 windows symbolic. Both PCR steps use the corresponding short-adapter
 input. Exact oligo sequences and primer landings remain open.
+
+## Standard adapter arms and indexing primers (2026-12-20)
+
+🔴 Electronic supplementary table S1 (`rstb20130624supp1.pdf`) prints the
+barcoded adapters, PreHyb-F/R and index primers. It is not in PMC (the PMC
+Cloud bucket has no PMC4275898 entry), the publisher download remains a
+manual row in the source manifest, and the Reich-lab PDF copy of the article
+contains the main text only (checked 2026-12-20). 🟡 Under the 2026-12-20
+standard-chemistry rule the adapters are now drawn with inferred
+TruSeq-compatible arms: the Methods describe long oligos "with truncated
+Illumina-specific universal adapter sites" hybridized to a short oligo, both
+ending in the 7-mer barcode, prepared as in Meyer & Kircher (ref. 29). The
+P5-side arm is the TruSeq Read 1 adapter site and the P7-side arm the TruSeq
+Read 2 adapter site; the short oligo pairs with the barcode and the last ten
+arm bases (blunt ligating end). Indexing PCR uses inferred TruSeq-compatible
+primers (P5/P7, 7-nt index, then the first 20/21 arm bases), giving an exact
+inferred PCR geometry. PreHyb-F and PreHyb-R stay named but undrawn: their
+only printed source is table S1, recorded in `PCR_PRIMER_EXCEPTIONS`.

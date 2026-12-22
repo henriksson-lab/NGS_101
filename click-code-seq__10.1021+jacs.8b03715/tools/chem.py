@@ -14,12 +14,13 @@ from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
-                            SourceDiscrepancy, SourceItem, StepKind, Terminal)
+                            SourceCoverage, SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_views import render_annotations
 from protocol_model import role
 
 PAGE_FILE = "click-code-seq.html"
-SOURCE = "Wu, McKeague and Sturla, doi:10.1021/jacs.8b03715, Supporting Information, yeast genomic DNA methods and Table S1"
+SOURCE = ("Wu, McKeague and Sturla, doi:10.1021/jacs.8b03715, published article and publisher "
+          "Supporting Information, yeast genomic DNA methods and Table S1")
 ROCHE_YEAST_GUIDE = "Roche 11 814 770 001, version 09 (September 2017), pp. 12–13, yeast procedure"
 P5_SECOND = il.P5[:19]
 P7_SECOND = il.P7[:19]
@@ -502,7 +503,9 @@ def protocol_graph():
         "The reason for the difference and the exact instrument mask remain open.",
         slot=AnnotationSlot.AFTER_WORKFLOW,
     ))
-    graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
+    graph.sequence(loaded, SequencingPlan(library=indexed, primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["I1"]),
+                                        acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
+                                        unassigned_roles=("Index 1 (i7)",),
                                         read_uses={"Read 1": "extract_then_include"},
                                         deposited_reads=(DepositedReadLayout('SRR6879696', (('Read 1', 151),),
                                                                              'https://www.ncbi.nlm.nih.gov/sra/SRR6879696'),),
@@ -529,11 +532,22 @@ def protocol_graph():
                                      "The Academia.edu record displays a copy of that supporting information. "
                                      "The article body remains unread. Exact kit revision, primer stock and selected "
                                      "index stay open assignments on the conditional reference."))
+    graph.cover_source_item(SourceCoverage(
+        "library_completion", "not applicable",
+        reason="Reviewed 2026-12-20: the published JACS article body (user_click_code_seq_ja8b03715.pdf; "
+               "Labeling and Amplifying 8-oxoG, yeast genome paragraph, Figure 1) and the publisher "
+               "Supporting Information (user_click_code_ja8b03715_si_001.pdf; Experimental section and "
+               "Table S1) were read. The article delegates the library procedure to the SI, states MiSeq "
+               "sequencing and agrees with the modelled route; every Table S1 oligo matches the copy "
+               "previously used. The drawn index is the printed P7-01/02/03 whitelist; the member used per "
+               "replicate is not reported. The Roche extraction kit is modelled from its version 09 guide."))
     return graph
 
 
 def render_page():
-    graph = protocol_graph()
+    from chemdraw import protocol_graph_panels
+    from protocol_views import SequencingReadout, SourceRead, assemble_page, deposited_read_layouts
+    graph = protocol_graph().require_publishable()
     library = graph.materials["final_library"].state
     read1 = sp.TRUSEQ["R1"]
     contact = sp.locate(library, read1)
@@ -544,47 +558,40 @@ def render_page():
     if index_contact is None or index_contact.reads_from != "P7 index":
         raise ValueError("The reference index contact must lead into the published P7 index interval")
     plan = graph.sequencing["loaded_yeast_library"]
-    start = graph.materials['lesion_marked'].state
-    route = Workflow(MolecularState('Selected lesion-side yeast strand bearing terminal propargyl-dG',
-                                     tuple(start.rows())), track_graph=False)
-    for key, title, caption in (
-        ('clicked_yeast_dna', 'INFERRED — click chemistry attaches the lesion locator',
-         'The covalent triazole joins the locator to the terminal modified dG.'),
-        ('captured_yeast_dna', 'Biotin affinity retains the selected coded DNA',
-         'The retained strand supplies the lesion-end marker and genomic interval for library preparation.'),
-        ('released_strand', 'INFERRED — the opposite adapter adds the L-P7 arm',
-         'Bead-bound phosphorylation and ligation precede release of the representative single strand.'),
-        ('indexed_pcr', 'INFERRED — the first PCR copies the locator and adds an index',
-         'P5-uni contacts the locator-bearing original. The Vent-derived opposite arm supplies the P7-index contact.'),
-        ('loaded_yeast_library', 'The second PCR enriches the indexed library',
-         'The fixed locator remains at Read 1 entry. The sample-index member and index acquisition remain open.'),
-    ):
-        state = graph.materials[key].state
-        if isinstance(state, Construct):
-            state = Scene.duplex(list(state), unpaired=tuple(seg.name+"'" for seg in state if seg.is_role_token()))
-        route.react(title, state.rows(), name=title, note=caption)
     locator, = sp.feature_spans(library, (read1,), plan.read_lengths)
-    return "\n".join([
-        head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
-        '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.diagram(library, (read1, index1), caption="INFERRED — standard Read 1 and Index 1 reference contacts"),
-        sp.read_spec_table((sp.read_spec('Read 1', 150,
-                                        f'Locator at bases {locator.cycles}, followed by the lesion-adjacent '
-                                        'genomic sequence. After trimming the locator, the mapped '
-                                        'strand-facing end identifies the lesion coordinate.',
-                                        'extract_then_include'),), plan.limitation),
-        info('The six-base P7 index interval is a physical feature in the candidate library. '
-             'The original archive does not establish a separate index read.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
+    readout = SequencingReadout(
+        "loaded_yeast_library",
+        caption="INFERRED — yeast click-code-seq library with TruSeq Read 1 and Index 1 contacts",
+        note="The drawn library is the yeast genomic DNA preparation. Its oligos are printed in Table S1; "
+             "the reaction order between them is inferred where noted. The printed P7 index is one of "
+             "three members, and the source does not report an index read.",
+        reads=(SourceRead("Read 1", 150,
+                          f"Locator at bases {locator.cycles}, followed by the lesion-adjacent genomic "
+                          "sequence. After trimming the locator, the mapped strand-facing end identifies "
+                          "the lesion coordinate.", "extract_then_include"),),
+        after_html=deposited_read_layouts(plan),
+    )
+    return assemble_page(graph, (
+        head("Click-code-seq"),
+        '<main class="wrap" data-protocol-complete="true">'
+        '<h1>Click-code-seq</h1>',
+        info('<a href="https://doi.org/10.1021/jacs.8b03715">Wu, McKeague and Sturla (2018)</a>. '
+             'Fpg and APE1 excise 8-oxoG and leave a one-nucleotide gap. A 3′-propargyl dGTP fills '
+             'the gap, and copper-catalysed click chemistry joins an azide-bearing locator code to '
+             'that end. Sequencing from the locator marks each lesion position in the yeast genome.'),
+        '<p class="research-notes"><a href="01_click-code-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
         '<h2>From the coded yeast lesion to the sequencing library</h2>',
-        workflow_panel(route),
-        '<details><summary>Full yeast lesion processing and library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "loaded_yeast_library")), '</details>',
-        '<details><summary>Indexing and amplification primer contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
-        "</main>",
-    ])
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True),
+        readout,
+        '<details><summary>Indexing and amplification primer contacts, source records</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        info(plan.limitation),
+        info("Source: " + SOURCE + "."),
+        '</details></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -601,5 +608,5 @@ def selftest():
     released = graph.materials["released_strand"].state.strands["released"].segs
     check("The same five-base genomic contact window follows the ligated strand into release",
           (ligated[2:], len(released[1])), (released[1:], LP7_RANDOM_NT))
-    check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    check("Publishable page carries the completion marker", "data-protocol-complete=\"true\"" in render_page(), True)
     check.report()

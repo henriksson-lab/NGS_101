@@ -12,7 +12,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind
 from protocol_model import molecule, role
 from protocol_views import render_annotations
 
@@ -93,11 +93,15 @@ def protocol_graph():
     transcript = Segment("Selected RNA fragment", "X" * 32, placeholder=True,
                          note="Schematic width; native fragment sequence and length vary")
     input_rna = prepare_library_rna(graph, transcript)
-    random3 = Segment("3′ adapter four random bases","NNNN",placeholder=True)
+    random3 = Segment("3′ adapter four random bases","NNNN",placeholder=True,
+                      feature=feature('fclip.random3', 'umi', 'random',
+                                      note='Methods: PCR duplicates collapsed on the 5′ and 3′ 4-nt random sequences.'))
     fixed3 = Segment("Published 3′ adapter body",TRUSEQ_SMALL_RNA_RA3)
     terminal_c = Segment('Blocked terminal dideoxy-C', 'C', note='Table S5 /3ddC/; no 3′ hydroxyl')
     adapter3_parts = [random3, fixed3, terminal_c]
-    random5 = Segment("5′ adapter four random bases","NNNN",placeholder=True)
+    random5 = Segment("5′ adapter four random bases","NNNN",placeholder=True,
+                      feature=feature('fclip.random5', 'umi', 'random',
+                                      note='Methods: PCR duplicates collapsed on the 5′ and 3′ 4-nt random sequences.'))
     fixed5 = Segment("Published RNA 5′ adapter body",TRUSEQ_SMALL_RNA_RA5.replace("T","U"))
     donor3 = Scene()
     donor3.strand("3′ adapter", adapter3_parts, mod5="rApp", mod3="ddC")
@@ -330,20 +334,23 @@ def protocol_graph():
         "Authors' HEK293T replicate 1 preparation, GEO GSM2459873, Extraction protocol",
     )
     graph.add_source_item(SourceItem("defining_methods", "Complete oligo and library layout",
-                                     "Published Table S5 orders and GSM2459873 extraction/processing "
-                                     "are selected sources. The defining STAR Methods PDF and the "
-                                     "complete later Methods protocol (10.1016/j.ymeth.2018.06.004) "
-                                     "remain unavailable. The same-study Mendeley v5 deposit labels "
-                                     "its content as autoradiography and refers back to STAR Methods. "
-                                     "Native occupied product geometry and actual "
-                                     "study index assignments remain open."))
+                                     "Kim et al. 2017 STAR Methods (version of record PDF, recovered "
+                                     "2026-12-20), 'DROSHA fCLIP-seq - Library Preparation and High-Throughput "
+                                     "Sequencing' and 'Sequence processing and alignment', with Table S5. "
+                                     "The Methods confirm the GSM2459873 order of steps and name Table S5 as "
+                                     "the oligo list. Formaldehyde crosslinking, DROSHA IP and Proteinase K "
+                                     "precede the modelled RNA input. Cutadapt -g TACAGTCCGACGATC and "
+                                     "-A TGGAATTCTCGGGTGCCAAGG, PEAR -n 50 and collapse on the 5′ and 3′ "
+                                     "4-nt random sequences are stated. The Methods give no read cycles, "
+                                     "loaded primers or sample-to-index assignment, which remain open."))
+    graph.cover_source_item(SourceCoverage("defining_methods", "modelled", "library_submitted"))
     return graph
 
 
 def render_page():
     from seqprimers import read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["library_submitted"]
     archive = plan.deposited_reads[0]
     states = graph.materials
@@ -364,14 +371,25 @@ def render_page():
     route.react('Add the sample index by PCR and recover the selected library band',
                 states['library_submitted'].state.rows(), name='Selected indexed duplex')
     return "\n".join([
-        head("fCLIP-seq"), '<main class="wrap"><h1>fCLIP-seq</h1>',
-        '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
+        head("fCLIP-seq"),
+        '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>fCLIP-seq</h1>',
+        '<p><a href="01_fclip-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>', info(SOURCE),
+        info("HEK293T fCLIP-seq using the matched sample record. "
              "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('Merged reads map the ends of DROSHA-associated RNA. Each library adapter '
-             'contains a junction-proximal four-base variable stretch. Its identifier use '
-             'is unassigned.'),
+        '<h2>From the selected RNA to the paired-end library</h2>',
+        workflow_panel(route),
+        '<details><summary>RNA recovery, end treatment and complete library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        panel(states['library_submitted'].state.rows(),
+              caption='INFERRED — selected indexed duplex with the retained RNA interval'),
+        info('Merged reads map the ends of DROSHA-associated RNA. Each adapter carries a '
+             'junction-proximal four-base random window; the Methods collapse PCR duplicates '
+             'on the pair of windows.'),
         read_spec_table(
             (read_spec(role, f"{length} stored", plan.read_uses[role], "include")
              for role, length in archive.reads),
@@ -379,13 +397,7 @@ def render_page():
             "and merging the mates. Exact programmed cycles and native primer placement remain open.",
         ),
         f'<p><a href="{archive.source_url}">Matched archive run {archive.accession}</a></p>',
-        panel(states['library_submitted'].state.rows(),
-              caption='INFERRED — selected indexed duplex with the retained RNA interval'),
-        '<h2>From the selected RNA to the paired-end library</h2>',
-        workflow_panel(route),
-        '<details><summary>RNA recovery, end treatment and complete library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),
-        '</details>',
+        '</section>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
         "</main>",
@@ -416,5 +428,6 @@ def selftest():
           graph.steps["recover_library"].inputs[0].material, "selected_library_band")
     check("Gel-purified library is the reported sequencing input",
           graph.terminals["library_submitted"].disposition, Disposition.SEQUENCING)
-    check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    check("Publishable page carries the graph-complete marker",
+          'data-protocol-complete="true"' in render_page(), True)
     check.report()

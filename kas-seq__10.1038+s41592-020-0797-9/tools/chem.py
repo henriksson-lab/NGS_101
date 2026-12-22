@@ -6,16 +6,21 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal, Disposition
 import seqprimers as sp
-from illumina import TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
+import nextera as nx
 PAGE_FILE='kas-seq.html'
 TITLE='KAS-seq — reversible guanine tagging and DNA enrichment'
 NOTES='01_kas-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-020-0797-9">Wu et al. (2020)</a>, publisher Supplementary Protocol sections1–3; associated accepted manuscript PMC7205578; <a href="https://doi.org/10.1038/s41592-020-0881-1">Author Correction</a>.'
-SWIFT_GUIDE = 'Swift Accel-NGS Methyl-Seq DNA Library Kit 30024, version 2.0, pp. 2, 4, 10–13.'
+SWIFT_GUIDE = 'Swift Accel-NGS Methyl-Seq DNA Library Kit 30024, version 2.0, pp. 2, 4, 10–13 and Appendix D pp. 18–19.'
+LOW_INDEX_SOURCE = (
+    "Wu et al. Supplementary Protocol low-input steps 6 and 13–16, Illumina 20027213 "
+    "tagmentation UD index set and Illumina Adapter Sequences #1000000002694 v22 pp. 3–4."
+)
 SUMMARY='N3-kethoxal tags accessible guanines in single-stranded DNA. Azide–DBCO coupling adds biotin for streptavidin enrichment. Bulk sonication/Swift library preparation and low-input tagmentation/on-bead PCR remain distinct branches.'
 CAVEAT=('INFERRED — the displayed guanine represents a possible accessible site, not an assigned genomic coordinate or complete labeling. '
 'Only fragment enrichment is mapped; the sequencing read does not directly identify the adduct position. '
@@ -24,7 +29,8 @@ CAVEAT=('INFERRED — the displayed guanine represents a possible accessible sit
 'The graph follows the published Supplementary Protocol: bulk click input2µg and RNaseA15min; low-input D4074 and Tn5 15027865. '
 'The associated accepted-manuscript Methods instead describes1µg/5min, D4068 and10527865. Those source/version differences are not silently merged. '
 'The published correction changes the synthetic-oligo characterization concentration from100mM to100µM; live-cell5mM N3-kethoxal is unchanged. '
-'The bulk completion view shows inferred insert-facing arms from Swift v2.0. Exact historical kit internals, index assignments and low-input adapters remain open.')
+ "Bulk uses the shared Swift LT/HT architecture. Low-input uses the printed Nextera-class "
+ "arms compatible with the source-named IDT tagmentation index set. Exact stock members remain open.")
 
 @dataclass(frozen=True)
 class TaggedDNA:
@@ -45,7 +51,11 @@ class TaggedDNA:
         sc=Scene()
         segments=[role('genomic flank'),Segment('representative accessible guanine','G',inferred=True),role('genomic flank after selected site')]
         if self.end_architecture.startswith('Tn5-tagged;'):
-            segments=[role('unassembled loaded-adapter-derived end'),*segments,role('unassembled opposite loaded-adapter-derived end')]
+            sc.strand('opposite', (Segment('Transferred Read 2 arm', nx.READ2_PRIMER, "r2",
+                                           inferred=True), *complement_segments(segments)),
+                      label='Representative opposite partial strand')
+            segments=[Segment('Transferred Read 1 arm', nx.READ1_PRIMER, "r1", inferred=True),
+                      *segments]
         sc.strand('dna',segments,label='INFERRED — representative genomic site')
         sc.note('dna','End architecture: '+self.end_architecture)
         if self.treatment:
@@ -58,23 +68,46 @@ class TaggedDNA:
         if self.guanine_state=='heat-deprotected DNA':sc.note('dna','95 C treatment removes the reversible label operationally; released tag chemistry and conversion yield are not assigned.')
         return sc.rows()
 
-BULK_LIBRARY = Construct((
-    role('outer P5 region; indexing configuration unassigned', inferred=True),
-    Segment('fixed P5-side arm shared by Swift v2.0 LT and HT', TRUSEQ_READ1, inferred=True),
-    role('human genomic DNA from selected fraction', inferred=True),
-    role('Adaptase-added tail; sequence and length unassigned', inferred=True),
-    Segment('fixed insert-facing arm at the opposite Swift end', revcomp(TRUSEQ_READ2[:-1]), inferred=True),
-    role('outer opposite Swift end; index sequence unassigned', inferred=True),
-), name='INFERRED bulk KAS library arms; regional Swift 30024 reference')
-LOW_LIBRARY=Construct((role('unassembled Tn5/i5-primer-derived arm'),Segment('i5 index; length and bases unassigned','[i5 index]',placeholder=True,feature=feature('kas_low_i5','sample_index','unknown')),role('genomic DNA from selected fraction'),Segment('i7 index; length and bases unassigned','[i7 index]',placeholder=True,feature=feature('kas_low_i7','sample_index','unknown')),role('unassembled i7-primer-derived arm')),name='low-input KAS library; adapter/index members unresolved')
-FINAL_LIBRARY=Construct((role('branch-specific unassembled library end'),role('genomic DNA from input or enriched fraction'),role('branch-specific unassembled opposite end')),name='role-only KAS library overview')
-FINAL_CAPTION='Role-only overview; bulk Swift and low-input Tn5 endpoints are kept separate in the graph. No shared adapter architecture is asserted.'
-SEQ_PRIMERS=()
-SEQUENCING_UNAVAILABLE='Exact source-version adapter and sequencing-primer polymers remain unassembled. Bulk is source-associated NextSeq500 single-end80bp; publisher low-input protocol states single-end without assigning a cycle length. No low-input cycle mask is borrowed from the bulk description.'
-READ_SPECS=(sp.read_spec('Read 1','bulk80; low-input unassigned','genomic sequence of selected DNA fragments; adduct is not a base-resolved readout','include'),)
-SEQUENCING_ENDING='Both input controls and streptavidin-enriched fractions are sequenced; source aims for30million single-end reads per sample. Reads extended to150bp in analysis are computational intervals, not150 sequenced bases.'
-
-
+# Appendix D prints the same outer 25 P5 bases and Read 1 arm for LT and HT.
+# HT has the extra ACAC and an eight-base i5 between these shared regions. The terminal
+# 22 bases are present in every printed P7-side option. Only some options
+# print AT immediately upstream of this common physical 3′ end.
+BULK_P5 = Segment("Shared 25-base P5 interval", P5[:-4], "p5", inferred=True)
+BULK_R1 = Segment("Shared Swift Read 1 arm", TRUSEQ_READ1, "r1", inferred=True)
+BULK_R2 = Segment("Shared opposite Swift arm", revcomp(TRUSEQ_READ2[:-1]), "r2", inferred=True)
+BULK_P7 = Segment("Shared 3′ Swift P7 interval", revcomp(P7)[2:], "p7", inferred=True)
+BULK_I5_CHOICE = role("ACAC and i5 only in the HT option", inferred=True)
+BULK_I7 = Segment("Swift i7 read window", "N" * 8, "idx", placeholder=True,
+                  feature=feature("kas_bulk_i7", "sample_index", "unknown"))
+BULK_P7_CHOICE = role("Two additional bases in some Swift options", inferred=True)
+ADAPTASE_TAIL = role("Variable Adaptase-added tail", inferred=True)
+GENOMIC = Segment("Selected human genomic fragment", "X" * 78, placeholder=True)
+BULK_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "I1"))
+LOW_PRIMERS = tuple(sp.NEXTERA[key] for key in ("R1", "I1", "I2"))
+LOW_FWD = Construct((
+    Segment("P5", P5, "p5"), Segment("i5", "N" * 10, "idx", placeholder=True,
+                                    feature=feature("kas_low_i5", "sample_index", "unknown")),
+    Segment("S5", nx.S5, "r1"),
+), name="20027213-compatible i5 primer family")
+LOW_REV = Construct((
+    Segment("P7", P7, "p7"), Segment("i7", "N" * 10, "idx", placeholder=True,
+                                    feature=feature("kas_low_i7", "sample_index", "unknown")),
+    Segment("S7", nx.S7, "r2"),
+), name="20027213-compatible i7 primer family")
+LOW_CORE = (
+    Segment("Read 1N", nx.READ1_PRIMER, "r1", inferred=True), GENOMIC,
+    Segment("Read 2N complement", revcomp(nx.READ2_PRIMER), "r2", inferred=True),
+)
+LOW_LIBRARY = Construct((
+    *LOW_FWD.segments[:-1], *LOW_CORE, *complement_segments(LOW_REV.segments[:-1], ""),
+), name="Inferred low-input KAS library, compatible with the named tagmentation stock")
+FINAL_LIBRARY = LOW_LIBRARY
+SEQ_PRIMERS = LOW_PRIMERS
+SEQUENCING_ENDING = (
+    "Input and enriched fractions are sequenced separately. The enrichment localizes "
+    "fragments that carried the reversible tag. Sequencing does not identify which "
+    "guanine carried that tag."
+)
 
 def _take(g,key,stock,label):
  part=g.product(key+'_selected',label,K.MOLECULAR,state=stock.state)
@@ -134,10 +167,10 @@ def _bulk_library(g,prefix,dna,cycles):
   return g.input(prefix+'_'+suffix,label,kind,state=state,source=SWIFT_GUIDE),port
 
  adaptase=stock('swift_adaptase_mix','Reference Adaptase reaction mix',K.CONDITION,R.CONDITION)
- genomic_core = Segment('Selected genomic DNA interior', 'XXXXXX', placeholder=True)
+ genomic_core = GENOMIC
  first=molecule('Adaptase reference product',(
      genomic_core,
-     BULK_LIBRARY.segments[3],
+     ADAPTASE_TAIL,
      role('first truncated adaptor', inferred=True),
  ))
  adapted=g.product(prefix+'_swift_adapted','DNA with the first reference adaptor at its 3′ end',
@@ -197,21 +230,22 @@ def _bulk_library(g,prefix,dna,cycles):
                                                       clean.state, adapter[0].state))
  prepared=_cleanup(g,prefix+'_swift_ligation_cleanup',ligated,
                    'Swift reference — recover adaptor-bearing DNA by bead cleanup')
- p5_arm = molecule('Shared Swift v2.0 P5-side primer interval',
-                   (Segment('Fixed insert-facing P5-side arm', TRUSEQ_READ1, inferred=True),))
- p7_arm = molecule('Shared Swift v2.0 P7-side primer interval',
-                   (Segment('Fixed insert-facing P7-side arm', TRUSEQ_READ2[:-1], inferred=True),))
- primers=(stock('swift_p5','P5-side primer interval; indexing option unassigned',
+ p5_arm = molecule('Documented Swift LT forward arm with the common P5/Read 1 interval',
+                   (BULK_P5, BULK_R1))
+ p7_arm = molecule('Documented common insert-facing reverse primer interval',
+                   (Segment('Shared insert-facing reverse arm', TRUSEQ_READ2[:-1], inferred=True),))
+ primers=(stock('swift_p5','Shared Swift forward arm; i5 applies only to HT',
                 K.OLIGO,R.STRUCTURAL,state=p5_arm),
-          stock('swift_p7','P7-side primer interval; index member unassigned',
+          stock('swift_p7','Shared Swift reverse arm; complete order depends on stock',
                 K.OLIGO,R.STRUCTURAL,state=p7_arm))
  polymerase=stock('swift_pcr_mix','Reference Enzyme R3 in the Indexing PCR mix',K.CATALYST,R.CATALYST)
  pcr_buffer=stock('swift_pcr_buffer','Reference Buffer R1 in the Indexing PCR mix',K.CONDITION,R.CONDITION)
  pcr_reagent=stock('swift_pcr_reagent','Reference Reagent R2 in the Indexing PCR mix; composition unresolved',
                    K.MOLECULAR,R.STRUCTURAL)
  indexed_reference = Construct(
-     (*BULK_LIBRARY.segments[:2], *prepared.state.strands['parent DNA'].segs[:2],
-      *BULK_LIBRARY.segments[4:]), name=BULK_LIBRARY.name,
+     (BULK_P5, BULK_I5_CHOICE, BULK_R1, *prepared.state.strands['parent DNA'].segs[:2],
+      BULK_R2, BULK_I7, BULK_P7_CHOICE, BULK_P7),
+     name="Inferred common Swift 30024 endpoint for bulk KAS",
  )
  amplified=g.product(prefix+'_swift_amplified','Indexed PCR DNA before cleanup',K.MOLECULAR,
                      state=indexed_reference,inferred=True)
@@ -228,7 +262,7 @@ def _bulk_library(g,prefix,dna,cycles):
      'swift_pcr_cleanup_dna',
  )),SWIFT_GUIDE)
  selected=_loading_portion(g,prefix,library)
- acquisition_source='Wu et al. 2020, KAS-seq library preparation, PMC7205578 JATS line 124'
+ acquisition_source='Wu et al. 2020, published Methods, KAS-seq section, DOI 10.1038/s41592-020-0797-9'
  platform=g.input(prefix+'_nextseq','Illumina NextSeq 500',K.CONDITION,source=acquisition_source)
  loaded=g.product(prefix+'_loaded','Selected bulk library presented for single-end acquisition',
                   K.LIBRARY,state=selected.state)
@@ -237,13 +271,15 @@ def _bulk_library(g,prefix,dna,cycles):
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,prefix+'_present_library',loaded.id),acquisition_source)
  g.sequence(loaded,SequencingPlan(
-     library=indexed_reference, read_lengths={'Read 1':80}, acquired_roles=('Read 1',),
-     read_uses={'Read 1':'Trim adapter sequence and low-quality bases before genomic alignment'},
-     limitation='The associated manuscript reports single-end NextSeq 500 reads of 80 bases. '
+     library=indexed_reference, primers=BULK_PRIMERS, read_lengths={'Read 1':80},
+     acquired_roles=('Read 1',), unassigned_roles=('Index 1 (i7)',),
+     read_uses={'Read 1':'include'},
+     limitation='The published Methods report single-end NextSeq 500 reads of 80 bases. '
                 'The four matched DMSO-control HEK293 input and IP runs average 83 deposited '
                 'bases per spot. The sequencing table uses the Methods’ reported 80-base '
                 'read setting. The reason for the difference and the full instrument cycle '
-                'mask, native primer contacts and index assignment remain open.'))
+                'mask and selected index remain open. The drawn contacts follow the compatible '
+                'Swift constant intervals printed in Appendix D.'))
 
 
 def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
@@ -259,8 +295,15 @@ def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
  nts=g.product(prefix+'_q5_nt','Nucleotide component of the same actual 25 µl Q5 Master Mix; no fresh dNTP dose',K.MOLECULAR)
  buf=g.product(prefix+'_q5_buffer','Buffer component of the same actual 25 µl Q5 Master Mix',K.CONDITION)
  g.react(prefix+'_q5_components','Copresent components of the actual prepared stock; no physical separation or extra additions',S.GENERIC,((stock,R.TEMPLATE),),(polymerase,nts,buf),changes_molecule=False)
- extended_state = replace(sample.state, end_architecture=
-                          'Tn5-tagged; extension-stage end boundaries unresolved')
+ def low_duplex(label, note):
+  view = Scene.duplex(LOW_CORE, on=GENOMIC.name, label=label)
+  view.note("top", note)
+  return view
+
+ extended_state = low_duplex(
+     "Inferred low-input extension product",
+     "Both transfer arms bound the selected genomic interval. The adduct position is unassigned.",
+ )
  filled = g.product(prefix+'_extended', 'Low-input DNA after initial extension', K.MOLECULAR,
                     state=extended_state)
  program_source = 'Published Supplementary Protocol MOESM1 low-input step 14'
@@ -280,15 +323,29 @@ def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
          source='Published Supplementary Protocol MOESM1 low-input steps 12–14')
  preheat = g.input(prefix+'_preheat_condition', '95 °C for 10 minutes', K.CONDITION)
  heated = g.product(prefix+'_preheated', 'Preheated low-input PCR template', K.MOLECULAR,
-                    state=replace(extended_state, guanine_state='post-heat adduct status unresolved',
-                                  treatment=
-                                  'PCR preheated; exact strand and adduct populations unresolved.'))
+                    state=low_duplex("Inferred preheated low-input DNA",
+                                     "The two arms are retained through heating. The exact "
+                                     "strand and adduct populations remain open."))
  g.react(prefix+'_preheat', 'Preheat before cycling', S.THERMAL_TREATMENT,
          ((filled,R.TEMPLATE),(preheat,R.CONDITION)), (heated,))
  amplified=g.product(prefix+'_amplified','low-input indexed PCR products',K.MOLECULAR,state=LOW_LIBRARY)
- g.react(prefix+'_pcr','Cycle the same i5/i7 PCR reaction',S.PCR,((heated,R.TEMPLATE),*carried,(cycling_program,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(heated.state, reason='Illumina 20027213 identifies the IDT Set A tagmentation index family. The selected index pair, historical loaded arms, and primer contacts remain unresolved.'))
+ forward, reverse = (item for item, _ in carried[:2])
+ g.react(prefix+'_pcr', 'Amplify and index the low-input tagmentation ends', S.PCR,
+         ((heated, R.TEMPLATE), *carried, (cycling_program, R.CONDITION)), (amplified,),
+         geometry=StrandPCRGeometry(
+             heated.state,
+             (PCRStrandContact("bottom", forward.id, LOW_FWD, len(nx.S5)),
+              PCRStrandContact("top", reverse.id, LOW_REV, len(nx.S7))),
+             "Compatible Nextera S5 and S7 landing sites retain both 10-base index families.",
+         ), source=LOW_INDEX_SOURCE)
  library=_cleanup(g,prefix+'_cleanup',amplified,'Remove beads if enriched; MinElute PCR purification;200–600bp',output_kind=K.LIBRARY)
- g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=LOW_LIBRARY,limitation='Publisher low-input protocol specifies single-end; exact cycle lengths, Tn5 adapter polymers, i5/i7 members and loaded run primers remain unassigned.',acquired_roles=('Read 1',)))
+ g.sequence(_loading_portion(g, prefix, library), SequencingPlan(
+     library=LOW_LIBRARY, primers=LOW_PRIMERS, acquired_roles=("Read 1",),
+     unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+     limitation="Publisher low-input protocol gives a single-end read without its length. "
+                "The installed arms support compatible contacts. The exact historical 10-base "
+                "members and instrument index recipes remain open.",
+ ))
 
 
 def protocol_graph():
@@ -335,14 +392,18 @@ def protocol_graph():
                           'Published KAS-seq Methods and Supplementary Protocol, bulk library preparation')
  tn5=g.input('low_tn5','Tagmentation DNA Enzyme15027865',K.CATALYST)
  buffer=g.input('low_tn5_buffer','Buffer15027866;37C30min;1.5/2/5µL enzyme for1000/5000/10000cells',K.CONDITION)
- adapters=g.input('low_loaded_adapters','loaded adapter polymers of source-named Tn5 reagent; historical identity unassembled',K.ADAPTER,state=molecule('unassembled loaded adapters',(role('exact loaded Tn5 adapter polymers unresolved'),)))
+ transfer_arms = Scene()
+ transfer_arms.strand("Read 1N transfer strand", (Segment("Read 1N", nx.READ1_PRIMER, "r1"),))
+ transfer_arms.strand("Read 2N transfer strand", (Segment("Read 2N", nx.READ2_PRIMER, "r2"),))
+ adapters=g.input('low_loaded_adapters', 'Compatible Nextera transfer strands',
+                  K.ADAPTER, state=transfer_arms, inferred=True, source=LOW_INDEX_SOURCE)
  low_dna=_take(g,'low_tagment_dna',low_dna,'Actual 23.5/23/20 µl selected from 25 µl according to 1000/5000/10000-cell branch; selected branch unassigned')
- tagged=g.product('low_tagmented','Tn5-tagged biotinylated genomic DNA',K.MOLECULAR,state=TaggedDNA('biotin-clicked G adduct',end_architecture='Tn5-tagged; polymers unresolved'))
+ tagged=g.product('low_tagmented','Tn5-tagged biotinylated genomic DNA',K.MOLECULAR,state=TaggedDNA('biotin-clicked G adduct',end_architecture='Tn5-tagged; inferred mixed Nextera transfer arms'))
  g.react('low_tagment','Tagment biotinylated DNA before enrichment',S.TAGMENTATION,((low_dna,R.TEMPLATE),(adapters,R.STRUCTURAL),(tn5,R.CATALYST),(buffer,R.CONDITION)),(tagged,))
  purified=_cleanup(g,'low_tagment_cleanup',tagged,'DNA Clean & Concentrator D4043;55µL borate elution')
  low_control,low_enriched=_capture(g,'low',purified,reserve='Reserve5µL of55µL input;50µL for enrichment (not5%)',bead_volume=5)
- i5=g.input('low_i5','Illumina20027213 i5 index-primer member unassigned',K.OLIGO,state=molecule('i5 primer',(Segment('source-named i5 primer; exact member unresolved','[unassembled i5 primer]',placeholder=True,feature=feature('kas_low_i5','sample_index','unknown')),)))
- i7=g.input('low_i7','Illumina20027213 i7 index-primer member unassigned',K.OLIGO,state=molecule('i7 primer',(Segment('source-named i7 primer; exact member unresolved','[unassembled i7 primer]',placeholder=True,feature=feature('kas_low_i7','sample_index','unknown')),)))
+ i5 = g.input('low_i5', LOW_FWD.name, K.OLIGO, state=LOW_FWD, inferred=True, source=LOW_INDEX_SOURCE)
+ i7 = g.input('low_i7', LOW_REV.name, K.OLIGO, state=LOW_REV, inferred=True, source=LOW_INDEX_SOURCE)
  _low_library(g,'low_input',low_control,i5,i7)
  _low_library(g,'low_enriched',low_enriched,i5,i7,enriched=True)
  # Curator-written source inventory; do not derive coverage from graph keys.
@@ -374,50 +435,31 @@ def walkthrough(graph):
       'The complementary copy provides the substrate for the opposite adaptor.'),
      ('INFERRED — ligate the opposite adaptor', 'bulk_enriched_swift_ligated',
       'The display retains the supported insert-facing region and leaves the exact junction open.'),
-     ('INFERRED — recover the indexed bulk library', 'bulk_enriched_swift_pcr_cleanup_dna',
-      'The fixed insert-facing arms come from the guide; the retained enriched library and saved input are sequenced separately.'),
+     ('INFERRED — install the shared Swift indexed ends', 'bulk_enriched_swift_amplified',
+      'The two source configurations share the final P5 and distal P7 positions.'),
+     ('Recover indexed bulk DNA', 'bulk_enriched_swift_pcr_cleanup_dna',
+      'The retained enriched library and saved input are sequenced separately.'),
  ):
   material = graph.materials[key]
   state = material.state
   if isinstance(state, Construct):
    scene = Scene()
-   scene.strand('reference', list(state), label='Library region map; complete strand geometry unassigned')
+   scene.strand('reference', list(state), label=state.name)
    state = scene
   workflow.react(action, state.rows(), name=material.label, note=note)
  return workflow
 
 
 def render_page():
- from page import head, caveat, table
- from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
- from protocol_views import assemble_page, WorkflowSection
- import seqprimers as sp
+ from page import head, table
+ from chemdraw import workflow_from_protocol_graph, workflow_panel
+ from protocol_views import SequencingReadout, SourceRead, assemble_page, WorkflowSection
 
  g = protocol_graph()
- bulk = g.sequencing['bulk_enriched_loaded']
- low = g.sequencing['low_enriched_sequenced']
- libraries = Scene()
- libraries.strand('bulk', list(bulk.library), label='INFERRED — bulk Swift library region map')
- libraries.strand('low', list(low.library), label='Low-input tagmented library region map')
  return assemble_page(g, (
      head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
      '<p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_kas-seq.html">Research note and detailed source differences</a></p>',
-     '<section id="sequencing-readout"><h2>Sequencing readout</h2>',
-     sp.read_spec_table((
-         sp.ReadContent('Bulk Read 1', str(bulk.read_lengths['Read 1']),
-                        'Genomic DNA from separate enriched and input libraries', bulk.read_uses['Read 1']),
-         sp.ReadContent('Low-input Read 1', str(low.read_lengths.get('Read 1', 'unassigned')),
-                        'Genomic DNA from separate enriched and input libraries', 'Include in sequence analysis'),
-     ), 'Single-end for both routes. The associated manuscript reports 80 bases on NextSeq 500 for bulk. '
-        'Four matched bulk archive records average 83 deposited bases per spot. The cause of the difference remains open. '
-        'The separate 150-base extension happens during alignment processing.'),
-     panel(libraries.rows(), cls='long', caption='Separate bulk Swift and low-input libraries. '
-           'Read 1 maps genomic sequence from the selected fraction. The regional Swift arms '
-           'are inferred from the matched kit guide. Exact sequencing entry sites, historical '
-           'index members and the low-input adapter sequences remain unassigned.'),
-     caveat('Enrichment localizes fragments that carried the reversible tag. Sequencing does '
-            'not identify the tagged guanine or its genomic coordinate.'),
-     '</section><h2>Retained bulk molecular route</h2>',
+     '<h2>Retained bulk molecular route</h2>',
      '<p>Exposed guanines acquire a reversible tag that is coupled to biotin. '
      'From the fragmented DNA, streptavidin selects the biotinylated molecules '
      'and heating releases the enriched DNA for Swift library preparation. '
@@ -434,11 +476,34 @@ def render_page():
          ('Low-input input/capture allocation', '5 µl of 55 µl / 50 µl', 'No separate assignment in inspected paragraph'),
      )),
      '</details>',
-     '<details><summary>Independent low-input preparation and retained on-bead PCR</summary>',
+     '<h2>Retained low-input molecular route</h2>',
+     '<p>Tagmentation precedes the input split and affinity capture. The enriched '
+     'DNA remains on beads through the index PCR. The two reactions install '
+     'the same types of P5 and P7 ends on the separate fractions.</p>',
      workflow_panel(workflow_from_protocol_graph(g, 'low_enriched_sequenced',
-                                                 stop_steps={'low_click_cleanup'})),
-     '<p>Low-input PCR follows tagmentation and retains the enriched DNA on beads through PCR. '
-     'The exact loaded adapter, PCR-index arms and read cycles remain open.</p></details>',
+                                                 stop_steps={'low_tagment_dna'})),
+     '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+     '<h3>Bulk Swift library</h3>',
+     SequencingReadout(
+         'bulk_enriched_loaded',
+         note="The published Methods report a single 80-base genomic read on NextSeq 500. "
+              "Four matched bulk runs average 83 deposited bases per spot. The cause "
+              "of the difference remains open.",
+         caption="Inferred shared Swift LT/HT terminal architecture from Appendix D.",
+         reads=(SourceRead("Read 1", 80, "Genomic DNA from the selected input or capture fraction", "include"),),
+         after_html='<p>The LT option has no P5-side index. The HT option has an eight-base i5. '
+                    'Both can carry a technical i7 read window. Study index members and index '
+                    'acquisition remain open.</p>',
+     ).render_library(g),
+     '<h3>Low-input tagmentation library</h3>',
+     SequencingReadout(
+         'low_enriched_sequenced',
+         caption="Inferred Nextera arms compatible with the source-named 20027213 tagmentation indexes.",
+         reads=(SourceRead("Read 1", "Unassigned", "Genomic DNA from the selected input or capture fraction",
+                           "include"),),
+     ).render_library(g),
+     '<p>' + SEQUENCING_ENDING + ' The 150-base extension happens in alignment processing.</p>',
+     '</section>',
      '<details><summary>Full bulk and low-input preparation and material outcomes</summary>',
      WorkflowSection('Source-qualified bulk and low-input workflows'), '</details></main>',
  ))
@@ -465,5 +530,25 @@ def selftest():
     any(i.material==prefix+'_carried_'+prefix+'_q5_nt' for i in g.steps[prefix+'_pcr'].inputs),True)
  for prefix in ('bulk_input','bulk_enriched','low_input','low_enriched'):
   c(prefix+' library stock remainder',prefix+'_library_stock'in g.terminals,True)
+ for key, plan in g.sequencing.items():
+  expected_3_prime = revcomp(P7)[2:] if key.startswith("bulk") else revcomp(P7)
+  c(key + ' common 5′ and 3′ ends retained',
+    plan.library.top().startswith(BULK_P5.top if key.startswith("bulk") else P5)
+    and plan.library.top().endswith(expected_3_prime), True)
+  c(key + ' compatible read direction',
+    sp.verify(plan.library, plan.primers, required_roles=plan.acquired_roles), [])
+ from checks import Source, have
+ from storage import sources_root
+ swift = Source(sources_root() / HERE.parent.name / "source_pdf_e041f0a1d769b6f938da.pdf.txt",
+                "Swift 30024 v2.0 Appendix D")
+ if have(c, swift):
+  text = swift.path.read_text()
+  c("Swift LT prints the 25-base P5 interval and Read 1 without i5",
+    BULK_P5.top + TRUSEQ_READ1 in text)
+  c("Swift HT has ACAC and eight i5 bases between the shared P5 interval and Read 1",
+    P5 + "XXXXXXXX" + TRUSEQ_READ1 in text)
+  c("Swift LT/HT share the distal 22 bases across both printed opposite endings",
+    all(BULK_R2.top + middle + BULK_P7.top in text for middle in
+        ("XXXXXX(XX)", "XXXXXX(XX)AT", "XXXXXXXXAT")))
  c('Publication source gate',g.publication_problems(),[])
  c.report()

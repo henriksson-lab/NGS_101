@@ -6,7 +6,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature
 from endprep import dA_tail_only, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import role
@@ -20,18 +20,27 @@ SUMMARY = ("Two rounds of poly(A) capture precede random-primed first-strand syn
 CAVEAT = ("The workflow follows the standard HS handling branch, omitting optional inline DNA controls. "
            "INFERRED — the ligated precursor and final duplex use a source-compatible RNA combinatorial-dual (CD) reference, "
           "using the later official Adapter Sequences v22 templates. It does not establish a particular 2017 adapter revision or D-index pair. "
-          "The actual PPC primer strands, sequencing platform, physical index-2 priming workflow and acquired cycles remain unassigned model data.")
+          "The PCR Primer Cocktail strands are drawn as the standard P5/P7 amplification primers, inferred; "
+          "the guide does not print them. The guide delegates cluster generation and read cycles to the "
+          "instrument guide, so this page selects no instrument or index-2 workflow.")
+# TruSeq PCR Primer Cocktail (PPC): standard Illumina P5/P7 amplification primers,
+# inferred vendor chemistry (2026-12-20 rule); the v00 guide names PPC without bases.
+PPC_P5 = Construct((Segment("PPC P5 primer", il.P5[:20], "p5", inferred=True),),
+                   name="Inferred PPC P5 primer")
+PPC_P7 = Construct((Segment("PPC P7 primer", il.P7[:21], "p7", inferred=True),),
+                   name="Inferred PPC P7 primer")
 PCR_CYCLES = 15
 SEQ_PRIMERS = ()
 READ_SPECS = (
-    sp.read_spec("Read 1", None, "Antisense to the original RNA if acquired; run and length unassigned.", "undetermined"),
-    sp.read_spec("Read 2", None, "Sense to the original RNA if paired-end sequencing is selected; acquisition unassigned.", "undetermined"),
-    sp.read_spec("Index 1 (i7)", None, "CD reference i7 site is 8 nt; actual acquisition and member unassigned.", "undetermined"),
-    sp.read_spec("Index 2 (i5)", None, "CD reference i5 site is 8 nt; actual acquisition, orientation and member unassigned.", "undetermined"),
+    sp.read_spec("Read 1", None, "Antisense to the original RNA; length set by the chosen run.", "undetermined"),
+    sp.read_spec("Read 2", None, "Sense to the original RNA in a paired-end run.", "undetermined"),
+    sp.read_spec("Index 1 (i7)", None, "8-nt CD i7 index of the chosen D7xx adapter.", "undetermined"),
+    sp.read_spec("Index 2 (i5)", None, "8-nt CD i5 index of the chosen D5xx adapter; read orientation depends on the instrument.", "undetermined"),
 )
 SEQUENCING_ENDING = ("The v00 guide defines Read 1 as antisense and Read 2 as sense. It delegates cluster generation to the selected instrument guide. "
                      "No acquisition mask or universal index-2 primer is assigned here; source-compatible adapter sites do not prove an acquired run.")
-SEQUENCING_UNAVAILABLE = "The model has not selected an instrument/run or actual physical sequencing-primer set. This is not a publication-absence claim."
+SEQUENCING_UNAVAILABLE = ("The reference guide delegates sequencing to the instrument guides, so this page "
+                          "selects no instrument, run or sequencing-primer set.")
 
 
 def state(name, *parts):
@@ -56,7 +65,7 @@ def cd_library(*, inferred=True):
 
 FINAL_LIBRARY = cd_library()
 FINAL_CAPTION = ("INFERRED — RNA CD reference assembled from the official v22 adapter templates, with a variable cDNA interval. "
-                 "The selected historical adapter revision and individual indexes remain unassigned; no fixed biological insert length is implied.")
+                 "Each library carries the indexes of its chosen D5xx/D7xx adapter; no fixed biological insert length is implied.")
 
 
 def cd_ligated_precursor(insert):
@@ -91,6 +100,32 @@ def cd_ligated_precursor(insert):
     for strand, insert in (("antisense cDNA", "antisense insert"), ("marked cDNA", "marked insert")):
         scene.junction(strand, "i5 stem and terminal T", insert, "ligation")
         scene.junction(strand, "insert dA", "i7 stem", "ligation")
+    return scene
+
+
+def cd_adapter():
+    """Inferred TruSeq CD forked adapter (Adapter Sequences v22 templates) with its 3′-T end."""
+    stem_nt = 12
+    i5_arm, i7_arm = il.TRUSEQ_READ1, il.INDEX1_PRIMER
+    scene = Scene()
+    scene.strand("i5 strand", [
+        Segment("P5", il.P5, "p5", inferred=True),
+        Segment("i5 member", "J" * 8, "cbc", placeholder=True, inferred=True,
+                feature=feature("sample_i5", "sample_index", "unknown")),
+        Segment("unpaired Read 1 arm", i5_arm[:-(stem_nt + 1)], "r1", inferred=True),
+        Segment("i5 stem", i5_arm[-(stem_nt + 1):-1], inferred=True),
+        Segment("3-prime T", "T", inferred=True),
+    ], label="INFERRED — TruSeq CD i5 adapter strand")
+    scene.anneal("i7 strand", [
+        Segment("i7 stem", i7_arm[:stem_nt], inferred=True),
+        Segment("unpaired i7 arm", i7_arm[stem_nt:], "r2", inferred=True),
+        Segment("i7 member", "I" * 8, "cbc", placeholder=True, inferred=True,
+                feature=feature("sample_i7", "sample_index", "unknown")),
+        Segment("P7 complement fork", il.P7_RC, "p7", inferred=True),
+    ], to="i5 strand", pair=("i7 stem", "i5 stem"),
+        unpaired=("unpaired i7 arm", "i7 member", "P7 complement fork"),
+        label="INFERRED — TruSeq CD i7 adapter strand")
+    scene.overhang("i5 strand", "3-prime T", polarity="3-prime", owner="adapter")
     return scene
 
 
@@ -192,17 +227,15 @@ def protocol_graph():
     tailed = product("tailed", "dA-tailed cDNA", drawing=tailed_state)
     react("tail", "Add one 3′ dA to blunt cDNA ends", StepKind.TAILING,
           ((clean, InputRole.TEMPLATE), (atl, InputRole.CATALYST)), (tailed,))
-    adapter_scene = Scene()
-    adapter_scene.strand("adapter", [role("indexed adapter duplex core"), Segment("3-prime T", "T")], label="source-known 3′-T adapter end")
-    adapter_scene.overhang("adapter", "3-prime T", polarity="3-prime", owner="adapter")
-    adapter = reagent("adapter", "RNA CD indexed adapters; compatible reference family, historical revision/member unassigned",
-                      MaterialKind.ADAPTER, drawing=adapter_scene)
+    adapter = reagent("adapter", "Inferred TruSeq RNA CD indexed adapter (one D5xx/D7xx pair per library)",
+                      MaterialKind.ADAPTER, drawing=cd_adapter())
     ligase = reagent("ligase", "LIG Ligation Mix, 30 °C 10 min", MaterialKind.CATALYST)
     adapted = product("adapted", "indexed-adapter-ligated marked cDNA", drawing=cd_ligated_precursor(ends.insert.segments[0]))
     react("ligate", "INFERRED — ligate indexed CD reference adapters", StepKind.LIGATION,
           ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
           geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapter.state,
-              statement="The v00 guide explicitly gives complementary single 3′-A substrate and 3′-T adapter ends. Exact historical adapter-core bases remain unassigned."))
+              statement="The v00 guide gives complementary single 3′-A substrate and 3′-T adapter ends. "
+                        "The adapter bases follow the Illumina Adapter Sequences v22 TruSeq CD templates (inferred)."))
     stop = reagent("stl", "STL Stop Ligation Buffer added after ligation", MaterialKind.CONDITION)
     stopped = product("stopped_ligation", "Quenched adapter-ligation mixture", drawing=adapted.state)
     react("stop_ligation", "Stop the adapter ligation with STL", StepKind.QUENCHING,
@@ -220,9 +253,9 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Any material outside the specified transfer has an unassigned fate."))
     ppc_stock = reagent("ppc_stock", "5 µL of PCR Primer Cocktail (PPC)", MaterialKind.MOLECULAR)
-    ppc = product("ppc", "Forward binding role within PPC", kind=MaterialKind.OLIGO)
-    ppc_reverse = product("ppc_reverse", "Opposite binding role within the same PPC",
-                          kind=MaterialKind.OLIGO)
+    ppc = product("ppc", "Inferred PPC P5 primer", kind=MaterialKind.OLIGO, drawing=PPC_P5)
+    ppc_reverse = product("ppc_reverse", "Inferred PPC P7 primer", kind=MaterialKind.OLIGO,
+                          drawing=PPC_P7)
     react("describe_ppc", "Represent the two priming roles in the supplied cocktail",
           StepKind.GENERIC, ((ppc_stock, InputRole.TEMPLATE),), (ppc, ppc_reverse),
           changes_molecule=False)
@@ -241,8 +274,11 @@ def protocol_graph():
           ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL),
            (pmm, InputRole.CATALYST), (pcr_program, InputRole.CONDITION)),
           (amplified, carryover),
-          geometry=PCRGeometry.unavailable(pcr_input.state,
-              reason="The input is the recovered adapter-bearing TruSeq CD reference. Its indices were introduced during ligation. The ordered PPC strands and first contacts on the historical precursor remain unresolved."))
+          geometry=StrandPCRGeometry(pcr_input.state, (
+              PCRStrandContact("antisense cDNA", ppc_reverse.id, PPC_P7, len(PPC_P7.top())),),
+              "The inferred PPC P7 primer pairs with the P7 complement at the 3′ end of the ligated "
+              "antisense strand. The P5 primer binds the copied P5 fork. PMM does not copy past dUTP, "
+              "so the marked strand is not amplified."))
     cleaned = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library",
                       co_carried=(carryover,))
     quant_sample = product("quantification_sample", "Separate library aliquot for qPCR",
@@ -292,7 +328,7 @@ def protocol_graph():
            (concentration, InputRole.CONDITION)), (library,), changes_molecule=False)
     reviewed.append(library.id)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
-        limitation="RNA CD reference sites are conditional; no actual platform, physical primers or acquisition mask selected."))
+        limitation="The reference guide delegates sequencing to the instrument guides; this page selects no instrument, run or acquisition mask."))
     g.annotate(Highlight("second_strand", "Marking controls amplification, not immediate physical strand removal",
         "SMM removes the RNA template and produces blunt-ended cDNA; its dUTP-marked second strand is quenched during later PCR. "
         "The model assigns no enzyme-based destruction of the entire marked strand and no complete background elimination."))

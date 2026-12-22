@@ -655,7 +655,11 @@ def graph_for_cleanup(short_fragments=None):
         'successive RNA digestions before linker ligation. The RT primer order and its retained '
         'anchor are known. The selected carrier production, specific RT register, full linker '
         'contact geometry and acquisition primer remain open. The Murata '
-        'precursor QC assay and drying instructions are outside the modeled release steps.'))
+        'precursor QC assay and drying instructions are outside the modeled release steps. '
+        'Rechecked 2026-12-20: the chapter is not in the local source store, and the Springer PDF route '
+        'returned a challenge page. Chapter sections not recorded as read (§§3.2–3.8 and any '
+        'sequencing section after §3.23) could not be checked for the carrier, linker and '
+        'acquisition-primer questions.'))
     return g
 def protocol_graph():return graph_for_cleanup()
 

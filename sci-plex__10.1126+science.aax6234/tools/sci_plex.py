@@ -1,306 +1,295 @@
-"""sci-Plex nuclear-hashing model.
-
-Source scope (bounded pass 2026-10-17): Srivatsan et al. Science 2020 author
-manuscript PMC7289078 main text and figure legends, plus the authors' twelve IDT
-hash-oligo order forms.  The Science Supplementary Materials (Materials and
-Methods, Tables S1-S8) are gated and were not read, so the version-specific
-sci-RNA-seq RT, ligation and PCR oligos are not drawn here.
-"""
+"""Two-level sci-Plex pilot from the published Supplementary Materials and oligo orders."""
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-import nextera as nx
-import seqprimers as sp
-from pcr import PCRGeometry, PrimerExtension
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
-from protocol_model import role
-from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind,
-                            ProtocolGraph, SequencingPlan, StepKind, Terminal,
-                            AnnotationSlot)
 
-# Author IDT plate-1 order form, well A1 (sciPlex_0), transcribed 5'->3'.
-HASH_HANDLE="GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
-HASH_BARCODE="TTCTCGCATG"
-if HASH_HANDLE!=nx.READ2_PRIMER:
-    raise AssertionError("the order form's 'Nextera Read2' arm must equal nextera.READ2_PRIMER")
-HASH_FEATURE=feature("sciplex_hash","sample_index","whitelist",
-                     whitelist="author IDT hash oligo plates 1-12 (1,152 rows)")
-CELL_FEATURE=feature("sciplex_cell","cell_barcode","combinatorial",group="cell",
-                     part="RT well index")
-UMI_FEATURE=feature("sciplex_umi","umi","random")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
+import illumina as il
+import nextera as nx
+from pcr import PCRStrandContact, StrandPCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_model import role
+import seqprimers as sp
+from tagmentation import loaded_tn5_adapter
+
+TITLE = "sci-Plex — nuclear hashing before combinatorial RNA indexing"
+NOTES = "01_sci-plex.html"
+METHODS = "Srivatsan et al. Science 2020, Supplementary Materials pp. 4–5, Preparation of sci-RNA-seq2 libraries"
+PRIMER_SOURCE = METHODS + "; cited Cao et al. 2017 supplementary methods pp. 37–39, two-level indexing"
+HASH_SOURCE = "Srivatsan Supplementary Materials p. 4 and Fig. S1B; authors’ IDT hash order plate 1, well A1"
+HASH_HANDLE = "GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
+HASH_BARCODE = "TTCTCGCATG"
+RT_HANDLE = "ACGACGCTCTTCCGATCT"
+
+HASH_FEATURE = feature("sciplex_hash", "sample_index", "whitelist",
+                       whitelist="author IDT hash oligo plates 1–12")
+CELL_FEATURE = feature("sciplex_cell", "cell_barcode", "combinatorial", group="cell",
+                       part="RT well index")
+UMI_FEATURE = feature("sciplex_umi", "umi", "random")
+I5_FEATURE = feature("sciplex_i5", "sample_index", "unknown", note="i5 component of the second-well PCR index pair")
+I7_FEATURE = feature("sciplex_i7", "sample_index", "unknown", note="i7 component of the second-well PCR index pair")
+
+S7 = Segment("S7 PCR footprint", nx.S7, "r2", inferred=True)
+ME = Segment("Mosaic end", nx.ME, "r2", inferred=True)
+RT_SITE = Segment("RT handle", RT_HANDLE, "r1", inferred=True)
+P5 = Construct([
+    Segment("P5", il.P5, "p5", inferred=True),
+    Segment("i5", "N" * 10, "cbc", placeholder=True, inferred=True, feature=I5_FEATURE),
+    Segment("Read 1 upstream arm", il.TRUSEQ_READ1.removesuffix(RT_HANDLE), "r1", inferred=True),
+    RT_SITE,
+], name="P5 primer family")
+P7 = Construct([
+    Segment("P7", il.P7, "p7", inferred=True),
+    Segment("i7", "N" * 10, "cbc", placeholder=True, inferred=True, feature=I7_FEATURE),
+    S7,
+], name="P7 primer family")
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.NEXTERA["I1"], sp.TRUSEQ["I2"], sp.NEXTERA["R2"])
+READ_LENGTHS = dict(zip(sp.ROLES, (18, 10, 10, 52), strict=True))
+READ_USES = dict(zip(sp.ROLES, ("extract", "demultiplex", "demultiplex", "extract_then_include"), strict=True))
 
 
 def hash_oligo():
-    return [Segment("Nextera Read 2 handle",HASH_HANDLE,"r2"),
-            Segment("10-base hash",HASH_BARCODE,"cbc",feature=HASH_FEATURE),
-            Segment("B as printed in IDT form","B",placeholder=True),
-            Segment("poly(A)32","A"*32)]
-
-
-def copied_hash_regions():
-    """Retain the source barcode identity when drawing the copied hash."""
     return [
-        Segment("oligo-dT copy of hash poly(A)", "[oligo-dT · poly(T)]", placeholder=True),
-        Segment("complement of printed B", "[B complement]", placeholder=True),
-        Segment("hash barcode (reverse complement)", revcomp(HASH_BARCODE), "cbc",
-                feature=HASH_FEATURE, inferred=True),
-        Segment("Nextera Read 2 handle (reverse complement)", revcomp(HASH_HANDLE), "r2",
-                inferred=True),
+        Segment("Nextera Read 2 handle", HASH_HANDLE, "r2"),
+        Segment("10-base hash", HASH_BARCODE, "cbc", feature=HASH_FEATURE),
+        Segment("B as printed in IDT form", "B", placeholder=True),
+        Segment("poly(A)32", "A" * 32),
     ]
 
 
-def hash_library():
-    """Hash-derived molecule: oligo-dT-primed copy of the hash, P5 side left.
-
-    The right-hand arm is the reverse complement of the order-form hash oligo; the
-    sci-RNA-seq RT primer, cell-index rounds and both outer PCR arms are role tokens
-    because the inspected sci-Plex sources do not print them.
-    """
-    return Construct([
-        Segment("P5-side sci-RNA-seq arm","[P5 · i5 · Read 1 site]",placeholder=True),
-        role("RT-primer UMI", molecular_feature=UMI_FEATURE),
-        role("RT well barcode", molecular_feature=CELL_FEATURE),
-        *copied_hash_regions(),
-        Segment("P7-side sci-RNA-seq arm","[i7 · P7]",placeholder=True),
-    ],name="hash-derived sci-Plex library molecule")
+def rt_parts(*, on_hash=False):
+    return [
+        RT_SITE,
+        Segment("UMI", "N" * 8, "umi", placeholder=True, inferred=True, feature=UMI_FEATURE),
+        Segment("RT well barcode", "N" * 10, "cbc", placeholder=True, inferred=True, feature=CELL_FEATURE),
+        Segment("dT30", "T" * 30, inferred=True),
+        Segment("V anchor", "V", placeholder=True, inferred=True),
+        Segment("N anchor", revcomp(HASH_BARCODE[-1]) if on_hash else "N",
+                placeholder=not on_hash, inferred=True, feature=HASH_FEATURE if on_hash else None),
+    ]
 
 
-FINAL_LIBRARY=hash_library()
-SEQ_PRIMERS=(sp.NEXTERA["R2"],)
-TITLE="sci-Plex — nuclear hashing before combinatorial RNA indexing"
-NOTES="01_sci-plex.html"
-SOURCE='<a href="https://doi.org/10.1126/science.aax6234">Srivatsan et al., <i>Science</i> 367:45–51 (2020)</a>; hash oligos from the authors\' IDT order forms (github.com/cole-trapnell-lab/sci-plex).'
-SUMMARY=("The two-level pilot starts with the recovered fixed nuclei, which already "
-         "carry sample-specific polyadenylated hash oligos from lysis. The first "
-         "RT primer supplies both the UMI and RT-well barcode. The parser extracts "
-         "these from Read 1 FASTQ bases 1–8 and 9–18, keeping the PCR well in the "
-         "demultiplexed filename. Total acquired cycles and Read 1 primer placement "
-         "remain open. The three-level screen is a separate workflow.")
-CAVEAT="The reaction graph follows the two-level pilot and draws the source-supported first-index handoff. Exact study RT primer and index oligos and outer PCR arms remain unassembled. The displayed endpoint represents one hash-derived sequence class."
-FINAL_CAPTION="Hash-derived molecule: the right-hand arm is the reverse complement of the order-form hash oligo, so its Nextera Read 2 handle supplies the Read 2 site without tagmentation. Bracketed regions are version-specific sci-RNA-seq parts that are not drawn. Transcript-derived molecules share the left-hand arm but are not drawn."
-SEQUENCING_INTRO="The released two-level workflow takes the eight-base UMI and ten-base RT well barcode from Read 1. Read 2 enters the hash-derived molecule from the modeled Nextera handle. The PCR well combination is supplied to the parser in the demultiplexed file name. The physical Read 1 primer and acquired index cycles remain open."
-SHOW_READ_CONTENT=False
-_HASH_READ_PREFIX = sp.locate(FINAL_LIBRARY, SEQ_PRIMERS[0], n=10).reads
-READ_SPECS=(
-    sp.read_spec("Read 1",None,"Two-level author parser: UMI at FASTQ bases 1–8 and RT well barcode at bases 9–18. Total acquisition length and primer contact are unassigned.","extract"),
-    sp.read_spec("Index 1 (i7)",None,"P7-side sci-RNA-seq arm; acquisition, primer, index content and cycles unassigned","undetermined"),
-    sp.read_spec("Index 2 (i5)",None,"P5-side sci-RNA-seq arm; acquisition, primer, index content and cycles unassigned","undetermined"),
-    sp.read_spec("Read 2",None,f"The modeled example starts with {_HASH_READ_PREFIX}. The author parser "
-                 "takes FASTQ bases 1–10 as the candidate hash and checks for AAAA at "
-                 "bases 12–15. Transcript-derived mates carry cDNA.","extract_then_include"),
-)
+def hash_capture_scene():
+    handle, barcode, anchor, tail = hash_oligo()
+    scene = Scene()
+    scene.strand("hash", [handle, Segment("First nine hash bases", barcode.top[:-1], "cbc"),
+                          Segment("Last hash base", barcode.top[-1], "cbc"), anchor, tail],
+                 label="Ordered sciPlex_0")
+    scene.anneal("RT primer", rt_parts(on_hash=True), to="hash",
+                 pair=("N anchor", "Last hash base"), label="Indexed RT primer")
+    scene.arrow("RT primer", "Copy toward the hash 5′ end")
+    return scene
+
+
+def copy_parts(kind):
+    if kind == "hash":
+        return [
+            *rt_parts(on_hash=True),
+            Segment("Remaining nine copied hash bases", revcomp(HASH_BARCODE[:-1]), "cbc",
+                    inferred=True, feature=HASH_FEATURE),
+            *complement_segments([S7, ME]),
+        ]
+    return [*rt_parts(), role("Endogenous transcript cDNA")]
+
+
+def distal_gap():
+    return Segment("Nine-base distal transcript tract", "N" * nx.TAGMENTATION_GAP,
+                   placeholder=True, inferred=True)
+
+
+def final_library(kind):
+    parts = copy_parts(kind)
+    if kind == "transcript":
+        parts.extend([distal_gap(), *complement_segments([S7, ME])])
+    return Construct([*P5, *parts[1:], *complement_segments(list(P7)[:-1])],
+                     name=f"Inferred indexed {kind} library")
+
+
+FINAL_LIBRARY = final_library("hash")
+
+
+def duplex(scene, key, parts, label):
+    bottom = complement_segments(parts)
+    scene.strand(key, parts, label=label)
+    scene.anneal(key + " complement", bottom, to=key,
+                 pair=(parts[0].name + "'", parts[0].name),
+                 unpaired=tuple(part.name for part in bottom if part.is_role_token()))
+
+
+def selected_populations(stage):
+    scene = Scene()
+    for kind in ("transcript", "hash"):
+        parts = copy_parts(kind)
+        if stage == "first":
+            scene.strand(kind, parts, label=f"First {kind} copy")
+        elif stage == "indexed":
+            duplex(scene, kind, list(final_library(kind)), f"Indexed {kind} duplex")
+        elif kind == "hash" or stage == "duplex":
+            duplex(scene, kind, parts, f"{kind.capitalize()} duplex")
+        elif stage == "filled":
+            duplex(scene, kind, [*parts, distal_gap(), *complement_segments([S7, ME])],
+                   "Transcript with filled S7 end")
+        else:
+            opposite = complement_segments([*parts, distal_gap()])
+            scene.strand(kind, parts, label="RT end to recessed transcript 3′ end")
+            scene.anneal("transcript complement", [S7, ME, *opposite], to=kind,
+                         pair=(opposite[-1].name, parts[0].name),
+                         unpaired=(parts[-1].name + "'",), label="Transferred S7 on transcript complement")
+            scene.anneal("short ME strand", [Segment("Non-transferred ME complement", nx.ME_RC,
+                                                     "r2", inferred=True)],
+                         to="transcript complement", pair=("Non-transferred ME complement", ME.name),
+                         above=True)
+            scene.stack(kind, "short ME strand", "transcript complement")
+            scene.same_line(kind, "short ME strand", inner_ends=False)
+            scene.footer("Nine-base gap at the recessed transcript end", "transcript complement",
+                         distal_gap().name + "'")
+    return scene
 
 
 def oligos():
-    """Author IDT plate-1 ordering form, well A1 (sciPlex_0)."""
-    yield oligo("sciPlex_0 nuclear hash",hash_oligo())
+    yield oligo("Representative sciPlex_0 nuclear hash", hash_oligo())
+    yield oligo("Cited indexed RT primer family", rt_parts())
+    yield oligo("Cited P5 PCR family", P5)
+    yield oligo("Cited P7 PCR family", P7)
 
 
 def protocol_graph():
-    source=("Srivatsan2020 author manuscript PMC7289078 Results/Fig. 1; GEO GSM4150376; "
-            "Cao et al. 2017, DOI10.1126/science.aam8940, two-level indexing workflow")
-    graph=ProtocolGraph("sci-Plex",authority=source)
-    nuclei=graph.input("nuclei","A representative human or mouse pilot well",
-                       MaterialKind.BIOLOGICAL,primary=True)
-    hash_in=graph.input("hash_oligo","well-specific polyadenylated ssDNA hash (sciPlex_0 shown)",
-                        MaterialKind.OLIGO,state=tuple(hash_oligo()))
-    pfa=graph.input("paraformaldehyde","paraformaldehyde fixation",MaterialKind.CONDITION)
-    hashed=graph.product("hashed_nuclei","hash-labelled fixed nuclei",MaterialKind.BIOLOGICAL)
-    unbound=graph.product("unbound_hash","hash oligo not associated with nuclei",
-                          MaterialKind.MOLECULAR)
-    graph.react("hash_lysis_fixation",
-                "Lyse cells in the presence of the well-specific hash oligo, then fix nuclei",
-                StepKind.BINDING,
-                ((nuclei,InputRole.TEMPLATE),(hash_in,InputRole.STRUCTURAL),
-                 (pfa,InputRole.CONDITION)),(hashed,unbound),
-                source="PMC7289078 Results ¶3 (nuclear lysis with 96 well-specific hash oligos, paraformaldehyde fixation) and Fig. 1B legend")
-    graph.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,
-        "The inspected main text does not describe washing or removal of free hash oligo; "
-        "the supplementary Materials and Methods were not read."))
-    other_wells=graph.input("other_fixed_wells","Other fixed and hashed nuclei from the pilot wells",
-                            MaterialKind.BIOLOGICAL)
-    pooled=graph.product("pooled_nuclei","Pooled fixed nuclei for the two-level pilot",
-                         MaterialKind.BIOLOGICAL)
-    graph.react("pool_fixed_nuclei","Pool the separately labelled and fixed pilot nuclei",
-                StepKind.POOL,((hashed,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),(pooled,))
-    conditions=graph.input("pellet_conditions","Pellet recovery before library preparation, GEO GSM4150376",
-                            MaterialKind.CONDITION)
-    pellet=graph.product("nuclei_pellet","Recovered fixed nucleus pellet",
-                         MaterialKind.BIOLOGICAL)
-    leftover=graph.product("pool_supernatant","Supernatant separated from the nucleus pellet",
-                            MaterialKind.WASTE)
-    graph.react("recover_pellet","Recover the pooled nucleus pellet for library preparation",
-                StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(conditions,InputRole.CONDITION)),
-                (pellet,leftover))
-    graph.discard(leftover,"Separates from the retained nucleus pellet; composition is unassigned.")
-    storage_source = "GEO GSM4150376, Sample_extract_protocol_ch1, post-fixation preparation."
-    cold_storage = graph.input("pilot_pellet_storage_condition", "Flash-freezing and storage before the library preparation",
-                               MaterialKind.CONDITION, source=storage_source)
-    frozen_pellet = graph.product("stored_pilot_pellet", "Fixed nucleus pellet held for library preparation",
-                                 MaterialKind.BIOLOGICAL, source=storage_source)
-    graph.react("hold_pilot_pellet", "Flash-freeze the pooled nucleus pellet before library preparation",
-                StepKind.THERMAL_TREATMENT, ((pellet, InputRole.TEMPLATE), (cold_storage, InputRole.CONDITION)),
-                (frozen_pellet,), changes_molecule=False, source=storage_source)
-    graph.declare_reviewed_scope((cold_storage.id, frozen_pellet.id, "hold_pilot_pellet"), storage_source)
-    primer=graph.input("rt_primer","First-index oligo(dT) class from the delegated two-level workflow",
-                       MaterialKind.OLIGO)
-    rt=graph.input("rt_enzyme","Reverse transcriptase of the two-level workflow",
-                   MaterialKind.CATALYST)
-    first_index=Scene()
-    first_round_barcode = role("RT well barcode", molecular_feature=CELL_FEATURE)
-    umi = role("RT-primer UMI", molecular_feature=UMI_FEATURE)
-    first_index.strand("transcript cDNA", [umi, first_round_barcode,
-        role("poly(dT) primed endogenous transcript cDNA"),
-    ], label="Endogenous transcript-derived first copy")
-    first_index.strand("hash copy", [umi, first_round_barcode, *copied_hash_regions()],
-                       label="INFERRED — hash-derived first-copy class")
-    copied=graph.product("first_index_copies","First-indexed transcript and hash copies in the same nuclear preparation",
-                         MaterialKind.MOLECULAR,state=first_index)
-    graph.react("sci_rna_rt","Copy endogenous poly(A) RNA and the polyadenylated hash with the first-index primer",
+    graph = ProtocolGraph("sci-Plex", authority=METHODS)
+
+    def stock(key, label, kind, state=None, *, source=METHODS, inferred=False):
+        return graph.input(key, label, kind, state=state, source=source, inferred=inferred)
+
+    def product(key, label, state, kind=MaterialKind.MOLECULAR):
+        return graph.product(key, label, kind, state=state)
+
+    def recover(key, label, material, condition):
+        retained = product(key, label, material.state, material.kind)
+        removed = graph.product(key + "_waste", "Removed fraction", MaterialKind.WASTE)
+        graph.react(key + "_recovery", label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (condition, InputRole.SELECTION)),
+                    (retained, removed), source=METHODS, changes_molecule=False)
+        graph.discard(removed, "The removed fraction does not enter the retained route.")
+        return retained
+
+    nuclei = graph.input("nuclei", "One representative mammalian culture well from the species-mixing pilot",
+                         MaterialKind.BIOLOGICAL, primary=True)
+    hash_input = stock("hash_oligo", "Well-specific ssDNA hash, representative sciPlex_0",
+                       MaterialKind.OLIGO, tuple(hash_oligo()), source=HASH_SOURCE)
+    fixation = stock("paraformaldehyde", "Lysis buffer and paraformaldehyde fixation",
+                     MaterialKind.CONDITION, source=HASH_SOURCE)
+    native = Scene()
+    native.strand("hash", hash_oligo(), label="Polyadenylated hash associated with fixed nuclei")
+    native.strand("transcripts", [role("Endogenous polyadenylated RNA")], label="Separate RNA templates")
+    hashed = product("hashed_nuclei", "Hash-labelled fixed nuclei", native, MaterialKind.BIOLOGICAL)
+    graph.react("hash_lysis_fixation", "Release nuclei in the presence of the well hash, then fix them",
+                StepKind.BINDING, ((nuclei, InputRole.TEMPLATE), (hash_input, InputRole.STRUCTURAL),
+                                   (fixation, InputRole.CONDITION)), (hashed,), source=HASH_SOURCE)
+    peer = stock("other_fixed_wells", "Separately labelled pilot nuclei", MaterialKind.BIOLOGICAL)
+    pooled = product("pooled_nuclei", "Pooled fixed nuclei", native, MaterialKind.BIOLOGICAL)
+    graph.react("pool_fixed_nuclei", "Pool the separately labelled wells", StepKind.POOL,
+                ((hashed, InputRole.TEMPLATE), (peer, InputRole.TEMPLATE)), (pooled,),
+                source=HASH_SOURCE, changes_molecule=False)
+    pellet_conditions = stock("pellet_conditions", "Pellet the nuclei and resuspend before freezing",
+                              MaterialKind.SELECTION, source=HASH_SOURCE)
+    pellet = recover("nuclei_pellet", "Recover the pooled nucleus pellet", pooled, pellet_conditions)
+    freezing = stock("pilot_pellet_storage_condition", "Flash-freeze pooled aliquots in suspension buffer",
+                     MaterialKind.CONDITION, source=HASH_SOURCE)
+    frozen = product("stored_pilot_pellet", "Stored nucleus aliquot", native, MaterialKind.BIOLOGICAL)
+    graph.react("hold_pilot_pellet", "Flash-freeze the pooled nucleus preparation", StepKind.THERMAL_TREATMENT,
+                ((pellet, InputRole.TEMPLATE), (freezing, InputRole.CONDITION)), (frozen,),
+                source=HASH_SOURCE, changes_molecule=False)
+    permeabilizer = stock("pilot_permeabilizer", "Thaw, permeabilize and wash the stored nuclei",
+                          MaterialKind.CONDITION)
+    prepared = product("rt_nuclei", "Prepared nuclei in a representative RT well", native, MaterialKind.BIOLOGICAL)
+    graph.react("prepare_rt_nuclei", "Prepare nuclei for first-index RT", StepKind.PERMEABILIZATION,
+                ((frozen, InputRole.TEMPLATE), (permeabilizer, InputRole.CONDITION)), (prepared,), source=METHODS)
+    primer = stock("rt_primer", "Indexed anchored oligo(dT) primer family", MaterialKind.OLIGO,
+                   Construct(rt_parts()), source=PRIMER_SOURCE, inferred=True)
+    rt = stock("rt_enzyme", "SuperScript IV", MaterialKind.CATALYST)
+    copied = product("first_index_copies", "First-indexed transcript and hash copies", selected_populations("first"))
+    graph.react("sci_rna_rt", "Copy endogenous RNA and the separate DNA hash with the indexed RT primer",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((frozen_pellet,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
-                (copied,),source="Srivatsan Fig. 1; GSM4150376; Cao et al. 2017 two-level Figure 1 and text.")
-    sorting=graph.input("second_well_sort","Second-round well redistribution in the named two-level protocol",
-                        MaterialKind.CONDITION)
-    redistributed=graph.product("second_round_wells","Repooled first-indexed nuclei redistributed into second-round wells",
-                                MaterialKind.MOLECULAR,state=copied.state)
-    outside_wells=graph.product("not_redistributed","Material outside the transferred second-round wells",
-                                MaterialKind.MOLECULAR)
-    graph.react("redistribute_after_rt","Repool indexed nuclei and distribute into second-round wells",
-                StepKind.PARTITION,((copied,InputRole.TEMPLATE),(sorting,InputRole.CONDITION)),
-                (redistributed,outside_wells),source="Cao et al. 2017, overview and Fig. 1A.")
-    graph.mark_terminal(Terminal(outside_wells.id,Disposition.UNRESOLVED,
-        "The sci-Plex pilot sources do not assign the other material's fate."))
-    pilot_predecessor = (
-        "Srivatsan et al. pilot Results and Fig. 1B; deposited GSM4150376; "
-        "Cao et al. 2017, two-level overview and Fig. 1A."
+                ((prepared, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+                (copied,), source=PRIMER_SOURCE)
+    sorting = stock("second_well_sort", "Stop RT, pool and sort nuclei into second-round wells",
+                    MaterialKind.SELECTION)
+    redistributed = product("second_round_wells", "First-indexed copies in the selected second-round well", copied.state)
+    other_nuclei = graph.product("not_redistributed", "Other nuclei from the first-index pool", MaterialKind.MOLECULAR)
+    graph.react("redistribute_after_rt", "Pool the first-index wells and redistribute the nuclei",
+                StepKind.PARTITION, ((copied, InputRole.TEMPLATE), (sorting, InputRole.SELECTION)),
+                (redistributed, other_nuclei), source=METHODS, changes_molecule=False)
+    graph.mark_terminal(Terminal(other_nuclei.id, Disposition.UNRESOLVED,
+                                 "Other nuclei are outside the selected second-round well."))
+    second_mix = stock("pilot_second_strand_mix", "NEB mRNA second-strand enzyme mixture", MaterialKind.CATALYST)
+    double = product("pilot_duplexes", "Endogenous transcript and intact hash duplexes", selected_populations("duplex"))
+    graph.react("make_pilot_duplexes", "Copy the complementary DNA strands",
+                StepKind.EXTENSION, ((redistributed, InputRole.TEMPLATE), (second_mix, InputRole.CATALYST)),
+                (double,), source=METHODS)
+    transposase = stock("pilot_tn5", "Custom TDE1", MaterialKind.CATALYST)
+    adaptor = stock("pilot_tn5_adapter", "Compatible S7-transferred arm",
+                    MaterialKind.ADAPTER, loaded_tn5_adapter([S7, ME], mosaic_end=ME.name,
+                                                            label="Compatible transferred S7 arm", mod5=""),
+                    source=PRIMER_SOURCE, inferred=True)
+    tagged = product("pilot_tagged_duplexes", "S7-tagged transcript and compatible intact hash copy",
+                     selected_populations("tagged"))
+    other_fragments = graph.product("other_tagged_duplexes", "Other tagmentation products", MaterialKind.MOLECULAR)
+    graph.react("tagment_pilot_cdna", "Tagment duplex DNA and track the productive classes",
+                StepKind.TAGMENTATION, ((double, InputRole.TEMPLATE), (transposase, InputRole.CATALYST),
+                                       (adaptor, InputRole.STRUCTURAL)), (tagged, other_fragments), source=METHODS)
+    stop = stock("pilot_tagment_stop_buffer", "Zymo DNA-binding buffer", MaterialKind.CONDITION)
+    stopped = product("pilot_stopped_tagmentation", "Stopped tagmentation mixture", tagged.state)
+    graph.react("stop_pilot_tagmentation", "Stop custom TDE1 tagmentation", StepKind.QUENCHING,
+                ((tagged, InputRole.TEMPLATE), (other_fragments, InputRole.TEMPLATE),
+                 (stop, InputRole.CONDITION)), (stopped,), source=METHODS, changes_molecule=False)
+    beads = stock("pilot_pcr_cleanup_beads", "AMPure XP cleanup and elution into the PCR plate", MaterialKind.SELECTION)
+    recovered = recover("pilot_pcr_input", "Recover tagmented material for indexing PCR", stopped, beads)
+    p5 = stock("pilot_pcr_rt_side", "Indexed P5 primer family", MaterialKind.OLIGO,
+               P5, source=PRIMER_SOURCE, inferred=True)
+    p7 = stock("pilot_pcr_tn5_side", "Indexed P7 primer family", MaterialKind.OLIGO,
+               P7, source=PRIMER_SOURCE, inferred=True)
+    polymerase = stock("pilot_pcr_polymerase", "NEBNext High-Fidelity polymerase mixture", MaterialKind.CATALYST)
+    filled = product("pilot_filled_duplexes", "DNA after the initial PCR extension", selected_populations("filled"))
+    carried = tuple(product(p.id + "_carried", p.label, p.state, p.kind) for p in (p5, p7, polymerase))
+    graph.react("fill_pilot_tagged_end", "Extend the recessed transcript strand during the initial PCR hold",
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                                     (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (filled, *carried), source=METHODS)
+    p5, p7, polymerase = carried
+    geometry = StrandPCRGeometry(
+        filled.state,
+        tuple(contact for kind in ("transcript", "hash") for contact in (
+            PCRStrandContact(kind + " complement", p5.id, P5, len(RT_HANDLE)),
+            PCRStrandContact(kind, p7.id, P7, len(S7)),
+        )),
+        "The P5 family uses the copied RT handle. The P7 family uses the transferred transcript "
+        "S7 arm or the original S7 arm carried by the intact hash duplex.",
     )
-    second_strand_mix = graph.input("pilot_second_strand_mix", "Second-strand synthesis enzyme supply",
-                                    MaterialKind.CATALYST)
-    copied_regions = redistributed.state.strands["hash copy"].segs
-    paired_hash = Scene.duplex(
-        copied_regions, on="hash barcode (reverse complement)",
-        unpaired=tuple(region.name + "'" for region in copied_regions if region.is_role_token()),
-        label="INFERRED — representative duplex interval from the hash-derived copy",
-    )
-    duplexes = graph.product("pilot_duplexes", "Endogenous transcript-derived and hash-derived cDNA duplex classes",
-                             MaterialKind.MOLECULAR, state=paired_hash, inferred=True)
-    graph.react("make_pilot_duplexes", "Synthesize second strands in the redistributed nuclei",
-                StepKind.EXTENSION, ((redistributed, InputRole.TEMPLATE),
-                                     (second_strand_mix, InputRole.CATALYST)), (duplexes,),
-                source=pilot_predecessor)
-    tn5 = graph.input("pilot_tn5", "Tn5 for the delegated two-level workflow", MaterialKind.CATALYST)
-    tagmentation_adapter = graph.input("pilot_tn5_adapter", "Tn5-loaded adaptor contribution",
-                                       MaterialKind.ADAPTER)
-    tagged_interval = Scene.duplex(
-        [Segment("cDNA insert interval", "X" * 24, placeholder=True, inferred=True)],
-        label="INFERRED — representative duplex interval within tagmented cDNA")
-    tagged_interval.strand(
-        "co-carried hash-derived DNA", duplexes.state.strands["top"].segs,
-        label="Representative hash-derived strand; tagmentation on this class is unassigned",
-    )
-    tagged_interval.note("top", "Local cDNA interval only. Inserted adapter sequences, strand "
-                                "ends and occupied PCR contacts are unassigned.")
-    tagged = graph.product("pilot_tagged_duplexes", "Tagmented cDNA in the second-round wells",
-                           MaterialKind.MOLECULAR, state=tagged_interval, inferred=True)
-    graph.react("tagment_pilot_cdna", "Tagment the duplex cDNA within each second-round well",
-                StepKind.TAGMENTATION, ((duplexes, InputRole.TEMPLATE), (tn5, InputRole.CATALYST),
-                                       (tagmentation_adapter, InputRole.STRUCTURAL)), (tagged,),
-                source=pilot_predecessor)
-    lysis = graph.input("pilot_lysis_conditions", "Pre-PCR lysis conditions of the delegated route",
-                        MaterialKind.CONDITION)
-    lysed = graph.product("pilot_cdna_lysate", "Tagmented material released from nuclei",
-                          MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
-    graph.react("lyse_second_round_nuclei", "Release tagmented cDNA from nuclei",
-                StepKind.PERMEABILIZATION, ((tagged, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)),
-                (lysed,), source=pilot_predecessor)
-    rt_side = graph.input("pilot_pcr_rt_side", "PCR primer targeting the RT-derived handle",
-                          MaterialKind.OLIGO)
-    transposon_side = graph.input("pilot_pcr_tn5_side", "PCR primer targeting the inserted adapter",
-                                  MaterialKind.OLIGO)
-    polymerase = graph.input("pilot_pcr_polymerase", "Polymerase for the pilot indexing PCR",
-                             MaterialKind.CATALYST)
-    hash_precursor = Construct(lysed.state.strands["co-carried hash-derived DNA"].segs,
-                               name="Representative carried hash-derived strand")
-    indexed_hash = Construct(
-        (FINAL_LIBRARY.segments[0], *hash_precursor, FINAL_LIBRARY.segments[-1]),
-        name=FINAL_LIBRARY.name,
-    )
-    indexed_plate = graph.product("indexed_pilot_plate", "Independent second-indexed pilot well libraries",
-                                 MaterialKind.MOLECULAR, state=indexed_hash)
-    graph.react("sci_rna_indexing", "Amplify and add the second well index",
-                StepKind.PCR, ((lysed, InputRole.TEMPLATE), (rt_side, InputRole.STRUCTURAL),
-                               (transposon_side, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (indexed_plate,), geometry=PCRGeometry.unavailable(lysed.state,
-                    reason="The delegated workflow identifies the two target regions. "
-                           "The pilot's primer orders, assignments and occupied contacts remain unresolved."),
-                source=pilot_predecessor)
-    p7_reference = PrimerExtension(
-        hash_precursor,
-        Construct([Segment("S7 PCR footprint", nx.S7, inferred=True)],
-                  name="Cao two-level preprint P7 3′ arm"),
-        len(nx.S7),
-        "The original Cao two-level preprint (bioRxiv 104844 v1, Methods, "
-        "PCR reactions) prints the S7 arm. The sci-Plex A1 hash order supplies "
-        "its complement after copying. This compatibility check leaves the "
-        "pilot's P7 stock, native occupancy and RT-side contact open.",
-    )
-    graph.annotate(DetailView("sci_rna_indexing", "INFERRED — P7 reference contact on the carried hash strand",
-                              p7_reference.statement, state=p7_reference.rows()))
-    reference_daughter = p7_reference.product("Representative first S7-initiated daughter")
-    daughter_view = Scene()
-    daughter_view.strand("reference daughter", list(reference_daughter), label=reference_daughter.name)
-    graph.annotate(DetailView(
-        "sci_rna_indexing", "INFERRED — daughter from the P7 reference contact",
-        "This reference copy carries the hash and first-round identifier regions. "
-        "The sequence projects only the known S7 primer arm and copied interval.",
-        state=daughter_view,
-    ))
-    graph.declare_reviewed_scope((
-        "pilot_second_strand_mix", "make_pilot_duplexes", "pilot_tn5", "pilot_tn5_adapter",
-        "tagment_pilot_cdna", "pilot_lysis_conditions", "lyse_second_round_nuclei",
-        "pilot_pcr_rt_side", "pilot_pcr_tn5_side", "pilot_pcr_polymerase", "sci_rna_indexing",
-    ), pilot_predecessor)
-    pooling_source = "sci-Plex pilot Results and Fig. 1B; cited Cao et al. 2017, Fig. 1A"
-    indexed_well = graph.product("indexed_pilot_well", "Representative second-indexed pilot well",
-                                 MaterialKind.MOLECULAR, state=indexed_plate.state)
-    peers = Scene()
-    for payload, name in ((role("transcript-derived insert"), "transcript class"),
-                          (role("copied sample hash of this pool member", molecular_feature=HASH_FEATURE),
-                           "hash class")):
-        peers.strand(name, (
-            role("unassigned peer-well PCR arm"),
-            role("peer molecule UMI", molecular_feature=UMI_FEATURE),
-            role("peer RT well barcode", molecular_feature=CELL_FEATURE),
-            payload, role("unassigned opposite PCR arm"),
-        ), label="Independently indexed peer-well " + name)
-    other_wells = graph.product("other_indexed_pilot_wells", "Second-indexed products from other pilot wells",
-                               MaterialKind.MOLECULAR, state=peers, source=pooling_source)
-    graph.react("collect_indexed_pilot_wells", "Collect indexed pilot-well libraries separately before pooling",
-                StepKind.SPLIT, ((indexed_plate, InputRole.TEMPLATE),), (indexed_well, other_wells),
-                changes_molecule=False, source=pooling_source)
-    library=graph.product("library","Shared pilot sequencing library containing transcript and hash classes",
-                          MaterialKind.LIBRARY,state=indexed_well.state)
+    amp = product("indexed_pilot_well", "Indexed transcript and hash duplexes from one well",
+                  selected_populations("indexed"), MaterialKind.LIBRARY)
+    graph.react("sci_rna_indexing", "Add flow-cell arms and paired second-well indices", StepKind.PCR,
+                ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (amp,), geometry=geometry, source=PRIMER_SOURCE)
+    others = stock("other_indexed_pilot_wells", "Independently indexed well products",
+                   MaterialKind.LIBRARY, amp.state)
+    indexed_pool = product("pooled_pilot_library", "Pooled transcript and hash libraries",
+                           amp.state, MaterialKind.LIBRARY)
     graph.react("pool_indexed_pilot", "Pool the indexed pilot-well libraries", StepKind.POOL,
-                ((indexed_well, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
-                (library,), source=pooling_source, changes_molecule=False)
-    graph.declare_reviewed_scope(("collect_indexed_pilot_wells", "pool_indexed_pilot"), pooling_source)
-    graph.sequence(library,SequencingPlan(
-        library=library.state,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
-        read_uses={"Read 2":"extract_then_include"},
-        unplaced_reads=(READ_SPECS[0],),
-        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-        limitation=("The modeled two-level pilot corresponds to the species-mixing sample GSM4150376. "
-                    "The two-level author parser establishes Read 1 FASTQ content without establishing "
-                    "its physical primer site or total cycle count. Read 2 has a computed contact on the "
-                    "representative hash-derived molecule. Physical index acquisition remains unresolved.")))
-    graph.annotate(Highlight("library","Model correction (2026-10-17)",
-        "An earlier model drew a TruSeq Read 2 arm after a dA junction. The author hash oligo "
-        "instead carries the Nextera Read 2 handle (s7 + mosaic end), so the hash-derived "
-        "molecule ends in that handle; a TruSeq Read 2 arm is not supported.",
-        slot=AnnotationSlot.SEQUENCING))
-    graph.declare_reviewed_scope((
-        "nuclei","hash_oligo","paraformaldehyde","hash_lysis_fixation","unbound_hash",
-        "other_fixed_wells","pool_fixed_nuclei","pellet_conditions","recover_pellet",
-        "rt_primer","rt_enzyme","sci_rna_rt","second_well_sort","redistribute_after_rt","library"),source)
+                ((amp, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (indexed_pool,),
+                source=METHODS, changes_molecule=False)
+    column = stock("pilot_post_pcr_column", "Zymo DNA Clean & Concentrator", MaterialKind.SELECTION)
+    concentrate = recover("concentrated_library", "Concentrate the indexed pool", indexed_pool, column)
+    final_beads = stock("pilot_final_beads", "0.8× AMPure XP", MaterialKind.SELECTION)
+    library = recover("library", "Recover the sequencing library after 0.8× cleanup", concentrate, final_beads)
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=sp.ROLES,
+        read_lengths=READ_LENGTHS, read_uses=READ_USES,
+        limitation="The study reports these cycles on a NextSeq 500. The depicted primer contacts "
+                   "are compatible with the inherited families. Exact index members and the loaded "
+                   "custom TDE1 strands remain open.",
+    ))
+    graph.declare_reviewed_scope(
+        tuple(key for key, material in graph.materials.items()
+              if material.kind != MaterialKind.WASTE) + tuple(graph.steps), METHODS,
+    )
     return graph.require_publishable()

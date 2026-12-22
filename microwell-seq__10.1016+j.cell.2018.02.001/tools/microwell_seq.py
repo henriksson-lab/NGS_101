@@ -385,8 +385,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("indexed_cleanup", "Recover indexed library with AMPure XP",
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (eluate, excluded), source=star)
-    graph.discard(excluded, "Cleanup targets primer dimers and large fragments; "
-                            "recovery of each internal-fragment class remains unassigned.")
+    graph.discard(excluded, "STAR Methods: the AMPure cleanup eliminates primer dimers and large fragments. "
+                            "Internal fragments with identical Tn5 ends form self-loops that impede primer "
+                            "binding, so they are not amplified; the paper does not report how much of that "
+                            "unamplified material the cleanup removes.")
     size_sample = graph.product("indexed_size_sample", "Library aliquot for Agilent 2100 Bioanalyzer",
                                 MaterialKind.QC, state=eluate.state, source=star)
     graph.react("allocate_size_qc", "Sample the eluate for Bioanalyzer size analysis",

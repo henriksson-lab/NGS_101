@@ -11,6 +11,7 @@ from checks import Check, Source, have
 from chemdraw import revcomp
 from protocol_graph import StepKind
 import chem
+from seqprimers import locate
 
 check = Check()
 base = data_root() / "sources"
@@ -62,7 +63,7 @@ retained_vra5 = graph.materials["third_rna"].state.strands["ligated RNA"].segs[0
 first_strand = graph.materials["cdna"].state.strands["molecule"]
 submitted = graph.materials["jurkat_submitted_library"].state.strands["top"]
 check("the copied VRA5 region follows the retained RNA into the submitted library",
-      (first_strand.segs[-1].top, submitted.segs[-2].top),
+      (first_strand.segs[-1].top, next(seg.top for seg in submitted.segs if "RPI 3′ footprint" in seg.name)),
       (revcomp(retained_vra5.top.replace("U", "T")),) * 2)
 captured = graph.materials["first_rna"].state.strands["retained nascent RNA"]
 adapted = graph.materials["third_rna"].state.strands["ligated RNA"]
@@ -70,6 +71,16 @@ check("the doubly adapted RNA carries both regions of the recovered run-on fragm
       adapted.segs[1:-1], captured.segs)
 check("the sequencing construct uses the actual submitted library intervals",
       tuple(graph.sequencing["jurkat_submitted_library"].library.segments), tuple(submitted.segs))
+plan = graph.sequencing["jurkat_submitted_library"]
+check("P5 and P7 ends persist from PCR through submission",
+      (plan.library.top().startswith(chem.P5), plan.library.top().endswith(revcomp(chem.P7)),
+       graph.materials["library"].state is graph.materials["jurkat_submitted_library"].state),
+      (True, True, True))
+hit = locate(plan.library, plan.primers[0])
+check("Read 1 footprint reaches the original nascent RNA 3′-end copy",
+      (hit.free5, "Nascent RNA 3′-end interval" in hit.reads_from), (0, True))
+check("the i7 sample-index interval stays distinct from the single acquired RNA read",
+      (plan.acquired_roles, len([part for part in plan.library if part.feature])), (("Read 1",), 1))
 for accession, sample in chem.JURKAT_RUN_SAMPLES.items():
     original_run = Source(bundle / f"{accession}.xml", f"ENA original {accession} run descriptor")
     if have(check, original_run):

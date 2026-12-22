@@ -142,3 +142,18 @@ aliquot sizes, pooling volumes or leftover stock quantities.
 The WGA preparation keeps each nuclear profile in its own inverted cap during lysis. The plate is cooled, inverted and centrifuged to collect each lysate in its corresponding well before heat inactivation and template preparation. Supplementary Table 1 tracks profiles individually. The exact WGA4 adapter attachment and primer chemistry remain unassigned. [Published Methods, Whole genome amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC5366070/).
 
 The WGA step now separates the reported 95 °C heating and cooling in preparation buffer and stabilisation solution from the later library-preparation enzyme incubation. The WGA4 bulletin identifies universal priming sites on the resulting OmniPlex molecules. The proprietary attachment chemistry and native PCR footprints remain open. [Published Whole genome amplification Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5366070/) · [Sigma WGA4 technical bulletin](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf#page=2)
+
+## TruSeq HT adapter strands and PCR primers, 2026-12-20
+
+🟡 The ligation donor and the sealed end are now drawn as the standard TruSeq
+DNA HT Y adapter, marked inferred (2026-12-20 standard-chemistry rule; the
+Methods name TruSeq DNA HT). The i5 strand runs from P5 through the D503 index
+to the Read 1 site and the ligating 3′ dT. The i7 strand starts with the 12-base
+`{{= illumina.STEM }}` stem and runs through the D702 index to the P7
+complement. The two strands pair only over the stem. The HT enrichment PCR
+uses the TruSeq PCR Primer Cocktail components `{{= chem.PPC_P5 }}` and
+`{{= chem.PPC_P7 }}` (inferred). Its geometry stays without a drawn binding view
+because those contacts form only after the first copy of the forked adapter.
+The WGA4 amplification has a PCR-primer exception: Sigma does not disclose the
+OmniPlex universal primer. The 30-base WGA4 adapter bases therefore stay
+symbolic.

@@ -25,7 +25,7 @@ Focused interrogation of cells by nucleic-acid detection and sequencing (FIND-se
 
 - 🟢 2024 protocol, PMC11537836 JATS text (`s41596-024-01021-y_PMC11537836.xml.txt`): development overview and Experimental design (lines 87–115), Materials → Oligonucleotides (lines 155–183), drop breaking, RT reaction, bead counting and cDNA validation WTA (lines 600–727), bead re-injection, TaqMan thermocycling and droplet sorting (lines 733–861), WTA cycle calibration, WTA of sorted material and DNA library preparation (lines 863–931), Anticipated results (lines 979–987). Bounded pass 2026-10-17.
 - The Materials list gives the Smart-seq2 and Smart-seq3 capture, template-switching and amplification oligos with their 5′ and terminal modifications, plus the env and Ψ TaqMan sets.
-- 🔴 Not inspected: the Clark *et al.* 2023 Nature paper (earlier RNA-marker implementation), the Smart-seq2/Smart-seq3 predecessor protocols, the Nextera XT kit guide and the publisher DWG device drawings. An earlier version of this note said the Nature Methods had been read; no source record supports that, so treat it as unread.
+- 🟢 Clark et al. 2023 publisher Methods, PDF p. 11, scFIND-seq and scFIND-seq analysis, for the selected endogenous mouse astrocyte library. The 2024 protocol’s separately cited device and predecessor materials remain under review. [Publisher PDF](https://link.springer.com/content/pdf/10.1038/s41586-022-05613-0.pdf)
 - The source fetch commands are `python3 tools/get_sources.py --doi 10.1038/s41596-024-01021-y` and `python3 tools/get_sources.py --doi 10.1038/s41586-022-05613-0`.
 
 ## Construct-changing and selection steps
@@ -60,3 +60,55 @@ Focused interrogation of cells by nucleic-acid detection and sequencing (FIND-se
 ## Boundary
 
 FIND-seq here means nucleic-acid cytometry for rare-cell transcriptomics, not the unrelated “full interrogation of nuclease DSBs” acronym.
+
+## Astrocyte library boundaries
+
+The template-switch and internal fragment diagrams represent the
+single-cell mouse astrocyte study. The publisher scFIND-seq Methods
+describe consecutive 2× and 0.7× AMPure XP recoveries of amplified
+cDNA before Nextera XT FC-131-1096. The Bioanalyzer checked cDNA size
+in sampled wells. Indexed well libraries were pooled and recovered
+with 0.9× AMPure XP. The original reports dual 10-base indexes, two
+NextSeq 150-base paired-end runs, and use of the eight-base Read 1
+UMI for transcript counting.
+Shin et al.'s 2024 Step 102 also specifies Nextera XT and directs
+readers to the manufacturer’s instructions. Its independent run
+settings remain open.
+[2023 astrocyte study, publisher Methods, PDF p. 11](https://link.springer.com/content/pdf/10.1038/s41586-022-05613-0.pdf)
+
+For the selected astrocyte gate, Clark et al. chose the Bio-Rad Aqp4 assay
+`dMmuCPE5095061` and the Thermo Fisher Edem1 assay `Mm00551797_m1` after comparing
+individual and multiplex assay curves. Their accepted manuscript identifies
+the commercial primer and probe mixes by assay ID. The corresponding primer
+orders and exact binding positions remain open. Their fluorescence identifies
+the fraction that enters transcriptome library preparation. [Clark et al., accepted Methods p. 12](https://escholarship.org/content/qt1g5914gs/qt1g5914gs.pdf#page=12)
+[2024 protocol](https://doi.org/10.1038/s41596-024-01021-y)
+
+The selected WTA forward oligo contains S5 and its mosaic-end
+sequence before the template-switch tag and UMI. A 5′ fragment
+can therefore retain that PCR-installed arm and acquire a compatible
+S7 arm by tagmentation. The illustrated internal fragment instead
+receives S5 and S7 on its opposing strands and carries no transcript
+UMI. The manufacturer's initial 72 °C amplification hold is
+compatible with filling the tagmentation ends. The matching
+S5 and S7 primer contacts then introduce the indexed P5 and P7 ends.
+Both representative products remain in the same library during
+pooling and cleanup.
+[Illumina Nextera XT guide, 15031942 v07](https://support-docs.illumina.com/LP/NexteraXTRef/15031942_07_nextera-xt-product-documentation.pdf)
+
+Illumina’s printed Nextera transposase and primer families support
+the illustrated constant arms. The guide distinguishes compatible
+10-base tagmentation UD index sets from the separately sold
+Nextera XT and XT v2 eight-base indexes. The historical study gives
+the 10-base width, while its precise index order and stock remain
+unassigned. The NextSeq index cycle schedules also remain open.
+[Illumina Adapter Sequences, Nextera and 10-base dual index families](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
+
+The article links GSE198971. The archive sample GSM5988826 lists an
+eight-character pair in its name and HiSeq 4000 as its instrument.
+Its metadata does not establish that it came from the selected
+single-cell NextSeq example. This pass used the authors’ accepted
+Methods for that example’s index width and read lengths. The
+publisher PDF returned an institutional subscription page
+(download request 211).
+[GSE198971](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE198971)

@@ -104,3 +104,17 @@ before adding the library PCR reagents. The selected bead-end
 fragment and other tagmented classes travel together into this PCR.
 The local primer geometry refers to the selected strand carried by
 that mixture, while the other fragments' recovery remains open.
+
+## Retained NextSeq library
+
+The original 2017 Master Protocol sends the selective PCR product through
+0.6× SPRI, then withdraws 1 µL of the recovered material for BioAnalyzer
+sizing. The sequencing preparation uses the retained library. Its strands
+are denatured, neutralized, and diluted in HT1 before loading. The diagram
+follows the same barcode- and UMI-bearing library through these changes,
+with the custom Read 1 primer loaded separately into the reagent cartridge.
+The readout shows the primer contacts on the duplex map and the recommended
+20/8/50-cycle multiplexed layout. The selected N70X index member remains
+unassigned.
+[Seq-Well Master Protocol v1.0, pp. 26–27](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4179/MediaObjects/41592_2017_BFnmeth4179_MOESM238_ESM.pdf#page=26) ·
+[NextSeq Custom Primers Guide 15057456 v01, pp. 5–8](https://web.archive.org/web/20160803214717id_/http://support.illumina.com:80/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf)

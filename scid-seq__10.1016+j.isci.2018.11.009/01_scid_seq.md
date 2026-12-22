@@ -87,12 +87,20 @@ ordered plate primers share a fixed 19-base terminal contact with the
 copied PCR2 tail. The schematic carries the inferred Actin PCR2 product
 through pooling and cleanup into PCR3, showing both contacts and the
 six-base plate index interval. The study's approximate 185 bp QC
-expectation applies to the prepared pool. The schematic is a selected
-primer-family example with unresolved well and plate members.
+expectation applies to the prepared pool. Since the 2026-12-20 unresolved-primer round the
+schematic draws representative ordered members verbatim from that workbook
+(🟡 representative choice; the scID-seq source states that the barcoding used the
+same sequences as ID-seq, Transparent Methods lines 162–175): illustrative well a
+uses `ID-seq_well_barcode_151`
+(`GACGTGTGCTCTTCCGATCACGCGACTCTTCGCTTATCTGTTGACTGAT`), well b uses
+`ID-seq_well_barcode_152` and the plate uses `ID-seq_plate_barcode_25`
+(`CAAGCAGAAGACGGCATACGAGATATCAGTGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC`). The study
+does not print which well or plate member each cell received. The PCR3 recipe
+names neither its polymerase nor its buffer.
 [Published ID-seq and Supplementary Data 3](https://doi.org/10.1038/s41467-018-04761-0)
 
 In each illustrative well, the polymerase and remaining nucleotides
 from the first PCR now enter well barcoding from that well’s existing
 reaction mixture. The second PCR adds the source primer/buffer mix.
-Its forward contact stays on the same representative PCR1 product,
-with the individual reverse well primer unassigned.
+Both primer contacts are drawn on the representative PCR1 product, with
+the reverse contact supplied by that well's representative ID-seq well primer.

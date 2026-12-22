@@ -99,3 +99,19 @@ reverse-primer copy. The modeled daughter retains the copied tag's
 identifier and gains the sample-index field carried by the source
 primer family. Other ends of the incoming mixed preparation and the
 selected sample index remain open.
+
+## 10x vendor oligos drawn from CG000086 Rev K (2026-12-20)
+
+🟡 Under the 2026-12-20 standard-chemistry rule, the model now draws the
+10x oligos printed in the CG000086 Rev K Appendix as inferred for this
+study, whose guide revision is unspecified. Step 6.3 prints the GEX
+Adaptor PN-220026 as a long strand 5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′
+over the short strand 3′-TCTAGCCTTCTCG-5′. The adaptor stock replaces the
+former unassigned placeholder. Its 3′ dT pairs with the cDNA 3′ dA in a
+cohesive ligation geometry. The ligated view follows the guide's printed
+product: the long strand joins the top-strand dA and the short strand joins
+the complementary strand. Step 6.5 SI-PCR and i7 primer contacts are now
+checked on the two strands of that ligated cDNA. Step 1.5 supplies the gel
+bead TSO and Step 3.1 supplies cDNA Primer Mix PN-220106
+(5′-CTACACGACGCTCTTCCGATCT-3′ and 5′-{{= eccite_seq.CDNA_REVERSE_PRIMER }}-3′).
+The study's i7 member and the gd_add_v4 sequence remain open.

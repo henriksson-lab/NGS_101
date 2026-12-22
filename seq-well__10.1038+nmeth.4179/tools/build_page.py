@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """Build the diagram-centric Seq-Well chemistry page."""
 from __future__ import annotations
-import html,sys
+import sys
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE)); sys.path.insert(0,str(HERE.parents[1]/"lib"))
 import seq_well as S
-import seqprimers as sp
-from chemdraw import Segment,duplex_rows,oligo,panel,protocol_graph_panels
-from page import head,info,table
+from chemdraw import Segment,oligo,protocol_graph_panels
+from page import head,info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import SequencingReadout, render_annotations
 OUT=HERE.parent/"seq-well.html"
 
 
@@ -38,26 +37,26 @@ def construction(graph)->str:
                 ('template_switched', 'recovered_beads'),
                 ('amplified_cdna', 'smart_second_product'),
                 ('selected_tagmented', 'tagmentation_aliquot'),
-                ('library', 'neutralized_tagmented'),
+                ('library_spri_kept', 'neutralized_tagmented'),
+                ('denatured_library_strand', 'retained_library'),
+                ('nextseq_library', 'nextseq_loading_stock'),
             ))
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True))
 
 
-def primer_placement(plan) -> str:
-    lib = plan.library
-    rows=[]
-    for p,h in S.primer_landings(lib): rows.append((html.escape(p.role),html.escape(p.name),html.escape(", ".join(h.covers)),f"<code>{html.escape(h.reads)}</code>&hellip;"))
-    return f'''{sp.diagram(lib,plan.primers)}
-{table(("Read","Primer","Primer site","First bases"),rows)}
-<h3>Read 1 layout</h3>{table(("Cycles","Content"),S.read1_layout(lib),scroll=False)}
-'''
-
-
-def main() -> None:
+def render() -> str:
     graph = S.protocol_graph().require_publishable()
-    plan = graph.sequencing["nextseq_library"]
     orders, discrepancy = oligos()
-    page = "\n".join([
+    readout = SequencingReadout(
+        "nextseq_library",
+        caption="Bead-derived barcode and UMI at the custom Read 1 end of the library",
+        note="The custom Read 1 primer reads the 12-base cell barcode and 8-base UMI in the "
+             "illustrated bead design. Read 2 reads transcript cDNA from the opposite end. "
+             "The i7 read identifies the sample when multiplexing. Read 1 length can vary with the bead lot.",
+        after_html="<p>The duplex view maps primer contacts. The NextSeq loading stock carries the "
+                   "denatured library strands, with the custom Read 1 primer supplied separately.</p>",
+    )
+    return "\n".join([
         head("Seq-Well library chemistry"),
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>Seq-Well &mdash; barcoded-bead RNA capture in sealed microwells</h1>',
@@ -65,29 +64,22 @@ def main() -> None:
              'Gierahn et al., <i>Nature Methods</i> (2017)</a>. The inferred panels show one '
              'productive template switch and how the SMART primers copy its bead-bound product. '
              'The exact untemplated C count and efficiency remain open.'),
-        '<p class="research-notes"><a href="01_seq-well.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('The Master Protocol gives this layout for multiplexed MiSeq or NextSeq sequencing. '
-             'The custom Read 1 primer reads the 12-base cell barcode followed by the '
-             '8-base UMI in the illustrated bead design. Read 2 reads transcript cDNA '
-             'from the opposite end. The i7 read identifies the sample when multiplexing. '
-             'The Read 1 length can vary with the bead lot. '
-             + plan.limitation),
-        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
-                              plan.read_uses, plan.acquired_roles,
-                              read_length_basis=plan.read_length_basis),
-        panel(duplex_rows(plan.library, label="library"),
-              caption="Bead-derived barcode and UMI at the custom Read 1 end of the library"),
+        '<p class="research-notes"><a href="01_seq-well.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         construction(graph),
+        readout.render(graph),
         info('Supplementary Table 1 places two terminal phosphorothioate bonds in P5-SMART. '
              'The detailed protocol exports differ in their formatting. The model follows '
              'Supplementary Table 1.'),
         '<details><summary>P5-SMART modification provenance</summary>',
         discrepancy, '</details>',
-        '<details><summary>Oligo orders and sequencing-primer placement</summary>',
-        orders, primer_placement(plan), '</details>', '</div>',
+        '<details><summary>Bead, switch and library oligo orders</summary>',
+        orders, '</details>', '</div>',
     ])
-    OUT.write_text(page, encoding="utf-8")
+
+
+def main() -> None:
+    OUT.write_text(render(), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

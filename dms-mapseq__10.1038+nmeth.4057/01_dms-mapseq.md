@@ -58,7 +58,7 @@ primer-derived final-library candidate remain source-positive; modelling the
 first indexed-primer copy, oNTI231 binding to the new complement and polymerase
 behavior at iSp18 remains an implementation/checker boundary. It is not missing
 publication information. Source genomic RNA fragment selection is100–170 nt,
-and linker/RNA hydrolysis fragments retain unresolved physical recovery.
+and the carry-over of RNA hydrolysate is not stated (see below for the linker).
 
 Re-read two originals: published PMC5508988 Methods lines95–101 and the
 published Supplementary TableS1 modified oligos (text lines140–210). The bundle
@@ -81,8 +81,14 @@ The representative hybrid retains the original linker-ligated RNA alongside
 the cDNA. Supplementary Table 1 specifies their linker-core contact. The
 terminal linker ddC is outside that contact, and the cDNA retains its 5′
 phosphate and internal spacer. Hydrolysis removes the RNA strand from the
-retained cDNA. The source leaves the recovery of RNA fragments and
-linker-bearing material open.
+retained cDNA. 🟡 Since 2026-12-20 the graph releases the linker-2 DNA
+(17-nt core plus 3′ ddC) as its own material: alkaline hydrolysis cuts the
+RNA backbone, so the DNA linker leaves the former RNA 3′ end with a
+5′-hydroxyl and cannot circularize. It is discarded as an inference at the
+following gel purification, which the Methods (PMC5508988 line 101) use to
+remove the longer excess RT primer. The Methods do not state how much RNA
+hydrolysate is carried through precipitation. Reaction temperatures, times
+and the PCR cycle range are CONDITION inputs, not step labels.
 
 On the representative first indexed copy, oNTI231 produces the complementary
 strand, including the sample-index interval. Both primers have checked

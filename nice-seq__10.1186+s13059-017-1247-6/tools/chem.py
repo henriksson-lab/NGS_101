@@ -1,10 +1,10 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, complement_segments
-from illumina import NEBNEXT_HAIRPIN_MODEL
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
+import illumina as il
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene, ligation_product_scene
 
@@ -17,7 +17,7 @@ HISTORICAL_ADAPTER = (
 
 def historical_adapter_junction(substrate):
     """Illustrate the cohesive end for the named kit's recommended adaptor."""
-    hairpin = NEBNEXT_HAIRPIN_MODEL
+    hairpin = il.NEBNEXT_HAIRPIN_MODEL
     insert, adenine = substrate.strands["top"].segs
     thymine = Segment("candidate adaptor 3′ dT", hairpin.overhang_3, inferred=True)
     stem_3 = Segment("candidate adaptor 3′ stem", hairpin.right_stem, inferred=True)
@@ -34,20 +34,60 @@ def historical_adapter_junction(substrate):
     return pairing, sealed, (donor, recipient)
 
 
-def nice_library():
-    """Source-established endpoint roles, without selecting a historical oligo kit."""
-    return Construct([
-        role("Illumina-compatible left library end"),
-        role("DNA copied from internally biotin-labelled original template; daughter modifications unassigned"),
-        role("Illumina-compatible right library end"),
-    ], name="NicE-seq library"), ()
+PCR_SOURCE = (
+    "NEB E7370 v4.0 (June 2016), §§1.2 and 1.4; NEB E7335 v3.1 (April 2016), pp. 5, 7–8; "
+    "Ponnaluri et al. 2017, NicE-seq library construction; ENA SRR5453766 paired read-through."
+)
+ARCHIVE_URL = "https://www.ebi.ac.uk/ena/browser/view/SRR5453766"
+DEPOSIT = DepositedReadLayout("SRR5453766", (("Read 1", 76), ("Read 2", 76)), ARCHIVE_URL)
+UNIVERSAL = Construct((
+    Segment("P5 continuation", il.NEBNEXT_UNIVERSAL_PRIMER[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
+    Segment("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True),
+), name="Inferred NEBNext universal PCR primer")
+INDEXED = Construct((
+    Segment("P7", il.P7, "p7", inferred=True),
+    Segment("Sample index", "TGGTCA", "cbc", inferred=True,
+            feature=feature("nice.srr5453766.i7", "sample_index", "fixed")),
+    Segment("Read 2 arm", il.TRUSEQ_READ2, "r2", inferred=True),
+), name="Inferred NEBNext Index 4 PCR primer")
 
 
+def library_reference():
+    """Compute the compatible PCR daughters from a hypothetical opened adapter strand."""
+    opened = il.NEBNEXT_USER_OPENED
+    insert = Segment("copied genomic DNA", "X" * 22, placeholder=True)
+    tail = Segment("ligation-derived dA", "A", inferred=True)
+    template = Construct((
+        Segment("5′ adapter arm", opened.right_arm, "r1", inferred=True),
+        insert, tail,
+        Segment("3′ adapter arm after loop opening", opened.left_arm, "r2", inferred=True),
+    ), name="Conditional opened NEBNext template")
+    indexed = PrimerExtension(template, INDEXED, len(opened.left_arm) + 1,
+                              "Indexed PCR adds i7 and P7 after adapter opening.")
+    universal = PrimerExtension(indexed.product(), UNIVERSAL, len(opened.right_arm),
+                                "Universal PCR adds P5 to the reciprocal daughter.")
+    library = Construct((
+        *UNIVERSAL.segments, insert, tail,
+        Segment("completed Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True),
+        *complement_segments(INDEXED.segments[:2]),
+    ), name="Inferred HCT116 NicE-seq library")
+    if not PrimerExtension.matches_reference(universal.product(), library):
+        raise ValueError("The two compatible PCR copies must supply both HCT116 library arms")
+    return library, indexed, universal
+
+
+USER_SOURCE = (
+    "NEB E7370 v4.0 (June 2016), §§2.4–2.5: USER is added to the ligation mixture before cleanup "
+    "when NEBNext hairpin adaptors are used. NicE-seq Methods name the E7370S adaptor and capture "
+    "the ligation product without further purification; they do not mention USER."
+)
 BEAD_RESUSPENSION_UL = 40
 PCR_ALIQUOT_UL = 4
 BEAD_REMAINDER_UL = BEAD_RESUSPENSION_UL - PCR_ALIQUOT_UL
 
-FINAL_LIBRARY, SEQ_PRIMERS = nice_library()
+FINAL_LIBRARY, INDEX_COPY, UNIVERSAL_COPY = library_reference()
+SEQ_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "R2", "I1"))
+ACQUIRED_ROLES = ("Read 1", "Read 2")
 TITLE = 'NicE-seq — nick-translation labelling of accessible chromatin'
 NOTES = '01_nice_seq.html'
 SOURCE = '<a href="https://doi.org/10.1186/s13059-017-1247-6">Ponnaluri et al., Genome Biology (2017)</a>; downstream library reagents from the named NEBNext Ultra DNA E7370 kit.'
@@ -64,17 +104,17 @@ CAVEAT = ("<b>Published article/deposit differences.</b> The article Methods spe
           "<b>INFERRED accessible-site example.</b> The CCA motif illustrates the documented "
           "Nt.CviPII nick and possible nick-translation tract. The genomic coordinates, "
           "tract length and biotin occupancy remain open. "
-          "<b>INFERRED — adaptor junction.</b> The June 2016 E7370 manual names the "
-          "recommended NEBNext adaptor, whose stem is printed in the contemporary "
-          "E7335 oligo manual. The local view illustrates ligation with this candidate. "
-          "The study's adaptor lot, USER treatment, and PCR primer identities remain unresolved.")
-FINAL_CAPTION = 'Role-level endpoint: copied genomic DNA between unassigned native library ends. Internally biotinylated bead-bound originals remain distinct from PCR daughters. Fragment boundaries arise during later random sonication and end preparation. Exact adapter arms, index architecture and primer sites are not assigned by this model; the study-specific oligo identity remains an open source question.'
-READ_LENGTHS = None
-SEQUENCING_INTRO = ''
-SEQUENCING_ENDING = 'The article processes paired-end NicE-seq reads. GSE97889 sample GSM2579632 (HCT116 NicE-seq, SRX2741932) reports NextSeq 500 and paired trimming, without a cycle count. The explicit 75-bp NextSeq statement describes the separate ATAC-seq comparison branch. E7370S is the named library-preparation set. The manufacturer supplied the adapter and indexing oligos separately. Exact NicE-seq run cycles and study-specific oligos remain under source review; no index width, number of index reads or base-level primer binding site is selected here.'
-SEQUENCING_UNAVAILABLE = ''
-def oligos():
-    return ()
+          "The deposited HCT116 read-through supports the two insert-facing read arms and "
+          "the sequence between the Read 2 arm and the start of P7. The historical NEBNext "
+          "orders support the inferred terminal continuations.")
+FINAL_CAPTION = "Inferred HCT116 library for GSM2579632, with a six-base sample index and modelled Read 1 and Read 2 contacts."
+SEQUENCING_ENDING = (
+    "The SRR5453766 sample contained 76-base paired archive reads. Read-through supports the "
+    "opposite read arms, TGACCA, and part of each outer arm. The distal P5 and P7 bases are "
+    "inferred from the compatible NEBNext primer orders. The Methods do not mention the USER "
+    "opening step, the oligo stock, instrument cycles or whether an index read was acquired."
+)
+
 
 def cellular_residuals(sc):
     sc.strand("rna",[role("independent cellularRNA orstage-dependenthydrolysates")],label="RNA-derived population")
@@ -106,12 +146,6 @@ def accessible_site(*, stage):
             sc.mark("top", site.name, "new C/A bases can carry biotin")
             sc.note("top", "Pol I can copy this interval from the nick. Label occupancy and the final nick position are open.")
     cellular_residuals(sc)
-    return sc
-
-def native_fragment(label):
-    sc=Scene()
-    sc.strand("originalA",[role("native adapter-ligated original end A"),role(label),role("native adapter-ligated original end B")],label="source original DNA; native strand/adapter geometry unassigned")
-    sc.strand("originalB",[role("opposite native DNA strand; modified sites/ends unassigned")],label="separate opposite genomic strand")
     return sc
 
 def protocol_graph() -> ProtocolGraph:
@@ -217,7 +251,9 @@ def protocol_graph() -> ProtocolGraph:
     pairing, sealed, contact = historical_adapter_junction(tailed.state)
     adapter = graph.input("nebnext_adapter", "NEB Illumina adaptor named with E7370S",
                           MaterialKind.ADAPTER,
-                          state=molecule("study adapter identity under review", (role("NEB Illumina adapter"),)),
+                          state=Construct((
+                              Segment("NEBNext hairpin candidate", il.NEBNEXT_HAIRPIN, inferred=True),
+                          ), name="Compatible NEBNext adaptor"), inferred=True,
                           source=HISTORICAL_ADAPTER)
     ligase = graph.input("adapter_ligase", "NEBNext Ultra adapter ligase",
                          MaterialKind.CATALYST)
@@ -232,44 +268,56 @@ def protocol_graph() -> ProtocolGraph:
                     "cohesive", tailed.state, pairing, contact_pairs=(contact,),
                     statement="Conditional local dA:dT contact with the "
                     "recommended vendor adaptor. Its distal loop and study lot are unassigned."))
+    user = graph.input("user_enzyme", "USER enzyme (UDG + Endo VIII) added to the ligation mixture",
+                       MaterialKind.CATALYST, inferred=True, source=USER_SOURCE)
+    user_conditions = graph.input("user_conditions", "37 °C for 15 min (E7370 §2.5)",
+                                  MaterialKind.CONDITION, inferred=True, source=USER_SOURCE)
+    opened = graph.product("opened_pool", "INFERRED — adaptor loops opened at the dU",
+                           MaterialKind.MOLECULAR, state=INDEX_COPY.template, inferred=True,
+                           source=USER_SOURCE)
+    graph.react("user_open", "INFERRED — open the adaptor hairpins at the dU before capture",
+                StepKind.DIGESTION,
+                ((adapted, InputRole.TEMPLATE), (user, InputRole.CATALYST),
+                 (user_conditions, InputRole.CONDITION)), (opened,), source=USER_SOURCE)
+    graph.declare_reviewed_scope((user.id, user_conditions.id, "user_open"), USER_SOURCE)
     streptavidin = graph.input("streptavidin", "streptavidin affinity beads",
                               MaterialKind.SELECTION)
     bound = graph.product("bound_library", "bead-bound internally biotinylated molecules",
-                          MaterialKind.MOLECULAR, state=adapted.state, inferred=adapted.inferred)
+                          MaterialKind.MOLECULAR, state=opened.state, inferred=True)
     unlabelled = graph.product("unlabelled_library", "unbound liquid separated after streptavidin capture",
                                MaterialKind.WASTE)
     graph.react("capture", "Capture internally biotinylated molecules directly after ligation",
                 StepKind.AFFINITY_CAPTURE,
-                ((adapted, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
+                ((opened, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
                 (bound, unlabelled))
     graph.discard(unlabelled, "Removed from the beads after affinity capture.")
     wash_source = "PMC5488340 Methods, NicE-seq library construction"
-    wash = graph.input("capture_wash_buffers", "B&W with 0.05% Triton X-100, then TE with Triton X-100",
+    wash = graph.input("capture_wash_buffers", "B&W with Triton X-100, then TE with Triton X-100",
                        MaterialKind.CONDITION, source=wash_source)
     washed = graph.product("washed_bound_library", "Internally biotinylated library retained on washed beads",
-                           MaterialKind.MOLECULAR, state=bound.state)
+                           MaterialKind.MOLECULAR, state=bound.state, inferred=bound.inferred)
     wash_waste = graph.product("capture_wash_waste", "Physically removed washes", MaterialKind.WASTE)
     graph.react("wash_capture", "Wash four times with B&W/Triton and once with TE/Triton",
                 StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
                 (washed, wash_waste), changes_molecule=False, source=wash_source)
     graph.discard(wash_waste, "Wash liquids are excluded from the bead suspension used for PCR.")
     graph.declare_reviewed_scope((wash.id, "wash_capture"), wash_source)
-    aliquot_rule = graph.input("aliquot_rule", "standard 4-of-40-µL aliquot selection",
+    aliquot_rule = graph.input("aliquot_rule", f"Resuspend beads in {BEAD_RESUSPENSION_UL} µL water; take {PCR_ALIQUOT_UL} µL",
                                MaterialKind.CONDITION)
     aliquot = graph.product("pcr_aliquot", f"{PCR_ALIQUOT_UL}-µL bead-suspension PCR aliquot",
-                            MaterialKind.MOLECULAR, state=washed.state)
+                            MaterialKind.MOLECULAR, state=washed.state, inferred=washed.inferred)
     remainder = graph.product("bead_remainder", f"{BEAD_REMAINDER_UL}-µL bead-suspension remainder",
-                              MaterialKind.MOLECULAR, state=washed.state)
-    graph.react("sample_beads", f"Resuspend beads in {BEAD_RESUSPENSION_UL} µL; take {PCR_ALIQUOT_UL} µL for PCR",
+                              MaterialKind.MOLECULAR, state=washed.state, inferred=washed.inferred)
+    graph.react("sample_beads", "Take a bead-suspension aliquot for PCR",
                 StepKind.SAMPLING, ((washed, InputRole.TEMPLATE), (aliquot_rule, InputRole.CONDITION)),
                 (aliquot, remainder), changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "The standard source says 4 µL of the 40-µL suspension was used; subsequent handling of the remainder is not assigned."))
-    forward = graph.input("pcr_forward", "study library PCR forward primer (identity under review)",
-                          MaterialKind.OLIGO)
-    reverse = graph.input("pcr_reverse", "study library PCR reverse primer (identity under review)",
-                          MaterialKind.OLIGO)
-    mix_source = "NEB E7370 manual v9.1 (January 2023), §4.1, reagent roles only"
+    forward = graph.input("pcr_forward", "Inferred NEBNext universal primer supplies P5",
+                          MaterialKind.OLIGO, state=UNIVERSAL, inferred=True, source=PCR_SOURCE)
+    reverse = graph.input("pcr_reverse", "Inferred NEBNext Index 4 primer supplies P7 and i7",
+                          MaterialKind.OLIGO, state=INDEXED, inferred=True, source=PCR_SOURCE)
+    mix_source = "NEB E7370 v4.0 (June 2016), §1.4, reagent roles"
     master_mix = graph.input("pcr_master_mix", "E7370 guide-reference amplification master mix",
                              MaterialKind.MOLECULAR, inferred=True, source=mix_source)
     pcr_polymerase = graph.product("pcr_polymerase", "Polymerase role in the master mix",
@@ -281,20 +329,27 @@ def protocol_graph() -> ProtocolGraph:
                 (pcr_polymerase, mix_components), changes_molecule=False, source=mix_source)
     graph.declare_reviewed_scope((master_mix.id, "inventory_pcr_mix"), mix_source)
     library = graph.product("sequencing_library", "NicE-seq library",
-                            MaterialKind.LIBRARY, state=final)
-    residual=graph.product("pcr_originals","original bead-bound internally biotinylated DNA and co-carried products after copying",MaterialKind.MOLECULAR,state=aliquot.state)
-    graph.react("library_pcr", "Amplify the 4-µL bead aliquot (ten cycles usually sufficient)",
+                            MaterialKind.LIBRARY, state=final, inferred=True, source=PCR_SOURCE)
+    residual=graph.product("pcr_originals","original bead-bound internally biotinylated DNA and co-carried products after copying",MaterialKind.MOLECULAR,state=aliquot.state,inferred=aliquot.inferred)
+    graph.react("library_pcr", "Amplify captured DNA and complete the inferred P5 and P7 ends",
                 StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
                  (mix_components, InputRole.STRUCTURAL)),
-                (library,residual), geometry=PCRGeometry.unavailable(
+                (library,residual), source=PCR_SOURCE, geometry=PCRGeometry.exact(
                     aliquot.state,
-                    reason="The study-specific oligos and pre-PCR adapter-ligated template geometry remain unresolved."))
+                    PCRPrimer("NEBNext universal primer", UNIVERSAL.top(), len(il.NEBNEXT_USER_OPENED.right_arm), inferred=True),
+                    PCRPrimer("NEBNext Index 4 primer", INDEXED.top(), len(il.NEBNEXT_USER_OPENED.left_arm) + 1, inferred=True),
+                    statement="INFERRED — the NEBNext universal and Index 4 primers anneal to the USER-opened "
+                              "adaptor arms of the bead-bound substrate; the deposited SRR5453766 read-through "
+                              "supports both read arms and TGACCA."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR does not consume internally biotinylated bead-bound originals; source-specific recovery after amplification is unassigned."))
-    graph.sequence(library, SequencingPlan(library=library.state, acquired_roles=("Read 1", "Read 2"),
-                            read_uses={"Read 1": "include", "Read 2": "include"},
-                            limitation=SEQUENCING_ENDING))
+    graph.sequence(library, SequencingPlan(
+        library=final, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
+        read_uses={"Read 1": "include", "Read 2": "include"},
+        unassigned_roles=("Index 1 (i7)",), deposited_reads=(DEPOSIT,),
+        limitation=SEQUENCING_ENDING,
+    ))
     graph.declare_reviewed_scope((
         "cells", "nuclei_isolation", "isolate_nuclei", "nickase", "nick",
         "biotin_dntps", "polymerase_i", "nick_translation", "crosslink_reversal",
@@ -305,7 +360,3 @@ def protocol_graph() -> ProtocolGraph:
         "pcr_polymerase", "library_pcr", "sequencing_library",
     ), source)
     return graph.require_publishable()
-
-ACQUIRED_ROLES=("Read 1","Read 2")
-READ_SPECS=(sp.read_spec("Read 1", None, "Genomic read from one end of the paired library fragment", "include"),
-            sp.read_spec("Read 2", None, "Opposite genomic read; native length and entry unassigned", "include"))

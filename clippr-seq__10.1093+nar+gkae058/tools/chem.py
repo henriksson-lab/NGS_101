@@ -7,10 +7,44 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from chemdraw import (Scene,Segment,MolecularState,
+from chemdraw import (Construct,Scene,Segment,MolecularState,feature,revcomp,
                      Workflow,workflow_panel,workflow_from_protocol_graph)
 from protocol_model import role,closed_circle
-from seqprimers import read_spec, read_spec_table
+import illumina as il
+import seqprimers as sp
+
+COLLIBRI_GUIDE = ("Thermo Fisher Collibri MAN0017583 Rev D.0, Figure 1, index tables, "
+                  "Chapter 2 pp. 18–29 and Sequencing and Data analysis pp. 31–32")
+COLLIBRI_FORWARD_TRIM = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCA"
+COLLIBRI_REVERSE_TRIM = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT"
+COLLIBRI_R1 = sp.custom("Read 1", "Inferred Collibri Read 1 contact",
+                       revcomp(COLLIBRI_REVERSE_TRIM), COLLIBRI_GUIDE,
+                       "The kit's reverse read-through motif identifies this candidate footprint. "
+                       "The study does not name the instrument Read 1 primer; the standard "
+                       "TruSeq Read 1 site is inferred from the kit motif.")
+# MAN0017583 Rev D.0 p. 4: each Index Primer Mix well holds an i7-indexed primer pre-mixed with a
+# universal (or indexed) i5 primer; p. 31: single-index libraries give the i5 read TCTTTCCC
+# (MiSeq-type) or AGATCTCG (NextSeq-type), i.e. P5 joined directly to the Read 1 site. With
+# the p. 32 trim motifs these support standard TruSeq-form primers, marked inferred. Table 1
+# IX001 is the representative i7 member; the study does not report its indexes.
+COLLIBRI_IX001 = "ATGCCTAA"
+PCR_GEOMETRY_LIMIT = ("Singh et al. delegate library preparation to the Collibri kit. MAN0017583 Rev D.0 "
+                      "does not print the helper adaptor or RT primer sequences, so the indexing primers' "
+                      "3′ contacts on the first-strand cDNA cannot be placed.")
+
+
+def reference_library(prefix, insert):
+ return Construct((
+     Segment('P5', il.P5[:-4], 'p5', inferred=True),
+     Segment('Read 1 arm', COLLIBRI_R1.seq, 'r1', inferred=True),
+     insert,
+     Segment('Published forward read-through interval', COLLIBRI_FORWARD_TRIM, 'r2', inferred=True),
+     Segment('TruSeq Read 2 site, last base', revcomp(il.TRUSEQ_READ2)[len(COLLIBRI_FORWARD_TRIM):],
+             'r2', inferred=True),
+     Segment('i7 index IX001 (representative)', COLLIBRI_IX001, 'cbc', inferred=True,
+             feature=feature(f'{prefix}.collibri.index', 'sample_index', 'fixed')),
+     Segment('P7 copy', revcomp(il.P7), 'p7', inferred=True),
+ ), name='Inferred single-index Collibri reference library')
 
 def unresolved_strand(label):
  s=Scene();s.strand('unassembled',[role(label,inferred=True)],label=label);return s
@@ -30,15 +64,21 @@ class T:
   self.g.react(k,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
   self.g.mark_terminal(Terminal(y.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else 'Untransferred stock not silently consumed/discarded'))
   self.x=r if qc else y;return y
- def library(self,k,label,platform,reads):
-  y=self.g.product(k+'_library',label+'; whole library ends and primer landing unassigned',K.LIBRARY,state=self.x.state)
+ def library(self,k,label,platform,library):
+  y=self.g.product(k+'_library',label,K.LIBRARY,state=self.x.state,inferred=True)
   source = 'Published PMC11014417, library preparation Methods line 69'
   instrument = self.g.input(k + '_sequencer', platform, K.CONDITION, source=source)
   self.g.react(k + '_loading', 'Submit this retained library allocation for sequencing',
                S.GENERIC, ((self.x, R.TEMPLATE), (instrument, R.CONDITION)),
                (y,), changes_molecule=False, source=source)
   self.g.declare_reviewed_scope((instrument.id, k + '_loading'), source)
-  self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads),read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
+  self.g.sequence(y, SequencingPlan(
+      library=library, primers=(COLLIBRI_R1,), acquired_roles=('Read 1',),
+      read_lengths={'Read 1': 150}, read_uses={'Read 1': 'include'},
+      limitation='The study reports 150-base single-end acquisition. The library diagram uses the vendor’s '
+                 'single-index option with IX001 as the example; the study does not report its kit variant, '
+                 'index identities or index reads.'))
+  return y
 
 AUTHORITY='Published OUP/NAR2024 PDF Methods77–122/Resultsmethodologyp4/actualFig1p5; associatedSIrolemap p1 andTableS8rawXML validationroles. AMXMLidentityheaderonly excluded; conservative4identity exposure/capexception recorded. No vendor/predecessor recipe inheritance.'
 
@@ -48,10 +88,10 @@ def _finish(g,x,prefix,ng):
                K.MOLECULAR, source='Published Methods, Next generation sequencing experiment',
                chemical_state={'input_class':'reagent collection',
                                'scope':'Stock packaging and study-specific formulation unassigned.'})
- vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, Technology overview and Figure 1, pp. 18–29'
+ vendor = COLLIBRI_GUIDE
  adapter = g.product(prefix + '_kit_adapters', 'Reference 2× helper Adaptor Mix',
                      K.ADAPTER, state=unresolved_strand(
-                         "RNA/DNA helper oligos with one degenerate single-stranded end; ordered oligos unassigned"), inferred=True)
+                         "RNA/DNA helper oligos with one degenerate single-stranded end; sequences not printed in MAN0017583"), inferred=True)
  ligase = g.product(prefix + '_kit_ligase', 'Reference 10× Ligation Enzyme Mix', K.CATALYST, inferred=True)
  rt = g.product(prefix + '_kit_rt', 'Reference SuperScript IV RT mix', K.CATALYST, inferred=True)
  ligation_buffer = g.product(prefix + '_kit_ligation_buffer', 'Reference 2× Ligation Buffer',
@@ -59,11 +99,15 @@ def _finish(g,x,prefix,ng):
  rt_buffer = g.product(prefix + '_kit_rt_buffer', 'Reference RT buffer',
                        K.CONDITION, inferred=True)
  index_mix = g.product(prefix + '_kit_index_mix', 'Reference Index Primer Mix', K.MOLECULAR, inferred=True)
- pcr_f = g.product(prefix + '_kit_pcr_f', 'Reference forward indexing primer', K.OLIGO,
-                   state=unresolved_strand('Forward indexing contribution; ordered oligo unassigned'),
+ pcr_f = g.product(prefix + '_kit_pcr_f', 'Universal P5–Read 1 primer (inferred TruSeq form)', K.OLIGO,
+                   state=Construct([Segment('P5', il.P5[:-4], 'p5', inferred=True),
+                                    Segment('Read 1 site', il.TRUSEQ_READ1, 'r1', inferred=True)]),
                    source=vendor, inferred=True)
- pcr_r = g.product(prefix + '_kit_pcr_r', 'Reference reverse indexing primer', K.OLIGO,
-                   state=unresolved_strand('Reverse indexing contribution; ordered oligo unassigned'),
+ pcr_r = g.product(prefix + '_kit_pcr_r', 'i7 index primer, IX001 shown (inferred TruSeq form)', K.OLIGO,
+                   state=Construct([Segment('P7', il.P7, 'p7', inferred=True),
+                                    Segment('IX001 index complement', revcomp(COLLIBRI_IX001), 'cbc',
+                                            inferred=True),
+                                    Segment('Read 2 site', il.TRUSEQ_READ2, 'r2', inferred=True)]),
                    source=vendor, inferred=True)
  polymerase = g.product(prefix + '_kit_polymerase', 'Reference library amplification master mix',
                         K.CATALYST, inferred=True)
@@ -76,9 +120,9 @@ def _finish(g,x,prefix,ng):
  g.react(prefix + '_index_primer_components', 'Reference forward and reverse roles of the same Index Primer Mix',
          S.GENERIC, ((index_mix, R.TEMPLATE),), (pcr_f, pcr_r), changes_molecule=False, source=vendor)
  fragment_view = Scene()
- five_end = role('5′ terminal RNA nucleotide; base unassigned', inferred=True, length_bp=1)
- three_end = role('3′ terminal RNA nucleotide; base unassigned', inferred=True, length_bp=1)
- rna_region = role('Selected host RNA fragment interior; bases unassigned', inferred=True)
+ five_end = role('5′ terminal RNA nucleotide; base is transcript-specific', inferred=True, length_bp=1)
+ three_end = role('3′ terminal RNA nucleotide; base is transcript-specific', inferred=True, length_bp=1)
+ rna_region = role('Selected host RNA fragment interior; bases are transcript-specific', inferred=True)
  fragment_view.strand('kit-reference RNA', (five_end, rna_region, three_end), mod5='P', mod3='OH',
                       label='INFERRED — guide-reference directional recipient ends')
  fragment_view.ligation_end('kit-reference RNA', five_end.name, kind='single-strand',
@@ -120,11 +164,11 @@ def _finish(g,x,prefix,ng):
  ligated_rna.strand('adapter-bearing RNA', (five_helper, *retained_rna, three_helper),
                     label='INFERRED — guide-reference dual-adapter RNA')
  ligated_rna.note('adapter-bearing RNA', 'Collibri Figure 1 places both directional helper adaptors '
-                  'on one RNA fragment. The historical adapter sequences and seals remain unresolved.')
+                  'on one RNA fragment. The guide does not print the helper sequences or their junctions.')
  ligated = g.product(prefix + '_helper_ligation_product', 'Reference adapter-ligated RNA mixture',
                      K.MOLECULAR, state=ligated_rna, inferred=True)
  carried_primer = g.product(prefix + '_rt_priming_component',
-                            'RT priming component present in the retained mixture; identity unassigned',
+                            'RT primer in the retained mixture; not identified in MAN0017583',
                             K.OLIGO, inferred=True)
  g.react(prefix + '_helper_ligation', 'INFERRED — add ligation mix to the existing RNA–adaptor mixture',
          S.LIGATION, ((b.x, R.TEMPLATE), (carried_adapters, R.STRUCTURAL),
@@ -133,49 +177,45 @@ def _finish(g,x,prefix,ng):
          geometry=AdapterLigationGeometry.unavailable(
              'The guide adds buffer and enzyme mix in the same vessel after helper-adaptor hybridization. '
                'Figure 1 identifies an RNA 5′ phosphate and 3′ hydroxyl in the kit reference. '
-             'The helper oligos have a degenerate single-stranded end. Study-specific contacts and sealed junctions remain open.',
+             'The helper oligos have a degenerate single-stranded end. The guide does not print their sequences, '
+             'so contacts and sealed junctions are not drawn.',
              b.x.state, carried_adapters.state))
  b.x = ligated
- copied_interval = Segment('selected RNA-derived cDNA interval', 'X' * 24,
-                           placeholder=True, inferred=True)
+ copied_interval = role('RNA-derived cDNA', inferred=True)
  cdna = Scene()
  cdna.strand('cDNA', [
      role('RT-primer region contacting the RNA 3′ helper adaptor', inferred=True),
      copied_interval,
-     role('copy toward the RNA 5′ helper adaptor; extent unassigned', inferred=True),
+     role('copy toward the RNA 5′ helper adaptor (extent not described)', inferred=True),
  ], label='INFERRED first-strand cDNA class')
  b.op(prefix + '_rt', 'INFERRED — add RT mix to the retained adapter-ligated RNA mixture',
       ((carried_primer, R.STRUCTURAL), (rt, R.CATALYST), (rt_buffer, R.CONDITION)),
       kind=S.REVERSE_TRANSCRIPTION,
       reason='The guide adds the RT enzyme and buffer to the existing ligation mixture. '
-             'The physically occupied priming oligo and register remain unresolved.',
+             'The guide does not identify the RT priming oligo or its register.',
       state=cdna, source=vendor)
  b.clean(prefix + '_cdna_cleanup', 'INFERRED — recover the first-strand preparation using beads',
          ports=((beads[1], R.SELECTION),))
- library_regions = [
-     role('indexed library end; sequence and width unassigned', inferred=True),
-     copied_interval,
-     role('opposite library end; sequence and width unassigned', inferred=True),
- ]
+ library = reference_library(prefix, copied_interval)
  indexed = Scene.duplex(
-     library_regions, label='INFERRED indexed cDNA with a representative copied interval',
-     unpaired=tuple(part.name + "'" for part in library_regions if part.is_role_token()))
- indexed.note('top', 'The terminal regions are schematic. Their strand pairing and widths remain open.')
+     library.segments, label=library.name,
+     unpaired=tuple(part.name + "'" for part in library if part.is_role_token()),
+ )
+ indexed.note('top', 'The kit guide adds the complete Illumina-compatible adapters in indexing PCR. '
+                    'Its published trim sequences support the displayed insert-adjacent arms. '
+                    'The standard TruSeq-form primers and the representative IX001 index are inferred.')
  pcr_mixture = deepcopy(indexed)
  original = b.x.state.strands['cDNA']
  pcr_mixture.strand('parent cDNA', original.segs,
                     label='Original first-strand cDNA, independent of the amplified duplex')
- b.op(prefix + '_library_finish', 'INFERRED — amplify and index the first-strand preparation',
+ finish_step = prefix + '_library_finish'
+ b.op(finish_step, 'INFERRED — indexing PCR completes the library ends',
       ((pcr_f, R.STRUCTURAL), (pcr_r, R.STRUCTURAL), (polymerase, R.CATALYST)),
       kind=S.PCR, state=pcr_mixture, source=vendor,
-      geometry=PCRGeometry.unavailable(
-          b.x.state, reason='The guide’s first-strand cleanup precedes PCR on this branch’s '
-          'recovered cDNA. No complete index-primer contact can be assigned from the '
-          'separate study validation-oligo table. The indexed amplicon is a product class, '
-          'with the actual primer orders and study index unresolved.'))
+      geometry=PCRGeometry.unavailable(b.x.state, reason=PCR_GEOMETRY_LIMIT))
  pcr_cleanup = prefix + '_pcr_cleanup'
  indexed.note('top', 'The selected amplified class is shown after cleanup. '
-                     'Recovery of the original first strands remains unassigned.')
+                     'The guide does not describe the fate of the original first strands.')
  cleanup_buffer = g.input(pcr_cleanup + '_condition', 'Reference bead wash and elution supply',
                           K.CONDITION, source=vendor)
  kept = g.product(pcr_cleanup + '_kept', 'Recovered amplified cDNA library',
@@ -207,7 +247,7 @@ def _finish(g,x,prefix,ng):
  g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
  g.declare_reviewed_scope((analyzer.id, prefix + '_measure_library'), qc_source)
  b.aliquot(prefix+'_loading_allocation','Actual source loading allocation; amount unassigned')
- b.library(prefix,'Separate '+prefix+' library','Illumina NextSeq550',{'Read 1':150})
+ b.library(prefix,'Separate '+prefix+' library','Illumina NextSeq 550',library)
 
 def protocol_graph():
  g=ProtocolGraph('CLiPPR-seq selected betaTC6 capture/RNaseR and paired CLiPP control',authority=AUTHORITY,representation='published_instance')
@@ -222,13 +262,14 @@ def protocol_graph():
  b.aliquot('total_rna_qc','Actual RNA quality/quantity assay allocations; QubitRNAHS and spectrophotometry/TapeStation alternatives not normalized to fixed doses',True)
  b.aliquot('capture_rna_input','Actual10ug total RNA allocation for NEBNextpolyA magnetic isolation')
  module=g.input('polya_module','Actual NEBNextpolyA magnetic isolation aggregate supplies; stock packaging/doses unassembled',K.MOLECULAR)
- cap=g.product('polya_support','Magnetic capture support bearing oligo-dT25; occupancy unassigned',K.SELECTION,chemical_state={'capture_oligo':'Support-linked oligo-dT25 binds RNA poly(A); coupling chemistry unassigned'})
- ol=g.product('polya_oligo','Same support-associated oligo-dT molecular inventory; not a second added free oligo',K.OLIGO,chemical_state={'attachment':'Copresent on capture support','dT_length':POLYA_CAPTURE_LENGTH})
+ cap=g.product('polya_support','Oligo d(T)25 magnetic beads',K.SELECTION,chemical_state={'capture_oligo':'Bead-linked oligo d(T)25 binds RNA poly(A); NEB does not describe the coupling chemistry'})
+ ol=g.product('polya_oligo','Bead-linked oligo d(T)25 (on the same beads, not a free oligo)',K.OLIGO,state=Construct([Segment('oligo d(T)25','T'*POLYA_CAPTURE_LENGTH)]),chemical_state={'attachment':'Copresent on capture support','dT_length':POLYA_CAPTURE_LENGTH})
  work=g.product('polya_other','Other actual isolation module supplies, detailed internal workup unassembled',K.MOLECULAR)
  g.react('capture_inventory','Actual module component inventory, not independent fresh additions',S.GENERIC,((module,R.TEMPLATE),),(cap,ol,work),changes_molecule=False)
  selected=g.product('captured_rna','Actual source polyA/crosslinked-associated RNA capture preparation',K.MOLECULAR,state=tuple(rna_classes('captured')),inferred=True);unbound=g.product('capture_unbound','Actual unbound capture fraction',K.WASTE)
  g.react('polya_capture','Source10ugRNA oligo-dT magnetic isolation; exact whole duplex/end geometry unassembled',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(cap,R.SELECTION),(ol,R.STRUCTURAL),(work,R.STRUCTURAL)),(selected,unbound));g.discard(unbound,'Actual nonselected fraction, no perfect polyA or partner-specificity claim');b.x=selected
- elu=g.product('polya_eluate','Recovered mRNA and associated RNA; sequencing-route elution volume open',K.MOLECULAR)
+ elu=g.product('polya_eluate','Recovered mRNA and associated RNA; sequencing-route elution volume open',
+               K.MOLECULAR,state=tuple(rna_classes('associated')),inferred=True)
  res=g.product('polya_residual','Capture support and residual material after RNA recovery',K.MOLECULAR)
  elution=g.input('polya_elution_conditions','Heat-elution and magnetic separation reference from E7490',
                  K.CONDITION)
@@ -245,7 +286,9 @@ def protocol_graph():
       state=tuple(rna_classes('released')),
       chemical_state={'RNA': 'Released RNA partners with residual cross-linked and UV-damaged classes possible'},
       source='Published Figure 1, Results and Methods, Reversal of crosslinking')
- treated=g.product('clippr_half','Actual one-half de-crosslinked RNA allocation for RNaseR',K.MOLECULAR);control=g.product('clipp_half','Actual other-half untreated CLiPP control',K.MOLECULAR)
+ treated=g.product('clippr_half','Actual one-half de-crosslinked RNA allocation for RNaseR',
+                   K.MOLECULAR,state=b.x.state)
+ control=g.product('clipp_half','Actual other-half untreated CLiPP control',K.MOLECULAR,state=b.x.state)
  g.react('branch_halves','Actual source half/half physical split before RNaseR',S.SPLIT,((b.x,R.TEMPLATE),),(treated,control))
  b.x=treated;b.op('rnase_r','RNase R enrichment follows reference 20; study-specific dose unassigned',(b.inp('rnase_r_enzyme','Actual RNaseR exonuclease class; dose unassigned',K.CATALYST,R.CATALYST),),kind=S.DIGESTION,state=tuple(rna_classes('enriched')),chemical_state={'RNA':'CircularRNA-enriched heterogeneous preparation with copresent degradation products; no instantaneous separation or perfect specificity'})
  _finish(g,b.x,'clippr',10);_finish(g,control,'clipp',25)
@@ -274,6 +317,17 @@ def selftest():
     [p+'_cdna_cleanup_kept',p+'_kit_pcr_f',p+'_kit_pcr_r'])
   c(p+' QC distinct',g.terminals[p+'_library_qc_measured'].disposition,Disposition.QC)
   c(p+' loading remainder explicit',p+'_loading_allocation_remainder'in g.terminals,True)
+  plan = g.sequencing[p + '_library']
+  r1 = sp.locate(plan.library, plan.primers[0])
+  c(p + ' inferred library preserves both ends through loading',
+    (plan.library.top().startswith(il.P5), plan.library.top().endswith(revcomp(il.P7)),
+     g.materials[p + '_pcr_cleanup_kept'].state is g.materials[p + '_library'].state),
+    (True, True, True))
+  c(p + ' vendor-motif-derived Read 1 footprint directly precedes the insert',
+    (r1.free5, r1.reads_from), (0, 'RNA-derived cDNA'))
+  c(p + ' physical i7 window does not assign an acquired index read',
+    (len(next(part for part in plan.library if part.feature)), plan.acquired_roles),
+    (8, ('Read 1',)))
  p=sources_root()/HERE.parent.name/'nar_gkae058_PMC11014417.pdf.txt'
  if have(c,Source(p,'https://doi.org/10.1093/nar/gkae058')):
   t=p.read_text();c('Printed published identity','Nucleic Acids Research, 2024'in t,True);c('Source single-end150','150 bp single-end sequencing'in t,True)
@@ -329,13 +383,13 @@ def rna_classes(kind):
  sc=polya_capture_scene() if kind=='captured' else Scene()
  if kind in {'input','associated','released'}:
   sc.strand('mrna',[role('polyadenylated mRNA body',inferred=True),
-                   role('poly(A) tail; length unassigned')],label='mRNA class')
+                   role('poly(A) tail; length varies per transcript')],label='mRNA class')
  if kind=='input':
   sc.note('mrna','Candidate association before AMT/UV; exact partners and occupied sites remain open.')
  if kind in {'associated','captured'}:
-  sc.note('mrna','AMT-stabilized RNA association; crosslink positions remain unassigned.')
+  sc.note('mrna','AMT-stabilized RNA association; crosslink positions are not mapped by this protocol.')
  circle=closed_circle('Circular RNA class',
-     (role('circRNA body; sequence and backsplice coordinate unassigned',inferred=True),),
+     (role('circRNA body; sequence and backsplice site are transcript-specific',inferred=True),),
      closure_label='Pre-existing closed RNA backbone')
  rows=sc.rows() if sc.strands else []
  rows+=circle.rows()
@@ -353,54 +407,80 @@ def capture_walkthrough(graph):
  for action, material in (
      ('Crosslink RNA duplex associations', 'crosslink_product'),
      ('INFERRED — capture the mRNA tail and associated RNA', 'captured_rna'),
-     ('Release captured RNA and reverse the crosslinks', 'photoreverse_product'),
+     ('Release captured RNA from bead-bound oligo-dT', 'polya_eluate'),
+     ('Reverse crosslinks in the recovered RNA', 'photoreverse_product'),
      ('Select the treated branch and enrich circles with RNase R', 'rnase_r_product'),
-     ('INFERRED — attach Collibri helper-adapter regions to retained RNA', 'clippr_helper_ligation_product'),
-     ('INFERRED — copy retained RNA into cDNA', 'clippr_rt_product'),
-     ('INFERRED — recover the indexed CLiPPR library', 'clippr_library'),
  ):
   state = graph.materials[material].state
   workflow.react(action, state.rows() if isinstance(state, Scene) else state, name=action)
  return workflow
 
 
-def render_page():
- from page import head,caveat
- from chemdraw import panel
- from protocol_views import assemble_page,WorkflowSection
- g=protocol_graph()
- libraries=[]
- for prefix, caption in (('clippr', 'CLiPPR library from RNase R-treated RNA'),
-                         ('clipp', 'CLiPP library from untreated RNA')):
-  libraries.extend(('<details><summary>'+caption+'</summary>',
-                    workflow_panel(workflow_from_protocol_graph(
-                        g, prefix+'_library', stop_steps={prefix+'_rna_input'})),
-                    '</details>'))
- return assemble_page(g,[head('CLiPPR-seq — capture of mRNA-associated circular RNA'),
- '<main class="wrap" data-protocol-complete="true"><h1>CLiPPR-seq</h1><p>AMT crosslinking preserves RNA-duplex associations before poly(A) capture. Photoreversal releases the associated RNAs; RNase R enriches circular RNA for sequencing. A separate untreated CLiPP library supplies the mRNA comparison.</p><p><a href="https://doi.org/10.1093/nar/gkae058">Singh et al., Nucleic Acids Research (2024)</a> · <a href="01_clippr-seq.html">Research note and evidence scope</a></p>',
- '<h2 id="sequencing-readout">Sequencing readout</h2>',
- read_spec_table(tuple(read_spec('Read 1', g.sequencing[prefix+'_library'].read_lengths['Read 1'],
-                                content, 'include')
-                       for prefix, content in (
-                        ('clippr', 'CLiPPR cDNA from RNase R-enriched RNA. Backsplice alignments identify candidate circles.'),
-                        ('clipp', 'CLiPP cDNA from the untreated fraction supplies the comparison mRNA sequences.'))),
-                 'Illumina NextSeq 550, single-end. Each library has its own readout. Primer occupancy and acquired index roles remain unresolved.'),
- panel(g.materials['clippr_library'].state.rows(),
-       caption='Inferred CLiPPR library region with an RNA-derived insert. Adapter and index '
-               'positions and the actual backsplice coordinate remain open.'),
- '<p>Candidate partners are assigned computationally by comparing circRNA sequences with '
- 'mRNAs from CLiPP. The Methods heading says “proximity ligation.” Figure 1 shows '
- 'AMT crosslinking and photoreversal, followed by separate reads from the recovered RNAs. '
- 'Figure 1 gives 254 nm where Methods prints “254 nM.”</p>',
- '<h2>From captured RNA associations to the CLiPPR library</h2>',
- caveat('INFERRED — the oligo-dT25 duplex shows a representative local contact. Native tail length, occupied crosslinks and complete Collibri library molecules remain unassembled.'),
- workflow_panel(capture_walkthrough(g)),
- *libraries,
- '<details><summary>Separate library quality checks</summary>',
- *(workflow_panel(workflow_from_protocol_graph(
-     g, prefix + '_library_qc_measured', stop_steps={prefix + '_library_qc'}), caption=caption)
-   for prefix, caption in (('clippr', 'CLiPPR library QC'), ('clipp', 'CLiPP library QC'))),
- '</details>',
- '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Source-qualified molecular workflow'),'</details></main>'])
+def library_walkthrough(graph, prefix):
+ starting = graph.materials[prefix + '_fragment_product'].state
+ workflow = Workflow(MolecularState('Fragmented RNA from this preparation', tuple(starting.rows())),
+                     track_graph=False)
+ for suffix, action, note in (
+     ('helper_ligation_product', 'Attach helper adaptors to the fragmented RNA',
+      'The two adaptors are ligated to the same fragment. The guide does not print their sequences.'),
+     ('rt_product', 'Copy the adaptor-bearing RNA into cDNA',
+      'The guide depicts reverse transcription from the 3′ helper-adaptor region.'),
+     ('library_finish_product', 'Indexing PCR completes the library ends',
+      'The vendor trim motifs support the inferred insert-adjacent arms. Inferred TruSeq-form index primers '
+      'add P5, P7 and the representative IX001 index. Bead cleanup recovers the amplified library.'),
+ ):
+  material = graph.materials[prefix + '_' + suffix]
+  workflow.react(action, material.state.rows(), name=action, note=note)
+ return workflow
 
-if __name__=='__main__':selftest()
+
+def render_page():
+ from page import head
+ from protocol_views import assemble_page, SequencingReadout, SourceRead, WorkflowSection
+ graph = protocol_graph()
+ preparations = (
+     ('clippr', 'CLiPPR library from RNase R-treated RNA',
+      'cDNA from RNase R-enriched RNA. Backsplice alignments identify candidate circles.'),
+     ('clipp', 'CLiPP library from untreated RNA',
+      'cDNA from the untreated fraction supplies the comparison mRNA sequences.'),
+ )
+ workflows = []
+ readouts = []
+ for prefix, caption, content in preparations:
+  workflows.extend((f'<h3>{caption}</h3>', workflow_panel(library_walkthrough(graph, prefix))))
+  sequencing = SequencingReadout(
+      prefix + '_library', caption=caption + ' in the inferred single-index Collibri model',
+      reads=(SourceRead('Read 1', 150, content, 'include'),),
+  )
+  readouts.extend((f'<h3>{caption}</h3>', sequencing.render_library(graph)))
+ return assemble_page(graph, [
+     head('CLiPPR-seq — capture of mRNA-associated circular RNA'),
+     '<main class="wrap" data-protocol-complete="true"><h1>CLiPPR-seq</h1>',
+     '<p>AMT crosslinking preserves RNA-duplex associations before poly(A) capture. Photoreversal '
+     'releases the associated RNAs. RNase R enriches circular RNA for CLiPPR, while the separate '
+     'untreated CLiPP library supplies the mRNA comparison.</p>',
+     '<p><a href="https://doi.org/10.1093/nar/gkae058">Singh et al., Nucleic Acids Research (2024)</a> '
+     '· <a href="01_clippr-seq.html">Research notes and source evidence</a></p>',
+     '<h2>Capture and release RNA associated with mRNA</h2>',
+     '<p>The oligo-dT25 duplex illustrates the local capture contact. Native poly(A) tail length and '
+     'crosslink occupancy remain open. Figure 1 gives 254 nm where Methods prints “254 nM.”</p>',
+     workflow_panel(capture_walkthrough(graph)),
+     '<h2>Build the libraries from the separate RNA fractions</h2>',
+     *workflows,
+     '<details><summary>Separate library quality checks</summary>',
+     *(workflow_panel(workflow_from_protocol_graph(
+         graph, prefix + '_library_qc_measured', stop_steps={prefix + '_library_qc'}), caption=caption)
+       for prefix, caption, _ in preparations),
+     '</details>',
+     '<details><summary>Full molecular workflow and physical fractions</summary>',
+     WorkflowSection('Source-qualified molecular workflow'), '</details>',
+     '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+     '<p>NextSeq 550 reads each library from the inferred insert-adjacent site. Candidate '
+     'interactions come from comparing circRNA sequences with the separate CLiPP mRNAs. '
+     'The molecular model leaves the backsplice coordinate open.</p>',
+     *readouts, '</section></main>',
+ ])
+
+
+if __name__ == '__main__':
+ selftest()

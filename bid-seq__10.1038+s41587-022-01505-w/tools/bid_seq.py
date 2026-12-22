@@ -6,16 +6,22 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Segment,Scene,feature,revcomp,panel,complement_segments,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 import illumina as il
-from seqprimers import read_spec, read_spec_table
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
-from protocol_views import assemble_page,WorkflowSection
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_views import assemble_page, SequencingReadout, SourceRead, WorkflowSection
 from page import head,info
 PAGE_FILE="bid-seq.html"
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
 SOURCE='Dai et al.DOI10.1038/s41587-022-01505-w; published PMC10017504 Methods233–237, Results87–103 and analysis281'
 RT_PRIMER=il.TRIM_SEEN_IN_READ1[:21]
 RT_PRIMER=revcomp(RT_PRIMER)
+NEB_SOURCE = 'NEB E7300S/L Set 1 instruction manual, v5.0 May 2018, p. 18'
+PCR_SCOPE = f'Inferred single-index topology from the BID-seq Methods and {NEB_SOURCE}.'
+SR_PCR_ARM = il.TRUSEQ_SMALL_RNA_RA5[:-5]
+READ1 = sp.custom('Read 1', 'BID RNA5-derived Read 1 footprint', il.TRUSEQ_SMALL_RNA_RA5,
+                  'Derived from the published RNA5 adapter and the matching period SR PCR primer',
+                  'Compatible 3′ contact. The NovaSeq primer stock order was not identified.')
 
 @dataclass(frozen=True)
 class SitePath:
@@ -97,14 +103,39 @@ def cdna_scene(*,debris=False):
     return sc
 
 
-def sr_pcr_reference(template):
-    strand = Construct(template.strands['cdna'].segs, name='Selected source-ended BID cDNA')
-    primer = Construct((Segment('NEB SR primer reference',
-        'AATGATACGGCGACCACCGAGATCTACACGTTTCAGAGTTCTACAGTCCGA',
-        inferred=True, note='The vendor oligo table marks a terminal phosphorothioate bond.'),))
-    return PrimerExtension(strand, primer, 20,
-                           'The common SR primer reference contacts the copied source RNA5 body '
-                           'beside the random window. Sample index and whole occupancy remain open.')
+def pcr_primers():
+    sr = Construct((Segment('P5', il.P5, inferred=True),
+                    Segment('SR PCR binding arm', SR_PCR_ARM, inferred=True,
+                            note='The terminal G–A linkage is phosphorothioate in the vendor order.')),
+                   name='NEBNext SR Primer for Illumina')
+    indexed = Construct((
+        Segment('P7', il.P7, inferred=True),
+        Segment('PCR sample index', 'NNNNNN', inferred=True, placeholder=True,
+                feature=feature('bid_pcr_index', 'sample_index', 'unknown')),
+        Segment('Indexed PCR arm', il.TRUSEQ_READ2, inferred=True,
+                note='The terminal C–T linkage is phosphorothioate in the vendor orders.')),
+        name='NEBNext single-index primer family')
+    return sr, indexed
+
+
+def pcr_products(template, sr, indexed):
+    antisense_cdna = Construct(template.strands['cdna'].segs, name='Selected BID first-strand cDNA')
+    forward = PrimerExtension(antisense_cdna, sr, len(SR_PCR_ARM), PCR_SCOPE)
+    sense_copy = forward.product('RNA-sense DNA after SR primer extension')
+    reverse = PrimerExtension(sense_copy, indexed, len(RT_PRIMER), PCR_SCOPE)
+    indexed_copy = reverse.product('Antisense DNA after indexed primer extension')
+    full_forward = PrimerExtension(indexed_copy, sr, len(SR_PCR_ARM), PCR_SCOPE)
+    library = full_forward.product('BID-seq library, RNA-sense strand above')
+    opposing = ''.join(part.top for part in complement_segments(list(library)))
+    if opposing.upper() != indexed_copy.top().upper():
+        raise ValueError('Reciprocal PCR extensions must have complementary terminal DNA')
+    labels = ('P5', 'SR PCR binding arm', 'RNA5 suffix', '5′ random window', 'RNA-derived insert',
+              '3′ random window', 'ATCACG', '3′ adapter and read-through arm', 'PCR sample index', 'P7 complement')
+    library = Construct(tuple(
+        replace(part, name=label, top='XXXX', note='Insert sequence and length vary.')
+        if part.is_role_token() else replace(part, name=label)
+        for part, label in zip(library, labels, strict=True)), name=library.name)
+    return forward, reverse, library
 
 
 def readout_example():
@@ -141,7 +172,13 @@ def pcr_supplies(b):
     g.react(k+'_inventory','Copresent actual PCR components; not physical separation or a claimed master-mix factory',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nt,buf),changes_molecule=False)
     return((enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION))
 
-READOUT_DESCRIPTION = 'The source acquired NovaSeq 6000 SE100 and trimmed five-base random barcodes from read ends after deduplication. Processed reads shorter than 20 nt were discarded, and the aligned reads were split by reference strand. The treated readout uses deletion calls, while the input supports ordinary gene-abundance analysis. Whole primer landing, index acquisition and study index members remain unresolved.'
+READOUT_DESCRIPTION = ('The study reports NovaSeq 6000 single-end 100-base sequencing. '
+                       'The aligned insert supports pseudouridine deletion calling in the treated library '
+                       'and gene abundance in the input. The paper describes adapter trimming, duplicate removal '
+                       'and removal of five-base random barcodes from read ends. '
+                       'The fixed ATCACG code is part of the 3′ adapter and is reached only if Read 1 '
+                       'extends past the insert and the second random window. '
+                       'Sample-index members and index-read acquisition are unassigned.')
 
 
 def protocol_graph():
@@ -213,26 +250,17 @@ def protocol_graph():
                 state=reference)
         selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR,state=reference);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR,state=selected.state)
         g.react(prefix+'pcr_allocate','Actual 4 µl perPCR allocation from20µlstock; no invented replicate count',S.SPLIT,((c.x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.STORED,'Source cDNA stock is stored at −80 °C; further PCR allocations remain unassigned.'));c.x=selected
-        forward=g.input(prefix+'pcr_forward','Actual sourceSR Primerfor Illumina functionalclass; whole historical orderunassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual sourceNEBNextindexedprimer functional class; whole body/member unassembled',K.OLIGO,chemical_state={'sample_index':'Sourceindexedprimerclass, exactvalue/width/coordinate unassigned'})
-        copied_parts = [
-            Segment('Copied native interval; length unassigned', 'XXXX', placeholder=True)
-            if part.top.startswith('[') else part
-            for part in selected.state.strands['cdna'].segs
-        ]
-        amplified_state = Scene.duplex(
-            (Segment('Unassigned outer PCR arm', 'XXXX', placeholder=True),
-             *copied_parts,
-             Segment('Unassigned opposite PCR arm', 'XXXX', placeholder=True)),
-            label='INFERRED — regional duplex from a complete copy of the selected cDNA')
-        amplified_state.note('top', 'The copied region includes the source-ended cDNA. '
-                             'Historical PCR primer bodies and occupancy remain open.')
-        c.op('pcr','Actual 15-cycle production PCR',S.PCR,
+        sr, indexed = pcr_primers()
+        forward = g.input(prefix+'pcr_forward', 'NEBNext SR Primer for Illumina, period reference',
+                          K.OLIGO, state=sr)
+        reverse = g.input(prefix+'pcr_reverse', 'NEBNext indexed primer, period single-index family',
+                          K.OLIGO, state=indexed)
+        _, _, library = pcr_products(selected.state, sr, indexed)
+        amplified_state = Scene.duplex(list(library), label='INFERRED — gel-bound library class')
+        c.op('pcr', 'Amplify the cDNA with SR and indexed primers', S.PCR,
              pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),
-             geometry=PCRGeometry.unavailable(selected.state,reason='The retained 4 µL cDNA aliquot has a conditional SR primer contact '
-                 'with the E7300 v5.0 order, p. 18. '
-                 'The Methods name the NEB SR primer and a NEBNext index family but do not '
-                 'give the historical primer bodies or selected index. The opposite site belongs '
-                 'to a reciprocal DNA copy and complete products remain open.'),
+             geometry=StrandPCRGeometry(selected.state,
+                 (PCRStrandContact('cdna', forward.id, sr, len(SR_PCR_ARM)),), PCR_SCOPE),
              state=amplified_state)
         c.clean('gel','Actual 3.5% low-melting agarose library purification',
                 (c.material('gel_material','Actual sourcegelpurificationmaterials',K.SELECTION),))
@@ -241,8 +269,9 @@ def protocol_graph():
         libstock=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',
                            K.LIBRARY,state=c.x.state)
         g.react(prefix+'loading_allocate','Allocate actual source sequencing contribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,libstock));g.mark_terminal(Terminal(libstock.id,Disposition.UNRESOLVED,'Sourcepreparedlibrary remainder'))
-        g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':100},
-            read_uses={'Read 1':'extract_then_include'}, limitation=READOUT_DESCRIPTION))
+        g.sequence(load, SequencingPlan(library, (READ1,), acquired_roles=('Read 1',),
+            read_lengths={'Read 1':100}, read_uses={'Read 1':'extract_then_include'},
+            limitation=READOUT_DESCRIPTION))
     g.declare_reviewed_scope(COMMON_SCOPE,SOURCE)
     for prefix in ('input_','treated_'):g.declare_reviewed_scope(tuple(prefix+k for k in BRANCH_SCOPE),SOURCE)
     g.declare_reviewed_scope(tuple('treated_'+k for k in TREATED_SCOPE),SOURCE);g.declare_reviewed_scope(('input_dilute','input_dilute_product','input_dilution_water'),SOURCE)
@@ -262,7 +291,6 @@ def treated_walkthrough(graph):
         ('Ligate the 5′ adapter with its separate random window', 'rna5_ligation_product'),
         ('Divide the adapted RNA and treat one portion with bisulfite', 'treated_bs_cleanup_kept'),
         ('Copy the treated RNA and recover cDNA', 'treated_dna_cleanup_kept'),
-        ('Amplify and recover the gel-purified library', 'treated_gel_kept'),
     ):
         workflow.react(action, states[key].state.rows(), name=action)
     return workflow
@@ -270,45 +298,51 @@ def treated_walkthrough(graph):
 
 def render_page():
     g = protocol_graph()
-    plan = g.sequencing['treated_loading']
-    library = g.materials['treated_loading'].state
-    contact = sr_pcr_reference(g.materials['treated_pcr_template'].state)
+    first, reciprocal, _ = pcr_products(g.materials['treated_pcr_template'].state, *pcr_primers())
+    pcr = Workflow(MolecularState('First-strand cDNA', tuple(first.rows())), track_graph=False)
+    pcr.react('The SR primer extends and adds P5', reciprocal.rows(),
+              name='Indexed primer on the RNA-sense copy')
+    pcr.react('The indexed primer adds P7 and the sample index', g.materials['treated_pcr_product'].state.rows(),
+              name='Amplified duplex')
+    pcr.react('Agarose selection recovers the retained duplex', g.materials['treated_gel_kept'].state.rows(),
+              name='Gel-purified library')
     return assemble_page(g, (
         head('BID-seq — RNA adduct and DNA readout'),
-        '<main class="wrap" data-protocol-complete="true"><h1>BID-seq</h1>'
+        '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true"><h1>BID-seq</h1>'
         '<p>Bisulfite creates a pseudouridine adduct in RNA. When SSIV copies that RNA, '
         'it can skip the complementary base, producing a deletion signal in the cDNA.</p>'
         '<p><a href="https://doi.org/10.1038/s41587-022-01505-w">Dai et al. (2022)</a> · '
-        '<a href="01_bid_seq.html">Research note</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
-            'cDNA insert and five-base random barcode windows. The treated library supports deletion calls. '
-            'The input library measures gene abundance.', plan.read_uses['Read 1']),),
-            'Illumina NovaSeq 6000, single-end. Each physical library has its own output. '
-            'Study index acquisition and exact loaded primer remain unassigned.'),
-        '<p>After deduplication, remove five-base random barcodes from read ends, discard processed '
-        'reads shorter than 20 bases, and separate alignments by reference strand. Exact raw-cycle '
-        'placement of the printed inline barcode remains unresolved.</p>',
-        panel(library.rows(), caption='Inferred amplified region from the treated cDNA. '
-              'The two copied random windows flank the insert. The 3′ adapter contributes the '
-              'ATCACG interval, whose position in the acquired read remains open.'),
-        info('The defining study prints ATCACG in the 3′ adapter for both branches. The adapter order '
-             'in step 11 of the <a href="https://doi.org/10.1038/s41596-023-00917-5">later '
-             'BID-seq procedure</a> omits that interval. This page follows the defining study.'),
-        '<h2>How the treated RNA becomes a library</h2>',
-        info('INFERRED — the walkthrough shows a selected molecule class. The untreated input '
-             'is a separate portion of the same adapter-bearing RNA and follows its own library preparation.'),
+        '<a href="01_bid_seq.html">Research note</a> · <a href="#sequencing-readout">Readout</a></p>',
+        '<h2>Adapter ligation and reverse transcription</h2>',
+        '<p>The adapted RNA splits into treated and untreated portions. The diagram follows the '
+        'treated portion. The input aliquot goes directly to reverse transcription with the same '
+        'SR RT primer. The input and treated cDNAs enter separate PCR and gel purifications.</p>',
         workflow_panel(treated_walkthrough(g)),
-        '<details><summary>Conditional deletion example and primer contact</summary>',
+        '<h2>Indexed amplification and library selection</h2>',
+        '<p>The same primer geometry applies to both libraries. The SR primer first pairs with '
+        'the RNA5-derived part of the cDNA. The indexed primer pairs with the newly copied '
+        '3′ adapter site. Later rounds copy the full terminal arms on both strands.</p>',
+        workflow_panel(pcr),
+        SequencingReadout('treated_loading',
+            note='Inferred single-index DNA for the two distinct libraries; reverse transcription determines '
+                 'whether the treated insert carries a deletion. The Read 1 arrow shows a compatible entry footprint.',
+            caption='Gel-purified DNA with P5 and P7 ends, shown in RNA-sense orientation',
+            reads=(SourceRead('Read 1', 100,
+                'Begins in the 5′ random window and continues into the insert. If enough cycles remain, '
+                'it can reach the 3′ random window and ATCACG.', 'extract_then_include'),),
+            after_html=info('The defining study prints ATCACG in the 3′ adapter for both branches. '
+                'The adapter order in step 11 of the '
+                '<a href="https://doi.org/10.1038/s41596-023-00917-5">later BID-seq procedure</a> '
+                'omits that interval. The diagram uses the defining study order.')),
+        '<details><summary>Conditional deletion example and activated adapter</summary>',
         panel(readout_example().rows(), caption='INFERRED — a source model RNA context and two possible cDNA products.'),
         panel(adapter3_scene().rows(), caption='Source activated 3′ adapter with its N5 window, inline '
               'barcode and non-nucleotide C3 block.'),
-        panel(contact.rows(), caption='INFERRED — the retained cDNA contact is compatible with the '
-              'NEB E7300 v5.0 SR primer reference. The full historical order and opposite PCR site remain open.'),
         '</details>',
-        '<details><summary>Full preparation, input control and separate material outcomes</summary>',
+        '<details><summary>Full preparation and separate material outcomes</summary>',
         WorkflowSection('Shared preparation and distinct input and treated outputs'), '</details></main>',
     ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -336,6 +370,16 @@ def selftest():
       tuple(g.terminals[k + "cdna_stock"].disposition for k in ("input_", "treated_")),
       (Disposition.STORED, Disposition.STORED))
     c('Two actual DNA-library outputs',len(g.sequencing),2)
+    for terminal, plan in g.sequencing.items():
+        library = plan.library
+        c(f'{terminal} P5 and P7 ends', (library.top()[:len(il.P5)], library.top()[-len(il.P7):]),
+          (il.P5, il.P7_RC))
+        c(f'{terminal} retains all separate adapter and PCR identifiers',
+          {part.feature.id for part in library if part.feature},
+          {'bid_random_5', 'bid_random_3', 'bid_inline', 'bid_pcr_index'})
+        landing = sp.locate(library, READ1)
+        c(f'{terminal} opens Read 1 at the RNA5 random window',
+          (landing.strand, landing.reads_from), ('bottom', '5′ random window'))
     c('Normal publication gate',g.publication_problems(),[])
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
-from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
+from illumina import P7, P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
+import seqprimers as sp
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-                            DepositedReadLayout, SourceItem, SequencingPlan, Terminal, Disposition)
+                            DepositedReadLayout, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, SequencingPlan, Terminal, Disposition)
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -18,8 +19,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
-    stock=g.input(key+'_condition',label,K.CONDITION)
+def cleanup(g,key,x,label,condition=None):
+    stock=g.input(key+'_condition',condition or label,K.CONDITION)
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
@@ -85,9 +86,23 @@ def treated_strand(selected):
     return state
 
 
+# Figure 4 of the kit guide ends both library adapters at ...CTCTTCCGATCT directly beside the
+# insert, and the printed Index PCR Primer ends with the same bases. Each tag must therefore end
+# in a stretch of its PCR primer's 3' sequence; only this shared 12-base suffix is drawn.
+TAG_CONTACT = TRUSEQ_READ2[-12:]
+assert TAG_CONTACT == TRUSEQ_P5_FULL[-12:]
+
+
+def synthesis_tag():
+    return (Segment("Synthesis-primer tag, 5′ extent unassigned", "[synthesis tag]",
+                    placeholder=True, inferred=True),
+            Segment("Read 2-side tag 3′ contact", TAG_CONTACT, inferred=True,
+                    note="Shared 3′ end of the Read 2 adapter and the printed Index PCR Primer."))
+
+
 def primer_initiated_copy(selected, template):
     parts = [
-        Segment("5′ synthesis tag on the P7 side", "[synthesis tag]", placeholder=True, inferred=True),
+        *synthesis_tag(),
         Segment("random hexamer", "N" * 6, placeholder=True),
         *copied_insert(selected),
     ]
@@ -101,7 +116,11 @@ def primer_initiated_copy(selected, template):
 
 
 def prepare_epignome(g, key, template, selected):
-    primer = g.input(key + "_random_primer", "5′-tagged random hexamer", K.OLIGO)
+    primer_view = Scene()
+    primer_view.strand("primer", (*synthesis_tag(), Segment("random hexamer", "N" * 6, placeholder=True)),
+                       label="INFERRED — DNA Synthesis Primer")
+    primer = g.input(key + "_random_primer", "DNA Synthesis Primer: tagged random hexamer",
+                     K.OLIGO, state=primer_view, inferred=True, source=KIT_GUIDE)
     polymerase = g.input(key + "_copy_polymerase", "Uracil-tolerant DNA synthesis enzyme", K.CATALYST)
     copied = g.product(key + "_copied", "Representative 5′-tagged DNA copy of treated input",
                        K.MOLECULAR, state=primer_initiated_copy(selected, template),
@@ -110,35 +129,53 @@ def prepare_epignome(g, key, template, selected):
             S.EXTENSION, ((template, R.TEMPLATE), (primer, R.STRUCTURAL),
                           (polymerase, R.CATALYST)), (copied,))
     tto_view = Scene()
-    tto_view.strand("TTO", (Segment("Unassigned TTO sequence", "[TTO]", placeholder=True),),
-                    mod3="block")
+    tto_view.strand("TTO", (Segment("Terminal-tagging tag, 5′ extent unassigned", "[TTO tag]",
+                                    placeholder=True, inferred=True),
+                            Segment("Read 1-side tag 3′ contact", TAG_CONTACT, inferred=True),
+                            Segment("TTO random hexamer", "N" * 6, placeholder=True)),
+                    mod3="block", label="INFERRED — terminal-tagging oligo")
     tto = g.input(key + "_tto", "EpiGnome terminal-tagging oligo with blocked 3′ end",
-                  K.OLIGO, state=tto_view, source=EPIGNOME)
+                  K.OLIGO, state=tto_view, inferred=True, source=EPIGNOME)
     retained = copied.state.strands["copy"]
-    terminal = Segment("3′ terminal tag on the P5 side", "[terminal tag]",
-                       placeholder=True, inferred=True)
+    terminal = (Segment("Copied Read 1-side contact", revcomp(TAG_CONTACT), inferred=True),
+                Segment("Copied terminal tag, extent unassigned", "[terminal tag copy]",
+                        placeholder=True, inferred=True))
     tagged_view = Scene()
-    tagged_view.strand("copy", (*retained.segs, terminal), label="INFERRED — same DNA copy with two tags")
-    tagged_view.junction("copy", retained.segs[-1].name, terminal.name, "Source-scoped 3′ tag boundary")
-    tagged_view.note("copy", "This view follows the newly tagged strand. The original template "
-                            "and other material are present in the reaction mixture.")
+    tagged_view.strand("copy", (*retained.segs, *terminal), label="INFERRED — same DNA copy with two tags")
+    tagged_view.junction("copy", retained.segs[-1].name, terminal[0].name, "Source-scoped 3′ tag boundary")
+    tagged_view.note("copy", "The TTO hexamer pairs with the new strand's 3′ end, which is then "
+                            "extended across the TTO tag. The original template and other material "
+                            "remain in the reaction mixture.")
     tagged = g.product(key + "_tagged", "Representative DNA copy carrying a tag at each end",
                        K.MOLECULAR, state=tagged_view, inferred=True, source=EPIGNOME)
     g.react(key + "_terminal_tag", "INFERRED — tag the 3′ end of the new DNA strand",
             S.MAGIC, ((copied, R.TEMPLATE), (tto, R.STRUCTURAL)), (tagged,),
-            reason="The historical vendor figure establishes terminal tagging and strand polarity. "
-                   "Exact stock oligos and ligation-ready geometry remain open.")
+            reason="The vendor figure establishes terminal tagging and strand polarity. "
+                   "The full tag lengths are not printed.")
 
-    forward = g.input(key + "_p5_primer", "EpiGnome P5-side amplification primer", K.OLIGO)
-    reverse = g.input(key + "_p7_primer", "EpiGnome P7-side amplification primer", K.OLIGO)
+    forward_view = Scene()
+    forward_view.strand("primer", (Segment("P5 and Read 1 interval of Figure 4", TRUSEQ_P5_FULL,
+                                           inferred=True),), label="INFERRED — Forward PCR Primer")
+    forward = g.input(key + "_p5_primer", "TruSeq DNA Methylation Forward PCR Primer (P5 side)", K.OLIGO,
+                      state=forward_view, inferred=True, source=KIT_GUIDE)
+    reverse_view = Scene()
+    reverse_view.strand("primer", (
+        Segment("P7 flow-cell interval", P7, inferred=True),
+        Segment("Index window", "N" * 6, placeholder=True, inferred=True,
+                note="Reverse complement of the index read. Study index choice is unassigned."),
+        Segment("Read 2 adapter interval", TRUSEQ_READ2, inferred=True),
+    ), label="TruSeq DNA Methylation Kit Index PCR Primer family")
+    reverse = g.input(key + "_p7_primer", "TruSeq DNA Methylation Index PCR Primer (P7 side)", K.OLIGO,
+                      state=reverse_view, inferred=True, source=KIT_GUIDE + ", p. 17")
     pcr_mix = g.input(key + "_pcr_mix", "EpiGnome PCR enzyme mix", K.CATALYST)
-    sequenced_insert = complement_segments(tagged_view.strands["copy"].segs[2:-1])
+    sequenced_insert = complement_segments(copied_insert(selected))
     amplicon = Scene.duplex([
         Segment("P5 and Read 1 arm", TRUSEQ_P5_FULL, inferred=True),
         *sequenced_insert,
+        Segment("Random-hexamer copy", "N" * 6, placeholder=True),
         Segment("Read 2 arm complement", revcomp(TRUSEQ_READ2), inferred=True),
-        Segment("Vendor index interval if present", "N" * 6, placeholder=True, inferred=True,
-                note="Width from the guide’s optional indexed primer. Study indexing is unassigned."),
+        Segment("Index window", "N" * 6, placeholder=True, inferred=True,
+                note="Width from the kit Index PCR Primers. Study index choice is unassigned."),
         Segment("P7 complement flow-cell interval", P7_RC, inferred=True),
     ], label="INFERRED — vendor-family duplex in Read 1 orientation")
     amplicon.note("bottom", "Read 1 copies the first-synthesis strand. Figure 4 places its "
@@ -149,11 +186,11 @@ def prepare_epignome(g, key, template, selected):
             S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (pcr_mix, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                tagged.state, reason="The historical reference identifies the two end tags and "
-                                     "PCR primer roles. Exact footprints and study index choice remain open."))
+                tagged.state, reason="The guide prints the Index PCR Primer and the final library. "
+                                     "The full tag lengths, and so the primer footprints, are not printed."))
     g.declare_reviewed_scope(
         (primer.id, polymerase.id, key + '_random_copy', tto.id, key + '_terminal_tag',
-         forward.id, reverse.id, pcr_mix.id, key + '_pcr'), EPIGNOME)
+         forward.id, reverse.id, pcr_mix.id, key + '_pcr'), EPIGNOME + '; ' + KIT_GUIDE)
     return amplified
 
 
@@ -173,7 +210,7 @@ def graph_for_target(target='5fC'):
     x=g.input('genomic', 'Representative Tdg fl/fl mouse embryonic stem-cell genomic DNA',
               K.MOLECULAR, primary=True)
     # Four parallel physical IP preparations, subsequently combined as printed.
-    parts=[g.product('ip_'+str(i),'SourceoneoffourparallelIPallocations;amountnotinvented',K.MOLECULAR) for i in range(4)];g.react('allocate_ip','SourcefourparallelIP',S.SPLIT,((x,R.TEMPLATE),),parts)
+    parts=[g.product('ip_'+str(i),'SourceoneoffourparallelIPallocations;amountnotinvented',K.MOLECULAR) for i in range(4)];g.react('allocate_ip','Divide the sheared DNA among four parallel immunoprecipitations',S.SPLIT,((x,R.TEMPLATE),),parts)
     recovered=[]
     for i,x in enumerate(parts):
         k = 'ip' + str(i)
@@ -181,31 +218,31 @@ def graph_for_target(target='5fC'):
         antibody_label = ('Anti-5fC antibody (Active Motif)' if target == '5fC'
                           else 'Anti-5caC antiserum from Yi Zhang')
         ab = g.input(k + '_antibody', antibody_label, K.MOLECULAR, source=ip_source)
-        ip_buffer = g.input(k + '_binding_buffer', 'Source sodium phosphate/NaCl/Triton IP buffer',
+        ip_buffer = g.input(k + '_binding_buffer', '1× IP buffer: 10 mM sodium phosphate pH 7.0, 140 mM NaCl, 0.05% Triton X-100, 4 °C, 4 h',
                             K.CONDITION, source=ip_source)
         mix = g.product(k + '_complex', 'Antibody–DNA complexes plus free DNA and antibody',
                         K.MOLECULAR)
-        g.react(k + '_bind', 'Incubate the sheared input and antibody in 1× IP buffer',
+        g.react(k + '_bind', 'Bind target-containing DNA with the antibody',
                 S.BINDING, ((x, R.TEMPLATE), (ab, R.STRUCTURAL), (ip_buffer, R.CONDITION)),
                 (mix,), source=ip_source)
         beads = g.input(k + '_beads', 'Separate prewashed Invitrogen Protein G Dynabead addition',
                         K.SELECTION, source=ip_source)
         g.declare_reviewed_scope((ip_buffer.id,), ip_source)
-        bound=g.product(k+'_bound','Sourcebead-associatedantibodyDNA with nonspecificcarryover',K.MOLECULAR);flow=g.product(k+'_flow','SourcephysicalunboundIPfraction',K.WASTE);g.react(k+'_capture','SourceproteinG4Covernightcapture',S.AFFINITY_CAPTURE,((mix,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Sourceenrichedfractionselected,noperfectantibodyspecificityassumed.')
-        y=cleanup(g,k+'_wash',bound,'Source3x1mlIPbuffer/3xIPbuffer+150mMNaCl actualwashes')
-        y=op(g,k+'_pk',y,'SourcePK55C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK',catalyst=True,product='IPDNA plus proteolytic fragments/beads/remnants until extraction')
+        bound=g.product(k+'_bound','Sourcebead-associatedantibodyDNA with nonspecificcarryover',K.MOLECULAR);flow=g.product(k+'_flow','SourcephysicalunboundIPfraction',K.WASTE);g.react(k+'_capture','Capture antibody–DNA complexes on Protein G beads',S.AFFINITY_CAPTURE,((mix,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Sourceenrichedfractionselected,noperfectantibodyspecificityassumed.')
+        y=cleanup(g,k+'_wash',bound,'Wash away unbound DNA','Three 1 ml IP-buffer washes, then three with IP buffer + 150 mM NaCl')
+        y=op(g,k+'_pk',y,'Digest the antibody and bead proteins',S.DEPROTEINIZATION,reagent='Proteinase K, 55 °C, 2 h',catalyst=True,product='IPDNA plus proteolytic fragments/beads/remnants until extraction')
         aqueous = cleanup(g, k+'_organic', y, 'Recover aqueous DNA after phenol/chloroform extraction')
         recovered.append(cleanup(g, k+'_precipitate', aqueous, 'Recover IP DNA by ethanol precipitation'))
-    combined=g.product('combined','Combined fourIPrecoveries,unquantifiednativecytosines and molecularcarryover',K.MOLECULAR);g.react('combine','SourcecombinefourIPpreparations',S.POOL,tuple((x,R.TEMPLATE) for x in recovered),(combined,))
-    control=g.product('bs_input','Sourcehalf pooledIPfortraditionalBS',K.MOLECULAR);cab=g.product('cab_input','Sourceotherhalf pooledIPforCAB',K.MOLECULAR);g.react('divide','SourceFigS1Adividetwohalves',S.SPLIT,((combined,R.TEMPLATE),),(control,cab))
-    if target=='5fC':cab=op(g,'protect',cab,'Source10mMO-ethylhydroxylamine/100mMMESpH5/37C4h',S.CHEMICAL_CONVERSION,reagent='SourceO-ethylhydroxylamine',product='Selected5fCprotectionadductclasses plus unprotectedDNA/othernativebases/reactioncompanions;noquantitativeyield claim',state=scene('Protected 5fC adduct class and other DNA; recovery unassigned'))
+    combined=g.product('combined','Combined fourIPrecoveries,unquantifiednativecytosines and molecularcarryover',K.MOLECULAR);g.react('combine','Combine the four enriched DNA recoveries',S.POOL,tuple((x,R.TEMPLATE) for x in recovered),(combined,))
+    control=g.product('bs_input','Sourcehalf pooledIPfortraditionalBS',K.MOLECULAR);cab=g.product('cab_input','Sourceotherhalf pooledIPforCAB',K.MOLECULAR);g.react('divide','Divide the enriched DNA into two halves',S.SPLIT,((combined,R.TEMPLATE),),(control,cab))
+    if target=='5fC':cab=op(g,'protect',cab,'Protect 5fC as its O-ethyloxime',S.CHEMICAL_CONVERSION,reagent='10 mM O-ethylhydroxylamine, 100 mM MES pH 5.0, 37 °C, 4 h',product='Selected5fCprotectionadductclasses plus unprotectedDNA/othernativebases/reactioncompanions;noquantitativeyield claim',state=scene('Protected 5fC adduct class and other DNA; recovery unassigned'))
     else:
-        cab=op(g,'activate',cab,'Source20mMNHS/2mMEDC/75mMMESpH5/37C0.5h',S.CHEMICAL_CONVERSION,reagent='SourceEDC/NHS',product='Selectedactivated5caCclasses plus unreactedDNA/EDC/NHS/reactioncompanions',state=scene('Activated 5caC and other DNA retained across buffer exchange'))
-        cab=cleanup(g,'exchange',cab,'Sourcebufferexchange100mMphosphatepH7.5/150mMNaCl; exchangedfractionsphysical')
-        cab=op(g,'protect',cab,'Source10mM(4-aminomethyl)benzylazide37C1h',S.CHEMICAL_CONVERSION,reagent='Source(4-aminomethyl)benzylazide',product='Selected5caCprotectionconjugateclasses plus unprotectedDNA/nativeotherbases and reagents; no click-biotin capture invented',state=scene('Protected 5caC conjugate class and other DNA; recovery unassigned'))
-    cab=cleanup(g,'protect_cleanup',cab,'SourceZymoDNAClean&Concentrationcleanup')
-    control=op(g,'traditional_bs',control,'SourceMethylCode traditionalbisulfite treatment',S.CHEMICAL_CONVERSION,reagent='SourceMethylCodekit; historicalinternals/cyclecountunreviewed',product='SelectedunprotectedC/fC/caC→U DNAclasses plus retained/unconvertednativebases/degradationremnants; exactkitfatesunassembled')
-    cab=op(g,'cab_bs',cab,'SourceMethylCodeCABbisulfite;'+('sourceprogramruntwicefor5fC' if target=='5fC' else 'source5caCprogram'),S.CHEMICAL_CONVERSION,reagent='SourceMethylCodekit; no numericalconversion/yieldprediction',product='ProtectedtargetC-retaining classes plus unprotected/deaminatedU-DNA/degradationremnants; chemicaladductnotrawreportedTcall')
+        cab=op(g,'activate',cab,'Activate 5caC carboxyl groups',S.CHEMICAL_CONVERSION,reagent='20 mM NHS, 2 mM EDC, 75 mM MES pH 5.0, 37 °C, 0.5 h',product='Selectedactivated5caCclasses plus unreactedDNA/EDC/NHS/reactioncompanions',state=scene('Activated 5caC and other DNA retained across buffer exchange'))
+        cab=cleanup(g,'exchange',cab,'Exchange the activated DNA into 100 mM sodium phosphate pH 7.5, 150 mM NaCl')
+        cab=op(g,'protect',cab,'Protect activated 5caC as an azide-bearing amide',S.CHEMICAL_CONVERSION,reagent='10 mM (4-aminomethyl)benzylazide, 37 °C, 1 h',product='Selected5caCprotectionconjugateclasses plus unprotectedDNA/nativeotherbases and reagents; no click-biotin capture invented',state=scene('Protected 5caC conjugate class and other DNA; recovery unassigned'))
+    cab=cleanup(g,'protect_cleanup',cab,'Recover the protected DNA on a Zymo DNA Clean & Concentrator column')
+    control=op(g,'traditional_bs',control,'Deaminate unprotected cytosines with bisulfite',S.CHEMICAL_CONVERSION,reagent='MethylCode bisulfite conversion kit, manufacturer program',product='SelectedunprotectedC/fC/caC→U DNAclasses plus retained/unconvertednativebases/degradationremnants; exactkitfatesunassembled')
+    cab=op(g,'cab_bs',cab,'Deaminate unprotected cytosines in the protected half',S.CHEMICAL_CONVERSION,reagent='MethylCode bisulfite conversion kit'+(', thermal program run twice' if target=='5fC' else ', manufacturer program'),product='ProtectedtargetC-retaining classes plus unprotected/deaminatedU-DNA/degradationremnants; chemicaladductnotrawreportedTcall')
     # Source50ng allocation after each bisulfite treatment; no discarded remainder invented.
     libraries=[]
     for key, treated in (('bs', control), ('cab', cab)):
@@ -234,7 +271,7 @@ def graph_for_target(target='5fC'):
                      K.LIBRARY, state=pool_view)
     g.react('pool', 'Pool the independently prepared sequencing libraries', S.POOL,
             tuple((library, R.TEMPLATE) for library in [libraries[1], libraries[0], libraries[2], others]),
-            (pool,))
+            (pool,), changes_molecule=False)
     g.declare_reviewed_scope(('pool', pool.id, others.id),
                              'Published DIP-CAB-seq Supplementary Methods pp. S6–S7')
     run_source = 'Published DIP-CAB-seq Supplementary Methods pp. S6–S7'
@@ -250,16 +287,20 @@ def graph_for_target(target='5fC'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, sequencing_kit.id, 'submit_pool', submitted.id),
                              run_source)
-    run_limit = ("The supplement reports HiScan with TruSeq SBS v3-HS. "
-                 "Exact study primer placement and index acquisition remain open.")
+    run_limit = ("The supplement reports HiScan with TruSeq SBS v3-HS. The Read 1 and index "
+                 "primer sites are inferred from the kit guide; whether an index read was "
+                 "acquired, and which index, is not reported.")
     if target == '5fC':
         run_limit += (" The matched Tdg fl/fl 5fC deposits list HiSeq 2500 and store "
                       "one 100-base read each.")
     g.sequence(submitted, SequencingPlan(
+        library=Construct(libraries[1].state.strands['top'].segs,
+                          name='Representative protected library in Read 1 orientation'),
+        primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['I1']),
         acquired_roles=("Read 1",),
+        unassigned_roles=("Index 1 (i7)",),
         read_lengths={"Read 1": 100},
-        read_uses={"Read 1": "Align to the mouse mm9 reference with Bismark and count converted "
-                            "and unconverted cytosines for the matched comparison."},
+        read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex"},
         deposited_reads=tuple(DepositedReadLayout(
             run, (("Read 1", 100),), f"https://www.ncbi.nlm.nih.gov/sra/{run}"
         ) for run in REFERENCE_5FC_RUNS) if target == '5fC' else (),
@@ -302,49 +343,87 @@ def graph_for_target(target='5fC'):
         'procedural_originals', 'Cited CAB-seq and historical MethylCode originals',
         'Published Figure 1A and Supplementary Methods p. S4. The applicable historical '
         'reagent and protection procedure details remain open.'))
+    g.annotate(SourceDiscrepancy(
+        target='submit_pool', title='Sequencing instrument',
+        claims=(SourceClaim('Published Supplementary Methods p. S7',
+                            'Libraries sequenced on rapid two-lane flow cells on an Illumina HiScan platform.'),
+                SourceClaim('GEO GSE56429 and SRA SRX506358/SRX506359',
+                            'Instrument model Illumina HiSeq 2500.')),
+        model_choice='The model keeps the supplement wording and records the deposit instrument; '
+                     'neither changes the library or the 100-base single read.',
+        evidence='Rapid two-lane flow cells are a HiSeq 2500 run mode, which supports the deposit record.',
+        uncertainty='Which instrument name is correct for each library is not stated elsewhere.'))
+    # 2026-12-21 wave-4 review: the published article (PMC4349244) is a Letter whose methods are
+    # all in the published Supplementary Information, which was reread in full.
+    g.cover_source_item(SourceCoverage(
+        'historical_oligos', 'modelled', 'cab_pcr',
+        'Standard Illumina chemistry under the 2026-12-20 rule: the TruSeq DNA Methylation guide '
+        '15066014 Rev A prints the final library (Figure 4) and the Index PCR Primer family (p. 17). '
+        'Forward primer extent, tag lengths and the study index stay labelled as open.'))
+    g.cover_source_item(SourceCoverage(
+        'input_library_geometry', 'modelled', 'input_kit',
+        'Supplementary Methods p. S7 states only that genotype-matched nonenriched input libraries '
+        'were generated and sequenced. GEO GSE56429 deposits the eight DIP and protected samples '
+        'but no input. The graph keeps that library as an unresolved preparation in the pool.'))
+    g.cover_source_item(SourceCoverage(
+        'procedural_originals', 'not applicable', '',
+        'The main text cites the CAB-seq papers (refs 10 and 13) as prior demonstrations of the '
+        'approach. The Supplementary Methods (p. S4) print the complete protection reactions and the '
+        'one exception to the MethylCode instructions (thermal program run twice for 5fC), so those '
+        'citations carry attribution, not delegated procedure. MethylCode bisulfite conversion is '
+        'standard vendor chemistry drawn as C/5fC/5caC to U deamination only.'))
     return g
 
 def protocol_graph():return graph_for_target()
 PAGE_FILE = 'dip-cab-seq-5fc-5cac.html'
+TITLE = 'DIP-CAB-seq (5fC/5caC)'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import deposited_read_layouts
-    import seqprimers as sp
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, render_annotations
 
     graph = protocol_graph()
-    plan = graph.sequencing['submitted_library']
     cab = workflow_from_protocol_graph(graph, 'cab_amplified', stop_steps={'cab_allocate'})
     bs = workflow_from_protocol_graph(graph, 'bs_amplified', stop_steps={'bs_allocate'})
-    reference = Construct(graph.materials['cab_amplified'].state.strands['top'].segs,
-                          name="Representative protected library in Read 1 orientation")
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    readout = SequencingReadout(
+        'submitted_library',
+        note=('Single 100-base reads from the protected (CAB) and ordinary bisulfite libraries are '
+              'aligned to mouse mm9 with Bismark. At each CpG the two libraries are compared: a '
+              'cytosine that stays C in the protected library but reads as T after ordinary '
+              'bisulfite marks 5fC (or 5caC in the parallel channel). INFERRED — the adapter arms '
+              'and primer sites follow Figure 4 of the Illumina TruSeq DNA Methylation (EpiGnome) '
+              'guide. The libraries were pooled, so an index was probably read, but the study does '
+              'not report it.'),
+        caption='INFERRED — protected 5fC library in Read 1 orientation, from the kit guide Figure 4',
+    )
     return "\n".join((
-        head('DIP-CAB-seq genomic library arms'), '<main class="wrap"><h1>DIP-CAB-seq genomic library arms</h1>',
+        head(TITLE), f'<main class="wrap"{complete}><h1>{TITLE}</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The matched 5fC samples each have one 100-base read. Reads align to mouse mm9, '
-        'and the protected and ordinary bisulfite libraries are compared for cytosine retention. '
-        'The vendor figure places Read 1 on the P5 side. Study index acquisition remains open.</p>',
-        info('The supplement names HiScan. GEO and SRA name HiSeq 2500 for the two '
-             'Tdg fl/fl 5fC deposits.'),
-        panel(graph.materials['cab_amplified'].state.rows(),
-              caption='INFERRED — EpiGnome-family library following Figure 4 of the 2014 kit guide.'),
-        '<h2>Protected CAB library</h2>', workflow_panel(cab),
-        '<details><summary>Read 1 contact and matched deposits</summary>',
-        sp.read_spec_table((sp.read_spec('Read 1', 100, plan.read_uses['Read 1'], 'include'),),
-                           plan.limitation),
-        sp.diagram(reference, (sp.TRUSEQ['R1'],), caption='INFERRED — vendor-family Read 1 contact'),
-        deposited_read_layouts(plan),
-        '</details>',
+        '<p>DIP-CAB-seq first enriches 5fC- or 5caC-containing mouse ES-cell DNA by antibody '
+        'pull-down. Half of the enriched DNA is chemically protected at the target base and '
+        'then bisulfite-converted; the other half is bisulfite-converted without protection. '
+        'Protected targets stay C while unprotected targets and ordinary cytosines become U. '
+        'Each treated half is made into a library with the EpiGnome kit. The page follows the '
+        'Tdg fl/fl 5fC channel. <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        info('INFERRED — the EpiGnome tags, PCR primers and library ends are drawn from the '
+             'Illumina TruSeq DNA Methylation guide (15066014 Rev A), which prints the finished '
+             'library and the Index PCR Primer. Only the 12 bases shared by both adapter ends are '
+             'drawn on the tags; the full tag lengths and the study index are not printed. '
+             'The bisulfite-treated DNA is a representative selected molecule.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From protected, bisulfite-treated DNA to the library</h2>', workflow_panel(cab),
         '<details><summary>Ordinary bisulfite comparison library</summary>', workflow_panel(bs),
         '</details>',
-        '<details><summary>Full 5fC library preparation and pooling</summary>',
+        '<details><summary>Full 5fC preparation: immunoprecipitation, protection, bisulfite and pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
-        '</details>', '</main>',
+        '</details>',
+        readout.render(graph),
+        '</main>',
     ))
-
 
 
 def selftest():
@@ -374,7 +453,9 @@ def selftest():
     c('Acquisition retains both modeled duplexes as independent pool members',
       tuple((name, strand.partner) for name, strand in g.materials['submitted_library'].state.strands.items()),
       (('BS', None), ('BS complement', 'BS'), ('CAB', None), ('CAB complement', 'CAB')))
-    c('Kitgeometrypreventsfinishedmarker',bool(g.publication_problems()),True)
+    c('Both channels are publishable after the wave-4 source review',
+      (g.publication_problems(), h.publication_problems()), ([], []))
+    c('Finished page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
     src=Source(sources_root()/'dip-cab-seq-5fc-5cac__10.1038+cr.2015.5'/'source_pdf_49222db245fceaa530e3.pdf.txt','get_sources --slugs dip-cab-seq-5fc-5cac__10.1038+cr.2015.5')
     if have(c,src,label='publishedchemistrySI'):
         t=src.path.read_text();c('SourceactualNGSlibrarynotSangervalidation','EpiGnome Methyl-Seq kit' in t and 'Single-read 100-bp' in t and 'divided into two halves' in t,True)

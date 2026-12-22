@@ -1,10 +1,13 @@
 # Chem-seq with biotinylated JQ1
 
 Anders et al., *Nature Biotechnology* 32, 92–96 (2014). The capture
-workflow follows the associated author manuscript, which has a different
-title from the final article. The published Supplementary Methods on
-p. 3 identify the prepared bio-JQ1(S) probe. The final published Methods
-remain unavailable for comparison. [Article](https://doi.org/10.1038/nbt.2776) ·
+workflow was read in the published Online Methods (recovered 2026-12-20)
+and in the associated author manuscript, which has a different title; they
+agree on every capture, wash, elution and recovery step. The published
+Supplementary Methods on p. 3 identify the prepared bio-JQ1(S) probe.
+The article cites Marson et al. (ref. 33) for library construction and
+sequencing and gives no adapter, primer, cycle count or read layout of its
+own, so the Solexa model below remains an inference from Marson. [Article](https://doi.org/10.1038/nbt.2776) ·
 [Author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/)
 
 ## Capture and DNA recovery
@@ -78,7 +81,7 @@ unassigned. [GSM1078906](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1
 
 The corresponding 30-minute sample has the same reported read layout.
 Raw read files are listed for both runs. The publisher archive supplied
-the Marson supplement. The final Chem-seq Methods remain uninspected,
-so raw-read sampling remains deferred.
+the Marson supplement. The published Chem-seq Methods have now been read and add no library
+detail, so only bounded raw-read sampling (adapter/index) remains deferred.
 [GSM1078907](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1078907) ·
 [Published Chem-seq article](https://doi.org/10.1038/nbt.2776)

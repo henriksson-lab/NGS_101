@@ -8,11 +8,17 @@ sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from storage import data_root
 import chem as M
 from checks import Check, Source, have
+from readout_order import early_output_views
 c=Check()
 root=data_root()/"sources"/H.parent.name
 original=Source(root/"j.cell.2015.03.027_PMC4410947.xml.txt","tools/get_sources.py --slugs "+H.parent.name)
 vendor=Source(root/"illumina_TruSeq-SmallRNA.htm.txt","Registered original Illumina TruSeq Small RNA sequence-table topic")
 g=M.protocol_graph()
+plan = g.sequencing['loaded_library']
+c("Both compatible paired reads enter the protected RNA-derived cDNA",
+  all('protected RNA-derived cDNA' in M.sp.locate(plan.library, primer).reads_from
+      for primer in plan.primers))
+c("The paired readout follows every molecular workflow", early_output_views(M.render_page()), ())
 if have(c,original,label="defining 2015 on-bead processing"):
     text=original.path.read_text()
     methods=text.split('mNET-Seq Method and RNA Library Preparation',1)[1].split('Analyses of In',1)[0]

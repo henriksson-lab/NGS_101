@@ -56,7 +56,9 @@ def render() -> str:
         'transcript sequence used for alignment. The index reads identify the library.</p>',
         '<p class="caveat">The article reports the NextSeq cycle allocation. The '
         'diagram uses a kit-compatible primer arrangement and example index members. '
-        'The native tagmentation gap and initial PCR contacts remain open.</p>',
+        'The PCR primers are the standard NEB i50x and Nextera N7xx sequences '
+        '(inferred; the article names the kits without printing them), and the s7 '
+        'complement they bind comes from the inferred Nextera gap-fill extension.</p>',
         '<h2>How the reads acquire their identifiers</h2>',
         '<p>Reverse transcription adds the first barcode. The cells are pooled and '
         'redistributed between rounds. Each linker aligns the next barcode oligo '

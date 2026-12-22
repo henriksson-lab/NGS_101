@@ -41,7 +41,7 @@ def sequencing_details(plan, lib) -> str:
         '<details><summary>Read settings and conditional primer sites</summary>',
         sp.read_spec_table(read_specs, "Reported paired-end HiSeq 2500 acquisition."),
         '<p>Adapter read-through in the sampled GB3722 spots matches intervals in '
-        'the reference. Instrument cycles remain unassigned. '
+        'the reference. Lai et al. do not report the instrument cycle counts. '
         '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR6426710">GB3722 reads</a></p>',
         table(("Read", "Primer", "Primer site", "First bases"), rows),
         '</details>',
@@ -108,7 +108,8 @@ def render() -> str:
         'who name kit 1005709. The <a href="' + S.MULTIPLEX_GUIDE_URL +
         '">Illumina guide (Rev. D)</a> specifies two InPE primers and a separate index primer. '
         'The <a href="' + S.MULTIPLEX_OLIGO_URL + '">Illumina oligo table</a> gives the orders. '
-        'Hu does not specify the guide revision. The study index remains unassigned.</p>',
+        'Hu does not specify the guide revision. Index 1 is drawn as a representative; '
+        'Lai et al. do not list which of the 12 kit indexes each cell received.</p>',
         '<seq>',
         oligo("PCR Primer InPE 1.0 reference", S.p5_primer()),
         oligo("PCR Primer InPE 2.0 reference", S.p7_preindex_primer()),

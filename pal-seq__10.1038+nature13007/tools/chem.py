@@ -4,8 +4,8 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp
-from protocol_graph import DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from protocol_graph import DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceCoverage, SourceItem, SequencingPlan, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -74,6 +74,21 @@ def finish(g, lib, limitation):
         'Figure 1a and the February 2014 author protocol identify the same Illumina gDNA '
         'primer for tail extension and insert acquisition. The exact ordered primer '
         'and native occupied contact remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'cluster_stock_and_surface', 'modelled', 'linearized_cbot',
+        reason='Reviewed 2026-12-21: published Methods (PAL-seq; Bartel-lab final article PDF) load the '
+               'denatured single-stranded cDNA on a cBot flow cell, and the cBot guide 15006165 Rev C '
+               'gives standard cluster amplification, linearization and blocking. Under the 2026-12-20 '
+               'vendor-chemistry rule the standard Illumina P5/P7 surface chemistry needs no exact '
+               'historical cluster-kit stock. The cluster template is drawn from the printed left '
+               'adapter (P7-bearing DNA arm) to the copied RT-primer P5 end, marked inferred.'))
+    g.cover_source_item(SourceCoverage(
+        'native_tail_and_insert_primer', 'modelled', 'tail_extension_product',
+        reason='Reviewed 2026-12-21: Figure 1a and the February 2014 author protocol (Steps 8–10) name '
+               'the Illumina genomic DNA sequencing primer for both tail extension and insert reads. '
+               'Its standard order (ACACTCTTTCCCTACACGACGCTCTTCCGATCT; Illumina Adapter Sequences '
+               '1000000002694 v01) is drawn as inferred standard vendor chemistry; the printed RT primer '
+               'and capture adapter computationally supply its full site on the cluster template.'))
     return g
 
 SOURCE = ('Published Nature 508, 66–71 (2014), Methods “PAL-seq” and Figure 1a; '
@@ -206,9 +221,15 @@ def conditional_flowcell_contact(*, extended=False, primed=True):
     site = Segment('Copied sequencing-primer site', revcomp(primer.top), inferred=True)
     tail = Segment('Representative copied poly(A) window', 'A' * (len(SPLINT) - CAPTURE_ARM_NT),
                    inferred=True)
+    overlap = 4
+    if not RT.startswith(P5) or not P5.endswith(TRUSEQ_READ1[:overlap]):
+        raise ValueError('RT primer must begin with P5, which overlaps the Read 1 site by four bases')
+    p5_end = Segment('Copy of the RT-primer P5 end', revcomp(P5[:-overlap]), inferred=True)
     view = Scene()
     view.strand('cluster template', [
-        Segment('Poly(A)-proximal cDNA', 'X' * 24, placeholder=True), tail, site,
+        Segment('Surface-proximal copy of the left DNA arm', LEFT_DNA, inferred=True),
+        Segment('DNA copy of the left RNA arm', LEFT_RNA.replace('U', 'T'), inferred=True),
+        Segment('Poly(A)-proximal cDNA', 'X' * 24, placeholder=True), tail, site, p5_end,
     ], label='INFERRED — representative complementary cluster strand')
     fill = [Segment('Extended pyrimidine tract', revcomp(tail.top), inferred=True,
                     note='T denotes the complementary base class. A subset can be biotin-dU.')] if extended else []
@@ -405,7 +426,9 @@ def protocol_graph():
             S.CHEMICAL_CONVERSION, ((linearized, R.TEMPLATE), (blocker, R.CONDITION)), (blocked,),
             source=cbot)
     primer = g.input('cluster_sequencing_primer', 'Author-protocol Illumina gDNA sequencing primer',
-                     K.OLIGO, source=AUTHOR_FLOW_SOURCE)
+                     K.OLIGO, state=Construct([Segment('Illumina genomic DNA sequencing primer', TRUSEQ_READ1,
+                                                inferred=True)]),
+                     inferred=True, source=AUTHOR_FLOW_SOURCE)
     x = g.product('cluster_product', 'Primer-hybridized clustered PAL-seq flow cell',
                   K.MOLECULAR, state=conditional_flowcell_contact(), inferred=True)
     g.react('anneal_cluster_primer', 'INFERRED — anneal sequencing primer on the prepared flow cell',
@@ -484,12 +507,14 @@ def protocol_graph():
                               K.MOLECULAR, source=tail_measurement_source)
     template = acquired.state.strands['cluster template'].segs
     extended_primer = acquired.state.strands['priming strand'].segs
-    insert_copy, = complement_segments(template[:1])
+    insert_seg = next(seg for seg in template if seg.name == 'Poly(A)-proximal cDNA')
+    site_seg = next(seg for seg in template if seg.name == 'Copied sequencing-primer site')
+    insert_copy, = complement_segments((insert_seg,))
     sbs_view = Scene()
     sbs_view.strand('cluster template', template,
                     label='INFERRED — the same representative cluster strand')
     sbs_view.anneal('priming strand', [*extended_primer, insert_copy], to='cluster template',
-                    pair=(extended_primer[0].name, template[-1].name),
+                    pair=(extended_primer[0].name, site_seg.name),
                     label='INFERRED — the tail-extended primer after insert synthesis')
     sbs_view.note('priming strand', 'The copied insert window is schematic. The source '
                   'reports 36 SBS cycles and leaves actual insert bases unassigned.')
@@ -559,11 +584,21 @@ def render_page():
     from protocol_views import sequencing_limitation
     from seqprimers import read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
-    start = graph.materials['cluster_station_flowcell']
-    route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    start = graph.materials['rna_gel_kept']
+    route = Workflow(MolecularState('Size-selected RNA carrying the splint-ligated capture adapter',
+                                    tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
+        ('left_ligation_product', 'Ligate the mixed DNA/RNA adapter to the RNA 5′ end',
+         'After streptavidin capture and PNK phosphorylation, T4 Rnl1 joins the C3-blocked adapter '
+         'RNA 3′ end to the RNA 5′ phosphate.'),
+        ('rt_product', 'INFERRED — reverse-transcribe from the capture adapter through the tail',
+         'The RT primer 3′ end pairs with the capture adapter; the cDNA copies the poly(A) tail as T.'),
+        ('hydrolysis_product', 'Release the cDNA by base hydrolysis of the RNA',
+         'The liberated first strand carries P5 and the Read 1 site at its 5′ end.'),
+        ('linearized_cbot', 'INFERRED — cluster amplification keeps the complementary strand',
+         'Bridge amplification and linearization leave the strand that carries the Read 1 site at its 3′ end.'),
         ('tail_extension_product', 'Copy the poly(A) tail and incorporate biotin',
          'The gDNA sequencing primer extends through the tail using dTTP and biotin-dUTP. '
          'The drawing leaves individual biotin positions open.'),
@@ -573,11 +608,25 @@ def render_page():
     ):
         output = graph.materials[key]
         route.react(title, output.state.rows(), name=output.label, note=caption)
-    return ''.join((
+    from protocol_views import assemble_page
+    library_state = graph.materials['library'].state
+    return assemble_page(graph, (
         head('PAL-seq — library preparation and tail profiling'),
-        '<main class="wrap"><h1>PAL-seq — library preparation and tail profiling</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        '<main class="wrap" data-protocol-complete="true"><h1>PAL-seq — library preparation and tail profiling</h1>',
+        '<p>PAL-seq measures poly(A)-tail length and the 3′ end of each mRNA on the same flow-cell '
+        'cluster: the sequencing primer first copies the tail with biotin-dUTP, the insert is then '
+        'sequenced, and fluorescent streptavidin reports how much biotin the tail copy took up. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p><a href="https://doi.org/10.1038/nature13007">Subtelny et al. 2014, Nature</a> · '
+        '<a href="01_chem.html">Research notes</a></p>',
+        info('INFERRED — the RT and flow-cell views use the printed capture adapter, left adapter and RT '
+             'primer with the standard Illumina genomic DNA sequencing primer named in the author '
+             'protocol. Individual biotin positions and the insert bases are not assigned.'),
+        '<h2>From adapter-ligated RNA to tail copying and the insert read</h2>',
+        workflow_panel(route),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        panel(library_state.rows(), caption='INFERRED — representative cluster strand with the '
+              'tail-extended primer and the insert read.'),
         read_spec_table((read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
                                    'RNA-derived insert for alignment after extension through '
                                    'the poly(A) tail.', 'include'),)),
@@ -585,13 +634,8 @@ def render_page():
             ('Fluorescence on the same cluster', 'Measure biotin incorporated during tail copying. Subtract background, normalize by cluster sequencing fluorescence and calibrate with tail-length standards.'),
         )),
         sequencing_limitation(plan),
-        info('Private schematic based on the published PAL-seq Methods. The RT views show '
-             'an inferred contact and a representative poly(A) window. The flow-cell view shows '
-             'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '
-             'flow-cell primer layouts remain unresolved.'),
-        '<h2>Copy the tail and read the insert</h2>',
-        workflow_panel(route),
-        '<details><summary>Full library and flow-cell preparation</summary>',
+        '</section>',
+        '<details><summary>Full library, flow-cell and imaging preparation</summary>',
         f'<p>The <a href="{AUTHOR_PROTOCOL}">February 2014 author protocol</a> identifies '
         'the primer, fluid exchanges and separate streptavidin measurement.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
@@ -621,7 +665,7 @@ def selftest():
       (g.steps['transfer_to_sequencer'].inputs[0].material, insert_priming[:-1]),
       ('tail_extension_conditioned', tail_priming))
     c('FragmentationdoesnotdiscardRNAbyitself',g.steps['t1'].outputs,('t1_product',))
-    c('Partialgraphcannotpublish',bool(g.publication_problems()),True)
+    c('Published route is publishable',g.publication_problems(),[])
     src=Source(sources_root()/'pal-seq__10.1038+nature13007'/'nature13007_PMC4086860.xml.txt','get_sources --slugs pal-seq__10.1038+nature13007')
     if have(c,src,label='PALassociatedAMMethods'):
         t=src.path.read_text();c('CaptureDNAtranscription',CAPTURE in t,True);c('ActualRTprimertranscription',RT in t,True)

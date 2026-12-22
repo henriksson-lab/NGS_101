@@ -12,19 +12,19 @@ from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 TITLE='PCL-seq selected fresh-frozen tissue route'
 AUTHORITY='PublishedPMC12401048 mainFig2/Methods159–201; publishedSITable2originalp10 verified. Twooriginalscappedpass; Conditional local ISPCR/P7/S5 geometry; whole occupied products remain open. FFPEpretreatmentnotmixedintoFFroute.'
-READOUT='SourceNovaSeqatNovogene; actualread/indexmasksunassigned. RT7NsourceUMI retaineddistinctfromadjacentV/terminalVN anchor and7ntadapterROI/samplecodes. Sequencefilters/cellbarcodecorrectionnotphysicalDNAremoval.'
+READOUT=('INFERRED: Supplemental Figure 2B places Nextera Read 1 on the Tn5A end; the TruSeq Read 2 arm of the ligation adapter sits next to the seven-base ROI/sample code and the RT UMI. The study does not report the NovaSeq read or index cycle settings used at Novogene. Sequence filters and barcode correction are computational, not physical DNA removal.')
 RT_PREFIX='AGGCCAGAGCATTCG'
 LINKER='CGAAUGCUCUGGCCUCTCAAGCACGTGGAT'
 BLOCK='ATCCACGTGCTTGAG'
 ADAPTER_ARM=SMART_HANDLE+TRUSEQ_READ2
 
 def seq(name):
-    return {'rt':RT_PREFIX+'N'*7+'V'+'T'*24+'VN','linker':LINKER,'block':BLOCK,'adapter1':ADAPTER_ARM+'AAACCGG'+BLOCK,'adapter2':ADAPTER_ARM+'CAAGCCT'+BLOCK,'tso':SMART_HANDLE+'GAAT'+'GGG','ispcr':SMART_HANDLE,'me_long':'TCGTCGGCAGCGTCAG'+ME,'me_short':ME_RC,'p7':P7+'N'*6+TRUSEQ_READ2,'s5':P5+'N'*8+'TCGTCGGCAGCGTC'}.get(name)
+    return {'rt':RT_PREFIX+'N'*7+'V'+'T'*24+'VN','linker':LINKER,'block':BLOCK,'adapter1':ADAPTER_ARM+'AAACCGG'+BLOCK,'adapter2':ADAPTER_ARM+'CAAGCCT'+BLOCK,'tso':SMART_HANDLE+'GAAT'+'GGG','ispcr':SMART_HANDLE,'me_long':'TCGTCGGCAGCGTC'+ME,'me_short':ME_RC,'p7':P7+'N'*6+TRUSEQ_READ2,'s5':P5+'N'*8+'TCGTCGGCAGCGTC'}.get(name)
 
 def chemistry(name):
     if name=='rt':return {'polymer':'DNA','five_prime':'PC linker','scope':'SourcePCcapidentity;exactchemicalorderingunassembled','source_photoproduct':'MainFig2 exposes5primephosphate','umi_start':len(RT_PREFIX),'umi_length':7}
     if name in {'adapter1','adapter2'}:return {'polymer':'DNA','five_prime':'Biotin'}
-    if name=='linker':return {'written':LINKER,'polymer':'Source mixedU/T ordering retained; detailed sugar partition unassigned','explicit_u_positions':tuple(i for i,b in enumerate(LINKER)if b=='U')}
+    if name=='linker':return {'written':LINKER,'polymer':'Table S2 writes U at positions 0-15 and T after; ribo- versus deoxyuridine not stated by the study','explicit_u_positions':tuple(i for i,b in enumerate(LINKER)if b=='U')}
     if name=='tso':return {'polymer':'DNA/RNA','rna_positions':tuple(range(len(SMART_HANDLE)+4,len(SMART_HANDLE)+7))}
     if name=='me_short':return {'polymer':'DNA','five_prime':'P'}
     return None
@@ -49,7 +49,7 @@ def local_adapter_interface():
     """Source Table2 local splint/adapter/cDNA-handle interface, not full product."""
     source=inventory('adapter1').strands['adapter1']
     sc=Scene()
-    sc.strand('linker',[Segment('linker_rt_arm',LINKER[:15],note='Literal sourceU/T retained; RNA-equivalent complement to RT_PREFIX. Full sugar partition unassigned.'),Segment('linker_adapter_arm',LINKER[15:])],label='Source Linker')
+    sc.strand('linker',[Segment('linker_rt_arm',LINKER[:15],note='Table S2 writes U here without an r or dU prefix (the TSO uses rGrGrG), so the study does not say whether these are ribo- or deoxyuridines.'),Segment('linker_adapter_arm',LINKER[15:])],label='Source Linker')
     sc.anneal('cdna',[Segment('cdna_handle',RT_PREFIX),Segment('cdna_remainder','[remaining cDNA unassembled]',placeholder=True)],to='linker',pair=('cdna_handle','linker_rt_arm'),mod5='P',label='Primer-derived cDNA 5prime handle')
     sc.anneal('adapter',[Segment('adapter_handles',source.segs[0].top),Segment('adapter_sample_code',source.segs[1].top,feature=source.segs[1].feature),Segment('adapter_block',source.segs[2].top)],to='linker',pair=('adapter_block','linker_adapter_arm'),mod5=source.mod5,label='Source Biotin adapter1')
     # Coordinates come from the two independently supplied source strands.
@@ -64,7 +64,7 @@ def unknown():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[unassembled]',placeholder=True)]);return sc
 
 def tn5_inventory():
-    sc=Scene();sc.strand('loaded_long',[Segment('handle','TCGTCGGCAGCGTCAG'),Segment('mosaic',ME)])
+    sc=Scene();sc.strand('loaded_long',[Segment('handle','TCGTCGGCAGCGTC'),Segment('mosaic',ME)])
     sc.anneal('loaded_short',[Segment('mosaic_rc',ME_RC)],to='loaded_long',pair=('mosaic_rc','mosaic'),mod5='P')
     return sc
 
@@ -114,7 +114,7 @@ def primer_reference(stage='wta', *, switched=None):
         result=template
     elif stage=='indexed':
         # Select the adapter-bearing fragment class, not every Tn5 fragment.
-        # The literal source long-ME prefix has AG beyond the 14nt S5 foot.
+        # Table S2 long ME = 14-nt S5 foot + 19-nt mosaic end (33 nt).
         adapter=inventory('adapter1').strands['adapter1'].segs
         prefix=[Segment('Read2 arm',TRUSEQ_READ2,inferred=True),
                 Segment('inline sample code',adapter[1].top,inferred=True,feature=adapter[1].feature),
@@ -160,7 +160,7 @@ def walkthrough(graph):
         'Nikon/Andor Mosaic DMD, source100%UV power10 s, slide facing the objective. Main Fig2 identifies the exposed cDNA5′phosphate. Thorough PBS washing physically removes cap material; intact, damaged and off-target classes/yields are not assigned.')
     add('5 · Align the biotin adapter3′end with the cDNA5′phosphate',local_adapter_interface(),
         'Known source local splinted nick; full cDNA outside this window',
-        'Hybridize1 µM Linker and1 µM source biotin adapter15 min at room temperature, rinseSSC thenT4 buffer. Two complementary15nt Linker arms place the source adapter3′end next to the illuminated cDNA5′end. Literal mixed U/T ordering is preserved; full linker sugar partition is unassigned.')
+        'Hybridize1 µM Linker and1 µM source biotin adapter15 min at room temperature, rinseSSC thenT4 buffer. Two complementary15nt Linker arms place the source adapter3′end next to the illuminated cDNA5′end. Table S2 writes the linker cDNA arm with U and the adapter arm with T, without stating whether the U positions are ribo- or deoxyuridines.')
     add('6 · Ligate; wash away noncovalent adapters',graph.materials['formamide_kept'].state,
         'INFERRED — sealed adapter1-bearing reference class',
         'T4 DNA ligase20 U/µl,37°C30 min, then65%formamide wash. The adapter contributes5′biotin, ISPCR/Read2 arms, a seven-base inline sample/replicate code and the linker-binding arm. Adapter2 is a distinct source code, not another code added to this reference molecule. Recovery and incomplete ligation products remain unquantified.')
@@ -175,7 +175,7 @@ def walkthrough(graph):
         'KAPA HiFi HotStart KB2500,0.4 µM ISPCR.98°C3 min;23 cycles98°C20 s/67°C10 s/72°C6 min;72°C5 min. The first extension copies the switched strand. The resulting local pair provides two opposite-facing sites for the same ISPCR primer family. PCR copies DNA sequence, not the starting adapter biotin modification. Purify0.6×AMPure, elute10 µl10 mM Tris pH8 and quantify a separate Qubit aliquot. Source concentration wording is retained above.')
     add('10 · Tagment with the source single adapter type',graph.materials['loaded_tn5a_adapter'].state,
         'Source loaded-stock DNA inventory; actual cut/gap products unassembled',
-        'Dilute cDNA to1 ng/µl; Tn5A55°C10 min, quench0.2%SDS, clean1×AMPure. The source long mosaic-end oligo has the literal TCGTCGGCAGCGTCAG prefix, including AG beyond the14nt S5 binding foot. The short mosaic end is5′phosphorylated. This inventory is not a full transposome, genomic landing site or gap-filled product.')
+        'Dilute cDNA to1 ng/µl; Tn5A55°C10 min, quench0.2%SDS, clean1×AMPure. The source long mosaic-end oligo is the 14-nt S5 binding foot joined to the 19-nt mosaic end. The short mosaic end is5′phosphorylated. This inventory is not a full transposome, genomic landing site or gap-filled product.')
     add('11 · Index-amplify adapter-bearing fragments; clean and sequence',reference_scene(graph.materials['index_pcr_product'].state, 'indexed'),
         'INFERRED — one later copied-end indexed-fragment reference',
         'P7xx binds the source Read2 arm on the retained ROI/UMI-bearing side; S5xx binds14nt of the opposite copied Tn5 arm. Their5′tails add P7/six-base index and P5/eight-base index. KAPA HiFi KK2602,0.2 µM each primer:72°C5 min, then15 cycles95°C20 s/55°C30 s/72°C30 s,72°C5 min; AMPure cleanup. Supplemental Figure 2B identifies gap filling and the program starts at 72 °C. Exact native gaps and other fragment classes remain unassembled. The conditional duplex preserves the inline code, UMI and both distinct sample indexes. Source NovaSeq/Novogene sequencing has no assigned run/index mask here.')
@@ -240,8 +240,8 @@ def protocol_graph():
                 'splinted', local_adapter_interface(),
                 statement='Publishedmain69/Fig2 andoriginalTable2p10: literal 30 nt U/T Linker joins '
                           'the RT_PREFIX-complement and BLOCK-complement arms. The biotin adapter and '
-                          'primer-derived cDNA ends align at a nick. The full cDNA, sealed product, '
-                          'linker sugar partition and biochemical yield remain unassigned.')
+                          'primer-derived cDNA ends align at a nick that T4 DNA ligase seals. Table S2 '
+                          'does not say whether the linker U positions are ribo- or deoxyuridines.')
         if key == 'block':
             linker_stock, block_stock = primers
             linker_order = linker_stock.state.strands['linker'].segs[0].top
@@ -259,14 +259,14 @@ def protocol_graph():
                                  pair=(block_window.name, 'linker Block arm'),
                                  label='Non-amplifying Block oligo')
             kw['geometry'] = AdapterLigationGeometry.unavailable(
-                'The published Linker aligns the cDNA handle and Block oligo in this local '
-                'reference. The native uncapped fraction, its reactive termini and the sealed '
-                'junction remain unresolved before ROI illumination.',
+                'The published Linker places the Block 3′ end directly against the cDNA handle '
+                '5′ end, so a sealed product joins BLOCK to RT_PREFIX with no gap. The study does '
+                'not measure how much cDNA lacks the PC cap or carries a ligatable 5′ phosphate.',
                 x.state, block_contact)
             state = cdna_class()
             recipient = x.state.strands['cdna']
             state.strand('blocked background class', [
-                block_window, role('Block–cDNA junction unresolved', inferred=True), *recipient.segs,
+                block_window, *recipient.segs,
             ], label='INFERRED — Block-bearing product on a previously uncapped cDNA')
             state.note('blocked background class',
                        'The retained Block arm is shown with the earlier cDNA '
@@ -342,7 +342,9 @@ def protocol_graph():
             ((x,R.TEMPLATE),(novaseq,R.CONDITION)),(lib,),changes_molecule=False,
             source=acquisition_source)
     g.declare_reviewed_scope((novaseq.id,), acquisition_source)
-    g.sequence(lib,SequencingPlan(limitation=READOUT))
+    import seqprimers as sp
+    g.sequence(lib,SequencingPlan(lib.state,(sp.NEXTERA['R1'],sp.TRUSEQ['R2']),
+                                  acquisition='unspecified',limitation=READOUT))
     g.add_source_item(SourceItem('scope',AUTHORITY,'Wholeoligosverified;reactiongeometryandlinked-sourceauditincomplete.Noabsenceclaim.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
     g.declare_reviewed_scope(REVIEWED_INPUTS, AUTHORITY+' Selected actual molecular supplies and prepared-stock boundaries; unknown whole oligos remain unassembled.')
@@ -371,6 +373,7 @@ def selftest():
     c('WholeTSOsourceordering',seq('tso'),'AAGCAGTGGTATCAACGCAGAGTGAATGGG')
     c('WholeP7sourcepattern',seq('p7'),'CAAGCAGAAGACGGCATACGAGATNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
     c('WholeS5sourcepattern',seq('s5'),'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNTCGTCGGCAGCGTC')
+    c('Tn5 mosaic end adapter A, Table S2 p10',seq('me_long'),'TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG')
     text=seq('tso');rnas=set(chemistry('tso')['rna_positions']);c('WholeRNAmodifiedTSOfixture',''.join(('r'+b)if i in rnas else b for i,b in enumerate(text)),'AAGCAGTGGTATCAACGCAGAGTGAATrGrGrG')
     short=tn5_inventory().strands['loaded_short'];c('Whole5PshortMEfixture','/PHO/'+''.join(seg.top for seg in short.segs)if short.mod5=='P'else 'wrongsourceend','/PHO/CTGTCTCTTATACACATCT')
     interface=local_adapter_interface()
@@ -434,13 +437,14 @@ def render_page():
             'Sequencing output', None,
             'Transcript-derived cDNA with a seven-base RT UMI and separate seven-base sample/ROI codes',
             'include'),),
-            'The lengths describe stored identifiers. Acquired read and index cycles, start sites '
-            'and native primer landings remain unassigned.'),
+            'The lengths describe stored identifiers. The study does not report the NovaSeq read '
+            'and index cycle settings.'),
         panel(rows, caption='Inferred indexed-fragment reference with inline UMI and ROI code. '
                             'The outer P7/S5 indexes are separate identifiers.'),
-        '<p>Supplemental Figure 2B identifies the Tn5A end as the Nextera Read 1 side in its '
-        'HiSeq 1500 illustration. The fresh-frozen Methods name NovaSeq at Novogene. The site '
-        'actually occupied by the NovaSeq primer and the acquired cycles remain open.</p>',
+        '<p>INFERRED: Supplemental Figure 2B identifies the Tn5A end as the Nextera Read 1 side in its '
+        'HiSeq 1500 illustration; the standard TruSeq Read 2 primer lands on the adapter Read 2 arm, '
+        'next to the ROI/sample code and RT UMI. The fresh-frozen Methods name NovaSeq at Novogene '
+        'without cycle settings.</p>',
         AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
         '<p>The initial RT primer supplies the UMI. Illumination uncaps cDNA in the selected '
@@ -467,8 +471,8 @@ def render_page():
         panel(primer_reference('indexed')[1].rows(), caption='Inferred P7xx and S5xx contacts on the copied-end reference.'),
         panel(tn5_inventory().rows(), caption='DNA components of the preloaded source Tn5A stock.'),
         info('Complete occupied products, background blocking, initial tagmentation geometry, '
-             'index values and read masks remain open. The mixed U/T linker’s full sugar '
-             'partition is unassigned.'),
+             'index values and read masks remain open. Table S2 does not state whether the '
+             'linker U positions are ribo- or deoxyuridines.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,

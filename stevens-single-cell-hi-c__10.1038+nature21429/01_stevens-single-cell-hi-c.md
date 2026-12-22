@@ -84,9 +84,14 @@ The paired region excludes primer tails that do not yet have a copied
 partner. The original phosphorothioate bond and other chemical labels stay
 with their respective physical strands.
 
-This local repair applies to the custom CAA adapter route. The separate
-Nextera XT library preparations still have unresolved native primer
-assignments and landing sites.
+This local repair applies to the custom CAA adapter route. 🟡 2026-12-20:
+the separate Nextera XT route (Supplementary Methods docx line 1120: "the
+appropriate index primer i7 and i5 (Illumina)", two KAPA rounds of 9 and 16
+cycles) is now drawn with standard Nextera XT parts, marked inferred under the
+standard-vendor rule: gap-filled S5/ME and ME/S7 ends around the captured
+contact, N7xx/S5xx index-primer families with eight-base index windows, exact
+PCR geometry on those arms, and Nextera read/index primers. The paper does not
+list the i5/i7 members used for each nucleus or the index-read lengths.
 [Stevens et al. article and Supplementary Methods](https://doi.org/10.1038/nature21429)
 
 ### Pooling and size selection for the standard adapter route

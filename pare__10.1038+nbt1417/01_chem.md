@@ -1,6 +1,6 @@
 # PARE
 
-German et al.2008, DOI https://doi.org/10.1038/nbt1417 . Private source-limited preparation note, no completed schematic or accepted absence claim.
+German et al.2008, DOI https://doi.org/10.1038/nbt1417 . Source-qualified preparation note; the final published article was read on 2026-12-20 (see “Final article review” below). No accepted absence claim.
 
 🟢 Published Nature supplementary original MOESM9 obtained; Supplementary Fig1 originalp1 rendered and caption read. The defining main article was not obtained by the standard route. This is nevertheless positive molecular preparation evidence: poly(A)-RNA/native5′P population,5′RNA adapter, oligo(dT)-adapter RT and short PCR, MmeI cleavage, degenerate-overhang DNA adapter ligation, final PCR/PAGE/QC and SBS. The image shows both DNA products after MmeI cleavage; distal/poly(A)-end DNA is not silently deleted.
 
@@ -130,3 +130,35 @@ and confirms wild-type Arabidopsis inflorescence. These records establish
 sample identity and the deposited processed-tag scope. A matching raw run
 remains unverified.
 [NCBI BioSample SAMN02195358](https://www.ncbi.nlm.nih.gov/biosample/SAMN02195358)
+
+## Final article review (2026-12-20)
+
+🟢 The final paginated article (Nat. Biotechnol. 26(8):941–946, August 2008)
+was obtained through institutional publisher access and is recorded in the
+source manifest. Its Methods “Construction of libraries” (pp. 945–946) print
+the RNA adapter 5′-GUUCAGAGUUCUACAGUCCGAC-3′, the RT primer
+5′-CGAGCACAGAATTAATACGACT(18)V-3′, the short-PCR primers
+5′-GTTCAGAGTTCTACAGTCCGAC-3′ and 5′-CGAGCACAGAATTAATACGAC-3′, and the DNA
+adapter top 5′-P-TCGTATGCCGTCTTCTGCTTG-3′ / bottom 3′-NNAGCATACGGCAGAAGACGAAC-5′.
+These match the advance-online copy used earlier, which the model now treats as
+superseded. The final text gives 18 cycles for the final PCR and “SBS sequencing”.
+It prints no final PCR primers, polymerase, index or run cycles.
+
+🟢 The 2009 detailed protocol is now on disk as the published PDF. Its Materials
+(p. 358) give the same adapters, the dT18V 3′-adapter primer, the P5 primer
+5′-AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA-3′ and the P7 primer
+5′-CAAGCAGAAGACGGCATACGA-3′. The Li et al. 2019 PARE sequencing primer
+(PMC6859640) was verified in the PMC copy. Both stay conditional references.
+The final PCR carries an explicit `PCR_PRIMER_EXCEPTIONS` explanation.
+
+🔴/discrepancy: Supplementary Figure 1 draws the oligo(dT) primer as VT(21),
+while the Methods print dT18V. The model follows the Methods. This is declared
+as a `SourceDiscrepancy` and shown on the page. The tag and adapter junctions do
+not depend on it.
+
+The earlier `pending` hold (“2008 native library and read geometry”) is
+therefore covered as modelled at the final PCR. The open values are the native
+final primer orders, the run cycles and the matched raw run, which GEO records as
+never deposited. They stay visible on the page as limits and are not claimed as
+confirmed absent. The page now shows the graph-derived route before the sequencing
+readout.

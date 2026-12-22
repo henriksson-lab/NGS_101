@@ -85,3 +85,15 @@ comparison remains conditional and supplies no study-specific AMX strand
 or occupied junction. No raw reads were sampled.
 [Published Supplementary Figures 71–73](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0730-2/MediaObjects/41592_2019_730_MOESM1_ESM.pdf) ·
 [QIAGEN MagAttract HMW DNA handbook](https://www.mun.ca/osc/media/production/memorial/academic/faculty-of-science/ocean-sciences/media-library/jsantander/MagAttract_HMW_DNA_.PDF)
+
+## Publication review, 2026-12-21
+
+🟢 The Methods isolate HMW DNA with MagAttract 67563 and build libraries with
+SQK-LSK108 "following the manufacturer's instructions"; sequencing used R9.4
+MinION flow cells for up to 48 h. 🟡 Under the 2026-12-20 vendor-chemistry rule the
+ONT ligation chemistry is drawn without an exact genomic-guide revision: end
+preparation adds a 3′ dA to each strand, and the R9-generation adapter top strand
+(AATGTACTTCGTTCAGTTACGTATTGCT, ONT Dorado LSK109 template) and its 22-nt partner
+are shown sealed to each genomic 5′ end, marked inferred. 🔴 ONT does not publish
+the motor protein, leader or the partner strand's 3′ continuation. The MagAttract
+pretreatment choice does not change the recovered duplex.

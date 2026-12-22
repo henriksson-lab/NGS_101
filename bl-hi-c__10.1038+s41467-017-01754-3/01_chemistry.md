@@ -97,3 +97,27 @@ product. Each check uses an independent copy of the adapter and the
 corresponding tail on the same fragment. Native seal occupancy and the
 opposite copied arm in the sequenced library remain open.
 [Published Supplementary Methods §9 and oligo table](https://doi.org/10.1038/s41467-017-01754-3)
+
+## Publication review, 2026-12-21
+
+🟡 The final library is now assembled from the printed oligos alone. One
+Y-adapter copy is sealed at each dA-tailed end of the selected contact
+fragment. Index Primer 1.0 pairs with the 3′ end of Y-F, and its copy
+carries the complement of the Y-R arm. Universal Primer 1.0 then pairs with
+that copy. The amplicon reads P5 – TruSeq Read 1 site – genomic interval –
+dA – S2 – genomic interval – dA – Y-F – CGTGATGT – P7. The genomic bases,
+the seal at each end and how often both ends ligate are inferred.
+
+🟡 The printed Y-F, Y-R, Universal and Index primers reproduce the standard
+TruSeq Read 1, Read 2 and Index 1 primer sites. The page draws the standard
+TruSeq sequencing primers as an inference under the standard-chemistry rule.
+The study names no sequencing kit. It gives the 2 × 150 genomic read length
+but no index cycles.
+
+🔴 Published discrepancy: Supplementary Methods §2b prints 278 µl of 37%
+formaldehyde "to obtain a final concentration of 1% v/v in 1 ml of medium".
+§2c prints 894 µl of 2.5 M glycine "to obtain a final concentration of
+0.2 M". In 1 ml these volumes give about 8% formaldehyde and about 1 M
+glycine. Both fit a 10 ml starting volume, which §2a also allows. The page
+states the two concentrations and shows the conflict. This is declared as a
+SourceDiscrepancy.

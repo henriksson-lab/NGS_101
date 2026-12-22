@@ -11,6 +11,8 @@ import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from storage import data_root
 import chem as P
+from build_page import render
+from presentation_audit import placeholder_outputs, sequencing_end_problems
 from checks import Check, Source, have
 
 c = Check()
@@ -34,4 +36,32 @@ if have(c, geo, label="HiRES study-specific RNA-P7 source corroboration"):
     c("Study sample RNA-P7 matches the published order", P.RNA_P7 in text, True)
     motif = re.search(r"specific sequence\s+\(([ACGT]+)\) within the GAT5-RT primer", text)
     c("Modelled site matches the study's stated GAT5-RT motif", motif[1] if motif else None, P.RNA_P7_SITE)
+table_s2 = Source(protocol.path.with_name("science.adg3797_table_s2.xlsx.txt"),
+                  "Science Table S2 (science.adg3797_tables_s1_and_s2.zip), embryo per-cell metadata")
+if have(c, table_s2, label="HiRES Science Table S2 selected-cell metadata"):
+    rows = [line.rstrip("\n").split("\t") for line in table_s2.path.read_text(encoding="utf-8").splitlines()
+            if not line.startswith("## ")]
+    head, cells = rows[0], {r[0]: r for r in rows[1:]}
+    cell = cells.get("GasaE751001")
+    c("GSM6998595 cell is an E7.5 embryo row with DNA and RNA reads in Table S2",
+      cell and (cell[head.index("Stage")], float(cell[head.index("DNAreads")]) > 0,
+                float(cell[head.index("RNAreads")]) > 0), ("E75", True, True))
+graph = P.protocol_graph()
+pool = graph.materials["joint_library"].state
+rna = P.Construct(pool.strands["transcript DNA library"].segs)
+contact = graph.sequencing["joint_library"].library
+for name, library in (("contact", contact), ("transcript", rna)):
+    c(f"{name} carries both source-matched flow-cell arms",
+      (library.top().startswith(P.il.P5), library.top().endswith(P.il.P7_RC)), (True, True))
+    c(f"{name} has two physical 10-base index windows",
+      [len(part) for part in library if part.feature in (P.I5_FEATURE, P.I7_FEATURE)], [10, 10])
+    c(f"{name} has two inward mate contacts",
+      [P.sp.locate(library, primer).strand for primer in P.SEQ_PRIMERS], ["bottom", "top"])
+reverse_arm = P.revcomp(rna.top())
+read2_start = len(P.il.P7) + 10 + len(P.nx.ADAPTOR_S7)
+c("RNA classifier and N8 immediately follow the Read 2 contact",
+  reverse_arm[read2_start:read2_start + len(P.RNA_P7_SITE) + 8], P.RNA_P7_SITE + "N" * 8)
+page = render()
+c("both terminal diagrams have both ends supported by open production", sequencing_end_problems(page), [])
+c("each open production output contains sequence", placeholder_outputs(page), [])
 c.report()

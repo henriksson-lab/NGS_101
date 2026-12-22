@@ -4,9 +4,11 @@
 
 The current graph describes the defining ChEC preparation. DNA, RNA-derived material, protein-derived material and GlycoBlue are independent populations. The defining Methods require phenol/chloroform extraction, ethanol recovery, RNase treatment, negative 2.5:1 AMPure selection retaining the small-DNA supernatant, and a second extraction/precipitation before library preparation. RNase hydrolysis does not itself physically discard RNA-derived material.
 
-The defining paper cites the 2011 and 2013 library methods and positively names KAPA amplification. Henikoff 2011 Library Preparation and Zentner 2013 Deep Sequencing both describe Illumina adapter ligation followed by AMPure cleanup. The graph derives a regional route from those cited methods and carries the cleaned adapter-ligated DNA into KAPA PCR. Exact study adapter and primer identities, native fragment termini, cleanup ratio, and final recovery remain open. The later Orsi Basic Protocol3 oligos remain a separately labelled source reference, not the defining study's reagents. Defining paired-end25 acquisition is retained; the later reference's six-base physical index does not assign historical index cycles.
+The defining paper cites the 2011 and 2013 library methods and positively names KAPA amplification. Henikoff 2011 Library Preparation and Zentner 2013 Deep Sequencing both describe Illumina adapter ligation followed by AMPure cleanup. The open graph uses the 2013 multiplex preparation as a candidate. It carries the inferred TruSeq ligation product into KAPA PCR and the cited post-PCR cleanup. The ChEC article does not print its adapter or primer orders, native fragment termini or cleanup ratios. The later Orsi Basic Protocol3 oligos remain a separately labelled source reference, not the defining study's reagents. Defining paired-end25 acquisition is retained; the later reference's six-base physical index does not assign historical index cycles.
 
 Source scope: Defining published PMC4618392 JATS Methods ChEC and Library preparation/sequencing129–143; published SI opening FigS1 digestion caption/table inventory; Orsi2015 PMC4410783 BasicProtocol3 sourceoligos812–832 and steps4–39/text950–1205. Mandatory scraper adapter/PCR hits checked directly in the Orsi original.
+
+🟡 Library PCR primers (2026-12-20): the ChEC Methods (PMC4618392 line 135) name KAPA polymerase but print no primers. The graph now uses the same laboratory's 2015 Orsi Basic Protocol 3 enrichment primers (PMC4410783 lines 824–828), P5 `5′-AATGATACGGCGACCACCGAG-3′` and P7 `5′-CAAGCAGAAGACGGCATACGAG-3′`, which that protocol uses with KAPA HiFi on TruSeq-arm Y adapters. They are inferred for ChEC and bind the outer P5 and P7 ends of the candidate TruSeq adapters with exact geometry. The 2015 ChEC adapter stock, primer orders, index member and index cycles are not printed in the article or its supplements.
 
 This is a capped migration pass, not full source review or accepted missing information.
 
@@ -132,12 +134,14 @@ Checked the defining article, JATS Methods “Library preparation and
 sequencing” line 135, [Henikoff et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)
 “Library Preparation” (local text line 1232) and
 [Zentner and Henikoff 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3889552/)
-“Deep Sequencing” (local line 1217). The older implementation uses Illumina
-PE-930-1001 and delegates its detailed reaction to its Supplementary
-Experimental Procedures, which the PMC and PNAS routes still did not
-retrieve. The 2013 implementation explicitly replaces the older adapters
-with TruSeq adapters for multiplexing. ChEC names both sources and
-specifies KAPA for amplification.
+“Deep Sequencing” (local line 1217). The older PE-930-1001 implementation
+details end repair with T4 DNA polymerase, Klenow and T4 PNK, followed
+by dA-tailing with exonuclease-deficient Klenow and dATP. It extracts
+and spin-cleans the DNA after each reaction and performs AMPure cleanup
+after ligation and PCR. The 2013 implementation changes the adapter family
+to TruSeq for multiplexing and specifies different bead ratios. ChEC names
+both sources and specifies KAPA for amplification.
+[Henikoff et al. 2011 Supporting Information, p. 1 steps 1–6](https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf)
 
 The archived [Illumina TruSeq DNA Sample Preparation Guide, 15026486 Rev. C](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)
 describes 3′ adenylation before adapter ligation in the LT and HT routes.
@@ -150,3 +154,23 @@ an inference based on the directly cited 2013 TruSeq route. The model
 leaves the historical stock, outer arms, index scheme and primer sites
 unassigned. Orsi's exact ordering forms remain a separate reference.
 No public reads were analyzed.
+
+### Candidate TruSeq multiplex library through the visible route
+
+The defining Methods cite both the original Henikoff preparation and the
+Zentner and Henikoff multiplex variation, and identify KAPA as the
+amplification change. The 2013 variation explicitly names TruSeq adapters
+in its Deep Sequencing section. The [Illumina TruSeq Single Indexes table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
+gives the universal arm and the indexed arm sequences. The page shows one
+single-index candidate based on the common arms and six-base window of
+adapters 1–12. The two identical Y adapters flank the dA-tailed fragment
+before copying. Their paired stems are shown separately from the divergent
+arms. The chosen adapter-derived strand carries through KAPA PCR and the
+cited post-PCR bead cleanup. Candidate Read 1 and Read 2 sites face into
+the insert, consistent with the reported 25-base paired reads. The
+instrument's actual loaded oligos and acquired index settings remain open.
+
+The recovered 2011 procedure used legacy Illumina PE Adapter Mix,
+Illumina Primer 1.0 and Primer 2.0, and Phusion. The ChEC diagram carries
+the shared preparation and the 2013 TruSeq candidate into the study's
+KAPA PCR. The exact ChEC primer orders and bead ratios remain open.

@@ -146,3 +146,41 @@ remain open. The drawn PCR product is an inferred duplex with unassigned
 sequence intervals and arm lengths.
 [Published SHARC-exo Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/) ·
 [Cited Byeon et al. associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8825242/)
+
+### Library PCR source, 2026-12-21
+
+The bioRxiv preprint rows are superseded by the published article. The only
+source cited for the library PCR is Byeon et al. 2021 (DOI
+10.1038/s41588-021-00830-1), and its published version is paywalled from this
+host. The barcoded RT primer is not printed in the published Methods. The
+protocol stays disabled.
+
+### Published Byeon et al. 2021 read, 2026-12-22
+
+The user supplied the published Nature Genetics article (`user_sharc_s41588-021-00830-1.pdf.txt`)
+and its Supplementary Information (`user_41588_2021_830_MOESM1_ESM.pdf.txt`). Sections read:
+Methods "In-cell DMS probing following ATP depletion and multiplexed mutational profiling",
+"In-cell mutate-and-map" and the RT/PCR paragraphs; SI table titles (Supplementary
+Table 9, Oligonucleotides, is listed but its contents are a separate file) and Supplementary
+Notes headings. Scraper: 0 oligo hits in both files.
+
+🟢 Every Byeon library is a targeted linear amplicon: gene-specific RT (TGIRT), multiplex or
+tiling Q5 PCR, then end preparation, Illumina adapter ligation, SPRIselect selection and
+three-cycle barcoding PCR with NEB E7645S, sequenced 2×150 on HiSeq 4000. Nothing in it
+amplifies a circularized cDNA or uses a barcoded RT primer, so it cannot supply the SHARC-exo
+library PCR.
+
+🔴 Published citation error (registered in `catalogue/published_discrepancies_extra.tsv`):
+the SHARC-exo Methods cite ref. 1 for the TNA extraction, ref. 2 for proximity ligation,
+ref. 3 for library PCR and ref. 4 for STAR, but the reference list entries 1–4 are the
+Introduction citations (Cech & Steitz review; Lu & Chang review; Byeon et al.; Wu & Bartel).
+Wu & Bartel is not the STAR paper. The Methods evidently lost their own reference list,
+so the intended library-PCR source is unidentified.
+
+Remaining blocker: the barcoded RT primer and the library PCR primer pair are printed
+neither in the published article nor in its supplements, and the delegated source cannot be
+identified. Candidate routes to resolve it (not done this round): the 5′ header of the
+archived reads (SRR13797235; read analysis not allowed in this round), or a scoped inference
+from the same laboratory's later methods chapter (PMC10994722), which prints the adapter and
+an RT primer but is a later protocol whose applicability needs a decision. The protocol stays
+disabled.

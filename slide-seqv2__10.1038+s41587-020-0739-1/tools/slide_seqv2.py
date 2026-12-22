@@ -348,15 +348,18 @@ def protocol_graph():
                 StepKind.GENERIC, ((qc_cdna,InputRole.TEMPLATE),(cdna_analyzer,InputRole.CONDITION)),
                 (assayed,concentration), changes_molecule=False, source=cdna_qc_source)
     graph.mark_terminal(Terminal(assayed.id,Disposition.QC,"Source pre-tagmentation concentration check."))
-    clean = graph.product("clean_cdna", "600 pg of purified amplified cDNA for tagmentation",
+    clean = graph.product("clean_cdna", "Purified amplified cDNA portion for tagmentation",
                           MaterialKind.MOLECULAR,state=stock.state)
     rest = graph.product("clean_cdna_remainder", "Remaining purified cDNA", MaterialKind.MOLECULAR,
                          state=stock.state)
-    graph.react("withdraw_tagmentation_cdna", "Use the measured concentration to select 600 pg",
-                StepKind.SPLIT, ((stock,InputRole.TEMPLATE),(concentration,InputRole.CONDITION)),
+    input_amount = graph.input("tagmentation_input_amount", "600 pg cDNA tagmentation input",
+                               MaterialKind.CONDITION, source=cdna_qc_source)
+    graph.react("withdraw_tagmentation_cdna", "Withdraw the tagmentation input by measured concentration",
+                StepKind.SPLIT, ((stock,InputRole.TEMPLATE),(concentration,InputRole.CONDITION),
+                                 (input_amount,InputRole.CONDITION)),
                 (clean,rest), changes_molecule=False, source=cdna_qc_source)
     graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Subsequent use is unassigned."))
-    graph.declare_reviewed_scope((cdna_analyzer.id,"quantify_amplified_cdna","withdraw_tagmentation_cdna"),
+    graph.declare_reviewed_scope((cdna_analyzer.id,"quantify_amplified_cdna","withdraw_tagmentation_cdna",input_amount.id),
                                  cdna_qc_source)
     transposome=graph.input("transposome","Nextera XT tagmentation reagent (FC-131-1096)",
                             MaterialKind.ADAPTER)
@@ -365,15 +368,17 @@ def protocol_graph():
     bead_end = preamp_second_strand().slice("Copied UMI", "Complementary TruSeq PCR site")
     tagged_view.strand(
         "candidate retaining the bead handle", [
-            Segment("unresolved tagmented end and cDNA", "[native end and cDNA]", placeholder=True),
+            Segment("Nextera XT B (S7) adapter, transferred strand", nx.S7, "s7", inferred=True),
+            Segment("Tn5 mosaic end", nx.ME, "me", inferred=True),
+            Segment("tagmented cDNA", "[cDNA]", placeholder=True),
             *bead_end,
-        ], label="Representative copied bead-end interval; remaining junctions unresolved")
+        ], label="INFERRED — bead-end fragment carrying the Nextera XT S7 adapter at its tagmented end")
     tagged_view.strand("other fragments", [
         Segment("internal and SMART-end fragments", "[unknown fragments]", placeholder=True),
     ], label="Independent fragments in the same tagmentation preparation")
     tagged = graph.product("tagged", "Tagmented spatial cDNA preparation",
                            MaterialKind.MOLECULAR, state=tagged_view)
-    graph.react("tagment","Tagment 600 pg amplified cDNA (Nextera XT, manufacturer's instructions)",
+    graph.react("tagment","Tagment the amplified cDNA with Nextera XT",
                 StepKind.TAGMENTATION,
                 ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,))
@@ -381,16 +386,29 @@ def protocol_graph():
                    state=Construct([Segment("Truseq P5", TRUSEQ_P5)], name="Truseq P5"),
                    source=SOURCE+" Supplementary Table 6")
     index_source = SOURCE + " Methods, PCR cleanup and Nextera tagmentation"
-    i7 = graph.input("i7_primer", "N700-series i7 index primer; selected member unassigned",
-                     MaterialKind.OLIGO, source=index_source)
-    index_pol = graph.input("index_polymerase", "Index PCR mix; formulation unassigned",
+    i7_state = Construct([
+        Segment("P7 (N7xx 5′ part)", il.P7, "p7", inferred=True),
+        Segment("N7xx i7 index (members not reported)", "N" * 8, "cbc", placeholder=True,
+                feature=feature("slide_seqv2.i7", "sample_index", "whitelist",
+                                whitelist="Nextera N700 index primers")),
+        Segment("S7 (N7xx 3′ part)", nx.S7, "s7", inferred=True),
+    ], name="Nextera XT N7xx index primer family")
+    if i7_state.top().replace("N" * 8, "") != nx.n7xx_primer(""):
+        raise AssertionError("N7xx family must follow the Nextera XT primer architecture")
+    i7 = graph.input("i7_primer", "Nextera N7xx i7 index primer (inferred standard architecture)",
+                     MaterialKind.OLIGO, state=i7_state, inferred=True, source=index_source)
+    index_pol = graph.input("index_polymerase",
+                            "PCR polymerase mix (not named in the Methods)",
                             MaterialKind.CATALYST, source=index_source)
+    index_program = graph.input("index_pcr_program", "72 °C 3 min; 95 °C 30 s; 12 cycles of 95/55/72 °C; 72 °C 5 min",
+                                MaterialKind.CONDITION, source=index_source)
     pcr_lib=graph.product("pcr_library","amplified Slide-seqV2 library before cleanup",
                           MaterialKind.MOLECULAR,state=final)
-    graph.react("index_pcr","Amplify with TruSeq P5 and N7xx after a 72 °C hold (12 cycles at 95/55/72 °C)",
+    graph.react("index_pcr","Fill tagmentation gaps and amplify with TruSeq P5 and N7xx",
                 StepKind.PCR,
                 ((tagged,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),
+                 (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST),
+                 (index_program,InputRole.CONDITION)),
                 (pcr_lib,),geometry=StrandPCRGeometry(
                     tagged.state, (PCRStrandContact(
                         "candidate retaining the bead handle", p5.id,
@@ -398,16 +416,21 @@ def protocol_graph():
                     ),),
                     "The published Truseq P5 primer has a checked contact on the "
                     "representative copied bead-end strand in the unsorted tagmented mixture. "
-                    "The native tagmentation junctions and selected N700 member remain open, "
-                    "so the initial hold does not establish a paired founder for the full PCR.",
+                    "The N7xx S7 3′ end matches the transferred Nextera XT B adapter and anneals "
+                    "only to its complement, made when the initial hold fills the tagmentation gap "
+                    "and P5 extension copies the fragment; that strand is not drawn here. The "
+                    "Methods do not report which N7xx members were used.",
                 ), source=index_source)
-    ampure2=graph.input("ampure_library","AMPure XP 0.6× (30 µl to 50 µl); 10 µl water",
+    ampure2=graph.input("ampure_library","AMPure XP beads at 0.6×",
                         MaterialKind.SELECTION)
+    library_water=graph.input("library_elution_water","10 µl water for resuspension",
+                              MaterialKind.CONDITION, source=index_source)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     lib_waste=graph.product("library_ampure_waste","0.6× AMPure supernatant, primers and washes",
                             MaterialKind.WASTE)
     graph.react("library_cleanup","Purify the library with 0.6× AMPure XP",StepKind.CLEANUP,
-                ((pcr_lib,InputRole.TEMPLATE),(ampure2,InputRole.SELECTION)),(library,lib_waste))
+                ((pcr_lib,InputRole.TEMPLATE),(ampure2,InputRole.SELECTION),
+                 (library_water,InputRole.CONDITION)),(library,lib_waste))
     graph.discard(lib_waste,"removed with the bead supernatant")
     qc=graph.product("library_quantification_aliquot","Bioanalyzer library quantification aliquot",MaterialKind.QC)
     retained=graph.product("measured_library","Purified library stock reserved for normalization",
@@ -425,6 +448,7 @@ def protocol_graph():
                 (assayed, estimate), changes_molecule=False, source=quant_source)
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical aliquot."))
     graph.declare_reviewed_scope((instrument.id, "measure_library_concentration"), quant_source)
+    graph.declare_reviewed_scope(("index_pcr_program", "library_elution_water"), index_source)
     diluent=graph.input("sequencing_diluent","Diluent for 4 nM normalization",MaterialKind.CONDITION)
     loaded=graph.product("normalized_library","Library normalized to 4 nM for sequencing",
                          MaterialKind.LIBRARY,state=final)

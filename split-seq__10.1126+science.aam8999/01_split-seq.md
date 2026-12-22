@@ -1,5 +1,49 @@
 # SPLiT-seq and microSPLiT — single-cell RNA-seq by split-pool ligation barcoding
 
+## Original SPLiT-seq Methods reviewed 2026-12-19
+
+This schematic follows a representative oligo-dT cDNA from the endogenous
+mouse workflow in the 2018 study. The published preparation uses barcoded
+anchored dT15 and random hexamer primers in the same round-1 wells. The
+diagram uses documented example orders for the barcodes and the sublibrary
+index, whose assignment to this preparation remains open.
+[Published Supplementary Materials](https://www.ebi.ac.uk/biostudies/files/S-EPMC7643870/NIHMS1581077-supplement-Supp_Combined.pdf)
+[Original Table S12](https://www.ebi.ac.uk/biostudies/files/S-EPMC7643870/NIHMS1581077-supplement-Table_S12.xlsx)
+
+1. The source distributes the nuclei for barcoded RT, pools them, and
+   redistributes them for two ligations. Table S12 supports the two splinted
+   nicks and supplies the blocking oligos used before pooling. The round-3
+   barcode oligo contributes the UMI, amplification handle and biotin.
+2. The washed pool is split into sublibraries before lysis and crosslink
+   reversal. The MyOne Streptavidin C1 beads capture the biotinylated
+   cDNA. The paper delegates only the base binding and wash buffer to
+   the vendor. The same product’s June 2018 MAN0008450 Rev. B.0 guide
+   lists 2× buffer as 10 mM Tris-HCl pH 7.5, 1 mM EDTA and 2 M NaCl.
+   The study specifies the local detergent, wash and incubation conditions.
+   [C1 user guide, Table 1](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_myone_savC1_man.pdf)
+3. Template switching occurs after capture, on the beads. Amplification
+   with BC_0062 and BC_0108 starts on beads. After five cycles the beads
+   are removed and EvaGreen is added for continued, monitored PCR.
+   Recovery by 0.8× SPRI precedes Qubit measurement and Nextera XT
+   tagmentation. The first copied template-switch junction and the exact
+   S5 cut are inferred.
+4. The paper reports neutralizing the tagmentation mixture, then adding
+   Nextera PCR mix, BC_0118 and one of BC_0076–BC_0083. After 12 cycles the
+   40 µL aliquot is recovered by 0.7× SPRI. The modeled duplex retains the
+   complete ordered primer-derived ends and the selected six-base i7.
+5. The published read widths are 66 nt for Read 1 transcript, 94 nt for
+   Read 2 UMI and cell barcodes, and 6 nt for the sublibrary index. The
+   Methods call the paired-end MiSeq or NextSeq kits 150 nt. The paper
+   does not establish exact instrument cycle programming or the loaded
+   sequencing primer orders. The fixed i5 bases remain on the library.
+
+The Methods and Table S12 specify eight reverse-index orders and the fixed
+BC_0118 N501 forward order. The main article reports 14 sublibrary barcodes
+in the developing brain experiment and 24 possible
+fourth-round barcodes for the general design. The additional index orders
+and individual sublibrary assignments remain open. The primary BioStudies
+Table S12 workbook and the local mirror are byte-identical.
+
 > **Evidence marking.** 🟢 verbatim from the source · 🟡 derived or inferred · 🔴 not
 > published, or published only in a file that could not be fetched. Relationships marked
 > 🟡 *(computed)* were worked out with `lib/`; the schematic's construct identities are
@@ -30,7 +74,8 @@ never committed):
 |---|---|---|
 | `upstream_SPLiT-seq.html.txt` | scg_lib_structs page (SPLiT-seq + microSPLiT) | secondary account of steps, library and read layout, compared against the original oligo table |
 | `scg_aam8999_tables12.xlsx.txt` | original published SPLiT-seq Supplementary Table S12, mirrored by scg_lib_structs | primary oligo table: all three barcode plates, splints, blocking strands, TSO and PCR primers |
-| `science.aam8999_PMC7643870.html.txt` (+ `_efetch.xml.txt`) | SPLiT-seq main text (PMC) | concept, barcode arithmetic; **no methods** (they are in the gated supplement) |
+| `science.aam8999_PMC7643870.html.txt` (+ `_efetch.xml.txt`) | SPLiT-seq main text (PMC) | concept, barcode arithmetic |
+| `biostudies_NIHMS1581077-supplement-Supp_Combined.pdf.txt` | SPLiT-seq published Supplementary Materials | in-cell barcoding, native downstream preparation and sequencing |
 | `105163_v1.full.pdf.txt` | SPLiT-seq preprint v1 | the earlier, RT-then-three-ligations design (§7) |
 | `869248_v2.full.pdf.txt` | microSPLiT preprint v2 | concept, sequencing summary |
 | `869248_media-1.pdf.txt` | microSPLiT preprint Supplementary Materials | **all microSPLiT methods**, incl. library prep |
@@ -51,15 +96,13 @@ Could not be fetched (PMC download gate / reCAPTCHA; get by hand):
 
 | What | URL |
 |---|---|
-| SPLiT-seq Supplementary Materials (all methods) | https://pmc.ncbi.nlm.nih.gov/articles/instance/7643870/bin/NIHMS1581077-supplement-Supp_Combined.pdf |
 | SPLiT-seq Tables S4–S7, S9, Table 1 (saved files S4–S7 are captcha HTML, not xlsx) | https://pmc.ncbi.nlm.nih.gov/articles/instance/7643870/bin/NIHMS1581077-supplement-TableS4.xlsx (etc.) |
 | published microSPLiT supplement and **Table S3 (oligos)** | https://pmc.ncbi.nlm.nih.gov/articles/instance/8269303/bin/NIHMS1717416-supplement-Table_S3.xlsx and `.../nihms-1717416.pdf` supplement |
 
 The published SPLiT-seq **oligo sequences are now directly checked against its original
-Table S12**, mirrored in the source cache. Its Supplementary Materials methods PDF
-remains unavailable, so exact reaction conditions and order still rely on the upstream
-page or on the distinct microSPLiT implementation. The published microSPLiT preprint
-and later protocol remain the primary sources for that variant.
+Table S12** and the exact Supplementary Materials for the study. The source cache
+records the publisher-associated table as identical to the existing mirror. The earlier
+microSPLiT sources below apply to their separately described preparation.
 
 ---
 
@@ -189,8 +232,9 @@ prints BC_0062 and BC_0108. 🟢
 
 The SPLiT-seq graph identifies the six-base TSBC07 index in the
 Table S12 primer and carries its reverse complement into the inferred
-representative library boundary. The native PCR contacts, complete arm
-geometry and full set of sublibrary primer assignments remain open.
+representative library. The displayed contacts are inferred for the
+selected terminal fragment. The full set of study sublibrary primer
+assignments remains open.
 
 **Index orientation.** The i7 is written in the primer as the reverse complement of what
 the Index-1 read reports: TSBC07…TSBC14 read as `CAGATC ACTTGA GATCAG TAGCTT GGCTAC
@@ -209,15 +253,13 @@ Tagmentation PCR primer N501" and BC_0076–0083 "Nextera Tagmentation PCR prime
 These names, not the upstream page, support the SPLiT-seq cDNA PCR, tagmentation and
 sublibrary PCR steps below 🟢 (names). The round-2 and round-3 splinted junctions are now
 built on the schematic from the Table S12 bases (each 30-nt linker pairs with both full
-15-nt arms; prior-round oligos are `/5Phos/`) 🟡 (computed); annealing and ligation
-conditions remain in the unavailable methods supplement.
+15-nt arms; prior-round oligos are `/5Phos/`) 🟡 (computed). The published
+Supplementary Materials pp. 3–4 give the annealing, ligation and blocking conditions.
 
 ## 3. Step by step
 
-microSPLiT conditions 🟢 from the preprint Supplementary Materials (and identical where
-the published "Methods Summary" repeats them). SPLiT-seq conditions are in its gated
-supplement 🔴; microSPLiT defers to them for ligation-plate preparation, cDNA purification
-and PCR ("performed according to the SPLiT-seq protocol").
+The microSPLiT steps below describe its earlier source-specific procedure. The native
+SPLiT-seq workflow is now checked against its own published Supplementary Materials.
 
 **microSPLiT front end (bacteria)**
 
@@ -261,13 +303,20 @@ and PCR ("performed according to the SPLiT-seq protocol").
     (upstream; microSPLiT says only "according to the SPLiT-seq protocol" and its table
     lists neither primer 🔴), followed by qPCR-monitored amplification.
 
-**Library: SPLiT-seq** 🟡 (upstream)
+**Library: SPLiT-seq**
 
-12. **Nextera XT tagmentation** of the amplified cDNA. Of the five fragment types upstream
-    enumerates, only `s5-ME · insert · …round-3 handle` amplifies with the primers used
-    (BC_0118 recognises s5, the index primer recognises the round-3 handle). See
-    [Tn5 tagmentation](../ref/concepts/tn5-tagmentation.md).
-13. **Sublibrary PCR**: BC_0118 + one of BC_0076–0083 (the i7 = barcode 4).
+12. **Inferred Nextera XT terminal fragment.** Published Table S12 labels
+    BC_0118 and BC_0076–0083 as Nextera tagmentation PCR primers.
+    The published Supplementary Materials p. 5 identify Nextera XT, its
+    neutralization step and the same primer IDs. The representative class
+    retains the round-3 end, with inferred transferred S5–mosaic end and
+    the nine-base stagger opposite it. Native cut positions and yields remain open.
+13. **Inferred sublibrary PCR contacts.** The 3′ end of representative
+    BC_0076 (TSBC07) can anneal on the complement of the retained
+    round-3 head and copy the transferred S5 end. The BC_0118 copy
+    from that daughter contributes P5 and fixed i5. Both contacts are
+    computed from the molecular input strand and published primer
+    sequences.
 
 **Library: microSPLiT preprint** 🟢 (Supplementary Materials, "Fragmentation")
 
@@ -284,7 +333,7 @@ and PCR ("performed according to the SPLiT-seq protocol").
 
 ## 4. Final libraries — 🟡 (assembled from the oligos above; top strand, 5'→3')
 
-**SPLiT-seq** (identical, base for base in every fixed segment, to upstream's drawn final library — checked by string comparison):
+**SPLiT-seq** (inferred from the computed terminal copies with the published PCR primers):
 
 ```
 5'- P5 · TAGATCGC (fixed i5) · s5 · ME · <cDNA insert, sense> · (A)n · <bc1>
@@ -310,10 +359,13 @@ sense for both dT- and hexamer-primed molecules.
 
 ## 5. Sequencing
 
-- **SPLiT-seq** 🟢: Read 1 reports transcript and Read 2 reports the UMI and
-  cellular barcodes. The matched cultured-cell archive below has fixed 66- and
-  94-base deposited mates. The source record leaves instrument cycles, index
-  acquisition and occupied native primer sites unassigned.
+- **SPLiT-seq.** Published Supplementary Materials p. 5 reports MiSeq or NextSeq
+  paired-end sequencing with Read 1 at 66 nt for transcript, Read 2 at 94 nt
+  for the UMI and three cell barcodes, and one 6 nt sublibrary index read.
+  The compatible primer contacts are inferred from the Table S12 product.
+  The fixed i5 bases are physically carried. The study also calls these
+  150 nt kits. Exact programmed cycles and study-loaded primer orders
+  remain open. The earlier preprint describes its own distinct preparation.
 - **microSPLiT** 🟢: MiSeq or NextSeq, 150-cycle kits, paired end; **Read 1 74 nt** =
   transcript, **Read 2 86 nt** = UMI + barcodes, **index 6 nt** = sublibrary (barcode 4).
   Read 1 would be the standard TruSeq Read 1 primer given BC_0243 🟡.
@@ -344,8 +396,8 @@ Disagreements and gaps:
   N6 (22 nt); upstream writes `ACTGTGG[8-bp]NNNNNN`. 🟢 table.
 - Upstream's step 9 names "BC_0018" for the P5 primer it lists as BC_0118 above — a typo
   in one of the two places. 🟡
-- SPLiT-seq RT/ligation/PCR conditions remain 🔴 because the methods supplement is gated;
-  the original Table S12 oligos are available from the upstream mirror.
+- The recovered SPLiT-seq Methods and original Table S12 workbook supply the
+  study-specific steps and ordered primer families.
 
 ## 7. Versions
 
@@ -360,18 +412,18 @@ Disagreements and gaps:
 
 ## 8. Open questions
 
-- 🔴 SPLiT-seq methods supplement: verify exact RT, ligation, cleanup and PCR conditions.
 - 🟢 Table S12 resolves BC_0216: its 3' half is `AGGCCAGAGCATTCG`, complementary to
   the corresponding BC_0215 arm; the earlier upstream-only transcription was wrong.
 - 🔴 Whether the unavailable 2021 published microSPLiT supplement used the same
   adapter-ligation preparation as the preprint and the authors' 2024 detailed protocol.
-- 🔴 When the template-switch `CCC` is added (in-cell RT vs on-bead RT).
+- The study places template switching after cDNA capture. The actual non-templated
+  bases and detailed switch register remain inferred.
 - 🔴 SPLiT-seq sublibrary indices: the main text gives a fourth round of 24 PCR reactions
   (JATS line 72) and 48 × 96 × 96 × 14 for the brain experiment (line 80), while Table S12
   prints only eight indexed primers, BC_0076–BC_0083, with the single forward primer BC_0118.
   The later microSPLiT protocol's 24 primers (BC_0076–BC_0083, BC_0246–BC_0261) belong to
   that separate implementation and do not establish the 2018 SPLiT-seq index set. The
-  schematic shows this as a published discrepancy; the gated methods supplement may resolve it.
+  schematic records this discrepancy. The recovered Methods also name only BC_0076–BC_0083.
 - 🟡 Identity of TSBC07–14 with TruSeq LT indices 7–14 — unchecked.
 
 ## 9. How this note was made (tool evaluation)
@@ -395,9 +447,11 @@ copied BC_0127 DNA body after an unresolved junction. BC_0108
 pairs to that end. Its first copy presents the complementary
 round-3 handle for BC_0062. The model traces the copies made in
 one preamplification tube until a representative duplex can
-support inward amplification. The exact timing of template
-switching relative to capture, non-templated bases, primer
-conditions and terminal tagmentation/library geometry remain open.
+support inward amplification. The original methods place template switching
+after capture and specify the amplification conditions. The non-templated
+bases and exact native tagmentation cut positions remain open.
+The terminal library now follows the representative cut and both
+computed terminal PCR contacts described above.
 
 ## Allocation after round 3
 
@@ -406,7 +460,7 @@ place pooling and sublibrary allocation after the third in-cell
 barcode and before the indexing PCR that adds the fourth barcode.
 The graph now shows the selected sublibrary entering downstream
 preparation while the other sublibraries remain outside that route.
-Exact handling and the full round-4 index set remain open.
+The complete round-4 index set remains open.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7643870/)
 
 ### Matched cultured-cell sequencing run
@@ -417,10 +471,10 @@ NCBI RunInfo for its experiment SRX3722699 lists one paired
 NextSeq 550 run, SRR6750056. Its full SRA XML reports 218,683,580
 records for each mate with means of 66 and 94 bases and zero standard
 deviation for both reads. The total of 34,989,372,800 deposited bases
-corroborates those fixed spans. Instrument cycles, separate index
-acquisition and native sequencing-primer geometry remain open.
-The publisher's Methods supplement was inaccessible
-in this pass, so post-PCR recovery and QC cannot be assigned from it.
+corroborates the two reported mate lengths in a separate cultured-cell
+preparation. The original Methods independently report the 6 nt sublibrary
+index for SPLiT-seq. The archive record supplies no additional library-end
+or primer-order evidence for the selected mouse branch. No reads were sampled.
 [GEO GSM3017262](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3017262) ·
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3722699) ·
 [SRA run XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6750056&rettype=full&retmode=xml)

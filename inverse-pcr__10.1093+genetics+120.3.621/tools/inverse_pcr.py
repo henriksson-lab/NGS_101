@@ -49,6 +49,13 @@ def circle():
 
 
 CLOSURE = Segment("rejoined EcoRI site", ECORI.site)
+PCR_PRIMER_EXCEPTIONS = {
+    "ipcr": ("The page is an illustrative example on a generic locus whose known and flanking "
+             "regions have no sequence, so no primer bases can be placed. Ochman et al. (1988) "
+             "used locus-specific outward primers for their own examples; their orders were not "
+             "transcribed because the published PDF is currently unretrievable here "
+             "(OUP HTTP 403; PMC download gate)."),
+}
 
 PAGE_FILE = "inverse_pcr.html"
 TITLE = "Inverse PCR — flanking-sequence recovery"
@@ -73,10 +80,10 @@ def protocol_graph():
         [(fragment,R.TEMPLATE),(ligase,R.CATALYST)], [circular],
         geometry=CircularizationGeometry.known("double-strand intramolecular ligation",
             statement="EcoRI produces opposed cohesive 5′ AATT ends. Joining the compatible ends reconstitutes GAATTC."))
-    forward = g.input("forward", "known-region outward primer A; sequence deferred", K.OLIGO)
-    reverse = g.input("reverse", "known-region outward primer B; sequence deferred", K.OLIGO)
+    forward = g.input("forward", "outward primer A in the known region (locus-specific; generic illustrative locus)", K.OLIGO)
+    reverse = g.input("reverse", "outward primer B in the known region (locus-specific; generic illustrative locus)", K.OLIGO)
     polymerase = g.input("polymerase", "Taq DNA polymerase", K.CATALYST)
-    pcr_nt = g.input("pcr_nucleotides", "Functional PCR nucleotide contributors; formulation/dose/stock packaging unassigned", K.MOLECULAR)
+    pcr_nt = g.input("pcr_nucleotides", "dNTPs for PCR", K.MOLECULAR)
     product = g.product("amplicon", "linear flanking-sequence amplicon", K.MOLECULAR,
         state=duplex("INFERRED flanking amplicon",
                      "known-region boundary B", "right flank", CLOSURE, "left flank",

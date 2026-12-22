@@ -13,7 +13,7 @@ from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,DetailView
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,DetailView,SourceDiscrepancy,SourceClaim,AnnotationSlot
 AUTHORITY = ("Published PMC6281648 Methods 145–201 and Supplementary Fig. 1C/Table 2. "
              "The cited detailed protocol and vendor manual support scoped reference views.")
 HAIRPIN_ORDERS_SOURCE = (
@@ -139,7 +139,7 @@ def render_page():
     from chemdraw import MolecularState, Workflow
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations
+    from protocol_views import assemble_page, deposited_read_layouts
     import seqprimers as sp
 
     graph = protocol_graph()
@@ -168,39 +168,46 @@ def render_page():
          'The inferred product retains the nuclear barcode at both ends. The exact i7 sequence is unresolved.'),
     ):
         route.react(title_text, materials[key].state.rows(), note=caption)
-    return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_relacs.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both mates begin with the eight-base barcode of the source nuclear '
-        'population and read into opposite chromatin ends. The separate i7 design '
-        'identifies the ChIP or input library. The HepG2 deposit has two '
-        '75-base reads on HiSeq 2000. The paper names HiSeq 3000. The acquired '
-        'index setting remains open for the matched run.</p>',
-        sp.read_spec_table(reads),
-        sp.diagram(library, (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']),
-                   caption='INFERRED — paired genomic read directions and candidate i7 '
-                           'direction on the Bar1 reference library'),
-        info('Supplementary Figure 1C supports the closed and then USER-opened '
-             'representative. Bar1 illustrates one published adapter order. The study Methods '
-             'report 100 mM hairpin stock, 15 mM for annealing and a 0.9× first post-PCR '
-             'cleanup. The linked Protocol Exchange Appendix I gives 100 µM and 15 µM, '
-             'and its section 7 gives 0.8× for the first cleanup. This schematic follows '
-             'the study report for the selected experiment. The concentration actually used remains open. '
-             'The inferred PCR arms follow the published single-index format and its common '
-             'vendor primer sequences. The exact i7 interval, occupied sites and applicable '
-             'Illumina loading instructions remain open.'),
+    return assemble_page(graph, (
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p>Hairpin adapters carrying an eight-base nuclear barcode are ligated to chromatin '
+        'inside fixed nuclei. Barcoded nuclei are pooled for one ChIP, and the opened '
+        'hairpins become the read sites of an indexed library.</p>',
+        '<p><a href="https://doi.org/10.1038/s42003-018-0219-z">Arrigoni et al. (2018)</a> · '
+        '<a href="01_relacs.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From barcoded nuclei to the indexed chromatin library</h2>',
         workflow_panel(route),
-        '<details><summary>Deposited mate lengths and original sequencing settings</summary>',
-        info(plan.limitation),
-        deposited_read_layouts(plan),
-        '</details>',
         '<details><summary>Full nuclei barcoding, ChIP and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>Conditional adapter and PCR contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Both mates begin with the eight-base barcode of the source nuclear '
+        'population and read into opposite chromatin ends. The separate i7 design '
+        'identifies the ChIP or input library. The acquired index setting remains '
+        'open for the matched run.</p>',
+        sp.diagram(library, (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']),
+                   caption='INFERRED — paired genomic read directions and candidate i7 '
+                           'direction on the Bar1 reference library'),
+        sp.read_spec_table(reads),
+        AnnotationSlot.SEQUENCING,
+        info('Supplementary Figure 1C supports the closed and then USER-opened '
+             'representative. Bar1 illustrates one published adapter order. '
+             'The inferred PCR arms follow the published single-index format and its common '
+             'vendor primer sequences. The exact i7 interval and occupied sites remain open. '
+             'Denaturation and loading follow the standard Illumina workflow; the study '
+             'names no guide revision.'),
+        '<details><summary>Deposited mate lengths and original sequencing settings</summary>',
+        info(plan.limitation),
+        deposited_read_layouts(plan),
+        '</details>',
+        '</section>',
+        '<details><summary>Published source discrepancies: hairpin stock units and bead ratio</summary>',
+        AnnotationSlot.BEFORE_WORKFLOW,
         '</details>',
         '</main>',
     ))
@@ -493,8 +500,11 @@ def protocol_graph():
             changes_molecule=False)
     x=final
     loading_source = 'Published RELACS, PMC6281648 Methods line 197, library quality control and sequencing'
-    denaturing = g.input('denaturation_conditions', 'Denaturing conditions and exact Illumina guide unassigned',
-                        K.CONDITION, source=loading_source)
+    denaturing = g.input('denaturation_conditions',
+                         'INFERRED — standard Illumina alkaline denaturation for HiSeq loading; '
+                         'the study names no guide revision',
+                         K.CONDITION, source=loading_source + '; Illumina HiSeq guides 15066495 Rev. A '
+                         'and 15050107 v06 (standard vendor workflow, no exact revision required)')
     denatured_view = Scene()
     populations = []
     for name, material_id, label in (
@@ -598,7 +608,42 @@ def protocol_graph():
         'and specifies HiSeq 2000, while the article reports HiSeq 3000. The '
         '2016–2018 institutional report confirms HiSeq 3000 availability but '
         'does not identify the workflow used for GSM3019929. Denaturation is '
-        'part of the modelled production route. Its delegated source remains open.'))
+        'part of the modelled production route.'))
+    # User decision 2026-12-20: standard Illumina denaturation and loading needs no exact
+    # manual revision. Both reviewed HiSeq guides use alkaline denaturation before loading.
+    g.cover_source_item(SourceCoverage(
+        'instrument_loading_original', 'modelled', 'denature'))
+    g.annotate(SourceDiscrepancy(
+        target='hairpin_anneal', title='Hairpin stock units differ between the article and the protocol',
+        claims=(SourceClaim('Published Methods, hairpin barcode adapters (PMC6281648)',
+                            'Oligos resuspended to a final 100 mM and diluted to 15 mM before annealing.'),
+                SourceClaim('Protocol Exchange v1 Appendix I and section 7',
+                            'Oligos resuspended to 100 µM and diluted to 15 µM; 15 µM adapter added to ligation.')),
+        model_choice='The schematic shows no stock concentration on the molecules. The condition '
+                     'record keeps the article value as printed.',
+        evidence='The two authoritative sources print different units for the same stock and dilution.',
+        uncertainty='The concentration actually used for the HepG2 libraries is not independently recorded.',
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
+    g.annotate(SourceDiscrepancy(
+        target='ampure_first', title='First post-PCR bead ratio differs between the article and the protocol',
+        claims=(SourceClaim('Published Methods, RELACS ChIP-seq library preparation (PMC6281648)',
+                            'PCR-amplified samples purified twice with AMPure XP at 0.9× and 1×.'),
+                SourceClaim('Protocol Exchange v1 section 7, step 48',
+                            '40 µl AMPure beads per sample, a 0.8× ratio.')),
+        model_choice='The model follows the article (0.9× then 1×) for the selected experiment.',
+        evidence='Both sources describe the same post-PCR cleanup.',
+        uncertainty='The ratio used for the selected HepG2 library is not independently recorded.',
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
+    g.annotate(SourceDiscrepancy(
+        target='load', title='Sequencing instrument differs between the article and the archive',
+        claims=(SourceClaim('Published Methods, Library quality control and sequencing (PMC6281648)',
+                            'Paired-end 75-base reads on an Illumina HiSeq 3000.'),
+                SourceClaim('GEO GSM3019929 / ENA SRR6761485 run record',
+                            'Illumina HiSeq 2000 with two 75-base deposited reads.')),
+        model_choice='The selected HepG2 H3K27ac readout follows the matched archive record.',
+        evidence='The archive record is specific to the selected sample; the article statement covers all libraries.',
+        uncertainty='Which instrument produced the deposited HepG2 reads cannot be settled from the two records.',
+        slot=AnnotationSlot.SEQUENCING))
     return g
 
 def selftest():
@@ -646,5 +691,5 @@ def selftest():
     c('Only the conditional indexed input contact is assigned',
       tuple(contact.primer_id for contact in g.steps['pcr'].geometry.contacts),
       ('carried_primer_supplies_indexed',))
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

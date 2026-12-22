@@ -54,5 +54,22 @@ phosphatase, the second ligation uses the RNA 3′ OH and adapter-side 5′ P.
 The kit guide describes a degenerate hybridization end, but its exact
 annealing footprints and adapter strands remain unresolved.
 
+🟡 Adapter-end reconstruction (2026-12-20, unresolved-primer round). The kit guide
+(cms_054973 pp. 4–5, Figure 1 and "cDNA Library amplification") says the 5′ PCR primer
+"corresponds to" emulsion PCR primer P1 and calls it "the P1 adapter", and that every
+3′ reverse PCR primer carries P2, a 6-nt barcode and, "on the 3′ side", "the adapter
+sequence". Figure 1 places P1 at the RNA 5′ side and the internal adapter and barcode
+at the RNA 3′ side for Mix A. The diagrams therefore draw, all inferred:
+the Mix A 5′ ligating end as the 41-nt P1 sequence
+`CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT` (3′ OH); the Mix A 3′ ligating end as
+`CGCCTTGGCCGTACAGCAG` (5′ P), the complement of the reverse primers' shared 3′ part
+`CTGCTGTACGGCCAAGGCG`; and the unprinted kit RT primer as that same
+`CTGCTGTACGGCCAAGGCG`, so the first strand is RT primer + cleavage-defined cDNA +
+P1 complement with no extra adapter-derived copy. The P1 PCR primer contact on that
+first strand is now checked locally. Still undisclosed: the degenerate hybridizing
+partner strands of Mix A (sequence, length, modifications), any adapter bases
+beyond the primer-matched intervals, the actual RT primer order, and which of the
+ten barcoded reverse primers each library used.
+
 
 The published supplementary SOLiD Sequencing section (lines 137–143) distinguishes amplification on beads by emulsion PCR from deposition of those beads on glass. The V1 and S1 diagrams now show both stages. The exact historical SOLiD guide revision and bead tether, primer occupancy, and cycle chemistry remain open.

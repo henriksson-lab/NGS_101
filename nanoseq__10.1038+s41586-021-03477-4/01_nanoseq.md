@@ -113,3 +113,20 @@ instrument is a LightCycler 480. The model preserves that instrument and
 kit combination, the separate standard wells and the study-added primer
 orders. Native contacts of these four primers on the pre-index ligated
 library remain open. [Roche KR0405 v8.17, pp. 1–2](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf)
+
+## Adapter arms and qPCR amplicon (2026-12-20)
+
+🟡 IDT does not print the xGen Duplex Seq Adapter (1080799) strands in
+the sources read. Under the 2026-12-20 standard-chemistry rule the model
+now draws TruSeq-type arms, inferred from three source facts. The
+published NanoPCR1 and NanoPCR2 qPCR primers are the 5′ parts of TruSeq
+Read 1 and Read 2. The Protocol Exchange UDI primers end in the full
+TruSeq Read 1 and Read 2 sites. Reads start directly with the NNN barcode.
+The adapter top strand is drawn as Read 1–NNN–T-3′ and its partner as
+NNN′ followed by the Read 2 complement. Their 13-base stems pair and the
+forks stay single-stranded. The former "left/right unresolved span"
+placeholders in the final library are removed. The qPCR product is now
+drawn as the NanoPCR1–NanoPCR2 amplicon across the barcode core
+(`{{= sum(len(p.top) for p in chem.QPCR_AMPLICON if not p.is_role_token()) }}` bases plus the genomic insert).
+The exact IDT adapter strands, any modifications and the UDI index
+widths remain open.

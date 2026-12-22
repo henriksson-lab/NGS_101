@@ -117,3 +117,47 @@ shows these physical fractions and follows the USER-opened cDNA
 into PCR from the eluate. The study names the kit. Its historical bead
 stock, cleanup settings and exact primer contacts remain unresolved.
 [NEBNext Ultra II Directional RNA guide, §1A.8](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf#page=10)
+
+## Library for GEO GSM4024125
+
+The diagram follows the directional library from extracted endogenous human
+RNA. The published Next-generation sequencing Methods confirm 1 µg of total
+RNA for the NEBNext Ultra II Directional RNA kit, separate NEBNext Multiplex
+Oligos, and HiSeq 4000 sequencing. The authors did not require a separate
+rRNA-depletion step. [Published Methods](https://link.springer.com/content/pdf/10.1038/s41592-019-0570-0.pdf)
+
+The manufacturer’s period E7760/E7765 Version 1.0 guide (April 2017, archived
+PDF modified October 2018), §§ 1.3–1.10, places hairpin ligation, USER opening
+and cleanup before indexing PCR. Its multiplex table names the E7730 single
+index set among the options for this kit.
+[Period NEB E7760/E7765 guide](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/%40%40download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf)
+
+GEO GSM4024125 reports the six-base barcode `CGGAAT`. NEB’s Multiplex Oligos
+v8.0 (June 2024), Set 4 table p. 8, gives `CGGAAT` as the expected read for Index
+37 and prints its ordered word as `ATTCCG` in the reverse PCR primer. Five
+other reported barcodes also match this set. This supports a Set 4-compatible
+indexed product for the illustrated sample. The historical oligo lot and
+revision remain unassigned.
+[GEO GSM4024125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4024125)
+[NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
+
+Inferred first-copy indexing extends the matching i7 primer across the
+USER-opened insert, using the retained dA as part of the paired contact. The
+reciprocal universal primer pairs with the copied Read 1 arm and supplies
+the first 25 P5 bases. The terminal `ACAC` of the canonical P5 motif is
+already part of the Read 1 arm. The product’s opposite end carries the
+reverse complement of the printed P7 tail. Both boundaries are present
+before and after post-PCR bead recovery. Primer contacts are modeled from
+the compatible orders and the guide’s hairpin architecture.
+
+Supplementary Protocol C gives a typical single 50-base HiSeq 4000 read.
+The associated deposited SRR9940470 run is HiSeq 4000, SINGLE, with
+2,420,308,428 bases over 47,457,028 reads (51 bases per submitted read).
+GEO reports the i7 word. The total technical index cycle mask remains
+unassigned. The published analysis demultiplexes and removes adapters,
+then reverse-complements strand-specific reads for alignment. The article
+leaves the exact stock revision, study primer orders and run-level cycle
+settings open. No raw reads were sampled.
+[ENA run SRR9940470](https://www.ebi.ac.uk/ena/browser/view/SRR9940470)
+
+The low-input and Iso-Seq preparations are separate study variants.

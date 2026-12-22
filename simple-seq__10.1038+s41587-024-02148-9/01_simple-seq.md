@@ -194,6 +194,14 @@ this order (computed above).
 - On the NovaSeq layout, what Index 2 (8 cycles) reads: the printed `N5 Universal
   primer` has no i5 index window, and the P7 index primer carries a 6-nt i7 index read
   in 8 Index 1 cycles. Not explained in the Methods read.
+- 🟡 2026-12-20 page wording: Read 1 is drawn as starting at the six-base indicator
+  interval after the S5–ME bridge arm (inferred: the Universal primer ends at S5, so a
+  Nextera-type Read 1 primer lands on S5–ME; the Methods split reads by these indicator
+  bases). Read 2 starts at the R02 UMI after the TruSeq Read 2 arm, as the processing
+  (UMI = Read 2 bases 1–10) requires. The i7 values are not printed (Supplementary
+  Table 1 shows `[6nt i7 index]`), so the window stays a six-base placeholder. The two extra
+  NovaSeq i7 cycles would read P7 bases; the i5 cycles read constant sequence (inferred).
+  Primer and master-mix volumes moved from input names into a condition input.
 - Whether all `DNA_#` rows carry the 5′ phosphate printed in the Methods (workbook
   omits it).
 - The hmC-CATCH and TAPS/TET-pic-borane predecessor methods (refs. 43, 44) were not read.

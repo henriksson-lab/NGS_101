@@ -43,3 +43,23 @@ The sequencing endpoint records the reported 20-base Read 1,
 historical Nextera adapter and amplification primers, occupied
 contacts and final sequencing-primer placement remain open.
 [Published article, Seq-Well Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8371137/)
+
+## Nextera XT finishing and the Read 1 end (2026-12-21)
+
+The earlier hold covered the Nextera XT kit and the occupied sequencing
+template. This pass reread the published Methods (lines 298–312),
+Supplementary Table 1, the formal correction (PMC8417131) and the
+Nextera section of the cited Seq-Well S3 master protocol.
+
+- 🟢 Supplementary Table 1 prints CR1P as
+  `GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC`. A custom Read 1 primer with
+  this sequence requires the library's barcode end to carry GCCTGTCCGCGG,
+  then the SMART handle, then the bead AC, upstream of the cell barcode.
+- 🟡 The cited Seq-Well master protocol amplifies Nextera XT fragments
+  with the New-P5-SMART PCR hybrid oligo
+  (`AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGT*A*C`)
+  and a Nextera N70X primer. The schematic draws both, marked inferred.
+  The N7xx primer and Nextera XT tagmentation are standard vendor
+  chemistry (2026-12-20 rule). The final library is P5, CR1P landing
+  site, cell barcode, UMI, poly(dT), transcript, mosaic end, S7, i7, P7.
+- The N7 index member remains a read limitation.

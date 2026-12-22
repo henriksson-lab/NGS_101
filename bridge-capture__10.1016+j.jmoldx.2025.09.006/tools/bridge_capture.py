@@ -187,7 +187,8 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         "panel_and_run", "Study probe-panel supplement and assay oligos",
         "The article links Supplemental Tables S1–S3. Exact study probe, primer and index "
-        "orders and the selected monomer and index-read geometry remain unresolved."))
+        "orders and the selected monomer and index-read geometry remain unresolved. "
+        "Tables S1–S3 (read 2026-12-21) list panel genes, probe counts and sample design only."))
     return g
 
 

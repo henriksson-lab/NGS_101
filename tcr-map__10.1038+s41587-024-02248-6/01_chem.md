@@ -36,3 +36,7 @@ The limited FACS fix represents the actual anti-CD40/BV421-streptavidin staining
 GeneJET and the source-delegated NGS supply collections are now physical molecular inventories with unknown internal formulations and packaging, rather than conditions alone. This does not supply unreviewed PCR/adapter chemistry or turn the opaque NGS continuation into complete molecular coverage. Literal source-qualified selection/gDNA input/step lists deliberately leave that delegated NGS recipe and library-identity boundary outside reviewed coverage. FACS and magnetic variants stay distinct; the latter retains first-round saved material and regrowth/re-enrichment.
 
 One existing published main original, Methods252/256/260/280 and reference identities only; administrative documents were not reopened. Nine affected checks pass, including staining-before-selection and the unselected-cell fate. Both variants construct, and the selected graph renders in a temporary private preview. No public builder, completion marker, new original or acquisition; notes status remains a source-scope hold.
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Blocker: Methods 280 delegates antigen-library NGS preparation to T-Scan 2019 ([doi:10.1016/j.cell.2019.07.009](https://doi.org/10.1016/j.cell.2019.07.009); version of record unavailable, HTTP 403) and TScan-II 2023 ([doi:10.1016/j.cell.2023.10.024](https://doi.org/10.1016/j.cell.2023.10.024); not yet read). No page builder exists yet. The protocol stays disabled.

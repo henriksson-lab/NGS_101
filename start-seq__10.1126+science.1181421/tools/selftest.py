@@ -45,8 +45,35 @@ for prefix,accession in (('five','GSM463298'),('three','GSM463299')):
         c(accession+' original RNA interval retained',f'{M.RNA_RANGE[0]}-{M.RNA_RANGE[1]}nt' in protocol)
         processing=next(x for x in text.splitlines() if x.startswith('!Sample_data_processing'))
         c(accession+' 26 nt is explicitly a trimming rule','trimmed to 26nt' in processing)
-        c(accession+' does not turn trimmed 26 nt into acquired cycle count',M.READ_LENGTHS.get('Read 1') is None)
+        c(accession+' does not turn trimmed 26 nt into acquired cycle count',g.sequencing[prefix+'_loaded_library'].read_lengths.get('Read 1') is None)
     preparation=prefix+'_cap_enriched'
     c(accession+' nuclease digestion leaves one preparation',g.steps[prefix+'_digest_uncapped'].outputs,(preparation,))
     c(accession+' linker ligation receives the same preparation',g.steps[prefix+'_ligate3'].inputs[0].material,preparation)
+plan = g.sequencing["five_loaded_library"]
+inserts = M.role("RNA-derived insert")
+_, _, v1 = M.standard_copying((M.STANDARD_LINKER_5, inserts, M.LINKER_V1))
+_, _, v15 = M.standard_copying((M.STANDARD_LINKER_5, inserts, M.LINKER_V15))
+left_end, right_end = M.PCR2.top(), M.sp.revcomp(M.PCR1.top())
+c("Both compatible products retain the fixed PCR2 and PCR1 ends",
+  tuple((product.template.top().startswith(left_end), product.template.top().endswith(right_end))
+        for product in (v1, v15)), ((True, True), (True, True)))
+c("The v1.5 linker contributes only the three extra junction bases",
+  v15.template.top(), v1.template.top().removesuffix(right_end) + "ATC" + right_end)
+c("Both standard read entries start immediately at the RNA-derived insert",
+  tuple(M.sp.locate(product.template, plan.primers[0]).reads_from for product in (v1, v15)),
+  ("5′ / 5′ / RNA-derived insert''", "5′ / 5′ / RNA-derived insert''"))
+c("The measured 5′ library uses the product retained after PCR and recovery",
+  plan.library is g.materials["five_library"].state
+  and plan.library is g.materials["five_library_recovered"].state, True)
+left, right = M.reciprocal_linkers(M.LINKER_V1)
+_, gx1, gx2 = M.reciprocal_copying((left, inserts, right))
+custom = g.sequencing["three_loaded_library"]
+c("The reciprocal product carries the same outer PCR ends",
+  (custom.library.top().startswith(left_end), custom.library.top().endswith(right_end)),
+  (True, True))
+c("The inferred reciprocal Read 1 entry starts at the copied RNA-derived insert",
+  "RNA-derived insert" in M.sp.locate(gx2.product(), custom.primers[0]).reads_from, True)
+c("Both sequencing materials retain the 90–190-bp gel-selected PCR product",
+  tuple(g.sequencing[prefix+"_loaded_library"].library is g.materials[prefix+"_library_recovered"].state
+        for prefix in ("five", "three")), (True, True))
 c.report()

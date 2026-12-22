@@ -3,13 +3,34 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from chemdraw import Construct, MolecularState, Row, Scene, Segment, complement_segments, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
-import seqprimers as sp
+
+
+HISTORICAL_GUIDE = (
+    "NuGEN Ovation RNA-Seq System 7100-08, M01139 v2 (2009), "
+    "§ I.B and §§ IV.F–K. The study lot is unassigned."
+)
+COVARIS_SOURCE = ("Covaris S-series User Manual for S1 and S2, 010025-D (October 2008), "
+                  "§3.4.2, printed pp. 13–15. The study does not identify its manual revision.")
+
+# The unindexed paired-end comparator named in the guide's Appendix F.
+# O’Geen et al. (2011), §2.8, p. 270, doi:10.1007/978-1-61779-316-5_20.
+REFERENCE_PE_PHOSPHORYLATED = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+REFERENCE_PE_DT_PARTNER = "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+REFERENCE_PE_STEM_LENGTH = 13
+
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": (
+        "Tariq et al., Library preparation for cDNA, gives 15 cycles and names NEB "
+        "preparation reagents. The study leaves both PCR primer orders unassigned. "
+        "The contemporaneous NEB reagent sets do not identify their oligo stock."
+    ),
+}
 
 
 def _duplex(name):
@@ -54,18 +75,19 @@ def _tailed(blunt):
 
 def _conditional_adapter_contact(substrate):
     scene = deepcopy(substrate)
-    adapter = Segment("representative adapter dT", "T", inferred=True)
-    core = Segment("unassigned adapter duplex window", "X" * 8, placeholder=True)
-    opposite_core = complement_segments([core])[0]
-    arm = role("conditional adapter arm")
-    opposite_arm = role("conditional opposite adapter arm")
+    stem_start = -(REFERENCE_PE_STEM_LENGTH + 1)
+    arm = Segment("reference adapter 5′ arm", REFERENCE_PE_DT_PARTNER[:stem_start])
+    core = Segment("reference adapter stem", REFERENCE_PE_DT_PARTNER[stem_start:-1])
+    adapter = Segment("reference adapter dT", REFERENCE_PE_DT_PARTNER[-1:])
+    opposite_core = Segment("reference donor stem", REFERENCE_PE_PHOSPHORYLATED[:REFERENCE_PE_STEM_LENGTH])
+    opposite_arm = Segment("reference donor 3′ arm", REFERENCE_PE_PHOSPHORYLATED[REFERENCE_PE_STEM_LENGTH:])
     scene.anneal("reference adapter", [arm, core, adapter], to="top",
                  pair=(adapter.name, "top 3-prime dA"), unpaired=(arm.name,),
-                 label="Conditional 3′ dT adapter contact")
+                 label="PE-102-1003 reference dT strand")
     scene.anneal("reference adapter donor", [opposite_core, opposite_arm],
                  to="reference adapter", pair=(opposite_core.name, core.name),
                  unpaired=(opposite_arm.name,), mod5="P",
-                 label="Conditional phosphorylated donor")
+                 label="PE-102-1003 reference 5′-phosphorylated strand")
     scene.overhang("reference adapter", adapter.name, polarity="3-prime", owner="adapter",
                    text="Reference 3′ dT pairs to cDNA 3′ dA")
     return scene
@@ -80,8 +102,8 @@ OVATION_LIBRARY = Construct([
 ], name="Ovation-derived Illumina library")
 
 def _ovation_graph(source: str) -> ProtocolGraph:
-    g = ProtocolGraph("Ovation RNA-Seq V2 / Ribo-SPIA", authority=source)
-    rna = g.input("rna", "total RNA", MaterialKind.BIOLOGICAL,
+    g = ProtocolGraph("Ovation RNA-Seq System / Ribo-SPIA", authority=source)
+    rna = g.input("rna", "50 ng total RNA from mouse testis", MaterialKind.BIOLOGICAL,
                   state=molecule("total RNA", (role("RNA transcript"),)), primary=True)
     first_primer = g.input(
         "first_primer", "random-hexamer and poly-T chimeric first-strand primer mix",
@@ -115,13 +137,13 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                          MaterialKind.MOLECULAR, state=duplex.state)
     bead_waste = g.product("rnaclean_supernatant", "RNAClean XP supernatant and washes",
                            MaterialKind.WASTE)
-    g.react("purify_duplex", "Purify double-stranded cDNA with RNAClean XP beads",
+    g.react("purify_duplex", "RNAClean beads retain the duplex cDNA",
             StepKind.CLEANUP,
             ((duplex, InputRole.TEMPLATE), (heat_products, InputRole.TEMPLATE),
              (rnaclean, InputRole.SELECTION)),
             (purified, bead_waste))
     g.discard(bead_waste, "Bead-cleanup supernatant and washes. Partition of individual heat products remains unassigned.")
-    guide = "NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–E; historical study revision unassigned"
+    guide = HISTORICAL_GUIDE
     spia_primer = g.input("spia_primer", "SPIA primer", MaterialKind.OLIGO,
                           inferred=True, source=source + " (primer bases not printed)")
     spia_buffer = g.input("spia_buffer", "Reference SPIA buffer and master-mix addition",
@@ -134,48 +156,140 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     rnase_h = g.input("rnase_h", "RNase H activity of the SPIA mixture", MaterialKind.CATALYST)
     spia_polymerase = g.input("spia_polymerase", "Strand-displacing polymerase for SPIA",
                               MaterialKind.CATALYST)
+    first_cdna = first.state.strands["cdna"].segs
+    poly_t, copied_body = first_cdna[1:]
+    priming_site = role("SPIA primer-derived region", inferred=True)
+    amplified_view = _population("residual SPIA templates", "RNA hydrolysis products")
+    amplified_view.strand("copy", [priming_site, poly_t, copied_body],
+                          label="Displaced antisense cDNA, poly(dT)-primed class")
     amplified = g.product("spia_cdna", "Linearly amplified cDNA with beads and reaction companions",
-                          MaterialKind.MOLECULAR, state=_population("retained SPIA template population",
-                              "displaced single-strand cDNA copies", "RNA hydrolysis products"))
+                          MaterialKind.MOLECULAR, state=amplified_view)
+
     g.react("spia", "RNase H exposes sites for SPIA priming and strand displacement",
             StepKind.EXTENSION,
             ((eluate, InputRole.TEMPLATE), (spia_primer, InputRole.STRUCTURAL),
              (rnase_h, InputRole.CATALYST), (spia_polymerase, InputRole.CATALYST)), (amplified,))
+    spia_heat = g.input("spia_final_heat", "Guide-reference 95 °C for five minutes, then cool to 4 °C",
+                       MaterialKind.CONDITION, source=guide)
+    stopped = g.product("spia_heat_finished", "Amplified cDNA mixture after heating and cooling",
+                        MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+    g.react("finish_spia_heating", "INFERRED — heat and cool the amplified cDNA before magnetic clearing",
+            StepKind.THERMAL_TREATMENT, ((amplified, InputRole.TEMPLATE), (spia_heat, InputRole.CONDITION)),
+            (stopped,), changes_molecule=False, source=guide)
+    recovered_view = Scene()
+    recovered_view.strand("copy", amplified_view.strands["copy"].segs,
+                          label="Collected soluble antisense cDNA")
+    recovered_view.note("copy", "Other soluble reaction components remain unassigned.")
     recovered = g.product("recovered_spia_cdna", "Cleared supernatant containing amplified cDNA",
-                          MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
-    residual = g.product("spia_residual_beads", "Beads and residual liquid after supernatant transfer",
-                         MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=recovered_view, inferred=True)
+    residual = g.product("spia_residual_beads", "Beads outside the recovered cDNA supernatant",
+                         MaterialKind.WASTE, inferred=True, source=guide)
     g.react("recover_spia_cdna", "INFERRED — Transfer the SPIA cDNA supernatant after magnetic clearing",
-            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),), (recovered, residual),
+            StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE),), (recovered, residual),
             source=guide)
-    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
-                             "Fraction outside the collected SPIA cDNA supernatant."))
+    g.discard(residual, "The guide permits discarding the beads after the cleared supernatant is transferred.")
     hexamers = g.input("second_strand_hexamers", "random hexamers for linear second-strand amplification",
                        MaterialKind.OLIGO, inferred=True,
                        source=source + " (primer class named; bases and modifications not printed)")
+    e1_anneal = g.input("post_spia_e1_anneal", "Guide-reference E1 priming program, 98 °C then 4 °C",
+                       MaterialKind.CONDITION, source=guide)
+    # The source identifies random priming. This interior window shows one possible
+    # binding site with no assignment of the copied sequence or site coordinates.
+    primer_window = Segment("representative random primer", "X" * 6, placeholder=True)
+    interior_window = Segment("one variable priming site", "X" * 6, placeholder=True)
+    upstream_window = Segment("cDNA toward the template 5′ side", "X" * 12, placeholder=True)
+    downstream_flank = Segment("cDNA beyond the primer toward the template 3′ side", "X" * 6,
+                               placeholder=True)
+    template = [priming_site, poly_t, upstream_window, interior_window, downstream_flank]
+    primed_view = Scene()
+    primed_view.strand("copy", template, label="SPIA antisense cDNA")
+    primed_view.anneal("random primer", [primer_window], to="copy",
+                       pair=(primer_window.name, interior_window.name),
+                       label="Random primer, variable site")
+    primed = g.product("primed_spia_cdna", "Randomly primed SPIA cDNA",
+                       MaterialKind.MOLECULAR, state=primed_view, inferred=True)
+    g.react("prime_spia_cdna", "INFERRED — Random primers bind the recovered antisense cDNA",
+            StepKind.HYBRIDIZATION, ((recovered, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL),
+                                    (e1_anneal, InputRole.CONDITION)),
+            (primed,), source=guide)
+    e2_buffer = g.input("post_spia_e2_buffer", "Guide-reference Post-SPIA Modification II buffer mix E2",
+                        MaterialKind.CONDITION, source=guide)
+    e3_enzyme = g.input("post_spia_e3_enzyme", "Guide-reference Post-SPIA Modification II enzyme mix E3",
+                        MaterialKind.CATALYST, inferred=True, source=guide)
+    extended_view = Scene()
+    extended_view.strand("copy", template, label="SPIA antisense cDNA")
+    extended_view.anneal("extended cDNA", [primer_window, *complement_segments([poly_t, upstream_window])],
+                         to="copy", pair=(primer_window.name, interior_window.name),
+                         label="Complementary cDNA extended from the random primer")
+    extended_view.note("extended cDNA", "One illustrative priming event. The retained primer is the 5′ "
+                       "start of the new strand. The copied tract and exact DNA ends vary.")
     ds_spia = g.product("ds_spia_cdna", "double-stranded amplified cDNA",
-                        MaterialKind.MOLECULAR,
-                        state=_duplex("random-hexamer-copied SPIA cDNA"))
-    g.react("hexamer_second_strand", "Amplify the second-strand cDNA linearly with random hexamers",
+                        MaterialKind.MOLECULAR, state=extended_view, inferred=True)
+    g.react("hexamer_second_strand", "Extension of random primers produces double-stranded cDNA",
             StepKind.EXTENSION,
-            ((recovered, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL),
-             (polymerase, InputRole.CATALYST)), (ds_spia,))
-    shear = g.input("shear_condition", "Covaris S1 sonication: duty cycle 5, intensity 3, 200 cycles/burst, 180 s",
-                    MaterialKind.CONDITION)
+            ((primed, InputRole.TEMPLATE), (e2_buffer, InputRole.CONDITION),
+             (e3_enzyme, InputRole.CATALYST)), (ds_spia,), source=guide)
+    spia_cleanup = g.input("spia_cleanup", "Guide-reference amplified-cDNA purification",
+                           MaterialKind.SELECTION, inferred=True, source=guide)
+    recovered_duplex = g.product("recovered_spia_duplex", "Double-stranded cDNA recovered for library construction",
+                                 MaterialKind.MOLECULAR, state=ds_spia.state, inferred=True)
+    cleanup_waste = g.product("spia_duplex_cleanup_waste", "Material excluded from the purified cDNA",
+                              MaterialKind.WASTE, inferred=True)
+    g.react("recover_spia_duplex", "INFERRED — purify the amplified cDNA before shearing",
+            StepKind.CLEANUP, ((ds_spia, InputRole.TEMPLATE), (spia_cleanup, InputRole.SELECTION)),
+            (recovered_duplex, cleanup_waste), changes_molecule=False, source=guide)
+    g.discard(cleanup_waste, "Excluded by the guide-based cDNA purification. The study method and recoveries are unknown.")
+    comparison_source = source + " Sensitivity analysis Results and Figure 4A."
+    shear_input = g.product("shear_input", "Portion of the common cDNA sample for shearing",
+                            MaterialKind.MOLECULAR, state=recovered_duplex.state, inferred=True)
+    unsheared = g.product("unsheared_comparison_portion", "Unfragmented cDNA for the comparison preparations",
+                          MaterialKind.MOLECULAR, state=recovered_duplex.state, inferred=True)
+    g.react("allocate_shearing_comparison", "Allocate cDNA from the common 50-ng RNA preparation",
+            StepKind.SPLIT, ((recovered_duplex, InputRole.TEMPLATE),), (shear_input, unsheared),
+            changes_molecule=False, source=comparison_source,
+            reason="The study reports a shared cDNA sample for all three preparations. Aliquot volumes are unassigned.")
+    g.mark_terminal(Terminal(unsheared.id, Disposition.UNRESOLVED,
+                             "Supplies the unsheared comparison and the unfragmented component of the mixed comparison."))
+    shearing_source = f"{source} Library preparation for cDNA. {COVARIS_SOURCE}"
+    shear = g.input("shear_condition", "Covaris S1 sonication, 5% duty cycle, intensity 3, "
+                    "200 cycles per burst and 180 s total",
+                    MaterialKind.CONDITION, source=shearing_source)
     fragmented = g.product("fragmented_cdna", "sheared amplified cDNA (100–360 bp)", MaterialKind.MOLECULAR,
                            state=_duplex("transcript-derived cDNA fragment"))
     g.react("fragment", "Shearing shortens the amplified cDNA",
             StepKind.FRAGMENTATION,
-            ((ds_spia, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))
+            ((shear_input, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,),
+            source=shearing_source)
+    selected_sheared = g.product("selected_sheared_portion", "Sheared cDNA for the selected Illumina library",
+                                 MaterialKind.MOLECULAR, state=fragmented.state, inferred=True)
+    mixed_input = g.product("sheared_comparison_portion", "Fragmented cDNA contribution to the mixed comparison",
+                            MaterialKind.MOLECULAR, state=fragmented.state, inferred=True)
+    g.react("allocate_sheared_portion", "Keep the sheared-library input separate from the mixed comparison",
+            StepKind.SPLIT, ((fragmented, InputRole.TEMPLATE),), (selected_sheared, mixed_input),
+            changes_molecule=False, source=comparison_source,
+            reason="The mixed comparator uses both cDNA forms. The point and amount of transfer are modeled at the material-class level.")
+    g.mark_terminal(Terminal(mixed_input.id, Disposition.UNRESOLVED,
+                             "The separate mixed comparison combines sheared and unsheared cDNA at equal concentrations."))
+    g.declare_reviewed_scope(("allocate_shearing_comparison", "allocate_sheared_portion"), comparison_source)
     gel = g.input("agarose_gel", "2.5% agarose gel, 250–350 bp excision for Illumina",
                   MaterialKind.SELECTION)
-    sized = g.product("sized_cdna", "250–350 bp cDNA fragments", MaterialKind.MOLECULAR,
-                      state=fragmented.state)
+    gel_slice = g.product("gel_cdna", "250–350 bp cDNA fragments excised in agarose",
+                          MaterialKind.MOLECULAR, state=fragmented.state)
     gel_rest = g.product("gel_rejected", "cDNA outside the excised size range", MaterialKind.WASTE)
     g.react("size_select", "The Illumina branch retains 250–350 bp fragments", StepKind.SELECTION,
-            ((fragmented, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (sized, gel_rest))
+            ((selected_sheared, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (gel_slice, gel_rest))
     g.discard(gel_rest, "left in the gel outside the excised size range")
     automation_source = source + " Library preparation for cDNA (PMC3185437 JATS line 60)"
+    gel_cleanup = g.input("gel_cleanup", "Manual gel purification; extraction method unassigned",
+                          MaterialKind.SELECTION, source=automation_source)
+    sized = g.product("sized_cdna", "250–350 bp cDNA recovered from the gel",
+                      MaterialKind.MOLECULAR, state=gel_slice.state)
+    gel_residue = g.product("gel_extraction_waste", "Agarose and material excluded from the recovered cDNA",
+                            MaterialKind.WASTE)
+    g.react("recover_gel_cdna", "Recover the selected fragments from the gel before end repair",
+            StepKind.EXTRACTION, ((gel_slice, InputRole.TEMPLATE), (gel_cleanup, InputRole.SELECTION)),
+            (sized, gel_residue), changes_molecule=False, source=automation_source)
+    g.discard(gel_residue, "Material outside the retained cDNA fraction.")
     liquid_handler = g.input("library_liquid_handler", "NorDiag Magnatrix 8000 plus",
                              MaterialKind.CONDITION, source=automation_source)
     end_repair = g.input("end_repair_enzymes", "NEB library-kit end-repair enzymes",
@@ -193,7 +307,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (tailed,))
     adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters",
                        MaterialKind.ADAPTER,
-                       state=_duplex("NEB adapter stock duplex region; ends unassigned"),
+                       state=_duplex("Adapter paired region; stock and termini unassigned"),
                        source=source + " (kit reagents supplied by NEB; exact adapter stock unresolved)")
     ligase = g.input("adapter_ligase", "NEB library-kit ligase", MaterialKind.CATALYST,
                      source=source + " (kit and ligase not named)")
@@ -221,35 +335,36 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                 tailed.state, adapters.state))
     donor_window = _conditional_adapter_contact(tailed.state)
     g.annotate(DetailView(
-        tailed.id, "INFERRED — conditional dA/dT adapter contact",
-        "This reference view illustrates the cohesive contact in Quail et al., "
-        "Improved Protocols for Illumina Sequencing, including the paired adapter end and "
-        "the opposing 5′ phosphate. The Ovation study does not identify "
-        "its adapter stock or demonstrate this specific contact.",
+        tailed.id, "Reference — historical unindexed adapter contact",
+        "NuGEN 7100-08 Appendix F names the Illumina PE-102-1003 option. O’Geen et al. "
+        "§2.8 prints its paired-end reference oligos. The 13-base stem positions the 3′ dT "
+        "against the cDNA dA and the opposing 5′ phosphate at the junction. The study's "
+        "barcoded stocks and contacts remain unassigned.",
         state=donor_window))
-    _, core, dt = donor_window.strands["reference adapter"].segs
-    p_strand = donor_window.strands["reference adapter donor"].segs[0]
+    arm, core, dt = donor_window.strands["reference adapter"].segs
+    donor_stem, donor_arm = donor_window.strands["reference adapter donor"].segs
     conditional_product = Scene()
-    conditional_product.strand("ligated reference", [insert, retained_tail, p_strand],
-                               label="INFERRED retained cDNA with one conditional adapter seal")
-    conditional_product.anneal("reference opposite", [core, dt, opposite], to="ligated reference",
-                               pair=(dt.name, retained_tail.name), label="INFERRED opposing reference strand")
-    conditional_product.junction("ligated reference", retained_tail.name, p_strand.name,
+    conditional_product.strand("ligated reference", [insert, retained_tail, donor_stem, donor_arm],
+                               label="Reference cDNA end with one modeled adapter seal")
+    conditional_product.anneal("reference opposite", [arm, core, dt, opposite], to="ligated reference",
+                               pair=(dt.name, retained_tail.name), unpaired=(arm.name,),
+                               label="Opposing reference adapter and insert complement")
+    conditional_product.junction("ligated reference", retained_tail.name, donor_stem.name,
                                  "Conditional insert 3′ dA to adapter 5′ phosphate seal")
-    g.annotate(DetailView("ligate_adapters", "INFERRED — conditional dA-end product",
-                          "The compatible reference preserves the actual modeled cDNA dA end "
-                          "and depicts one possible seal. The study stock and native seals are unresolved.",
+    g.annotate(DetailView("ligate_adapters", "Reference — modeled unindexed adapter seal",
+                          "The unindexed reference shows one possible 3′ dA to 5′ phosphate seal. "
+                          "The study's barcoded adapter sequences and native seals remain unresolved.",
                           state=conditional_product))
     purification = g.input("ligation_purification", "automated post-reaction purification (method not named)",
                            MaterialKind.SELECTION)
     cleaned = g.product("purified_ligation", "purified adapter-ligated fragments", MaterialKind.MOLECULAR,
                         state=ligated.state)
-    cleaned_waste = g.product("purification_waste", "unligated adapters and reaction components",
+    cleaned_waste = g.product("purification_waste", "Nonretained fraction from automated purification",
                               MaterialKind.WASTE)
-    g.react("purify_ligation", "Purify the ligation (automated)", StepKind.CLEANUP,
+    g.react("purify_ligation", "Purification retains the adapter-bearing fragments", StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (purification, InputRole.SELECTION), (liquid_handler, InputRole.CONDITION)),
             (cleaned, cleaned_waste))
-    g.discard(cleaned_waste, "removed by the automated purification")
+    g.discard(cleaned_waste, "The study reports automated purification and leaves the composition of the removed fraction open.")
     forward = g.input("pcr_forward", "library PCR forward primer", MaterialKind.OLIGO, inferred=True,
                       source=source + " (primer not named or printed)")
     reverse = g.input("pcr_reverse", "library PCR reverse primer", MaterialKind.OLIGO, inferred=True,
@@ -262,57 +377,31 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     amplified_view.note("adapter-bearing DNA",
                         "The interior remains paired. The adapter-derived PCR endpoints and "
                         "copied barcode position remain unassigned.")
-    library = g.product("library", "Illumina library from Ribo-SPIA cDNA",
-                        MaterialKind.LIBRARY, state=amplified_view, inferred=True,
-                        source=source + " (native adapter strands and index position unassigned)")
+    amplified = g.product("amplified_library", "PCR-amplified adapter-bearing cDNA",
+                          MaterialKind.MOLECULAR, state=amplified_view, inferred=True,
+                          source=source + " (native adapter strands and index position unassigned)")
     g.react("library_pcr", "PCR copies the adapter-bearing library", StepKind.PCR,
             ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
-             (pcr_program, InputRole.CONDITION)), (library,),
+             (pcr_program, InputRole.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 cleaned.state,
                 reason="The representative PCR input retains the paired cDNA insert. The "
                        "Ovation library uses NEB preparation reagents. The study's named "
                        "TruSeq kit covers its comparison libraries. Exact historical "
                        "primer stock and native adapter contacts remain unresolved."))
-    sequencing_source = source + " Materials and methods, Sequencing (PMC3185437 JATS line 64)"
-    peer_state = _duplex("Separate peer Ovation library insert; ends and barcode unassigned")
-    other = g.input("other_ovation_libraries", "Other Ovation-system cDNA libraries from the same series",
-                    MaterialKind.LIBRARY, state=peer_state, source=sequencing_source)
-    ovation_contribution = g.product("selected_ovation_contribution",
-                                    "Selected contribution from the recovered Ovation library",
-                                    MaterialKind.LIBRARY, state=library.state)
-    residual_stock = g.product("ovation_library_outside_pool", "Ovation library stock outside the pool, if any",
-                               MaterialKind.LIBRARY, state=library.state)
-    g.react("select_ovation_contribution", "Allocate the recovered study library contribution to the Ovation pool",
-            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (ovation_contribution, residual_stock),
-            changes_molecule=False, source=sequencing_source)
-    g.mark_terminal(Terminal(residual_stock.id, Disposition.UNRESOLVED,
-                             "Amounts and fate of stock outside the reported pool are unassigned."))
-    pool_state = MolecularState(
-        "Independent library contributions in the Ovation-only pool",
-        (*ovation_contribution.state.rows(), Row(), *peer_state.rows()),
-    )
-    pooled = g.product("ovation_pool", "Ovation library pool for Genome Analyzer IIx",
-                       MaterialKind.LIBRARY, state=pool_state)
-    g.react("pool_ovation_libraries", "Pool Ovation libraries at the reported equal concentrations",
-            StepKind.POOL, ((ovation_contribution, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
-            (pooled,), changes_molecule=False, source=sequencing_source)
-    lanes = g.input("ga2x_lanes", "Four Genome Analyzer IIx lanes in the comparison run",
-                    MaterialKind.CONDITION, source=sequencing_source)
-    acquired = g.product("ovation_acquisition", "Separate Ovation pool in its four acquisition lanes",
-                         MaterialKind.LIBRARY, state=pooled.state)
-    g.react("submit_ovation_pool", "Submit the Ovation pool across its four GAIIx lanes",
-            StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (lanes, InputRole.CONDITION)),
-            (acquired,), changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((other.id, "select_ovation_contribution", "pool_ovation_libraries",
-                              pooled.id, lanes.id, "submit_ovation_pool", acquired.id), sequencing_source)
-    g.sequence(acquired, SequencingPlan(
-        acquired_roles=("Read 1", "Read 2"),
-        read_uses={"Read 1": "include", "Read 2": "include"},
-        limitation="The eight-mouse Illumina comparison reports paired 2×50 reads. "
-                   "The selected shearing branch has unassigned read lengths, native primer "
-                   "sites and barcode acquisition."))
+    shearing_readout = source + " Library preparation for cDNA, Figure 4A and shearing comparison Results."
+    library = g.product("library", "Sheared Ovation cDNA library for Illumina sequencing",
+                        MaterialKind.LIBRARY, state=amplified.state, inferred=True,
+                        source=shearing_readout)
+    g.react("sequence_sheared_library", "The amplified sheared library goes to Illumina sequencing",
+            StepKind.GENERIC, ((amplified, InputRole.TEMPLATE),), (library,),
+            changes_molecule=False, source=shearing_readout)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=("Sequencing output",),
+        limitation="The shearing comparison does not assign read lengths, primer "
+                   "entries or barcode acquisition to this branch. Paired 50-base "
+                   "reads are reported in the study’s separate mouse comparisons."))
     g.annotate(SourceDiscrepancy(
         "second_strand", "The article describes second-strand synthesis in two ways",
         (SourceClaim("Introduction, Ovation paragraph (PMC3185437 JATS line 26)",
@@ -323,7 +412,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                      "strand using RNA-dependant DNA polymerase")),
         "The model follows the Introduction: heat-fragmented RNA template, then an unnamed "
         "DNA polymerase copies the first-strand cDNA. No second-strand primer is drawn.",
-        "The NuGEN V2 guide Appendix VI.F says fragmented template RNA supplies priming "
+        "The 2009 NuGEN guide § I.B says fragmented template RNA supplies priming "
         "sites. Kurn et al. describe a polymerase that copies the first cDNA and then its "
         "5′ RNA primer segment, explaining how RNA-dependent activity fits this step.",
         "The historical kit enzyme identity and the exact positions of the RNA priming "
@@ -336,39 +425,39 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     g.annotate(Highlight(
         "fragment", "Unsheared and mixed branches are not drawn",
         "The study also prepared libraries from unsheared cDNA (100–550 bp) and an equal "
-        "mix of sheared and unsheared cDNA (100–500 bp). Optional DNase treatment of the "
-        "amplified material in the comparison series is not drawn either."))
+        "mix of sheared and unsheared cDNA (100–500 bp). The separate enrichment-method "
+        "comparison tested DNase treatment of the input RNA before cDNA synthesis."))
+    g.annotate(Highlight(
+        "fragment", "Covaris S1 treatment timing",
+        "The period Covaris manual defines duty cycle as a percentage and reports a 60-second "
+        "limit per configured treatment. The paper's 180 seconds is shown as total treatment time. "
+        "The exact cycle subdivision, sample vessel, and bath setting remain unassigned."))
     g.annotate(Highlight(
         "release_spia_template", "The guide keeps RNAClean beads in the SPIA tube",
-        "In M01206 v9, the SPIA mix releases the bead-bound cDNA. "
-        "Magnetic clearing follows amplification and supplies the transferred supernatant. "
-        "The schematic uses this as a reference handoff. The article does not name its guide revision "
-        "or specify the cleanup method used after amplification."))
-    g.declare_reviewed_scope(("spia_buffer", "release_spia_template", "recover_spia_cdna"),
-                             guide)
+        "The historic 7100-08 guide shows bead-bound cDNA passing into SPIA and "
+        "soluble amplified cDNA entering random-primer annealing after magnetic clearing. "
+        "The study does not identify its kit lot or final cDNA purification method."))
+    g.declare_reviewed_scope(("spia_buffer", "release_spia_template", spia_heat.id, "finish_spia_heating",
+                              "recover_spia_cdna", e1_anneal.id, "prime_spia_cdna", e2_buffer.id,
+                              e3_enzyme.id, "spia_cleanup", "recover_spia_duplex"), guide)
     g.declare_reviewed_scope(("spia_polymerase",), source)
     g.declare_reviewed_scope((
         "rna", "first_primer", "reverse_transcriptase", "first_strand_rt",
         "template_heating", "dna_polymerase", "second_strand", "rnaclean_xp",
         "purify_duplex", "spia_primer", "rnase_h", "spia", "second_strand_hexamers",
         "hexamer_second_strand", "shear_condition", "fragment", "agarose_gel",
-        "size_select", "library_liquid_handler", "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
+        "size_select", "gel_cleanup", "recover_gel_cdna", "library_liquid_handler",
+        "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "library_adapters", "adapter_ligase", "ligate_adapters", "ligation_purification",
         "purify_ligation", "pcr_forward", "pcr_reverse",
-        "pcr_polymerase", "pcr_program", "library_pcr", "library"), source)
+        "pcr_polymerase", "pcr_program", "library_pcr", "amplified_library"), source)
+    g.declare_reviewed_scope(("sequence_sheared_library", "library"), shearing_readout)
     return g.require_publishable()
 
 
-TITLE = "Ovation RNA-Seq V2 — Ribo-SPIA whole-transcriptome amplification"
+TITLE = "Ovation RNA-Seq System — Ribo-SPIA whole-transcriptome amplification"
 SOURCE = ('<a href="https://doi.org/10.1093/nar/gkr547">'
           'Tariq et al., <i>Nucleic Acids Research</i> (2011)</a>, Introduction and Methods.')
-
-READ_SPECS = (
-    sp.read_spec("Read 1", 50, "One end of the cDNA fragment", "include"),
-    sp.read_spec("Read 2", 50, "Opposite end of the cDNA fragment", "include"),
-    sp.read_spec("Index 1 (i7)", "unassigned", "Barcode acquisition and position unassigned", "undetermined"),
-    sp.read_spec("Index 2 (i5)", "unassigned", "Barcode acquisition and position unassigned", "undetermined"),
-)
 
 
 def protocol_graph() -> ProtocolGraph:

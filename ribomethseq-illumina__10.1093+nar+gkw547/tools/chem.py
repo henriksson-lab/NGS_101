@@ -1,10 +1,11 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
-from protocol_model import chain, molecule, role
+from protocol_model import molecule, role
 from illumina import P5, P7, TRUSEQ_READ2
+from seqprimers import custom
 
 
 
@@ -14,12 +15,31 @@ SOURCE = 'Marchand et al., Nucleic Acids Research (2016), <a href="https://doi.o
 SUMMARY = 'Partial alkaline hydrolysis avoids phosphodiester bonds immediately 3′ of 2′-O-methylated riboses; depletion of mapped fragment ends identifies and quantifies Nm sites.'
 KIT_MANUAL = 'https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2'
 KIT_ADAPTER_SOURCE = 'NEB E7330S/L manual v9.0_07/25, §§1–3 and p. 20'
+KIT_PCR_SOURCE = 'NEB E7330S/L manual v9.0_07/25, §§4–6 and p. 20'
 SR_ADAPTER_BASES = 'AGATCGGAAGAGCACACGTCT'
 SR_ADAPTER5_RNA = 'GUUCAGAGUUCUACAGUCCGACGAUC'
+SR_ADAPTER5_DNA = SR_ADAPTER5_RNA.replace('U', 'T')
 SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
+FORWARD_FOOTPRINT = SR_ADAPTER5_DNA[:21]
+SAMPLE_INDEX = Segment('i7 sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+                       feature=feature('ribomethseq.sample_index', 'sample_index', 'fixed'))
+SR_PRIMER = Construct((
+    Segment('P5', P5, 'p5', inferred=True),
+    Segment('SR PCR primer contact', FORWARD_FOOTPRINT, inferred=True),
+), name='NEBNext SR PCR primer')
+INDEX_PRIMER = Construct((
+    Segment('P7', P7, 'p7', inferred=True),
+    SAMPLE_INDEX,
+    Segment('Indexed PCR primer arm', TRUSEQ_READ2, inferred=True),
+), name='NEBNext indexed PCR primer family')
+READ1 = custom('Read 1', 'Inferred 5′ SR adapter footprint', SR_ADAPTER5_DNA,
+               KIT_PCR_SOURCE, 'The study’s full loaded sequencing primer is unassigned.')
+READ2 = custom('Read 2', 'Inferred 3′ SR adapter footprint', SR_RT_PRIMER,
+               KIT_PCR_SOURCE, 'The study’s full loaded sequencing primer is unassigned.')
 
-CAVEAT = (f'For the named E7330S route, both adapter sequences and their ligation geometry are inferred from the matching catalogue number in <a href="{KIT_MANUAL}#page=20">the NEB manual v9.0_07/25</a>. The <a href="https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81">2015 Liebers dissertation, p. 73</a> corroborates the fixed bases. The 2016 revision and assignments between E7330S and the study’s stated Illumina alternative remain open. '
-          'The earlier Ion Torrent preparation is a separate route.')
+CAVEAT = (f'The selected E7330S route uses <a href="{KIT_MANUAL}#page=20">the NEB manual v9.0_07/25</a> '
+          'as evidence for the ligation, RT and PCR geometry. The historical kit revision and per-sample '
+          'allocations between E7330S and the stated Illumina alternative remain open.')
 ION_REFERENCE = ('This page documents the 2016 Marchand Illumina implementation (NEBNext Small RNA library), which is its defining source. The original 2015 Birkedal RiboMethSeq protocol is a distinct earlier Ion Torrent implementation and is not drawn; nothing below is transferred onto the drawn construct. '
           'The published Birkedal Experimental Section and Figure 1 confirm the original yeast Ion Torrent route. Its Wiley Supporting Information covers the corresponding library workup. '
           'According to that SI (Materials and Methods, pp. S3–S5; Figure S4), RNA at 1 µg/µl was mixed with an equal volume of 100 mM Na₂CO₃ pH 9.0 and heated at 90 °C for 1–10 min; 20–40-nt fragments were excised from a 10% denaturing gel and eluted near neutral pH to keep their 2′,3′-cyclic phosphates. '
@@ -27,55 +47,61 @@ ION_REFERENCE = ('This page documents the 2016 Marchand Illumina implementation 
           'Marchand Table S4 summarises this as “no end repair” with direct ligation to 5′-OH/>P fragments; the SI shows that no repair precedes the first ligation, but T4 PNK and FastAP treatments occur between and after the ligations. '
           'Source inconsistency within the Birkedal SI: the P1 IVT adaptor is printed as 5′-GGCCACUACGCCUCCGCUUUCCUCUCUAUGGGCAGUCGG<b>T</b>GAU>P (p. S4, adaptor construction) and as …GGCAGUCGG<b>U</b>GAU>P (p. S4, library construction); as an in vitro transcript of the printed T7 template the RNA residue is U, so the T is read as a typographical DNA letter. The RT primer bases are not printed. '
           'GEO series <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE54655">GSE54655</a> (PMID 25417815) records the Ion Torrent study preparation. For example, the wt_LSU sample GSM1321380 (SRX462597) reports an Ion Torrent PGM instrument. Table S2 governs the separate Illumina SR50 and PE75 plans.')
-FINAL_LIBRARY = Construct((role('P5'), role('hydrolysis-end cDNA'), role('sample index', tag='cbc', molecular_feature=feature('sample_index', 'sample_index', 'unknown')), role('P7')), name='RiboMethSeq library')
-FINAL_CAPTION = 'Standard small-RNA library retaining the exact alkaline-cleavage endpoints.'
-SEQ_PRIMERS = ()
-READ_LENGTHS = None
-SEQUENCING_INTRO = ''
-SEQUENCING_ENDING = 'The Illumina implementation used 2×75 paired-end MiSeq or 50-cycle single-read HiSeq 1000 runs (Marchand Supplementary Table S2); standard kit primers enter from the ligated adapters.'
-SEQUENCING_UNAVAILABLE = 'The selected E7330S primer members, historical kit revision and exact primer landing remain unassigned in this model. Separate published SR50 and PE2×75 run declarations are retained.'
+SR50_UNASSIGNED_LIBRARY = Construct((
+    role('Unassigned left library arm'), role('hydrolysis-end cDNA'),
+    role('sample index', tag='cbc', molecular_feature=feature('sample_index', 'sample_index', 'unknown')),
+    role('Unassigned right library arm'),
+), name='Source-limited library for the independent SR50 sample')
+FRAGMENT = role('Cleavage-end insert')
 
 def oligos():
-    return ()
+    return (
+        '3′ SR adapter: 5′-rApp' + SR_ADAPTER_BASES + '-NH2-3′',
+        '5′ SR adapter: 5′-' + ''.join('r' + base for base in SR_ADAPTER5_RNA) + '-3′',
+        'SR RT primer: 5′-' + SR_RT_PRIMER + '-3′',
+        'SR PCR primer: 5′-' + SR_PRIMER.top()[:-1] + '*' + SR_PRIMER.top()[-1] + '-3′',
+        'Indexed PCR primer family: 5′-' + INDEX_PRIMER.top()[:-1] + '*' + INDEX_PRIMER.top()[-1] + '-3′',
+        '* denotes a phosphorothioate bond. NNNNNN represents the reference index slot. '
+        'The manual’s bundled Index 1 is CGTGAT in the ordered strand and ATCACG in the index read.',
+    )
 
 
 def sr_adapter():
     return Segment('E7330 3′ SR adapter', SR_ADAPTER_BASES, inferred=True)
 
-def first_strand_reference(retained_adapter):
-    adapter_dna = retained_adapter.top.replace('U', 'T')
+def first_strand_reference(retained_adapter, retained_primer):
     return Construct((
-        Segment('Reference SR RT primer', SR_RT_PRIMER, inferred=True),
-        Segment('Hydrolysis-end cDNA interval', 'X' * 24, placeholder=True),
-        Segment('Copied 5′ SR adapter', revcomp(adapter_dna), inferred=True),
+        retained_primer,
+        FRAGMENT,
+        Segment('Copied 5′ SR adapter', revcomp(retained_adapter.top), inferred=True),
     ), name='Conditional full-length E7330S first strand')
 
 
-def sr_pcr_contacts(retained_adapter, first_strand):
-    adapter_dna = retained_adapter.top.replace('U', 'T')
-    sr = Construct((
-        Segment('E7330 SR primer', P5 + adapter_dna[:21], inferred=True,
-                note='Vendor guide marks the final G–A phosphorothioate bond.'),
-    ))
-    forward = PrimerExtension(first_strand, sr, 21,
-                              'The SR primer contacts the copied 5′ adapter.')
-    index = Construct((
-        Segment('E7330 Index 1 P7 side', P7, inferred=True),
-        Segment('E7330 Index 1 example', 'CGTGAT', inferred=True,
-                feature=feature('ribomethseq.vendor_i7_1', 'sample_index', 'fixed')),
-        Segment('E7330 Index 1 constant arm', TRUSEQ_READ2, inferred=True,
-                note='Vendor guide marks the final C–T phosphorothioate bond.'),
-    ))
-    indexed = PrimerExtension(forward.product('Conditional SR PCR daughter'), index,
-                              len(SR_RT_PRIMER), 'The indexed primer can extend once the daughter '
-                              'reaches the copied SR RT-primer interval.')
-    return forward, indexed
+def library_from_pcr(first_strand, retained_adapter):
+    forward = PrimerExtension(
+        first_strand, SR_PRIMER, len(FORWARD_FOOTPRINT),
+        'The SR primer supplies P5 and copies the remainder of the 5′ adapter and the RNA-derived insert.')
+    indexed = PrimerExtension(
+        forward.product('SR-primer daughter'), INDEX_PRIMER, len(SR_RT_PRIMER),
+        'The indexed primer binds the copied RT-primer interval and adds the i7 slot and P7.')
+    library = Construct((
+        SR_PRIMER.segments[0],
+        Segment('5′ SR adapter copy', retained_adapter.top.replace('U', 'T'), 'r1', inferred=True),
+        FRAGMENT,
+        Segment('3′ SR adapter copy', SR_ADAPTER_BASES, 'r2', inferred=True),
+        Segment('Indexed PCR arm extension', revcomp(TRUSEQ_READ2[:-len(SR_RT_PRIMER)]), inferred=True),
+        *complement_segments(INDEX_PRIMER.segments[:2], suffix=' copy'),
+    ), name='Inferred E7330S RiboMethSeq duplex')
+    reciprocal = Construct(complement_segments(indexed.product().segments))
+    if not PrimerExtension.matches_reference(reciprocal, library):
+        raise ValueError('The reciprocal E7330S primer extensions must account for the final library')
+    return library, forward, indexed
 
 
 def sr_ligation_scene(*, ligated=False):
     sc = Scene()
     if ligated:
-        fragment = Segment('hydrolysis fragment', '[RNA fragment]', placeholder=True)
+        fragment = FRAGMENT
         sc.strand('tagged RNA', [fragment, sr_adapter()], mod5='P', mod3='NH₂')
         sc.junction('tagged RNA', fragment.name, 'E7330 3′ SR adapter', text='Direct RNA–adapter junction')
     else:
@@ -86,10 +112,10 @@ def sr_ligation_scene(*, ligated=False):
 
 
 
-def later_kit_ligation_state(*, dual=False):
+def later_kit_ligation_state(*, dual=False, excess=False):
     """E7330S reference state after RT-primer annealing, before or after 5′ ligation."""
     view = Scene()
-    fragment = Segment('hydrolysis fragment', '[RNA fragment]', placeholder=True)
+    fragment = FRAGMENT
     tag3 = sr_adapter()
     tag5 = Segment('E7330 5′ SR adapter', SR_ADAPTER5_RNA, inferred=True)
     primer = Segment('E7330 RT primer', SR_RT_PRIMER, inferred=True)
@@ -98,6 +124,10 @@ def later_kit_ligation_state(*, dual=False):
                 mod5='' if dual else 'P', mod3='NH₂')
     view.anneal('RT primer', (primer,), to='RNA', pair=(primer.name, tag3.name),
                 label='Kit-reference RT primer')
+    if excess:
+        view.strand('free 3′ adapters', (tag3,), label='Surplus 3′ adapter', mod5='rApp', mod3='NH₂')
+        view.anneal('blocking RT primer', (primer,), to='free 3′ adapters',
+                    pair=(primer.name, tag3.name), label='RT primer sequesters surplus adapter')
     view.junction('RNA', fragment.name, tag3.name, text='Sealed 3′ adapter junction')
     if dual:
         view.junction('RNA', tag5.name, fragment.name, text='Sealed 5′ adapter junction')
@@ -105,24 +135,6 @@ def later_kit_ligation_state(*, dual=False):
         view.ligation_end('RNA', fragment.name, kind='single-strand', polarity='5-prime',
                           owner='substrate', text='Repaired RNA 5′ phosphate')
     return view
-
-def workflow() -> Workflow:
-    return chain(molecule("total or enriched RNA", (role("RNA containing 2-prime-O-methylated riboses"),)), (
-        ("Partially hydrolyse RNA under mild alkaline conditions",
-         molecule("alkaline RNA fragments", (role("random fragments with gaps beside protected Nm sites"),)),
-         "A 2′-O-methyl ribose protects its 3′-adjacent phosphodiester bond from cleavage. Marchand used 50 mM bicarbonate pH 9.2 at 95 °C and no gel size selection (30–200-nt fragments)."),
-        ("Convert cyclic-phosphate/5′-OH ends to ligatable termini",
-         molecule("end-repaired RNA fragments", (role("5-prime phosphate"), role("RNA fragment"), role("3-prime hydroxyl"))),
-         "Antarctic phosphatase followed by T4 PNK creates the ends required by the standard small-RNA kit; the repaired RNA is purified on an RNeasy MinElute column."),
-        ("INFERRED — E7330S 3′ adapter bases in dual-adapter RNA",
-         molecule("dual-adapter RNA fragments", (role("NEBNext 5-prime small-RNA adapter"), role("hydrolysis fragment"), sr_adapter())),
-         "Direct ligation preserves the exact hydrolysis endpoints used for methylation scoring."),
-        ("Reverse-transcribe, index by PCR and sequence fragment ends",
-         molecule("RiboMethSeq library", tuple(FINAL_LIBRARY)),
-         "Paired-end MiSeq can recover both ends; SR50 HiSeq analysis can use the less biased 5′-end profile."),
-    ))
-
-
 
 M16 = "Marchand2016 PMC5027498 Methods RNA fragmentation/End repair/Library preparation/Sequencing, lines62–80"
 RUN_SOURCE = "Marchand2016 Supplementary Table S2, File008.doc.txt Table S2 run-type key and rows1–4"
@@ -200,7 +212,8 @@ def protocol_graph() -> ProtocolGraph:
     purified = _column_cleanup(graph, repaired)
     adapter3 = graph.input("ligate_3_adapter", "E7330S 3′ adapter inferred from vendor catalogue number",
                            MaterialKind.ADAPTER, state=sr_ligation_scene(), inferred=True, source=KIT_ADAPTER_SOURCE)
-    ligase3 = graph.input("ligate_3_ligase", "E7330S 3′-adapter ligation enzyme component (unassigned)", MaterialKind.CATALYST, source=M16)
+    ligase3 = graph.input("ligate_3_ligase", "E7330S 3′ Ligation Enzyme Mix in the vendor reference",
+                          MaterialKind.CATALYST, source=KIT_ADAPTER_SOURCE, inferred=True)
     rna3 = graph.product("ligate_3_product", "3′-adapter-ligated hydrolysis RNA", MaterialKind.MOLECULAR,
                          state=sr_ligation_scene(ligated=True))
     graph.react("ligate_3", "INFERRED — E7330S 3′ adapter sequence in direct RNA-end ligation", StepKind.LIGATION,
@@ -213,7 +226,7 @@ def protocol_graph() -> ProtocolGraph:
         source=KIT_ADAPTER_SOURCE, inferred=True)
     primed = graph.product("rt_primed_ligation_pool",
                            "3′-tagged RNA and excess 3′ adapters exposed to the RT primer",
-                           MaterialKind.MOLECULAR, state=later_kit_ligation_state(), inferred=True)
+                           MaterialKind.MOLECULAR, state=later_kit_ligation_state(excess=True), inferred=True)
     graph.react("anneal_rt_primer", "INFERRED — anneal RT primer before adding the 5′ adapter",
                 StepKind.HYBRIDIZATION, ((rna3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
                 (primed,), source=KIT_ADAPTER_SOURCE)
@@ -238,20 +251,29 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The kit-reference RNA adapter 3′ hydroxyl meets the sample RNA 5′ phosphate. "
                               "The exact 2016 reagent order and lot remain open."),
                 source=KIT_ADAPTER_SOURCE)
-    rt = graph.input("rt_enzyme", "E7330S reverse-transcription enzyme (unassigned)", MaterialKind.CATALYST, source=M16)
+    rt = graph.input("rt_enzyme", "ProtoScript II reverse transcriptase in the vendor reference",
+                     MaterialKind.CATALYST, source=KIT_PCR_SOURCE, inferred=True)
     retained_adapter = rna5.state.strands["RNA"].segs[0]
-    copy = first_strand_reference(retained_adapter)
+    retained_primer = rna5.state.strands["RT primer"].segs[0]
+    copy = first_strand_reference(retained_adapter, retained_primer)
     cdna_view = Scene()
-    cdna_view.strand("cDNA", copy.segments, label=copy.name, mod3="OH")
+    adapted_rna = rna5.state.strands["RNA"]
+    cdna_view.strand("RNA template", adapted_rna.segs, label="Dual-adapter RNA template",
+                     mod3=adapted_rna.mod3)
+    cdna_view.anneal("cDNA", copy.segments, to="RNA template",
+                     pair=(retained_primer.name, "E7330 3′ SR adapter"),
+                     unpaired=(FRAGMENT.name,), label=copy.name, mod3="OH")
     cdna_view.note("cDNA", "This example extends through the retained RNA 5′ adapter. "
                    "Historical kit stock and actual RT completion remain unassigned.")
     cdna = graph.product("rt_product", "Hydrolysis-fragment cDNA",
                          MaterialKind.MOLECULAR, state=cdna_view, inferred=True)
     graph.react("rt", "Extend the previously annealed primer on dual-adapter RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna5, InputRole.TEMPLATE), (rna5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)), (cdna,))
-    forward = graph.input("library_forward", "E7330S forward library primer (unassigned)", MaterialKind.OLIGO, source=M16)
-    reverse = graph.input("library_reverse", "E7330S indexing primer (member/index length unassigned)", MaterialKind.OLIGO, source=M16)
-    pcr_reference = "NEB E7330S/L manual v9.0_07/25, §5.1; reference configuration"
+    forward = graph.input("library_forward", "E7330S SR PCR primer in the vendor reference",
+                          MaterialKind.OLIGO, state=SR_PRIMER, source=KIT_PCR_SOURCE, inferred=True)
+    reverse = graph.input("library_reverse", "E7330S indexed PCR primer family in the vendor reference",
+                          MaterialKind.OLIGO, state=INDEX_PRIMER, source=KIT_PCR_SOURCE, inferred=True)
+    pcr_reference = KIT_PCR_SOURCE
     stock = graph.input("library_pcr_mix", "LongAmp Taq 2× Master Mix in the vendor reference",
                         MaterialKind.MOLECULAR, inferred=True, source=pcr_reference)
     pol = graph.product("library_polymerase", "Polymerase in the reference master mix",
@@ -264,23 +286,39 @@ def protocol_graph() -> ProtocolGraph:
     water = graph.input("library_pcr_water", "Separately added water in the vendor reference",
                         MaterialKind.CONDITION, inferred=True, source=pcr_reference)
     graph.declare_reviewed_scope((stock.id, "library_pcr_mix_roles", water.id), pcr_reference)
-    library = graph.product("library_pre_run", "RiboMethSeq Illumina library family", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "Amplify the endpoint-preserving library using the selected kit", StepKind.PCR,
+    library_construct, sr_contact, index_contact = library_from_pcr(copy, retained_adapter)
+    duplex = Scene.duplex(library_construct.segments, label=library_construct.name,
+                         unpaired=(FRAGMENT.name + "'",))
+    amplified = graph.product("pcr_library", "Inferred indexed E7330S amplicon",
+                              MaterialKind.MOLECULAR, state=duplex, inferred=True)
+    graph.react("library_pcr", "Amplify the cleaved RNA interval and add the flow-cell ends and index", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST), (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION)),
-                (library,), geometry=PCRGeometry.unavailable(cdna.state,
-                    reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
-                           "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
-    sr_contact, index_contact = sr_pcr_contacts(retained_adapter, copy)
+                (amplified,), geometry=StrandPCRGeometry(
+                    cdna.state, (PCRStrandContact("cDNA", forward.id, SR_PRIMER, len(FORWARD_FOOTPRINT)),),
+                    "The SR primer binds first-strand cDNA. Its daughter provides the indexing-primer contact."),
+                source=KIT_PCR_SOURCE)
     graph.annotate(DetailView(
         'library_pcr', 'INFERRED — E7330S forward contact on the copied 5′ adapter',
         sr_contact.statement + ' This is the v9.0 comparator if the 2016 RT reached the adapter.',
         state=sr_contact.rows()))
     graph.annotate(DetailView(
-        'library_pcr', 'INFERRED — E7330S Index 1 on the SR PCR daughter',
-        index_contact.statement + ' The v9.0 manual supplies Index 1 as the included stock '
-        'and allows separately supplied alternatives. The study-selected index remains open.',
+        'library_pcr', 'INFERRED — E7330S indexed PCR primer on the SR PCR daughter',
+        index_contact.statement + ' The manual supplies Index 1 as the included stock and allows '
+        'separately supplied alternatives. The study-selected index remains open.',
         state=index_contact.rows()))
+    cleanup = graph.input("library_cleanup_conditions", "PCR cleanup and size-selection choice",
+                          MaterialKind.SELECTION, source=KIT_PCR_SOURCE, inferred=True)
+    library = graph.product("library_pre_run", "Recovered endpoint-preserving duplex",
+                            MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+    cleanup_waste = graph.product("library_cleanup_waste", "Material excluded in library workup",
+                                  MaterialKind.WASTE, inferred=True)
+    graph.react("library_cleanup", "Recover the amplified library for sequencing", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (library, cleanup_waste), changes_molecule=False, source=KIT_PCR_SOURCE,
+                reason="The kit reference describes PCR cleanup and several QC-dependent size-selection "
+                       "options. The executed study method and size window remain open.")
+    graph.discard(cleanup_waste, "Excluded in library workup. Its composition remains open.")
     sizing = graph.product("library_sizing_aliquot", "Library aliquot for DNA fragment sizing",
                            MaterialKind.QC, state=library.state)
     quantity = graph.product("library_quantification_aliquot", "Library aliquot for concentration measurement",
@@ -307,7 +345,7 @@ def protocol_graph() -> ProtocolGraph:
     pe = graph.product("pe75_pool_input", "Representative library for a MiSeq PE2×75 run",
                        MaterialKind.LIBRARY, state=retained.state)
     sr_source = graph.input("sr50_independent_library", "Separately prepared yeast total-RNA library for HiSeq 1000 (Table S2 sample 4)",
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY, source=RUN_SOURCE, primary=True)
+                            MaterialKind.LIBRARY, state=SR50_UNASSIGNED_LIBRARY, source=RUN_SOURCE, primary=True)
     sr = graph.product("sr50_pool_input", "Independently prepared SR50 library assigned to the HiSeq run",
                        MaterialKind.LIBRARY, state=sr_source.state)
     graph.react("assign_sr50_run", "Assign the distinct library to its HiSeq run",
@@ -320,7 +358,8 @@ def protocol_graph() -> ProtocolGraph:
                 reason="Table S2 assigns the HiSeq library to a distinct preparation, not a division of this stock.")
     for prefix, preparation, instrument, lengths, limitation in (
         ("pe75",pe,"MiSeq",{"Read 1":75,"Read 2":75},
-         "Paired-end reads support RNA-end counting. Exact primer landing and index cycles remain open."),
+         "The compatible E7330S Read 1 and Read 2 footprints are inferred from the ligated adapters and "
+         "the reciprocal PCR copies. The actual stock, index member and index cycles remain open."),
         ("sr50",sr,"HiSeq 1000",{"Read 1":50},
          "Single-end reads support the 5′-end profile. The later analysis paper lists "
          "PRJEB34951 among datasets used for optimization, including the yeast total-RNA "
@@ -342,7 +381,9 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(prefix + "_load", "Submit the run-specific pool at 8 pM per lane",
                     StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
                     (submitted,), changes_molecule=False, source=M16)
-        graph.sequence(submitted, SequencingPlan(acquired_roles=tuple(lengths), read_lengths=lengths,
+        graph.sequence(submitted, SequencingPlan(library=library_construct if prefix == "pe75" else None,
+                                                 primers=(READ1, READ2) if prefix == "pe75" else (),
+                                                 acquired_roles=tuple(lengths), read_lengths=lengths,
                                                  read_uses=dict.fromkeys(lengths, "include"),
                                                  limitation=limitation))
         graph.declare_reviewed_scope((peers.id, prefix + "_pool_for_run", loading.id,
@@ -352,6 +393,7 @@ def protocol_graph() -> ProtocolGraph:
         "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
         "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "anneal_rt_primer", "rt_enzyme", "rt",
         "library_forward", "library_reverse", "library_polymerase", "library_pcr",
+        "library_cleanup_conditions", "library_cleanup",
         "allocate_library_qc", "run_assignment", "run_variants", "pe75_pool_input", "sr50_pool_input"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
     graph.declare_reviewed_scope(("hydrolysis_wash_ethanol", "wash_rna_pellet",
                                   "hydrolysis_resuspend_water", "resuspend_rna", "phosphorylate_atp"), M16)

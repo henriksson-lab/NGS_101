@@ -76,8 +76,13 @@ classes remain outside this particular duplex view. Core cDNA bases,
 study kit lot, exact index members and index acquisition remain open.
 The standard Nextera XT Read 1 primer has a full computed contact across
 the S5 arm and mosaic end of the retained library diagram. This inference
-places read entry into the cDNA interval. The study's loaded primer stock
-and index acquisition remain open. No public sequencing reads were examined.
+places read entry into the cDNA interval. 🟡 (2026-12-20) The standard Nextera
+Index 1 and Index 2 (reverse-complement workflow) read primers are also declared
+and land on the inferred library; the transposome input now carries the standard
+S5/S7 transferred strands and mosaic-end complement (Adapter Sequences v01), marked
+inferred. 🔴 Hayashi et al. report only a 76-cycle single read and do not print the
+Nextera XT index member used in each well or the index-read cycles, so index windows
+stay symbolic and the index roles stay unacquired in the plan. No public sequencing reads were examined.
 Oligonucleotide sequences © 2016 Illumina, Inc. All rights reserved.
 [Illumina Nextera XT guide v03](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)
 [Illumina Adapter Sequences v01](https://github.com/NCBI-Hackathons/OnlineAdapterDatabase/blob/master/datasources/illumina-adapter-sequences_1000000002694-01.txt)

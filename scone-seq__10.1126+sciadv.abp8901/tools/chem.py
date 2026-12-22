@@ -15,6 +15,12 @@ from protocol_graph import (DetailView, Disposition, Highlight, InputRole, Mater
                             Terminal)
 from protocol_model import chain, molecule, role
 
+PCR_PRIMER_EXCEPTIONS = {
+    "index_pcr": ("Table S2 prints both index-primer families in full except their [i5] and "
+                  "[i7] windows; the index bases and their length are not printed, so the "
+                  "P5 family is declared with a symbolic i5 window."),
+}
+
 TITLE = "scONE-seq — one-tube single-cell DNA and RNA sequencing"
 DOI = "10.1126/sciadv.abp8901"
 CITATION = "Yu et al., Science Advances (2023)"
@@ -48,6 +54,7 @@ SCONE_P5_OUTER = "AATGATACGGCGACCACCGAGATCTACAC"
 SCONE_ILLU_R1 = "TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
 SCONE_ILLU_R2 = "CCGAGCCCACGAGACCTGTCTCTTATACACATCT"   # row labelled "ONE-Illu Read 2"
 SCONE_ILLU_I7 = "AGATGTGTATAAGAGACAGGTCTCGTGGGCTCGG"   # row labelled "ONE-Illu I7 Index Primer"
+SCONE_ILLU_I5 = "CTGTCTCTTATACACATCTGACGCTGCCGACGA"   # row "ONE-Illu I5 Index Primer"
 
 # The two printed custom rows are exact reverse complements; the page discrepancy
 # below depends on this relation, so it is enforced at import rather than restated.
@@ -70,6 +77,7 @@ def oligos():
         "<b>ONE-Illu Read 1</b> — 5′-" + SCONE_ILLU_R1 + "-3′",
         "<b>ONE-Illu Read 2</b> (as labelled) — 5′-" + SCONE_ILLU_R2 + "-3′",
         "<b>ONE-Illu I7 Index Primer</b> (as labelled) — 5′-" + SCONE_ILLU_I7 + "-3′",
+        "<b>ONE-Illu I5 Index Primer</b> — 5′-" + SCONE_ILLU_I5 + "-3′",
     )
 
 
@@ -203,13 +211,18 @@ SEQ_PRIMERS = (
               "Computed landing: extends from the handle′/ME′ junction into i7; see discrepancy notice."),
     sp.custom("Read 2", "row labelled ‘ONE-Illu I7 Index Primer’", SCONE_ILLU_I7, TABLE_S2,
               "Computed landing: extends into the branch tag, UMI and insert; see discrepancy notice."),
+    sp.custom("Index 2 (i5)", "ONE-Illu I5 Index Primer", SCONE_ILLU_I5, TABLE_S2,
+              "Printed in Table S2; its bases equal the Nextera Index 2 primer of the "
+              "reverse-complement (NextSeq) workflow."),
 )
 SEQUENCING_ENDING = ("NextSeq 500 with the custom primers of Table S2 (Methods line 229); Table S3 "
                      "costs a High Output 150-cycle kit, but the read configuration is not stated. "
-                     "The i5 index primer is left to the instrument manufacturer (Table S2 asterisk). "
+                     "Table S2 prints all four ONE-Illu primers; their working "
+                     "concentration is left to the instrument manufacturer's instructions (asterisk). "
                      "An MGI conversion route with ONE-MGI primers is also listed and not drawn. "
                      "The model places the printed ONE-Illu primer labelled I7 before the branch "
-                     "tag and the primer labelled Read 2 before i7. Actual primer loading is unresolved.")
+                     "tag and the primer labelled Read 2 before i7. The Methods do not state which printed "
+                     "primer was loaded for which NextSeq read.")
 
 
 def protocol_graph():
@@ -365,7 +378,13 @@ def protocol_graph():
              (tn5_2, InputRole.CATALYST)), (end_frag,),
             source=METHODS + " line 229; Supplementary Text; Fig. S1C legend")
 
-    p5_idx = g.input("p5_index_primers", "P5 index-primer family ([i5])", MaterialKind.OLIGO, source=TABLE_S2)
+    p5_reference = Construct([
+        Segment("P5 outer arm", SCONE_P5_OUTER),
+        role("i5", tag="i5", molecular_feature=I5),
+        Segment("P5-Tn5 handle", SCONE_P5_HANDLE),
+    ], name="Published P5 index-primer family")
+    p5_idx = g.input("p5_index_primers", p5_reference.name, MaterialKind.OLIGO,
+                     state=p5_reference, source=TABLE_S2)
     p7_reference = Construct([
         Segment("P7 outer arm", SCONE_P7_OUTER),
         role("i7", tag="i7", molecular_feature=I7),
@@ -386,7 +405,9 @@ def protocol_graph():
                 (PCRStrandContact("tagged-end candidate", p7_idx.id, p7_reference, len(SCONE_HANDLE)),),
                 "Table S2 identifies the P7 primer's terminal common handle. It can extend on the "
                 "selected retagmented strand retaining the complementary handle. Internal fragment "
-                "classes, the occupied P5-side site and the chosen i7 member remain unresolved."))
+                "classes are not characterised by the source, the strand presenting the P5-side "
+                "site depends on undescribed gap filling after the second tagmentation, and Table S2 "
+                "does not print the i7 members."))
 
     index_peers = g.input("peer_indexed_libraries", "Other independently indexed samples",
                           MaterialKind.LIBRARY)
@@ -488,5 +509,7 @@ FINAL_CAPTION = ("Derived DNA-branch library (P5 → P7). The RNA branch is iden
 SEQUENCING_INTRO = SEQUENCING_ENDING
 READ_LENGTHS = None
 CAVEAT = ("The final library is assembled from Table S2 oligos following the Fig. S1C legend; the "
-          "assembly is derived. Index windows, the i5 primer and acquired read lengths are not printed.")
+          "assembly is derived. Table S2 prints the index primers with "
+          "[i5] and [i7] windows but no index bases or lengths, and the Methods do not state "
+          "the acquired read lengths.")
 SEQUENCING_UNAVAILABLE = ""

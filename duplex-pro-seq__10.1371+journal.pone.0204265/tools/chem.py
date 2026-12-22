@@ -1,17 +1,36 @@
-"""Published selected preparation; private partial molecular model, not a complete audit."""
+"""Duplex Pro-Seq targeted droplet route from the published PLOS ONE article and S2 Figure."""
 from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (DetailView, DepositedReadLayout, ProtocolGraph, MaterialKind as K,
+                            InputRole as R, StepKind as S, SourceCoverage, SourceItem, SequencingPlan, Terminal, Disposition)
 from chemdraw import MolecularState, Scene, Segment, Workflow, complement_segments, panel, revcomp
 from pcr import PCRGeometry
 
 TITLE='Duplex Proximity Sequencing — targeted droplet route'
+PCR_PRIMER_EXCEPTIONS = {
+    'pcr': ('PMC6168144 Methods name gene-specific Index 1 and Index 2 forward primers (25 nM each) '
+            'and gene-specific reverse primers (50 nM each) for the multiplex panel. S1 Table gives '
+            'only the GRCh38 target coordinates, and S2 Fig shows only their regional layout: a '
+            'linking region before the target on each forward primer and the universal-reverse '
+            'region on the reverse primer. No gene-specific primer sequence is printed.'),
+}
 AUTHORITY='Published PLOS ONE 2018 PMC6168144, Results and Methods, and the original S2 Figure (doi:10.1371/journal.pone.0204265.s005).'
 INITIAL='Source non-denatured plasma cfDNA preparation, desired genomic template copies selected; never predenatured to discard duplex pairing'
-READOUT='Source MiSeq overlapping PE reads, customR1/index1/index2/R2; index2 before turnaround and omit dark cycles. Intensity files/non-pass-filter reads retained. DS index checks and mixed-base masking are computational, not physical product purification. Whole Genome PEG-loop single-extension route is distinct and unmodeled.'
-DEFERRED='The original S2 Figure establishes the retained PEG-linked arm architecture and regional index and Read 2 sites. Exact gene-specific and sequencing-primer orders, complete target amplicons, acquired cycle counts and applicable predecessor and vendor originals remain open.'
+READOUT=('The published custom Read 1, index and Read 2 primer sequences are not printed. '
+         'S2 Fig places the index primers on the two linking regions and the Read 2 primer on '
+         'the copied universal-reverse region. Sampled deposited reads start at the target '
+         'bases next to these regions. No source assigns Index 1 or Index 2 to a particular '
+         'printed arm. Doubly-seeded index checks and mixed-base masking are computational '
+         'selections, not physical purification.')
+DROPLET_COUNT_NOTE = ('The published Methods print the droplet yield as “approximately 8,000,0000” '
+                      'per sample. That grouping fits neither 8,000,000 nor 80,000,000, and '
+                      'no other published location gives the count. The model does not use a '
+                      'droplet number, so the intended value and mean droplet volume stay open.')
+DEPOSIT = 'https://www.ebi.ac.uk/biostudies/studies/S-BSST191'
+DEPOSIT_RUN = '170515_M01171_0134_000000000-D2LBV'
+OBSERVED_CYCLES = (('Read 1', 71), ('Index 1 (i7)', 86), ('Index 2 (i5)', 86), ('Read 2', 82))
 S2_SOURCE = 'Published S2 Figure, doi:10.1371/journal.pone.0204265.s005, final product and sequencing primer regions'
 
 from illumina import P7,P5
@@ -56,9 +75,11 @@ def linked_product_view(*, paired=False):
             view.anneal(f'companion {arm}', partner, to=strand,
                         pair=(partner[-1].name, parts[0].name),
                         label=f'INFERRED — complementary strand on arm {arm}')
-        view.mark(strand, index_side.name, f'S2 Fig. custom Index {arm} region')
+        # S2 brackets one custom index primer on each linking region, but no source
+        # assigns Index 1 or Index 2 to a particular printed arm.
+        view.mark(strand, index_side.name, 'Custom Read 1 / index primer region')
         if arm == 1:
-            view.mark(strand, read2_side.name, 'S2 Fig. custom Read 2 region')
+            view.mark(strand, read2_side.name, 'Custom Read 2 primer region')
     view.note('linked copy 1', 'A single non-nucleotide bridge joins the two 5′ ends.')
     return view
 
@@ -104,9 +125,9 @@ def protocol_graph():
                 'linked primers act on tag-bearing daughter molecules after the target '
                 'primers act. The native gene-specific contacts remain unassigned.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,condition):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',condition,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key, label, result_label, source):
         nonlocal x
@@ -122,9 +143,12 @@ def protocol_graph():
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical material outside production.'))
         x=retained
         return result
-    clean('extract','Source plasma2000g10min4C/QIAampCirculatingNucleicAcidKit;2x100ul0.1xTE10min/20000g3min;Monarchcleanup/elute15ul0.1xTDTE')
+    clean('extract', 'Extract and clean up plasma cfDNA',
+          'Plasma spun at 2,000 g for 10 min at 4 °C; QIAamp Circulating Nucleic Acid Kit, '
+          'two 100 µL 0.1× TE elutions (10 min, 20,000 g for 3 min); Monarch cleanup, '
+          'eluted in 15 µL 0.1× TDTE')
     copy_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 200–204.'
-    copies = qc('copy_quant','Separate COG5/ALB qPCR input-copy assay',
+    copies = qc('copy_quant','Take an aliquot for COG5/ALB qPCR copy counting',
                 'Measured genomic copies for selecting the droplet input',copy_source)
     g.declare_reviewed_scope(('input', 'extract_condition', 'extract', 'copy_quant', 'copy_quant_measure'), copy_source)
     recipe_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 204–208.'
@@ -177,7 +201,7 @@ def protocol_graph():
                             for i, primer in enumerate(primers))
     carried_polymerase = g.product('emulsified_polymerase', 'Q5 already present in droplets', K.CATALYST)
     carried_dntps = g.product('emulsified_dntps', 'dNTPs already present in droplets', K.MOLECULAR)
-    g.react('carry_emulsion', 'Track the reaction components already present in both droplet classes',
+    g.react('carry_emulsion', 'Keep the PCR components in both droplet classes',
             S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)),
             (x, carried_polymerase, carried_dntps, *carried_primers),
             changes_molecule=False, source=recipe_source)
@@ -187,7 +211,7 @@ def protocol_graph():
     cycling = g.input('droplet_cycling', '98 °C for 30 s; 38 cycles of 98 °C for 10 s, '
                       '60 °C for 30 s and 72 °C for 30 s; 4 °C hold',
                       K.CONDITION, source=recipe_source)
-    g.react('pcr', 'Run the source 38-cycle droplet PCR', S.PCR,
+    g.react('pcr', 'Amplify targets and extend the PEG-linked primers in each droplet', S.PCR,
             ((x, R.TEMPLATE), (carried_polymerase, R.CATALYST),
              (carried_dntps, R.STRUCTURAL), (cycling, R.CONDITION),
              *((primer, R.STRUCTURAL) for primer in carried_primers)),
@@ -207,8 +231,9 @@ def protocol_graph():
         'windows on those amplicons. Native footprints, target-specific bases and the '
         'complete PEG-linked product remain unresolved.',
         state=linked_primer_reference_contacts()))
-    op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants',state=x.state)
-    clean('post_break','AMPure0.8:1/elute20ul0.1xTE')
+    op('break','Break the emulsion',S.EXTRACTION,'RainDance destabilizer, 62.5 µL in total','Released linked complexes/unlinked DNA and emulsion remnants',state=x.state)
+    clean('post_break', 'Recover the released DNA on beads',
+          'AMPure XP at 0.8:1, eluted in 20 µL 0.1× TE')
     t7 = g.input('t7_exonuclease', 'T7 exonuclease, 6.7 U', K.CATALYST)
     recj = g.input('recjf_exonuclease', 'RecJf, 41.7 U', K.CATALYST)
     digest_conditions = g.input('digest_conditions', '1× NEBuffer 4, 37 °C for one hour',
@@ -224,17 +249,18 @@ def protocol_graph():
             S.DIGESTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (recj, R.CATALYST),
                           (digest_conditions, R.CONDITION)), (digest,))
     x = digest
-    op('digest_inactivate', 'Heat-inactivate the nucleases at 70 °C for 20 minutes',
-       S.THERMAL_TREATMENT, 'Source heat-inactivation conditions',
+    op('digest_inactivate', 'Heat-inactivate the nucleases',
+       S.THERMAL_TREATMENT, '70 °C for 20 minutes',
        'Heat-treated preparation with digestion products still present', state=x.state)
-    clean('digest_clean','AMPure1.6:1/elute25ul0.1xTE')
+    clean('digest_clean', 'Recover the linked-enriched library on beads',
+          'AMPure XP at 1.6:1, eluted in 25 µL 0.1× TE')
     cleanup_source = 'Published Duplex Pro-Seq Methods, emulsion recovery and nuclease digestion, PMC6168144 lines 214–216.'
     g.declare_reviewed_scope(('break_stock', 'break', 'post_break_condition', 'post_break', t7.id, recj.id,
                               digest_conditions.id, 'unlinked_digest', 'digest_inactivate_stock',
                               'digest_inactivate', 'digest_clean_condition', 'digest_clean'),
                              cleanup_source)
     loading_source = 'Published Duplex Pro-Seq DNA sequencing, PMC6168144 line 220.'
-    quant = qc('kapa','Separate KAPA library quantification aliquot',
+    quant = qc('kapa','Take an aliquot for KAPA library quantification',
                'Measured library concentration for the loading target',loading_source)
     alkali = g.input('denature_stock', '18 µL library plus 2 µL of 1 N NaOH, 5 min at room temperature',
                      K.CONDITION, source=loading_source)
@@ -242,7 +268,7 @@ def protocol_graph():
                                K.MOLECULAR, state=linked_product_view())
     other_strands = g.product('denatured_companions', 'Co-present released complementary strands and other DNA',
                               K.MOLECULAR)
-    g.react('denature', 'Denature the library strands with NaOH and cool on ice',
+    g.react('denature', 'Denature the library strands',
             S.STRAND_SEPARATION, ((x, R.TEMPLATE), (alkali, R.CONDITION)),
             (linked_strands, other_strands), source=loading_source)
     phix = g.input('phix', 'Separately denatured PhiX, at 5% of the library concentration', K.MOLECULAR, primary=True,
@@ -258,18 +284,18 @@ def protocol_graph():
             S.POOL, ((linked_strands, R.TEMPLATE), (other_strands, R.TEMPLATE), (phix, R.TEMPLATE)),
             (pool,), source=loading_source, changes_molecule=False)
     x = pool
-    op('neutralize', 'Neutralize with 2 µL of 1 N HCl', S.QUENCHING,
-       'Source HCl', 'Neutralized library and PhiX mixture', state=x.state)
+    op('neutralize', 'Neutralize the denatured pool', S.QUENCHING,
+       '2 µL of 1 N HCl', 'Neutralized library and PhiX mixture', state=x.state)
     ht1 = g.input('ht1', 'Illumina HT1 buffer', K.CONDITION)
     diluted = g.product('loading_mix', '600 µL MiSeq loading pool at 5.5 pM library concentration',
                         K.LIBRARY, state=x.state)
-    g.react('loading', 'Dilute neutralized pool with HT1', S.GENERIC,
+    g.react('loading', 'Dilute the neutralized pool for loading', S.GENERIC,
             ((x,R.TEMPLATE),(ht1,R.CONDITION),(quant,R.CONDITION)), (diluted,),
             changes_molecule=False,source=loading_source)
     instrument = g.input('miseq', 'Illumina MiSeq', K.CONDITION, source=loading_source)
     library = g.product('library', 'Prepared Duplex Pro-Seq pool at MiSeq loading',
                         K.LIBRARY, state=diluted.state)
-    g.react('submit_miseq', 'Load the prepared pool on the study instrument',
+    g.react('submit_miseq', 'Load the pool on the MiSeq',
             S.GENERIC, ((diluted, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
             changes_molecule=False, source=loading_source)
     g.declare_reviewed_scope(('kapa', 'kapa_measure', alkali.id, 'denature', phix.id, 'phix_add',
@@ -278,16 +304,40 @@ def protocol_graph():
                              loading_source)
     g.sequence(library,SequencingPlan(
         # The study acquires Index 2 before turnaround and the Read 2 cycles.
-        acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
         read_uses={
             'Read 1': 'Overlap the target interval of Read 2',
-            'Index 1': 'Check the first expected linking-sequence signal for cluster selection',
-            'Index 2': 'Check the second expected linking-sequence signal before turnaround',
+            'Index 1 (i7)': 'Check the first expected linking-sequence signal for cluster selection',
+            'Index 2 (i5)': 'Check the second expected linking-sequence signal before turnaround',
             'Read 2': 'Overlap the target interval of Read 1',
         },
         limitation=READOUT,
+        deposited_reads=(DepositedReadLayout(
+            f'S-BSST191 run {DEPOSIT_RUN} (MolecularSensitivity MA1)', OBSERVED_CYCLES, DEPOSIT),),
     ))
-    g.add_source_item(SourceItem('pending', 'Native primer geometry and additional source scope', DEFERRED))
+    reviewed = ('Published PMC6168144 main text, S1-S3 Tables, S1-S3 Figures and the S4 Fig caption; '
+                'superseded bioRxiv 163444v1 checked for identity only; BioStudies S-BSST191 run '
+                'metadata and 20,000 leading reads of run ' + DEPOSIT_RUN + '.')
+    g.add_source_item(SourceItem('gene_specific_primers', 'Gene-specific forward and reverse primers',
+                                 reviewed))
+    g.cover_source_item(SourceCoverage('gene_specific_primers', 'modelled', 'pcr'))
+    g.add_source_item(SourceItem('sequencing_primer_contacts',
+                                 'Custom Read 1, index and Read 2 primer regions and run cycles', reviewed))
+    g.cover_source_item(SourceCoverage('sequencing_primer_contacts', 'modelled', 'submit_miseq'))
+    g.add_source_item(SourceItem('linked_vendor_originals',
+                                 'Predecessor methods and vendor originals for the selected route', reviewed))
+    g.cover_source_item(SourceCoverage(
+        'linked_vendor_originals', 'not applicable',
+        reason='The Methods cite no predecessor library protocol. RainDance stabilizer and '
+               'destabilizer, Q5, AMPure, T7 exonuclease, RecJf and KAPA quantification set '
+               'conditions without contributing sequence. P5, P7 and the standard Read 1 primer '
+               'are standard Illumina components.'))
+    g.add_source_item(SourceItem('whole_genome_route', 'Whole-genome Pro-Seq (S1 Fig)',
+                                 'Published S1 Figure, doi:10.1371/journal.pone.0204265.s004'))
+    g.cover_source_item(SourceCoverage(
+        'whole_genome_route', 'excluded',
+        reason='S1 Fig describes a separate ligation and strand-displacement route. The paper '
+               'reports data only from the targeted droplet route.'))
     return g
 
 
@@ -295,22 +345,19 @@ PAGE_FILE = 'duplex-pro-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import workflow_panel
     from page import head, info
-    from seqprimers import ReadContent, read_spec_table
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 
     graph = protocol_graph()
-    terminal = "library"
-    plan = graph.sequencing[terminal]
     states = graph.materials
     route = Workflow(MolecularState('Representative plasma DNA duplex among the droplet classes',
                                     tuple(states['partition_product'].state.rows())),
                      track_graph=False)
     route.react('Copy the target and extend from both PEG-linked primers',
                 states['pcr_product'].state.rows(), name='Representative linked target copies',
-                note='Target-specific copying adds the two linking footprints. The shared reverse primer '
+                note='Target-specific copying adds the two linking regions. The shared reverse primer '
                      'supplies the distal interval on successful linked copies.')
     route.react('Digest unlinked products and recover the enriched library',
                 states['digest_clean_kept'].state.rows(), name='Retained PEG-linked material',
@@ -318,31 +365,50 @@ def render_page():
     route.react('Denature the library and prepare the loading pool',
                 states['denature_product'].state.rows(), name='Denatured PEG-linked complex',
                 note='The 5′ PEG link stays covalent when the complementary strands separate.')
-    return "\n".join((
-        head('Duplex Proximity Sequencing'), '<main class="wrap"><h1>Duplex Proximity Sequencing</h1>',
-        '<p>Private preview of the targeted native plasma cfDNA library.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(ReadContent(role, 'Run-specific', content, plan.read_uses[role])
-                        for role, content in (
-                            ('Read 1', 'Target amplicon sequence'),
-                            ('Index 1', 'First linking-sequence signal'),
-                            ('Index 2', 'Second linking-sequence signal'),
-                            ('Read 2', 'Overlapping target amplicon sequence'),
-                        )),
-        panel(states['denature_product'].state.rows(), cls='long',
-              caption='INFERRED — regional PEG-linked end structure supported by the published S2 Figure.'),
-        '<p>The reported MiSeq program acquires Index 2 before turnaround and the Read 2 '
-        'cycles. The two linking-sequence signals identify clusters supported by both '
-        'starting strands. Exact loaded primer bases and run cycles remain open.</p>',
+    cycles = dict(OBSERVED_CYCLES)
+    return assemble_page(graph, (
+        head('Duplex Proximity Sequencing'),
+        '<main class="wrap" data-protocol-complete="true"><h1>Duplex Proximity Sequencing</h1>',
+        '<p>Duplex Pro-Seq amplifies each targeted plasma DNA duplex inside a droplet with two '
+        'universal primers joined at their 5′ ends by a PEG spacer. The linked copies seed one '
+        'MiSeq cluster, so the sequencer compares several copies of one starting template within '
+        'that cluster. <a href="#sequencing-readout">Sequencing readout</a>.</p>'
+        '<p><a href="https://doi.org/10.1371/journal.pone.0204265">Pel et al. 2018, PLOS ONE</a></p>',
+        info('The final structure is INFERRED from the published S2 Figure and the printed universal '
+             'primer orders. Gene-specific primer and custom sequencing-primer sequences are not '
+             'published, so target bases are placeholders.'),
         '<h2>Retained molecular route</h2>',
         workflow_panel(route, cls='long'),
-        '<details><summary>Full emulsion preparation, product recovery and loading</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)), '</details>',
-        '<details><summary>Published source regions and conditional primer contacts</summary>',
+        '<details><summary>PEG-linked primer contacts on the target copies</summary>',
         info(f'<a href="https://doi.org/10.1371/journal.pone.0204265.s005">{S2_SOURCE}</a>.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
-        '<p><a href="01_duplex-pro-seq.html">Research notes</a></p>',
-        "</main>",
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Full emulsion preparation, product recovery and loading</summary>',
+        WorkflowSection('Droplet PCR to MiSeq loading'),
+        '<h3>Published discrepancy: droplet count</h3>', f'<p>{DROPLET_COUNT_NOTE}</p>', '</details>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — a PEG-linked complex with its S2 primer regions, beside co-present PhiX and other DNA in the loading pool.',
+            note='The deposited runs acquire Read 1, both index reads and then Read 2. Index 2 is '
+                 'read before turnaround, so both index primers anneal to the same template strand.',
+            reads=(
+                SourceRead('Read 1', cycles['Read 1'],
+                           'Target from both linked copies, read with the two custom linking-region '
+                           'primers plus the standard Read 1 primer', 'include'),
+                SourceRead('Index 1 (i7)', cycles['Index 1 (i7)'],
+                           'Target read from one custom linking-region primer; checked for the '
+                           'expected sequence to select doubly-seeded clusters', 'undetermined'),
+                SourceRead('Index 2 (i5)', cycles['Index 2 (i5)'],
+                           'Target read from the other custom linking-region primer, before '
+                           'turnaround; checked the same way', 'undetermined'),
+                SourceRead('Read 2', cycles['Read 2'],
+                           'Target from the shared reverse end, read with the custom Read 2 primer',
+                           'include'),
+            ),
+            after_html='<p>The analysis keeps clusters that give the expected sequence in both '
+                       'index reads. These doubly-seeded clusters contain copies of both linking '
+                       'types. Read 1 and Read 2 overlap across each short amplicon.</p>'),
+        '<p class="research-notes"><a href="01_duplex-pro-seq.html">Research notes</a></p>',
+        '</main>',
     ))
 
 
@@ -375,6 +441,14 @@ def selftest():
       tuple(''.join(part.top for part in strand.segs[-2:]) for strand in joined.strands.values()),
       (revcomp(UNIVERSAL_REVERSE), revcomp(UNIVERSAL_REVERSE)))
     c('PhiX mixed before neutralization',g.steps['neutralize'].inputs[0].material,'phix_pool')
-    c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
+    from checks import Source, have
+    from storage import data_root
+    reads = Source(data_root() / 'reads' / 'duplex-pro-seq__10.1371+journal.pone.0204265' / DEPOSIT_RUN
+                   / 'Undetermined_S0_L001_R2_001.fastq.head20000',
+                   'tools/sample_biostudies_runs.py; S-BSST191 leading Read 2 records')
+    if have(c, reads, label='deposited Read 2 junctions'):
+        seqs = reads.path.read_text().split('\n')[1::4]
+        junctions = tuple(sum(revcomp(arm) in s for s in seqs) > 1000 for arm in linked_arms_5to3())
+        c('Read 2 runs through each printed linking tail into the P5 complement', junctions, (True, True))
     c.report()
 if __name__=='__main__':selftest()

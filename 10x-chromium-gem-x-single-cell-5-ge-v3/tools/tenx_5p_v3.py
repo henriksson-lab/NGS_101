@@ -9,7 +9,7 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_handoff import export_material
@@ -57,6 +57,65 @@ def cdna_primers():
     return (Construct([seg("cDNA forward", CDNA_FORWARD, "r1")], name="PN-2000089 forward"),
             Construct([seg("cDNA reverse", CDNA_REVERSE, "tso")], name="PN-2000089 reverse"))
 
+# CG000733 Rev A names Poly-dT RT Primer B PN-2001110 and Ligation Mix
+# PN-2001109 but prints neither oligo. The predecessor CG000331 Rev E
+# appendix (p. 73) prints Poly-dT RT Primer PN-2000007
+# (5'-AAGCAGTGGTATCAACGCAGAGTAC-T30-VN-3') and Adaptor Oligos PN-2000094:
+# 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' paired with 3'-TCTAGCCTTCTCG-5'.
+# The same 33 bases follow the insert in the CG000733 p. 99 final library and
+# §5.1 A-tails before ligation; the predecessor oligos are drawn, inferred.
+PREDECESSOR_OLIGOS = "CG000331 Rev E Appendix p. 73 (predecessor 5' v2 kit)"
+ADAPTOR_LONG = il.INDEX1_PRIMER
+ADAPTOR_SHORT = il.STEM_COMPLEMENT + "T"
+ADAPTOR_SOURCE = (PREDECESSOR_OLIGOS + ", Adaptor Oligos PN-2000094; inferred for CG000733 "
+                  "Ligation Mix PN-2001109")
+RT_PRIMER_SOURCE = (PREDECESSOR_OLIGOS + ", Poly-dT RT Primer PN-2000007; inferred for CG000733 "
+                    "Poly-dT RT Primer B PN-2001110")
+
+
+def adaptor_long():
+    return [inferred("Partial Read 2 adaptor strand", ADAPTOR_LONG, "r2")]
+
+
+def adaptor_short():
+    return [inferred("adaptor stem complement", ADAPTOR_SHORT[:-1], "r2"),
+            inferred("adaptor 3' T", ADAPTOR_SHORT[-1], "r2")]
+
+
+def adaptor_scene():
+    """Predecessor PN-2000094 half adaptor, inferred for Ligation Mix PN-2001109."""
+    sc = Scene()
+    sc.strand("long oligo", adaptor_long(), label="INFERRED — Partial Read 2 adaptor strand")
+    sc.anneal("short oligo", adaptor_short(), to="long oligo",
+              pair=("adaptor stem complement", "Partial Read 2 adaptor strand"),
+              label="INFERRED — short adaptor strand")
+    sc.ligation_end("short oligo", "adaptor 3' T", kind="cohesive", polarity="3-prime",
+                    owner="adapter", text="inferred 3′-T overhang")
+    return sc
+
+
+def bead_end_dna():
+    """DNA copy of the bead TSO end carried by amplified cDNA (rGrGrG copied as GGG)."""
+    return [replace(part, name="GGG") if part.name == "rGrGrG" else part for part in bead_tso()]
+
+
+def ligated_scene(tailed):
+    """Representative fragment with the inferred adaptor sealed at its Read 2 end."""
+    top = list(tailed.strands["top"].segs)
+    bottom = list(tailed.strands["bottom"].segs)
+    sc = Scene()
+    sc.strand("top", [*top, *adaptor_long()],
+              label="INFERRED — Read 2 adaptor on the barcode-distal end")
+    role_tokens = tuple(s.name for s in bottom if s.is_role_token())
+    sc.anneal("bottom", [*adaptor_short(), *bottom], to="top",
+              pair=(bottom[-2].name, top[0].name), unpaired=role_tokens)
+    sc.junction("top", top[-1].name, "Partial Read 2 adaptor strand", "inferred ligation")
+    sc.junction("bottom", "adaptor 3' T", bottom[0].name, "inferred ligation")
+    sc.note("top", "The bead-primer end also carries a 3′ dA that can receive an adaptor; "
+            "index PCR selects the barcode-bearing end shown here.")
+    return sc, Construct([*top, *adaptor_long()], name="v3 adaptor-ligated cDNA fragment")
+
+
 # Same TT Set A catalogue kit as in CG000399 Rev B, p. 63.
 TT_SOURCE = "10x CG000399 Rev B, p. 63, Dual Index Plate TT Set A (PN-1000215)"
 TT_GUIDE = (
@@ -93,7 +152,7 @@ def protocol_graph():
     graph.discard(failed, "does not retain a resolvable single-cell barcode")
     rt_primer = graph.input("rt_primer", "Poly-dT RT Primer B PN-2001110", MaterialKind.OLIGO,
                            state=Construct(inferred_rt_primer(), name="RT primer"),
-                           inferred=True, source=authority)
+                           inferred=True, source=authority + "; bases from " + RT_PRIMER_SOURCE)
     enzyme = graph.input("rt", "RT Enzyme E", MaterialKind.CATALYST)
     first = graph.product("first_strand", "first-strand cDNA", MaterialKind.MOLECULAR,
                           state=first_strand(), inferred=True, source=authority + "; conditional intermediate reconstruction")
@@ -189,32 +248,42 @@ def protocol_graph():
                                  cdna_source)
     fragmentation = graph.input("fragmentase", "Fragmentation Mix: Fragmentation Enzyme PN-2000090 + Buffer PN-2000091", MaterialKind.CATALYST)
     fragments = graph.product("fragments", "fragmented cDNA", MaterialKind.MOLECULAR)
-    graph.react("fragment", "Fragment the transferred cDNA at 32 °C, 5 min (§5.1)", StepKind.FRAGMENTATION,
-                ((cdna_for_library, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (fragments,))
-    insert = Construct([Segment("Unassigned GEX cDNA duplex interval", "XXXXXXXX", placeholder=True)])
-    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None)),
-                                 label="Selected A-tailed GEX cDNA")
+    frag_program = graph.input("fragmentation_program", "32 °C for 5 min, then 65 °C for 30 min "
+                               "in the same tube (§5.1)", MaterialKind.CONDITION,
+                               source="CG000733 Rev A §5.1")
+    graph.declare_reviewed_scope((frag_program.id,), "CG000733 Rev A §5.1")
+    graph.react("fragment", "Fragment the transferred cDNA (§5.1)", StepKind.FRAGMENTATION,
+                ((cdna_for_library, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST),
+                 (frag_program, InputRole.CONDITION)), (fragments,))
+    fragment = Segment("cDNA fragment", "XXXX", placeholder=True,
+                       note="Representative 5′ transcript region; sequence and length unassigned")
+    insert = Construct([*bead_end_dna(), fragment])
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(
+        insert, five_prime_phosphates=(None, None), three_prime_overhang="A", overhang_inferred=True),
+        label="Selected A-tailed GEX cDNA (barcode-bearing fragment)")
     tailed_view.note("top", "The kit guide leaves both 5′ terminal groups unassigned.")
     tailed = graph.product("tailed", "End-repaired A-tailed cDNA", MaterialKind.MOLECULAR,
                            state=tailed_view)
-    graph.react("end_prep", "End-repair and A-tail in the same tube at 65 °C, 30 min (§5.1)", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (tailed,))
+    graph.react("end_prep", "End-repair and A-tail in the same tube (§5.1)", StepKind.END_REPAIR,
+                ((fragments, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST),
+                 (frag_program, InputRole.CONDITION)), (tailed,))
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Recover end-prepared cDNA from the second bead cut (§5.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
     ligation_source = authority + " §5.3"
     adapter_supply = graph.input("adapter_supply", "Ligation Mix PN-2001109",
-                                  MaterialKind.ADAPTER, source=ligation_source)
+                                  MaterialKind.ADAPTER, state=adaptor_scene(), inferred=True,
+                                  source=ligation_source + "; adaptor bases from " + ADAPTOR_SOURCE)
     ligase_supply = graph.input("ligase_supply", "DNA Ligase PN-220110/220131",
                                  MaterialKind.CATALYST, source=ligation_source)
     prepared_ligation = graph.product("prepared_ligation", "Prepared GEX Adaptor Ligation Mix",
-                                       MaterialKind.MOLECULAR)
+                                       MaterialKind.MOLECULAR, state=adapter_supply.state, inferred=True)
     graph.react("prepare_ligation", "Combine Ligation Mix and DNA Ligase before adding to cDNA",
                 StepKind.GENERIC, ((adapter_supply, InputRole.TEMPLATE),
                                    (ligase_supply, InputRole.CATALYST)),
                 (prepared_ligation,), changes_molecule=False, source=ligation_source)
     adapter = graph.product("read2_adapter", "Adapter contribution of the prepared mix",
-                             MaterialKind.ADAPTER)
+                             MaterialKind.ADAPTER, state=prepared_ligation.state, inferred=True)
     ligase = graph.product("ligase", "DNA ligase contribution of the same mix",
                             MaterialKind.CATALYST)
     graph.react("ligation_components", "Identify the adapter and catalyst in the prepared mix",
@@ -222,29 +291,19 @@ def protocol_graph():
                 (adapter, ligase), changes_molecule=False, source=ligation_source)
     graph.declare_reviewed_scope((adapter_supply.id, ligase_supply.id, "prepare_ligation",
                                   "ligation_components"), ligation_source)
-    recipient = next(end for end in sized.state.overhangs if end.strand == "top")
-    tail = sized.state.strands[recipient.strand].segs[-1]
-    ready = Scene()
-    ready.strand("fragment", [role("cDNA fragment"), tail])
-    ready.anneal("adapter", [role("Ligation Mix adapter body"),
-                            Segment("inferred 3′ dT", "T", inferred=True)],
-                 to="fragment", pair=("inferred 3′ dT", tail.name),
-                 label="INFERRED complementary ligating end")
-    donor = ready.ligation_end("adapter", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
-    precursor = molecule("Representative pre-index ligated fragment", (
-        role("bead-derived Read 1 handle"), role("barcode and UMI"),
-        *sized.state.strands[recipient.strand].segs, role("ligated adapter region"),
-    ))
-    precursor.note("molecule", "The end-prep-derived dA remains in this inferred adapter-bearing "
-                   "class; native adapter strands and the sealed join remain unassigned.")
+    joined, linked = ligated_scene(sized.state)
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
-                            state=precursor, inferred=True, source=authority)
-    graph.react("ligate", "INFERRED local A:T end — ligate adapters (§5.3)", StepKind.LIGATION,
+                            state=joined, chemical_state=linked, inferred=True, source=authority)
+    graph.react("ligate", "Ligate the Read 2 adapter to the A-tailed fragments (§5.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, sized.state, contact_pairs=((donor, recipient),),
-                    statement="The guide specifies A-tailing before ligation. "
-                    "The representative complementary end is derived; PN-2001109 stock geometry remains open."))
+                    "cohesive", sized.state, adapter.state,
+                    statement="CG000733 §5.1 A-tails the fragments before adding Ligation Mix "
+                              "PN-2001109, whose strands 10x does not print. The drawn adaptor is the "
+                              "predecessor PN-2000094 half adaptor printed in CG000331 Rev E p. 73; its "
+                              "33-nt strand matches the bases after the insert in the CG000733 p. 99 "
+                              "library. Its use in PN-2001109 and both 5′ terminal groups are inferred."),
+                source=ligation_source)
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§5.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
@@ -273,10 +332,13 @@ def protocol_graph():
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
                  (index_pol, InputRole.CATALYST), (cycle_input, InputRole.CONDITION),
                  (index_program, InputRole.CONDITION)),
-                (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="The CG000399 appendix supplies both TT Set A primer families. "
-                           "The selected well supplies the ten-base index values. "
-                           "Occupied sites on the native adapter-ligated precursor remain open."),
+                (indexed,), geometry=PCRGeometry.exact(
+                    linked,
+                    PCRPrimer(tt_i5.name, tt_i5.top(), anneal_nt=13, inferred=True),
+                    PCRPrimer(tt_i7.name, tt_i7.top(), anneal_nt=22, inferred=True),
+                    statement="The CG000399 appendix supplies both TT Set A primer families; the "
+                              "selected well supplies the ten-base index values. The i7 primer "
+                              "site lies on the inferred PN-2001109 adaptor strand."),
                 source=index_source)
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§5.6)", "size_selected_library",

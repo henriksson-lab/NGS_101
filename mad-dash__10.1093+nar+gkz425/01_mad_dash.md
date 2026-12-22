@@ -1,6 +1,6 @@
 # MAD-DASH
 
-Hardigan et al.2019, *CRISPR/Cas9-targeted removal of unwanted sequences from small-RNA sequencing libraries*, [DOI10.1093/nar/gkz425](https://doi.org/10.1093/nar/gkz425). This is source-qualified preparative documentation with a private incomplete graph, not a finished schematic or an accepted missing-information audit.
+Hardigan et al.2019, *CRISPR/Cas9-targeted removal of unwanted sequences from small-RNA sequencing libraries*, [DOI10.1093/nar/gkz425](https://doi.org/10.1093/nar/gkz425). This is source-qualified documentation of the selected brain bead-cleanup route; it is not an accepted missing-information audit.
 
 🟢 Three published originals inspected: VORPMC6698666 Methods52–62; SupplementalMaterials_v3 detailed protocol1085–1468; SupplementalTables_v2 original workbook TableS1 ordering/RT/PCR rows. Original workbook shared strings and corresponding row associations were checked, not just scraper output. Mandatory oligo scraper was run. The automatically linked bioRxiv version is superseded and excluded from active chemistry.
 
@@ -14,11 +14,19 @@ The graph selects the actual brain/multiplex-adapter/bead-cleanup study route in
 
 ## Published source wording and unresolved chemistry
 
-The main calls the3′adapter preadenylated. The published SI1135–1145 instead places its adenylation at the **3′end** and its3-carbon spacer at the **5′end**. That wording appears reversed relative to the conventional ligation-compatible5′adenylate/3′block assignment. The complete authoritative ordering/end chemistry was not verified within this pass. The model retains the literal source wording, records the conventional assignment only as an inferred hypothesis, and leaves ligation geometry explicitly unavailable. It does not silently repair the publication or render either terminal assignment as established. The source-known ordering body remains distinct from this unresolved end chemistry.
+The main calls the3′adapter preadenylated. The published SI1135–1145 instead places its adenylation at the **3′end** and its3-carbon spacer at the **5′end**. That sentence is reproduced from the Roberts et al. 2015 supplementary protocol, which the MAD-DASH supplement states it copies (SI1089–1103).
+
+🟢 Predecessor ordering records (review 2026-12-20). The Roberts et al. 2015 Supplementary Methods oligo table (PMC4666382, `supp_gkv724_nar-01082-met-k-2015-File007.pdf.txt` line 4133) orders the same adapter body as `/5rApp/ACGGGCTAATATTTATCGGTGG/3SpC3/`, beside the same four multiplex 5′ RNA adapters and RT primer as MAD-DASH Table S1. The Church-lab detailed protocol that Roberts follows (Vigneault et al. 2012, *Curr Protoc Hum Genet*, PMC3673877, oligo table line 493) prints `BCmiRNA_3'rApp-adapter /5rApp/ACGGG'CTAATATTTATCGGTGG/3SpC3/`. MAD-DASH Table S1 lists the body without modifications. The model therefore draws a 5′-adenylated, 3′-C3-blocked adapter and a known single-strand ligation to the RNA 3′-OH. The SI prose is shown on the page as a published discrepancy, with both locations. The study's own order is not printed, so the assignment rests on the shared body and the reproduced predecessor protocol.
+
+Alon et al. 2011 (*Genome Res*, PMC3166835) is named by the MAD-DASH SI (lines 1104–1107) only as the original basis of the Roberts protocol, with no text reproduced. It supplies no reagent or step used here and is recorded as lineage attribution. The original was not retrievable in this pass: not in the PMC Cloud bucket, Europe PMC full-text HTTP 500, and the publisher host serves a challenge page.
 
 The SI also starts its MAD-DASH reaction at20µl, adds1µl RNaseA and1µl ProteinaseK, then specifies30µl of PCR2 additions while its cleanup refers to50µl PCR products. Exact transfer/allocation is unreviewed; no unreported2µl removal or normalization to a52µl bead ratio is invented. This quantity question does not establish absent disclosure. Input masses, RTanneal schedules, stock formulations and normalization recommendations of main versus reproduced SI remain individually scoped rather than declared erroneous merely because they differ.
 
-The selected-break helper conserves both pieces of caller-supplied DNA and is inferred by default. It does not predict Cas9 cut offsets, PAM recognition, binding, yields or amplifiability across an unassembled library. Whole RNA/RT/adapter/junction/PCR/read geometry, guide-stock molecular inventory, direct Roberts2015/Alon2011 predecessor originals and authoritative modified-adapter ordering records remain deferred. The supplement explicitly attributes adaptation of DASH, but no predecessor constructor is imported. No source information is accepted as confirmed absent.
+The selected-break helper conserves both pieces of caller-supplied DNA and is inferred by default. It does not predict Cas9 cut offsets, PAM recognition, binding, yields or amplifiability across an unassembled library. Native RNA/RT/junction/PCR occupancy and guide-stock molecular inventory remain open. Roberts 2015 and Vigneault 2012 were reviewed for the adapter order; Eminaga et al. 2013, cited by Roberts, was not followed (depth two). The supplement explicitly attributes adaptation of DASH, but no predecessor constructor is imported. No source information is accepted as confirmed absent.
+
+## Sequencing readout
+
+The study reports HiSeq 2500 single-end 50-base reads for the brain bead-cleanup pool. The Reverse PCR primer carries the full TruSeq Read 1 site, so the page draws the standard TruSeq Read 1 primer as inferred standard Illumina chemistry. Read 1 starts in the 5′ adapter variable bases and then the insert. How the 7-base index was acquired is not stated.
 
 ### First-copy precursor
 
@@ -36,7 +44,7 @@ The bounded recheck used the published main small-RNA sequencing Methods, Supple
 {{scene: chem.pcr1_copying_reference()[1]}}
 ```
 
-These conditional contacts leave the source's 3′ adapter terminal-polarity discrepancy, actual ligation products, and run-primer geometry unresolved. The study lists GSE116029. No reads were sampled. [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116029)
+These conditional contacts leave the actual ligation products and native read-primer occupancy unresolved; the 3′ adapter terminal assignment follows the predecessor ordering records (above). The study lists GSE116029. No reads were sampled. [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116029)
 
 ### PCR2 contacts in the selected human-brain library
 
@@ -47,7 +55,7 @@ separate indexed PCR2 daughter through the two recovery steps.
 The diagram leaves the composition of the treated reaction
 mixture and its actual occupied products open. The sequencing
 plan records the reported 50-base single-end brain-library read.
-The historical adapter-end discrepancy, index-member assignment
+The index-member assignment
 and complete occupied library geometry remain open. No reads were
 sampled.
 [Defining MAD-DASH Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6698666/)

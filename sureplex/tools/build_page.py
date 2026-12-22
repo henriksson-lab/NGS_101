@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a sequencing-first view of the native SurePlex/VeriSeq PGS library."""
+"""Build the retained chemistry and sequencing view of the native SurePlex/VeriSeq PGS library."""
 from pathlib import Path
 import sys
 
@@ -22,13 +22,6 @@ def render() -> str:
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS, "The VeriSeq guidance note describes a "
-                           "36-cycle single-read MiSeq recipe for single- or dual-index "
-                           "libraries. The graph follows the dual-index preparation. "
-                           "Exact index cycles and an executed run remain unassigned."),
-        panel(final.rows(), cls="long",
-              caption="Normalized native single-stranded genomic library; retained strand orientation unresolved"),
         '<h2>From whole-genome amplification to the normalized single strand</h2>',
         '<p>The SurePlex guide supplies proprietary preamplification and whole-genome '
         'amplification stages. VeriSeq tagmentation and indexing add the library '
@@ -43,6 +36,15 @@ def render() -> str:
                         ("amplified", "neutralized"),
                         ("normalized_ss", "norm_wash2_retained")),
         ),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(M.READ_SPECS, "The VeriSeq guidance note describes a "
+                           "36-cycle single-read MiSeq recipe for single- or dual-index "
+                           "libraries. The graph follows the dual-index preparation. "
+                           "Exact index cycles and an executed run remain unassigned."),
+        panel(final.rows(), cls="long",
+              caption="Inferred normalized single-stranded library. Either orientation represents one possible isolated strand"),
+        '</section>',
         '<details><summary>Commercial scope and unresolved strand assignments</summary>',
         info(M.CAVEAT), info(M.SOURCE_LIMITATION), '</details></div>',
     ))

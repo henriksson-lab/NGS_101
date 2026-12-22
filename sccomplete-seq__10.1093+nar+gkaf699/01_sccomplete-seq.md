@@ -111,3 +111,15 @@ for post-depletion amplification and cleanup. The two parallel reagent
 allocations remain in the full route. ADT, HTO and large RNA are separate
 paths. Supplementary Fig. S1B supplies the paired RNA read assignments.
 The unnamed 8-base archived field does not establish a physical index role.
+
+## Rebuild 2026-12-21: bead arm and large-cDNA branch
+
+🟡 The graph now carries the Chromium v3.1 gel-bead oligo on every drawn cDNA and library: partial Read 1 `CTACACGACGCTCTTCCGATCT` (identical to the study's printed preamplification forward primer), a 16-base cell barcode, a 12-base UMI and the poly(dT)VN tract, from 10x CG000204 Rev D (appendix, Oligonucleotide Sequences). The barcode and UMI bases are placeholders. The bead oligo itself is not printed by this study, so it is inferred vendor chemistry.
+
+🟡 Large-cDNA branch (the study delegates to "10x Chromium v3.1"): the barcode-proximal fragment is end-repaired and dA-tailed, the Adaptor Oligos PN-2000094 (partial Read 2 stem and arm, 3' T) are ligated to the dA end, and the Table S2 library forward and indexed reverse primers amplify it. The reverse primer 3' tail `GTGACTGGAGTTCAGACGTGT` equals the CG000204 Rev D sample-index PCR primer layout, which supports the single-index v3.1 guide as the delegate; the study does not name the guide revision or kit SKU. The drawn library is P5 + partial Read 1 + barcode + UMI + poly(dT)VN + insert + dA + adaptor + i7 + P7.
+
+🔴 Published discrepancies declared on the page and in the central register: (1) CG000204 Rev D draws the Adaptor Oligos top strand ending CAGTCA but its ligation-product drawing ends CAGTCAC; the model uses CAGTCAC. (2) Study Methods give two depletion reactions for 50 ng, whereas the Bio-Rad guide Table 4 gives 0.1–20 ng per reaction; the model keeps the study allocation.
+
+🔴 The post-depletion PCR primers (SEQuoia kit reagents) are not printed; recorded in `PCR_PRIMER_EXCEPTIONS`. The Bio-Rad guide is a manual-download row in the source manifest, so the earlier source review (not this pass) is the only read of it.
+
+🟡 Reads: the sequencing plan stays a limitation-based plan without an exact primer geometry. The short-RNA reverse primer tail (`GTGACTGGAGTTCCT`, from the TSO) shares only its first 12 bases with the standard TruSeq Read 2 primer, so the Read 2 primer for the short library is not assigned; Supplementary Fig. S1B only labels Read 2 as transcript sequence.

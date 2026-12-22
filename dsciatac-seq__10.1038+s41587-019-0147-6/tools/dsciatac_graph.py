@@ -15,6 +15,7 @@ from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
 
 ASSEMBLY = D.SOURCE + " (Methods 'Assembly of indexed Tn5 transposome complexes'; Supplementary Table 6)"
 WELLS = D.SOURCE + " (Methods 'Species mixing controls': 24/48/96-plex wells, pooled and washed without Tn5)"
+PCR_PRIMER_EXCEPTIONS = D.PCR_PRIMER_EXCEPTIONS
 
 
 ME_COMPLEMENT_WRITTEN = "/5Phos/CTGTCTCTTATACA/3ddC/"
@@ -76,7 +77,7 @@ def protocol_graph() -> ProtocolGraph:
                                   (load_condition,InputRole.CONDITION)),(loaded,),
                 changes_molecule=False,source=ASSEMBLY)
     tagged = graph.product("tagmented_cells", "well-specific Tn5-barcoded tagmented cells",
-                           MaterialKind.MOLECULAR, source=WELLS)
+                           MaterialKind.MOLECULAR, state=D.transferred_end(r1.state), source=WELLS)
     graph.react("tagment", "Tagment that well’s cells with its loaded indexed transposome",
                 StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL),
@@ -93,18 +94,13 @@ def protocol_graph() -> ProtocolGraph:
                  (tn5, InputRole.CATALYST)), (other_wells,), source=WELLS)
     graph.declare_reviewed_scope((peer_nuclei.id, peer_transposomes.id, "tagment_other_wells"), WELLS)
     pool = graph.product("unwashed_cell_pool", "Combined Tn5-barcoded cells before washing",
-                         MaterialKind.MOLECULAR, source=WELLS)
+                         MaterialKind.MOLECULAR, state=tagged.state, source=WELLS)
     graph.react("pool_indexed_wells", "Pool cells from the separately tagmented wells",
                 StepKind.POOL, ((tagged, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
                 (pool,), source=WELLS, changes_molecule=False)
     wash = graph.input("wash_buffer", "tagmentation buffer without Tn5", MaterialKind.SELECTION, source=WELLS)
-    pooled_view = Scene()
-    pooled_view.strand("retained indexed chromatin", [
-        Segment("Gap-bearing products from multiple indexed wells",
-                "[Tagmented nuclei with well-specific indexes]", placeholder=True),
-    ], label="Pooled indexed chromatin entering droplets")
     pooled = graph.product("pooled_cells", "pooled, washed Tn5-barcoded cells", MaterialKind.MOLECULAR,
-                           state=pooled_view, source=WELLS)
+                           state=pool.state, source=WELLS)
     wash_waste = graph.product("wash_waste", "wash supernatant", MaterialKind.WASTE, source=WELLS)
     graph.react("pool_wash", "Wash pooled cells with tagmentation buffer without Tn5",
                 StepKind.CLEANUP, ((pool, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),

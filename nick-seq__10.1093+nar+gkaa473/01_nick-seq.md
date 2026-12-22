@@ -123,3 +123,60 @@ Clontech DNA SMART ChIP-Seq kit named in the TdT route. Clontech manual
 boundary followed by a distinct DNA-copying and template-switching
 reaction before the study's final PCR. The recovered NT substrates,
 native primer occupancy and exact kit revision remain unresolved.
+
+## Sequenced ends of the paired positive libraries
+
+The Clontech DNA SMART ChIP-Seq manual 030316, Figure 1, HT index table and
+Sequencing Analysis Guidelines place the i5-bearing Forward PCR Primer HT
+on the switch side and the i7-bearing Reverse PCR Primer HT on the poly(dA)
+side. The 2015 Clontech FAQ pp. 2–3 confirms the TruSeq DNA HT index family.
+The diagrams infer the conventional P5 and P7 ends for both PCR products.
+The eight-base index positions are shown, with the selected members and
+native connector bases open. The diagrams follow the positive molecules
+through their respective matched-control pools and size selections. In NT
+the negative control substitutes water for DNA polymerase I.
+
+The article describes NextSeq 500 paired 75-base sequencing. GEO
+GSE138173 and ENA PRJNA574988 identify the corresponding laboratory
+DH10B Nb.BsmI validation runs SRR10203780 (NT) and SRR10203782 (TdT) as
+paired HiSeq 2000 deposits. The first 4,096 complete records per mate
+were read from the initial 524,288 compressed bytes of each ENA FASTQ.
+All sampled reads were 40 bases. Starting from the reverse complement
+of the TruSeq Read 1 footprint, exact prefix matches of at least 14
+bases in Read 2 occurred in 12 NT and 3 TdT records. The longest exact
+prefixes were 24 and 19 bases, respectively. Their occurrence in the
+opposite read supports the shared Read 1 footprint but leaves the
+uncaptured part inferred. The three trimmed bases belong to the
+template-switch boundary and have mixed base identities in the
+deposits. The FAQ and manual recommend a custom Read 2 primer. The
+deposit does not identify its order or its use, and the diagrams keep
+that landing unresolved while locating the tail side that supplies
+the mapped TdT read. The deposited read lengths and instrument labels
+are recorded separately from the article's acquisition.
+
+[Clontech DNA SMART manual 030316](https://paperzz.com/doc/8607147/dna-smart%E2%84%A2-chip-seq-kit-user-manual) ·
+[Clontech 2015 ChIP-Seq FAQ](https://www.mediray.co.nz/media/16240/is_clontech_dna_w-chip-seq_faqs.pdf#page=3) ·
+[GEO GSE138173](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE138173) ·
+[ENA NT run](https://www.ebi.ac.uk/ena/browser/view/SRR10203780) ·
+[ENA TdT run](https://www.ebi.ac.uk/ena/browser/view/SRR10203782)
+
+## Poly(dA)-side Read 2 adapter from read-through, 2026-12-20
+
+🟡 A larger bounded sample read the first 200,000 records per mate of
+SRR10203782 (TdT) and SRR10203780 (NT). The reads are kept outside the
+repository. In Read 1, 105 TdT and 184 NT reads run from the poly(T) tail into
+`AGATCGG…`. Of these, 96 and 155 match the TruSeq Read 2 adapter exactly up to the
+end of the 40-base read. The longest exact run is
+`{{= chem.R2_OBSERVED }}` (22 bases, NT). The poly(dA) primer's 5′ handle is
+therefore drawn as the TruSeq Read 2 primer sequence. The last 22 bases are
+read-supported, and the first 12 come from the TruSeq HT Reverse PCR Primer
+family named in the Clontech FAQ. The switch-side handle uses the read-supported
+24-base Read 1 footprint. The direct HT-index-to-Read 1 join of the TruSeq HT
+Forward primer family replaces the former junction placeholder. The two kit PCR
+primers are now assigned as TruSeq HT i5/i7 families, with the selected index
+members not reported, so the PCR-primer exception is removed. Most NT Read 2
+records in the sample start with an A run, as expected when a standard Read 2
+primer ends at the tail. The TdT Read 2 starts in genomic-looking sequence,
+which fits the kit's recommended custom Read 2 primer that spans the tail. That
+use is inferred, not reported. All inferred handles remain marked; Clontech does
+not print its oligos.

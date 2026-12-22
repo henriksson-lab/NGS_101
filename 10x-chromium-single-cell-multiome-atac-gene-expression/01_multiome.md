@@ -30,7 +30,8 @@ The commercial Multiome assay jointly measures open chromatin and polyadenylated
 7. GEX starts with 10 µl from the 40 µl amplified cDNA eluate recovered by SPRIselect.
    A separate 1 µl sample provides the Bioanalyzer yield estimate for choosing the sample-index
    PCR cycle count. The production aliquot undergoes fragmentation + end repair + A-tailing, Adaptor Oligos PN-2000094 ligation, Dual Index
-   TT Set A PCR (54 °C anneal). 🔴 adaptor strands and ends not printed.
+   TT Set A PCR (54 °C anneal). 🔴 Rev G does not print the adaptor strands; 🟡 the same
+   catalogue part is printed in CG000315 Rev E (see §4).
 
 Sequencing (lines 5145–5285): ATAC Read 1N 50, i7 8, i5 24 (8-nt spacer + 16-nt barcode; NextSeq
 500/550 need a custom recipe with 8 dark cycles), Read 2N 49; GEX 28/10/10/90. 🟢
@@ -135,9 +136,33 @@ PN-2000089 cDNA primer pair. Its partial Read 1 arm matches the Multiome
 GEX bead oligo. The model uses the reverse primer to bound a candidate
 cDNA footprint. The barcode-bearing fragment retains the partial
 Read 1, barcode, UMI and poly(dT) intervals through fragmentation.
-The GEX adaptor model shows only a compatible Read 2-side contact and
-an open junction. The Pre-Amp Primers PN-2000271 contacts and the exact
-steps creating both ends of the index-ready GEX fragment remain open.
+GEX adaptor (2026-12-20): 🟡 CG000315 Rev E, Appendix p. 62 (Protocol
+Step 3.3) prints the same catalogue part, Adaptor Oligos PN-2000094:
+`5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′` (Partial Read 2) paired with
+`3′-TCTAGCCTTCTCG-5′`, a 3′-dT overhang that ligates to the dA-tailed
+cDNA end. The page draws this same-part adaptor, the cohesive dA/dT
+junction and the sealed product, marked inferred by catalogue number.
+The Read 2 arm matches the Rev G final library. With both ends of the
+ligated precursor known, the Dual Index TT Set A primers have exact
+inward footprints: the 13-base i5 3′ overlap with the bead partial Read 1
+and the 22-base i7 arm complementary to the adaptor long strand.
+
+Pre-Amp Primers PN-2000271 (🔴): CG000338 Rev B, F and G name the stock
+only by part number and print no oligo sequences; it is specific to the
+Multiome kit, so no same-part print exists in the other 10x guides
+inspected. Its contacts on the two branches are therefore not drawn.
 
 The final panels are independent guide references. The page is a direct
 preview pending evidence for the transitions above.
+
+
+### 2026-12-21 source triage
+
+The source review no longer lists the internal bridge/barcoding reagent
+as an unavailable source. No 10x document discloses that formulation,
+so it is recorded as an open question about an undisclosed vendor
+component, not as a missing paper. The ATAC barcode join stays undrawn
+and the page states that 10x does not describe it. The Pre-Amp Primers
+(PN-2000271) are likewise unprinted; the pre-amplification PCR keeps its
+documented primer exception. No outstanding source document blocks the
+page.

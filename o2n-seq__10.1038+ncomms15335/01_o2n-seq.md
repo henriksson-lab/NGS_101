@@ -51,3 +51,7 @@ primer 2 against the printed P7 arm's suffix. These contacts are a vendor
 comparison for the study's NEXTflex 514102 barcode set. The study stock's
 full orders, selected barcode and occupied contacts remain unresolved.
 [Bioo 5140-02 manual, Appendix A](https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/5140-02-NEXTflex-DNA-Sequencing-Kit.pdf#page=19)
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Open: the Methods add "1 µl of primers" for second-strand synthesis without naming them. Supplementary Fig. 1 step 5 draws the new strand with its 5′ end against the adapter-proximal AGATC and its 3′ end paired to TACTCTCAATAGCAGCTT, leaving a 12-nt gap, but prints no primer order. Read starts in SRR4053715 (after the five-base trim) may resolve it. 🟡 The NEXTflex 514102 adapters and primer mix are standard TruSeq-type chemistry and can be drawn inferred on the final library; that ends fix was not implemented in this pass. The `pending` hold stays.

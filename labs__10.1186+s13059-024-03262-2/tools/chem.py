@@ -20,8 +20,11 @@ from pathlib import Path
 from dataclasses import replace
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment, complement_segments
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2, KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+import seqprimers as sp
+from pcr import PCRStrandContact, StrandPCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -36,48 +39,88 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 RNA_KIT = "Roche KAPA RNA HyperPrep Technical Data Sheet, June 2023, KK8541, steps 2–9"
 
 
-def rna_library_duplex(prior, *, tailed=False, adapters=False):
-    """Retain the two cDNA strands and the compatible local end classes."""
-    first = prior.strands["first strand"].segs[0]
-    if "second strand" in prior.strands:
-        marked = prior.strands["second strand"].segs[0]
-    else:
-        marked = replace(complement_segments((first,))[0],
-                         name="representative dUTP-marked second strand")
-    top = [first]
-    bottom = [marked]
-    if tailed:
-        top.append(Segment("first-strand 3′ dA", "A", inferred=True))
-        bottom.append(Segment("second-strand 3′ dA", "A", inferred=True))
+I7_FEATURE = feature('labs_i7', 'sample_index', 'unknown')
+UNIVERSAL = P5 + TRUSEQ_READ1[4:]           # TruSeq universal adapter strand, 3′ T
+INDEXED_HEAD = revcomp(TRUSEQ_READ2)[1:]    # indexed strand 5′ part after the insert dA
+KAPA_PRIMERS = KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+STANDARD_BASIS = ('KK8541 is supplied without adapters; LABS does not name the adapter set. Under '
+                  'the 2026-12-20 standard-chemistry rule the KAPA single-indexed TruSeq-type '
+                  'Y adapter and the KAPA Library Amplification Primer Mix (P5/P7) are drawn inferred.')
+
+
+def adapter_arms():
+    universal = [Segment('P5 universal arm', UNIVERSAL[:-13], 'p5', inferred=True),
+                 Segment('universal stem', UNIVERSAL[-13:-1], 'r1', inferred=True),
+                 Segment('adapter dT', 'T', 'r1', inferred=True)]
+    indexed = [Segment('indexed stem', INDEXED_HEAD[:12], 'r2', inferred=True),
+               Segment('indexed arm', INDEXED_HEAD[12:], 'r2', inferred=True),
+               Segment('i7 index', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+               Segment('P7 arm complement', revcomp(P7), 'p7', inferred=True)]
+    return universal, indexed
+
+
+UNPAIRED_ARMS = ('P5 universal arm', 'indexed arm', 'i7 index', 'P7 arm complement')
+
+
+def y_adapter():
+    universal, indexed = adapter_arms()
+    sc = Scene()
+    sc.strand('universal', universal, label='INFERRED — TruSeq-type universal adapter strand')
+    sc.anneal('indexed', indexed, to='universal', pair=('indexed stem', 'universal stem'),
+              label='INFERRED — TruSeq-type indexed adapter strand', mod5='p',
+              unpaired=('indexed arm', 'i7 index', 'P7 arm complement'))
+    sc.ligation_end('universal', 'adapter dT', kind='cohesive', polarity='3-prime', owner='adapter')
+    return sc
+
+
+def rna_library_duplex(first, *, marked=None, tailed=False, adapters=False):
+    """Both cDNA strands, optionally dA-tailed or carrying Y-adapter arms."""
+    first = list(first)
+    if marked is None:
+        marked = [replace(part, name=part.name + ' (dUTP-marked copy)')
+                  for part in complement_segments(first)]
+    top, bottom = list(first), list(marked)
+    if tailed or adapters:
+        top.append(Segment('first-strand 3′ dA', 'A', inferred=True))
+        bottom.append(Segment('second-strand 3′ dA', 'A', inferred=True))
+    unpaired = ()
     if adapters:
-        first_tail = prior.strands["first strand"].segs[-1]
-        second_tail = prior.strands["second strand"].segs[-1]
-        top = [
-            role("adapter arm A", inferred=True),
-            Segment("Adapter-derived dT opposite the second-strand dA", "T", inferred=True),
-            first, first_tail, role("adapter arm B", inferred=True),
-        ]
-        bottom = [
-            role("opposite adapter arm B", inferred=True),
-            Segment("Adapter-derived dT opposite the first-strand dA", "T", inferred=True),
-            marked, second_tail, role("opposite adapter arm A", inferred=True),
-        ]
+        universal, indexed = adapter_arms()
+        top = [*universal, *top, *indexed]
+        bottom = [*universal, *bottom, *indexed]
+        unpaired = UNPAIRED_ARMS
     scene = Scene()
-    scene.strand("first strand", top, label="first-strand cDNA")
-    scene.anneal("second strand", bottom, to="first strand", pair=(marked.name, first.name),
-                 label="dUTP-marked second strand",
-                 unpaired=tuple(part.name for part in (*top, *bottom) if part.is_role_token()))
+    scene.strand('first strand', top, label='first-strand cDNA')
+    scene.anneal('second strand', bottom, to='first strand', pair=(marked[-1].name, first[0].name),
+                 label='dUTP-marked second strand', unpaired=unpaired)
     if tailed:
-        for strand in ("first", "second"):
-            scene.ligation_end(f"{strand} strand", f"{strand}-strand 3′ dA",
-                               polarity="3-prime", kind="cohesive", owner="substrate")
+        for strand in ('first', 'second'):
+            scene.ligation_end(f'{strand} strand', f'{strand}-strand 3′ dA',
+                               polarity='3-prime', kind='cohesive', owner='substrate')
     if adapters:
-        scene.junction("first strand", top[3].name, top[4].name, "Selected 3′ dA ligation boundary")
-        scene.junction("second strand", bottom[3].name, bottom[4].name, "Selected 3′ dA ligation boundary")
-        scene.note("first strand", "INFERRED local A:T junctions of the kit reference. "
-                   "Adapter footprints and index sequences are unassigned.")
-        scene.note("second strand", "The dUTP-marked strand is suppressed by the kit amplification polymerase.")
+        scene.junction('first strand', 'adapter dT', first[0].name, 'Adapter dT joined to the cDNA 5′ end')
+        scene.junction('first strand', 'first-strand 3′ dA', 'indexed stem', 'cDNA dA joined to the indexed strand')
+        scene.note('second strand', 'The dUTP-marked strand is suppressed by the kit amplification polymerase.')
     return scene
+
+
+def final_library(first):
+    lib = Construct([
+        Segment('P5 and Read 1 arm', UNIVERSAL, 'r1', inferred=True), *first,
+        Segment('first-strand 3′ dA', 'A', inferred=True),
+        Segment('Index 1 / Read 2 arm', INDEXED_HEAD, 'r2', inferred=True),
+        Segment('i7 index', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+        Segment('P7 arm complement', revcomp(P7), 'p7', inferred=True),
+    ], name='INFERRED — KAPA single-indexed LABS library (first-strand orientation)')
+    primers = sequencing_primers()
+    problems = sp.verify(lib, primers, tuple(p.role for p in primers))
+    if problems:
+        raise ValueError('invalid LABS library: ' + '; '.join(problems))
+    return lib
+
+
+def sequencing_primers():
+    return (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
 
 
 def protocol_graph():
@@ -185,12 +228,14 @@ def protocol_graph():
        'Protease-treated extended DNA and reagents', state=x.state, source=prep_source)
     copied_tail, copied_insert = extended.segments[-2:]
     rna_insert = replace(copied_insert, name='RNA copy of the converted genomic interval')
-    rna_parts = (replace(copied_tail, name='Copied RNA at the adapter junction',
+    rna_parts = (Segment('T7 transcript start (+1 to +3)', 'GGG', inferred=True,
+                         note='T7 RNA polymerase initiates at the GGG that ends the restored promoter.'),
+                 replace(copied_tail, name='Copied RNA at the adapter junction',
                          top=copied_tail.top.replace('T', 'U'), inferred=True), rna_insert)
     transcription_view = Scene()
     transcription_view.strand('RNA copy', rna_parts,
                               label='INFERRED — junction and genomic region within a T7 transcript')
-    transcription_view.note('RNA copy', 'The transcription start and full transcript length remain open.')
+    transcription_view.note('RNA copy', 'INFERRED start at the promoter GGG; run-off length depends on the insert.')
     transcription_view.strand('Retained treated DNA template', x.state.strands['T7-tagged DNA'].segs,
                               label='Independent original DNA template')
     transcription_view.anneal('Retained complementary DNA', x.state.strands['Extended T7 primer'].segs,
@@ -232,10 +277,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Residual RNA amount and fate unassigned.'))
     g.declare_reviewed_scope(('rna_quant', 'rna_qubit_kit', 'measure_rna_yield', 'rna_aliquot'), quant_source)
     x = selected
-    transcript_interval = x.state.strands['molecule'].segs[-1]
+    transcript_parts = tuple(x.state.strands['molecule'].segs)
     op('rna_fragmentation','Prepare RNA fragments for random priming',S.FRAGMENTATION,
        'KAPA fragmentation, priming and elution buffer','IVT RNA fragments',
-       state=molecule("Selected internal IVT RNA fragment", (transcript_interval,)),source=RNA_KIT)
+       state=molecule("Representative 5′-terminal IVT RNA fragment", transcript_parts),source=RNA_KIT)
     random=g.product('rna_random_primers','random primers carried in the vendor priming mix',
                      K.OLIGO,source=RNA_KIT)
     primed=g.product('rna_primed_template','fragmented RNA and co-present priming mixture',
@@ -243,13 +288,13 @@ def protocol_graph():
     g.react('rna_priming_inventory','Track RNA and random-primer components of the same preparation',
             S.GENERIC,((x,R.TEMPLATE),),(primed,random),changes_molecule=False,source=RNA_KIT)
     script=g.input('rna_library_stock','KAPA Script first-strand master mix',K.CATALYST,source=RNA_KIT)
-    copied_rna, = primed.state.strands['molecule'].segs
-    first_cdna = replace(complement_segments((copied_rna,))[0],
-                         name='First-strand cDNA copied from the retained RNA region')
+    copied_rna = tuple(primed.state.strands['molecule'].segs)
+    first_cdna = [replace(part, name='First-strand cDNA: ' + part.name)
+                  for part in complement_segments(copied_rna)]
     first_view = Scene()
-    first_view.strand('RNA template', (copied_rna,), label='Selected RNA fragment')
-    first_view.anneal('first strand', (first_cdna,), to='RNA template',
-                      pair=(first_cdna.name, copied_rna.name), label='First-strand cDNA')
+    first_view.strand('RNA template', copied_rna, label='Selected RNA fragment')
+    first_view.anneal('first strand', first_cdna, to='RNA template',
+                      pair=(first_cdna[-1].name, copied_rna[0].name), label='First-strand cDNA')
     cDNA=g.product('rna_library_product','First-strand cDNA/RNA hybrid',K.MOLECULAR,
                    state=first_view, source=RNA_KIT)
     g.react('rna_library','Random-prime first-strand cDNA from the IVT RNA',S.REVERSE_TRANSCRIPTION,
@@ -259,34 +304,35 @@ def protocol_graph():
                          'Single KAPA Second Strand Synthesis & A-Tailing master mix',
                          K.CATALYST, source=RNA_KIT)
     duplex = g.product('rna_second_strand_product', 'Selected duplex with a dUTP-marked second strand',
-                       K.MOLECULAR, state=rna_library_duplex(cDNA.state), source=RNA_KIT)
+                       K.MOLECULAR, state=rna_library_duplex(first_cdna), source=RNA_KIT)
     g.react('rna_second_strand', 'Copy the first cDNA strand in the shared second-strand and A-tailing mixture',
             S.EXTENSION, ((x,R.TEMPLATE),(finish_mix,R.CATALYST)), (duplex,), source=RNA_KIT)
     x = g.product('rna_second_and_atail_product', 'dA-tailed duplex with a dUTP-marked second strand',
-                  K.MOLECULAR, state=rna_library_duplex(prior=duplex.state, tailed=True), source=RNA_KIT)
+                  K.MOLECULAR, state=rna_library_duplex(first_cdna, tailed=True), source=RNA_KIT)
     g.react('rna_second_and_atail', 'Add terminal dA in the same reaction mixture',
             S.TAILING, ((duplex,R.TEMPLATE),(finish_mix,R.CATALYST)), (x,), source=RNA_KIT)
-    adapter_end = molecule("compatible adapter end class", (role("unassigned adapter"), Segment("3′ dT", "T", inferred=True)))
-    adapter_end.ligation_end("molecule", "3′ dT", polarity="3-prime", kind="cohesive", owner="adapter")
-    adapter=g.input('rna_adapter','Separately supplied RNA-library adapter family',K.ADAPTER,
-                    state=adapter_end,source=RNA_KIT)
+    adapter=g.input('rna_adapter','INFERRED — KAPA single-indexed TruSeq-type Y adapter',K.ADAPTER,
+                    state=y_adapter(),inferred=True,source=RNA_KIT)
     ligase=g.input('rna_adapter_ligase','KAPA DNA Ligase mix',K.CATALYST,source=RNA_KIT)
     adapted=g.product('rna_adapter_product','Adapter-ligated duplex with marked second strand',
-                      K.MOLECULAR,state=rna_library_duplex(prior=x.state, adapters=True),source=RNA_KIT)
-    g.react('rna_adapter_ligation','Ligate compatible 3′ dT adapters to the dA-tailed cDNA',
+                      K.MOLECULAR,state=rna_library_duplex(first_cdna, adapters=True),inferred=True,source=RNA_KIT)
+    g.react('rna_adapter_ligation','Ligate dT-tailed Y adapters to both dA-tailed cDNA ends',
             S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
             geometry=AdapterLigationGeometry.known(
                 'cohesive', adapter.state, x.state,
-                statement="The delegated KAPA guide defines dA/dT ligation; LABS does not assign an adapter order."),
+                statement='The KAPA guide defines dA/dT ligation; the TruSeq-type adapter is standard '
+                          'vendor chemistry drawn inferred because LABS names no adapter set.'),
             source=RNA_KIT)
     x=adapted
     clean('rna_adapter_clean1','First post-ligation bead cleanup (0.63× in vendor guide)')
     clean('rna_adapter_clean2','Second post-ligation bead cleanup (0.7× in vendor guide)')
-    primers=g.input('rna_pcr_mix','Library Amplification Primer Mix or compatible custom pair',
-                    K.MOLECULAR,source=RNA_KIT)
-    forward=g.product('rna_pcr_forward','forward functional component of the primer pair',K.OLIGO)
-    reverse=g.product('rna_pcr_reverse','reverse functional component of the primer pair',K.OLIGO)
-    g.react('rna_pcr_primer_inventory','Track the pair of primer components',S.GENERIC,
+    primers=g.input('rna_pcr_mix','INFERRED — KAPA Library Amplification Primer Mix (P5/P7)',
+                    K.MOLECULAR,source=RNA_KIT,inferred=True)
+    forward=g.product('rna_pcr_forward','P5 library amplification primer',K.OLIGO,
+                      state=Construct([Segment('P5 primer', KAPA_PRIMERS[0], 'p5', inferred=True)]))
+    reverse=g.product('rna_pcr_reverse','P7 library amplification primer',K.OLIGO,
+                      state=Construct([Segment('P7 primer', KAPA_PRIMERS[1], 'p7', inferred=True)]))
+    g.react('rna_pcr_primer_inventory','Identify the two primers of the amplification mix',S.GENERIC,
             ((primers,R.TEMPLATE),),(forward,reverse),changes_molecule=False,source=RNA_KIT)
     ready_mix = g.input('rna_pcr_readymix', 'KAPA HiFi HotStart ReadyMix',
                         K.MOLECULAR, source=RNA_KIT)
@@ -297,25 +343,16 @@ def protocol_graph():
     g.react('rna_pcr_mix_inventory', 'Identify the co-present PCR ReadyMix components',
             S.GENERIC, ((ready_mix, R.TEMPLATE),), (polymerase, dntps, buffer),
             source=RNA_KIT, changes_molecule=False)
-    retained_cdna = x.state.strands['first strand'].segs[2]
-    amplified_view = Scene.duplex([
-        Segment("Adapter-derived arm A", "X" * 10, placeholder=True),
-        retained_cdna,
-        Segment("Adapter-derived arm B", "X" * 10, placeholder=True),
-    ], label="Representative unmarked PCR duplex")
-    amplified_view.strand("reaction companions", [
-        role("Original PCR template classes and carryover; recovery unassigned"),
-    ])
-    amplified=g.product('rna_pcr_product','DNA copies derived from the first cDNA strand',
-                        K.MOLECULAR,state=amplified_view,source=RNA_KIT)
+    amplified=g.product('rna_pcr_product','Library copies of the first cDNA strand; original templates until cleanup',
+                        K.MOLECULAR,state=final_library(first_cdna),inferred=True,source=RNA_KIT)
     g.react('rna_pcr','Amplify adapter-ligated cDNA; suppress the dUTP-marked strand',
             S.PCR,((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),
                    (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amplified,),
-            geometry=PCRGeometry.unavailable(
-                x.state,reason="The recovered adapter-ligated duplex carries a dUTP-marked second strand. "
-                               "The vendor ReadyMix favors copying the unmarked first strand. "
-                               "KK8541 accepts separately chosen adapters and custom primers. "
-                               "The adapter selection, PCR primer footprints and cycles for LABS remain open."),
+            geometry=StrandPCRGeometry(
+                x.state, (PCRStrandContact('first strand', reverse.id, reverse.state, len(KAPA_PRIMERS[1])),),
+                'INFERRED — the P7 primer pairs with the 3′ end of the indexed arm on the first cDNA '
+                'strand. The P5 primer pairs with the copy of the universal arm. The ReadyMix '
+                'polymerase does not copy the dUTP-marked strand.', template_id=x.id),
             source=RNA_KIT)
     g.declare_reviewed_scope((ready_mix.id, 'rna_pcr_mix_inventory', primers.id, 'rna_pcr_primer_inventory', 'rna_pcr'),
                              RNA_KIT + ', step 9; scoped stock roles and strand-selective PCR only')
@@ -330,9 +367,9 @@ def protocol_graph():
             ((x,R.TEMPLATE),(provider,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
     g.declare_reviewed_scope((provider.id, 'loading', library.id), sequencing_source)
     g.sequence(library, SequencingPlan(
-        acquired_roles=('Read 1',), read_lengths={'Read 1': 75},
-        read_uses={'Read 1': 'Trim adapters and low-quality bases with Trim Galore. Align to '
-                               'hg19 and call CpG methylation after deduplication with Bismark.'},
+        library=library.state, primers=sequencing_primers(),
+        acquired_roles=('Read 1',), unassigned_roles=('Index 1 (i7)',), read_lengths={'Read 1': 75},
+        read_uses={'Read 1': 'include'},
         limitation=READOUT))
     g.declare_reviewed_scope((
         'input', 'endprep', 'endprep_stock', 'ligase', 'ligate', 'ligate_clean', 'ligate_clean_condition',
@@ -349,7 +386,19 @@ def protocol_graph():
         'rna_pcr_cleanup', 'rna_pcr_cleanup_condition',
     ), RNA_KIT + '; assigned kit steps and local A:T contact only')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'rna_pcr', reason=PENDING_REVIEW))
     return g
+
+
+PENDING_REVIEW = (
+    'Reviewed 2026-12-21: published PMC11177480 Methods lines 211–237, Figure 1A and Supplementary '
+    'Table S1. The Methods themselves give the KK8504 end-prep and ligation conditions, the '
+    'MECOV50 conversion, the EpiMark extension with the printed T7 primer, protease, HiScribe '
+    'transcription and DNase/cleanup steps; the vendor guides for these standard enzyme kits '
+    'add no molecular sequence or geometry. KK8541 finishing follows the June 2023 Roche guide. '
+    'KK8541 supplies no adapters and LABS names none, so the TruSeq-type KAPA Y adapter and the '
+    'KAPA P5/P7 amplification primers are drawn inferred as standard vendor chemistry '
+    '(2026-12-20 rule). The index member and cycle number remain read limitations.')
 
 PAGE_FILE = 'labs.html'
 
@@ -375,45 +424,52 @@ def retained_route(graph):
          'Random priming copies the selected RNA interval. The second DNA strand carries dUTP, '
          'and the duplex gains two dA ends.'),
         ('rna_adapter_product', 'Add the sequencing adapter ends',
-         'The KAPA guide specifies a dT contact to each dA-tailed cDNA end. The LABS adapter orders '
-         'remain open.'),
+         'INFERRED — a TruSeq-type Y adapter joins each dA-tailed cDNA end through its dT.'),
         ('library', 'Recover the amplified first-strand-derived library',
-         'The selected library retains the cDNA interval. The kit polymerase suppresses '
-         'amplification from the marked second strand.'),
+         'INFERRED — P5/P7 PCR completes the library from the first cDNA strand. The kit '
+         'polymerase does not copy the dUTP-marked second strand.'),
     ):
         output = graph.materials[key]
-        workflow.react(title, output.state.rows(), name=title, note=caption)
+        state = output.state
+        rows = state.rows() if hasattr(state, 'rows') else Scene.duplex(list(state.segments), label=state.name).rows()
+        workflow.react(title, rows, name=title, note=caption)
     return workflow_panel(workflow)
 
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head
-    from seqprimers import read_spec, read_spec_table
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
-    plan = graph.sequencing['library']
-    return '\n'.join((
-        head('LABS'), '<main class="wrap"><h1>LABS</h1>',
-        '<p><a href="01_labs.html">Research notes</a></p>',
-        '<p>LABS reads methylation in human cell-free DNA after bisulfite conversion '
-        'and linear RNA amplification.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
-                                   'Converted genomic interval for alignment and CpG methylation calls',
-                                   'include'),), plan.limitation),
-        '<p>Aligned cytosines in the converted genomic interval support methylation calls. '
-        'Cytosines converted to uracil are represented as T in genomic orientation after copying.</p>',
+    graph = protocol_graph().require_publishable()
+    return assemble_page(graph, (
+        head('LABS'), '<main class="wrap" data-protocol-complete="true"><h1>LABS</h1>',
+        info('LABS reads methylation in human cell-free DNA after bisulfite conversion and linear '
+             'T7 RNA amplification. A fully methylated T7 adapter survives conversion, a printed '
+             'primer restores the promoter, and RNA copies of the converted insert are made into a '
+             'stranded KAPA RNA library. <a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info('INFERRED — ' + STANDARD_BASIS + ' The T7 transcript is drawn from the promoter GGG; '
+             'cfDNA insert bases are placeholders.'),
+        AnnotationSlot.INTRO,
         '<h2>From the end-prepared cfDNA to the sequencing library</h2>', retained_route(graph),
         '<details><summary>Full cfDNA and RNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '<details><summary>T7 adapter preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 't7_adapter')), '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout('library', note=(
+            'Read 1 (75 bases, single-end) starts in the insert next to the Read 1 adapter arm and '
+            'reads the first cDNA strand. After copying, unmethylated cytosines read as T in genomic '
+            'orientation; protected 5mC reads as C, giving CpG methylation calls.'),
+            caption='INFERRED — KAPA single-indexed LABS library and read direction'),
         '<details><summary>Clinical cfDNA archive example</summary>',
         f'<p>The separate clinical sample <a href="{H01_GEO}">GSM7426135 (H01)</a> '
         f'was deposited as <a href="{H01_SRA}">SRR24725545</a> on NextSeq 500. '
         'The archive stores one 83-base read per spot. The acquired cycle count remains open.</p>',
-        '</details></main>',
+        '</details>',
+        '<p class="research-notes"><a href="01_labs.html">Research notes</a></p>',
+        '</main>',
     ))
 
 
@@ -441,9 +497,9 @@ def selftest():
     c('The same RNA copy survives DNA digestion and RNA recovery',
       g.materials['rna_clean_kept'].state.strands['molecule'].segs,
       g.materials['ivt_product'].state.strands['RNA copy'].segs)
-    c('Sequencing duplex retains the first-strand cDNA interval',
-      g.materials['library'].state.strands['top'].segs[1],
-      g.materials['rna_library_product'].state.strands['first strand'].segs[0])
+    c('Sequencing library retains the first-strand cDNA interval',
+      [x.top for x in g.materials['library'].state.segments if x.name.startswith('First-strand cDNA')],
+      [x.top for x in g.materials['rna_library_product'].state.strands['first strand'].segs])
     src=Source(sources_root()/Path(__file__).resolve().parents[1].name/'s13059-024-03262-2_PMC11177480.xml.txt','Publishedmain219 originalT7ordering doi10.1186/s13059-024-03262-2')
     if have(c,src,label='source whole modified T7 ordering'):
         import re
@@ -451,6 +507,7 @@ def selftest():
         normalized=re.sub(r'/5Phos/','',T7_RAW).replace('iMe-dC','C').replace('/','')
         c('Normalized whole modified T7 ordering',T7,normalized)
         c('All source methylated Cs retained',chemistry('Source methylatedT7 long strand')['modified_bases'],tuple((i,'5mC')for i,b in enumerate(normalized)if b=='C'))
-    c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
+    c('Graph passes the publication contract',g.publication_problems(),[])
+    c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c.report()
 if __name__=='__main__':selftest()

@@ -77,3 +77,17 @@ NextSeq 500. The run XML lists fixed stored mates of 20 and 131 bases.
 The Methods specify 20 and 130 bases. The archive identifies the dataset
 and does not assign individual fragments or the illustrated IgG contact
 to specific reads. [Matched sequencing archive](https://www.ncbi.nlm.nih.gov/sra/SRR7064036)
+
+## Inferred Nextera XT i7 end and finished readout (2026-12-20)
+
+🟡 Under the 2026-12-20 rule for standard vendor chemistry, the tagmented bead-end
+fragment now carries the transferred Nextera i7-side adaptor (`GTCTCGTGGGCTCGG` +
+mosaic end), and the kit-side primer is drawn as a Nextera XT N7xx primer
+(P7–eight-base index–`GTCTCGTGGGCTCGG`). The exact index PCR pairs the published
+custom P5 hybrid with the copied bead handle and the N7 primer with the adaptor,
+giving custom P5 hybrid–J12–N8–T30–cDNA–Nextera Read 2 site–i7–P7. The custom Read 1
+primer (MOESM3 step 5d) reads the 12-base barcode and 8-base UMI; Read 2 uses the
+standard Nextera Read 2 site. The detailed protocol names only the Nextera XT kit
+(FC-131-1096), so the N7xx member and index-read cycles stay unassigned. The
+targeted IgG member is the base-resolved representative of the bead primer panel;
+other members share its route.

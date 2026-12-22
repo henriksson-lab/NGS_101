@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+import nanopore_library as ont
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from seqprimers import read_spec, read_spec_table
@@ -131,9 +132,9 @@ def protocol_graph():
          product='End-prepared DNA with representative opposing 3′ dA tails',state=ends)
     g.declare_reviewed_scope(('ont_repair_buffer', 'ont_end_prep_buffer'),
                              'ONT Ligation sequencing gDNA (SQK-LSK110), DNA repair and end-prep')
-    adapter_stock = Scene()
-    adapter_stock.strand('AMX-F', [Segment('Historical adapter', '[strands and ends unassigned]',
-                                           placeholder=True)])
+    # INFERRED SQK-LSK110 AMX-F DNA strands: Dorado LSK110 CCTGT template (class b) and the
+    # Kit 14 LA bottom strand (CHTD rev AV, class a); motor and leader not published.
+    adapter_stock = ont.ligation_adapter_scene(ont.ligation_adapter('SQK-LSK110'), name='AMX-F', declare_end=False)
     adapter = b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL,
                       state=adapter_stock)
     ligation_buffer = b.cond('ont_ligation_buffer', 'ONT Ligation Buffer (LNB) in the SQK-LSK110 reference')

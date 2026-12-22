@@ -119,7 +119,7 @@ def solid_adapter_geometry():
             sc.anneal("lower",[Segment("paired lower",bottom)],to="top",pair=("paired lower","paired"))
         sc.ligation_end("top","top" if name=="P1" else "paired",kind="blunt",owner="adapter",text="fragment-facing blunt end; distal 3′ TT retained")
         scenes.append(sc)
-    return AdapterLigationGeometry.known("blunt",*scenes,statement="Published Table9 gives both unbarcoded adapter strands; fragment-facing blunt end and distal 3′ TT are distinct ends. No unreported adapter phosphorylation is assigned.")
+    return AdapterLigationGeometry.known("blunt",*scenes,statement="Published Table9 gives both unbarcoded adapter strands; fragment-facing blunt end and distal 3′ TT are distinct ends. Table 9 prints none of the four adapter strands with a 5′ phosphate.")
 
 
 def protocol_graph():
@@ -129,10 +129,10 @@ def protocol_graph():
     def inp(i,label,kind=M.CATALYST,state=None):return g.input(i,label,kind,state=state)
     def prod(i,label,stage,kind=M.MOLECULAR,*,chemical_state=None):
         return g.product(i,label,kind,state=native_state(stage),chemical_state=chemical_state)
-    def cleanup(i,label,x):
-        reagent=inp(i+"_selection",label+" recovery; exact chemistry unassigned",M.SELECTION)
+    def cleanup(i,label,x,reagent_label):
+        reagent=inp(i+"_selection",reagent_label,M.SELECTION)
         y=g.product(i+"_retained",label+" retained mixture",x.kind,state=x.state,chemical_state=x.chemical_state)
-        waste=g.product(i+"_waste","unretained fraction; class composition unassigned",M.WASTE)
+        waste=g.product(i+"_waste","unretained fraction (composition not reported)",M.WASTE)
         g.react(i,label,K.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(y,waste));g.discard(waste,"physically unretained fraction; no complete RNA/oligo clearance asserted")
         return y
     def allocate(identifier, label, material, amount):
@@ -156,7 +156,7 @@ def protocol_graph():
     exo=inp("exoi","Exonuclease I");clean=prod("primer_digested","cDNA mixture plus primer hydrolysates","exo")
     g.react("remove_up1","Digest nonreactive UP1 with Exonuclease I",K.DIGESTION,((first,R.TEMPLATE),(excess_up1,R.TEMPLATE),(exo,R.CATALYST)),(clean,))
     tdt=inp("tdt","TdT");datp=inp("datp","dATP",M.CONDITION);tail=prod("tailed","poly(dA)-tailed native first strand","tail")
-    g.react("tail","TdT poly(dA) tailing; native tail length unassigned",K.TAILING,((clean,R.TEMPLATE),(tdt,R.CATALYST),(datp,R.CONDITION)),(tail,))
+    g.react("tail","Add a poly(dA) tail with TdT (tail length not reported)",K.TAILING,((clean,R.TEMPLATE),(tdt,R.CATALYST),(datp,R.CONDITION)),(tail,))
     poly_a = Segment("representative poly(dA) tail window", "A" * DT_LEN, inferred=True)
     up2_contact = Scene()
     up2_contact.strand("tailed first strand", [poly_a], label="INFERRED — sufficient poly(dA) interval")
@@ -182,7 +182,8 @@ def protocol_graph():
              chemical_state=amplified_cdna())
     pcr_program=inp("cdna_pcr_program","20 cycles: 95 °C 30 s, 67 °C 1 min, 72 °C 6 min plus 6 s per cycle",M.CONDITION)
     g.react("cdna_pcr","Amplify the UP2-extended cDNA with UP1 and UP2",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST),(pcr_program,R.CONDITION)),(amp,),geometry=up1_geometry,source=source)
-    recovered=cleanup("cdna_cleanup","Purify first PCR product",amp)
+    recovered=cleanup("cdna_cleanup","Purify first PCR product",amp,
+                      "QIAquick PCR purification (authors' 2010 protocol; the 2009 Methods say only that cDNA was purified)")
     blocked_input = allocate("allocate_blocked_pcr", "Draw a portion for blocked-primer PCR",
                              recovered, "Portion of purified first PCR product")
     astate=Scene();astate.strand("aup1",[Segment("AUP1",AUP1)],mod5="NH2-C6")
@@ -199,7 +200,8 @@ def protocol_graph():
     blocked_program=inp("blocked_pcr_program","Nine source-reported amplification cycles",M.CONDITION)
     g.react("blocked_pcr","Amplify the purified aliquot with NH2-C6-UP1 and NH2-C6-UP2",K.PCR,((blocked_input,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST),(blocked_program,R.CONDITION)),(blocked,),geometry=blocked_geometry)
     g.declare_reviewed_scope((pcr_program.id,blocked_program.id),source)
-    recovered=cleanup("blocked_cleanup","Purify amine-primer PCR products",blocked)
+    recovered=cleanup("blocked_cleanup","Purify amine-primer PCR products",blocked,
+                      "QIAquick PCR purification (authors' 2010 protocol step 39; the 2009 Methods say only 'after purification')")
     library_input = allocate("allocate_solid", "Draw the selected cDNA for SOLiD preparation",
                              recovered, "Typically 200–500 ng of purified cDNA")
     shear=inp("covaris","Covaris S2; 200–500ng cDNA (0.5–3kb) to80–130bp",M.CONDITION)
@@ -239,8 +241,9 @@ def protocol_graph():
             ((qc, R.TEMPLATE), (flashgel, R.CONDITION)), (result,), changes_molecule=False)
     g.mark_terminal(Terminal(result.id, Disposition.QC,
                              "Visualization determines the necessary cycle count within the reported 8–10 range."))
-    final=cleanup("library_cleanup","Purify SOLiD fragment library",retained)
-    g.sequence(final,SequencingPlan(acquired_roles=("Read 1",),read_uses={"Read 1":"include"},read_lengths={"Read 1":50},limitation="Online Methods declares50-base SOLiD; supplementary runs also35mer. Emulsion PCR uses500pg library and1.6billion P1-primed beads; bead-primer/linkage/full emulsion chemistry and loaded sequencing oligo remain outside this library-preparation graph."))
+    final=cleanup("library_cleanup","Purify SOLiD fragment library",retained,
+                  "Agencourt AMPure purification (authors' 2010 protocol; the 2009 Methods say only that PCR products were purified)")
+    g.sequence(final,SequencingPlan(acquired_roles=("Read 1",),read_uses={"Read 1":"include"},read_lengths={"Read 1":50},limitation="Online Methods declares50-base SOLiD; supplementary runs also35mer. Emulsion PCR uses500pg library and1.6billion P1-primed beads; bead-primer/linkage/full emulsion chemistry are outside this library-preparation graph. Tang et al. do not print the SOLiD sequencing primer."))
     g.declare_reviewed_scope(("blocked_cleanup_selection","cdna_cleanup_selection","cdna_polymerase","covaris","datp","end_repair_mix","exoi","gel","library_cleanup_retained","library_cleanup_selection","ligase","rt","tdt","cell","up1","up2","pcr_up1","reverse_transcribe","remove_up1","tail","second_strand","cdna_pcr","cdna_cleanup","aup1","aup2","blocked_pcr","blocked_cleanup","fragment","repair","adapters","ligate","size_select","lib_primer_1","lib_primer_2","library_pcr","library_cleanup"),source)
     g.declare_reviewed_scope(("allocate_blocked_pcr", "allocate_solid", "allocate_flashgel",
                               "flashgel", "measure_flashgel"), source)

@@ -1,4 +1,4 @@
-"""Protocol-owned source-limited model; no finished-publication marker."""
+"""Protocol-owned model of the original 2009 Hi-C HindIII library."""
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceCoverage, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
@@ -33,7 +33,7 @@ def render_page():
     import html
     import seqprimers as sp
 
-    g = protocol_graph()
+    g = protocol_graph().require_publishable()
     start = g.materials['digest_product'].state
     route = Workflow(MolecularState('HindIII-cut chromatin from human GM06990 cells', tuple(start.rows())),
                      track_graph=False)
@@ -55,8 +55,14 @@ def render_page():
     ):
         route.react(title, g.materials[key].state.rows(), name=title, note=caption)
     plan = g.sequencing['sequencing_library']
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+    parts = [head(TITLE),
+             '<main class="wrap" data-protocol-complete="true" '
+             'data-check-reaction-output-sequence="true"><h1>' + html.escape(TITLE) + '</h1>',
+             '<p><a href="' + NOTES + '">Research notes</a> · '
+             '<a href="#sequencing-readout">Sequencing readout</a></p>', info(SOURCE),
+             '<h2>From the HindIII cut to the paired contact library</h2>',
+             workflow_panel(route),
+             '<section id="sequencing-readout" class="sequencing-run">',
              '<h2>Sequencing readout</h2>',
              sp.diagram(plan.library, plan.primers,
                         caption='INFERRED — paired genomic read entry on the period PE reference'),
@@ -65,9 +71,7 @@ def render_page():
                  sp.read_spec('Read 2', 76, 'Opposite genomic end, mapped independently to place the contact.', 'include'),
              ), 'The original supplementary alignment routine uses both mates. The junction lies '
                 'inside the retained fragment at a variable distance from the sequenced ends.'),
-             info(READOUT), info(CAVEAT),
-             '<h2>From the HindIII cut to the paired contact library</h2>',
-             workflow_panel(route),
+             info(READOUT), info(CAVEAT), '</section>',
              '<details><summary>Full preparation, analytical comparisons and oligo orders</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
@@ -87,8 +91,7 @@ def render_page():
 def selftest():
     from checks import Check
     c = Check(); g = protocol_graph()
-    c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
-    c('Library finishing obligation stays uncovered','pending_assembly' in g.source_coverage,False)
+    c('Every authoritative source item is accounted for', g.publication_problems(), [])
     c("Computed HindIII fill-in junction contains the Figure 1A NheI site",
       "GCTAGC" in HINDIII_FILL.junction, True)
     c("One recessed end acquires the derived HindIII complement",
@@ -107,7 +110,7 @@ def selftest():
       g.steps['strip_cleanup_step'].inputs[0].material, 'stripped_quenched')
     c('The sample-level archive has no forced lane assignment',
       tuple(plan.deposited_reads for plan in g.sequencing.values()), ((), ()))
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
+    c('Publishable page carries the graph-complete marker', 'data-protocol-complete="true"' in render_page())
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c.report()
 
@@ -115,14 +118,14 @@ PAGE_FILE='hi-c-original.html'
 TITLE='Hi-C (original2009)'
 NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320; <a href="https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf">Original Supporting Online Material</a>, Hi-C methods pp. 2–5'
-CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. A selected sealed end is inferred. Native junction occupancy and PCR contacts remain open. The NcoI replication uses a separate route.'
+CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The study used unmodified Illumina Paired End adapters and PE1.0/PE2.0 primers; their sequences are drawn, marked inferred, from Illumina’s adapter-sequence reference. One sealed end represents the ligated population. The NcoI replication uses a separate route.'
 READOUT = (
     'The Illumina Genome Analyzer reads opposite ends of each retained contact fragment. '
     'The original alignment methods use paired 76-base reads. The HindIII GM06990 archive '
     'sample <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM455133">GSM455133</a> '
     'links to <a href="https://www.ncbi.nlm.nih.gov/sra/SRR027956">SRR027956</a>, '
     'which stores fixed 76-base forward and reverse reads. The archive was matched at the sample level. '
-    'The exact lane assignment, cycle mask and occupied sequencing primers remain open.'
+    'The Read 1 and Read 2 sequencing primers are the standard Illumina paired-end primers, drawn as inferred. Which archive run came from which lane is not recorded.'
 )
 HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
 HINDIII_FILL = Digest(HINDIII, "N", "N").fill_in(biotin_base="C")
@@ -480,13 +483,20 @@ def protocol_graph():
     g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','strip_enzyme','strip_nts','strip_terminal_biotin','strip_cleanup_condition','strip_cleanup_step','shear_reagent','shear','repair_enzymes','repair_nts','repair','repair_cleanup_condition','repair_cleanup_step','tail_polymerase','datp','tail','gel_selection_condition','gel_selection_step','capture_reagent','capture'),g.authority)
     g.add_source_item(SourceItem(
         'native_paired_end_assembly', 'Native adapter seals and occupied production PCR',
-        'Science SOM Section I establishes on-bead paired-end adapter ligation, PE1.0/PE2.0 '
-        'and cycle-choice PCR on a separate trial aliquot. Occupied native junctions '
-        'and the complete study-specific products remain open.'))
+        'Science SOM Section I (author-hosted original, lines 147–187) names unmodified Illumina '
+        'Paired End adapters ligated on the streptavidin beads, Illumina PE1.0 and PE2.0 PCR primers '
+        'and cycle-choice PCR on separate trial aliquots. No study modification of the kit oligos is '
+        'reported. Under the 2026-12-20 standard-vendor-chemistry rule the adapter duplex and PCR '
+        'primers are drawn, marked inferred, from Illumina Adapter Sequences v16 (obsolete Paired End '
+        'DNA oligos). Which ligated end a molecule occupies is a population property, shown as one '
+        'representative selected end.'))
+    g.cover_source_item(SourceCoverage('native_paired_end_assembly', 'modelled', 'production_pcr'))
     g.add_source_item(SourceItem(
         'native_paired_end_acquisition', 'Native paired sequencing primer and lane programming',
         'The Science article and SOM Section II establish two GM06990 lanes and paired '
-        '76-base alignment inputs. GSM455133 links to SRR027956, with a matching '
-        'fixed 76-base reads in both directions. The instrument mask and actual occupied run primers '
-        'remain open.'))
+        '76-base alignment inputs. GSM455133 links to SRR027956 (Illumina Genome Analyzer), whose '
+        'run record reports two fixed 76-base reads. SOM line 187 states standard Illumina paired-end '
+        'sequencing; the period PE Read 1 and Read 2 sequencing primers are drawn, marked inferred, '
+        'from Illumina Adapter Sequences v16 under the standard-vendor-chemistry rule.'))
+    g.cover_source_item(SourceCoverage('native_paired_end_acquisition', 'modelled', 'sequencing_library'))
     return g

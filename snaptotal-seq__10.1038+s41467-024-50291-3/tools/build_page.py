@@ -29,7 +29,8 @@ def render() -> str:
         '<h3>Reported runs · custom primers on NextSeq 500</h3>',
         '<p>Read 1 gives the captured transcript. The analysis extracts the UMI from '
         'Read 2 bases 1–5. The custom Read 2 and i7 primer orders differ from the '
-        'matching region of the printed template. Their exact landings remain open.</p>',
+        'matching region of the printed template, and the paper does not state where '
+        'they land.</p>',
         '<h3>Standard Illumina primer option</h3>',
         sp.read_content_table(library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles),

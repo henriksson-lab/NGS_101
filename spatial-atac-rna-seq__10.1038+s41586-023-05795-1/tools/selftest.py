@@ -53,8 +53,23 @@ c('Analytical qPCR checks both inferred primers on the preamplified aliquot',
   tuple((contact.strand,contact.primer_id,contact.primer.top())
         for contact in graph.steps['qpcr'].geometry.contacts),
   (('bottom','qpcr_p5',P.N501),('top','qpcr_p7',P.N701)))
-c('RNA indexing has compatible kit primer arms with variable index windows',
+c('RNA indexing retains the later N501 example and the compatible N7xx family',
   tuple((graph.materials[key].state.top(),graph.materials[key].inferred)
         for key in ('rna_index_p5','rna_index_p7')),
-  ((P.nx.n5xx_primer('N'*8),True),(P.nx.n7xx_primer('N'*8),True)))
+  ((P.N501,True),(P.nx.n7xx_primer('N'*8),True)))
+rna=graph.sequencing['rna_library']
+c('RNA sequencing duplex has the fixed P5 and P7 termini',
+  (rna.library.top().startswith(P.il.P5),rna.library.top().endswith(P.il.P7_RC)),
+  (True,True))
+c('Selected RNA reads enter the transcript and barcode-B sides',
+  tuple(P.sp.locate(rna.library,primer).reads_from for primer in rna.primers),
+  ('Stagger in transcript','Stagger near barcode B'))
+c('Indexed RNA preserves the copied UMI and both spatial barcodes',
+  tuple(part.feature for part in rna.library if part.feature in (P.UMI,P.A_FEATURE,P.B_FEATURE)),
+  (P.UMI,P.A_FEATURE,P.B_FEATURE))
+c('Index acquisition stays open on both readouts',
+  tuple(plan.unassigned_roles for plan in graph.sequencing.values()),
+  (('Index 1 (i7)','Index 2 (i5)'),)*2)
+from tagmentation import check_canonical_gapped_duplexes
+check_canonical_gapped_duplexes(graph.materials['rna_tagment_out'].state)
 c.report()

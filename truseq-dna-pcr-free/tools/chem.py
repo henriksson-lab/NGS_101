@@ -14,7 +14,7 @@ SOURCE = ('Illumina <a href="https://emea.support.illumina.com/content/dam/illum
 SUMMARY = ("The walkthrough starts with blunt, end-repaired DNA made from Covaris-sheared "
            "input. Indexed adapter ligation produces the illustrated forked substrate "
            "without library enrichment PCR. The adapter reference assigns physical "
-           "index windows. Read starts and instrument cycles remain unassigned.")
+           "index windows. The guide prescribes no read recipe; read lengths and index cycles are chosen at sequencing.")
 CAVEAT = ('The workflow is v00; the separately selected CD adapter sequence reference is v22. '
           'This reconstruction does not identify a 2017 kit lot or a sample well. '
           'The eight-base physical index windows do not specify acquired index cycles. '
@@ -130,20 +130,21 @@ def protocol_graph():
     control_source = 'Illumina 1000000039279 v00, Adenylate 3′ Ends and Ligate Adapters'
     tailed = change('tail', 'Add complementary 3′ dA ends', K.TAILING, selected, dA_tailed_scene(prep, label='v00 opposed 3′ dA; exact insert length unassigned'),
                     [('atl', 'ATL or ATL2 A-tailing mix', M.CATALYST, R.CATALYST),
-                     ('cta', 'Optional A-Tailing Control (CTA), shown for the selected route', M.MOLECULAR, R.SPIKE_IN)])
-    adapter = g.input('adapter', 'v22 CD reference adapter; sample well unassigned', M.ADAPTER, state=adapter_scene())
+                     ('cta', 'Optional A-Tailing Control (CTA)', M.MOLECULAR, R.SPIKE_IN)])
+    adapter = g.input('adapter', 'TruSeq CD Index adapter (one D7xx i7 × D5xx i5 well per sample; v22 prints both arms)', M.ADAPTER, state=adapter_scene())
     ligase = g.input('ligase', 'LIG2 ligase mix', M.CATALYST)
-    ligation_control = g.input('ctl', 'Optional Ligation Control (CTL), shown for the selected route',
+    ligation_control = g.input('ctl', 'Optional Ligation Control (CTL)',
                                M.MOLECULAR)
     g.declare_reviewed_scope(('cta',ligation_control.id),control_source)
     sealed = g.product('sealed', 'INFERRED — productive double-ended ligation class retaining both forks', M.MOLECULAR, state=forked_product(prep.insert),
                        inferred=True, source=SOURCE)
     other_products = g.product('nonclustering_products', 'Other library and control DNA species in the ligation mixture', M.MOLECULAR)
     geometry = AdapterLigationGeometry.known('cohesive', tailed.state, adapter.state,
-                   statement='v00 specifies complementary adapter 3′ dT and insert 3′ dA, then ligation. The inferred two-end product uses v22 CD arms as a separate reference; exact sample indexes and 2017 kit lot remain unassigned.')
-    g.react('ligate', 'Ligate at 30 °C for 10 minutes', K.LIGATION,
+                   statement='v00 specifies complementary adapter 3′ dT and insert 3′ dA, then ligation. The inferred two-end product uses v22 CD arms as a separate reference; the eight-base index windows stand for the D7xx/D5xx well chosen per sample.')
+    ligation_condition = g.input('ligation_condition', '30 °C for 10 minutes', M.CONDITION)
+    g.react('ligate', 'Ligate the CD adapter 3′ dT ends to the dA-tailed fragments', K.LIGATION,
              ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
-              (ligation_control,R.SPIKE_IN)), (sealed,other_products), geometry=geometry)
+              (ligation_control,R.SPIKE_IN),(ligation_condition,R.CONDITION)), (sealed,other_products), geometry=geometry)
     stl = g.input('stl', 'Stop Ligation Buffer', M.CONDITION)
     stopped = g.product('stopped_ligation', 'Stopped ligation mixture containing candidate and other DNA classes',
                         M.MOLECULAR, state=sealed.state)
@@ -201,7 +202,7 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING, acquisition='unspecified'))
     g.declare_reviewed_scope(('repair','upper_cutoff','lower_cutoff','tail','adapter','ligate',
                               'stop_ligation','postligation_round1','postligation_round2', 'dna','covaris','shear',
-                              'erp','upper_cutoff_beads','lower_cutoff_beads','atl','ligase','stl',
+                              'erp','upper_cutoff_beads','lower_cutoff_beads','atl','ligase','ligation_condition','stl',
                               'postligation_round1_beads','postligation_round2_beads','postligation_round2_kept',
                               'allocate_qpcr','kapa_quantification','kapa_standards','measure_standards',
                               'measure_library_concentration','sizing_instrument','measure_library_size',

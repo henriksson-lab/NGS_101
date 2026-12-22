@@ -79,3 +79,17 @@ remain open. The study supplement specifies the RNA recovery and model
 validation, with the production library reported at kit scope.
 
 [Published Wiley article](https://doi.org/10.1002/anie.201410647) · [Matched archive run](https://www.ncbi.nlm.nih.gov/sra/SRR1168293)
+
+## Publication review (2026-12-21)
+
+The SI states that cell culture followed PAR-CLIP. The delegated
+Hafner et al. 2010 supplement grows cells with 100 µM 4SU for 14 h
+before 365 nm crosslinking; PA-m6A-seq uses 200 µM in HeLa cells and
+crosslinks purified mRNA in vitro instead. The model carries the 14 h
+labelling time as an inherited inference 🟡.
+
+TruSeq Small RNA is standard Illumina chemistry, so the v22 component
+orders and the Rev. C 145–160 bp gel window are drawn as inferred
+with the kit named, without an exact study revision. The per-sample
+RPI index stays a labelled placeholder. Read 1 is a candidate contact
+on the RA5 copy, 50 cycles as in SRR1168293 🟡.

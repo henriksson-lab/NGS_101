@@ -12,7 +12,7 @@ c=Check()
 s=Source(data_root()/'sources'/H.parent.name/'jcb.201807108_PMC6219710.xml.txt','Chen2018 published Methods library preparation')
 if have(c,s,label='TSA published library methods'):
  text=s.path.read_text();m=re.search(r'indexed adaptors with (\d+)-nt barcodes',text)
- c('physical adapter-barcode width',int(m.group(1)) if m else None,M.INDEX_ROLE.length_bp)
+ c('physical adapter-barcode width',int(m.group(1)) if m else None,M.INDEX_LENGTH)
  m=re.search(r'sequenced for (\d+) cycles',text)
  c('reported sequencing cycles',int(m.group(1)) if m else None,M.REPORTED_CYCLES)
  m=re.search(r'million (\d+)-nt reads',text)
@@ -26,11 +26,12 @@ for lane in ('input', 'pulldown'):
     tailed = graph.materials[lane + '_tailed'].state.strands['top'].segs[0]
     recovered = graph.materials[lane + '_ligation_eluate'].state
     c(f'{lane} recovered ligation retains the source duplex interior',
-      recovered.strands['top'].segs, [tailed])
-    copied = graph.materials[lane + '_clean_library'].state.strands['top'].segs
-    c(f'{lane} read-through belongs to a qualified copied interval',
-      (copied[2].placeholder, copied[3].top, copied[3].inferred),
-      (True, M.OBSERVED_READ_INTERVAL, True))
+      tailed in recovered.strands['ligated top'].segs, True)
+    copied = graph.materials[lane + '_clean_library'].state
+    top = ''.join(seg.top for seg in copied)
+    insert_end = top.index(tailed.top) + len(tailed.top)
+    c(f'{lane} archived Read 1 read-through follows the insert in the inferred TruSeq library',
+      top[insert_end:insert_end + len(M.OBSERVED_READ_INTERVAL)], M.OBSERVED_READ_INTERVAL)
 for layout in M.SON_ARCHIVE_RUNS:
     archive = Source(s.path.parent / f'sra-{layout.accession}-full.xml', 'Official NCBI run XML')
     if have(c, archive, label=f'{layout.accession} archive'):

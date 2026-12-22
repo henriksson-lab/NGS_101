@@ -7,7 +7,7 @@ import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, DetailView)
+                            StepKind, DetailView, SourceDiscrepancy, SourceClaim, AnnotationSlot)
 
 def seg(name,top,tag=None,**kw): return Segment(name=name,top=top,tag=tag,**kw)
 def inferred(name,top,tag=None,**kw): return Segment(name=name,top=top,tag=tag,inferred=True,**kw)
@@ -27,6 +27,32 @@ AD1_REFERENCE = "AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTAT"
 AD2_REFERENCE = "CAAGCAGAAGACGGCATACGAGATTCGCCTTAGTCTCGTGGGCTCGGAGATGTG"
 AD1_FOOTPRINT = len(nx.S5) + len("AGATGTGTAT")
 AD2_FOOTPRINT = len(nx.S7) + len("AGATGTG")
+# Buenrostro et al. 2015 Supplementary Table 1 indexed families (v2_Ad1.1-92 and
+# v2_Ad2.1-96): flow-cell arm, 8-base well index, then the shared 3' Nextera arm.
+# INFERRED for Pi-ATAC: the author protocol (step 34) adds "Ad1" and "Ad2" stocks and
+# cites Buenrostro 2015 for its Nextera adapters; the article's 96 x 90 adapter
+# combinations fit these two indexed families. No checked source maps wells to members.
+INDEX_NT = 8
+AD1_TAIL = AD1_REFERENCE[len(il.P5) + INDEX_NT:]
+AD2_TAIL = AD2_REFERENCE[len(il.P7) + INDEX_NT:]
+AD1_FAMILY = il.P5 + "N" * INDEX_NT + AD1_TAIL
+AD2_FAMILY = il.P7 + "N" * INDEX_NT + AD2_TAIL
+
+
+def ad1_family_oligo():
+    return Construct([inferred("P5", il.P5, "p5"),
+                      inferred("i5 well index", "I" * INDEX_NT, "cbc", placeholder=True,
+                               feature=feature("sample_i5", "sample_index", "unknown")),
+                      inferred("Nextera Ad1 arm", AD1_TAIL, "s5")],
+                     name="v2_Ad1.x family (Buenrostro 2015)")
+
+
+def ad2_family_oligo():
+    return Construct([inferred("P7", il.P7, "p7"),
+                      inferred("i7 well index", "J" * INDEX_NT, "cbc", placeholder=True,
+                               feature=feature("sample_i7", "sample_index", "unknown")),
+                      inferred("Nextera Ad2 arm", AD2_TAIL, "s7")],
+                     name="v2_Ad2.x family (Buenrostro 2015)")
 
 
 def gap_filled_reference(source):
@@ -55,7 +81,7 @@ def primer_landings():
 
 def protocol_graph():
  source="Defining source: https://doi.org/10.1038/s41467-018-07115-y"
- inferred_source=source+" (Pi-ATAC well-to-primer assignment unassigned in this model; linked Buenrostro Ad1/Ad2 family does not identify the chosen pairs)"
+ inferred_source=source+" (Nextera arms inferred from the Buenrostro 2015 Ad1/Ad2 families cited by the author protocol; no source lists the well-to-primer map)"
  graph=ProtocolGraph("Pi-ATAC-seq",authority=source)
  cells=graph.input("cells","fixed cells",MaterialKind.BIOLOGICAL,primary=True)
  antibodies=graph.input("antibodies","fluorescent protein-detection antibodies",MaterialKind.MOLECULAR)
@@ -99,14 +125,18 @@ def protocol_graph():
  graph.discard(excluded,"empty and multiplet sorting events are excluded")
  proteinase=graph.input("proteinase_k","proteinase K reverse-crosslink reagent",MaterialKind.CATALYST)
  released=graph.product("released_fragments","reverse-crosslinked tagmented fragments",MaterialKind.MOLECULAR,state=wells.state)
- graph.react("reverse_crosslinks","Reverse crosslinks overnight at65°C; inactivate proteinase K at80°C for10min",StepKind.DEPROTEINIZATION,
-             ((wells,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),(released,))
+ reversal=graph.input("reverse_crosslink_program","Overnight at 65 °C; proteinase K inactivated at 80 °C for 10 min (published article)",
+                      MaterialKind.CONDITION)
+ graph.react("reverse_crosslinks","Reverse crosslinks and inactivate proteinase K",StepKind.DEPROTEINIZATION,
+             ((wells,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST),(reversal,InputRole.CONDITION)),(released,))
  pcr_source = ("Chen et al. 2018 single-cell library preparation; author Pi-ATAC "
                "protocol DOI 10.17504/protocols.io.q6gdzbw, step 34")
- i5=graph.input("i5_primer","Ad1 contribution to the well PCR",
-                MaterialKind.OLIGO, source=pcr_source)
- i7=graph.input("i7_primer","Individual Ad2 contribution selected for the well PCR",
-                MaterialKind.OLIGO, source=pcr_source)
+ family_source = (pcr_source + "; INFERRED family: Buenrostro et al. 2015 Supplementary "
+                  "Table 1 v2_Ad1.x / v2_Ad2.x, cited by the author protocol for Nextera adapters")
+ i5=graph.input("i5_primer","INFERRED — i5-indexed Ad1 primer (v2_Ad1.x family)",
+                MaterialKind.OLIGO, source=family_source, inferred=True, state=ad1_family_oligo())
+ i7=graph.input("i7_primer","INFERRED — i7-indexed Ad2 primer (v2_Ad2.x family)",
+                MaterialKind.OLIGO, source=family_source, inferred=True, state=ad2_family_oligo())
  mix = graph.input("gap_fill_mix", "25 µL 2× NEBNext High Fidelity PCR Master Mix",
                    MaterialKind.MOLECULAR)
  gap_pol = graph.product("gap_fill_polymerase", "Polymerase in the NEBNext Master Mix",
@@ -128,24 +158,26 @@ def protocol_graph():
  filled_body=gap_filled_reference(released.state)
  filled=graph.product("gap_filled","representative gap-filled tagmented fragment",MaterialKind.MOLECULAR,
                       state=Scene.duplex(list(filled_body)),chemical_state=filled_body,inferred=True)
- graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
-             ((released,InputRole.TEMPLATE), *pcr_inputs),
+ opening_hold=graph.input("gap_fill_hold","72 °C for 5 min before cycling",MaterialKind.CONDITION,
+                          source=mix_source)
+ graph.react("gap_fill","INFERRED — fill transposition gaps during the opening PCR hold",StepKind.EXTENSION,
+             ((released,InputRole.TEMPLATE), *pcr_inputs, (opening_hold,InputRole.CONDITION)),
              (filled, *(reagent for reagent, _ in carried)))
  final=final_library(precursor=filled.chemical_state)
- reference=PCRGeometry.exact(filled_body,
-     PCRPrimer("Buenrostro Ad1.1 reference",AD1_REFERENCE,anneal_nt=AD1_FOOTPRINT,inferred=True),
-     PCRPrimer("Buenrostro Ad2.1 reference",AD2_REFERENCE,anneal_nt=AD2_FOOTPRINT,inferred=True),
-     statement="The cited predecessor oligos give two compatible inward footprints on this filled class. The physical primers and well assignments in Pi-ATAC remain unassigned.")
+ geometry=PCRGeometry.exact(filled_body,
+     PCRPrimer("v2_Ad1.x (i5-indexed Ad1)",AD1_FAMILY,anneal_nt=AD1_FOOTPRINT,inferred=True),
+     PCRPrimer("v2_Ad2.x (i7-indexed Ad2)",AD2_FAMILY,anneal_nt=AD2_FOOTPRINT,inferred=True),
+     statement=("INFERRED — the Buenrostro 2015 v2_Ad1.x and v2_Ad2.x families, cited by the "
+                "author protocol for its Ad1/Ad2 primers, land inward on the s5 and s7 arms of "
+                "the filled fragment. Neither the article nor the protocol lists which index "
+                "pair was placed in each well."))
  library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                        inferred=True,source=inferred_source)
- graph.react("indexed_pcr","Amplify with well-specific barcoding primers: 20 cycles",StepKind.PCR,
-             ((filled,InputRole.TEMPLATE), *carried),(library,),
-             source=pcr_source, geometry=PCRGeometry.unavailable(
-                 filled.state, reason='The opening hold acts on the released DNA. Step 34 '
-                 'names Ad1 and individual Ad2 but leaves their order sequences and selected '
-                 'well assignments open. The predecessor footprints below remain conditional.'))
- graph.annotate(DetailView('indexed_pcr', 'INFERRED — Buenrostro Ad1/Ad2 primer comparator',
-                           reference.statement, state=reference.rows()[:-1]))
+ cycling=graph.input("indexed_pcr_program","20 cycles of 98 °C 10 s, 63 °C 30 s, 72 °C 1 min",
+                     MaterialKind.CONDITION, source=pcr_source)
+ graph.react("indexed_pcr","Amplify with well-specific barcoding primers",StepKind.PCR,
+             ((filled,InputRole.TEMPLATE), *carried, (cycling,InputRole.CONDITION)),(library,),
+             source=pcr_source, geometry=geometry)
  peers=graph.input("peer_well_libraries","Other indexed single-cell PCR products",MaterialKind.LIBRARY)
  pooled=graph.product("pooled_libraries","Pool of separately indexed Pi-ATAC libraries",
                       MaterialKind.LIBRARY,state=library.state)
@@ -161,7 +193,7 @@ def protocol_graph():
  graph.react("recover_minelute_pool", "Retain the combined wells on MinElute before PAGE",
              StepKind.CLEANUP, ((pooled,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),
              (bound_wells, removed_from_pool), source=pool_source, changes_molecule=False)
- graph.discard(removed_from_pool, "Outside the MinElute eluate. Molecular-class recovery remains unassigned.")
+ graph.discard(removed_from_pool, "Outside the MinElute eluate. The source does not report recovery by molecular class.")
  eb = graph.input("minelute_eb", "20 µL Qiagen EB elution buffer", MaterialKind.CONDITION,
                   source=pool_source)
  cleaned_wells = graph.product("minelute_pool", "Pooled DNA recovered in Qiagen EB",
@@ -240,11 +272,39 @@ def protocol_graph():
      read_uses={"Read 1":"include","Read 2":"include"},
      limitation="The single-cell Pi-ATAC Methods report a HiSeq 4000 paired-end 75-base run. "
                 "GSE112200 GSM3060621 (SRX3831241) also used HiSeq 4000, but its experiment is the separately prepared fixed K562 MI-ATAC route. "
-                "Index acquisition roles, index cycle counts and well-to-primer assignments remain unassigned for the selected Pi-ATAC pool."))
+                "The Pi-ATAC article and author protocol state neither the index-read cycle counts nor which v2_Ad1/v2_Ad2 pair each well received."))
+ article = "Chen et al. 2018 article, Methods, Index sorting and library preparation for Pi-ATAC (PMC6214962 lines 204–208)"
+ protocol = "Author Pi-ATAC protocol, protocols.io doi:10.17504/protocols.io.q6gdzbw (23 October 2018)"
+ graph.annotate(SourceDiscrepancy(
+     "reverse_crosslinks", "Reverse-crosslink buffer volume and temperature",
+     (SourceClaim(article, "20 µl reverse-crosslink buffer per well; 65 °C overnight."),
+      SourceClaim(protocol + ", steps 26 and 32", "25 µl buffer per well; 60 °C.")),
+     "The reaction condition follows the published article.",
+     "The article is the peer-reviewed version of record for the reported experiments.",
+     "Neither source states which values were used for each reported plate.",
+     slot=AnnotationSlot.AFTER_WORKFLOW))
+ graph.annotate(SourceDiscrepancy(
+     "proteinase_k", "Proteinase K concentration",
+     (SourceClaim(protocol + ", step 25", "200 µg/µl, made as a 1:100 dilution of 20 mg/ml stock "
+                  "(the stated dilution computes to 200 µg/ml)."),
+      SourceClaim(article + ", reverse-crosslink buffer", "5 ng/ml proteinase K.")),
+     "No proteinase K dose is assigned in the model.",
+     "The protocol is internally inconsistent and disagrees with the article.",
+     "The actual proteinase K concentration remains uncertain.",
+     slot=AnnotationSlot.AFTER_WORKFLOW))
+ graph.annotate(SourceDiscrepancy(
+     "indexed_pcr", "Barcoding-primer stock concentration",
+     (SourceClaim(article, "2.5 µl of 25 mM barcoding primer per well."),
+      SourceClaim(protocol + ", step 34", "2.5 µl each of 25 µM Ad1 and Ad2 stocks.")),
+     "No primer concentration is assigned in the model.",
+     "25 mM is implausible for an oligo stock and the protocol prints 25 µM, but the "
+     "article value is not silently corrected.",
+     "The stock concentration actually used is not independently confirmed.",
+     slot=AnnotationSlot.AFTER_WORKFLOW))
  graph.declare_reviewed_scope((
      "cells","antibodies","antibody_stain","transposome","tn5","tagment",
      "index_sort","sort","proteinase_k","reverse_crosslinks","gap_fill_polymerase",
-     "gap_fill","i5_primer","i7_primer","indexed_pcr","library",
+     "gap_fill","i5_primer","i7_primer","indexed_pcr","library","reverse_crosslink_program","indexed_pcr_program","gap_fill_hold",
      "peer_well_libraries","pool_libraries","gel_selection","select_gel","gel_recovery",
      "recover_gel_library","sequencing_pool"),source)
  return graph.require_publishable()

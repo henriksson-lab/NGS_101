@@ -2,7 +2,7 @@
 
 Benhalevy et al.(2018), *Proximity-CLIP provides a snapshot of protein-occupied RNA elements in subcellular compartments*. DOI https://doi.org/10.1038/s41592-018-0220-y .
 
-🟢 Three-original capped pass: associated accepted-manuscript PMC6289640 (provenance22; Results32–48 and Methods/analysis184), preliminary associated-manuscript protocol `NIHMS1508063-supplement-2.docx`, then the actual published publisher protocol MOESM3 PDF. Active operational authority is the published protocol, steps33–109/source499–880 plus labeling steps; earlier manuscript reading remains history, not a claim of complete version equivalence. Main VOR Methods and published oligo Table1 are not independently reconciled/read in this cap. Mandatory bundle scraper run; the31MB manuscript supplement was skipped by the default scan. No absence claim.
+🟢 Three-original capped pass: associated accepted-manuscript PMC6289640 (provenance22; Results32–48 and Methods/analysis184), preliminary associated-manuscript protocol `NIHMS1508063-supplement-2.docx`, then the actual published publisher protocol MOESM3 PDF. Active operational authority is the published protocol, steps33–109/source499–880 plus labeling steps; earlier manuscript reading remains history, not a claim of complete version equivalence. (2026-12-21: the published main-text Methods have since been read; see the end of these notes.) Mandatory bundle scraper run; the31MB manuscript supplement was skipped by the default scan. No absence claim.
 
 ## Source-owned chemistry and routes
 
@@ -16,7 +16,7 @@ Footprints are gel-selected into source20–40/41–~80nt classes, extracted, li
 
 ## Lineage and open questions
 
-Published protocol explicitly cites PAR-CLIP and its streamlined small-RNA cDNA predecessor plus APEX2 proteomic labeling protocol. This is component-strategy evidence; no complete predecessor recipe is imported. Exact historical NEBNext/primer/library geometry, published main applicability and directly cited detailed predecessors remain pending. No finished schematic or two-reader absence audit.
+Published protocol explicitly cites PAR-CLIP and its streamlined small-RNA cDNA predecessor plus APEX2 proteomic labeling protocol. This is component-strategy evidence; no complete predecessor recipe is imported. The directly delegated predecessors were reviewed on 2026-12-20 (see the hold review below). No two-reader absence audit.
 
 
 ## Bounded publication follow-up (2026-10-30)
@@ -150,3 +150,55 @@ field (SRR6701083 and SRR6701084). The repository says the files were
 already demultiplexed. These are stored lengths. The physical acquisition
 mask, exact study barcode allocation and native occupied primer sites
 remain open. [GEO GSE110380](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE110380)
+
+## Publication hold review (2026-12-20)
+
+The Supplementary Protocol introduction (MOESM3, lines 58–61) assigns its
+delegations: proximity biotinylation to Hung et al. 2016, and 4SU labelling,
+crosslinking and the small-RNA library to Benhalevy et al. 2017, Hafner et al.
+2012 and Hafner et al. 2010. All four were read in their PMC author
+manuscripts or the cached Cell article.
+
+🟢 [Benhalevy et al. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC11145949/),
+the reference cited for the adenylated 3′ adapter, prints its own adapter family
+as `App-TC…TCGTATGCCGTCTTCTGCTTG-L`, where L is a 3′ aminohexyl block. That
+family has a different body from Proximity-CLIP Table 1 items 30–31. 🟡 It
+supports a blocked 3′ end but does not assign the Proximity-CLIP block, which
+stays unassigned on the page. The same source mentions optional randomized
+adapter-end nucleotides, which fits the two leading N positions in items 30–31.
+
+🟢 [Hung et al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4863649/)
+describes 30 min biotin-phenol preincubation and 1 min H2O2 activation, as in
+the local labeling steps. It covers protein labeling only. The Hafner 2010
+PAR-CLIP article supports 4SU incorporation, 365 nm crosslinking and the
+T-to-C signature. Proximity-CLIP prints its own conditions for these steps.
+
+🟢 Supplementary Table 1 items 32–39 (RPI1–8) and 40–53 (NEBNext Index
+primers) share fixed arms around a variable index. The NEBNext members have
+6 or 8 bases in the index window. The graph assigns each footprint PCR reverse
+primer to the RPI family and the intact-RNA reverse primer to the NEBNext Index
+family. The self-test checks every printed member against the drawn arms.
+🟡 The intact forward primer is the standard NEBNext Universal PCR primer,
+which Table 1 does not print. The footprint Read 1 entry is drawn as the
+standard TruSeq Small RNA Read 1 contact on the 5′ RNA adapter. Both are
+standard vendor chemistry drawn as inferred, without an exact historical
+manual revision (user rule, 2026-12-20).
+
+Re-review 2026-12-21: the Nature Methods version of record (publisher PDF
+supplied by the user, `user_proximity-clip_s41592-018-0220-y.pdf`; Methods
+sections Proximity-CLIP, preparative pulldown, RBP footprinting, elution of
+RNA, RNA-seq library preparation, sRNA library preparation and sequencing,
+`.txt` lines 1784–2150) was read. It is now the main-text authority, with the
+published supplements MOESM1 (Table 1) and MOESM3 (protocol); the
+user-supplied MOESM1/MOESM3 copies are byte-identical (md5) to the Springer
+copies already used. The published Methods match the earlier-read accepted
+manuscript PMC6289640 in every chemistry value checked (20–40 and 41–70 nt
+bands, Rnl2(1–249)K227Q 3′ ligation, Rnl1 5′ ligation, SuperScript III RT
+with the 3′ barcoded primer, Platinum Taq 9–19-cycle diagnostic PCR,
+expected sizes 126 / 146–166 / 166–196 bp, HiSeq 2500 or 3000). The one
+difference remains the upper footprint cutoff: published main Methods
+41–70 nt versus published Supplementary Protocol step 82 41 to about 80 nt,
+declared as a source discrepancy; the graph leaves the upper cutoff open. The per-sample 3′ adapter
+variant, the RPI and NEBNext index assignments, and the 3′ adapter block remain
+unassigned study values. They are not claimed absent. The page now carries the
+completed graph and puts the sequencing readout after the workflows.

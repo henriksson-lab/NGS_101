@@ -30,7 +30,7 @@
 ## Open questions
 
 - 🟡 The guide gives insert-size workflows only as Covaris settings and input amounts (350 bp from 1 µg, 550 bp from 2 µg, lines 123–130); the model keeps the insert as a placeholder rather than asserting a drawn length.
-- 🟡 The inspected guide delegates adapter identity to *Illumina Adapter Sequences* 1000000002694 (lines 2480–2483). The index member and plate well therefore stay unassigned, and the schematic's combinatorial-dual family is representative, not a kit-fixed choice.
+- 🟡 The inspected guide delegates adapter identity to *Illumina Adapter Sequences* 1000000002694 (lines 2480–2483). v22 prints both CD adapter arms and the D701–D712 / D501–D508 index tables; the user chooses one well per sample, so the page labels the adapter input as one D7xx × D5xx well and keeps eight-base index windows rather than picking a sample. (2026-12-20: the ligation temperature and time moved from the step label into a condition input.)
 - 🟡 The 2017 v00 guide is the revision recorded here. Later TruSeq DNA PCR-Free revisions and the IDT-UD-only repackaging are not compared in this pass.
 
 ## Native migration, 2026-10-18 batch07

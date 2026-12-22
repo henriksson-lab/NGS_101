@@ -86,3 +86,52 @@ The selected B1 laboratory JM109 preparation uses Fwd-BC3 and Rev-BC4 in Supplem
 Extended Data Figure 2 identifies the B1 library and its 120–160 bp PCR cDNA input. A1 is the independently prepared control. For data set 1, Supplementary Data 1 presents separate processed annotation counts for the forward and reverse strands of B1 and A1. The two inline barcodes shown in the cDNA schematic come from the selected PCR primers. Sequencing-library assembly, acquired read roles and sequencer index roles remain open. [Published article, Extended Data Figure 2](https://www.nature.com/articles/nature14020) · [Supplementary Data 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM25_ESM.xlsx)
 
 The article lists GeneProf submissions gpXP_001108, gpXP_001123, and gpXP_001153. The GeneProf site could not be reached during this check. No reads were sampled while the original preparation Methods remain unread. [Published data deposition statement](https://www.nature.com/articles/nature14020)
+
+## Access check (2026-12-20)
+
+The defining publisher article was requested again from nature.com (HTML and
+PDF routes). Both returned the subscription page without Methods, and Europe
+PMC has no open full text. The source hold therefore stays and the protocol
+remains disabled. An interactive institutional browser download of the
+published Methods would unblock the next review.
+
+## 2026-12-21 published Methods (supersedes the “Methods inaccessible” statements above)
+
+The user supplied the published Nature PDF and Supplementary Table 1 (browser download 2026-12-21,
+`user_nad_*` in the source directory; the table is byte-identical to MOESM24). The published Methods
+now govern the 2015 reconstruction; the 2017 protocol is no longer needed for any drawn step.
+
+🟢 **Capture.** Total RNA (100 µg) is treated with ADPRC and 4-pentyn-1-ol (fully treated sample;
+the minus-ADPRC control omits the enzyme), CuAAC-coupled to biotin-PEG3-azide and bound to
+streptavidin agarose in Mobicol columns, with 8 M urea washes.
+
+🟢 **Ligation and amplification protocol.** On the beads: adenylated 3′-adaptor (AdaptorA or B,
+5 µM) with T4 RNA ligase and truncated T4 RNA ligase 2 in buffer with 15% DMSO, 16 h at 4 °C;
+SuperScript II RT from RTprimerA (5 µM), 60 min at 37 °C; Exonuclease I to remove free
+single-stranded primers; RNA hydrolysis in 0.15 M NaOH, 25 min at 55 °C, and recovery of the cDNA
+from the column flow-through by ethanol precipitation; TdT tailing with 1.25 mM **CTP** (30 min,
+37 °C; 70 °C 10 min); then ligation of the annealed AnchorA/AnchorB anchor with T4 DNA ligase
+(10 mM ATP, 16 h at 4 °C). The pre-adenylated adaptor follows the cited Hafner et al. (2008)
+synthesis (ref. 32; read in PMC2847350), which only concerns adaptor preparation.
+
+🟢 **NGS.** The cDNA was PCR amplified; the 120–160 bp region (sets 1 and 2) or 50–300 bp (set 3)
+was cut from a 2% agarose gel and either amplified again or directly barcoded by PCR with the
+Supplementary Table 1 barcoding primers. The core facility made libraries with the NEB gDNA kit and
+TruSeq adaptors from the TruSeq RNA kit and sequenced HiSeq 2000, 100 bp single end. RobiNA
+demultiplexed by barcode and split forward from reverse reads by the adaptor sequence at the read
+5′ end; leading tail-derived Gs were trimmed from forward reads and reverse reads were
+reverse-complemented.
+
+🟡 **Inferences in the schematic.** The Methods do not name the primers of the first PCR. Supplementary
+Table 1 lists one non-barcoded “Primer fwd” (`GTCCTTGGTGCCCGAGTG`, the reverse complement of AnchorA);
+RTprimerA is drawn as the reverse primer because it is the only listed oligo for that end. Whether B1
+was re-amplified before barcoding is not stated; the schematic shows direct barcoding. The tail is
+drawn as the CC window that pairs with AnchorB's GG overhang; its length is open. The NEB end
+repair/dA-tailing, the TruSeq single-index Y-adapter and the P5/P7 enrichment PCR are standard vendor
+chemistry drawn from `lib/illumina` under the 2026-12-20 rule; the adapter index member and any index
+read are not reported. Ligation is non-directional, so Read 1 starts at either barcoded end, matching
+the forward/reverse split in the analysis.
+
+No published error or conflict was found between the Methods, Figure 1, Extended Data Figure 2 and
+Supplementary Table 1. The `defining_methods` hold is covered and the page carries the graph-complete
+marker.

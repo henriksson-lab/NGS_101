@@ -1,11 +1,11 @@
-"""Protocol-owned source-qualified incomplete graph; no publication marker."""
+"""Protocol-owned source-qualified Circulome-seq graph (exo/attenuated branch)."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, circle_rows, complement_segments, feature, revcomp
 from protocol_model import Drawing
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,DetailView
 from pcr import PCRGeometry, PCRPrimer
 import nextera as nx
 
@@ -59,6 +59,21 @@ def indexed_xt_reference(filled):
                 feature=feature('circulome_i7', 'sample_index', 'fixed')),
         Segment('P7 arm complement', revcomp(nx.P7), inferred=True),
     ], name='Conditional Nextera XT-compatible indexed duplex')
+
+
+def xt_index_primer(which):
+    """Standard Nextera XT index-primer family (inferred; study index members unassigned)."""
+    if which == 'i5':
+        return Construct([Segment('P5 arm', nx.P5, inferred=True),
+                          Segment('Unassigned i5', 'N' * 8, placeholder=True, inferred=True,
+                                  feature=feature('circulome_i5', 'sample_index', 'fixed')),
+                          Segment('S5 primer arm', nx.S5, inferred=True)],
+                         name='INFERRED Nextera XT i5 index primer family')
+    return Construct([Segment('P7 arm', nx.P7, inferred=True),
+                      Segment('Unassigned i7', 'N' * 8, placeholder=True, inferred=True,
+                              feature=feature('circulome_i7', 'sample_index', 'fixed')),
+                      Segment('S7 primer arm', nx.S7, inferred=True)],
+                     name='INFERRED Nextera XT i7 index primer family')
 
 
 def scene(label):
@@ -125,10 +140,10 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
                    'cleanup after ExoV is unresolved and no debris removal is asserted here.')
     g.declare_reviewed_scope(('entry_boundary',), entry_source)
     x = tagmentation_input
-    tn5=g.input('nextera','Actualselected0.5ulsourceNexteraXTloadedtagmentase stock; no separatefreeTn5addition',K.MOLECULAR)
-    enzyme=g.product('tagmentase','CopresentTn5 catalystcomponent ofsame loadedstock',K.CATALYST);adapters=g.product('tagment_adapters','CopresentsourceXTadaptorclasses ofsame loadedstock; wholebodies/lengthsunreviewed',K.ADAPTER);other=g.product('tagment_other','Otheractualloaded-stockcomponents; occupancy/freecompanionstatesunassembled',K.MOLECULAR)
-    g.react('tagment_parts','Sameactualloaded-stockfunctionalcomponents, notadditionalfresh enzyme/adapterdoses',S.GENERIC,((tn5,R.TEMPLATE),),(enzyme,adapters,other),changes_molecule=False)
-    conditions=g.input('tagment_conditions','Source37C3minwithoutshaking attenuated' if attenuated else 'Source37C30min low-input; genomic1ng/1.5ulcontrolnotinherited',K.CONDITION)
+    tn5=g.input('nextera','Nextera XT tagmentase stock (loaded Tn5; no separate free Tn5 added)',K.MOLECULAR)
+    enzyme=g.product('tagmentase','Tn5 transposase in the same loaded stock',K.CATALYST);adapters=g.product('tagment_adapters','Nextera XT A and B adapter classes loaded on the same Tn5 stock',K.ADAPTER);other=g.product('tagment_other','Other components of the loaded stock; free companion states unassigned',K.MOLECULAR)
+    g.react('tagment_parts','Components of the same loaded tagmentase stock, not additional doses',S.GENERIC,((tn5,R.TEMPLATE),),(enzyme,adapters,other),changes_molecule=False)
+    conditions=g.input('tagment_conditions','Attenuated tagmentation: 0.5 µl tagmentase, 37 °C, 3 min, no shaking' if attenuated else 'Low-input tagmentation: 0.5 µl tagmentase, 37 °C, 30 min',K.CONDITION)
     y = g.product('tagged', 'Covalently tagged strands from one insertion', K.MOLECULAR,
                   state=tagged_xt_reference(filled_reference), inferred=True, source=SOURCE)
     companions = g.product('other_tagmentation_outcomes', 'Other DNA in the tagmentation mixture', K.MOLECULAR)
@@ -142,12 +157,12 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
         'and gap filling remains unassigned.', state=y.state))
     g.declare_reviewed_scope(('nextera', 'tagment_parts', 'tagment_conditions', 'tagment'),
                              'Published low-input Nextera preparation and Figure 1B, PMC5633380')
-    supplies=g.input('pcr_supplies','AggregateactualsourceXT-PCRpreparation supplies; originalkit/polymer/primer/dosesunreviewed, stockcount/packagingunassigned',K.MOLECULAR)
-    pol=g.product('pcr_polymerase','ActualsourcePCRpolymerasefunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualsourcePCRnucleotides; dose/identityconventionunassembled',K.MOLECULAR);f=g.product('pcr_f','ActualsourceforwardPCRprimerclass, wholebodyunreviewed',K.OLIGO);r=g.product('pcr_r','ActualsourcereversePCRprimerclass, wholebodyunreviewed',K.OLIGO);buf=g.product('pcr_conditions','Buffer contribution of the PCR preparation; formulation unassigned',K.CONDITION)
-    g.react('pcr_parts','ActualonePCRpreparationfunctionalcomponents, notnewextra stocks',S.GENERIC,((supplies,R.TEMPLATE),),(pol,nt,f,r,buf),changes_molecule=False)
+    supplies=g.input('pcr_supplies','Nextera XT PCR preparation (polymerase mix, nucleotides, buffer and index primers)',K.MOLECULAR)
+    pol=g.product('pcr_polymerase','PCR polymerase of the preparation; identity not reported',K.CATALYST);nt=g.product('pcr_nt','PCR nucleotides of the preparation',K.MOLECULAR);f=g.product('pcr_f','INFERRED Nextera XT i5 index primer (member unassigned)',K.OLIGO,state=xt_index_primer('i5'),inferred=True);r=g.product('pcr_r','INFERRED Nextera XT i7 index primer (member unassigned)',K.OLIGO,state=xt_index_primer('i7'),inferred=True);buf=g.product('pcr_conditions','Buffer contribution of the PCR preparation; formulation unassigned',K.CONDITION)
+    g.react('pcr_parts','Components of the one PCR preparation, not new stocks',S.GENERIC,((supplies,R.TEMPLATE),),(pol,nt,f,r,buf),changes_molecule=False)
     filled=g.product('gapfill_product','Filled duplex with the 9-base target at both ends',
                      K.MOLECULAR,state=filled_reference,inferred=True,source=SOURCE)
-    retained_pol=g.product('retained_pcr_polymerase','SamePCRenzyme carriedfromgapfillcycle, notfreshaddition',K.CATALYST);retained_nt=g.product('retained_pcr_nt','SamePCRunincorporatednucleotidefunctions, amountunassembled',K.MOLECULAR);retained_f=g.product('retained_pcr_f','Sameactualforwardprimer component',K.OLIGO);retained_r=g.product('retained_pcr_r','Sameactualreverseprimercomponent',K.OLIGO)
+    retained_pol=g.product('retained_pcr_polymerase','Same PCR polymerase carried from the fill-in cycle',K.CATALYST);retained_nt=g.product('retained_pcr_nt','Same unincorporated nucleotides carried into cycling',K.MOLECULAR);retained_f=g.product('retained_pcr_f','Same i5 index primer carried into cycling',K.OLIGO,state=f.state,inferred=True);retained_r=g.product('retained_pcr_r','Same i7 index primer carried into cycling',K.OLIGO,state=r.state,inferred=True)
     retained_buffer = g.product('retained_pcr_buffer', 'Same reaction buffer carried into cycling', K.CONDITION)
     g.react('gapfill','INFERRED — fill-in leaves the same 9 bases at both ends',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(filled,retained_pol,retained_nt,retained_f,retained_r,retained_buffer))
     gel_source = 'Published Methods, Library preparation and low-input Nextera protocol, PMC5633380 line 106.'
@@ -195,6 +210,13 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
         g.add_source_item(SourceItem('exov_transfer', 'ExoV-to-library transfer',
             'The Methods describe final heat inactivation and low-input tagmentation. '
             'The native intervening recovery or cleanup remains unresolved.'))
+        g.cover_source_item(SourceCoverage('exov_transfer', 'modelled', 'entry_boundary'))
+    # 2026-12-20 review: published Methods (ExoV treatment; Library preparation and low-input
+    # Nextera), Figure 1 and Figures S1-S5 report no recovery between the final 70 °C heat step
+    # and tagmentation. entry_boundary carries the heat-treated mixture unchanged and keeps that
+    # handling open. Nextera XT is standard vendor chemistry (user rule 2026-12-20): the
+    # A/B adapters, S5/S7 arms and P5/P7 come from lib/nextera as inferred, with index members open.
+    g.cover_source_item(SourceCoverage('xt_stock', 'modelled', 'library_pcr'))
     return g
 
 def protocol_graph():return graph_for_enrichment()
@@ -213,18 +235,33 @@ def render_page():
     title = 'Circulome-seq native nematode eccDNA'
     parts = [
         head(title),
-        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('Read 1 and Read 2 sequence opposite ends of the exonuclease-enriched nematode '
-             'DNA insert. In the once-cut circle class in Figure 1B, fill-in duplicates the '
-             'same 9 bases so the two read starts match after reverse complementation. '
-             'The indexed structure below uses inferred Nextera XT-compatible arms.'),
+        '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(title) + '</h1>',
+        '<p>Circulome-seq enriches extrachromosomal circular DNA from nematode genomic DNA with '
+        'exonuclease V and opens the circles with attenuated Nextera XT tagmentation. A circle '
+        'cut once yields a linear insert whose two ends carry the same 9-base target copy. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('The adapter, index-primer and flow-cell arms are inferred from the standard Nextera XT '
+             'chemistry named by the study. Its index members, the handling between ExoV heat '
+             'inactivation and tagmentation, and the handling after tagmentation are not reported.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
     ]
 
     for endpoint, plan in graph.sequencing.items():
         parts.extend((
+            '<h2>From the enriched DNA to the paired library</h2>',
+            '<p>One staggered cut opens a representative circular duplex. '
+            'Fill-in copies the same target interval at both ends of the '
+            'linear insert. PCR preserves those intervals in the retained '
+            'paired library.</p>',
+            workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product', stop_steps={'entry_boundary'})),
+            '<details><summary>Full enrichment, library preparation and other outcomes</summary>',
+            protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+            '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+            info('Read 1 and Read 2 sequence opposite ends of the exonuclease-enriched nematode '
+                 'DNA insert. In the once-cut circle class in Figure 1B, fill-in duplicates the '
+                 'same 9 bases so the two read starts match after reverse complementation. '
+                 'The indexed structure below uses inferred Nextera XT arms.'),
             diagram(graph.materials[endpoint].state, (NEXTERA['R1'], NEXTERA['R2']),
                     caption='INFERRED — indexed library with a 9-base target copy at each end'),
             read_spec_table(
@@ -234,20 +271,13 @@ def render_page():
                            'Oppositely oriented insert sequence from the S7 side in the inferred reference', 'include')),
                 plan.limitation,
             ),
-            '<h2>From the enriched DNA to the paired library</h2>',
-            '<p>One staggered cut opens a representative circular duplex. '
-            'Fill-in copies the same target interval at both ends of the '
-            'linear insert. PCR preserves those intervals in the retained '
-            'paired library.</p>',
-            workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product', stop_steps={'entry_boundary'})),
+            '</section>',
             '<details><summary>WTexo archive and deposited read lengths</summary>',
             '<p>The first 4,096 synchronized pairs in the <a href="https://www.encodeproject.org/'
             'experiments/ENCSR289XJB/">ENCODE WTexo deposit</a> range from 35 to 76 bases '
             'per mate. The processing history behind that range is unassigned. The sample '
             'contains reciprocal 9-base prefixes whose genomic origin has not been checked.</p>',
             '</details>',
-            '<details><summary>Full enrichment, library preparation and other outcomes</summary>',
-            protocol_graph_panels(graph, private_preview=True, collapse_precursors=True), '</details>',
         ))
     parts.extend((
         AnnotationSlot.AFTER_WORKFLOW,
@@ -283,5 +313,5 @@ def selftest():
     c('PCRcontinueswithretainedsameenzyme',g.steps['library_pcr'].inputs[3].material,'retained_pcr_polymerase')
     c('PCRstocknotaddedagainaftergapfill',g.steps['gapfill'].inputs[1].material,'pcr_polymerase')
     c('FinalDNAstockremainder retained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
-    c('sourcegeometrylimitsremainprivate',bool(g.publication_problems()),True);c.report()
+    c('Reviewed holds are discharged for publication',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

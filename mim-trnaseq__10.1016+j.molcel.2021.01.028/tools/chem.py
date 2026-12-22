@@ -15,7 +15,7 @@ NOTES='01_mim_trnaseq.html'
 SUMMARY = ("The view starts with purified adapter-ligated tRNA. Earlier ligation joins the "
            "sample-identifying I1 adapter to the tRNA 3′ end. Primer-dependent TGIRT copies that "
            "adapter together with the tRNA before single-strand cDNA circularization.")
-CAVEAT='Selected route is primer-dependent TGIRT42°C16h after representative I1 adapter ligation; I2–I4 are source alternatives. The tRNA input includes source CC/CCA synthetic standards as independent RNA species. Template-switching/high-salt/short-RT comparators and charging oxidation/β-elimination are not substituted. ddC is a physical terminal nucleotide; iSp18 is a nonnucleotide spacer retained in physical cDNA/circles. The first-copy view follows the DNA tract that reaches the reverse-primer region without crossing iSp18. The indexed reverse copy is then drawn on this local template. Subsequent PCR and whole-library geometry remain open.'
+CAVEAT='Selected route is primer-dependent TGIRT42°C16h after representative I1 adapter ligation; I2–I4 are source alternatives. The tRNA input includes source CC/CCA synthetic standards as independent RNA species. Template-switching/high-salt/short-RT comparators and charging oxidation/β-elimination are not substituted. ddC is a physical terminal nucleotide; iSp18 is a nonnucleotide spacer retained in physical cDNA/circles. The first-copy view follows the DNA tract that reaches the reverse-primer region without crossing iSp18. The indexed reverse copy is then drawn on this local template. The completed copy is the drawn library.'
 ADAPTER_BASES='GATATCGTCAAGATCGGAAGAGCACACGTCTGAA'
 RT_LEFT='AGATCGGAAGAGCGTCGTGTAGGGAAAGAG'
 RT_BIND='GTGACTGGAGTTCAGACGTGTGCTC'
@@ -52,31 +52,45 @@ def first_copy_reference(circle=CLOSED):
                      name='Circle copy path bounded by the iSp18 spacer')
 
 
+# Bases of the TruSeq Read 1 site beyond the forward primer, copied from the RT-left handle.
+_R1_TAIL = revcomp(RT_LEFT)[max(n for n in range(1, len(RT_LEFT)) if MIM_FORWARD.endswith(revcomp(RT_LEFT)[:n])):]
 FINAL_LIBRARY = Construct([
-    Segment('source forward-primer end', MIM_FORWARD),
-    role('circle-derived tRNA and RN interval; sequence and span unassigned'),
-    Segment('retained I1 adapter barcode', ADAPTER_BASES[:10], 'cbc', feature=BARCODE, inferred=True),
-    role('remaining circle-derived adapter junction'),
-    Segment('source reverse-primer annealing complement', revcomp(MIM_REVERSE[30:])),
+    Segment('source forward-primer end', MIM_FORWARD, 'p5'),
+    Segment('copied end of TruSeq Read 1 site', _R1_TAIL, 'r1'),
+    Segment('RN-derived bases (trimmed with -u 2)', 'NN', placeholder=True, length_bp=2),
+    role('tRNA sequence, sense, ending in the 3′ CCA'),
+    Segment('retained I1 adapter barcode', ADAPTER_BASES[:10], 'cbc', feature=BARCODE),
+    Segment('copied adapter before the RT-primer site', ADAPTER_BASES[10:-_BIND]),
+    Segment('copied RT right handle (TruSeq index-read site)', revcomp(RT_BIND), 'r2'),
     Segment('indexed-primer index complement', 'N'*6, placeholder=True, length_bp=6, feature=INDEX),
-    Segment('source P7-primer end complement', revcomp(MIM_REVERSE[:24])),
-], name='mim primer-derived endpoint reference')
-SEQ_PRIMERS=()
+    Segment('source P7-primer end complement', revcomp(MIM_REVERSE[:24]), 'p7'),
+], name='mim-tRNAseq library (representative I1 adapter)')
+# Standard Illumina primers (2026-12-20 vendor rule). The source states only "150 cycles on
+# an Illumina NextSeq"; its single-file processing (cutadapt -a on the 3' adapter barcode,
+# then -u 2 on the 5' RN bases) fits Read 1 from the TruSeq Read 1 site, read into the tRNA.
+SEQ_PRIMERS=(sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
+_problems = sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=tuple(p.role for p in SEQ_PRIMERS))
+if _problems:
+    raise ValueError("; ".join(_problems))
 READ_LENGTHS=None
-FINAL_CAPTION='Source PCR primer-derived ends and six-base physical sample index; complete internal read geometry remains unassigned.'
-SEQUENCING_INTRO='Source sequences150cycles on NextSeq; run read/index allocation and exact sequencing primer are not assigned here.'
+FINAL_CAPTION=('Representative I1 library from the PCR primers, copied RT-primer handles and ligation adapter. '
+               'Standard TruSeq Read 1, Index 1 and Read 2 primers land on it (inferred contacts); '
+               'the source reports 150 NextSeq cycles without a read or index allocation.')
+SEQUENCING_INTRO=('Source sequences 150 cycles on NextSeq. Read 1 from the TruSeq Read 1 site is inferred '
+                  'from the single-file processing; the paper does not state the cycle split, an index read or Read 2.')
 SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE='150total reported cycles are not assigned to Read1 or index cycles without a source recipe.'
+SEQUENCING_UNAVAILABLE='The paper does not allocate the 150 reported cycles to Read 1, index or Read 2 cycles.'
 
 READ_SPECS = (
-    sp.read_spec("Sequencing output", "unassigned by read",
-                 "tRNA-derived sequence and modification-dependent substitutions. "
-                 "The ligation-adapter barcode identifies the sample during processing.",
+    sp.read_spec("Read 1", None,
+                 "Two RN-derived bases, then tRNA sequence with modification-dependent substitutions; "
+                 "short inserts read on into the 10-base ligation-adapter barcode that identifies the sample.",
                  "extract_then_include"),
 )
 READ_SPECS_NOTE = ("The source reports 150 NextSeq cycles without stating how they are allocated "
-                   "to reads and indexes. The first 10 bases of the source ligation adapter "
-                   "identify the sample. Processing also trims the two leading RN bases.")
+                   "to reads and indexes. Cutadapt demultiplexes one read file on the first 10 bases "
+                   "of the 3′ ligation adapters and then trims the two leading RN bases, as expected for "
+                   "Read 1 from the TruSeq Read 1 site.")
 
 def oligos():
     return ('I1 ordered precursor:5′-p'+ADAPTER_BASES+'/ddC/-3′ (Mth preadenylation precedes RNA ligation)',
@@ -86,28 +100,30 @@ def oligos():
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    trna=g.input('native_trna','gel-purified60–100nt tRNA pool;CC/CCAstandards3:1 at0.06pmol/µg totalRNA; baseline deacylated/T4PNK-pretreated',MaterialKind.BIOLOGICAL,state=_single('native modified tRNA',[role('mature tRNA; sequence/CCA heterogeneity unassigned')],mod3='OH'),primary=True)
+    trna=g.input('native_trna','Gel-purified tRNA pool with CC/CCA synthetic standards, deacylated and T4 PNK-treated',MaterialKind.BIOLOGICAL,state=_single('native modified tRNA',[role('mature tRNA; sequence/CCA heterogeneity unassigned')],mod3='OH'),primary=True)
     adapter=g.input('adapter_precursor','ordered5′phosphorylated I1/ddC adapter',MaterialKind.ADAPTER,state=_single('I1 ordered precursor',adapter_parts(),mod5='P',mod3='ddC'),source='Published Methods394–400 and TableS4')
     mth=g.input('mth','Mth RNA ligase adapter preadenylation',MaterialKind.CATALYST)
     activated=g.product('activated_adapter','preadenylated I1/ddC adapter',MaterialKind.ADAPTER,state=_single('ligation-ready I1',adapter_parts(),mod5='App',mod3='ddC'))
     g.react('preadenylate','Preadenylate ordered5′P adapter before ligation',StepKind.CHEMICAL_CONVERSION,((adapter,InputRole.TEMPLATE),(mth,InputRole.CATALYST)),(activated,))
-    ligase=g.input('adapter_ligase','T4RNA ligase2trKQ200U;3h25°C,25%PEG8000,4:1adapter:tRNA',MaterialKind.CATALYST)
+    ligase=g.input('adapter_ligase','T4 RNA ligase 2 truncated KQ',MaterialKind.CATALYST)
+    ligation_cond=g.input('adapter_ligation_condition','200 U ligase, 3 h at 25 °C, 25% PEG 8000, 4:1 adapter:tRNA',MaterialKind.CONDITION)
     target = trna.state.strands['strand']
     donor = activated.state.strands['strand']
     sealed = _single('adapter-ligated tRNA', [*target.segs, *donor.segs], mod3=donor.mod3)
     sealed.junction('strand', target.segs[-1].name, donor.segs[0].name)
     adapted=g.product('adapted_trna','I1-adapter-ligated tRNA',MaterialKind.MOLECULAR,state=sealed)
     ast=deepcopy(activated.state);ast.ligation_end('strand','I1 demultiplexing prefix',kind='single-strand',polarity='5-prime',owner='adapter',text='5′App ligation end')
-    g.react('adapter_ligation','Ligate preadenylated3′adapter to tRNA3′OH',StepKind.LIGATION,((trna,InputRole.TEMPLATE),(activated,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known('single-strand',ast,statement='Published5′P precursor is preadenylated by Mth; ddC prevents adapter concatemerization and remains the physical3′terminal base.'))
+    g.react('adapter_ligation','Ligate preadenylated3′adapter to tRNA3′OH',StepKind.LIGATION,((trna,InputRole.TEMPLATE),(activated,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),(ligation_cond,InputRole.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known('single-strand',ast,statement='Published5′P precursor is preadenylated by Mth; ddC prevents adapter concatemerization and remains the physical3′terminal base.'))
     gel=g.input('ligation_gel','10%denaturingPAGE;excise95–125nt',MaterialKind.SELECTION)
     clean=g.product('clean_trna','gel-purified adapter-ligated tRNA',MaterialKind.MOLECULAR,state=adapted.state)
     gw=g.product('ligation_gel_waste','excess adapters/out-of-window gel material',MaterialKind.WASTE)
     g.react('ligation_cleanup','Separate ligated tRNA from excess adapters',StepKind.SELECTION,((adapted,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(clean,gw),changes_molecule=False);g.discard(gw,'physically outside excised95–125nt band')
     primer=g.input('rt_oligo','primer-dependent5′pRN/iSp18 RT primer',MaterialKind.OLIGO,state=_single('physical RT primer',rt_parts(),mod5='P'),source='Published Methods404/TableS4')
-    rt=g.input('tgirt','TGIRT500nM;low-salt75mMKCl,42°C16h;125nMprimer/template',MaterialKind.CATALYST)
+    rt=g.input('tgirt','TGIRT reverse transcriptase (InGex)',MaterialKind.CATALYST)
+    rt_cond=g.input('rt_condition','500 nM TGIRT, low-salt 75 mM KCl, 42 °C for 16 h, 125 nM primer/template',MaterialKind.CONDITION)
     cdna=g.product('full_length_cdna','extended single-strand cDNA target',MaterialKind.MOLECULAR,state=_single('physical cDNA target',list(CDNA),mod5='P',mod3='OH'))
     rna=g.product('rt_template_rna','RNA templates remain after RT',MaterialKind.MOLECULAR,state=clean.state)
-    g.react('reverse_transcription','Primer-dependent prolonged low-salt TGIRT readthrough',StepKind.REVERSE_TRANSCRIPTION,((clean,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,rna))
+    g.react('reverse_transcription','Primer-dependent prolonged low-salt TGIRT readthrough',StepKind.REVERSE_TRANSCRIPTION,((clean,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(rt_cond,InputRole.CONDITION)),(cdna,rna))
     naoh=g.input('rna_hydrolysis','1µL5MNaOH;95°C3min',MaterialKind.CONDITION)
     ctarget=g.product('clean_cdna','cDNA target after RNA hydrolysis',MaterialKind.MOLECULAR,state=cdna.state)
     hydro=g.product('degraded_rna','RNA hydrolysis products; not removed by hydrolysis',MaterialKind.MOLECULAR)
@@ -131,9 +147,10 @@ def protocol_graph():
     g.discard(recovery_waste, 'Removed during elution and precipitation')
     g.declare_reviewed_scope((recovery.id, 'recover_cdna'), SOURCE)
     g.mark_terminal(Terminal(hydro.id,Disposition.UNRESOLVED,'Hydrolysis creates fragments/nucleotides. Their individual recovery through source PAGE/ethanol purification is unquantified, not an asserted discard.'))
-    enzyme=g.input('circligase','CircLigase;ATP/MgCl2/betaine,60°C3h;80°C10min',MaterialKind.CATALYST)
+    enzyme=g.input('circligase','CircLigase ssDNA ligase',MaterialKind.CATALYST)
+    circ_cond=g.input('circularization_condition','1 mM ATP, 50 mM MgCl2, 1 M betaine; 60 °C for 3 h, then 80 °C for 10 min',MaterialKind.CONDITION)
     circle=g.product('circular_cdna','ss full-length tRNA cDNA circle',MaterialKind.MOLECULAR,state=CircleScene(),chemical_state=CLOSED)
-    g.react('circularize','Close5′phosphorylated cDNA intramolecularly',StepKind.CIRCULARIZATION,((sized,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published CircLigase closes RT-primer5′P to cDNA3′OH; physical iSp18 remains in the circle.'))
+    g.react('circularize','Close5′phosphorylated cDNA intramolecularly',StepKind.CIRCULARIZATION,((sized,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(circ_cond,InputRole.CONDITION)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published CircLigase closes RT-primer5′P to cDNA3′OH; physical iSp18 remains in the circle.'))
     used=g.product('pcr_aliquot','one-fifth circle sample for PCR',MaterialKind.MOLECULAR,
                    state=circle.state, chemical_state=circle.chemical_state)
     rest=g.product('unused_circles','remaining four-fifths circle sample',MaterialKind.MOLECULAR,state=circle.state, chemical_state=circle.chemical_state)
@@ -154,7 +171,8 @@ def protocol_graph():
               name='Source indexed reverse primer')
     r=g.input('library_reverse','six-base indexed reverse; terminal phosphorothioate',MaterialKind.OLIGO,
               state=reverse_body,source='Published Methods410/TableS4')
-    pol=g.input('library_polymerase','KAPA HiFi GC buffer; source 5–6-cycle program',MaterialKind.CATALYST)
+    pol=g.input('library_polymerase','KAPA HiFi DNA polymerase in GC buffer',MaterialKind.CATALYST)
+    pcr_cond=g.input('library_pcr_program','95 °C 3 min; 5–6 cycles of 98 °C 20 s, 62 °C 30 s, 72 °C 30 s',MaterialKind.CONDITION)
     reagents = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
                 (pol, InputRole.CATALYST))
     native = first_copy_reference(used.chemical_state)
@@ -200,6 +218,10 @@ def protocol_graph():
     displayed_identifiers = [(part.feature, part.top) for part in FINAL_LIBRARY if part.feature]
     if observed_identifiers != displayed_identifiers:
         raise ValueError('The representative mim library must retain the copied I1 and PCR indexes')
+    def _fixed(construct):
+        return ''.join('-' if part.placeholder or part.is_role_token() else part.top for part in construct)
+    if _fixed(completion.product()).replace('-', '') != _fixed(FINAL_LIBRARY).replace('-', ''):
+        raise ValueError('The displayed mim library must equal the computed completed copy')
     amp=g.product('amplified','primer-derived PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     continuation = StrandPCRGeometry(
         paired_scene,
@@ -210,7 +232,7 @@ def protocol_graph():
         template_id=paired.id,
     )
     g.react('library_pcr','Complete amplification within the published PCR program',
-            StepKind.PCR,((paired, InputRole.TEMPLATE), (used, InputRole.TEMPLATE), *reagents),(amp,),
+            StepKind.PCR,((paired, InputRole.TEMPLATE), (used, InputRole.TEMPLATE), *reagents, (pcr_cond, InputRole.CONDITION)),(amp,),
             geometry=continuation)
     finishing_source = 'Behrens et al. published STAR Methods, PMC8062790 JATS line 410'
     column = g.input('library_cleanup', 'DNA Clean & Concentrator-5 silica column',
@@ -277,10 +299,12 @@ def protocol_graph():
             (loaded,), changes_molecule=False, source=qc_source)
     g.declare_reviewed_scope((instrument.id, 'load_library', loaded.id), qc_source)
     g.sequence(loaded, SequencingPlan(
-        library=loaded.state, acquisition='unspecified',
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
+        unassigned_roles=("Index 1 (i7)", "Read 2"),
+        read_uses={"Read 1": "extract_then_include"},
         limitation=SEQUENCING_INTRO + ' ' + SEQUENCING_UNAVAILABLE
         + ' Cutadapt assigns sample identity from the first 10 bases of the source '
           'ligation adapters, then trims the two leading RN bases. This processing '
           'does not establish which physical index reads were acquired.'))
-    g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
+    g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation_condition','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','rt_condition','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularization_condition','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','library_pcr_program','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
     return g.require_publishable()

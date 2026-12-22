@@ -2,18 +2,20 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import NEBNEXT_ARM_READ2, TRUSEQ_READ1, TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from illumina import NEBNEXT_ARM_READ2, P5, P7, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 TITLE='PADD-seq selected PolII/CPD route with NVP-2'
 AUTHORITY='Published PMC10085696 main91–115/129; published SI TableS1 originalp2 and SupplementaryProtocol160–413, PCRtableoriginalp16 viewed; two originals. H3K9ac/cisplatin and Input/ChIP-seq controls separate.'
 AD1T=NEBNEXT_ARM_READ2+'A'
 AD1B='NNNNNGACTGGTTCCAATTGAAAGTGCTCTTCCGATCT'
-O3P=revcomp(NEBNEXT_ARM_READ2)
+# Table S1 prints the 32-nt O3P: the Ad1T complement plus the 3' T that faces the dA tail.
+O3P=revcomp(NEBNEXT_ARM_READ2)+'T'
+if O3P!=TRUSEQ_READ2[2:]:raise ValueError('O3P must equal the TruSeq Read 2 body without its 5′ GT')
 AD2T=revcomp(TRUSEQ_READ1)
 AD2B=TRUSEQ_READ1+'NNNNN'
 RAW={'ad1t':'/5Phos/'+AD1T+'/3SpC3/','ad1b':AD1B[:-1]+'*'+AD1B[-1],'o3p':O3P,'ad2t':'/5Phos/'+AD2T+'/3SpC3/','ad2b':AD2B+'/3SpC3/'}
@@ -113,181 +115,214 @@ def sealed_ad2_scene(substrate, *, show_splint=True):
     return scene
 
 
-def vendor_i5_contact(sealed):
-    """Check only the common i5 priming arm against the source Ad2T junction."""
+KIT_SCOPE = ('The study names NEBNext Multiplex Oligos for Illumina and separate i5 and i7 '
+             'primers. The drawn primer bodies are the standard NEBNext dual-index i5/i7 '
+             'structure, compared with E7600 v6.0. The index set and identities are not stated.')
+I5_INDEX = Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True,
+                   feature=feature('padd.nebnext.i5', 'sample_index', 'fixed'))
+I7_INDEX = Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True,
+                   feature=feature('padd.nebnext.i7', 'sample_index', 'fixed'))
+I5_PRIMER = Construct((
+    Segment('P5', P5, 'p5', inferred=True), I5_INDEX,
+    Segment('i5 Read 1 arm', TRUSEQ_READ1, 'r1', inferred=True,
+            note='Vendor order has a phosphorothioate bond before the 3′ T.'),
+), name='NEBNext i5 primer family')
+I7_PRIMER = Construct((
+    Segment('P7', P7, 'p7', inferred=True), I7_INDEX,
+    Segment('i7 Read 2 arm', TRUSEQ_READ2, 'r2', inferred=True,
+            note='Vendor order has a phosphorothioate bond before the 3′ T.'),
+), name='NEBNext i7 primer family')
+# The i5 arm pairs with all of Ad2T; the i7 arm's 3′ 32 nt are the printed O3P.
+I5_ANNEAL = len(AD2T)
+I7_ANNEAL = len(O3P)
+if revcomp(AD2T) != TRUSEQ_READ1 or not TRUSEQ_READ2.endswith(O3P):
+    raise ValueError('NEBNext i5/i7 arms must match the printed Ad2T and O3P bodies')
+
+
+def sealed_construct(sealed):
     strand = sealed.strands['sealed']
-    arm = Construct((Segment('E7600 common i5 arm', TRUSEQ_READ1, inferred=True,
-                             note='Reference phosphorothioate bond before terminal T'),))
-    return PrimerExtension(
-        Construct(strand.segs, name='Selected O3P-to-Ad2T strand'), arm,
-        len(TRUSEQ_READ1), 'The common E7600 i5 arm pairs with the printed Ad2T body.',
-        template_mod3=strand.mod3,
-    )
+    return Construct(strand.segs, name='Ad2T-sealed O3P extension'), strand.mod3
 
 
-def vendor_i7_interval(first_copy):
-    """Draw the verified internal overlap; the primer's 3′ base remains unassigned."""
-    overlap = Segment('i7 internal interval', TRUSEQ_READ2[2:-1], inferred=True)
-    if first_copy.top()[-len(overlap.top):] != revcomp(overlap.top):
-        raise ValueError('The copied O3P interval does not match the E7600 i7 body')
-    scene = Scene()
-    scene.strand('copied O3P', [Segment('copied O3P interval', first_copy.top()[-len(overlap.top):],
-                                        inferred=True)],
-                 label='INFERRED — terminal O3P-derived interval on the i5 copy')
-    scene.anneal('i7 reference', [overlap], to='copied O3P',
-                 pair=(overlap.name, 'copied O3P interval'),
-                 label='E7600 i7 internal 31-base interval')
-    return scene
+def i5_extension(sealed):
+    template, mod3 = sealed_construct(sealed)
+    return PrimerExtension(template, I5_PRIMER, I5_ANNEAL,
+                           'The NEBNext i5 Read 1 arm pairs with all 33 printed Ad2T bases.',
+                           template_mod3=mod3)
+
+
+def i7_extension(sealed):
+    first = i5_extension(sealed).product('First i5-primed copy')
+    return PrimerExtension(first, I7_PRIMER, I7_ANNEAL,
+                           'The 3′ 32 bases of the NEBNext i7 Read 2 arm are the printed O3P, '
+                           'so the i7 primer pairs with the O3P complement on the first copy.')
+
+
+def final_library(sealed):
+    """Indexed duplex shown with P5 at the left, derived from both verified contacts."""
+    first = i5_extension(sealed).product('First i5-primed copy')
+    tail = [Segment('i7 arm 5′ AC', revcomp(TRUSEQ_READ2[:2]), 'r2', inferred=True),
+            Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True,
+                    feature=I7_INDEX.feature),
+            Segment('P7', P7_RC, 'p7', inferred=True)]
+    parts = []
+    for part in first.segments:
+        if part.top.upper() == revcomp(O3P):
+            part = Segment('O3P-derived Read 2 site', part.top, 'r2', inferred=True)
+        elif part.is_role_token():
+            part = Segment('copied genomic insert', '[copied genomic insert]',
+                           placeholder=True, inferred=True)
+        elif part.placeholder and len(part.top) == 5:
+            part = Segment('insert bases at the Ad2 junction', 'N' * 5,
+                           placeholder=True, inferred=True)
+        parts.append(part)
+    library = Construct((*parts, *tail), name='Size-selected PADD-seq library')
+    expected = revcomp(I7_PRIMER.top()).upper()
+    if not library.top().upper().endswith(expected.replace('N', 'N')):
+        raise ValueError('library end does not carry the i7 primer complement')
+    return library
 
 
 PAGE_FILE = 'padd-seq.html'
+MAIN = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/'
 
 
 def render_page():
+    from chemdraw import protocol_graph_panels
     from page import head, info
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
-    graph = protocol_graph()
-    materials = graph.materials
-    full_library = workflow_from_protocol_graph(graph, 'library', stop_steps={'cpd_clean'})
-    library = Workflow(full_library.initial, track_graph=False)
-    for key, action, note in (
-        ('extend_product', 'Copy toward the lesion',
-         'The lesion-stalled copy provides the boundary later used for mapping. Other extension products remain possible.'),
-        ('ad2_clean_kept', 'Attach Ad2 to the retained copy',
-         'The regional view shows one compatible splinted ligation followed by physical cleanup.'),
-        ('pcr_product', 'Amplify the ligated product',
-         'This conditional first copy shows a supported primer-arm interval. The complete historical primer geometry remains open.'),
-        ('size2_kept', 'Recover the final size-selected library',
-         'The first bead cut transfers the supernatant. The second retains and elutes the library from fresh beads.'),
-    ):
-        material = materials[key]
-        library.react(action, material.state.rows(), name=material.label, note=note)
-
-    capture = workflow_from_protocol_graph(graph, 'cpd_clean_kept')
-    plan = graph.sequencing['library']
-    return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_padd-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 150, 'One end of the copied DNA fragment.', 'include'),
-            read_spec('Read 2', 150, 'The opposite end of the copied DNA fragment.', 'include'),
-        ), 'PE150 is the supplementary protocol recommendation for NovaSeq. Exact '
-           'mate-specific primer positions and experiment-specific cycle masks remain open.'),
-        '<p>The analysis filters reads with 5′ Ad1 before mapping. It infers a CPD lesion '
-        'two nucleotides upstream of an aligned read end and checks the expected genomic '
-        'dinucleotide. The mapped boundary reports the lesion position.</p>',
-        '<p>The separate NHF1 0-hour fibroblast library '
-        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR19560854">SRR19560854</a> stores '
-        'paired 150-base reads on NovaSeq 6000. The drawing follows the supplementary '
-        'NVP-2 preparation.</p>',
-        panel(graph.materials['library'].state.rows(), cls='long',
-              caption='INFERRED — retained copied interval in the size-selected PADD-seq library'),
-        info('The later E7600 reference supports an i5 footprint and an internal i7 '
-             'overlap. It supplies primers at 10 μM. The study supplement prints '
-             '10 mM, leaving the historical working concentration open.'),
-        '<h2>From the recovered lesion-bearing template to the size-selected library</h2>',
-        workflow_panel(library),
-        '<details><summary>Paired-read settings and computational filters</summary>',
-        '<p>' + plan.limitation + '</p>',
-        '<p>The published data-availability section lists '
-        '<a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA844235">PRJNA844235</a>.</p>',
+    graph = protocol_graph().require_publishable()
+    readout = SequencingReadout(
+        'library',
+        caption='INFERRED — size-selected PADD-seq library with NEBNext i5/i7 ends',
+        note='The library ends are inferred from the standard NEBNext dual-index primers that '
+             'the study names. Index identities and index-read acquisition are not reported. '
+             'The copied insert and its Ad2 junction bases vary between molecules.',
+        reads=(
+            SourceRead('Read 1', 150, 'Starts at the Ad2 junction and reads the template '
+                       'sequence next to the end of the lesion-stalled copy.', 'include'),
+            SourceRead('Read 2', 150, 'Starts at the O3P-derived site and reads the copied '
+                       'genomic interval from the Ad1 end.', 'include'),
+        ),
+        after_html=(
+            '<p>Before mapping, the analysis discards reads that begin with Ad1 sequence. '
+            'It places the CPD two nucleotides upstream of the aligned read end and checks '
+            'for the expected dipyrimidine. PE150 is the supplementary protocol '
+            'recommendation for the NovaSeq run. The separate NHF1 0-hour library '
+            '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR19560854">SRR19560854</a> stores '
+            'paired 150-base reads; it is not the NVP-2 preparation drawn here.</p>'),
+    ).render(graph)
+    return assemble_page(graph, (
+        head(TITLE),
+        '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>PADD-seq</h1>',
+        info(f'<a href="https://doi.org/10.1093/nar/gkad008">Zhu et al. (2023)</a>, '
+             'selected Pol II–CPD route with NVP-2 from the detailed Supplementary Protocol.'),
+        '<p class="research-notes"><a href="01_padd-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>PADD-seq first immunoprecipitates Pol II-bound chromatin, then captures the '
+        'CPD-containing strands from that DNA. A primer on the first adapter is extended '
+        'until the polymerase stalls at the lesion. The 3′ end of that copy is joined to a '
+        'second adapter. The read starting at this junction locates the lesion.</p>',
+        info('The ends of the indexed library are INFERRED from the standard NEBNext '
+             'i5/i7 primers named by the study; index identities are not reported. The Ad2 '
+             'junction shows one compatible member of the random splint pool.'),
+        '<h2>From recovered CPD-bearing DNA to the size-selected library</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(('library', 'cpd_clean_kept'),)),
+        '<details><summary>Published discrepancies: antibody amount and primer stock unit</summary>',
+        AnnotationSlot.INTRO,
         '</details>',
-        '<details><summary>Full retained library preparation</summary>',
-        workflow_panel(full_library),
+        '<details><summary>NEBNext primer contacts on the Ad2 product</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
-        '<details><summary>Protein ChIP and CPD-fragment purification</summary>',
-        workflow_panel(capture), '</details>',
-        '<details><summary>Analytical ligation quality check</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'qc_assayed', stop_steps={'qc'}),
-                       reference=True), '</details>',
-        '<details><summary>Conditional PCR contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        readout,
         '</main>',
     ))
 
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
-    x=g.input('cells','Source three15cmdishes~3e7humanfibroblasts; selected PolII/CPD+NVP-2 route',K.BIOLOGICAL,primary=True)
+    x=g.input('cells','Human skin fibroblasts, three 15 cm dishes (about 3×10⁷ cells)',K.BIOLOGICAL,primary=True)
     def inp(key,text,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(key,text,kind,**kw),role)
     def condition(key,text):return inp(key,text,K.CONDITION,R.CONDITION)
-    def op(key,label,kind,ins=(),product='Source reaction mixture with residual substrates/free reagents retained until workup',geometry=None,state=None):
+    def op(key,label,kind,ins=(),product='Reaction mixture; residual substrates and free reagents remain until workup',geometry=None,state=None):
         nonlocal x
         kw={}
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(key,label,*,state=None,conditions=None):
+    def clean(key,label,conditions,*,state=None,kept='Retained fraction; recovery and carryover unassigned'):
         nonlocal x
-        c=g.input(key+'_condition',conditions or label,K.CONDITION);a=g.product(key+'_kept','Physically retained source fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Source discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physically removes this fraction; no ideal molecular specificity.');x=a
-    def split(key,label,rest,disp=Disposition.UNRESOLVED):
+        c=g.input(key+'_condition',conditions,K.CONDITION);a=g.product(key+'_kept',kept,K.MOLECULAR,state=state);w=g.product(key+'_waste','Discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'The protocol physically removes this fraction; specificity is not assumed ideal.');x=a
+    def split(key,label,used,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
-        a=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,disp,rest));x=a
+        a=g.product(key+'_used',used,K.MOLECULAR);r=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,disp,rest));x=a
     def ready_adapter(n):
-        names=('ad1t','ad1b')if n==1 else('ad2t','ad2b');a,b=[g.input(name,'Source '+RAW[name],K.OLIGO,state=inventory(name),chemical_state={'source_ordering':RAW[name],'polymer':'DNA','phosphorothioate_after':(len(AD1B)-2,)if name=='ad1b'else()})for name in names]
-        c=g.input(f'ad{n}_anneal_condition','Source100uM each oligo in50ul0.5mMTris8/100mMNaCl/0.05mMEDTA,boil2min/naturalcool/store-20C; selectedaliquot stock concentration bridge unassigned',K.CONDITION)
-        bulk=g.product(f'ad{n}_annealed_stock','Source complete prepared adapter stock before aliquot; dilution to40uM statedligationstock unassembled',K.MOLECULAR,state=adapter_scene(n));g.react(f'ad{n}_anneal','Source independent adapter annealing',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL),(c,R.CONDITION)),(bulk,))
-        y=g.product(f'ad{n}_ready','Source selected '+('50pmol/1.25ul40uM'if n==1 else'40pmol/1ul40uM')+' adapter aliquot; preparedstock dilution bridge unassembled',K.ADAPTER,state=adapter_scene(n));rest=g.product(f'ad{n}_remainder','Untransferred prepared adapter stock; quantity and laterfate unassigned',K.MOLECULAR);g.react(f'ad{n}_aliquot','Source actual adapter aliquot, not entire50ulannealingstock',S.SPLIT,((bulk,R.TEMPLATE),),(y,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source stores prepared stock at-20C; remaining stock quantity/lateruseunassigned.'));return y
+        names=('ad1t','ad1b')if n==1 else('ad2t','ad2b');a,b=[g.input(name,name.upper()[:3].replace('AD','Ad')+name[3:].upper()+' oligo '+RAW[name],K.OLIGO,state=inventory(name),chemical_state={'source_ordering':RAW[name],'polymer':'DNA','phosphorothioate_after':(len(AD1B)-2,)if name=='ad1b'else()})for name in names]
+        c=g.input(f'ad{n}_anneal_condition','100 µM of each oligo in 50 µL hybridization buffer (0.5 mM Tris-HCl pH 8.0, 100 mM NaCl, 0.05 mM EDTA); boil 2 min, cool naturally, store at −20 °C',K.CONDITION)
+        bulk=g.product(f'ad{n}_annealed_stock',f'Prepared Ad{n} stock; dilution to the 40 µM working stock is not described',K.MOLECULAR,state=adapter_scene(n));g.react(f'ad{n}_anneal',f'Anneal the two Ad{n} oligos',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL),(c,R.CONDITION)),(bulk,))
+        y=g.product(f'ad{n}_ready',f'Ad{n} ligation aliquot ('+('50 pmol, 1.25 µL of 40 µM'if n==1 else'40 pmol, 1 µL of 40 µM')+')',K.ADAPTER,state=adapter_scene(n));rest=g.product(f'ad{n}_remainder',f'Remaining Ad{n} stock; quantity and later use unassigned',K.MOLECULAR);g.react(f'ad{n}_aliquot',f'Take the Ad{n} ligation aliquot',S.SPLIT,((bulk,R.TEMPLATE),),(y,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Stored at −20 °C; remaining quantity and later use unassigned.'));return y
     ad1=ready_adapter(1);ad2=ready_adapter(2)
-    op('nvp','Source250nMNVP-2 5minbeforeUV; recovery time afterUV selected byexperiment, unassigned here',S.GENERIC,(condition('nvp_condition','Source NVP-2 medium'),))
-    op('uv','Source remove medium,20Jm2 254nmUV-C,restoreNVP-medium andsourceincubation',S.CHEMICAL_CONVERSION,(condition('uv_condition','Source UV irradiation'),),product='Source UV-damaged cells; lesion positions/occupancy unassigned')
-    op('crosslink','Source1percentformaldehydeRT10min',S.CROSS_LINKING,(condition('formaldehyde','Source formaldehyde'),))
-    op('quench','Source150mMglycineRT5min',S.QUENCHING,(condition('glycine','Source glycine'),))
-    clean('cell_wash','Source twiceicePBS,collectcells andpellet; source supernatantsdiscarded')
-    clean('lysis1','Source2.1mllysisbuffer1/ice10min/850g10min4C; retainpellet anddiscard supernatant')
-    clean('lysis2','Source2.1mllysisbuffer2/ice10min/850g10min4C; retainpellet anddiscard supernatant')
-    op('lysis3','Source630ul1.5percentSDS-RIPA/proteaseinhibitors,ice30min',S.PERMEABILIZATION,(condition('lysis3_condition','Source statedSDS-RIPA'),),product='Source mixed lysate with soluble/insoluble material retained together throughsonication; no physical separation untilclarification')
-    op('sonicate','Source~140ulaliquots Q80030percentamplitude4.5min30son/off4C,combine;target300–600bp',S.FRAGMENTATION,(condition('sonicate_condition','Source Q800 programme'),))
-    clean('clarify','Source20000g10min4C; transferchromatin supernatant, separatedpellet')
-    split('qubit_chromatin','Productionchromatinretained','Source1ulQubitBR analyticalaliquot',Disposition.QC)
-    split('chip_aliquot','Source167ugchromatinselected;14volSDS-freeRIPA gives0.1percentSDS','Remainingchromatin; allocation toindependentInput/Damagecontrols unassigned')
-    ab=inp('rpb1','SourceSI25ulantiRPB1A304-405A; main97gives25ug, stock concentration relation unassigned',K.SELECTION,R.SELECTION)
-    op('rpb_bind','Source0.1percentBSA/0.1ugultRNA/proteaseinhibitors+antiRPB1,4Crotation1–2h',S.BINDING,(ab,condition('rpb_condition','Source blocking/incubationconditions')))
-    # Prepared bead stock is made independently, not added as fresh stock twice.
-    pa=g.input('protein_a','Source60ulProteinAagarose slurry',K.MOLECULAR);pc=g.input('protein_a_condition','Sourcepellet/two1mlRIPAwashes;470ulRIPA+20.8ulinhibitor+17.2ul3percentBSA+1.7ul20ugultRNA,4C~1h',K.CONDITION);pready=g.product('protein_a_ready','Prepared sourceProteinAbeads inblockingmixture',K.SELECTION);pw=g.product('protein_a_waste','Discardedsourcebeadstock/washsupernatants',K.WASTE)
-    g.react('protein_a_prepare','Source independent washed/blockedProteinAstock',S.CLEANUP,((pa,R.TEMPLATE),(pc,R.CONDITION)),(pready,pw));g.discard(pw,'Source explicitlyremoves wash supernatants.')
-    op('chip_capture','Source transferblockedProteinAmixture toantibody/chromatin,4Covernight',S.BINDING,((pready,R.SELECTION),),product='Source ProteinA/antiRPB1/chromatin bindingmixture withunboundchromatin beforepelleting')
-    clean('chip_wash','Source750g5min/discardsupernatant;3x1mlRIPA,3xRIPA500,3xLiCl,1xTE; retainedProteinAcomplexes')
-    op('chip_elute','Source240uldirectelutionbuffer10mMTris8.8/5mMEDTA/300mMNaCl/1percentSDS65C15min1500rpm',S.GENERIC,(condition('chip_elute_condition','Source directelutionbuffer'),))
-    clean('chip_separate','Source20000g1minRT; transferDNA-containingeluateawayfrombeads')
-    op('rnase','Source9.6ulRNaseA37C30min',S.DIGESTION,(inp('rnase_a','SourceRNaseA'),))
-    op('proteinase','Source6ulProteinaseK55C2h',S.DEPROTEINIZATION,(inp('pk','SourceProteinaseK'),))
-    op('reverse_crosslink','Source65C~10hovernightreversecrosslink',S.THERMAL_TREATMENT,(condition('reverse_condition','Source heatprogramme'),))
-    clean('chip_clean','Sourcephenol/chloroform+ethanolprecipitation afterreversecrosslink')
-    split('chip_dna_aliquot','Source50–100ngChIPDNAselected (SIminimum25ng)','OtherChIPDNA inclQubitHS analyticalallocation unassigned')
+    op('nvp','Treat the cells with NVP-2 before irradiation',S.GENERIC,(condition('nvp_condition','250 nM NVP-2 for 5 min before UV; the post-UV recovery time is chosen per experiment'),))
+    op('uv','Irradiate the cells with UV-C to form CPDs',S.CHEMICAL_CONVERSION,(condition('uv_condition','Medium removed; 254 nm UV-C at 2 J/m²/s for 10 s (20 J/m²); NVP-2 medium restored and cells incubated'),),product='UV-damaged cells; lesion positions and occupancy unassigned')
+    op('crosslink','Crosslink proteins to DNA with formaldehyde',S.CROSS_LINKING,(condition('formaldehyde','1% formaldehyde, 10 min, room temperature'),))
+    op('quench','Quench the formaldehyde with glycine',S.QUENCHING,(condition('glycine','150 mM glycine, 5 min, room temperature'),))
+    clean('cell_wash','Wash and pellet the cells','Two ice-cold PBS washes; cells scraped and pelleted; supernatants discarded')
+    clean('lysis1','Lyse the cells and keep the pellet','2.1 mL lysis buffer 1, 10 min on ice; 850 g, 10 min, 4 °C')
+    clean('lysis2','Wash the pellet in lysis buffer 2','2.1 mL lysis buffer 2, 10 min on ice; 850 g, 10 min, 4 °C')
+    op('lysis3','Solubilize the chromatin in SDS-RIPA',S.PERMEABILIZATION,(condition('lysis3_condition','630 µL 1.5% SDS-RIPA with protease inhibitors, 30 min on ice'),),product='Lysate; soluble and insoluble material stay together until clarification')
+    op('sonicate','Fragment the chromatin by sonication',S.FRAGMENTATION,(condition('sonicate_condition','Q800, about 140 µL aliquots, 30% amplitude, 4.5 min of 30 s on/off at 4 °C; target 300–600 bp'),))
+    clean('clarify','Clarify the lysate and keep the chromatin supernatant','20,000 g, 10 min, 4 °C; supernatant transferred')
+    split('qubit_chromatin','Reserve a chromatin aliquot for Qubit','Chromatin for immunoprecipitation','1 µL Qubit BR analytical aliquot',Disposition.QC)
+    split('chip_aliquot','Select chromatin for Pol II immunoprecipitation','Selected chromatin (167 µg) diluted with 14 volumes SDS-free RIPA to 0.1% SDS','Remaining chromatin; use for separate controls unassigned')
+    ab=inp('rpb1','Anti-RPB1 antibody (Bethyl A304-405A); see the antibody-amount discrepancy',K.SELECTION,R.SELECTION)
+    op('rpb_bind','Bind Pol II chromatin with anti-RPB1',S.BINDING,(ab,condition('rpb_condition','0.1% BSA, 0.1 µg/µL tRNA and protease inhibitors; antibody 1–2 h at 4 °C with rotation')))
+    pa=g.input('protein_a','Protein A agarose bead slurry (60 µL)',K.MOLECULAR);pc=g.input('protein_a_condition','Pelleted, washed twice with 1 mL RIPA; blocked about 1 h at 4 °C in 470 µL RIPA with inhibitor, 17.2 µL 3% BSA and 1.7 µL 20 µg/µL tRNA',K.CONDITION);pready=g.product('protein_a_ready','Washed and blocked Protein A beads',K.SELECTION);pw=g.product('protein_a_waste','Discarded bead storage and wash supernatants',K.WASTE)
+    g.react('protein_a_prepare','Wash and block the Protein A beads',S.CLEANUP,((pa,R.TEMPLATE),(pc,R.CONDITION)),(pready,pw));g.discard(pw,'The protocol removes the wash supernatants.')
+    op('chip_capture','Capture the antibody complexes on Protein A beads',S.BINDING,((pready,R.SELECTION),condition('chip_capture_condition','Overnight at 4 °C with rotation')),product='Protein A, anti-RPB1 and chromatin binding mixture; unbound chromatin remains until pelleting')
+    clean('chip_wash','Wash the captured complexes','750 g, 5 min; three washes each with 1 mL RIPA, RIPA-500 and LiCl buffer, then one TE wash')
+    op('chip_elute','Elute the ChIP material',S.GENERIC,(condition('chip_elute_condition','240 µL direct elution buffer (10 mM Tris-HCl pH 8.8, 5 mM EDTA, 300 mM NaCl, 1% SDS), 65 °C, 15 min, 1500 rpm'),))
+    clean('chip_separate','Separate the eluate from the beads','20,000 g, 1 min, room temperature; eluate transferred')
+    op('rnase','Digest RNA with RNase A',S.DIGESTION,(inp('rnase_a','RNase A'),condition('rnase_condition','9.6 µL RNase A, 37 °C, 30 min')))
+    op('proteinase','Digest protein with proteinase K',S.DEPROTEINIZATION,(inp('pk','Proteinase K'),condition('pk_condition','6 µL proteinase K, 55 °C, 2 h')))
+    op('reverse_crosslink','Reverse the formaldehyde crosslinks',S.THERMAL_TREATMENT,(condition('reverse_condition','65 °C for about 10 h (overnight)'),))
+    clean('chip_clean','Purify the ChIP DNA','Phenol–chloroform extraction and ethanol precipitation')
+    split('chip_dna_aliquot','Select ChIP DNA for library preparation','Selected ChIP DNA (50–100 ng; at least 25 ng)','Other ChIP DNA, including the Qubit HS aliquot; allocation unassigned')
     insert = Construct([Segment('Unassigned ChIP DNA duplex interval', 'XXXXXXXX', placeholder=True)])
     substrate = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
                                 label='Selected A-tailed ChIP DNA duplex')
     op('endprep', 'Repair and A-tail ChIP DNA in the Ultra II end-prep reaction',
        S.END_REPAIR, (inp('endprep_enz', 'NEBNext Ultra II End Prep mix'),), state=substrate)
     op('ligate1', 'Ligate Ad1 to the end-prepared DNA',
-       S.LIGATION, ((ad1, R.STRUCTURAL), inp('ligase1', 'NEB ligation mix; 50 pmol Ad1, overnight at 4 °C')),
+       S.LIGATION, ((ad1, R.STRUCTURAL), inp('ligase1', 'NEBNext Ultra II ligation module'),
+                    condition('ligate1_condition', '50 pmol Ad1, 4 °C overnight')),
        geometry=ad1_geometry(substrate))
-    clean('ad1_clean','Source0.8xFragSelectcleanup/elute12.2ul0.1xTE')
-    op('denature1','Sourceadd5ul8Murea,98C2min/ice1min',S.THERMAL_TREATMENT,(condition('denature1_condition','Sourceurea/heat'),))
-    beads=g.input('cpd_bead_stock','Source1.25ulProteinGDynabeads+1.25ulanti-rabbitDynabeads',K.MOLECULAR);anti=g.input('cpd_antibody_stock','Source0.5ulantiCPD+0.5ulrabbitanti-mouseIgG,source50percentglycerolstocks',K.SELECTION);bc=g.input('cpd_prepare_condition','Source2x190ulIPbufferwashes,5ulbuffer+0.25ulboiledsalmonDNA,4Covernight,1wash,resuspend5ulbuffer+0.5ulboiledsalmonDNA',K.CONDITION);br=g.product('cpd_beads_ready','Source5.5ulblockedantiCPDbeadpreparation',K.SELECTION);bw=g.product('cpd_prepare_waste','Source removedbeadloadingwashfractions',K.WASTE)
-    g.react('cpd_prepare','Source independentblockedantiCPDbeadpreparation',S.CLEANUP,((beads,R.TEMPLATE),(anti,R.SELECTION),(bc,R.CONDITION)),(br,bw));g.discard(bw,'Source physicalbeadstock/loadingwash fractions.')
-    op('cpd_bind','Sourceadd2.5ul8xIPbuffer+5.5ulpreparedantiCPDbeads,4Covernightrotation',S.BINDING,((br,R.SELECTION),),product='Source damage-antibodybindingmixture, notperfectlesionselection')
-    clean('cpd_wash','Source magneticcapture;sequentialwashU/I/II/III/IV/TEatRT, physicallyretainCPDbeads')
-    op('cpd_elute','Source100ul1percentSDS/TE65C10min1100rpm',S.GENERIC,(condition('cpd_elution_condition','SourceSDSelution'),))
-    clean('cpd_clean','Sourceisolateeluate/phenolchloroform/ethanol;dissolve6ul0.1xTE')
-    op('extend','Source6ulDNA+7.5ulQ5mix+1.5ul30pmolO3P;98C50s65C5min',S.EXTENSION,(inp('o3p','SourceO3P '+O3P,K.OLIGO,R.STRUCTURAL,state=inventory('o3p')),inp('q5_extension','SourcefreshNEBNextUltraIIQ5')),product='SourceO3Pextensionstrands, lesion-stalledandfulllength/unextendedclasses plusoriginaldamagedtemplates; no perfectstopfrequency or fragment disappearance',
+    clean('ad1_clean','Recover the Ad1 ligation products on beads','0.8× FragSelect XP beads; elute in 12.2 µL 0.1× TE')
+    op('denature1','Denature the adapter-ligated DNA',S.THERMAL_TREATMENT,(condition('denature1_condition','5 µL 8 M urea; 98 °C 2 min, then 1 min in ice water'),))
+    beads=g.input('cpd_bead_stock','Protein G Dynabeads and anti-rabbit Dynabeads (1.25 µL each)',K.MOLECULAR);anti=g.input('cpd_antibody_stock','Anti-CPD antibody (Cosmo Bio NMDND001) and rabbit anti-mouse IgG, 0.5 µL each of 50% glycerol stocks',K.SELECTION);bc=g.input('cpd_prepare_condition','Two 190 µL IP buffer washes; 5 µL IP buffer with 0.25 µL boiled salmon sperm DNA and antibodies overnight at 4 °C; one wash; resuspended in 5 µL IP buffer with 0.5 µL salmon sperm DNA',K.CONDITION);br=g.product('cpd_beads_ready','Blocked anti-CPD bead preparation (5.5 µL)',K.SELECTION);bw=g.product('cpd_prepare_waste','Removed bead buffer and wash fractions',K.WASTE)
+    g.react('cpd_prepare','Prepare blocked anti-CPD beads',S.CLEANUP,((beads,R.TEMPLATE),(anti,R.SELECTION),(bc,R.CONDITION)),(br,bw));g.discard(bw,'Physical bead buffer and wash fractions.')
+    op('cpd_bind','Capture CPD-containing strands with anti-CPD beads',S.BINDING,((br,R.SELECTION),condition('cpd_bind_condition','2.5 µL 8× IP buffer; overnight at 4 °C with rotation')),product='Damage-antibody binding mixture; lesion selection is not assumed perfect')
+    clean('cpd_wash','Wash the anti-CPD beads','Wash buffers U, I, II, III and IV, then TE, at room temperature')
+    op('cpd_elute','Elute the CPD-containing DNA',S.GENERIC,(condition('cpd_elution_condition','100 µL 1% SDS in TE, 65 °C, 10 min, 1100 rpm'),))
+    clean('cpd_clean','Purify the recovered CPD-containing DNA','Eluate isolated; phenol–chloroform extraction and ethanol precipitation; dissolved in 6 µL 0.1× TE',
+          kept='Recovered CPD-containing DNA from Pol II ChIP')
+    op('extend','Copy from O3P until the polymerase stops at the lesion',S.EXTENSION,(inp('o3p','O3P extension primer '+O3P,K.OLIGO,R.STRUCTURAL,state=inventory('o3p')),inp('q5_extension','NEBNext Ultra II Q5 Master Mix'),condition('extend_condition','6 µL DNA, 7.5 µL Q5 master mix and 30 pmol (1.5 µL) O3P; 98 °C 50 s, then 65 °C 5 min')),product='O3P extension products: lesion-stalled and full-length copies, unextended primer and the damaged templates',
        state=extension_scene(denatured=False))
-    op('exoi','Source1ulExoI37C15min; nucleaseactionnotphysicalcleanup',S.DIGESTION,(inp('exoi_enzyme','SourceExoI;SIprintsExo1,mainExoI'),), state=x.state)
-    clean('extension_clean','Sourceadd25ulTE,1.1xFragSelect45.6ul/elute100ul;ethanolconcentrate6.5ul',
+    op('exoi','Digest the excess single-stranded primer with exonuclease I',S.DIGESTION,(inp('exoi_enzyme','Exonuclease I (printed Exo1 in the supplement)'),condition('exoi_condition','1 µL, 37 °C, 15 min')), state=x.state)
+    clean('extension_clean','Recover the extension products on beads and concentrate them','25 µL 0.1× TE added; 1.1× FragSelect XP beads (45.6 µL); elute in 100 µL; ethanol precipitate into 6.5 µL 0.1× TE',
           state=x.state)
     op('denature2','INFERRED eligible strand — denature O3P extension products',S.THERMAL_TREATMENT,
-       (condition('denature2_condition','Source 98 °C for 3 min, then 1 min on ice'),),state=extension_scene(prior=x.state))
+       (condition('denature2_condition','98 °C for 3 min, then 1 min in ice water'),),state=extension_scene(prior=x.state))
     op('ligate2','INFERRED eligible strand — ligate Ad2 to the denatured extension',S.LIGATION,
-       ((ad2,R.STRUCTURAL),inp('ligase2','Source 1 µL of 40 µM Ad2 plus 7.5 µL of 2× Instant Sticky-Ends Ligase, 4 °C overnight')),
+       ((ad2,R.STRUCTURAL),inp('ligase2','Instant Sticky-end Ligase Master Mix'),
+        condition('ligate2_condition','1 µL of 40 µM Ad2 and 7.5 µL 2× ligase master mix, 4 °C overnight')),
        geometry=ad2_ligation_geometry(x.state),state=sealed_ad2_scene(x.state))
-    clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul',state=sealed_ad2_scene(x.state, show_splint=False))
-    production = g.product('qc_used', 'Source 15 µL production ligation product',
+    clean('ad2_clean','Recover the Ad2 ligation products on beads','35 µL 0.1× TE added; 1.1× FragSelect XP beads (55 µL); elute in 15.5 µL 0.1× TE',state=sealed_ad2_scene(x.state, show_splint=False))
+    production = g.product('qc_used', 'Production ligation product (15 µL)',
                            K.MOLECULAR, state=x.state)
-    analytical = g.product('qc_rest', 'Source 0.3 µL for analytical Q5 PCR and PAGE',
+    analytical = g.product('qc_rest', 'Analytical aliquot for Q5 PCR and PAGE (0.3 µL)',
                            K.QC, state=x.state)
     unused = g.product('qc_unused', 'Nominal 0.2 µL of untransferred ligation eluate',
                        K.MOLECULAR, state=x.state)
@@ -296,20 +331,22 @@ def protocol_graph():
             S.SPLIT, ((x, R.TEMPLATE),), (production, analytical, unused), source=qc_source)
     g.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED,
                              'Untransferred nominal eluate remainder.'))
-    i5 = inp('i5', 'Source NEB multiplex i5 primer; exact order and index unassigned',
-             K.OLIGO, R.STRUCTURAL)
-    i7 = inp('i7', 'Source NEB multiplex i7 primer; exact order and index unassigned',
-             K.OLIGO, R.STRUCTURAL)
+    i5 = inp('i5', 'NEBNext i5 primer (INFERRED standard body; index unassigned)',
+             K.OLIGO, R.STRUCTURAL, state=I5_PRIMER)
+    i7 = inp('i7', 'NEBNext i7 primer (INFERRED standard body; index unassigned)',
+             K.OLIGO, R.STRUCTURAL, state=I7_PRIMER)
+    def contacts(template):
+        return StrandPCRGeometry(template, (PCRStrandContact('sealed', 'i5', I5_PRIMER, I5_ANNEAL),),
+                                 KIT_SCOPE + ' The i5 arm pairs with the Ad2T body of the sealed '
+                                 'strand. The i7 contact forms on the first i5 copy.')
     qc_mix = inp('qc_pcr_mix', 'Separate 5 µL analytical NEBNext Ultra II Q5 Master Mix aliquot')
-    qc_water = inp('qc_pcr_water', 'Reported 3.7 µL distilled water for analytical PCR',
+    qc_water = inp('qc_pcr_water', '3.7 µL distilled water; 0.5 µL each of the i5 and i7 primers '
+                   '(printed as 10 mM); 22 cycles of 98 °C 10 s and 65 °C 75 s',
                    K.CONDITION, R.CONDITION)
     qc_amplified = g.product('qc_amplified', 'Analytical amplicon preparation', K.QC)
-    g.react('qc_pcr', 'Amplify the small analytical aliquot for 22 cycles', S.PCR,
+    g.react('qc_pcr', 'Amplify the small analytical aliquot', S.PCR,
             ((analytical, R.TEMPLATE), i5, i7, qc_mix, qc_water), (qc_amplified,),
-            geometry=PCRGeometry.unavailable(
-                analytical.state, reason='The assay uses the source i5/i7 stocks. Exact '
-                'primer orders, contacts and whole analytical products remain open.'),
-            source=qc_source)
+            geometry=contacts(analytical.state), source=qc_source)
     gel = inp('qc_page_condition', '5% polyacrylamide gel', K.CONDITION, R.CONDITION)
     qc_assayed = g.product('qc_assayed', 'Analytical gel material', K.QC)
     g.react('qc_page', 'Check analytical product length and quantity on the gel', S.GENERIC,
@@ -319,38 +356,48 @@ def protocol_graph():
     g.declare_reviewed_scope(('qc', 'i5', 'i7', 'qc_pcr_mix', 'qc_pcr_water', 'qc_pcr',
                               'qc_page_condition', 'qc_page'), qc_source)
     x = production
-    i5_reference = vendor_i5_contact(production.state)
-    copied_region = i5_reference.product('Expected local first copy of the retained O3P-to-Ad2T strand')
-    pcr_view = Scene()
-    pcr_view.strand('conditional copy', copied_region.segments, label='INFERRED — first copied interval')
-    pcr_view.note('conditional copy', 'The selected parent supplies the O3P and Ad2T regions. '
-                  'Only the common comparator i5 arm is used here. Both actual indexed arms remain open.')
+    library_state = final_library(production.state)
     pcr_conditions = condition('production_pcr_conditions',
-                               'Supplementary Protocol step 53. Fifteen cycles. The printed '
-                               'primer stock concentration is 10 mM; applicability unresolved.')
-    op('pcr','Amplify the selected ligation products with the source Q5 mix',S.PCR,
-       (i5, i7, inp('q5_pcr','SourcefreshNEBNextUltraIIQ5'), pcr_conditions),state=pcr_view,geometry=PCRGeometry.unavailable(
-        x.state, reason='The production aliquot retains the local O3P-to-Ad2T strand, represented for '
-        'one compatible ligation class. Supplementary Protocol step 53 gives the i5/i7 roles and '
-        'Q5 mix. The specific primer orders and contacts on the selected fibroblast preparation remain open.'))
+                               '15 µL ligated DNA, 5 µL each of the i5 and i7 primers (printed as '
+                               '10 mM) and 25 µL Ultra II Q5 master mix; 98 °C 30 s; 15 cycles of '
+                               '98 °C 10 s and 65 °C 75 s; 65 °C 5 min')
+    op('pcr','Add indexed P5 and P7 ends with the NEBNext i5 and i7 primers',S.PCR,
+       (i5, i7, inp('q5_pcr','NEBNext Ultra II Q5 Master Mix'), pcr_conditions),
+       product='Indexed PCR library (INFERRED NEBNext ends)', state=library_state,
+       geometry=contacts(production.state))
     g.annotate(DetailView(
-        'pcr', 'INFERRED — common E7600 i5 arm on the Ad2T body',
-        i5_reference.statement + ' E7600 v6.0 (June 2024) is a vendor reference. '
-        'The study i5 stock, i7 contact and full PCR geometry remain open.',
-        i5_reference.rows(),
-    ))
+        'pcr', 'INFERRED — NEBNext i5 arm on the Ad2T-sealed strand',
+        KIT_SCOPE, i5_extension(production.state).rows()))
     g.annotate(DetailView(
-        'pcr', 'INFERRED — internal E7600 i7 interval on the first i5 copy',
-        'The vendor arm contains the 31-base reverse complement of the copied O3P interval. '
-        'The vendor i7 3′ T would face the first unassigned insert base. '
-        'Its pairing and productive extension remain unresolved.',
-        vendor_i7_interval(copied_region).rows(),
-    ))
-    c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR,state=x.state);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
-    g.react('size1','Source firstsizecut retainsSUPERNATANT',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'Source transferssupernatant; firstboundfractionlaterfateunassigned.'));x=sup
-    clean('size2', 'Recover the final size-selected library from fresh beads', state=x.state,
-          conditions='The second bead cut retains the bead-bound library; target 300–1000 bp. '
-                     'The protocol washes the beads with ethanol and elutes into Tris.')
+        'pcr', 'INFERRED — NEBNext i7 arm on the O3P complement of the first copy',
+        'The 3′ 32 bases of the i7 Read 2 arm are identical to the printed O3P. The i7 primer '
+        'therefore pairs, including its 3′ T, with the O3P-derived end of the i5 copy.',
+        i7_extension(production.state).rows()))
+    g.annotate(SourceDiscrepancy(
+        'pcr', 'Printed i5/i7 primer concentration',
+        (SourceClaim('Published Supplementary Protocol steps 52A and 53A (p. 16)',
+                     'i5 and i7 primers are added from 10 mM stocks.'),
+         SourceClaim('NEBNext Multiplex Oligos for Illumina manual E7600 v6.0, pp. 11–12',
+                     'The vendor supplies the i5 and i7 primers at 10 μM.')),
+        'The model keeps the printed volumes and the primer roles and does not use a '
+        'working concentration.',
+        'The printed unit is 1000-fold above the vendor stock concentration for the named '
+        'NEB primers.',
+        'The actual working concentration in the study is not stated.'))
+    g.annotate(SourceDiscrepancy(
+        'rpb_bind', 'Anti-RPB1 antibody amount',
+        (SourceClaim('Published Methods, ChIP paragraph (PMC10085696)',
+                     '25 μg of anti-RPB1 antibody per 167 μg of chromatin.'),
+         SourceClaim('Published Supplementary Protocol step 19 (p. 14)',
+                     '25 μl of anti-RPB1 antibody per 167 μg of chromatin.')),
+        'The model names the antibody and leaves the amount unassigned.',
+        'The two published statements use different units for the same antibody step.',
+        'Neither source gives the stock concentration that would reconcile mass and volume.'))
+    c=g.input('size1_condition','50 µL 0.1× TE, then 40 µL FragSelect XP beads, at least 5 min at room temperature; magnet',K.CONDITION);sup=g.product('size1_supernatant','Supernatant from the first bead cut',K.MOLECULAR,state=x.state);big=g.product('size1_beads','First bead-bound fraction; later fate unassigned',K.MOLECULAR)
+    g.react('size1','Remove long fragments on the first bead cut and keep the supernatant',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'The protocol transfers the supernatant; the fate of the first bead-bound fraction is unassigned.'));x=sup
+    clean('size2', 'Recover the final size-selected library from fresh beads',
+          '50 µL fresh beads; the bead-bound library is kept (target 300–1000 bp), washed twice '
+          'with 70% ethanol and eluted in 16 µL 10 mM Tris-Cl pH 8.0', state=x.state)
     quant_source = 'Published PADD-seq supplementary protocol, final library quantification and sequencing'
     aliquot = g.product('qubit_aliquot', 'Size-selected library aliquot for Qubit', K.QC)
     retained = g.product('qubit_retained', 'Size-selected stock reserved for sequencing',
@@ -364,7 +411,7 @@ def protocol_graph():
             S.GENERIC, ((aliquot,R.TEMPLATE),(assay,R.CONDITION)), (measured,),
             changes_molecule=False, source=quant_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'No study-specific loading calculation is stated.'))
-    lib = g.product('library', 'Physically size-selected PADD library', K.LIBRARY, state=retained.state)
+    lib = g.product('library', 'Size-selected PADD-seq library', K.LIBRARY, state=retained.state)
     run_source = 'Published PADD-seq Methods line 99 and Supplementary Protocol Step 56'
     instrument = g.input('novaseq', 'Illumina NovaSeq', K.CONDITION, source=run_source)
     g.react('load', 'Submit the reserved stock for sequencing',
@@ -373,15 +420,19 @@ def protocol_graph():
     g.declare_reviewed_scope(('allocate_qubit', assay.id, 'measure_library_concentration'),
                              quant_source)
     g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
+    from seqprimers import standard_primers
     g.sequence(lib, SequencingPlan(
+        library=lib.state, primers=standard_primers(lib.state),
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         read_length_basis='recommended',
-        read_uses={'Read 1': 'Sequence the copied DNA insert.',
-                   'Read 2': 'Sequence the copied DNA insert.'},
-        limitation='The published Methods report paired NovaSeq acquisition. PE150 is the '
-                   'supplementary protocol setting. In data processing, Cutadapt excludes reads '
-                   'with a 5′ Ad1 sequence. Damage sites are then inferred two nucleotides upstream '
-                   'of aligned reads. Exact sequencing-primer placement remains open.'))
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+        limitation='The published Methods report paired NovaSeq acquisition; PE150 is the '
+                   'supplementary protocol setting. The standard Illumina primer contacts '
+                   'follow from the inferred NEBNext ends. Index-read acquisition, index '
+                   'identities and cycle masks are not reported. Cutadapt excludes reads '
+                   'with a 5′ Ad1 sequence, and damage sites are inferred two nucleotides '
+                   'upstream of aligned reads.'))
     g.declare_reviewed_scope(
         ('cells', 'nvp_condition', 'nvp', 'uv_condition', 'uv', 'formaldehyde', 'crosslink',
          'glycine', 'quench', 'cell_wash_condition', 'cell_wash', 'lysis1_condition', 'lysis1',
@@ -392,6 +443,7 @@ def protocol_graph():
     )
     g.declare_reviewed_scope(
         ('chip_aliquot', 'rpb1', 'rpb_condition', 'rpb_bind', 'protein_a',
+         'chip_capture_condition', 'rnase_condition', 'pk_condition',
          'protein_a_condition', 'protein_a_prepare', 'chip_capture', 'chip_wash_condition',
          'chip_wash', 'chip_elute_condition', 'chip_elute', 'chip_separate_condition',
          'chip_separate', 'rnase_a', 'rnase', 'pk', 'proteinase', 'reverse_condition',
@@ -402,17 +454,18 @@ def protocol_graph():
     )
     g.declare_reviewed_scope(
         ('ad1t', 'ad1b', 'ad1_anneal_condition', 'ad1_anneal', 'ad1_aliquot', 'endprep_enz',
-         'endprep', 'ligase1', 'ligate1', 'ad1_clean_condition', 'ad1_clean',
-         'o3p', 'q5_extension', 'extend', 'exoi_enzyme', 'exoi', 'extension_clean_condition',
+         'endprep', 'ligase1', 'ligate1_condition', 'ligate1', 'ad1_clean_condition', 'ad1_clean',
+         'o3p', 'q5_extension', 'extend_condition', 'extend', 'exoi_enzyme', 'exoi_condition',
+         'exoi', 'extension_clean_condition',
          'extension_clean', 'ad2t', 'ad2b', 'ad2_anneal_condition', 'ad2_anneal', 'ad2_aliquot',
-         'denature2_condition', 'denature2', 'ligase2', 'ligate2', 'ad2_clean_condition', 'ad2_clean'),
+         'denature2_condition', 'denature2', 'ligase2', 'ligate2_condition', 'ligate2', 'ad2_clean_condition', 'ad2_clean'),
         'Published PADD-seq Methods, PMC10085696 line 99, Supplementary Table S1 and '
         'supplementary Pol II–CPD protocol through step 51. The scope covers the printed '
         'orders and proceeding operations, while the complete sealed geometry remains open.',
     )
     g.declare_reviewed_scope(
         ('denature1', 'denature1_condition', 'cpd_antibody_stock', 'cpd_bead_stock',
-         'cpd_prepare_condition', 'cpd_prepare', 'cpd_bind', 'cpd_wash_condition',
+         'cpd_prepare_condition', 'cpd_prepare', 'cpd_bind_condition', 'cpd_bind', 'cpd_wash_condition',
          'cpd_wash', 'cpd_elution_condition', 'cpd_elute', 'cpd_clean_condition', 'cpd_clean'),
         'Published PADD-seq Methods and Supplementary Protocol, denaturation after Ad1 '
         'ligation, anti-CPD bead preparation, immunoprecipitation and recovery.',
@@ -420,9 +473,10 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('pcr', 'q5_pcr', 'production_pcr_conditions', 'size1_condition', 'size1',
          'size2_condition', 'size2'),
-        'Published PADD-seq Supplementary Protocol steps 53–55, '
-        'production PCR and two-stage size selection. The printed primer concentration '
-        'and native PCR occupancy remain unresolved.',
+        'Published PADD-seq Supplementary Protocol steps 53–55 and Methods line 99 '
+        '(NEBNext Multiplex Oligos for Illumina), production PCR and two-stage size '
+        'selection. Primer bodies follow the standard NEBNext i5/i7 design; the printed '
+        '10 mM unit is a declared discrepancy.',
     )
     g.add_source_item(SourceItem(
         'ad2_reference', 'One compatible Ad2-ligated O3P product shown in the inferred regional view',
@@ -431,7 +485,20 @@ def protocol_graph():
     ))
     g.cover_source_item(SourceCoverage('ad2_reference', 'modelled', 'ligate2',
                                        'Scope is the local splinted geometry and selected product.'))
-    g.add_source_item(SourceItem('pending','Full historical kit and UDI/read geometry, exact native Ad2 junctions, antibody stock and printed 10 mM primer units remain unresolved.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Historical kit and UDI/read geometry, native Ad2 junctions, antibody amount '
+        'and printed 10 mM primer units',
+        'Published Methods line 99 and Supplementary Protocol steps 19, 43–56; Damage-seq '
+        'SI (Hu et al. 2016) adapter section; NEB E7600 v6.0 pp. 11–12.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'pcr',
+        'Standard NEBNext dual-index i5/i7 primers are drawn as inferred (2026-12-20 vendor '
+        'rule); index identities and index-read acquisition stay unassigned. The Ad2 junction '
+        'is a representative member of a random splint pool whose bases vary by molecule. '
+        'The antibody amount and 10 mM primer unit are declared source discrepancies.'))
+    return g
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
@@ -454,5 +521,15 @@ def selftest():
     if have(c,Source(src,'https://doi.org/10.1093/nar/gkad008')):
         text=''.join(src.read_text().split())
         for name,s in RAW.items():c('Wholemodifiedsourceordering '+name,s in text,True)
-    c('Privateincompletescope',bool(g.publication_problems()),True);c.report()
+        c('O3P is the complete printed 32-nt order', 'O3P'+O3P+'Ad2T' in text, True)
+        c('Supplement prints 10 mM i5/i7 stocks (declared discrepancy)',
+          text.count('10mMi5Primer'), 2)
+    lib=g.materials['library'].state
+    c('Final library carries both NEBNext index windows',
+      [p.name for p in lib.segments if p.feature is not None], ['i5 index', 'i7 index'])
+    c('PCR template is the Ad2T-sealed production strand', g.steps['pcr'].inputs[0].material, 'qc_used')
+    c('Two published discrepancies declared',
+      sorted(a.target for a in g.annotations if isinstance(a, SourceDiscrepancy)), ['pcr', 'rpb_bind'])
+    c('Graph is publishable', g.publication_problems(), [])
+    c.report()
 if __name__=='__main__':selftest()

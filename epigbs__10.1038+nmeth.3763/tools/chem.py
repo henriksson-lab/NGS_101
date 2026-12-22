@@ -1,7 +1,7 @@
-"""Published epiGBS supplement: methylated adapters and nick translation.
+"""epiGBS (van Gurp et al. 2016): PstI GBS with methylated adapters, nick translation and bisulfite.
 
-The defining main Methods are not acquired. This graph is deliberately private
-and incomplete; no GBS constructor or final library recipe is inherited.
+The published Online Methods, Supplementary Figures 1, 3 and 9 and the companion lab
+protocol define the route. No GBS constructor or final library recipe is inherited.
 """
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -14,11 +14,14 @@ from chemdraw import Scene, Segment, revcomp, feature, Construct
 from protocol_graph import (DetailView, Disposition, ProtocolGraph, Terminal,
                             MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem,
-                            SourceClaim, SourceDiscrepancy)
+                            SourceClaim, SourceCoverage, SourceDiscrepancy)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 
-SOURCE = 'Published DOI10.1038/nmeth.3763 SI MOESM158, original FigS1p1/p2, S3p4 and S9p11; main Methods unavailable.'
+SOURCE = ('van Gurp et al. 2016 Nat. Methods 13:322, doi:10.1038/nmeth.3763, published Online Methods '
+          '(user_epigbs_nmeth.3763.pdf, read 2026-12-20) and SI MOESM158 Figures S1, S3 and S9')
+METHODS = ('Published epiGBS Online Methods: Restriction digestion, Adaptor ligation, Cleanup and size '
+           'selection, Nick translation, Bisulfite treatment, EpiGBS PCR and sequencing')
 LAB_PROTOCOL = 'Wagemaker et al., EpiGBS lab protocol (2016), DOI 10.1038/protex.2016.006'
 COMMON = 'C' + il.PE_READ2_ARM
 # FigS1a A1 and B1 are selected inventory examples, not assigned study samples.
@@ -181,15 +184,19 @@ def native_cleanup(g, key, precursor, caption, method, retained, *, state=None,
 
 def protocol_graph():
     g=ProtocolGraph('epiGBS — source PstI adapter/nick-repair scope',authority=SOURCE,representation='published_instance')
-    x=g.input('genomic','Genomic DNA; actual sample/genomic methylation states unassigned, not synthetic adapter methylation',K.MOLECULAR,primary=True)
-    enzyme = g.input('psti', 'PstI restriction enzyme for the selected route', K.CATALYST)
+    x=g.input('genomic','Plant genomic DNA for one sample; native methylation varies by site',K.MOLECULAR,primary=True)
+    enzyme = g.input('psti', '40 U PstI (R0140S)', K.CATALYST)
+    digest_conditions = g.input('digest_conditions', '400 ng gDNA in 40 µL 1× NEBuffer 3.1 with BSA, 37 °C for 17 h',
+                                K.CONDITION, source=METHODS)
     fragments = g.product('digest_product', 'PstI digestion mixture with representative fragments',
                           K.MOLECULAR, state=psti_fragment())
     g.react('digest', 'Digest genomic DNA with PstI and expose cohesive 3′ ends',
-            S.DIGESTION, ((x, R.TEMPLATE), (enzyme, R.CATALYST)), (fragments,))
+            S.DIGESTION, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (digest_conditions, R.CONDITION)), (fragments,),
+            source=METHODS)
     a=g.input('adapter_a','FigS1 methylated unphosphorylated A adapter; selected A1 inventory example',K.OLIGO,state=adapter('A'),chemical_state=MethylatedAdapterInventory('A'))
     b=g.input('adapter_b','FigS1 methylated unphosphorylated B adapter; selected B1 inventory example',K.OLIGO,state=adapter('B'),chemical_state=MethylatedAdapterInventory('B'))
-    lig=g.input('ligation_reagent','Source ligation; detailed reagent/conditions unreviewed',K.CATALYST)
+    lig=g.input('ligation_reagent','4,000 U T4 DNA ligase (M0202) in 1× T4 DNA ligase buffer',K.CATALYST)
+    lig_conditions=g.input('ligation_conditions','1,200 pg of each adaptor with 40 µL digest in 60 µL; 22 °C for 3 h, then 4 °C overnight, no inactivation',K.CONDITION,source=METHODS)
     y=g.product('nicked','Source nicked precursor cohort: AA/AB/BA/BB, free adapters, genomic material and other reaction companions',K.MOLECULAR,state=nick_translation_contact(),chemical_state=classes())
     a_end, = a.state.overhangs
     b_end, = b.state.overhangs
@@ -201,7 +208,7 @@ def protocol_graph():
                   'ends of one PstI fragment. Supplementary Fig. S3 allows either adapter '
                   'at either end, so the reaction also retains the alternative classes. '
                   'Their 5′ hydroxyls leave unsealed nicks on the adapter strands.')
-    g.react('ligate','Source ligation leaves a nick at each adapter5primeOH/genomic3primeOH boundary',S.LIGATION,((fragments,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geometry)
+    g.react('ligate','Ligate the barcoded adapters; each unphosphorylated adapter 5′ end leaves a nick',S.LIGATION,((fragments,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST),(lig_conditions,R.CONDITION)),(y,),geometry=geometry,source=METHODS)
     contribution = g.product('pool_contribution', 'Aliquot of the individual ligation', K.MOLECULAR)
     remainder = g.product('ligation_remainder', 'Untransferred individual ligation', K.MOLECULAR)
     g.react('select_for_pool', 'Take a subsample of the individual ligation', S.SPLIT,
@@ -216,22 +223,26 @@ def protocol_graph():
             ((contribution, R.TEMPLATE), (others, R.TEMPLATE)), (pool,),
             changes_molecule=False, source=LAB_PROTOCOL)
     reduced = native_cleanup(g, 'reduce_volume', pool, 'Concentrate the species pool',
-                             'QIAquick PCR Purification', 'Concentrated species pool')
+                             'QIAquick PCR cleanup (28104) to 60 µL', 'Concentrated species pool', source=METHODS)
     selected = native_cleanup(g, 'size_select', reduced, 'Size-select the ligation products',
-                              'AMPure XP selection favoring fragments above 200 bp',
-                              'Recovered size-selected ligation pool', state=nick_translation_contact())
+                              '0.8× AMPure XP favoring fragments above 200 bp; 24 µL eluate',
+                              'Recovered size-selected ligation pool', state=nick_translation_contact(),
+                              source=METHODS)
     nick_source = 'Published epiGBS Supplementary Figure 9, panels a–c'
-    pol = g.input('pol_i', 'DNA polymerase I for nick translation', K.CATALYST,
+    pol = g.input('pol_i', '7.5 U DNA polymerase I (M0209S)', K.CATALYST,
                   source=nick_source)
+    nick_conditions = g.input('nick_conditions', '18 µL library in 25 µL 1× NEBuffer 2, 15 °C for 1 h',
+                              K.CONDITION, source=METHODS)
     nucleotides = g.input('nick_translation_nucleotides',
-                          'Replacement nucleotides including 5-methyl-dCTP',
+                          '2.5 µL 10 mM 5-methylcytosine dNTP mix (Zymo D1030)',
                           K.MOLECULAR, source=nick_source)
     z=g.product('repaired','Source selected nick-translated adapter classes plus unrepaired/partial DNA, released nucleotides and enzymes; no perfect repair or cleanup assumed',K.MOLECULAR,state=nick_translation_contact(repaired=True),
                 chemical_state=tuple(c.nick_translate_selected() for c in classes()))
     g.react('nick_translate', 'Replace the adapter-side bases from the nick',
             S.EXTENSION, ((selected, R.TEMPLATE), (pol, R.CATALYST),
-                          (nucleotides, R.NUCLEOTIDES)), (z,), source=nick_source)
-    g.declare_reviewed_scope((pol.id, nucleotides.id, 'nick_translate'), nick_source)
+                          (nucleotides, R.NUCLEOTIDES), (nick_conditions, R.CONDITION)), (z,),
+            source=nick_source + '; ' + METHODS)
+    g.declare_reviewed_scope((pol.id, nucleotides.id, nick_conditions.id, 'nick_translate'), nick_source)
     conversion_aliquot = g.product('conversion_aliquot', 'Nick-translated pool aliquot for bisulfite',
                                   K.MOLECULAR, state=z.state)
     reserve = g.product('repair_remainder', 'Untransferred nick-translated pool', K.MOLECULAR)
@@ -241,12 +252,13 @@ def protocol_graph():
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              'The detailed protocol also describes optional pre-conversion PCR QC. '
                              'No fate is assigned to this remainder on the main route.'))
-    bisulfite = g.input('bisulfite_condition', 'EZ DNA Methylation-Lightning kit', K.CONDITION)
+    bisulfite = g.input('bisulfite_condition', 'EZ DNA Methylation-Lightning kit with 20 µL library: 98 °C for 8 min, '
+                        '54 °C for 1 h, then up to 20 h at 4 °C', K.CONDITION)
     converted = g.product('bisulfite_product', 'Bisulfite-treated fragments before desulfonation and reaction companions',
                           K.MOLECULAR)
     g.react('bisulfite', 'Convert the nick-translated library with bisulfite', S.CHEMICAL_CONVERSION,
             ((conversion_aliquot, R.TEMPLATE), (bisulfite, R.CONDITION)), (converted,),
-            source=LAB_PROTOCOL)
+            source=METHODS)
     kit_guide = 'Zymo EZ DNA Methylation-Lightning instructions, pp. 4–5; study revision open'
     bound = native_cleanup(
         g, 'conversion_column', converted, 'INFERRED — bind treated DNA and wash the column',
@@ -284,7 +296,7 @@ def protocol_graph():
     )
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
-        primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
+        primers.append(g.input(key,('Illumina PE PCR Primer 1.0' if key=='primer1' else 'Illumina PE PCR Primer 2.0')+' (Supplementary Fig. 1b)',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
     aliquots = tuple(g.product(f'pcr_aliquot_{number}', f'1 µL converted DNA for PCR tube {number}',
                                K.MOLECULAR, state=x.state)
                      for number in range(1, 5))
@@ -304,7 +316,7 @@ def protocol_graph():
         'The native recovered population and complete products remain unresolved.')
     for number, aliquot in enumerate(aliquots, 1):
         key = 'pcr' if number == 1 else f'pcr_{number}'
-        ready_mix = g.input(key + '_reagent', f'5 µL KAPA HiFi HotStart Uracil+ ReadyMix for tube {number}',
+        ready_mix = g.input(key + '_reagent', f'5 µL KAPA HiFi HotStart Uracil+ ReadyMix with 3 pmol of each primer, 10 µL, 18 cycles (tube {number})',
                             K.MOLECULAR, source=LAB_PROTOCOL)
         enzyme = g.product(key + '_polymerase', 'Polymerase from that aliquot', K.CATALYST)
         dntps = g.product(key + '_dntps', 'dNTPs from that aliquot', K.MOLECULAR)
@@ -367,22 +379,28 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.annotate(SourceDiscrepancy(
         'submit_pool', 'HiSeq mode and reagent assignment',
-        (SourceClaim('Wagemaker et al., companion lab protocol, Equipment and step 20',
+        (SourceClaim('Published epiGBS Online Methods, EpiGBS PCR paragraph',
+                     'rapid run-mode paired-end sequencing on HiSeq2500 using HiSeq v4 reagents'),
+         SourceClaim('Wagemaker et al., companion lab protocol, Equipment and step 20',
                      'HiSeq 2500 in Rapid Run mode with HiSeq v4 reagents'),
          SourceClaim('Illumina HiSeq 2500 System Guide 15035786 v03, revision history and mode workflows',
                      'HiSeq v4 is a High Output mode; Rapid Run uses its own chemistry')),
         'Use the shared instrument and paired-end assignment. Leave the run mode and reagent kit open.',
-        'The two names given together in the companion protocol describe different manufacturer configurations.',
+        'The two names given together in the published Methods and the companion protocol describe different manufacturer configurations.',
         'The wording does not identify which configuration was used on this study run.',
     ))
     g.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), run_source)
+    import seqprimers as sp
+    library = Construct(submitted.state.strands['top'].segs, name='INFERRED epiGBS A/B library')
+    read_primers = (sp.TRUSEQ['R1'],
+                    sp.custom('Read 2', 'PE Read 2 Sequencing Primer', il.PE_READ2_PRIMER,
+                              'Illumina Adapter Sequences #1000000002694, obsolete PE oligos; '
+                              'installed by the printed PE PCR Primer 2.0'))
     g.sequence(submitted, SequencingPlan(
+        library=library, primers=read_primers,
         acquired_roles=('Read 1', 'Read 2'),
-        read_uses={
-            'Read 1': 'Read one fragment end and its inline barcode. Use the paired recognition sites to assign strand.',
-            'Read 2': 'Read the opposite fragment end and its inline barcode for the same demultiplexing and strand assignment.',
-        },
-        limitation='The published companion specifies paired-end HiSeq 2500. Its Rapid Run and HiSeq v4 '
+        read_uses={'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include'},
+        limitation='The published Methods and companion specify paired-end HiSeq 2500. Their Rapid Run and HiSeq v4 '
                    'wording conflicts with the manufacturer’s mode assignments. Actual mode, chemistry, '
                    'read cycles and native sequencing primer occupancy remain open. '
                    'The combined PRJNA287755 deposit confirms HiSeq 2500. Its raw R1 and R2 '
@@ -394,65 +412,71 @@ def protocol_graph():
                                  'The inspected Elshire 2011 Figure 1a and Methods establish the predecessor '
                                  'common-arm architecture. Child B barcode, PstI ends, methylation and nick repair '
                                  'follow the local originals. The full defining preparation and native primer contacts remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'pcr',
+        'Published Online Methods read 2026-12-20: PstI digestion, adaptor ligation, QIAquick/0.8× AMPure, '
+        'nick translation with 5mC dNTPs and Pol I, EZ Lightning bisulfite, four 18-cycle KAPA Uracil+ '
+        'PCRs with the Supplementary Fig. 1b PE primers, HiSeq 2500 paired-end. PE PCR Primer 2.0 pairs on '
+        'the B arm of the converted strand and PE PCR Primer 1.0 on its copy (computed contacts).'))
+    g.declare_reviewed_scope((
+        'genomic', 'psti', 'digest_conditions', 'digest', 'adapter_a', 'adapter_b', 'ligation_reagent',
+        'ligation_conditions', 'ligate', 'select_for_pool', 'other_ligations', 'pool_species',
+        'reduce_volume', 'reduce_volume_condition', 'size_select', 'size_select_condition',
+        'reserve_for_conversion', 'bisulfite', 'bisulfite_condition', 'primer1', 'primer2'), METHODS)
+    g.declare_reviewed_scope((
+        'conversion_column', 'conversion_column_condition', 'desulfonate', 'desulfonation_buffer',
+        'pre_pcr_workup', 'pre_pcr_workup_condition'),
+        'Zymo EZ DNA Methylation-Lightning instructions, pp. 4–5 ("all according to the manufacturer’s protocol")')
     return g
 
 PAGE_FILE = 'epigbs.html'
 
 
 def render_page():
-    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
-    import seqprimers as sp
+    from chemdraw import protocol_graph_panels
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
-    graph = protocol_graph()
-    title = 'epiGBS — private source preview'
-    parts = ['<!doctype html><html lang="en">', head(title),
-             '<main class="wrap">', f'<h1>{title}</h1>', info('The published supplement identifies the PstI adapter and nick-translation junction. The defining full Methods and native read contacts remain open.')]
-    parts.extend((
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', None, 'Inline sample barcode and the converted sequence from one fragment end.',
-                         'extract_then_include'),
-            sp.read_spec('Read 2', None, 'Inline sample barcode and the converted sequence from the opposite end.',
-                         'extract_then_include'),
-        ), 'The A barcode is 4–6 bases and the B barcode is four. The pair assigns the sample. '
-           'Conversion at the paired PstI sites helps assign the original strand. '
-           'The diagram uses inventory barcode examples.'),
-        panel(graph.materials['sequencing_submission'].state.rows(), caption='INFERRED — an amplified plant-library molecule'),
-    ))
-    for plan in graph.sequencing.values():
-        parts.append(sequencing_limitation(plan))
-    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
-        parts.append(render_annotations(graph, slot))
-
-    state = graph.materials['digest_product'].state
-    route = Workflow(MolecularState('PstI-cut plant genomic DNA', tuple(state.rows())), track_graph=False)
-    for key, heading, caption in (
-        ('nicked', 'Adapters attach at the restriction ends',
-         'The two adapter classes carry inline sample barcodes and leave a nick at the illustrated junction.'),
-        ('repaired', 'Nick translation copies the selected junction',
-         'Polymerase I removes the adapter-side base at the nick. The opposed G templates '
-         'incorporation of 5-methyl-dCTP from the replacement pool.'),
-        ('pre_pcr_workup_product', 'Conversion distinguishes the original strands',
-         'One recovered A/B strand is shown. Its genomic insert and conversion pattern vary by molecule.'),
-        ('sequencing_submission', 'INFERRED — PCR copies both barcoded ends',
-         'A complete copy of the B-primed strand supplies the A-side priming site. '
-         'A representative paired descendant remains in the sequencing pool.'),
-    ):
-        route.react(heading, tuple(graph.materials[key].state.rows()), name=heading, note=caption)
-    parts.extend((
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing['sequencing_submission']
+    title = 'epiGBS — reference-free bisulfite genotyping by sequencing'
+    readout = SequencingReadout(
+        'sequencing_submission',
+        caption='INFERRED — amplified A/B library with PE Read 1 and Read 2 sites',
+        note='The drawn molecule is one PstI fragment with adapter A on one end and B on the other; '
+             'AA, BB and the reverse orientation also occur. The A1/B1 barcodes are inventory examples. '
+             'Adapter and PCR primer orders are printed in Supplementary Fig. 1; the sequencing primers '
+             'are the standard PE primers whose sites those PCR primers install. Read cycles are not reported.',
+        reads=(
+            SourceRead('Read 1', None, 'A barcode (4–6 bases), the PstI site, then converted sequence from one '
+                       'fragment end. The barcode is stripped during demultiplexing.', 'extract_then_include'),
+            SourceRead('Read 2', None, 'B barcode (4 bases), the PstI site, then converted sequence from the '
+                       'opposite end. A converted and an unconverted recognition site in the pair assign '
+                       'Watson or Crick.', 'extract_then_include'),
+        ),
+    )
+    return assemble_page(graph, (
+        head(title),
+        '<main class="wrap" data-protocol-complete="true">'
+        f'<h1>{title}</h1>',
+        info('<a href="https://doi.org/10.1038/nmeth.3763">van Gurp et al. (2016)</a>. PstI fragments '
+             'receive barcoded, fully methylated, unphosphorylated adapters. Nick translation with '
+             '5-methyl-dCTP seals the adapter strands so they survive bisulfite conversion, and PCR '
+             'with the PE primers yields paired reads from both fragment ends.'),
+        '<p class="research-notes"><a href="01_epigbs.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
         '<h2>From PstI fragment to sequencing library</h2>',
-        workflow_panel(route),
-        '<details><summary>Full PstI digestion, adapter repair, conversion and pool assembly</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_submission')),
-        '</details>',
-    ))
-    for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
-        parts.append(render_annotations(graph, slot))
-    parts.append('</main></html>')
-    return '\n'.join(parts)
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True),
+        readout,
+        '<details><summary>Primer contacts, run configuration and source records</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        AnnotationSlot.SEQUENCING,
+        info('Source: ' + SOURCE + '.'),
+        '</details></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -472,7 +496,7 @@ def selftest():
     c('All four reaction products feed the species pool',
       tuple(g.producer_of(port.material).id for port in g.steps['pool_replicate_pcr'].inputs),
       ('pcr', 'pcr_2', 'pcr_3', 'pcr_4'))
-    c('unreviewed geometry prevents finished promotion',bool(g.publication_problems()),True)
+    c('graph is publishable after the published Methods review',g.publication_problems(),[])
     src=Source(sources_root()/'epigbs__10.1038+nmeth.3763'/'nmeth.3763_41592_2016_BFnmeth3763_MOESM158_ESM.pdf.txt','PublishedSI FigS9p11 original rendered; source chemical operation, not absence evidence')
     if have(c,src,label='published SI'):
         t=src.path.read_text();c('source explicitly distinguishes nick repair from bisulfite',all(x in t for x in ['non-phosphorylated adapters','DNA polymerase I','bisulfite']),True)

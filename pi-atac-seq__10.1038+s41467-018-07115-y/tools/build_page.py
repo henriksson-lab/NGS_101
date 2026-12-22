@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import pi_atac as P
 from chemdraw import protocol_graph_panels
-from page import caveat, head, info
+from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import SequencingReadout, SourceRead, render_annotations
 
@@ -39,8 +39,8 @@ def render() -> str:
         'the wells are pooled and size-selected.</p>',
         '<p>The article and author protocol disagree on reverse-crosslinking, '
         'primer concentration and proteinase K conditions. The reversal label '
-        'follows the published article. The exact study conditions remain unresolved '
-        'across the two sources.</p>',
+        'follows the published article. Neither source states '
+        'which values were used for the reported plates.</p>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("tagmented_cells", "stained_cells"), ("single_cell_wells", "sorting_cells"),
@@ -50,24 +50,18 @@ def render() -> str:
         SequencingReadout(
             terminal, reads=reads,
             note="Two 75-base HiSeq 4000 mates cover accessible DNA. A well identifier links "
-                 "the library to the protein measurements recorded by FACS. The study's "
-                 "well-to-primer mapping and index acquisition remain open.",
-            caption="Inferred Nextera-compatible library and primers from the Ad1/Ad2 comparator.",
+                 "the library to the protein measurements recorded by FACS. The article and "
+                 "author protocol do not list which index pair each well received or the "
+                 "index-read cycles.",
+            caption="INFERRED — Nextera-compatible library built by the Buenrostro 2015 v2_Ad1/v2_Ad2 primer families.",
         ).render(graph),
-        '<details><summary>Primer source scope</summary>',
+        '<details><summary>Primer source scope and published condition discrepancies</summary>',
         '<p>The author protocol names Ad1/Ad2 stocks and cites the '
         '<a href="https://doi.org/10.1038/nature14590">Buenrostro scATAC predecessor</a>. '
-        'Its Supplementary Table 1 prints the primer family used as the reference for this diagram.</p>',
+        'Its Supplementary Table 1 prints the indexed v2_Ad1 and v2_Ad2 families drawn as inferred here; the article’s 96 × 90 adapter combinations fit them.</p>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details>',
-        '<details><summary>Crosslink reversal and primer-stock discrepancies</summary>',
-        caveat('The article lists 20 µl reverse-crosslink buffer, '
-               '65 °C overnight, and 25 mM barcoding primer. The '
-               '<a href="https://doi.org/10.17504/protocols.io.q6gdzbw">author protocol</a> '
-               '(23 October 2018, steps 26, 32, 34) lists 25 µl, 60 °C, and 25 µM Ad1/Ad2. '
-               'Its step 25 proteinase K dilution yields 200 µg/ml, while the printed text says '
-               '200 µg/µl and the article lists 5 ng/ml.'),
-        '</details></main>',
+        '</main>',
     ])
 
 

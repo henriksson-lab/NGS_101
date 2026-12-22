@@ -82,6 +82,18 @@ check("The published GEX endpoint contains the retained cDNA interval and inferr
       ("".join(part.top for part in gex_fragment.segs[:-1]) in gex_product.top(),
        graph.materials["adapted"].state.strands["top"].segs[-1].top in gex_product.top()),
       (True, True))
-check("The direct preview preserves the unproved GEX adapter joint",
-      graph.steps["ligate"].geometry.availability, "unavailable")
+check("The GEX adaptor ligation uses the same-part PN-2000094 cohesive dA/dT end",
+      graph.steps["ligate"].geometry.availability, "known")
+adapter_source = Source(
+    sources_root() / "10x-chromium-single-cell-3-ge-v2-v4__10.1038+ncomms14049" /
+    "10x_CG000315_ChromiumNextGEMSingleCell3-_GeneExpression_v3.1_DualIndex__RevE.pdf.txt",
+    multiome.GEX_ADAPTER_SOURCE)
+if have(check, adapter_source):
+    block = adapter_source.path.read_text().split("Protocol Step 3.3 – Adaptor Ligation", 1)[1][:400]
+    stock = graph.materials["adaptor"].state
+    long_strand = stock.strands["long"].segs[0].top
+    short_strand = "".join(part.top for part in stock.strands["short"].segs)
+    check("PN-2000094 strands match the same-part CG000315 Rev E print",
+          ("5’-" + long_strand + "-3’" in block, "3’-" + short_strand[::-1] + "-5’" in block),
+          (True, True))
 check.report()

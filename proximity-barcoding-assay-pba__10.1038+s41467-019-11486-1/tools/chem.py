@@ -1,14 +1,15 @@
-"""Published PBA exosome preparation; private incomplete graph, no MPX inheritance."""
+"""Published PBA route and inferred Illumina library for the serum exosome deposit."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
-from chemdraw import Construct,Scene,Segment,feature,complement_segments,MolecularState,Workflow,workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,SourceCoverage
+from chemdraw import Construct,Scene,Segment,feature,complement_segments,revcomp,MolecularState,Workflow,workflow_panel
 from protocol_model import role,closed_circle
 from dataclasses import replace
-from pcr import PCRGeometry,PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from circular import CircularizationGeometry
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
+import seqprimers as sp
 TITLE='Proximity barcoding assay: selected exosome route'
 AUTHORITY='PublishedPMC6710248 mainMethods163–187/Fig1; publishedSI MOESM1 Note1/Table1 originalp11. Two selected originals; no full linked-source or absence audit.'
 # Source Ab1 whole ordering is authoritative; exact feature boundaries are declared separately.
@@ -17,6 +18,49 @@ PADLOCK='GCTATTATGATGTCTCAGGU'+'N'*15+'AGAUCGGAAGAGCGTCGTGTAGGGAAAGAGTGTCTAGTGCT
 TEMPLATE='CTGAGACATCATAATAGCGGACGATCATCCAGCACT'
 BLOCK='CTAGTGCTGGATGATCGTCC'+'U'*5
 UNIVERSAL_1='ACACTCTTTCCCTACACGAC'
+
+# Supplementary Table 1 unstarred orders and Figshare 14808791 header pair.
+UNIVERSAL_2_ARM = "GCGTGTGATTCCTAGTAATG"
+UNIVERSAL_2 = TRUSEQ_READ2 + UNIVERSAL_2_ARM
+D506, D703 = "TAATCTTA", "AATGAGCG"
+D506_ORDER = P5 + D506 + UNIVERSAL_1
+D703_ARM = "GTGACTGGAGTTCAGACGTGT"
+D703_ORDER = P7 + D703 + D703_ARM
+FIGSHARE = "https://figshare.com/articles/dataset/FASTQ_files/7956023"
+SERUM_READS = ("Read 1", "Index 1 (i7)", "Index 2 (i5)")
+SERUM_LENGTHS = dict(zip(SERUM_READS, (76, 8, 8)))
+SERUM_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "I1", "I2"))
+
+
+def representative_amplicons(reporter):
+    """Infer compatible unstarred primer use from both source orders and the deposit."""
+    first = conditional_universal_contact(reporter).product("Universal primer 1 extension")
+    universal2 = Construct((Segment("Read 2 arm", TRUSEQ_READ2, "r2"),
+                            Segment("Reporter universal contact", UNIVERSAL_2_ARM)),
+                           name="Universal primer 2")
+    other = PrimerExtension(first, universal2, len(UNIVERSAL_2_ARM),
+                            "The Universal primer 2 contact matches the first copied strand.")
+    amp = Construct(complement_segments(other.product("Universal primer 2 extension").segments, ""),
+                    name="Universal primer amplification product")
+    amp = Construct(
+        tuple(replace(part, name=part.name.replace("5′ / ", "").rstrip("'")) for part in amp),
+        name=amp.name,
+    )
+    i5 = Segment("D506 i5", D506, "cbc", feature=feature("pba.i5", "sample_index", "fixed"))
+    i7 = Segment("D703 i7", D703, "cbc", feature=feature("pba.i7", "sample_index", "fixed"))
+    indexed = Construct((Segment("P5", P5, "p5"), i5, *amp,
+                         *complement_segments((Segment("P7", P7, "p7"), i7), "")),
+                        name="Inferred serum exosome sequencing library")
+    return amp, indexed
+
+
+def selected_index_geometry(template, forward, reverse, contacts, message):
+    return PCRGeometry.exact(
+        template, PCRPrimer(forward.label, forward.state.top(), anneal_nt=contacts[0]),
+        PCRPrimer(reverse.label, reverse.state.top(), anneal_nt=contacts[1]),
+        statement=message,
+    )
+
 
 def inventory(name):
     sc=Scene()
@@ -29,55 +73,62 @@ def inventory(name):
     sc.strand(name,parts,mod5=mod5);return sc
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('exosomes','Sourceisolatedexosomestock; source-specificisolationupstreamunassembled',K.BIOLOGICAL,primary=True)
+    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('exosomes','Isolated exosome stock (isolation method upstream of this page)',K.BIOLOGICAL,primary=True)
     def op(key,label,kind,stock,product,extra=(),state=None):
         nonlocal x
         condition=g.input(key+'_stock',stock,K.CONDITION)
         ins=[(x,R.TEMPLATE),(condition,R.CONDITION),*extra];kw={}
         if kind==S.GENERIC:kw['changes_molecule']=False
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
-    def wash(key,label,*,state=None):
+    def wash(key,label,*,state=None,buffer=None):
         nonlocal x
-        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; composition/recoveryunassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Actualsourcewash/cleanupunretainedmaterial',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalworkupnotperfectmolecularselection');x=y
+        b=g.input(key+'_buffer',buffer or label,K.CONDITION);y=g.product(key+'_kept','Retained preparation after washing (recovery not reported)',K.MOLECULAR,state=state);w=g.product(key+'_waste','Wash and cleanup fractions not retained',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Removed by the physical workup; not a perfect molecular selection.');x=y
     # Independent reagent preparation; no biological substrate defaults borrowed.
-    pad=g.input('padlock','Sourcepadlock15NcomplexTag',K.OLIGO,state=inventory('padlock'),chemical_state={'five_prime':'P','literal_U_positions_1based':(20,39),'scope':'SourceUlettersretained;polymermodificationdetailunassigned'})
-    t=g.input('template','Sourceligationtemplate',K.OLIGO,state=inventory('template'));lig=g.input('circle_ligase','SourceT4ligase.01Uul/100nMeach37C30min;buffer/ATP separately inventoried',K.CATALYST);circle=g.product('circle_mix','Sourcecircularizedpadlockplusligationtemplate/unligatedcompanions; closuregeometryunassembled',K.MOLECULAR)
-    g.react('circle','Sourcepadlockcircularization',S.CIRCULARIZATION,((pad,R.TEMPLATE),(t,R.STRUCTURAL),(lig,R.CATALYST),(g.input('circle_atp','Source1mM ATP in actual circularization supplies',K.MOLECULAR),R.STRUCTURAL),(g.input('circle_buffer','Source1xphi29buffer10mMMgacetate/66mMKacetate/.1percentTween/1mMDTT',K.CONDITION),R.CONDITION)),(circle,),geometry=CircularizationGeometry.known('splinted single-strand ligation',statement='Publishedmain167ligates5primephosphorylatedpadlockonsuppliedligationtemplate; sourceTable1wholeorderingsknown. Fullpairedclosure/productstateunassembled;noevent/yieldclaim.'))
-    exo=g.input('exonucleases','SourceExoI.2Uul/ExoIII2Uul37C30minthen85C20min',K.CATALYST);dig=g.product('circle_enriched','Sourceexonuclease-treatedcirclemixture; actualsurvivingprimers/linearfragmentsunassigned',K.MOLECULAR);g.react('exo','Sourceunligatedpadlockdepletion',S.DIGESTION,((circle,R.TEMPLATE),(exo,R.CATALYST)),(dig,))
-    adj=g.input('primer_adjustment','SourceRCAprimersameorderingasligationtemplate adjusted100nM;additionalamountunassigned',K.OLIGO,state=inventory('template'));b=g.input('reanneal_condition','Source37C20min',K.CONDITION);templ=g.product('rca_template','Sourcecirclecomponentafterreannealing',K.MOLECULAR);primer=g.product('retained_rca_primer','Co-retainedsourceRCAprimercomponent;sametube,notphysicalfraction',K.OLIGO,state=inventory('template'));g.react('reanneal','SourceRCAprimeradjustment/reannealing',S.HYBRIDIZATION,((dig,R.TEMPLATE),(adj,R.STRUCTURAL),(b,R.CONDITION)),(templ,primer))
-    phi=g.input('phi29','Sourcephi29.1Uul/dAGCU1mM37C10min',K.CATALYST);rca=g.product('rca_reaction','Sourceuracil-containingRCAproductspluscompanions; repeats/geometryunassembled',K.MOLECULAR);g.react('rca','SourceRCA',S.EXTENSION,((templ,R.TEMPLATE),(primer,R.STRUCTURAL),(phi,R.CATALYST),(g.input('rca_nts','Actual d(A,U,G,C)TP1mM substrates; source uracil-containing DNA RCA',K.MOLECULAR),R.STRUCTURAL)),(rca,))
-    h=g.input('rca_heat','Source65C10min',K.CONDITION);rcastock=g.product('rca_stock','Sourceheat-terminatedRCAstockkeptminus20C;totalvolumeunassigned',K.MOLECULAR);g.react('rca_stop','SourceRCAheatstop',S.THERMAL_TREATMENT,((rca,R.TEMPLATE),(h,R.CONDITION)),(rcastock,));take=g.product('rca_selected','Source25ulRCAproductat1nM;stockdilution/transferamountunassigned',K.MOLECULAR);rem=g.product('rca_remainder','UntransferredRCAstock;amountunassigned',K.MOLECULAR);g.react('rca_aliquot','SourceRCAstockallocation',S.SPLIT,((rcastock,R.TEMPLATE),),(take,rem));g.mark_terminal(Terminal(rem.id,Disposition.STORED,'Sourcekeptstock;untransferredfraction'))
-    probes=g.input('probe_pool','Sourcepreconjugated40probe/38proteinantibodypool20nMeach;SMCC/reduction/dialysisupstreamunassembled',K.MOLECULAR,chemical_state={'pool_protein_identifier':feature('pba.protein','feature_barcode','unknown',note='Source proteinTag meaning known; Ab1 position verified from Table1 underlining, actual antibody/pool assignments unassembled')})
-    op('stain','Sourceantibody-exosomebinding4Covernight',S.BINDING,'SourcePBAbufferinclsalmonDNA/BSA','SourceexosomeswithboundandfreeAOCpool',((probes,R.STRUCTURAL),))
-    selected=g.product('one_ul','Source1ulstainedstock',K.MOLECULAR);left=g.product('stain_remainder','Untransferredstainedstock;amountunassigned',K.MOLECULAR);g.react('stain_aliquot','Actualsource1ulallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferredstocklateruseunassigned'));x=selected
-    op('dilute','Source1ulcomplexesdilutedin25ulPBAbuffer aswritten',S.GENERIC,'SourcePBAbuffer','Sourcedilutedcomplexstock;25ultotalvsdiluentnotresolved')
-    aliquot=g.product('capture_20ul','Source20ulcaptureinput',K.MOLECULAR);left=g.product('dilution_remainder','Sourceuntransferreddilution;volumeunassigned',K.MOLECULAR);g.react('capture_aliquot','Actualsource20ulallocation',S.SPLIT,((x,R.TEMPLATE),),(aliquot,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferreddilution'));x=aliquot
-    ctb=g.input('ctb_wells','SourceSTVcoatedtubewith50ngbiotinCTBovernightthen2washes;preparedcapturestock',K.SELECTION);b=g.input('capture_condition','Source15minRT',K.CONDITION);y=g.product('captured','SourceCTBboundexosomes/AOCs;occupancy/purityunassigned',K.MOLECULAR);w=g.product('uncaptured','Physicalunretainedcapturematerial',K.WASTE);g.react('capture','Sourceexosomecapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(ctb,R.SELECTION),(b,R.CONDITION)),(y,w));g.discard(w,'Sourcecapturedpreparationnotallvesicles');x=y;wash('wash1','Source2x100ulwashingbuffer')
-    block=g.input('block','Source500nMblockingoligo',K.OLIGO,state=inventory('block'),chemical_state={'terminal':'mUmUmUmUmU','scope':'2primeO-methylRNA bases;notordinarydU'})
+    pad=g.input('padlock','Padlock oligo carrying the 15-base random complexTag',K.OLIGO,state=inventory('padlock'),chemical_state={'five_prime':'P','literal_U_positions_1based':(20,39),'scope':'U letters retained as printed in Table 1; Table 1 does not specify the backbone chemistry at those positions'})
+    t=g.input('template','Ligation template (later the RCA primer)',K.OLIGO,state=inventory('template'));lig=g.input('circle_ligase','T4 DNA ligase',K.CATALYST);circle=g.product('circle_mix','Circularized padlock with its ligation template and unligated companions',K.MOLECULAR)
+    g.react('circle','Circularize the padlock on its ligation template',S.CIRCULARIZATION,((pad,R.TEMPLATE),(t,R.STRUCTURAL),(lig,R.CATALYST),(g.input('circle_atp','ATP for ligation',K.MOLECULAR),R.STRUCTURAL),(g.input('circle_buffer','1× phi29 buffer (10 mM Mg-acetate, 66 mM K-acetate, 0.1% Tween 20, 1 mM DTT), 1 mM ATP, 0.01 U/µl T4 ligase, 100 nM padlock and template; 37 °C for 30 min',K.CONDITION),R.CONDITION)),(circle,),geometry=CircularizationGeometry.known('splinted single-strand ligation',statement='The published Methods ligate the 5′-phosphorylated padlock on the supplied ligation template; Table 1 prints both whole oligos. The page does not assemble the full paired closure or claim a yield.'))
+    exo=g.input('exonucleases','Exonuclease I and exonuclease III',K.CATALYST);dig=g.product('circle_enriched','Exonuclease-treated circle mixture (the Methods do not report which linear oligos or fragments survive)',K.MOLECULAR);g.react('exo','Deplete unligated padlock with exonucleases',S.DIGESTION,((circle,R.TEMPLATE),(exo,R.CATALYST),(g.input('exo_condition','0.2 U/µl Exo I and 2 U/µl Exo III; 37 °C for 30 min, then 85 °C for 20 min',K.CONDITION),R.CONDITION)),(dig,))
+    adj=g.input('primer_adjustment','RCA primer (the same oligo as the ligation template), brought to 100 nM',K.OLIGO,state=inventory('template'));b=g.input('reanneal_condition','37 °C for 20 min',K.CONDITION);templ=g.product('rca_template','Circles with reannealed RCA primer',K.MOLECULAR);primer=g.product('retained_rca_primer','RCA primer present in the same tube',K.OLIGO,state=inventory('template'));g.react('reanneal','Reanneal the RCA primer to the circles',S.HYBRIDIZATION,((dig,R.TEMPLATE),(adj,R.STRUCTURAL),(b,R.CONDITION)),(templ,primer))
+    phi=g.input('phi29','phi29 DNA polymerase',K.CATALYST);rca=g.product('rca_reaction','Uracil-containing RCA products with their companions',K.MOLECULAR);g.react('rca','Rolling-circle amplification with dUTP in place of dTTP',S.EXTENSION,((templ,R.TEMPLATE),(primer,R.STRUCTURAL),(phi,R.CATALYST),(g.input('rca_nts','d(A,U,G,C)TP nucleotides',K.MOLECULAR),R.STRUCTURAL),(g.input('rca_condition','0.1 U/µl phi29 with 1 mM each d(A,U,G,C)TP; 37 °C for 10 min',K.CONDITION),R.CONDITION)),(rca,))
+    h=g.input('rca_heat','65 °C for 10 min',K.CONDITION);rcastock=g.product('rca_stock','Heat-terminated RCA stock',K.MOLECULAR);g.react('rca_stop','Stop RCA by heat',S.THERMAL_TREATMENT,((rca,R.TEMPLATE),(h,R.CONDITION)),(rcastock,));take=g.product('rca_selected','RCA product aliquot taken for binding',K.MOLECULAR);rem=g.product('rca_remainder','RCA stock kept back',K.MOLECULAR);g.react('rca_aliquot','Take an RCA aliquot for binding',S.SPLIT,((rcastock,R.TEMPLATE),),(take,rem));g.mark_terminal(Terminal(rem.id,Disposition.STORED,'Stored RCA stock not used in this preparation.'))
+    probes=g.input('probe_pool','Pool of 40 antibody–oligo conjugates against 38 proteins',K.MOLECULAR,chemical_state={'pool_protein_identifier':feature('pba.protein','feature_barcode','unknown',note='Ab1 proteinTag position from the Table 1 underlining; Table 1 does not map tags to individual antibodies')})
+    op('stain','Bind antibody–oligo conjugates to exosomes',S.BINDING,'PBA buffer with salmon sperm DNA and BSA, 20 nM each conjugate; 4 °C overnight','Exosomes with bound and free antibody–oligo conjugates',((probes,R.STRUCTURAL),))
+    selected=g.product('one_ul','Stained-complex aliquot taken forward',K.MOLECULAR);left=g.product('stain_remainder','Stained stock kept back',K.MOLECULAR);g.react('stain_aliquot','Take an aliquot forward',S.SPLIT,((x,R.TEMPLATE),),(selected,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Stock not used further in this preparation.'));x=selected
+    op('dilute','Dilute the stained complexes',S.GENERIC,'1 µl complexes into 25 µl PBA buffer (as written)','Diluted complex stock')
+    aliquot=g.product('capture_20ul','Diluted complexes taken to capture',K.MOLECULAR);left=g.product('dilution_remainder','Dilution kept back',K.MOLECULAR);g.react('capture_aliquot','Take an aliquot to capture',S.SPLIT,((x,R.TEMPLATE),),(aliquot,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferreddilution'));x=aliquot
+    ctb=g.input('ctb_wells','Streptavidin-coated tube carrying biotinylated cholera toxin B',K.SELECTION);b=g.input('capture_condition','15 min at room temperature',K.CONDITION);y=g.product('captured','CTB-captured exosomes with bound conjugates',K.MOLECULAR);w=g.product('uncaptured','Material not captured',K.WASTE);g.react('capture','Capture exosomes on cholera toxin B',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(ctb,R.SELECTION),(b,R.CONDITION)),(y,w));g.discard(w,'Uncaptured material leaves the preparation.');x=y;wash('wash1','Wash the captured exosomes',buffer='2 × 100 µl washing buffer')
+    block=g.input('block','Blocking oligo',K.OLIGO,state=inventory('block'),chemical_state={'terminal':'mUmUmUmUmU','scope':'2′-O-methyl RNA bases, not deoxyuridine'})
     bound = proximity_copy_scene(extended=False)
-    op('bind_rca','Source25ulRCA1nM/block500nM37C15min',S.HYBRIDIZATION,'Sourcebindingtemperature/buffer','SourceRCA-boundreporterpreparation',((take,R.STRUCTURAL),(block,R.STRUCTURAL)),state=bound)
-    wash('wash2','Source2x100ulwashingbuffer',state=bound)
+    op('bind_rca','Hybridize RCA products and blocking oligo to the reporters',S.HYBRIDIZATION,'25 µl RCA product at 1 nM with 500 nM blocking oligo; 37 °C for 15 min','Reporters hybridized to RCA products',((take,R.STRUCTURAL),(block,R.STRUCTURAL)),state=bound)
+    wash('wash2','Wash away unbound RCA products',state=bound,buffer='2 × 100 µl washing buffer')
     # Both annealed components already belong to the washed preparation.
-    ext=g.input('t4polymerase','Source1.25UT4DNApolymerase/25ulbuffer/dNTP100uMRT15min',K.CATALYST)
-    nts=g.input('extension_nts','Actual100uM d(A,T,G,C)TP in25ulT4polymerasebuffer',K.MOLECULAR)
-    y=g.product('extended','SourceAOCextensioncopiescomplexTag; someunextendedoligosmayundergo3primeexonucleolysis',K.MOLECULAR,state=proximity_copy_scene(extended=True))
-    g.react('extend','Sourceproximityextension on washed RCA–reporter preparation',S.EXTENSION,((x,R.TEMPLATE),(ext,R.CATALYST),(nts,R.STRUCTURAL)),(y,))
+    ext=g.input('t4polymerase','T4 DNA polymerase',K.CATALYST)
+    nts=g.input('extension_nts','dNTPs for extension',K.MOLECULAR)
+    y=g.product('extended','Reporters extended across the complexTag',K.MOLECULAR,state=proximity_copy_scene(extended=True))
+    g.react('extend','Extend reporters on the hybridized RCA products',S.EXTENSION,((x,R.TEMPLATE),(ext,R.CATALYST),(nts,R.STRUCTURAL),(g.input('extension_condition','1.25 U T4 DNA polymerase and 100 µM dNTPs in 25 µl buffer; room temperature for 15 min',K.CONDITION),R.CONDITION)),(y,))
     x=y
     wash('wash3', 'Wash the extended reporters before amplification', state=x.state)
     # Explicit components of each single source bulk addition, not extra additions.
-    def bulk(key,label,enzyme=False):
+    def bulk(key, label, enzyme=False, orders=None):
         stock=g.input(key+'_bulk',label,K.MOLECULAR)
-        f=g.product(key+'_forward','Forwardprimercomponentofsamebulkstock;exactorderingunassembled',K.OLIGO)
-        r=g.product(key+'_reverse','Reverseprimercomponentofsamebulkstock;exactorderingunassembled',K.OLIGO)
+        forward = Construct((Segment(orders[0][0], orders[0][1]),)) if orders else None
+        reverse = Construct((Segment(orders[1][0], orders[1][1]),)) if orders else None
+        f = g.product(key + '_forward', orders[0][0] if orders else "Forward primer component",
+                      K.OLIGO, state=forward, inferred=orders is not None)
+        r = g.product(key + '_reverse', orders[1][0] if orders else "Reverse primer component",
+                      K.OLIGO, state=reverse, inferred=orders is not None)
         b=g.product(key+'_buffer','Actual buffer and co-present dNTP/dye/DMSO molecular inventory from same bulk addition; no fresh duplicate dose or unspecified recipe inferred',K.MOLECULAR)
         outs=[f,r,b];enz=ung=None
         if enzyme:
             enz = g.product(key+'_enzyme', 'Phusion component of the same PCR mix', K.CATALYST)
             ung = g.product(key+'_ung', 'Uracil-DNA glycosylase component of the same PCR mix', K.CATALYST)
             outs.extend((enz, ung))
-        g.react(key+'_components','Representsamebulkstockcomponents;notphysicalseparation',S.GENERIC,((stock,R.TEMPLATE),),outs,changes_molecule=False)
+        g.react(key+'_components','Identify the components of one added mix',S.GENERIC,((stock,R.TEMPLATE),),outs,changes_molecule=False)
         return f,r,b,enz,ung
-    f,r,b,enz,ung=bulk('first_mix','Source30ulPhusionHF/Phusion.02Uul/UNG.02Uul/dNTP/SYBR/DMSO/pba-fwd+rev500nMeach;exactoligomappingunassembled',True)
+    f,r,b,enz,ung = bulk(
+        'first_mix', '30 μL Phusion/UNG PCR mix with the two reporter primers', True,
+        (("Candidate Universal primer 2", UNIVERSAL_2), ("Candidate Universal primer 1", UNIVERSAL_1)),
+    )
     reporter = Scene()
     reporter.strand('reporter', x.state.strands['reporter'].segs,
                     label='INFERRED — extended Ab1 reporter region', mod5='thiol-MC6-D')
@@ -97,69 +148,86 @@ def protocol_graph():
                                    K.CATALYST)
     carried_mix = g.product('ung_carried_mix', 'Other amplification mix components carried in the same well',
                             K.MOLECULAR)
-    g.react('ung_treatment', 'Incubate the assembled PCR mix at 37 °C for 15 minutes',
+    g.react('ung_treatment', 'Digest uracil-containing RCA material with UNG in the assembled PCR mix',
             S.CHEMICAL_CONVERSION, ((x,R.TEMPLATE),(ung,R.CATALYST),(f,R.STRUCTURAL),
-                                    (r,R.STRUCTURAL),(enz,R.CATALYST),(b,R.STRUCTURAL)),
+                                    (r,R.STRUCTURAL),(enz,R.CATALYST),(b,R.STRUCTURAL),
+                                    (g.input('ung_condition', '37 °C for 15 min', K.CONDITION),
+                                     R.CONDITION)),
             (treated,carried_forward,carried_reverse,carried_polymerase,carried_mix))
-    reporter_parts = tuple(
-        replace(segment, inferred=True) for segment in reporter.strands['reporter'].segs
-    )
-
-    def amplicon_view(label):
-        parts = [role("Upstream PCR-dependent boundary", inferred=True), *reporter_parts,
-                 role("Downstream PCR-dependent boundary", inferred=True)]
-        view = Scene.duplex(
-            parts, on=reporter_parts[0].name, label=label,
-            unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()),
-        )
-        view.strand("reaction companions", [role("Other amplified, parental and RCA-derived populations")],
-                    label="Independent co-carried material with unknown recovery")
-        return view
-
-    y = g.product('pcr_product', 'Amplified extension products and retained reaction components',
-                  K.MOLECULAR, state=amplicon_view('INFERRED — copied Ab1 reporter interval'))
-    g.react('pcr', 'Heat at 95 °C for 2 minutes, then run 30 cycles of '
-            '95 °C, 60 °C and 72 °C for 15, 30 and 30 seconds, respectively', S.PCR,
+    amplified, indexed = representative_amplicons(reporter.strands['reporter'].segs)
+    y = g.product('pcr_product', 'Amplified extension products in the PCR reaction',
+                  K.MOLECULAR, state=amplified, chemical_state=amplified, inferred=True)
+    g.react('pcr', 'Amplify the extended reporters with the two universal primers', S.PCR,
             ((treated,R.TEMPLATE),(carried_polymerase,R.CATALYST),
              (carried_forward,R.STRUCTURAL),(carried_reverse,R.STRUCTURAL),
-             (carried_mix,R.STRUCTURAL)), (y,),
-            geometry=PCRGeometry.unavailable(
-                treated.state, reason='The printed primer names and reporter region do not establish native primer contacts.'))
+             (carried_mix,R.STRUCTURAL),
+             (g.input('pcr_program', '95 °C for 2 min, then 30 cycles of 95 °C 15 s, '
+                      '60 °C 30 s and 72 °C 30 s', K.CONDITION), R.CONDITION)), (y,),
+            geometry=StrandPCRGeometry(
+                treated.state,
+                (PCRStrandContact('reporter', carried_reverse.id, carried_reverse.state,
+                                  len(UNIVERSAL_1)),),
+                'INFERRED: Universal primer 1 makes the first copy from the extended reporter. '
+                'Universal primer 2 binds that new copy. The unstarred orders and the observed '
+                'serum read support this geometry. The Methods use different primer names.',
+            ))
     x = y
-    take=g.product('index_1ul','Source1ulwholeamplificationreactionforindexPCR',K.MOLECULAR,state=x.state);left=g.product('pcr_remainder','Sourceuntransferredampliconreactionstock',K.MOLECULAR,state=x.state);g.react('index_aliquot','Actualsource1ulallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'UntransferredPCRstock'));x=take
+    take=g.product('index_1ul','Amplification reaction aliquot taken to index PCR',K.MOLECULAR,state=x.state);left=g.product('pcr_remainder','Amplification reaction kept back',K.MOLECULAR,state=x.state);g.react('index_aliquot','Take an aliquot forward',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Amplification reaction not used further.'));x=take
     def retained(key):
         nonlocal x
-        template=g.product(key+'_template','DNAsubstratecomponentofselectedwholePCRreaction;notaphysicalfraction',K.MOLECULAR,state=x.state)
-        enz=g.product(key+'_retained_enzyme','Co-transferredpriorPhusion/UNGcomponent;amountandactivityunassigned,noexternaladdition',K.CATALYST)
-        g.react(key+'_carryover_components','Representco-retainedreactioncomponents;notnewstockaddition',S.GENERIC,((x,R.TEMPLATE),),(template,enz),changes_molecule=False);x=template;return enz
+        template=g.product(key+'_template','DNA carried in the transferred reaction',K.MOLECULAR,state=x.state)
+        enz=g.product(key+'_retained_enzyme','Phusion and UNG carried over from the previous reaction',K.CATALYST)
+        g.react(key+'_carryover_components','Identify components carried over in the transfer',S.GENERIC,((x,R.TEMPLATE),),(template,enz),changes_molecule=False);x=template;return enz
     enz=retained('index')
-    f,r,b,_,_=bulk('index_mix','Source10ulindexPCRmixcontaining10uMeachfwd-index/rev-index;newpolymeraseidentity/amountnotassigned')
-    y=g.product('index_product','Source2cycleindexedPCRreactionincludingco-transferredenzymes;fullproductunassembled',K.MOLECULAR,state=amplicon_view('INFERRED — internal reporter interval after indexing'),chemical_state={'unpositioned_sample_index':feature('pba.sample','sample_index','unknown',note='Source sample indexing step; actual index values, width and whole primer coordinates unassembled')})
-    g.react('index', 'Add the index primer pair and amplify for two cycles', S.PCR,
+    f,r,b,_,_ = bulk(
+        'index_mix', '10 μL index PCR mix with fwd-index and rev-index',
+        orders=(("Candidate P5-D506", D506_ORDER), ("Candidate P7-D703", D703_ORDER)),
+    )
+    y = g.product('index_product', 'Indexed serum reporter and retained reaction components',
+                  K.MOLECULAR, state=indexed, chemical_state=indexed, inferred=True)
+    g.react('index', 'Add D506 and D703 to the reporter in the two-cycle indexing PCR', S.PCR,
             ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
              (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
-            geometry=PCRGeometry.unavailable(
-                x.state, reason='The source names both indexing primers. Their actual orders, '
-                                'binding sites and indexed product geometry remain unresolved.'))
+            geometry=selected_index_geometry(
+                amplified, f, r, (len(UNIVERSAL_1), len(D703_ARM)),
+                'Table 1 prints both index families. Their index sequences match the '
+                'selected serum read headers in reverse-complement orientation.',
+            ))
     x = y
-    take=g.product('library_selected','SelectedindexedPCRreactionfor20folddilution;transferamountunassigned',K.MOLECULAR,state=x.state);left=g.product('index_remainder','UntransferredindexedPCRreactionstock;amountunassigned',K.MOLECULAR,state=x.state);g.react('library_aliquot','Actualsourceindexedstockallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferredindexedstock'));x=take
+    take=g.product('library_selected','Indexed PCR reaction taken for 20-fold dilution',K.MOLECULAR,state=x.state);left=g.product('index_remainder','Indexed PCR reaction kept back',K.MOLECULAR,state=x.state);g.react('library_aliquot','Take the indexed reaction forward',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Indexed reaction not used further.'));x=take
     enz=retained('library')
-    f,r,b,_,_=bulk('library_mix','Sourcefreshmix1xPhusionHFbuffer/dNTP/SYBR/DMSO/library-fwd+rev500nM;buffernameisnotafreshenzymeaddition')
-    y=g.product('library_pcr_product','Source20folddilution/15cyclelibraryPCRreaction;fullproducts/catalystactivityunassembled',K.MOLECULAR,state=x.state)
-    g.react('library_pcr', 'Dilute the indexed product 20-fold into the library mix and amplify for 15 cycles', S.PCR,
+    f,r,b,_,_ = bulk(
+        'library_mix', 'Fresh Phusion HF buffer, dNTPs, dye, DMSO and library primers',
+        orders=(("Candidate Table 1 P5", P5), ("Candidate Table 1 P7", P7)),
+    )
+    y = g.product('library_pcr_product', 'Amplified indexed serum reporter',
+                  K.MOLECULAR, state=indexed, chemical_state=indexed, inferred=True)
+    g.react('library_pcr', 'Amplify the indexed ends in the final library PCR', S.PCR,
             ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
              (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
-            geometry=PCRGeometry.unavailable(
-                x.state, reason='The source names the library primer pair. Actual orders, '
-                                'contacts and the full library product remain unresolved.'))
+            geometry=selected_index_geometry(
+                indexed, f, r, (len(P5), len(P7)),
+                'The unstarred platform primers match the D506 and D703 outer sequences '
+                'and preserve the underlying dual indexes.',
+            ))
     x = y
     # Multiple sample pooling is not expanded into fabricated other samples.
-    other=g.input('other_pcr_contributions','Other actual source PCR products contributing to the library pool; identities, amounts and upstream preparations unassigned',K.MOLECULAR)
-    pooled=g.product('pool_product','Actual pool of selected product and other study PCR contributions; membership and proportions unassigned',K.MOLECULAR,state=x.state)
-    g.react('pool_boundary','Source actual PCR product pooling before QIAquick; no cloning of one product into several samples',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled
-    wash('purify','SourceQIAquickPCRpurification',state=x.state)
-    lib=g.product('library','SourcePBAsequencinglibrary;wholeprimerlayoutunassembled',K.LIBRARY,state=x.state);g.react('library_identity','Physicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMiSeqv2 300cyclesorNextSeq75SE;perrunexactread/indexmasksunassigned. Bioinformaticminimumreadfiltersarecomputational,notDNAremoval.'))
-    g.add_source_item(SourceItem('selected',AUTHORITY,'Physicalexosome/RCAtemplatecopyingknown;local reporter/complexTag pairing derived from published orderings; whole circle/extension/read geometry unassembled.'));return _publication_coverage(g)
+    other=g.input('other_pcr_contributions','PCR products of the other samples in the sequencing pool',K.MOLECULAR)
+    pooled=g.product('pool_product','Pooled PCR products of the study samples',K.MOLECULAR,state=x.state)
+    g.react('pool_boundary','Pool sample PCR products before purification',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled
+    wash('purify','Purify the pool with QIAquick',state=x.state)
+    lib = g.product('library', 'Purified serum exosome reporter library', K.LIBRARY, state=indexed)
+    g.react('library_identity', 'Identify the purified pooled library', S.GENERIC,
+            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        library=indexed, primers=SERUM_PRIMERS, acquired_roles=SERUM_READS,
+        read_lengths=SERUM_LENGTHS, read_uses={"Read 1": "extract"},
+        deposited_reads=(DepositedReadLayout("Figshare 14808791", (("Read 1", 76),), FIGSHARE),),
+        limitation="Compatible standard TruSeq contacts. The matching serum file contains "
+                   "one reported read and two 8-base header indexes. Exact instrument cycle masks "
+                   "and the separate MiSeq run layout remain open."
+    ))
+    g.add_source_item(SourceItem('selected',AUTHORITY,'Exosome capture and RCA-templated copying are published; the local reporter–complexTag pairing is derived from the Table 1 oligos. The full circle, extension and read geometry are not assembled.'));return _publication_coverage(g)
 
 def selftest():
     from checks import Check
@@ -196,12 +264,22 @@ def selftest():
     c('Physicalselectionnotreadfilter',g.steps['purify'].kind,S.CLEANUP)
     c('Actual pool consumes independent source contribution',g.steps['pool_boundary'].kind==S.POOL and 'other_pcr_contributions' in {i.material for i in g.steps['pool_boundary'].inputs},True)
     c('Source RCA consumes nucleotide substrates','rca_nts' in {i.material for i in g.steps['rca'].inputs},True)
+    serum = g.sequencing['library']
+    c('All three serum sequencing contacts map to the inferred duplex',
+      sp.verify(serum.library, serum.primers, required_roles=SERUM_READS), [])
+    c('Full inferred platform termini survive indexing and final PCR',
+      tuple(g.materials[m].state.top() for m in ['index_product', 'library_pcr_product', 'library']),
+      (serum.library.top(),) * 3)
+    c('Deposited header index pair identifies the unstarred D703 and D506 orders',
+      (revcomp(D703), revcomp(D506)), ('CGCTCATT', 'TAAGATTA'))
     from checks import Source,have
     from storage import sources_root
     source=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-019-11486-1_supp_41467_2019_11486_MOESM1_ESM.pdf.txt'
     if have(c,Source(source,'https://doi.org/10.1038/s41467-019-11486-1')):
         text=''.join(source.read_text().split())
-        for name,seq in (('Ab1',AB1),('padlock',PADLOCK),('ligation template',TEMPLATE),('Universal primer 1',UNIVERSAL_1)):
+        for name,seq in (('Ab1', AB1), ('padlock', PADLOCK), ('ligation template', TEMPLATE),
+                         ('Universal primer 1', UNIVERSAL_1), ('Universal primer 2', UNIVERSAL_2),
+                         ('P5-D506', D506_ORDER), ('P7-D703', D703_ORDER)):
             c('Original published Table1 whole '+name,seq in text,True)
         c('Original Table1 Ab1 thiol modification',('/5ThioMC6-D/'+AB1)in text,True)
         c('Original blocker retains five methyl-U residues',(BLOCK[:-5]+'mU'*5)in text,True)
@@ -209,7 +287,7 @@ def selftest():
 
 
 PAGE_FILE='pba.html'
-SOURCE_TARGETS=(('Publishedmain167/RCApreparation; sameSI1Note1/Table1originalp11padlock/template. Circleproductgeometry/primeramounts andRCArepeatoccupancyunassembled.', ('padlock', 'template', 'circle_ligase', 'circle_atp', 'circle_buffer', 'circle', 'exonucleases', 'exo', 'primer_adjustment', 'reanneal_condition', 'reanneal', 'phi29', 'rca_nts', 'rca', 'rca_heat', 'rca_stop', 'rca_aliquot')), ('Publishedmain173–179 selectedpreparedisolatedexosome/preconjugatedAOCpool/CTBcapture/RCAblock/proximityextension/washes. Upstreamisolation/AOCmanufacture preparedinputboundaries; noSTV-onlystarredrecipeinheritance.', ('exosomes', 'probe_pool', 'stain_stock', 'stain', 'stain_aliquot', 'dilute_stock', 'dilute', 'capture_aliquot', 'ctb_wells', 'capture_condition', 'capture', 'wash1_buffer', 'wash1', 'block', 'bind_rca_stock', 'bind_rca', 'wash2_buffer', 'wash2', 't4polymerase', 'extension_nts', 'extend', 'wash3_buffer', 'wash3')), ('Publishedmain183–187 actualone30ulUNG/PhusionPCRmix/1ulindexallocation/2cycles/retainedenzymeclass/20folddilution15cyclePCR/actualpool/QIAquick/acquisition. Freshenzyme additions or exactprimer-to-tableassignments notinvented.', ('first_mix_bulk', 'first_mix_components', 'ung_treatment', 'pcr', 'index_aliquot', 'index_carryover_components', 'index_mix_bulk', 'index_mix_components', 'index', 'library_aliquot', 'library_carryover_components', 'library_mix_bulk', 'library_mix_components', 'library_pcr', 'other_pcr_contributions', 'pool_boundary', 'purify_buffer', 'purify', 'library_identity')))
+SOURCE_TARGETS=(('Published Methods (PMC6710248 line 167), Preparation of RCA products; Supplementary Note 1 and Table 1 (p. 11) padlock and template. The Methods do not report circle yield, surviving template after exonuclease treatment or RCA repeat occupancy.', ('padlock', 'template', 'circle_ligase', 'circle_atp', 'circle_buffer', 'circle', 'exonucleases', 'exo_condition', 'exo', 'primer_adjustment', 'reanneal_condition', 'reanneal', 'phi29', 'rca_nts', 'rca_condition', 'rca', 'rca_heat', 'rca_stop', 'rca_aliquot')), ('Published Methods (PMC6710248 lines 173–179): isolated exosomes, preconjugated antibody–oligo pool, CTB capture, RCA and blocking-oligo hybridization, proximity extension and washes. Exosome isolation and conjugate manufacture are prepared inputs; the streptavidin-only starred recipe is not inherited.', ('exosomes', 'probe_pool', 'stain_stock', 'stain', 'stain_aliquot', 'dilute_stock', 'dilute', 'capture_aliquot', 'ctb_wells', 'capture_condition', 'capture', 'wash1_buffer', 'wash1', 'block', 'bind_rca_stock', 'bind_rca', 'wash2_buffer', 'wash2', 't4polymerase', 'extension_nts', 'extension_condition', 'extend', 'wash3_buffer', 'wash3')), ('Published Methods (PMC6710248 lines 183–187): one 30 µl UNG/Phusion PCR mix, 1 µl transfer to a two-cycle index PCR with carried-over enzyme, 20-fold dilution and 15-cycle PCR, pooling, QIAquick purification and sequencing. No fresh enzyme additions are invented.', ('first_mix_bulk', 'first_mix_components', 'ung_condition', 'ung_treatment', 'pcr_program', 'pcr', 'index_aliquot', 'index_carryover_components', 'index_mix_bulk', 'index_mix_components', 'index', 'library_aliquot', 'library_carryover_components', 'library_mix_bulk', 'library_mix_components', 'library_pcr', 'other_pcr_contributions', 'pool_boundary', 'purify_buffer', 'purify', 'library_identity')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','library'))
@@ -279,7 +357,7 @@ def conditional_universal_contact(reporter):
     return PrimerExtension(
         Construct(reporter, name='Inferred extended Ab1 reporter'), primer, len(UNIVERSAL_1),
         'The unstarred Universal primer 1 matches the copied motif. '
-        'Its assignment to either Methods PCR primer remains open.',
+        'Its inferred assignment to the first PCR is supported by the selected serum reads.',
     )
 
 
@@ -309,16 +387,15 @@ def reagent_walkthrough():
     reagent.react('1R · Circularize the 5′-phosphorylated padlock',molecular_class('circle'),
         note='100 nM padlock and 100 nM template, T4 DNA ligase 0.01 U/µl, 1 mM ATP in phi29 buffer; 37°C 30 min. The padlock’s 15 random bases define complexTag. The template is a separate ligation splint and later RCA-primer order, not part of the sealed padlock backbone. Occupied closure and yield remain unassembled.')
     reagent.react('2R · Exonuclease treatment, then primer adjustment and reannealing',molecular_class('circle'),
-        note='ExoI 0.2 U/µl and ExoIII 2 U/µl, 37°C 30 min then 85°C 20 min. Susceptible linear oligos are degraded; fragments are not physically purified away by that arrow. Adjust the same template/RCA-primer order to 100 nM and anneal at 37°C for 20 min. Surviving original primer and additional amount remain unassigned.')
+        note='Exonucleases I and III degrade linear oligos; their fragments stay in the tube. The same oligo as the ligation template is then brought to 100 nM as RCA primer and reannealed to the circles. The Methods do not report how much template oligo survives the exonucleases, so the volume of primer added to reach 100 nM is not stated.')
     reagent.react('3R · Phi29 RCA makes a repeated uracil-containing DNA template',molecular_class('rca'),
         note='Phi29 0.1 U/µl with source d(A,U,G,C)TP at 1 mM, 37°C 10 min, then 65°C 10 min. Store at −20°C. Repeats are computed reverse complements using U for copied T positions under the source nucleotide mix; they remain DNA. A two-copy excerpt does not assign actual copy count or full molecular geometry. Allocate 25 µl at 1 nM for the binding step; keep remaining stock distinct.')
     return reagent
 
 def render_page():
-    import seqprimers as sp
     from page import head
     from chemdraw import panel
-    from protocol_views import assemble_page, WorkflowSection
+    from protocol_views import assemble_page, SequencingReadout, WorkflowSection
 
     g = protocol_graph()
     reagent = reagent_walkthrough()
@@ -330,38 +407,34 @@ def render_page():
         ('Copy the shared complexTag onto an antibody reporter', 'extended'),
         ('Process uracil-bearing RCA companions', 'ung_treated'),
         ('Amplify the reporter interval', 'pcr_product'),
-        ('Index the reporter product and finish the sequencing library', 'library'),
+        ('Add the D506 and D703 index ends', 'index_product'),
+        ('Amplify the indexed ends in the final library PCR', 'library_pcr_product'),
+        ('Pool and recover the indexed reporter', 'library'),
     ):
-        assay.react(title, materials[material].state.rows())
+        state = materials[material].state
+        if isinstance(state, Construct):
+            state = Scene.duplex(state.segments, on=state.segments[0].name, label=state.name)
+        assay.react(title, state.rows())
     contact = conditional_universal_contact(materials['ung_treated'].state.strands['reporter'].segs)
     return assemble_page(g, [
         head('Proximity barcoding assay'),
-        '<main class="wrap" data-protocol-complete="true"><h1>Proximity barcoding assay</h1>'
+        '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true"><h1>Proximity barcoding assay</h1>'
         '<p>Antibody–DNA reporters on captured exosomes copy a shared DNA tag from an RCA '
         'product. This links different protein signals from the same complex.</p>'
         '<p><a href="https://doi.org/10.1038/s41467-019-11486-1">Defining article</a></p>',
-        '<section id="sequencing-readout"><h2>Reporter readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', '75 (kit)', 'NextSeq single-end reporter read', 'extract'),
-            sp.read_spec('Sequencing output', 'Unassigned',
-                         'MiSeq reporter read, v2 300-cycle kit capacity', 'extract'),
-        ), 'Reads link the proteinTag and eight-base moleculeTag to the copied fifteen-base '
-           'complexTag. Filtered reporter records are analysis output. Per-run index '
-           'masks and exact primer landing remain unassigned.'),
-        panel(materials['library'].state.rows(),
-              caption='INFERRED — internal reporter interval in the recovered library. '
-                      'The proteinTag identifies the antibody target, the moleculeTag '
-                      'supports deduplication, and the shared complexTag groups nearby '
-                      'reporters. Outer arms and sample-index positions remain unresolved.'),
-        '<p>The source analysis extracts the three tags from fixed read intervals after '
-        'sample demultiplexing with paired indexes. Exact index cycles and full primer '
-        'coordinates remain open.</p>',
-        '</section>', '<h2>Retained molecular route</h2>',
+        '<h2>Retained molecular route</h2>',
         '<p>The illustrated route starts from exosomes with captured antibody reporters. '
         'A shared DNA repeat supplies the copied complexTag. Uracil-DNA glycosylase '
         'acts on the uracil-containing RCA template, and PCR amplifies and indexes the reporter. Exact '
         'template occupancy and extension stops remain open.</p>',
         workflow_panel(assay, caption='Selected exosome reporter route'),
+        SequencingReadout(
+            'library',
+            note='The selected serum exosome FASTQ from the NextSeq reports the copied '
+                 'complexTag at bases 1–15, moleculeTag at 37–44 and proteinTag at 45–52. The two indexes '
+                 'separate pooled samples. Ab1 illustrates the reporter class.',
+            caption='Inferred serum exosome library with the unstarred D506 and D703 ends.',
+        ).render(g),
         '<details><summary>Independent RCA reagent preparation</summary>',
         workflow_panel(reagent), '</details>',
         '<details><summary>Published oligo orders and conditional primer contact</summary>',
@@ -370,10 +443,11 @@ def render_page():
           for name in ('ab1', 'padlock', 'template')),
         panel(inventory('block').rows(),
               caption='Published blocking oligo with five terminal 2′-O-methyl U residues'),
-        '<p>Table 1 underlines the Ab1 proteinTag. The actual antibody and sample assignments '
-        'and whole correspondence between the main primer names and Table 1 remain open.</p>',
+        '<p>Table 1 underlines the Ab1 proteinTag but does not say which of the 40 antibodies carries Ab1, '
+        'so the drawn reporter is not tied to a specific antibody. The primer correspondence is inferred '
+        'for the selected serum library.</p>',
         '</details>',
-        '<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',
+        '<details><summary>Full workflow and stock fractions</summary>',
         WorkflowSection('Selected published preparation'), '</details></main>',
     ])
 

@@ -17,6 +17,7 @@ from assembly_geometry import pcr_product
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
+from protocol_model import role
 
 SOURCE = "Zilionis et al. 2017, doi:10.1038/nprot.2016.154; Supplementary Table 1"
 MAIN = ("Zilionis et al. 2017 Nature Protocols main text (publisher PDF), Reagent "
@@ -269,8 +270,15 @@ def protocol_graph() -> ProtocolGraph:
     frag = graph.input("zinc_fragmentation", "Ambion RNA Fragmentation Reagents "
                        "(zinc ion; 70 °C for 3 min, Step 148)",
                        MaterialKind.CATALYST, source=MAIN)
+    transcribed = Construct(processing.state.strands["aRNA"].segs)
+    barcode_retaining = Scene()
+    barcode_retaining.strand("aRNA", [
+        role("unassigned 5′ extent before PE1"),
+        *transcribed.slice("PE1", "V"),
+        replace(transcribed.segments[-1], name="retained antisense RNA interval"),
+    ], label="INFERRED — fragment retaining the bead-derived sites")
     frag_arna = graph.product("fragmented_arna", "Fragmented aRNA before cleanup",
-                              MaterialKind.MOLECULAR, source=MAIN)
+                              MaterialKind.MOLECULAR, state=barcode_retaining, source=MAIN, inferred=True)
     graph.react("arna_fragmentation", "Fragment aRNA by zinc-ion hydrolysis",
                 StepKind.FRAGMENTATION,
                 ((processing, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (frag_arna,),
@@ -278,14 +286,14 @@ def protocol_graph() -> ProtocolGraph:
     stop_mix = graph.input("arna_stop_mix", "Prepared STOP mix containing AMPure beads, added on ice",
                            MaterialKind.CONDITION, source=MAIN)
     stopped = graph.product("arna_stopped", "Stopped fragmentation mixture with purification beads",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=frag_arna.state)
     graph.react("stop_arna_fragmentation", "Stop aRNA fragmentation", StepKind.QUENCHING,
                 ((frag_arna, InputRole.TEMPLATE), (stop_mix, InputRole.CONDITION)),
                 (stopped,), source=MAIN, changes_molecule=False)
     magnet = graph.input("arna_cleanup_magnet", "Magnetic capture, washing and elution",
                          MaterialKind.SELECTION, source=MAIN)
     purified = graph.product("purified_fragmented_arna", "Fragmented aRNA recovered in RNA elution buffer",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=stopped.state)
     waste = graph.product("arna_cleanup_waste", "Excluded supernatant and wash fractions",
                           MaterialKind.WASTE)
     graph.react("recover_fragmented_arna", "Recover fragmented RNA on the carried AMPure beads",

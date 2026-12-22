@@ -53,11 +53,11 @@ def render() -> str:
         info("The printed sequences and Supplementary Table 2 assign the index to PE1. "
              "One sentence in the reagent setup calls the indexed variants PE2."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "retained_library", stop_steps={"purify_post_rt"}, omit_unchanged={
+            graph, "loaded_nextseq_pool", stop_steps={"purify_post_rt"}, omit_unchanged={
                 "clean_ivt", "allocate_ivt_backup", "dilute_second_rt", "allocate_pre_pcr",
                 "purify_second_rt", "allocate_diagnostic_qpcr", "adjust_pcr_volume",
                 "final_cleanup", "allocate_final_qc",
-            }), cls="long", caption="Barcoded cDNA to the retained indexed library"),
+            }), cls="long", caption="Barcoded cDNA to the loaded NextSeq library"),
         sequencing_detail,
         '<details><summary>Full bead preparation, diagnostic PCR and sequencing pool</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',

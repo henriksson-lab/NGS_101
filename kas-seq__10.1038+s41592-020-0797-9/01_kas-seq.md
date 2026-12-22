@@ -4,6 +4,13 @@ Wu et al. (2020), [Kethoxal-assisted single-stranded DNA sequencing captures glo
 
 ## Sources and identity
 
+The recovered final paper confirms the Swift 30024 bulk library and the
+single-end 80-base NextSeq 500 setting. It describes low-input indexed-pair
+PCR separately and leaves that preparation's read cycles unspecified. Its
+analysis removes adapters and low-quality or short reads before alignment.
+That analysis does not explain the 83-base average in the matched bulk
+archive. [Publisher PDF](https://link.springer.com/content/pdf/10.1038/s41592-020-0797-9.pdf)
+
 First capped pass, one reader, 28 October 2026, three originals: the article-associated accepted manuscript PMC7205578 (Results chemical principle; Methods bulk and low-input preparations, sequencing and references17/43); **published publisher Supplementary Information MOESM1**, complete Supplementary Protocol sections1–3; [Author Correction](https://doi.org/10.1038/s41592-020-0881-1), published31May2020, complete notice read on the primary publisher record. The publisher article identity/abstract was checked; its complete version-of-record Methods was not obtained in this pass. The PMC manifest explicitly says author manuscript and its text retains the corrected error. It is not silently treated as the corrected published PDF.
 
 The mandatory oligo scraper was run on the complete bundle. Its only hit, `CHRNA10` in a gene table, is a false positive. That observation establishes no sequence-absence claim. The published Supplementary Protocol has complete extracted prose; it does not present an image-only oligo table requiring reconstruction. Publisher MOESM2 reporting summary and MOESM4 source-data figures remain outside this three-original chemistry pass.
@@ -163,3 +170,49 @@ this interval alongside the previously shown P5-side arm. The truncated
 adapter strands, exact primer contacts, selected configuration and index
 members remain open.
 [Swift 30024 v2.0, pp. 18–19](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf#page=18)
+
+## Bulk and low-input library boundaries
+
+The Swift 30024 guide, v2.0 Appendix D, prints the same outer
+25 P5 bases and TruSeq Read 1 arm for LT and HT. The HT option has
+ACAC and eight i5 bases between those shared regions. Opposite the genomic
+fragment and the Adaptase-added tail, the printed configurations
+share the same 33-base insert-facing arm and the last 22 bases of
+the P7-side terminus. Some LT members have two additional bases
+immediately before this shared terminal interval. HT has an
+eight-base i5 interval on the P5 side. The LT examples offer a
+six-base index with two additional bases available in an eight-base
+read. The diagrams preserve the common physical ends and show the
+variable parts without assigning the selected members.
+[Swift 30024 v2.0, pp. 18–19](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf#page=18)
+
+The bulk library retains DNA through Adaptase tailing and the first
+truncated adapter, complementary extension, bead cleanup, second
+adapter ligation, and the indexing PCR that supplies the shared
+distal ends. The exact sequences of the truncated intermediates
+and their occupied PCR sites remain open. The associated Methods
+report 80 genomic bases on NextSeq 500. The four matched
+single-end bulk deposits average 83 bases per spot. The index
+members and cycle masks remain unassigned.
+
+For low input, the published supplementary protocol identifies
+Tagmentation DNA Enzyme 15027865 and the Illumina 20027213
+tagmentation index set. Illumina prints the compatible Nextera
+Read 1N and Read 2N transfer sequences and S5 and S7 contacts in
+its 10-base tagmentation UD index family. The inferred mixed-end
+fragment follows the initial extension and the subsequent Q5
+PCR, which installs the indexed P5 and P7 ends on the separate
+input and enriched preparations. The selected enriched template
+stays with streptavidin beads through PCR. The source removes
+beads before MinElute purification. The actual loaded transposome
+complex and index pair remain unassigned. The supplement specifies
+a single-end read without a cycle count.
+[Illumina Adapter Sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
+[Published article and supplement](https://doi.org/10.1038/s41592-020-0797-9)
+
+The original Protocol Exchange v1 attachment reproduces the two
+kit choices and the corresponding amplification sequence in the
+published supplement. Both legacy citation 10.21203/rs.2.24141/v1
+and canonical 10.21203/rs.3.pex-835/v1 resolve to the migrated
+April 8, 2020 revision.
+[Original Protocol Exchange v1](https://content.protocols.io/files/sz7ycicn7.pdf)

@@ -51,3 +51,15 @@ exposes both printed primer footprints on the duplex. The diagram shows that
 conditional class. Note 10 permits several transposome sources, so the exact
 loaded adapter mixture remains open. The hold and cycling are stages of the
 same PCR, with both primers present in the starting mix.
+
+## Unresolved-primer round, 2026-12-20
+
+Note 10 allows Illumina TDE1, other vendors' Tn5 or in-house Tn5, and the chapter prints no
+transposome oligos. 🟡 Under the 2026-12-20 standard-vendor-chemistry rule, the transposome
+is drawn as Illumina TDE1 with Nextera S5–ME and S7–ME adapters and a 5′-phosphorylated ME
+complement (`lib/nextera.py`), marked inferred. The printed Library Index PCR Primer 3′ arm
+(`GTCTCGTGGGCTCGG` = S7) requires the S7–ME end. Adapter sequences for other vendors' or in-house
+Tn5 are not given by the chapter. Fragments without the RT-primer handle are not described by
+the source. The page now states only the structural consequence: they cannot gain P5 from the
+Library PCR Universal Primer. Reaction temperatures, times and primer concentrations moved from
+reaction and reagent labels into condition inputs.

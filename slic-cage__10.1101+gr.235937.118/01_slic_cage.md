@@ -105,3 +105,30 @@ ERR2321827 and ERR2321829 each store one populated fixed 48-base field.
 The paper and repository construction descriptors report single-end 50
 on MiSeq. The archive fields leave the reason for the difference and any
 index read unassigned. [ERR2321827](https://www.ebi.ac.uk/ena/browser/view/ERR2321827) · [ERR2321829](https://www.ebi.ac.uk/ena/browser/view/ERR2321829)
+
+## Murata chapter access, 2026-12-20
+
+The `pending` hold rests on the Murata et al. 2014 nAnT-iCAGE chapter
+(10.1007/978-1-4939-0805-9_7). Earlier passes read Fig. 1, §2.3, §3.1 and
+§§3.9–3.23 in a rendered mirror. The chapter is not in the local source
+store. The Springer PDF route returned a challenge page, and the Scribd mirror
+is under a fetcher cool-down. The sections not yet read (§§3.2–3.8 and any
+sequencing section) may answer the linker-barcode and acquisition-primer
+questions. The hold stays until an interactive download places the chapter
+in the source store.
+
+## User-supplied documents, 2026-12-20 (second delivery)
+
+Four `user_*` files arrived. Three are byte-identical (same md5) to
+originals already reviewed: the Genome Research article PDF
+(`user_slic_cage_1943.pdf`), the Supplemental Material PDF and the
+Supplemental code archive. They add no new evidence. The fourth,
+`user_nihms-2057918.pdf`, was supplied as the SLIC-CAGE Methods in
+Molecular Biology 2025 chapter, but its printed identity is Ibrahim and
+Mourelatos, "Defining the True Native Ends of RNAs at Single-Molecule Level
+with TERA-Seq", Methods Mol Biol 2025;2863:359–372
+(doi:10.1007/978-1-0716-4176-7_21). It mentions neither SLIC-CAGE, CAGE nor
+the carrier and is outside this protocol's procedural scope. The Murata et
+al. 2014 nAnT-iCAGE chapter therefore remains required and unread in full:
+[10.1007/978-1-4939-0805-9_7](https://doi.org/10.1007/978-1-4939-0805-9_7).
+The `pending` hold stays.

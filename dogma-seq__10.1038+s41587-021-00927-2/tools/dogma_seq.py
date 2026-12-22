@@ -23,6 +23,18 @@ ARTICLE = '<a href="https://doi.org/10.1038/s41587-021-00927-2">Mimitou et al., 
 SOURCE = "Defining source: " + ARTICLE + "."
 GUIDE = ('<a href="https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/'
          'CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf">10x CG000338 Rev A, Appendix p. 79</a>')
+PCR_PRIMER_EXCEPTIONS = {
+    "preamp": "CG000338 Rev A §4.1 identifies the commercial Pre-Amp Primers without ordered "
+              "sequences. The DOGMA-seq modification prints the separate ADT additive.",
+    "amplify_cdna": "CG000338 Rev A §6.1 identifies cDNA Primers PN-2000089 without listing "
+                    "the two oligo orders for this amplification.",
+    "rna_pcr": "CG000338 Rev A §7.5 and p. 68 identify the Dual Index Kit TT Set A. The "
+               "finished library is drawn in the appendix. 10x does not print the TT primer "
+               "oligo sequences, and the article does not report the well used.",
+    "atac_pcr": "CG000338 Rev A §5.1 names SI-PCR Primer B and Sample Index N, Set A. "
+                "The appendix shows the finished library. 10x does not print these oligo "
+                "sequences, and the article does not report the index well used.",
+}
 
 ADAPTER_GUIDE = (
     '<a href="https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/'
@@ -169,8 +181,9 @@ NOTES = "01_dogma-seq.html"
 SUMMARY = ("Three libraries report transcripts, accessible DNA and antibody-derived tags "
            "from the same cell. The compatible RNA layout puts the cell barcode and UMI in "
            "Read 1. The ATAC layout puts the cell barcode in i5 and genomic DNA in the two "
-           "mates. The tag layout has a Read 1 site for the cell barcode and UMI. Actual run "
-           "settings and the tag Read 2 and i7 primer sites remain unassigned.")
+           "mates. The tag layout has a Read 1 site for the cell barcode and UMI. The DOGMA-seq "
+           "sources do not print the run cycle settings or the sequencing primers that read "
+           "the tag library's RPI-x arm and index.")
 CAVEAT = ("The cited " + GUIDE + " prints both gel-bead primers and the final ATAC and gene-expression libraries; "
           "the article and supplementary protocol print the ADT additive, SI-PCR and RPI-x primers. "
           "<strong>INFERRED:</strong> the TotalSeq-A conjugate sequence is not printed in the inspected sources; the "
@@ -310,9 +323,16 @@ def protocol_graph():
     rna_bead = g.input("rna_bead_primer", "Multiome RNA gel-bead primer", MaterialKind.OLIGO, state=rna_bead_primer(), source=GUIDE)
     atac_bead = g.input("atac_bead_primer", "Multiome ATAC gel-bead primer", MaterialKind.OLIGO, state=atac_bead_primer(), source=GUIDE)
     rt = g.input("rt", "RT reagents and barcoding enzyme in master mix", MaterialKind.CATALYST)
-    pool = molecule("barcoded DOGMA pool", (role("cell-barcoded cDNA"), role("cell-barcoded ATAC DNA"),
-                                            role("cell-barcoded TSA-tag cDNA")))
-    barcoded = g.product("barcoded", "barcoded cDNA, ATAC DNA and poly(dT)-captured tag cDNA", MaterialKind.MOLECULAR, state=pool)
+    cdna_window = Construct([*rna_bead_primer().segments, role("transcript cDNA")],
+                            name="RNA bead-derived end of captured cDNA")
+    pool = Scene()
+    pool.strand("rna", cdna_window.segments, label=cdna_window.name)
+    pool.strand("atac", [*atac_bead_primer().segments, role("barcoded ATAC fragment")],
+                label="ATAC bead-derived end")
+    pool.strand("adt", [*rna_bead_primer().segments, role("captured antibody-tag cDNA")],
+                label="RNA bead-derived end of tag cDNA")
+    barcoded = g.product("barcoded", "barcoded cDNA, ATAC DNA and poly(dT)-captured tag cDNA",
+                         MaterialKind.MOLECULAR, state=pool, inferred=True, source=GUIDE + " and " + SOURCE)
     g.react("gem_incubation", "GEM incubation: reverse transcription and ATAC barcoding", StepKind.REVERSE_TRANSCRIPTION,
             ((occupied, InputRole.TEMPLATE), (rna_bead, InputRole.STRUCTURAL), (atac_bead, InputRole.STRUCTURAL),
              (rt, InputRole.CATALYST)), (barcoded,))
@@ -358,7 +378,7 @@ def protocol_graph():
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
              (preamp_pol, InputRole.CATALYST), (preamp_components, InputRole.STRUCTURAL),
              (program, InputRole.CONDITION)), (preamplified,),
-            geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
+            geometry=PCRGeometry.unavailable(recovered.state, reason="10x does not print the Pre-Amp Primer sequences (CG000338 Rev A §4.1). The pool holds GEX, ATAC and antibody-tag precursors; only the printed ADT additive contact is drawn."))
     tag_strand = Construct(adt_precursor().segments,
                            name="Representative captured TotalSeq-A cDNA strand before preamplification")
     additive_contact = PrimerExtension(
@@ -380,7 +400,7 @@ def protocol_graph():
             (eluate, waste))
     g.discard(waste, "Excluded physical fractions; class-specific recovery remains unresolved.")
     atac = g.product("atac_branch", "25% for ATAC library indexing", MaterialKind.MOLECULAR, state=atac_precursor())
-    cdna_in = g.product("cdna_aliquot", "35% for cDNA amplification", MaterialKind.MOLECULAR, state=pool)
+    cdna_in = g.product("cdna_aliquot", "35% for cDNA amplification", MaterialKind.MOLECULAR, state=cdna_window)
     adt = g.product("adt_branch", "35% for tag indexing", MaterialKind.MOLECULAR, state=adt_precursor())
     remainder = g.product("preamp_remainder", "Recovered preparation outside the three allocations",
                           MaterialKind.MOLECULAR, state=pool)
@@ -402,11 +422,10 @@ def protocol_graph():
             StepKind.GENERIC, ((cdna_stock, InputRole.STRUCTURAL),),
             (cdna_primers, cdna_reverse), changes_molecule=False, source=GUIDE)
     cdna_pol = g.input("cdna_polymerase", "cDNA amplification mix", MaterialKind.CATALYST)
-    cdna = g.product("cdna", "amplified transcript cDNA", MaterialKind.MOLECULAR,
-                     state=molecule("GEX cDNA", (role("cell barcode"), role("UMI"), role("transcript cDNA"))))
+    cdna = g.product("cdna", "amplified transcript cDNA", MaterialKind.MOLECULAR, state=cdna_window)
     g.react("amplify_cdna", "Amplify cDNA", StepKind.PCR,
             ((cdna_in, InputRole.TEMPLATE), (cdna_primers, InputRole.STRUCTURAL), (cdna_reverse, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)), (cdna,),
-            geometry=PCRGeometry.unavailable(cdna_in.state, reason="Commercial cDNA primer sequences are not printed in the inspected sources."))
+            geometry=PCRGeometry.unavailable(cdna_in.state, reason="10x does not print the sequences of cDNA Primers PN-2000089 (CG000338 Rev A §6.1)."))
     frag = g.input("rna_fragmentation", "fragmentation, end-repair and A-tailing enzymes", MaterialKind.CATALYST)
     fragment = Construct([*rna_bead_primer(),
                           Segment("variable cDNA flank", "X" * 32, placeholder=True, inferred=True)],
@@ -458,16 +477,18 @@ def protocol_graph():
               reverse_label="i7 indexing primer contribution from the same TT Set A well",
               catalyst_label="GEX Amp Mix PN-2000047/2000131",
               geometry=PCRGeometry.unavailable(recovered_gex.state, reason="CG000338 Rev A prints "
-                  "the finished library and identifies the dual-index stock. Selected oligo "
-                  "members and their first-cycle contacts remain unassigned."))
+                  "the finished library and identifies the Dual Index Kit TT Set A stock. 10x "
+                  "does not print the TT primer oligo sequences, and the article does not "
+                  "report which well each library used."))
     _endpoint(g, "atac", atac, ATAC, ATAC_P, reviewed,
               indexing_source=GUIDE + " §5.1",
               forward_label="SI-PCR Primer B PN-2000128",
               reverse_label="Selected Sample Index N, Set A well",
               catalyst_label="ATAC Amp Mix PN-2000047/2000103",
               geometry=PCRGeometry.unavailable(atac.state, reason="The Multiome guide identifies "
-                  "the separate ATAC indexing stocks and prints the finished library. Ordered "
-                  "primer sites on the actual pre-amplification aliquot remain open."))
+                  "the separate ATAC indexing stocks and prints the finished library. 10x does "
+                  "not print the SI-PCR Primer B or Sample Index N Set A oligo sequences, and "
+                  "the article does not report the well used."))
     fwd = PCRPrimer("SI-PCR", SI_PCR, anneal_nt=13)
     rev = PCRPrimer("RPI-x", il.P7 + "N" * 8 + RPI_ARM, anneal_nt=len(TSA_HANDLE))
     _endpoint(g, "adt", adt, ADT, ADT_P, reviewed,
@@ -486,7 +507,7 @@ def protocol_graph():
                      "TT Set A PN-1000215; the printed primer begins with the 29-nt P5.")),
         "The endpoint uses the 25 bases shown in the DOGMA-seq-cited guide.",
         "The article specifies CG000338 Rev A and reports no change to the GEX indexing procedure.",
-        "The native historical index-primer structure remains unassigned."))
+        "10x does not print the TT Set A primer sequences that would show which P5 flank is synthesized."))
 
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

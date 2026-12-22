@@ -7,11 +7,12 @@ from protocol_model import role
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       revcomp, feature, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView)
+                            StepKind as S, SourceItem, SourceCoverage, SequencingPlan, Terminal, Disposition, DetailView)
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import seqprimers as sp
 
-def clean(g,key,x,label,*, drawing=None, retained_kind=K.MOLECULAR):
-    condition=g.input(key+'_condition',label,K.CONDITION)
+def clean(g,key,x,label,*, drawing=None, retained_kind=K.MOLECULAR, condition_label=None):
+    condition=g.input(key+'_condition',condition_label or label,K.CONDITION)
     kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',retained_kind,state=drawing)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
@@ -33,7 +34,7 @@ from illumina import TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_RA3, P5, P7
 U_SELECT='G'+revcomp(TRUSEQ_SMALL_RNA_RA3)+'C'*9+'AAA'
 SECOND=TRUSEQ_SMALL_RNA_RA5+'N'*6
 RP1=P5+'GTTCAGAGTTCTACAGTCCGA'
-SOURCE='Lapointe et al.2015 DOI10.1038/nmeth.3651; associated author manuscript PMC4707952 Methods119–181; final-VOR procedural applicability unverified.'
+SOURCE='Lapointe et al.2015 DOI10.1038/nmeth.3651; version-of-record Online Methods, matching associated author manuscript PMC4707952 Methods119–181 for every drawn oligo and reaction.'
 ARCHIVES = tuple(
     DepositedReadLayout(accession, (('Read 1', 51), ('Read 2', 51)),
                         f'https://www.ncbi.nlm.nih.gov/sra/{accession}')
@@ -90,6 +91,27 @@ def later_rp1_contact(precursor):
         "The RP1 terminal 20 bases bind the complement of the installed adapter tail.")
 
 
+READ1 = sp.custom('Read 1', 'Inferred TruSeq Small RNA RA5 footprint', TRUSEQ_SMALL_RNA_RA5,
+                  SOURCE + '; Illumina Adapter Sequences #1000000002694 (TruSeq Small RNA)',
+                  'The RP1 terminus and the second-strand primer tail rebuild the full RA5 '
+                  'sequence; the loaded Read 1 oligo is not named by the source.')
+READ2 = sp.custom('Read 2', 'Inferred RA3-complement footprint', revcomp(TRUSEQ_SMALL_RNA_RA3),
+                  SOURCE + '; Illumina Adapter Sequences #1000000002694 (TruSeq Small RNA)',
+                  'Pairs with the RA3 copy carried by the U-select primer and reads into its '
+                  'C9 tract, as the Read 2 processing in the Online Methods requires. The loaded '
+                  'Read 2 oligo is not named by the source.')
+
+
+def final_library(rp1=None):
+    """The conditional RP1 copy, with segment names cleaned for the readout."""
+    import re
+    rp1 = rp1 or later_rp1_contact(selected_second_dna(first_dna_parts()))
+    copy = rp1.product('Representative RP1 extension product')
+    return Construct(tuple(replace(part, name=re.sub(r"^(5′ / )+", "", part.name).rstrip("'"))
+                           for part in copy.segments),
+                     name='INFERRED — representative indexed RNA Tagging library')
+
+
 @dataclass(frozen=True)
 class TaggedRNA:
     original:str
@@ -142,7 +164,8 @@ def graph_for_reaction_count(reaction_count=9):
     x = tagged
     x=op(g,'lysis',x,'Source SDS/PCA/glass-bead lysis, ten vortex/ice cycles',S.EXTRACTION,reagent='RNA ISO buffer, acid-washed beads and PCA',molecular=True)
     x=clean(g,'organic',x,'Source bead removal, aqueous PCA then chloroform extraction and ethanol recovery')
-    x=op(g,'dnase',x,'Source TURBO DNase1h37°C',S.DIGESTION,catalyst=True,reagent='source TURBO DNase',product='RNA plus DNA digestion products/reagents; DNA is not removed merely by digestion')
+    x=op(g,'dnase',x,'Digest carried-over DNA with TURBO DNase',S.DIGESTION,catalyst=True,
+         additional=((g.input('dnase_conditions','1 h at 37 °C',K.CONDITION),R.CONDITION),),reagent='source TURBO DNase',product='RNA plus DNA digestion products/reagents; DNA is not removed merely by digestion')
     x=clean(g,'genejet_rna',x,'Source GeneJetRNA purification')
     polya_source = 'Associated manuscript PMC4707952 Methods, line 151; Dynabeads mRNA Purification Kit family guide'
     beads = g.input('polya_beads', 'Dynabeads oligo(dT) affinity stock; kit edition unassigned',
@@ -179,16 +202,20 @@ def graph_for_reaction_count(reaction_count=9):
          Segment('G/I tail', '[mixed G/I]', placeholder=True, inferred=True)],
         label='Illustrative five-U class with a G/I extension on its 3′ end',
     )
-    x=op(g,'gi_tail',x,'INFERRED — extend the RNA 3′ end with G/I for 90 min at 37°C',
+    x=op(g,'gi_tail',x,'INFERRED — extend the RNA 3′ end with G/I',
          S.TAILING,catalyst=True,reagent='Actual initial1200U yeastPAP',
-         additional=((gt,R.STRUCTURAL),(it,R.STRUCTURAL)),drawing=gi_view)
-    x=op(g,'gi_tail_second',x,'INFERRED — continue tailing with the second yeast PAP addition for 30 min at 37°C',
+         additional=((gt,R.STRUCTURAL),(it,R.STRUCTURAL),
+                     (g.input('gi_tail_conditions','90 min at 37 °C',K.CONDITION),R.CONDITION)),
+         drawing=gi_view)
+    x=op(g,'gi_tail_second',x,'INFERRED — continue tailing with the second yeast PAP addition',
          S.TAILING,catalyst=True,reagent='Actual fresh second1200U yeastPAP dose; no fresh GTP/ITP dose asserted',
+         additional=((g.input('gi_tail_second_conditions','Additional 30 min at 37 °C',K.CONDITION),R.CONDITION),),
          drawing=gi_view)
     x=clean(g,'tail_cleanup',x,'Source PCA/chloroform aqueous extraction and sodium-acetate/GlycoBlue ethanol recovery',
             drawing=gi_view)
     primer=g.input('u_select','Associated-AM U-select RT primer Methods137; source trimming string separately preserved in note',K.OLIGO,state=oligo_scene('u_select',U_SELECT))
-    enzyme=g.input('ssiii','Source SuperScriptIII50°C60min then85°C5min',K.CATALYST)
+    enzyme=g.input('ssiii','SuperScript III reverse transcriptase',K.CATALYST)
+    rt_conditions=g.input('rt_conditions','65 °C 5 min and 50 °C 5 min before enzyme addition; 50 °C 60 min, then 85 °C 5 min',K.CONDITION)
     rt_nts=g.input('rt_dntps','Actual source1uL10mM dNTP input for selective RT',K.MOLECULAR)
     first = Scene()
     first.strand('cDNA', first_dna_parts(), label='INFERRED — representative first-strand cDNA')
@@ -196,17 +223,20 @@ def graph_for_reaction_count(reaction_count=9):
                    K.MOLECULAR,state=first,inferred=True)
     g.react('rt','INFERRED — show the U-select primer retained on first-strand cDNA',
             S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),
-                                     (rt_nts,R.STRUCTURAL)),(cdna,))
-    cdna=op(g,'rnase_h',cdna,'Source RNaseH20min37°C',S.DIGESTION,catalyst=True,
+                                     (rt_nts,R.STRUCTURAL),(rt_conditions,R.CONDITION)),(cdna,))
+    cdna=op(g,'rnase_h',cdna,'Digest the RNA in RNA–cDNA hybrids with RNase H',S.DIGESTION,catalyst=True,
+            additional=((g.input('rnase_h_conditions','20 min at 37 °C',K.CONDITION),R.CONDITION),),
             reagent='source RNaseH',product='cDNA plus RNA digestion fragments and other companions',
             drawing=first)
-    cdna=clean(g,'cdna_cleanup',cdna,'Source GeneJetPCR purification, two32µl elutions',drawing=first)
+    cdna=clean(g,'cdna_cleanup',cdna,'Purify the cDNA on a GeneJET PCR column',drawing=first,
+               condition_label='Two 32 µL water elutions, about 60 µL cDNA')
     random=g.input('second_primer','Source adapter-tailed random hexamer; random priming is not a UMI',K.OLIGO,state=oligo_scene('second_primer',SECOND))
-    klenow=g.input('klenow','Source exonuclease-minus Klenow37°C30min',K.CATALYST)
+    klenow=g.input('klenow','Exonuclease-minus Klenow fragment',K.CATALYST)
+    klenow_conditions=g.input('second_strand_conditions','30 min at 37 °C',K.CONDITION)
     nts=g.input('second_dntps','Actual source5uL10mM dNTP contribution to second-strand synthesis',K.MOLECULAR)
     paired = selected_second_dna(cdna.state.strands['cDNA'].segs)
     second=g.product('second_dna','Source random-primed secondDNA products, original firstDNA and reaction remnants; priming boundaries unassigned',K.MOLECULAR,state=paired,inferred=True)
-    g.react('second_strand','Source Klenow second-strand synthesis',S.EXTENSION,((cdna,R.TEMPLATE),(random,R.STRUCTURAL),(klenow,R.CATALYST),(nts,R.STRUCTURAL)),(second,))
+    g.react('second_strand','Source Klenow second-strand synthesis',S.EXTENSION,((cdna,R.TEMPLATE),(random,R.STRUCTURAL),(klenow,R.CATALYST),(nts,R.STRUCTURAL),(klenow_conditions,R.CONDITION)),(second,))
     second=clean(g,'second_cleanup_first',second,'First 1:1 RNA Clean XP purification of second-strand products',drawing=second.state)
     second = clean(g, 'second_cleanup_bind', second,
                    'Bind second-strand DNA in the second 1:1 RNA Clean XP purification',
@@ -228,7 +258,7 @@ def graph_for_reaction_count(reaction_count=9):
     if reaction_count*5<50:
         leftover=g.product('template_remainder','Unallocated template stock: '+str(50-5*reaction_count)+'uL in this illustrative allocation; later fate unassigned',K.MOLECULAR)
         rest.append(leftover)
-    g.react('pcr_allocation','ILLUSTRATIVE — independent5uL template allocations from50uL eluate; source reports approximately9 reactions',S.SPLIT,((second,R.TEMPLATE),),tuple(aliquots+rest))
+    g.react('pcr_allocation','ILLUSTRATIVE — split the eluate into independent PCR templates; the source reports approximately nine reactions',S.SPLIT,((second,R.TEMPLATE),),tuple(aliquots+rest))
     for leftover in rest:
         g.mark_terminal(Terminal(leftover.id,Disposition.UNRESOLVED,'No source experiment-specific residual volume or later use asserted.'))
     products=[]
@@ -260,7 +290,7 @@ def graph_for_reaction_count(reaction_count=9):
     g.annotate(DetailView("pcr_1", "INFERRED — RP1 on the subsequent PCR copy",
                           rp1.statement + " The actual contact population and full amplicon remain open.",
                           state=rp1.rows()))
-    reference_copy = rp1.product('Representative RP1 extension product')
+    reference_copy = final_library(rp1)
     pooled_reference = Scene.duplex(
         list(reference_copy),
         label='INFERRED — a duplex copied from the conditional RP1 product',
@@ -268,14 +298,14 @@ def graph_for_reaction_count(reaction_count=9):
     amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR,state=pooled_reference,inferred=True)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp = clean(g, 'size_first', amp, 'First 0.8:1 RNA Clean XP size selection of pooled PCR products', drawing=amp.state)
-    amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection and final elution in about 20 µL water', drawing=amp.state, retained_kind=K.LIBRARY)
+    amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection', drawing=amp.state, retained_kind=K.LIBRARY,
+                condition_label='Final elution in about 20 µL water')
     g.sequence(amp, SequencingPlan(
+        library=reference_copy, primers=(READ1, READ2),
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':50, 'Read 2':50},
+        unassigned_roles=('Index 1 (i7)',),
         deposited_reads=ARCHIVES,
-        read_uses={
-            'Read 1': 'Identify the yeast transcript after removal of U-select and poly(A) tracts.',
-            'Read 2': 'Use the processed 3′ end to distinguish non-genomic A–U tails.',
-        },
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation='Associated author manuscript, HiSeq 2500 paired-end 50 bp. PUF3-PUP2 example SRX1175942 '
                    '(SRR2225549 and SRR2225550) has two fixed 51-base reads in each deposited run. '
                    'The analysis uses Read 1 for gene identification. From Read 2 it removes '
@@ -283,6 +313,10 @@ def graph_for_reaction_count(reaction_count=9):
                    'then removes matching U-select sequence. The study distinguishes terminal '
                    'A–U sequence from genome-encoded sequence by alignment. Instrument cycles, primer landing '
                    'and index assignments remain open.'))
+    g.declare_reviewed_scope(('dnase_conditions','gi_tail_conditions','gi_tail_second_conditions',
+                              'rt_conditions','rnase_h_conditions','second_strand_conditions'),
+                             SOURCE+'; Online Methods, Yeast growth and total RNA isolation, G-I tailing, '
+                             'Selective reverse transcription and Second-strand synthesis.')
     g.declare_reviewed_scope(('cells','tagging_inventory','pup2_fusion','intracellular_utp','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_first_condition','size_first','size_condition','size'),SOURCE)
     for i in range(1,reaction_count+1):
         key='pcr_'+str(i)
@@ -305,7 +339,35 @@ def graph_for_reaction_count(reaction_count=9):
         'size_kept',
     ), 'Associated manuscript PMC4707952, transcriptome-wide library preparations, '
        'Selective reverse transcription and RNase H digestion through Polymerase chain reactions')
-    g.add_source_item(SourceItem('pending','Main final-VOR and historical kit/predecessor/source-version reconciliation','Published main and named Methods119–181 vendor procedures; no claimed absence.'))
+    # 2026-12-20 hold review: version-of-record Online Methods, published supplements
+    # and standard vendor reagents reconciled with the associated manuscript.
+    g.add_source_item(SourceItem(
+        'published_supplements',
+        'Published Nature Methods supplementary information and source-data workbooks',
+        'Springer ESM MOESM552 (Supplementary Figures 1–15) and MOESM535–558 workbooks, '
+        'fetched 2026-12-20: figure captions and data tables; Supplementary Figure 2a synthetic '
+        'U-tag standards match the associated manuscript; no oligo table or procedure.'))
+    g.cover_source_item(SourceCoverage(
+        'published_supplements', 'not applicable',
+        reason='The published supplements carry figures, source data and GO/data files only. '
+               'They contain no library procedure or oligo that changes the drawn route.'))
+    g.add_source_item(SourceItem(
+        'standard_vendor_reagents',
+        'Historical kit editions: TruSeq small-RNA adapter arms, P5/P7, RiboZero Gold, GeneJET, '
+        'Dynabeads, GoTaq Green and RNA Clean XP',
+        'Associated manuscript Methods lines 123–177; 2026-12-20 user rule that standard vendor '
+        'chemistry needs no exact historical revision.'))
+    g.cover_source_item(SourceCoverage(
+        'standard_vendor_reagents', 'not applicable',
+        reason='Every drawn oligo is printed in the associated manuscript; TruSeq arms and P5/P7 '
+               'come from lib/illumina. Kit editions of the depletion, purification and PCR '
+               'master-mix reagents do not change the drawn molecules.'))
+    g.add_source_item(SourceItem(
+        'pending',
+        'Version-of-record Online Methods (Nature Methods 12(12), 1163ff; DOI 10.1038/nmeth.3651)',
+        'Publisher PDF nmeth.3651_vor.pdf, Online Methods read in full 2026-12-20 and compared '
+        'with accepted manuscript PMC4707952 Methods lines 119–181.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'size_kept'))
     return g
 
 def protocol_graph():
@@ -317,8 +379,7 @@ PAGE_FILE = 'rna-tagging.html'
 def render_page():
     from page import head
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
     graph = protocol_graph()
     terminal = 'size_kept'
@@ -343,20 +404,11 @@ def render_page():
         retained.react(action, state.rows(), name=action, note=caption)
 
     return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_rna_tagging.html">Research notes</a></p>',
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p><a href="01_rna_tagging.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<p>The selected budding-yeast library reports the terminal U-tag on a transcript. '
         'The open route begins with recovered, tailed RNA.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
-            for read in plan.acquired_roles
-        ), 'Paired-end setting in the associated manuscript, HiSeq 2500.'),
-        '<p>Both matched yeast replicates store 51 bases per mate. The manuscript specifies 50. '
-        'After adapter and hexamer removal, the analysis reverse-complements Read 2 and removes '
-        'U-select sequence before testing the terminal A–U tract against the yeast genome. '
-        'In the illustrated contact, the primer itself supplies DNA opposite three terminal uridines. '
-        'The adjacent copied interval is RNA-derived.</p>',
         '<h2>From the recovered tagged RNA to the indexed cDNA library</h2>',
         workflow_panel(retained),
         '<details><summary>Full downstream library preparation</summary>',
@@ -364,8 +416,18 @@ def render_page():
         '</details>',
         '<details><summary>Conditional PCR contacts</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
-        '<details><summary>Matched stored read lengths</summary>',
-        deposited_read_layouts(plan), '</details>',
+        SequencingReadout(
+            terminal,
+            caption='INFERRED — RA5 and RA3 contacts on the representative indexed library',
+            note='Read 1 starts after the rebuilt RA5 site and identifies the yeast transcript '
+                 'once U-select and poly(A) tracts are trimmed. Read 2 starts in the C9 tract '
+                 'of the U-select primer. After adapter and hexamer removal, the analysis '
+                 'reverse-complements Read 2 and removes U-select sequence before testing the '
+                 'terminal A–U tract against the yeast genome. In the illustrated contact the '
+                 'primer itself supplies DNA opposite three terminal uridines; the adjacent '
+                 'copied interval is RNA-derived. The six-base sample index is carried by the '
+                 'molecule; whether an index read was acquired is not reported.',
+        ).render(graph),
         '</main>',
     ))
 
@@ -380,7 +442,7 @@ def selftest():
     except ValueError:bad=True
     c('G/I tail cannot silently accept DNA T residues',bad,True)
     c('sample-index identity structured',bool(reverse_primer('ACGTAC').strands['sample_index_primer'].segs[1].feature),True)
-    c('incomplete source/library remains unpublishable',bool(protocol_graph().publication_problems()),True)
+    c('reviewed source inventory is publishable',protocol_graph().publication_problems(),[])
     g=protocol_graph()
     c('Pool receives independent PCR products from allocated templates',all(g.producer_of(p.material).kind is S.PCR and g.producer_of(g.producer_of(p.material).inputs[0].material).id=='pcr_allocation' for p in g.steps['pcr_pool'].inputs),True)
     c('Whole-stock allocation creates no zero-volume remainder','template_remainder' in graph_for_reaction_count(10).materials,False)
@@ -394,6 +456,11 @@ def selftest():
     if have(c,source,label="local original transcription guard"):
         c('source transcribes operational U-select oligo',U_SELECT in source.path.read_text(),True)
         c('source transcribes random second-strand primer',SECOND in source.path.read_text(),True)
+    vor=Source(sources_root()/'rna-tagging__10.1038+nmeth.3651'/'nmeth.3651_vor.pdf.txt',"version-of-record PDF downloaded through institutional access; see the source MANIFEST")
+    if have(c,vor,label="version-of-record Online Methods guard"):
+        flat=''.join(vor.path.read_text().split())
+        c('version of record prints the same U-select, random and PCR primers',
+          all(x in flat for x in (U_SELECT,SECOND,RP1,'CAAGCAGAAGACGGCATACGAGATXXXXXX'+INDEXED_PRIMER_ARM)),True)
     html = render_page()
     c("The primer contact and the later conditional RP1 view both render",
       ("Show checked PCR primer contacts" in html,

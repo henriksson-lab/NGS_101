@@ -27,7 +27,7 @@ c("Full vendor 3′ dT adapter strand",
 c("Vendor InPE 2.0 and index-primer orders are distinct",
   tuple("".join(part.top for part in oligo)
         for oligo in (S.p7_preindex_primer(), S.indexed_p7_primer())),
-  ("GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT", "CAAGCAGAAGACGGCATACGAGATNNNNNNGTGACTGGAGTTC"))
+  ("GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT", "CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTC"))  # kit PCR Primer, Index 1
 c("The adapter candidate has one contact for each recipient end",
   tuple(recipient.strand for _, recipient in geometry.contact_pairs), ("top", "bottom"))
 c("Source-type ligation uses one inferred 3′ dT donor end",

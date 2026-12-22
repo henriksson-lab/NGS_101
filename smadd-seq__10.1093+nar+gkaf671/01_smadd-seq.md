@@ -53,3 +53,9 @@ Original SRX28217673 describes the aligned BAM for SRR32943364. Its
 single populated stored field has variable length with mean 11,177.65
 bases. The archive description refers to recovery from two wells. The
 published spheroplast preparation uses three. [Exact run](https://www.ncbi.nlm.nih.gov/sra/SRR32943364)
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The SQK-LSK110 AMX-F adapter is drawn with the `CCTGT` start of ONT's Dorado LSK110 template (class b) and the 27-nt partner printed as the Kit 14 Ligation Adapter bottom strand in CHTD_500 rev AV section 15 (class a), assumed unchanged since LSK110 and marked inferred. Applied to the adapter stock state (disabled page).
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

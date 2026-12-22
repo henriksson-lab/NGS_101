@@ -6,11 +6,16 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       complement_segments, revcomp, feature)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,DepositedReadLayout,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import SourceCoverage,SourceDiscrepancy,SourceClaim,AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,DepositedReadLayout,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 PAGE_FILE = "sccomplete-seq.html"
+_DEPLETION_PRIMERS = ('The Bio-Rad SEQuoia RiboDepletion guide (10000132295 Ver B) names the post-depletion PCR primers '
+                      'as kit reagents and prints no sequence for them in the review record; the study does not print '
+                      'them in Supplementary Table S2 or its Methods.')
+PCR_PRIMER_EXCEPTIONS = {step: _DEPLETION_PRIMERS for step in (
+    'small_deplete_pcr', 'small_deplete_parallel2_pcr', 'large_deplete_pcr', 'large_deplete_parallel2_pcr')}
 SEQUOIA_IFU = "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf"
 UDG_SOURCE = "https://www.neb.com/en-us/products/m0280-uracil-dna-glycosylase-udg"
 
@@ -80,6 +85,24 @@ HTO_ADD=TRUSEQ_READ2
 LIB_F=P5+TRUSEQ_READ1[4:24]
 SHORT_R_TAIL='GTGACTGGAGTTCCT'
 LONG_R_TAIL=TRUSEQ_READ2[:21]
+# 10x Chromium Next GEM 3' v3.1 gel-bead oligo, CG000204 Rev D appendix (partial Read 1, 16 bp barcode,
+# 12 bp UMI, 30 nt poly(dT)VN). The partial Read 1 equals the study's printed preamp forward primer.
+BEAD_R1 = PRE_F
+assert LIB_F[-13:] == BEAD_R1[:13]
+CELL_BC = feature('sccomplete.cell_barcode', 'cell_barcode', 'whitelist',
+                  whitelist='10x Chromium v3.1 gel-bead barcodes (16 bp, CG000204 Rev D)')
+UMI_FEATURE = feature('sccomplete.umi', 'umi', 'random')
+ADAPTOR_STEM = 'GATCGGAAGAGC'
+ADAPTOR_ARM = 'ACACGTCTGAACTCCAGTCAC'
+assert ADAPTOR_ARM == revcomp(LONG_R_TAIL)
+
+
+def bead_arm():
+    return [Segment('Gel bead partial Read 1', BEAD_R1, 'r1', inferred=True),
+            Segment('16-base cell barcode', 'N' * 16, 'cbc', placeholder=True, inferred=True, feature=CELL_BC),
+            Segment('12-base UMI', 'N' * 12, 'umi', placeholder=True, inferred=True, feature=UMI_FEATURE),
+            Segment('poly(dT) tract', 'T' * 30, 'insert', inferred=True),
+            Segment('VN anchor', 'VN', placeholder=True, inferred=True)]
 SOURCE_ORDERINGS={'LNA':LNA_ORDER,'preF':PRE_F,'preR':PRE_R,'HTOadd':HTO_ADD[:-2]+'*'+HTO_ADD[-2]+'*'+HTO_ADD[-1],'libF':LIB_F[:-2]+'*'+LIB_F[-2]+'*'+LIB_F[-1],'shortR':P7+'[8bpi7index]'+SHORT_R_TAIL,'HTOr':P7+'[8bpi7index]'+HTO_ADD[:-2]+'*'+HTO_ADD[-2]+'*'+HTO_ADD[-1],'longR':P7+'[8bpi7index]'+LONG_R_TAIL}
 AUTHORITY='Published PMC12276002Methods62–89 plus actualSI TableS2p2/FigS1p4. PreparedPBMCbranch withRNA/ADT/HTO, source four physical25ulaliquots. Bio-Rad 17006487 document 10000132295 Ver B, pp. 1–4, for ribodepletion fraction order.'
 def tso_scene():
@@ -88,6 +111,7 @@ def tso_scene():
 def copied_tso_precursor():
     scene = Scene()
     scene.strand('copied TSO', [
+        *bead_arm(),
         Segment('RNA-derived cDNA before the switch', 'X' * 12, placeholder=True),
         Segment('copied TSO body', revcomp(LNA_PREFIX.replace('U', 'T')), inferred=True),
     ], label='INFERRED local cDNA window from RNA-derived class')
@@ -104,10 +128,10 @@ def indexed_scene(tail):
 
 def small_library_product(precursor):
     reverse = indexed_scene(SHORT_R_TAIL).strands['reverse'].segs
-    copied_insert = precursor.strands['small preamp copy'].segs[0]
+    copied = precursor.strands['small preamp copy'].segs[:-1]
     return Scene.duplex([
-        Segment('Forward primer-derived region', LIB_F, inferred=True),
-        copied_insert,
+        Segment('P5 and Read 1 forward-primer arm', LIB_F[:-13], 'p5', inferred=True),
+        *copied,
         *complement_segments(reverse),
     ], label='INFERRED — representative amplicon bounded by the Table S2 primers')
 
@@ -234,6 +258,7 @@ def protocol_graph():
     )
     preamp_copies = Scene()
     preamp_copies.strand('small preamp copy', [
+        *bead_arm(),
         Segment('RNA-derived copied interval', 'X' * 12, placeholder=True),
         Segment('Complement of the preamp reverse primer', revcomp(PRE_R), inferred=True),
     ], label='INFERRED — RNA-derived class if the incorporated preamp primer was copied')
@@ -272,13 +297,19 @@ def protocol_graph():
     fragmentation = g.input(
         'large_fragmentation_reagent', 'Chromium v3.1 fragmentation, end-repair and dA-tailing reaction',
         K.CATALYST)
-    insert = Construct([Segment('Large cDNA interior', 'XXXXXXXX', placeholder=True,
-                                note='Schematic span. Native sequence and length are unassigned.')])
-    prepared_ends = EndPreparedDuplex(insert, five_prime_phosphate=None)
+    insert_seg = Segment('Large cDNA interior', 'N' * 12, 'insert', placeholder=True,
+                         note='Schematic span. Native sequence and length are unassigned.')
+    large_top = [*bead_arm(), insert_seg]
+    fragment_a = Segment('Fragmentation 3′ dA', 'A', 'insert', inferred=True)
+    fragment_scene = Scene()
+    fragment_scene.strand('top', [*large_top, fragment_a], label='INFERRED — barcode-proximal large cDNA fragment, end-repaired and dA-tailed')
+    fragment_scene.anneal('bottom', complement_segments(large_top), to='top',
+                          pair=(bead_arm()[0].name + "'", bead_arm()[0].name))
+    fragment_scene.overhang('top', fragment_a.name, polarity='3-prime', owner='substrate', text='3′ dA')
+    fragment_scene.note('top', 'The gel-bead end is the preamplification product end; the drawn right end is the fragmented end.')
     fragmented = g.product(
         'large_fragmented_cdna', 'Selected end-repaired, dA-tailed large cDNA',
-        K.MOLECULAR, state=dA_tailed_scene(prepared_ends),
-        chemical_state=prepared_ends)
+        K.MOLECULAR, state=fragment_scene)
     g.react('large_fragmentation', 'Fragment, end-repair and dA-tail the large cDNA fraction', S.FRAGMENTATION,
             ((large, R.TEMPLATE), (fragmentation, R.CATALYST)), (fragmented,))
     b.x = fragmented
@@ -291,40 +322,50 @@ def protocol_graph():
     large_source = ('Published scComplete-seq PMC12276002 JATS line 82; named Chromium v3.1 GEX guide '
                     'CG000204 Rev D §3.2–3.5 as conditional procedural reference')
     b.clean('large_size_selection', 'INFERRED — select the fragmented cDNA fraction per cited kit')
+    adaptor_stem = Segment('Adaptor Oligos stem', ADAPTOR_STEM, 'r2', inferred=True)
+    adaptor_arm = Segment('Adaptor Oligos partial Read 2', ADAPTOR_ARM, 'r2', inferred=True)
+    adaptor_t = Segment('Adaptor 3′ T', 'T', inferred=True)
     donor = Scene()
-    donor.strand('CG000204 Rev D guide Adaptor Oligos', (role('Native study adapter strands and ends unassigned'),))
+    donor.strand('adaptor top', [adaptor_stem, adaptor_arm], label='INFERRED — PN-2000094 Adaptor Oligos')
+    donor.anneal('adaptor bottom', [Segment('Adaptor stem complement', revcomp(ADAPTOR_STEM), 'r2', inferred=True), adaptor_t],
+                 to='adaptor top', pair=('Adaptor stem complement', adaptor_stem.name), unpaired=(adaptor_t.name,))
+    donor.ligation_end('adaptor bottom', adaptor_t.name, kind='cohesive', polarity='3-prime', owner='adapter',
+                       text='3′ T')
     ligation_stock = g.input('large_ligation_adapter', 'Guide Adaptor Oligos PN 2000094',
                              K.ADAPTER, state=donor, source=large_source, inferred=True)
     ligation_enzyme = g.input('large_ligase', 'Guide DNA Ligase PN 220110/220131',
                               K.CATALYST, source=large_source, inferred=True)
     ligation_buffer = g.input('large_ligation_buffer', 'Guide Ligation Buffer PN 2000092',
                               K.CONDITION, source=large_source, inferred=True)
-    ligated = Scene.duplex(list(prepared_ends.insert),
-                           label='INFERRED — retained large cDNA duplex interval')
-    ligated.note('top', 'Internal view. Attached adapters and their junctions lie outside the drawing.')
-    b.op('large_ligation', 'INFERRED — attach kit adapters to the retained large cDNA',
+    ligated_top = [*large_top, fragment_a, adaptor_stem, adaptor_arm]
+    ligated = Scene()
+    ligated.strand('top', ligated_top, label='INFERRED — large cDNA with the Adaptor Oligos ligated')
+    ligated.anneal('bottom', [Segment('Adaptor stem complement', revcomp(ADAPTOR_STEM), 'r2', inferred=True), adaptor_t,
+                              *complement_segments(large_top)], to='top',
+                   pair=(bead_arm()[0].name + "'", bead_arm()[0].name), label='INFERRED — ligated large cDNA')
+    ligated.junction('top', fragment_a.name, adaptor_stem.name, 'ligation')
+    adaptor_geometry = AdapterLigationGeometry.known(
+        'cohesive', fragment_scene, donor,
+        statement='The 3′ dA of the fragmented end pairs with the 3′ T of the adaptor bottom strand (CG000204 Rev D, Step 3.3).')
+    b.op('large_ligation', 'INFERRED — ligate the Adaptor Oligos to the fragmented end',
          S.LIGATION, ((ligation_stock,R.STRUCTURAL),(ligation_enzyme,R.CATALYST),
                       (ligation_buffer,R.CONDITION)),
-         product='Large cDNA with attached adapters; actual native seals unassigned', state=ligated,
-         geometry=AdapterLigationGeometry.unavailable(
-             'The study delegates to Chromium v3.1; the dA-tailed recipient is shown. '
-             'Native kit adapter strands, selected revision and covalent junctions remain open.', b.x.state, donor),
-         source=large_source)
+         product='Large cDNA with the partial Read 2 adaptor on the fragmented end', state=ligated,
+         geometry=adaptor_geometry, source=large_source)
     b.clean('large_ligation_cleanup', 'INFERRED — recover the ligated large cDNA before index PCR')
-    reverse_parts = lr.state.strands['reverse'].segs
-    reverse_copy = complement_segments(reverse_parts)
-    indexed_large = Scene.duplex(
-        [Segment('Source forward primer-derived boundary', LIB_F, inferred=True),
-         *b.x.state.strands['top'].segs, *reverse_copy],
-        label='INFERRED — large-library duplex if both Table S2 primers are incorporated',
-    )
-    indexed_large.note('top', 'The occupied sites and complete adapter junctions remain open.')
-    b.op('large_construct','INFERRED — amplify the large cDNA with the published library primer classes',
+    index_seg = Segment('Sample index (i7)', 'N' * 8, 'cbc', placeholder=True, feature=feature('sccomplete.i7', 'sample_index', 'unknown'))
+    large_lib = Construct((Segment('P5 and Read 1 forward-primer arm', LIB_F[:-13], 'p5', inferred=True),
+                           *ligated_top, index_seg, Segment('P7', revcomp(P7), 'p7')), name='INFERRED large-cDNA library')
+    template = Construct(tuple(ligated_top), name='ligated large cDNA')
+    indexed_large = Scene.duplex(list(large_lib.segments), label='INFERRED — large-cDNA library after the sample index PCR')
+    b.op('large_construct','INFERRED — sample index PCR with the Table S2 primers',
          S.PCR, ((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(large_amp_polymerase,R.CATALYST)),
-         product='Source large-fraction indexed library; occupied sites remain open', state=indexed_large,
-         geometry=PCRGeometry.unavailable(b.x.state,
-             reason='The study Table S2 supplies both PCR primer classes, but does not choose '
-                    'the active index member or establish landing on both occupied kit junctions.'),
+         product='Large-fraction indexed library', state=indexed_large,
+         geometry=PCRGeometry.exact(
+             template, PCRPrimer('Library forward primer', LIB_F, 13),
+             PCRPrimer('Indexed reverse primer', P7 + 'N' * 8 + LONG_R_TAIL, len(LONG_R_TAIL)),
+             statement='The forward primer anneals to the gel-bead partial Read 1 and the indexed reverse primer to the '
+                       'ligated adaptor, as in the CG000204 Rev D sample index PCR.'),
          source=large_source)
     g.declare_reviewed_scope((ligation_stock.id, ligation_enzyme.id, ligation_buffer.id, 'large_size_selection',
                               'large_size_selection_condition', 'large_ligation',
@@ -411,12 +452,33 @@ def protocol_graph():
         'Published scComplete-seq Library construction and Supplementary Table S2. '
         'The specific Chromium v3.1 procedure, adapter stock and exact occupied contacts remain open.',
     ))
+    g.annotate(SourceDiscrepancy(
+        'large_ligation', 'Adaptor Oligos length: ends CAGTCA in the adaptor drawing, CAGTCAC in the ligation product',
+        (SourceClaim('10x CG000204 Rev D, Appendix, Protocol Step 3.3, Adaptor Oligos PN-2000094 drawing',
+                     "5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCA-3′ over 3′-TCTAGCCTTCTCG-5′"),
+         SourceClaim('10x CG000204 Rev D, Appendix, ligation product drawing, same step',
+                     "…AGATCGGAAGAGC ACACGTCTGAACTCCAGTCAC-3′ (ends CAGTCAC)")),
+        'The graph draws the adaptor top strand with the final C, as in the ligation-product drawing and the standard '
+        'TruSeq Read 2 site that the Table S2 indexed reverse primer (…GTGACTGGAGTTCAGACGTGT) pairs with.',
+        'Both drawings are from the same vendor guide and the printed adaptor may omit the C by drafting.',
+        'The exact synthesized adaptor length of the kit lot and the study-used revision are not known.'))
+    g.annotate(SourceDiscrepancy(
+        'small_deplete_round1_hybridize', 'Ribosomal cDNA depletion input: 50 ng in two reactions against 0.1–20 ng per reaction',
+        (SourceClaim('Study Methods, PMC12276002 JATS line 83', 'Two depletion reactions for 50 ng of selected input'),
+         SourceClaim('Bio-Rad document 10000132295 Ver B, Table 4', '0.1–20 ng of cDNA per reaction')),
+        'The graph keeps the study allocation and uses the vendor guide only for reaction order and fraction fates.',
+        'The study may have followed a different guide revision or pooled the input; this is not stated.',
+        'The load per reaction, guide revision and cycle count used by the authors are unknown.'))
+    g.cover_source_item(SourceCoverage('large_native_kit_assignment', 'modelled', target='large_construct', reason=REVIEW))
     return g
 
-def render_page():
-    from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+REVIEW = ('Reviewed 2026-12-21: published Methods lines 72-89 and Supplementary Table S2 / Fig. S1B; 10x CG000204 Rev D '
+          'appendix (gel-bead oligo, Adaptor Oligos PN-2000094, SI PCR primer layout), Step 3.2-3.5; Bio-Rad 10000132295 Ver B. '
+          'The large branch is drawn as inferred standard vendor chemistry: bead arm, dA-tailed fragment, adaptor ligation and '
+          'the Table S2 sample index PCR.')
 
+
+def render_page():
     from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from seqprimers import read_spec, read_spec_table
@@ -442,38 +504,26 @@ def render_page():
         read_spec('Read 1', 150, 'Cell barcode and molecular UMI in either RNA library', 'extract'),
         read_spec('Read 2', 150, 'Transcript-derived sequence in either RNA library', 'include'),
     )
-    return "\n".join((
-        head(graph.name), '<main class="wrap"><h1>scComplete-seq</h1>',
-        '<p><a href="#sequencing-readout">Sequencing readout</a> · '
+    from protocol_views import assemble_page
+    graph.require_publishable()
+    return assemble_page(graph, [
+        head(graph.name), '<main class="wrap" data-protocol-complete="true"><h1>scComplete-seq</h1>',
+        '<p>scComplete-seq captures total RNA, including non-polyadenylated RNA, in the Chromium v3.1 droplet '
+        'chemistry. Poly(A) polymerase adds a poly(A) tail to RNA in the droplet, the gel-bead oligo primes reverse '
+        'transcription and a locked-nucleic-acid template-switch oligo marks the 5′ end of the cDNA. Antibody tags and '
+        'sample hashtags are carried through as separate libraries. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a> · '
         '<a href="01_sccomplete-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The selected PBMC workflow yields two transcript libraries and two '
-        'reporter libraries. For both RNA libraries, Read 1 supplies the cell barcode '
-        'and molecular identifier, and Read 2 supplies transcript sequence. '
-        'The antibody-derived tag (ADT) identifies a cell '
-        'surface marker. The hashtag oligo (HTO) identifies the labelled sample. '
-        'Both reporter libraries enter the sequencing pool independently of the '
-        'RNA libraries, and their exact mate and identifier boundaries remain open.</p>',
-        '<p>The long-RNA and sample hashtag deposits also contain a fixed 8-base '
-        'read. The archive leaves its physical index assignment open. The specific '
-        'Chromium v3.1 preparation and occupied ends for long RNA remain open.</p>',
-        panel(graph.materials['small_depleted_stock'].state.rows(), cls='long',
-              caption='INFERRED — representative short-RNA library after '
-                      'ribosomal cDNA depletion. The inner read boundaries '
-                      'remain unresolved.'),
-        read_spec_table(reads, 'Published NovaSeq 6000 paired-end 150 bp. Supplementary '
-                        'Figure S1B assigns these read roles to both RNA libraries.'),
+        info('INFERRED — the 10x gel-bead oligo (partial Read 1, 16-base barcode, 12-base UMI and poly(dT)VN) and the '
+             'Adaptor Oligos are drawn from the 10x CG000204 Rev D appendix as standard vendor chemistry; this study does '
+             'not print them. Barcode, UMI and insert bases are placeholders.'),
+        AnnotationSlot.INTRO,
         '<h2>From template-switched cDNA to the short-RNA library</h2>',
         workflow_panel(retained),
-        '<details><summary>Matched archives for separate library fractions</summary>',
-        '<p>NCBI SRA reports fixed lengths of 8, 150 and 150 for each spot in the '
-        'long-RNA and HTO deposits. <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907415">'
-        'Long RNA</a> · <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907416">HTO</a></p>',
-        '</details>',
         '<details><summary>Full short-RNA preparation, including parallel depletion</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'small_pool_input_selected')),
         '</details>',
-        '<details><summary>Large-cDNA fragmentation, indexing and depletion</summary>',
+        '<details><summary>Large-cDNA fragmentation, adaptor ligation, indexing and depletion</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "large_pool_input_selected", stop_steps={"large_select"})),
         '</details>',
@@ -483,6 +533,25 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, 'hto_pool_input_selected', stop_steps={'protein_select'})),
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">\n<h2>Sequencing readout</h2>',
+        '<p>The selected PBMC workflow yields two transcript libraries and two '
+        'reporter libraries. For both RNA libraries, Read 1 supplies the cell barcode '
+        'and molecular identifier, and Read 2 supplies transcript sequence. '
+        'The antibody-derived tag (ADT) identifies a cell '
+        'surface marker. The hashtag oligo (HTO) identifies the labelled sample. '
+        'Both reporter libraries enter the sequencing pool independently of the '
+        'RNA libraries, and their exact mate and identifier boundaries remain open.</p>',
+        panel(graph.materials['small_depleted_stock'].state.rows(), cls='long',
+              caption='INFERRED — representative short-RNA library after '
+                      'ribosomal cDNA depletion. The inner read boundaries '
+                      'remain unresolved.'),
+        read_spec_table(reads, 'Published NovaSeq 6000 paired-end 150 bp. Supplementary '
+                        'Figure S1B assigns these read roles to both RNA libraries.'),
+        '<p>The long-RNA and sample hashtag deposits also contain a fixed 8-base '
+        'read. The archive leaves its physical index assignment open. NCBI SRA reports lengths 8, 150 and 150 for each '
+        'spot: <a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907415">long RNA</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRX23907416">HTO</a>.</p>',
+        '</section>',
         '<details><summary>Library size checks and four-library pool</summary>',
         '<p>Bioanalyzer checks use separate aliquots. The retained library stocks feed the indexed pool.</p>',
         *(f'<h3>{label}</h3>' + workflow_panel(workflow_from_protocol_graph(
@@ -491,18 +560,13 @@ def render_page():
                               ('adt', 'Antibody tags'), ('hto', 'Sample hashtags'))),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         '</details>',
-        info('The <a href="https://doi.org/10.1093/nar/gkaf699">study Methods</a> report '
-             'two depletion reactions for 50 ng of selected input. '
-             f'<a href="{SEQUOIA_IFU}">Bio-Rad document 10000132295, Ver B, Table 4</a> '
-             'gives 0.1–20 ng per reaction. The schematic uses the study allocation and the '
-             'verified kit fraction order. The study reaction loads and cycle count remain unassigned.'),
         '<details><summary>Primer contacts and source limits</summary>',
         info(f'<a href="{UDG_SOURCE}">NEB M0280S</a> describes a DNA glycosylase that '
              'removes uracil from susceptible DNA. Abasic TSO, heat-processed material '
              'and residual UDG activity remain unassigned.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details></main>',
-    ))
+    ])
 
 
 def selftest():
@@ -531,6 +595,7 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkaf699')):
         text=''.join(p.read_text().split())
         for name,seq in SOURCE_ORDERINGS.items():c('Wholemodifiedsourceordering '+name,seq in text,True)
-    c('Preview has no public completion marker', 'data-protocol-complete=' not in render_page(), True)
+    c('Publication gate accounts for every source item', g.publication_problems(), [])
+    c('Finished page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
     c.report()
 if __name__=='__main__':selftest()

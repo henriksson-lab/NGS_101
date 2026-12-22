@@ -4,11 +4,13 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, revcomp, feature,
+from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp, feature,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem,
+                            SourceCoverage, SourceClaim, SourceDiscrepancy, AnnotationSlot, SequencingPlan,
+                            Terminal, Disposition)
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -50,8 +52,17 @@ def qc_split(g,key,x,label):
                       K.QC, state=x.state)
     kept=g.product(key+'_retained','Unassayed retained library for sequencing',K.LIBRARY,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
-SOURCE = ('German et al. 10.1038/nbt1417, paper Methods “Construction of libraries” in the '
-          'publisher-formatted advance-online copy and published Supplementary Figure 1')
+SOURCE = ('German et al. 2008, Nat. Biotechnol. 26:941–946, doi:10.1038/nbt1417, published '
+          'Methods “Construction of libraries” (p. 945–946) and published Supplementary Figure 1')
+
+PCR_PRIMER_EXCEPTIONS = {
+    'final_pcr': 'The published 2008 Methods (p. 946) state only that the adapter-ligated tags were '
+                 '“amplified by PCR” for 18 cycles; neither the final paginated article nor its '
+                 'Supplementary Figure 1 prints the two final primer orders. The same authors’ 2009 '
+                 'detailed protocol (Materials, p. 358) prints compatible P5 and P7 primers whose 3′ ends '
+                 'match the two adapters; they are drawn as a separate conditional reference, not '
+                 'assigned to the native 2008 reaction.',
+}
 
 @dataclass(frozen=True)
 class ExplicitDuplexCut:
@@ -382,39 +393,32 @@ def protocol_graph():
                               'final_pcr_primer_r'),
                              SOURCE + '; the reported final PCR supports the roles only.')
     g.add_source_item(SourceItem('pending', '2008 native library and read geometry',
-        'The wild-type record identifies the platform and processed tags. The 2009 '
-        'PCR primers and the custom primer described for a later HiSeq PARE method give '
-        'compatible local references. Native 2008 stocks, occupied contacts, run geometry '
-        'and final-version comparison remain open.'))
+        'Final paginated article (Nat. Biotechnol. 26:941–946) Methods p. 945–946 read on '
+        '2026-12-20 and compared with the advance-online orders: the RNA adapter, dT18V RT primer, '
+        'both short-PCR primers and both DNA-adapter strands are identical. The final PCR primers, '
+        'polymerase and run cycles are not printed. The 2009 protocol (Materials p. 358) P5/P7 '
+        'and the Li et al. 2019 PARE sequencing primer (PMC6859640) were verified on disk and are '
+        'shown only as conditional references; GSM280226 supplies the Genome Analyzer platform.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'final_pcr'))
+    g.annotate(SourceDiscrepancy(
+        'rt_primer', 'Length of the anchored oligo(dT) tract',
+        (SourceClaim('Published Methods, “Construction of libraries”, p. 945',
+                     'RT primer 5′-CGAGCACAGAATTAATACGACT(18)V-3′'),
+         SourceClaim('Published Supplementary Figure 1, step 3 drawing',
+                     'The oligo(dT) adapter primer is drawn with a VT(21) tract')),
+        'The diagram uses the dT18V order printed in the Methods.',
+        'The Methods give an explicit oligo order; the figure is a schematic. The same authors’ '
+        '2009 protocol (Materials, p. 358) prints the same 5′ arm followed by 18 T and V.',
+        'Which tract length was used for the GSM280226 library is not stated elsewhere. '
+        'Either length leaves the downstream tag and adapter junctions unchanged.'))
     return g
 
 PAGE_FILE = 'pare.html'
 
-def retained_tag_route(graph):
-    start = graph.materials['poly_a_rna']
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
-    for key, title, note in (
-        ('rna_ligated', 'Mark the native RNA 5′ end',
-         'The selected polyadenylated RNA contributes a 5′ phosphate to the adapter junction.'),
-        ('rt_product', 'Copy the marked RNA into cDNA',
-         'The first strand starts at the poly(A) end and copies the RNA adapter at its far end.'),
-        ('pre_mme_i_gel_kept', 'Amplify the cDNA into a duplex',
-         'The displayed region contains the copied adapter and the tag interval.'),
-        ('mme_i_product', 'Cut downstream of the adapter recognition site',
-         'Both daughters remain in the digest. Their reciprocal 3′ tips derive from the same interval.'),
-        ('dna_adapter_product', 'Ligate a compatible adapter to the recovered tag',
-         'Gel recovery selects the tag region. A compatible adapter member pairs with its two-base tip.'),
-        ('sbs_library', 'Amplify and recover the sequencing library',
-         'The selected library retains the 20-base tag between its adapter junctions. Native outer primer contacts remain open.'),
-    ):
-        output = graph.materials[key]
-        retained.react(title, output.state.rows(), name=output.label, note=note)
-    return workflow_panel(retained)
-
-
 def render_page():
     from chemdraw import panel
-    from protocol_views import sequencing_limitation
+    from model_completeness import markup
+    from protocol_views import render_annotations, sequencing_limitation
     from seqprimers import SeqPrimer, diagram, read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -422,28 +426,44 @@ def render_page():
     reference = later_read_library(graph.materials[endpoint].state)
     read_primer = SeqPrimer('Read 1', 'Later PARE custom primer', REFERENCE_READ1)
 
+    publishable = graph.publishable
+    completion = (' data-protocol-complete="true" data-check-reaction-output-sequence="true"'
+                  if publishable else '')
     return "\n".join((
-        head("PARE"), '<main class="wrap"><h1>PARE</h1>',
+        head("PARE"), f'<main class="wrap"{completion}><h1>PARE</h1>',
+        markup(graph) if publishable else '',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The processed 20-base PARE tag maps the native 5′ end of a polyadenylated '
-        'transcript fragment. An abundant mapped end can support a candidate cleavage site. '
-        'The analysis adds reference flanks to make the 30-base target signature used to '
-        'compare with separate small-RNA sequences.</p>',
+        info('Wild-type Arabidopsis inflorescence PARE library GSM280226 (German et al. 2008). '
+             'A 5′ RNA adapter marks native 5′-monophosphorylated polyadenylated RNA, including '
+             'miRNA-cleaved fragments; MmeI then trims each copy to a 20-base tag next to that adapter. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From the native RNA 5′ end to the PARE tag</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, endpoint, stop_steps={'poly_a_isolate'},
+            omit_unchanged={'rna_adapter_recovery', 'pre_mme_i_gel', 'page', 'qc', 'load_sbs_library'}),
+            caption='Selected polyadenylated RNA through MmeI tag recovery and final amplification'),
+        '<details><summary>Full Arabidopsis preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        info('The processed 20-base PARE tag maps the native 5′ end of a polyadenylated '
+             'transcript fragment. An abundant mapped end can support a candidate cleavage site. '
+             'The analysis adds reference flanks to make the 30-base target signature used to '
+             'compare with separate small-RNA sequences. The library carries no sample index.'),
+        panel(graph.materials[endpoint].state.rows(),
+              caption='Recovered tag library between the RNA-derived and DNA adapters; '
+                      'the 2008 final PCR primer additions are not printed'),
         read_spec_table((read_spec('Sequencing output', 'Instrument cycles open',
                                    'Representative 20-base RNA-end tag after adapter trimming', 'include'),),
                         'The wild-type inflorescence record names a Genome Analyzer and '
-                        'provides processed counts. The underlying run and physical primer and index '
+                        'provides processed counts. The underlying run and physical primer '
                         'positions remain open.'),
-        '<h2>From the native RNA 5′ end to the PARE tag</h2>',
-        retained_tag_route(graph),
-        '<details><summary>Full Arabidopsis preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
-        '<details><summary>Wild-type archive and source-specific primer evidence</summary>',
         sequencing_limitation(graph.sequencing[endpoint]),
-        info('The printed Methods give an anchored dT18 RT primer. Supplementary Figure 1 depicts T21. '
-             'The diagram follows the printed primer order. N20/N18 cut positions and the compatible '
-             'adapter dinucleotide are inferred for the representative tag.'),
+        '</section>',
+        '<details><summary>Cut positions and adapter overhang</summary>',
+        info('N20/N18 cut positions and the compatible adapter dinucleotide are inferred for the '
+             'representative tag from the native MmeI stagger and the printed NN adapter end.'),
         '</details>',
         '<details><summary>Final PCR contacts in the later PARE protocol</summary>',
         info(f'<a href="{PARE_REFERENCE}">German et al. 2009, Materials, p. 358</a> '
@@ -472,6 +492,7 @@ def selftest():
     except ValueError:bad=True
     c('CannotinventRNA5endphosphorylation',bad,True)
     g=protocol_graph();c('MmeI digest initially carries both daughter classes', 'distalpolyA-endDNAproducts' in g.materials['mme_i_product'].label, True)
+    c('The scoped graph passes publication checks', g.publication_problems(), [])
     c('QCassaydoesnotfeedSBSproduction','qc_retained' in g.materials and g.materials['qc_assay'].kind==K.QC,True)
     precursor = g.materials['pre_mme_i_gel_kept'].state
     digest = g.materials['mme_i_product'].state
@@ -498,6 +519,12 @@ def selftest():
           all(field in metadata for field in ('^SAMPLE = GSM280226',
                                                '!Sample_instrument_model = Illumina Genome Analyzer',
                                                '!Sample_description = raw data requested but not provided')), True)
+    final = Source(bundle / 'nbt1417.pdf.txt', 'Published final article PDF (MANIFEST.tsv)')
+    if have(c, final, label='Published final article'):
+        methods = ' '.join(final.path.read_text().split())
+        c('Final Methods print the oligos drawn in the model',
+          all(order in methods for order in (RNA_ADAPTER_DNA.replace('T', 'U'), RNA_ADAPTER_DNA,
+                                              NATIVE_RT_ARM + 'T(18)V', DNA_ADAPTER)), True)
     p=Source(bundle/'nbt1417_41587_2008_BFnbt1417_MOESM9_ESM.pdf.txt','get_sources --slugs pare__10.1038+nbt1417; Fig1renderinspected')
     if have(c,p,label='publishedsupplement'):
         t=p.path.read_text();c('ActualcaptionestablishesMmeIthenoverhangadapterligation','digested with MmeI' in t and 'overhang region' in t,True)

@@ -37,13 +37,13 @@ RP1 anneals through its 21-base suffix within the 26-base reverse 3′ adapter. 
 
 PRO-cap omits base-hydrolysis fragmentation, uses standard adapters, and applies Antarctic phosphatase before TAP while omitting PNK. Those steps must not replace the PRO-seq branch. The separate Hsp70 length-measurement experiment also uses specialized GX2short/biotin primers; those are not standard-library primers.
 
-Original SOM sequencing uses GenomeAnalyzer 2 or HiSeq 2000 and describes reverse-complementing reads to recover nascent-RNA sense orientation. Exact loaded run-primer oligos and acquired cycles are not declared here. A PCR-site sequence does not establish a physically loaded sequencing primer. The six-base index belongs to the later explicit RPI comparator; no i5 read is introduced.
+Original SOM sequencing uses GenomeAnalyzer 2 or HiSeq 2000 and describes reverse-complementing reads to recover nascent-RNA sense orientation. 🔴 The SOM does not name the loaded Illumina sequencing primers or report read cycles, so none are declared here. A PCR-site sequence does not establish a physically loaded sequencing primer. The six-base index belongs to the later explicit RPI comparator; no i5 read is introduced.
 
 ## Audit work remaining
 
 The missing-original-supplement claim has been withdrawn. The remaining original SOM figures/tables, separate analysis-code supplement and chemistry-relevant cited precursor methods still need bounded source/link checks. The original supplement's available title and Methods do not by themselves complete every linked-source obligation. No missing-information claim is accepted.
 
-The trial aliquot and retained production cDNA both come from the RT mixture. The graph carries residual RP1 into each portion for the selected RP1 route. The cycle decision feeds production. The trial supplements, occupied sites and selected original RPI index remain open.
+The trial aliquot and retained production cDNA both come from the RT mixture. The graph carries residual RP1 into each portion for the selected RP1 route. The cycle decision feeds production. 🟡 The 2013 SOM names no trial primers or recipe (lines 143–144). Mahat et al. 2016 step 94 (same lab, cited detailed protocol) runs the test PCR with RP1 + RPI-1 (Table 1 barcode `CGTGAT`) in Phusion HF buffer with 1 M betaine and 250 µM dNTPs; the page uses that pair and mix as an inferred trial reaction, with the RPI-1 3′ arm checked on the retained first strand. 🔴 The RPI members ordered for each 2013 library are not printed in the SOM, so production PCR keeps the RPI-n family with its six-base index window.
 
 ## Sequential 5′ end preparation
 

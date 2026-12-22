@@ -17,4 +17,24 @@ s=Source(base/'illumina_veriseq-pgs-guidance-note-1000000138837-00.pdf.txt','Gui
 if have(c,s):
  t=''.join(s.path.read_text().split());c('control unmapped reads are computationally filtered','donotmapagainstthehumangenomeandarefilteredoutbythesystem' in t,True)
  c('source36-cycle indexed short-read recipe','36cyclesingle-anddual-indexreadsequencingrunonly' in t,True)
+import sureplex as M
+from chemdraw import revcomp
+from tagmentation import check_canonical_gapped_duplexes
+
+graph = M.protocol_graph()
+tagged = graph.materials['tagged'].state
+check_canonical_gapped_duplexes(tagged)
+c('The transfer output has both extended and both short strands', len(tagged.strands), 4)
+indexed = graph.sequencing['library'].library
+normalized = graph.materials['normalized_ss'].state
+c('Alkaline elution keeps two possible independent orientations',
+  tuple((name, strand.partner) for name, strand in normalized.strands.items()),
+  (('P5-first', None), ('P7-first', None)))
+c('Each normalized strand retains its corresponding primer-derived ends',
+  [''.join(part.top for part in strand.segs).upper() for strand in normalized.strands.values()],
+  [indexed.top().upper(), revcomp(indexed.top()).upper()])
+c('The normalized library carries into the selected loading aliquot',
+  graph.materials['library'].state, normalized)
+c('Selected dual-index recipe has one genomic read and both index reads',
+  graph.sequencing['library'].acquired_roles, ('Read 1', 'Index 1 (i7)', 'Index 2 (i5)'))
 c.report()

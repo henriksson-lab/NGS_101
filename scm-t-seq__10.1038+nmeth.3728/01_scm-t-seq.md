@@ -18,10 +18,7 @@ or missing-information review. Historical source-review records remain in the ca
   13–14 / text lines 315–350. This is the cited 2015 article, not the later detailed
   G&T protocol revision.
 
-The mandatory scM&T bundle oligo scraper ran: 19 hits in five hit files; five large
-analysis files were skipped. These counts do not establish absence. This capped pass
-inspected three originals. G&T S1, Smallwood's binary supplementary Word file,
-period-specific Nextera XT documentation and linked index details remain deferred.
+The sequencing-end pass checked the defining Methods, [Quail’s iPCRTag table](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.1814/MediaObjects/41592_2012_BFnmeth1814_MOESM37_ESM.pdf), and the [Illumina Nextera adapter and PCR sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm). The exact [G&T-seq Supplementary Text and Figures](https://authors.library.caltech.edu/records/9f5m8-s4p41/files/nmeth.3370-S1.pdf?download=1) was recovered and validated against the Caltech repository’s MD5. Its contents remain a follow-up because this pass had reached the three-original limit.
 
 ## Physical separation and RNA route
 
@@ -44,9 +41,7 @@ switched single-strand precursor. That actual precursor enters one-species ISPCR
 a completed duplex is not substituted for its input. Native first-cycle geometry is
 unassigned. The cited G&T primer matches the TSO-derived end if the full SMART
 handle was copied. The page shows this local match as a conditional reference.
-Recovered cDNA enters the defining article's one-fifth-volume Nextera XT
-route. Native transferred strands, gaps, selected index primers and opposite-end
-architecture remain explicit boundaries, rather than default completed XT ends.
+Recovered cDNA enters the article’s one-fifth-volume Nextera XT preparation. The illustrated s5/s7 class acquires adapters on opposite strands during tagmentation. The first PCR extension fills the two nine-base gaps. The index-primer families then supply P5, i5, i7 and P7. The graph follows the compatible duplex through library cleanup, multiplexing and submission to sequencing. Exact study index alleles and the specific reagent lot remain open. [Illumina Nextera XT Rev. C workflow](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf) · [Illumina adapter and PCR arms](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
 
 ## DNA route and inherited changes
 
@@ -67,12 +62,17 @@ Exonuclease I excess-primer digestion, 0.8× bead recovery, oligo2 copying,
 PE1.0/iPCRTag amplification and 0.8× post-PCR recovery. The graph retains originals
 and independently copied strand classes. Exonuclease hydrolysis is chemical conversion,
 not physical removal. No streptavidin/alkali capture is inherited into the modified
-scM&T branch. Native complete copy geometry, selected cycle choice, indexed iPCRTag
-strand/member and index width remain unassigned.
+scM&T branch. The selected 2016 cycle count and the historical iPCRTag member remain open.
 
-The actual oligo1/oligo2-derived mixture enters PCR. The source PE1.0 sequence is
-computed from canonical Illumina components; no guessed eight-base iPCRTag scaffold
-supplies the opposite end.
+The representative N6-bearing second copy provides two opposing terminal contacts after the extra 0.8× bead cleanup. The cited Smallwood method supplies PE1.0 and uses Quail’s indexed iPCRTag family. Quail’s Supplementary Table 1 prints the indexed oligos, the historical Read 2 primer and a dedicated index primer. The inferred amplicon carries P5, two N6 sites beside the insert, and the eight-base i7 interval beside P7. No particular index member is assumed. [Smallwood, Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4117646/#S4) · [Quail, Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.1814/MediaObjects/41592_2012_BFnmeth1814_MOESM37_ESM.pdf)
+
+| Reference DNA oligo | Ordered 5′→3′ |
+|---|---|
+| PE1.0 | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
+| iPCRTag family | `CAAGCAGAAGACGGCATACGAGATNNNNNNNNGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATC*T` |
+| Candidate iPCRTag sequencing primer | `AAGAGCGGTTCAGCAGGAATGCCGAGACCGATCTC` |
+
+The terminal star in the iPCRTag family represents Quail’s printed phosphorothioate bond.
 
 ## Sequenced products and read layout
 
@@ -83,41 +83,11 @@ The graph treats primer-derived non-genomic DNA as a **sequenced coexisting libr
 class**, including through final bead recovery. Computational failure to align is
 not an experimental discard; bead cleanup does not establish complete removal.
 
-🟢 RNA and DNA libraries are sequenced on HiSeq2000 with 125-bp paired-end reads.
-The DNA analysis trims six random-priming bases and uses nondirectional alignment.
-Index acquisition, cycles, selected members and native sequencing-primer landing
-geometry remain unassigned. Unknown physical index widths are not filled from a
-canonical kit or inferred from read cycles.
+🟢 The two independent libraries use HiSeq 2000 paired 125-base reads. RNA reads enter the transcript-derived insert from the s5 and s7 ends. Both methylome mates begin with the N6 synthesis-primer interval. The study trims those six bases and uses separate single-end, nondirectional alignments for methylation calling. The study index members, acquired index cycles and physical sequencing-primer stocks remain open. [Angermueller, Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/)
 
-Open follow-up: the deferred originals named above; study-specific RNA oligo choices;
-complete first-copy and native XT/PCR geometry; iPCRTag identity and acquired indexes;
-primer-derived product assembly and physical class recovery. No publication-wide
-absence claim is accepted.
+Open follow-up includes the recovered G&T supplement, the exact study TSO choice, primer-derived off-product assembly and index acquisition. Public reads were not sampled while the linked source inventory remained open.
 
 
-## Methylome PCR handoff
+## Primer and adapter placeholders (2026-12-20)
 
-The modified scBS step uses the original oligo1 and oligo2 handles with the study's N6 priming windows. The published Smallwood Methods print the inherited PE1.0 forward primer and name the indexed iPCRTag reverse family. The graph now shows a representative paired oligo1/oligo2 precursor alongside potentially co-carried DNA. It computes the PE1.0 landing site on the oligo1-derived end and marks the opposite oligo2-derived region for the named family. The exact iPCRTag member, strand and index width remain unassigned. The bisulfite-derived insert and copied hexamer sequences remain symbolic.
-
-The RNA branch now carries the tagged cDNA through the kit's neutralization before index PCR, then through the separate post-PCR bead cleanup. The defining Methods delegate to Nextera XT with one-fifth volumes. The historical guide supports the order of these steps. The exact study revision, scaled reagent amounts and occupied primer sites remain open. [Illumina Nextera XT Sample Preparation Guide, 15031942 Rev. C](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)
-
-### First-strand cleanup
-
-The [scBS-seq predecessor, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4117646/#S4) places Exonuclease I treatment before 0.8× AMPure XP purification. The [defining scM&T-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/) omit first-strand biotin capture and retain pre-PCR AMPure cleanup. The schematic carries the DNA and primer digestion products together into bead cleanup. Individual species recovery remains unassigned.
-
-The original methylome branch performs bisulfite conversion with AMPure XP present, then desulfonates and recovers the converted DNA using Zymo magnetic beads. The selected DNA elutes directly into the first-strand synthesis mix. The schematic shows the retained converted DNA and the removed workup fractions separately. [Angermueller et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/).
-
-
-The additional bead cleanup carries the same representative paired oligo-derived copy into methylome PCR. The regional PE1.0 contact uses that retained copy, with the opposite selected iPCRTag member still open.
-
-The published RNA-library methods describe multiplexed Nextera XT libraries submitted to one HiSeq 2000 lane for paired 125-base reads. The RNA workflow shows this pool after its library cleanup. Its members and mixing proportions remain unassigned. [Angermueller et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/).
-
-The conditional ISPCR view derives the copied handle from the
-inherited G&T template-switch input and uses the same primer as
-the production graph. The native extent copied from the TSO
-remains open.
-
-The same full-switch ISPCR comparison now supplies the retained duplex
-view from the two reciprocal copies through post-amplification cleanup.
-The study uses that recovered cDNA for Nextera XT. The tagmentation
-junction and occupied index-PCR sites remain open.
+🟡 The template-switched cDNA end now shows CCC (copy of the TSO terminal GGG) and GT (copy of the AC linker) from the cited 2015 G&T TSO, then the copied SMART handle. 🔴 The 2016 TSO stock is not printed.

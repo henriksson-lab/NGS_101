@@ -28,7 +28,9 @@ OLIGOS={
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceCoverage,SourceDiscrepancy,SourceClaim
+from adapter_ligation import reported_adapter_end
+import nanopore_library as ont
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -158,7 +160,7 @@ def protocol_graph():
     op('tag2','Source13.5ulMix2,200nM secondprimer;94C2min62C5min68C10min',S.EXTENSION,'Source separate0.2ulTksGflex/10ul2xbuffer','Source second-strand-tagged derivative classes; first/secondcodesdistinctinmain, valuesunassigned',('Source second strand tagging primer',), state=tagged_reference)
     op('exo2','Source2ulExoI37C30min80C20min',S.DIGESTION,'Source freshExoI addition','Source primer-digested taggedproduct mixture', state=x.state)
     clean('tag2_clean','Source0.8xAMPure/elute11ulwater', state=x.state)
-    reference = amplified_reference()
+    reference = amplified_reference(first_code=BARCODE_EXAMPLE[1], second_code=BARCODE_EXAMPLE[2])
     pcr_source = AUTHORITY + ' Methods 194, amplification of single-cell genomic DNA'
     primer_order = Construct([Segment('Source amplification primer', AMP)],
                              name='Source single amplification primer')
@@ -177,7 +179,7 @@ def protocol_graph():
     amplified = g.product('pcr_product', 'Representative single-primer amplicon and co-carried material',
                           K.MOLECULAR, state=Scene.duplex(list(reference), label=reference.name),
                           inferred=True, source=pcr_source)
-    g.react('pcr', 'INFERRED — representative amplicon from the 21-cycle single-primer PCR',
+    g.react('pcr', 'INFERRED — the single amplification primer copies both tagged ends',
             S.PCR, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
                     (polymerase, R.CATALYST), (buffer, R.CONDITION)),
             (amplified,), geometry=initial_contact, source=pcr_source)
@@ -235,30 +237,47 @@ def protocol_graph():
             (end_prepared,), source=ont_guide,
             reason='The study names the adaptor kit. Its precise end-prep, control addition '
                    'and choice of optional preligation bead cleanup remain open.')
+    # INFERRED SQK-LSK109 AMX DNA strands from ONT's Dorado templates (class b,
+    # ref/concepts/ont_adapter_disclosure.md); motor and leader not published.
+    amx_model = ont.ligation_adapter('SQK-LSK109')
     amx = Scene()
-    amx.strand('AMX', [Segment('SQK-LSK109 adapter stock', '[AMX sequence and ligating termini]',
-                              placeholder=True)], label='Named guide adapter stock')
-    adapter = g.input('ont_amx', 'Reference SQK-LSK109 Adapter Mix (AMX)', K.ADAPTER,
-                      state=amx, inferred=True, source=ont_guide)
+    amx.strand('AMX top', ont.adapter_top_segments(amx_model, prefix='AMX'), mod5=ont.MOTOR_NOT_PUBLISHED,
+               label='INFERRED — AMX top strand (Dorado LSK109 template)')
+    amx.anneal('AMX partner', ont.adapter_bottom_segments(amx_model, prefix='AMX'), to='AMX top',
+               pair=ont.adapter_pair_names('AMX'),
+               label='INFERRED 22-nt partner strand (3′ continuation not published)')
+    amx.ligation_end('AMX top', 'AMX 3′ dT', kind='cohesive', polarity='3-prime', owner='adapter')
+    adapter = g.input('ont_amx', 'INFERRED — SQK-LSK109 Adapter Mix (AMX); motor-loaded dT ends',
+                      K.ADAPTER, state=amx, inferred=True, source=ont_guide)
     ligase = g.input('ont_quick_ligase', 'Reference NEBNext Quick T4 DNA Ligase from E6056',
                      K.CATALYST, inferred=True, source=ont_guide)
     buffer = g.input('ont_ligation_buffer', 'Reference SQK-LSK109 Ligation Buffer (LNB)',
                      K.CONDITION, inferred=True, source=ont_guide)
-    retained_insert = Scene.duplex(list(guide_insert),
-                                  label='Known insert regions of the indexed amplicon')
-    retained_insert.note('top', 'The barcode-containing amplicon survives adapter ligation. '
-                                'The native AMX strand, occupied end and junction remain open.')
+    first = prepared_reference.strands['top'].segs
+    second = prepared_reference.strands['bottom'].segs
+    first_t = Segment('AMX dT at the second-barcode end', 'T', 'r2', inferred=True)
+    second_t = Segment('AMX dT at the first-barcode end', 'T', 'r2', inferred=True)
+    adapted = Scene()
+    adapted.strand('top', [first_t, *first], mod5=ont.MOTOR_NOT_PUBLISHED,
+                   label='INFERRED — template-strand read entry (second barcode first)')
+    adapted.anneal('bottom', [second_t, *second], to='top', pair=(second[-1].name, first_t.name),
+                   unpaired=tuple(part.name for part in second if part.is_role_token()),
+                   mod5=ont.MOTOR_NOT_PUBLISHED,
+                   label='INFERRED — non-template read entry (first barcode first)')
+    adapted.junction('top', first_t.name, first[0].name, 'AMX dT joined to the amplicon')
+    adapted.junction('bottom', second_t.name, second[0].name, 'AMX dT joined to the amplicon')
     ligated = g.product('ont_ligated', 'Adapter-bearing amplicons and remaining ligation components',
-                        K.MOLECULAR, state=retained_insert, inferred=True, source=ont_guide)
-    g.react('ont_ligate', 'INFERRED — ligate the SQK-LSK109 adapters to the prepared amplicons',
+                        K.MOLECULAR, state=adapted, inferred=True, source=ont_guide)
+    g.react('ont_ligate', 'INFERRED — motor-loaded dT adapters join both dA-tailed ends',
             S.LIGATION, ((end_prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
                          (ligase, R.CATALYST), (buffer, R.CONDITION)), (ligated,),
             source=ont_guide,
-            geometry=AdapterLigationGeometry.unavailable(
-                'The study submits the selected long pooled amplicons for SQK-LSK109 library construction. '
-                'The MinION guide supplies the conditional dA-tailed precursor view. Exact PromethION '
-                'study adapter contacts and any intervening preligation cleanup remain open.',
-                end_prepared.state, adapter.state))
+            geometry=reported_adapter_end(
+                'SQK-LSK109 sequencing adapter', kind='cohesive', polarity='3-prime',
+                terminal_sequence='T', substrate_scenes=(end_prepared.state,), inferred=True,
+                statement='The study names SQK-LSK109. ONT documents dA-tailed DNA and dT adapter '
+                          'ends for this kit; the AMX DNA strands follow the Dorado LSK109 template '
+                          '(standard vendor chemistry, inferred). Motor and leader are unpublished.'))
     beads = g.input('ont_recovery_beads', 'Reference AMPure XP for post-ligation recovery',
                     K.SELECTION, inferred=True, source=ont_guide)
     wash = g.input('ont_wash', 'Guide lists LFB or SFB; study choice unassigned',
@@ -314,7 +333,48 @@ def protocol_graph():
         'long_clean1_condition', 'long_clean2', 'long_clean2_condition', 'size_qc', 'ont_aliquot',
     ), 'Published PMC11231365 Methods line 194, recovery, pooling and selection before sequencing')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'ont_ligate', reason=PENDING_REVIEW))
+    for target, title, claims, model, why, open_ in DISCREPANCIES:
+        g.annotate(SourceDiscrepancy(target, title, tuple(SourceClaim(*c) for c in claims), model, why, open_))
     return g
+
+
+PENDING_REVIEW = (
+    'Reviewed 2026-12-21: published PMC11231365 Methods lines 172–198 (cell preparation, '
+    'transposon complex, tagmentation, UV nicking, strand tagging, amplification, library '
+    'and demultiplexing), Supplementary Figures S1–S2 captions, Supplementary Table S1 and the '
+    'author-linked demultiplexing workbook, barcode FASTA and Snakefile (commit d71ae2b). '
+    'The Tn5 loading cites the Vazyme S111-01 instructions but the Methods print the complete '
+    'loading recipe (enzyme, adapter and coupling-buffer volumes, 55 °C 10 min); the vendor '
+    'coupling buffer is proprietary and the guide adds no molecular geometry, so it is not '
+    'needed for the drawing. SQK-LSK109 is standard ONT vendor chemistry: end preparation, '
+    'dA/dT ligation and AMX DNA strands are drawn inferred (2026-12-20 rule). Table S1 '
+    'conflicts are declared as published discrepancies; the representative cell uses the '
+    'author barcode files.')
+
+DISCREPANCIES = (
+    ('stock_adapter_anneal', 'ME oligo 3′ modification',
+     (('Published Methods, Preparation of transposon complex', 'ME: 5′-phos-CTGTCTCTTATACACATCT-NH2-3′'),
+      ('Published Supplementary Table S1, ME row', 'pCTGTCTCTTATACACATCT (5′ phosphate only)')),
+     'The model keeps the 3′ amine printed in the Methods.',
+     'The Methods give the full ordered oligo; the table row omits the 3′ blocking group.',
+     'Whether the ordered ME carried the amine is not independently confirmed.'),
+    ('tag1', 'Barcode sequences in Supplementary Table S1',
+     (('Published Supplementary Table S1, rows Bar1–Bar24 and Bar49–Bar64',
+       'Every barcode row prints the same 25-base sequence AATGATACGGCGACCACCGAGATCT'),
+      ('Author repository nanopore_96_barcodes.fasta (commit d71ae2b) and Methods line 188',
+       'Distinct 24-base barcodes; the Methods primer has a 24-base N window')),
+     'The model uses the 24-base author FASTA codes for the representative cell.',
+     'Identical rows cannot distinguish cells and do not fit the 24-base window.',
+     'The physical oligo orders were not published.'),
+    ('tag2', 'Second-strand barcode numbering',
+     (('Published Supplementary Table S1, 2nd barcode primer row', '[Bar49-64] in the second-strand tagging primer'),
+      ('Author repository NanoStrandSeq.xlsx (commit d71ae2b), Barcode.2nd column',
+       'Second barcodes numbered 1–29, e.g. Bar9 for 20220708_GM12878.sc001')),
+     'The representative cell follows the author workbook and FASTA (Bar19 first, Bar9 second).',
+     'The workbook drives the authors’ demultiplexing of the deposited runs.',
+     'Which physical primer set carried each numbered barcode remains open.'),
+)
 
 PAGE_FILE = 'nanostrand-seq.html'
 
@@ -323,68 +383,65 @@ def render_page():
     from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
-    graph = protocol_graph()
-    title = 'NanoStrand-seq — private source preview'
-    parts = ['<!doctype html><html lang="en">', head(title),
-             '<main class="wrap">', f'<h1>{title}</h1>',
-             info('Selected GM12878 genomic library. Exact initial primer registers and '
-                  'native sequencing adapter contacts remain open.')]
-    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
-        parts.append(render_annotations(graph, slot))
-    parts.append('<h2 id="sequencing-readout">Sequencing readout</h2>')
-    parts.append('<p>A variable-length nanopore read contains genomic sequence '
-                 'and barcodes at its ends. Their combination identifies a cell. '
-                 'A template read starts with the second barcode and ends in the '
-                 'reverse-complemented first barcode. Non-template reads have '
-                 'the opposite arrangement and are reoriented in analysis.</p>')
-    plan = next(iter(graph.sequencing.values()))
-    parts.append(read_spec_table(
-        (read_spec('Read 1', 'variable', 'Genomic sequence with cell and strand '
-                   'identifiers at the read ends', 'extract_then_include'),),
-        plan.limitation))
+    graph = protocol_graph().require_publishable()
+    title = 'NanoStrand-seq'
+    stages = graph.materials
+    start = stages['tag2_clean_kept']
+    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for material, step, description in (
+        ('pcr_product', 'The single amplification primer copies both tagged ends',
+         'The copied genomic duplex carries the second barcode at one end and the copied first barcode at the other.'),
+        ('long_clean2_kept', 'Long amplicons are kept after pooling',
+         'Two 0.7× bead selections favour fragments longer than about 1 kb.'),
+        ('ont_end_prepped', 'End preparation adds a 3′ dA to each strand',
+         'INFERRED — SQK-LSK109 end preparation of the barcode-bearing amplicon.'),
+        ('ont_recovered', 'Motor-loaded dT adapters join both ends',
+         'INFERRED — each strand can enter the pore from its adapter end.'),
+    ):
+        state = stages[material]
+        retained.react(step, state.state.rows(), name=state.label, note=description)
     cell, first_barcode, second_barcode = BARCODE_EXAMPLE
-    example = amplified_reference(first_code=first_barcode, second_code=second_barcode)
-    parts.append(info(f'The authors’ GM12878 demultiplexing workbook assigns Bar19 first '
-                      f'and Bar9 second to {cell}. The two 24-base sequences come from '
-                      'the author FASTA. The original physical oligo orders and this '
-                      'cell’s accession crosswalk remain open.'))
-    parts.append(panel(Scene.duplex(list(example)).rows(),
-                       caption='INFERRED — tagged genomic duplex with the example cell’s barcode pair'))
-    parts.append(info('The Methods specify a 3′ amino group on the ME oligo. Supplementary '
-                      'Table S1 lists the 5′ phosphate and omits the amino group.'))
-    for endpoint in graph.sequencing:
-        stages = graph.materials
-        start = stages['tag2_clean_kept']
-        retained = Workflow(MolecularState(start.label, tuple(start.state.rows())),
-                            track_graph=False)
-        for material, title, description in (
-            ('pcr_product', 'The duplex acquires both copied barcodes',
-             'The copied genomic duplex retains the end barcodes.'),
-            ('long_clean2_kept', 'Long fragments continue from the pool',
-             'The retained fraction feeds sequencing-library preparation.'),
-            ('ont_recovered', 'The ligated library carries the sequencing adapter',
-             'The adapter junction remains unresolved.'),
-        ):
-            state = stages[material]
-            retained.react(title, state.state.rows(), name=state.label, note=description)
-        parts.extend(('<h2>From the tagged strands to the sequenced library</h2>',
-                      workflow_panel(retained),
-                      '<details><summary>Full strand-tagging and library preparation</summary>',
-                      workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>'))
-    parts.extend((
+    plan = next(iter(graph.sequencing.values()))
+    return assemble_page(graph, (
+        '<!doctype html><html lang="en">', head(title),
+        '<main class="wrap" data-protocol-complete="true">', f'<h1>{title}</h1>',
+        info('NanoStrand-seq labels the newly replicated strand of a single G1 nucleus with BrdU, '
+             'tagments the genome, nicks the BrdU strand with Hoechst/UVA light and tags the two '
+             'parental strands with separate barcoded primers before nanopore sequencing. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info(f'The representative molecule follows GM12878 cell {cell}: the author workbook '
+             'assigns Bar19 as its first and Bar9 as its second barcode, and the 24-base codes '
+             'come from the author FASTA. INFERRED — SQK-LSK109 end preparation and adapter DNA '
+             'strands follow standard ONT chemistry; the motor protein and leader are unpublished.'),
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>From the tagged strands to the sequenced library</h2>',
+        workflow_panel(retained),
+        '<details><summary>Full strand-tagging and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
         '<details><summary>Amplicon quantification for pooling</summary>',
         '<p>The Qubit result informs equal-amount pooling of the retained cell amplicons.</p>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'quant_measured', stop_steps={'quant'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'quant_measured', stop_steps={'quant'})),
         '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        panel(stages['library'].state.rows(),
+              caption='INFERRED — adapter-joined amplicon of the example cell'),
+        '<p>A variable-length nanopore read contains genomic sequence with barcodes at its ends. '
+        'Their combination identifies the cell. A template-strand read starts with the forward '
+        'second barcode and ends in the reverse first barcode; non-template reads have the '
+        'opposite arrangement and are reverse-complemented in analysis.</p>',
+        read_spec_table((read_spec('Read 1', 'variable', 'Genomic sequence with cell and strand '
+                                   'identifiers at the read ends', 'extract_then_include'),),
+                        plan.limitation),
+        '</section>',
+        AnnotationSlot.SEQUENCING,
+        '<p class="research-notes"><a href="01_nanostrand-seq.html">Research notes</a></p>',
+        '</main></html>',
     ))
-    for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
-        parts.append(render_annotations(graph, slot))
-    parts.append('</main></html>')
-    return '\n'.join(parts)
 
 
 def selftest():
@@ -432,6 +489,7 @@ def selftest():
             c('Original TableS1 sequence column whole barcode rows',values,['AATGATACGGCGACCACCGAGATCT']*40)
             c('Original first whole ordering template',shared[int(rows[4].find("m:c[@r='B5']/m:v",ns).text)],'ACACTCTTTCCCTACACGACGCTC[Bar1-24]TCGTCGGCAGCGTCAGATGTG')
             c('Original second whole ordering template',shared[int(rows[5].find("m:c[@r='B6']/m:v",ns).text)],'ACACTCTTTCCCTACACGACGCTC[Bar49-64]TCGTCGGCAGCGTCAGATGTG')
-    c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
+    c('Graph passes the publication contract',g.publication_problems(),[])
+    c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c.report()
 if __name__=='__main__':selftest()

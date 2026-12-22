@@ -5,63 +5,76 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
-import snm3c as M
-import seqprimers as sp
-from chemdraw import Scene, panel, protocol_graph_panels
+from chemdraw import Construct, MolecularState, Workflow, strand_row, workflow_panel
 from page import head, info
-from protocol_graph import AnnotationSlot
-from protocol_views import handoff_section, render_annotations, sequencing_limitation
+from protocol_views import SequencingReadout, WorkflowSection
+import snm3c as M
 
 OUT = HERE.parent / "sn-m3c-seq.html"
 
 
+def retained_route(graph):
+    start = graph.materials["inactive"]
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    for endpoint, label, note in (
+        ("contacts", "Join DpnII contact ends",
+         "Compatible cohesive ends ligate directly without an intervening biotin fill-in."),
+        ("released", "Recover contact DNA from one sorted nucleus",
+         "The companion library procedure uses Proteinase K after sorting, before bisulfite conversion."),
+        ("converted", "Bisulfite-convert contact DNA from one sorted nucleus",
+         "The selected example shows a physical U at the converted junction cytosine."),
+        ("copied", "Copy a converted strand with the blocked RP-H primer",
+         "The new DNA encodes the conversion signal in copied bases. The primer contributes "
+         "a six-base inline nucleus barcode ahead of its H9 priming tract."),
+        ("adapted", "Tail the denatured copy and ligate the P7-side stub",
+         "After pooled primer cleanup, the inherited Adaptase step supplies the 3′ PCR side. "
+         "The depicted tail and stub have unassigned native bases and extent."),
+        ("pcr_copied_rp", "Copy the template with the P7 primer",
+         "The inferred first PCR daughter carries the full ordered P7 arm and copies through "
+         "the RP-H region. The original P7 binding footprint remains open."),
+        ("amplified", "Copy from the RP-H side with P5",
+         "The P5 primer binds the copied RP-H region across 18 bases. Reciprocal amplification "
+         "retains both ordered primer ends and the inline nucleus barcode."),
+        ("submitted_pool", "Recover and combine the indexed pools for sequencing",
+         "SPRI recovery, concentration measurement and normalization precede PE150 sequencing."),
+    ):
+        output = graph.materials[endpoint]
+        rows = [strand_row(output.state)] if isinstance(output.state, Construct) else output.state.rows()
+        workflow.react(label, rows, name=output.label, note=note)
+    return workflow_panel(workflow, cls="long")
+
+
 def render() -> str:
     graph = M.protocol_graph()
-    graph.require_publishable()
-    plan, = graph.sequencing.values()
-    endpoint = Scene()
-    endpoint.strand("endpoint order", plan.library.segments,
-                    label="Regional order on one amplified contact molecule")
+    readout = SequencingReadout(
+        "submitted_pool", caption=M.FINAL_CAPTION,
+        note="The selected single-nucleus product follows the cited Luo ending chemistry. "
+             "The example uses published RP-H and PCR members, with native assignments open.",
+        after_html=(
+            "<p>" + M.READ1_DESCRIPTION + " is read from the RP-H side. "
+            "Read 2 enters from the Adaptase side. The two outer indexes belong to the "
+            "library pool. Both mates are 150 bases in the source.</p>"
+        ),
+    )
     return "\n".join((
-        head(M.TITLE), '<main class="wrap" data-protocol-complete="true">',
+        head(M.TITLE),
+        '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both 150-base mates contribute contact and methylation information. '
-        'The inherited RP-H primer carries an inline nucleus identifier. '
-        'The outer PCR indexes label library pools. Exact native '
-        'barcode positions and acquisition of the pool indexes remain open.</p>',
-        sp.read_spec_table(M.READ_SPECS),
-        panel(endpoint.rows(), cls="long", caption=M.FINAL_CAPTION),
-        info("The cultured-cell libraries used MiSeq or HiSeq 4000. The human cortex "
-             "libraries used HiSeq 4000 or NovaSeq 6000."),
-        info("The analysis trims 25 bases from the 5′ end and three from the 3′ end "
-             "of each mate. Those processing windows leave physical adapter and primer positions open."),
-        sequencing_limitation(plan),
-        render_annotations(graph, AnnotationSlot.SEQUENCING),
-        '<h2>From DpnII contact ligation to the single-nucleus methylome library</h2>',
-        '<p>DpnII cohesive ends join directly. After sorting, the selected nucleus '
-        'supplies DNA for bisulfite conversion. RP-H copies the converted strand '
-        'and adds the inline identifier before pooling. Adaptase completes the '
-        'other end, and PCR adds the outer indexes.</p>',
-        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("contacts", "inactive"),
-            ("nucleus", "remaining_contacts"),
-            ("converted", "nucleus"),
-            ("copied", "annealed"),
-            ("pooled", "treated"),
-            ("adapted", "ss_copies"),
-            ("amplified", "adapted"),
-            ("clean3", "column_pool"),
-        )),
-        '<details><summary>Inherited snmC-seq2 finishing and acquisition scope</summary>',
-        info(M.CAVEAT), info(M.SEQUENCING_ENDING), handoff_section(graph),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<p>A separately withdrawn conventional MiSeq library assesses the '
-        'contact preparation. Its graph is in the full preparation disclosure.</p>',
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph),
+        '<details><summary>Full contact preparation, QC and inherited finishing</summary>',
+        WorkflowSection("Complete molecular preparation").render(graph),
+        '<p>The separate conventional MiSeq QC aliquot evaluates the contact preparation. '
+        'The cultured-cell libraries used MiSeq or HiSeq 4000, and human cortex libraries used '
+        'HiSeq 4000 or NovaSeq 6000.</p>',
+        f'<p>The <a href="{M.PROTOCOL_EXCHANGE_PDF}">cited Protocol Exchange v1</a> describes '
+        'NlaIII tissue digestion and the shared single-nucleus library workup. The illustrated '
+        'DpnII restriction and inactivation follow the defining Methods.</p>',
         '</details>',
+        readout.render(graph),
+        '<details><summary>Representative oligo orders and Adaptase limits</summary>',
+        info(M.CAVEAT), '</details>',
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '</main>',
     ))
 

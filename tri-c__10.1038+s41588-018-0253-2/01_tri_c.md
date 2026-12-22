@@ -1,5 +1,30 @@
 # Tri-C — research notes
 
+## Sequencing boundary review — 2026-12-19
+
+The 2018 detailed protocol names E7335/E7500 oligo sets independently of
+its E6040/E7370 DNA-preparation-mix discrepancy. NEB’s February 2013
+E7335 Set 1 manual, Fig. 1 and pp. 5–9, shows ligation of the dA-tailed
+fragment to the hairpin, opening by USER at the loop dU, and the E7336A
+universal and single-index primer orders. The E7500 component table
+corroborates the shared universal primer and adaptor and a six-base
+sample-index family with two additional member-dependent bases between P7
+and the six-base index. The depicted primer uses the E7335 Set 1 register.
+The graph shows the compatible double-hairpin
+intermediate, the opened product, and the indexed amplicon before
+capture. Individual index bases and index acquisition remain open.
+[NEB E7335 period manual](https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs)
+[NEB E7500 manufacturer manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7500.pdf?hash=6A4D762CFCA8D4B0FD04BEA9B53D7E45&rev=e52f8e4dfbeb4136a6a4adc16fc48391)
+
+The Roche SeqCap EZ Library SR v5.4 guide, Chapter 7, corroborates the
+named accessory kit’s combined Post-LM-PCR oligos and the two bead
+aliquots. The Roche TruSeq technical note prints TS-PCR 21-mers. Their
+relationship to the distinct Accessory Kit v2 Post-LM stock remains
+unverified. Both rounds of capture therefore have unresolved PCR
+termini and the open sequenced endpoint retains that limitation.
+No public reads were sampled.
+[Roche guide v5.4](https://manualzz.com/doc/55429624/roche-06588786001-sequencing-solutions-seqcap-ez-library-...)
+
 ## Active native migration, 2026-10-18
 
 Three originals inspected: published PMC6265079 Methods167–179; ProtocolExchange original **v1**, printed2018-11-01, DOI10.1038/protex.2018.113, hash305eb587-1929-4194-ae08-2f671e6ca7b6, pp5–8/Tables3,5; original **v2**, printed2019-05-22, DOI10.21203/rs.2.1650/v2, hash4775ee2d-6cce-43f0-bc35-b2c0f1eb2bf9, title/revision/materials/kit-option and stock contexts. Revision identities remain separate; the2019 method is not substituted for2018 chemistry. Superseded-preprint numerical comparison is historical, not an active published discrepancy.
@@ -112,3 +137,52 @@ Exchange v1 assignments for those operations. The exact study
 adapter and primer strands, selected indexes, USER cleavage site
 and index acquisition remain open.
 [NG Capture-C](https://doi.org/10.1038/nmeth.3664)
+
+## Sequencing arms after the second capture
+
+The diagram follows the endogenous mouse chromatin route. The directly cited
+2018 Protocol Exchange v1 names Roche SeqCap EZ Accessory Kit v2
+(07145594001), its two Post-LM-PCR oligos and the two independent bead-bound
+PCR portions in each capture. The manufacturer’s SeqCap EZ Library SR v5.4
+guide, chapter 7, corroborates the combined primer supply.
+[Tri-C Protocol Exchange v1](https://doi.org/10.1038/protex.2018.113)
+[Roche SeqCap EZ Library SR v5.4](https://manualzz.com/doc/55429624/roche-06588786001-sequencing-solutions-seqcap-ez-library-...)
+
+Schreiber et al. (2019), printed p. 9, identify the same Accessory Kit v2 and
+print forward `5′-AATGATACGGCGACCACCGAGA-3′` and reverse
+`5′-CAAGCAGAAGACGGCATACGAG-3′` in “Sample library preparation”. In
+“Washing”, they reuse those primers on the bead-bound post-capture material.
+Their orders support compatible primer contacts for the Tri-C reagent.
+The historical Tri-C kit lot remains unassigned.
+[Schreiber et al., published article](https://doi.org/10.1186/s13007-019-0486-9)
+
+The 21-base candidate primers bind at the outer edges of the NEBNext arms
+in opposite orientations. The computed sites preserve both physical ends,
+the sequencing arms, the i7 register and the intervening genomic
+concatemer through each bead-bound PCR, cleanup and pooling step. The
+readout shows the resulting representative duplex and the inferred Read 1
+and Read 2 primer contacts.
+
+Appendix II of the recovered v1 supplement lists both NEB six-base index
+sets and the corresponding Roche HE-oligo compatibility groups. It
+provides no per-sample assignment. The i7 member and the technical index
+cycle mask remain open. The study distinguishes its first erythroid MiSeq
+PE250 experiment from its second multiplexed NextSeq PE150 experiment.
+No raw reads were sampled in this bounded pass.
+[Protocol Exchange v1 original appendix](https://assets-eu.researchsquare.com/files/nprot-7047/v1/supplement_0.docx)
+
+## Preparation kit named in the 2018 heading
+
+The period E7370 Version 3.0 (August 2015) guide combines end preparation
+in §1.1 and uses the Blunt/TA Ligase Master Mix and Ligation Enhancer in
+§1.2. In that guide §1.3 describes cleanup of adaptor-ligated DNA and
+§1.5 describes post-PCR cleanup. The 2018 Tri-C protocol uses the
+E6040 section numbering. It separates end repair, intermediate bead
+cleanup, Klenow dA-tailing and Quick Ligation/T4 DNA ligase. Its ligation
+recipe matches NEB’s E6040 multiplex-oligo workflow. The E7370 heading
+remains an original source discrepancy, and the historical prep lot is
+unassigned. The v1 materials also transpose the E7335 and E7500 kit
+numbers. The vendor names and Appendix II identify E7335 as Set 1 and
+E7500 as Set 2.
+[Period E7370 v3 manual](https://web.archive.org/web/20151001044847id_/https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf)
+[NEB E6040 protocol](https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-master-mix-set-for-illumina-e60401)

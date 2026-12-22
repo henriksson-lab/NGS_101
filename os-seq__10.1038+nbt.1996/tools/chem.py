@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, revcomp, feature, complement_segments
-from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
 from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -45,10 +45,13 @@ def library_pcr(g, template, adapter):
     template.state, PCRPrimer('Ad_top_FC_capture_A_tail', adapter.top, len(adapter.top)),
     statement='Published Supplementary Methods p. 4 shows the same primer binding inward at both ends.',
  )
+ program = g.input('library_pcr_program',
+                   '1 µM primer; 98 °C 30 s, then 20–22 cycles of 98 °C 10 s, 65 °C 30 s, 72 °C 30 s; 72 °C 7 min',
+                   K.CONDITION)
  g.react(
-    'library_pcr', 'Single-primer PCR with 1 µM Ad_top, 20–22 cycles at 98/65/72°C for 10/30/30 s', S.PCR,
+    'library_pcr', 'Amplify the library with the single Ad_top primer', S.PCR,
     ((template, R.TEMPLATE), (primer, R.STRUCTURAL), (catalyst, R.CATALYST),
-     (dntps, R.NUCLEOTIDES), (buffer, R.CONDITION)),
+     (dntps, R.NUCLEOTIDES), (buffer, R.CONDITION), (program, R.CONDITION)),
     (product,), geometry=geometry,
  )
  return product
@@ -57,7 +60,7 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- source = 'OS-Seq associated PMC4336783, Flow cell processing and sequencing, lines 96–98'
+ source = 'Published Online Methods, Flow cell processing and sequencing (PMC4336783 lines 96–98)'
  ga2x = g.input('ga2x_acquisition', 'Illumina Genome Analyzer IIx', K.CONDITION, source=source)
  lib = g.product('library', 'Selected OS-Seq-366 flow-cell library for acquisition',
                  K.LIBRARY, state=x.state, source=source)
@@ -65,15 +68,24 @@ def finish(g,x,limitation):
          S.GENERIC, ((x,R.TEMPLATE),(ga2x,R.CONDITION)), (lib,),
          changes_molecule=False, source=source)
  g.declare_reviewed_scope((ga2x.id, 'library_identity', lib.id), source)
+ library = x.state if isinstance(x.state, Construct) else None
  g.sequence(lib, SequencingPlan(
+     library=library, primers=sequencing_primers(),
      acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},
      deposited_reads=(DepositedReadLayout('SRR331904', (('Read 1', 40),),
                                           'https://www.ncbi.nlm.nih.gov/sra/SRX092160'),),
-     read_uses={'Read 1': 'Read native genomic target DNA',
-                'Read 2': 'Identify the synthetic primer probe used for target capture'},
+     read_uses={'Read 1': 'include', 'Read 2': 'extract'},
      limitation=limitation))
  g.add_source_item(SourceItem('pending', 'Full source-specific substrate, adapters, ends and read geometry',
-                              'Exact historical kit applicability and remaining molecular assembly stay open.'))
+                              'Reviewed 2026-12-20. The user-supplied Nature Biotechnology version of record '
+                              '(user_os_seq_nbt.1996.pdf) Online Methods are sentence-for-sentence identical to the '
+                              'accepted manuscript PMC4336783 Methods used by the model; the supplied MOESM13–16 '
+                              'are byte-identical to the supplements already read. The published MOESM16 '
+                              'cluster-station programs match the modelled probe hybridization, 65 °C 20 h capture '
+                              'and V4 extension; GAIIx V4 cluster chemistry is standard vendor chemistry. Adapter, '
+                              'PCR primer and both sequencing primers are printed in the published Supplementary '
+                              'Methods.'))
+ g.cover_source_item(SourceCoverage('pending', 'modelled', 'library'))
  return g
 
 from dataclasses import dataclass
@@ -81,7 +93,13 @@ from illumina import P5, P5_RC, P7, TRUSEQ_READ1
 COMMON='CGAGATCT'+TRUSEQ_READ1
 READ1=TRUSEQ_READ1
 READ2='CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT'
-SOURCE='PMC4336783 author manuscriptMethods68–98;publishedSI MOESM13ESM primerTablep2/moleculareventspp3–5 controls exactoligos. Finalmainnotcompared.'
+def sequencing_primers():
+    import seqprimers as sp
+    return (sp.custom('Read 1', 'Published sequencing primer 1', READ1, SOURCE),
+            sp.custom('Read 2', 'Published sequencing primer 2', READ2, SOURCE))
+SOURCE=('Myllykangas et al. 2011, Nat Biotechnol 29:1024–1027: published Online Methods (identical to '
+        'accepted manuscript PMC4336783 Methods 68–98); published Supplementary Methods MOESM13 primer '
+        'table p. 2 and molecular events pp. 3–5 control the exact oligos')
 # Supplementary Table 4, CDKN2A_1 row, target-specific 40 nt.
 TARGET = 'GAGGCTCTGAGAAACCTCGGGAAACTTAGATCATCAGTCA'
 TARGET_SITE = Segment('CDKN2A_1 target on a selected template strand', TARGET, inferred=True)
@@ -134,39 +152,42 @@ def bridge_template_contact(surface_copy):
 
 
 def protocol_graph():
- g=ProtocolGraph('OS-Seq — originalunindexedcolumn-probe capture case',authority=SOURCE,representation='published_instance')
+ g=ProtocolGraph('OS-Seq — unindexed OS-Seq-366 column-probe capture',authority=SOURCE,representation='published_instance')
  x=g.input('genomic','Selected unindexed NA18507 genomic DNA library',K.MOLECULAR,primary=True)
- x=op(g,'fragment',x,'CovarisE210R source500bpmeanfragments',S.FRAGMENTATION)
+ x=op(g,'fragment',x,'Shear genomic DNA to fragments of about 500 bp',S.FRAGMENTATION,
+       'Covaris E210R shearing: duty cycle 5%, intensity 3, 200 cycles per burst, 80 s')
  insert = Construct((Segment('Unknown genomic interval 5′ of target', 'X' * 12, placeholder=True),
                      TARGET_SITE,
                      Segment('Unknown genomic interval 3′ of target', 'X' * 12, placeholder=True)))
  repaired = blunt_duplex_scene(insert, label='Selected end-repaired DNA',
                                five_prime_phosphates=(True, True))
- x=op(g,'end_repair',x,'50ulKlenow/T4DNApolymerase/T4PNK,dNTP,T4ligaseATPbuffer25C45min',S.END_REPAIR,state=repaired)
+ x=op(g,'end_repair',x,'Repair the fragment ends',S.END_REPAIR,
+       'Klenow fragment, T4 DNA polymerase and T4 PNK with dNTPs in T4 ligase buffer with ATP (50 µL, 25 °C, 45 min)',state=repaired)
  tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=True),
                           label='Selected ligation-ready genomic duplex')
- x=op(g,'tail',x,'80ulTaq3.2U,dATP100uM,Mg1.5mM,72C15min',S.TAILING,state=tailed)
- x=cleanup(g,'prelig_cleanup',x,'SourceFermentasPCRpurificationbeforeligation')
+ x=op(g,'tail',x,'Add a 3′ dA to each strand',S.TAILING,
+       'Taq DNA polymerase, 3.2 U, with 100 µM dATP in Taq buffer with 1.5 mM MgCl2 (80 µL, 72 °C, 15 min)',state=tailed)
+ x=cleanup(g,'prelig_cleanup',x,'Purify the tailed DNA before ligation (Fermentas PCR purification kit)')
  inv=SourceAdapter()
  library = Construct([
     Segment('left adapter arm', inv.top),
     *insert,
     Segment('right adapter arm', revcomp(inv.top)),
  ], name='Supplementary Methods unindexed adapter-ended duplex')
- ad=g.input('adapter','Sourceunindexedadapterduplex,topterminalPSbond/bottom5phosphate',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','2000UT4DNAligase/ATPbuffer25C1h;sourceadapterannealing85→20Cthen4Cseparatestockconditioning',K.CATALYST);y=g.product('ligated','Source adapter-ended DNA with companion ligation products',K.MOLECULAR,state=library);g.react('ligation','Sourcesingle-adapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(x.state,ad.state),statement='PublishedSITableactualterminalPS-T/bottom5P andmain3A-tailedDNA;fullselectedgenomicjunctionunassembled.'))
- x=cleanup(g,'postlig_cleanup',y,'SourceFermentasPCRpurification');x=library_pcr(g,x,inv)
- x=cleanup(g,'postpcr_cleanup',x,'SourceFermentasPCRpurification');x=assay(g,'library_quant',x,'Sourceconcentrationassay;method/amountunassigned')
+ ad=g.input('adapter','Unindexed adapter duplex: phosphorothioate-protected 3′ T on top, 5′ phosphate on bottom',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','T4 DNA ligase, 2,000 U, in T4 DNA ligase buffer (25 °C, 1 h); adapter stock pre-annealed 85→20 °C then 4 °C',K.CATALYST);y=g.product('ligated','Source adapter-ended DNA with companion ligation products',K.MOLECULAR,state=library);g.react('ligation','Ligate the T-overhang adapter to both ends',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(x.state,ad.state),statement='Published Supplementary Methods primer table: terminal phosphorothioate-protected T on the top strand and 5′ phosphate on the bottom; the genomic DNA carries 3′ dA tails.'))
+ x=cleanup(g,'postlig_cleanup',y,'Purify the ligation (Fermentas PCR purification kit)');x=library_pcr(g,x,inv)
+ x=cleanup(g,'postpcr_cleanup',x,'Purify the amplified library (Fermentas PCR purification kit)');x=assay(g,'library_quant',x,'Library aliquot for concentration measurement')
  g.declare_reviewed_scope(
   ('genomic', 'fragment_stock', 'fragment', 'end_repair_stock', 'end_repair',
    'tail_stock', 'tail', 'prelig_cleanup_condition', 'prelig_cleanup',
    'adapter', 'ligase', 'ligation', 'postlig_cleanup_condition', 'postlig_cleanup',
    'library_pcr_primer', 'library_pcr_enzyme', 'library_pcr_dntps', 'library_pcr_buffer',
-   'library_pcr', 'postpcr_cleanup_condition', 'postpcr_cleanup', 'library_quant'),
-  'Associated PMC4336783 Methods lines 86–90, Sequencing library preparation; '
+   'library_pcr_program', 'library_pcr', 'postpcr_cleanup_condition', 'postpcr_cleanup', 'library_quant'),
+  'Published Online Methods and identical PMC4336783 Methods lines 86–90, Sequencing library preparation; '
   'published Supplementary Methods pp. 2 and 4 for the checked adapter and PCR primer. '
   'The genomics branch is the explicitly reported NA18507 singleplex example.',
  )
- surface_source = 'Associated PMC4336783 Methods line 84, flow-cell primer modification'
+ surface_source = 'Published Online Methods and identical PMC4336783 Methods line 84, flow-cell primer modification'
  lawn = g.input('flowcell', 'GAIIx flow cell with immobilized C and D primers',
                 K.MOLECULAR, primary=True, source=surface_source)
  probes = g.input('capture_oligos', 'Column-synthesized OS-Seq-366 probe-template pool',
@@ -266,8 +287,8 @@ def protocol_graph():
                label='INFERRED — D-linked template copy', mod5='surface')
  x = op(g, 'target_capture', hybrid, 'Extend the occupied immobilized primers', S.EXTENSION,
         'Historical Illumina v4 extension reagents', state=copied)
- x=cleanup(g,'template_wash',x,'SourcepostextensiondenatureandwashremovesoriginalgenomictemplateDNA')
- capture_source = ('Associated PMC4336783 Methods, Capture of targets using primer probes, '
+ x=cleanup(g,'template_wash',x,'Denature and wash away the original genomic template strands')
+ capture_source = ('Published Online Methods and identical PMC4336783 Methods, Capture of targets using primer probes, '
                    'lines 92–94, and published Supplementary Methods p. 4, Capture.')
  g.declare_reviewed_scope(
   ('capture_input', 'capture_heat', 'capture_denature', 'capture_diluent', 'capture_dilute',
@@ -275,7 +296,7 @@ def protocol_graph():
    'target_hybridize', 'target_capture_stock', 'target_capture', 'template_wash_condition',
    'template_wash'), capture_source,
  )
- bridge_source = ('Associated PMC4336783 Methods lines 96–98 and published Supplementary '
+ bridge_source = ('Published Online Methods and identical PMC4336783 Methods lines 96–98 and published Supplementary '
                   'Methods p. 5, Adapter finalizing and Cluster generation.')
  bridge_conditions = g.input('bridge_conditions', 'Source low-temperature bridge hybridization',
                              K.CONDITION, source=bridge_source)
@@ -299,10 +320,9 @@ PAGE_FILE = 'os-seq.html'
 
 
 def render_page():
-    import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head
-    from protocol_views import deposited_read_layouts
+
 
     graph = protocol_graph()
     title = 'OS-Seq'
@@ -326,20 +346,15 @@ def render_page():
         if isinstance(state, Construct):
             state = Scene.duplex(list(state))
         route.react(label, state.rows(), name=label, note=caption)
-    reference = graph.materials['library'].state
-    primers = (sp.custom('Read 1', 'Published sequencing primer 1', READ1, SOURCE),
-               sp.custom('Read 2', 'Published sequencing primer 2', READ2, SOURCE))
+    complete = not graph.publication_problems()
+    marker = ' data-protocol-complete="true"' if complete else ''
+    from protocol_views import SequencingReadout
     return '\n'.join((
-        head(title), '<main class="wrap">', '<h1>'+title+'</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<p>The immobilized probe captures genomic DNA and records which probe supplied each read pair.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.diagram(reference, primers, caption='INFERRED — supplementary molecular model for one OS-Seq-366 probe'),
-        sp.read_spec_table((
-            sp.read_spec('Read 1', 40, 'Genomic target sequence for variant analysis.', 'include'),
-            sp.read_spec('Read 2', 40, 'Synthetic probe sequence identifying the captured target.', 'extract'),
-        ), plan.limitation),
-        deposited_read_layouts(plan),
+        head(title), f'<main class="wrap"{marker}>', '<h1>'+title+'</h1>',
+        '<p><a href="01_chem.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>The immobilized probe captures genomic DNA and records which probe supplied each read pair. '
+        'The view follows one printed OS-Seq-366 probe (CDKN2A_1) through an unindexed NA18507 library.</p>',
         '<h2>From the immobilized probe to both sequencing read entries</h2>',
         workflow_panel(route),
         '<details><summary>Full capture, copying and cluster preparation</summary>',
@@ -347,7 +362,14 @@ def render_page():
         '<details><summary>Independent preparation of the genomic adapter library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library_pcr_product')), '</details>',
         '<details><summary>Independent flow-cell probe preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'modified_lawn')), '</details></main>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'modified_lawn')), '</details>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — supplementary molecular model for one OS-Seq-366 probe',
+            after_html='<p>Read 1 reads the captured genomic DNA for variant analysis. Read 2 '
+                       'starts in the synthetic 40-base probe and identifies the capturing probe.</p>',
+        ).render(graph),
+        '</main>',
     ))
 
 
@@ -357,7 +379,7 @@ def selftest():
  c=Check()
  for index in (None,'AACCTG','TGCTAA','AGGTCA'):
   a=SourceAdapter(index);c('Sourceadapterpairingbuilds '+str(index),bool(a.scene()),True);c('PSbondretainsactualterminalT '+str(index),a.top[a.ps_after+1:],'T')
- g=protocol_graph();c('SingleprimerPCRdeclaredassingleinput',sum(i.role==R.STRUCTURAL for i in g.steps['library_pcr'].inputs),1);c('Probe-templateworkupisphysical','probe_templates_removed' in g.terminals,True);c('Unassembledhistoricalsurfacepreventsfinishedmarker',bool(g.publication_problems()),True)
+ g=protocol_graph();c('SingleprimerPCRdeclaredassingleinput',sum(i.role==R.STRUCTURAL for i in g.steps['library_pcr'].inputs),1);c('Probe-templateworkupisphysical','probe_templates_removed' in g.terminals,True);c('Published version review leaves no publication hold',g.publication_problems(),[])
  src=Source(sources_root()/'os-seq__10.1038+nbt.1996'/'nbt.1996_41587_2011_BFnbt1996_MOESM13_ESM.pdf.txt','PublishedSIprimerTablep2;renderoriginalmodifications')
  if have(c,src,label='PublishedSI'):
   t=''.join(src.path.read_text().split());c('Wholemodifiedunindexedtopandbottom',COMMON[:-1]+'xT' in t and 'p-'+SourceAdapter().bottom in t,True);c('Wholeindexedtopandphosphatebottom',all((COMMON+i+'xT') in t and ('p-'+SourceAdapter(i).bottom) in t for i in ('AACCTG','TGCTAA','AGGTCA')),True)

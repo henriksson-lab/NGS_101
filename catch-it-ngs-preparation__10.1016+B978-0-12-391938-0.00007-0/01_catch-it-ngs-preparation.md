@@ -72,3 +72,11 @@ chapter, §§3.2–3.7](https://research.fredhutch.org/content/dam/research/heni
 ### Checkpoint 3900 source follow-up
 
 The standard fetcher recovered the complete author-hosted chapter. Section 3.7 separates analytical gel and concentration checks from dilution of the retained preparation before flow-cell application. The graph now carries that production dilution into the sequencing interface. Printed p. 184 gives a 2 µM preparation value, which is not an independently measured flow-cell loading concentration. The exact instrument primers and cycles remain open. [Published chapter, §3.7](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=16)
+
+## End repair, linked PE method and readout — 2026-12-21
+
+🟢 Chapter §3.3 end repair (T4 DNA polymerase, Klenow, T4 PNK, dNTPs in T4 ligase buffer with ATP, 20 °C 30 min) and §3.4 phenol/column cleanup are now part of the graph, starting from the §2.6 isolated DNA. The PCR program from §3.7 is a condition input, not part of a step label.
+
+🟡 §3 cites Quail et al. 2008 for the standard Illumina PE enzymology. Its Supplementary Protocols 3–5 match the chapter's end-repair, A-tailing and ligation order. The chapter prints every custom oligo. The Illumina PE Read 1 and Read 2 primer sites, HiSeq 2000 acquisition and the Illumina qPCR quantification option are standard vendor chemistry under the 2026-12-20 rule. They are drawn as inferred. López-Barragán et al. 2010 is cited only as the reason for the 60 °C extension, and §3.7 prints the program.
+
+The page now places the workflow before the sequencing readout. The dA-tailing output remains a placeholder insert with known 3′ dA ends.

@@ -7,17 +7,16 @@ from copy import deepcopy
 from dataclasses import replace
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import role
+from protocol_views import SourceRead
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina as il
 import seqprimers as sp
 
 def add_duplex(sc,key,parts,label):
  sc.strand(key,parts,label=label);bottom=complement_segments(parts)
  sc.anneal(key+" complement",bottom,to=key,pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label=label)
-def rc_parts(parts):
- return [role("copied VNanchor complement;5′N then B(C/G/T)",length_bp=2) if p.name=="VNanchor" else role(p.name+" copied complement",molecular_feature=p.feature,inferred=p.inferred) if p.is_role_token() else replace(p,name=p.name+" copied complement",top=revcomp(p.top)) for p in reversed(parts)]
 def tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None):return g.input(i,label,kind,state=state)
  def out(i,label,state=None,kind=MaterialKind.MOLECULAR):return g.product(i,label,kind,state=state)
@@ -32,14 +31,27 @@ SOURCE_OLIGO_EXCEPTIONS={"native_rt_primer":"Assembled bead-bound capture primer
 TITLE="HDST — native bead assembly and T7 spatial transcriptomics"
 NOTES="01_hdst.html"
 SOURCE='<a href="https://doi.org/10.1038/s41592-019-0548-y">Vickovic et al., Nature Methods2019</a>; directly cited Jemt et al.2016workflow.'
-SUMMARY="Split-pool bead oligos capture RNA at decoded spatial coordinates. Actual bead-extended cDNA is USER-released, second-strand synthesized and processed through source-known T7/RNA-adapter/secondRT operations before native indexing PCR."
-CAVEAT="Published synthesis15/14/15-base barcode pools and UMI5 differ from published preprocessing coordinates1–15,31–45,61–76 and77–82 (15/15/16 and UMI6). Physical molecules follow synthesis; the computational mask stays separate and unresolved. Superseded preprint UMI7 is not current authority. The paper describes vendor barcode/decoder pools as proprietary; exact native members remain unassigned in this capped pass, without a confirmedabsence claim. Jemt2016main supplies operation order/reaction cleanups; the Ståhl 2016 supplement supplies the delegated InPE1.0 and InPE2.0 primer orders. The shared InPE1.0 contact matches the copied HDST capture-primer handle; the other reaction geometry remains open. No canonical index width, complete endpoint shell or USER end geometry is substituted."
+SUMMARY="Split-pool bead oligos capture RNA at decoded spatial coordinates. Actual bead-extended cDNA is USER-released, second-strand synthesized and processed through T7 transcription, adapter ligation, second RT and indexing PCR."
+CAVEAT = ("Physical library segments follow the published bead synthesis. Exact bead-pool members, "
+          "the Bridge3/Bridge4 nick, the USER release boundary and the historical index member remain open.")
+CAPTURE_GUIDE = "https://link.springer.com/content/pdf/10.1038/s41596-018-0045-2.pdf"
+CAPTURE_SOURCE = ("Vickovic et al. HDST Methods, RNA-Seq library preparation and sequencing; "
+                  "Salmén et al. Nature Protocols 2018, Fig. 1b and steps 27B–31.")
+FINISH_SOURCE = ("Vickovic et al. HDST Methods; Jemt et al. 2016, Methods; Ståhl et al. "
+                 "2016, Supplementary Methods, cDNA library preparation and oligo table, PDF pp. 7–9.")
+ADAPTER_BODY = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
+RT_ORDER = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGA"
+INPE1_ORDER = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+INPE2_ORDER = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+INDEX_TAIL = "GTGACTGGAGTTC"
+INDEX_WIDTH = 6
 B12="GACTTGTCTAGAGC";B34="TGATGCCACACTACTC"
 T7="TAATACGACTCACTATAGGG";HANDLE="ACACGACGCTCTTCCGATCT"
 PRECURSOR_WRITTEN="/AmC6/UUUUUGACTCGTAATACGACTCACTATAGGGACACGACGCTCTTCCGATCT-Spatial_barcode_Pool1-Bridge1"
+CAPTURE_TAIL = "T" * 20
 BC=[feature("hdst.bc"+str(i),"spatial_barcode","whitelist",group="hdst.spatial",part="pool"+str(i),whitelist="HDST source pool"+str(i)) for i in (1,2,3)]
 UMI=feature("hdst.umi","umi","random");INDEX=feature("hdst.index","sample_index","unknown")
-def identity_parts():return [Segment("barcode1","N"*15,"cbc",placeholder=True,feature=BC[0]),Segment("bridge1+2",B12),Segment("barcode2","N"*14,"cbc",placeholder=True,feature=BC[1]),Segment("bridge3+4",B34),Segment("barcode3","N"*15,"cbc",placeholder=True,feature=BC[2]),Segment("UMI","N"*5,"umi",placeholder=True,feature=UMI),Segment("dT20","T"*20),Segment("VNanchor","VN",placeholder=True)]
+def identity_parts():return [Segment("barcode1","N"*15,"cbc",placeholder=True,feature=BC[0]),Segment("bridge1+2",B12),Segment("barcode2","N"*14,"cbc",placeholder=True,feature=BC[1]),Segment("bridge3+4",B34),Segment("barcode3","N"*15,"cbc",placeholder=True,feature=BC[2]),Segment("UMI","N"*5,"umi",placeholder=True,feature=UMI),Segment("dT20",CAPTURE_TAIL),Segment("VNanchor","VN",placeholder=True)]
 def capture_parts(stage=3,released=False):
  prefix=([role("native USER-released5′boundary; end chemistry unassigned")] if released else [Segment("USER-sensitive dU5","U"*5)])+[Segment("source leader","GACTCG"),Segment("T7 promoter",T7,"t7"),Segment("source Illumina handle",HANDLE,"r1")]
  ids=identity_parts()
@@ -71,10 +83,13 @@ def round2_ligation_geometry(substrate, stock, helper):
                  text="5′ phosphate adjacent to the bead-linked Bridge1 3′ end")
  return AdapterLigationGeometry.known("splinted",sc,statement="HDST Bead production states Bridge1 is 7 bases, the complementary splint is 14 bases and the donor is 5′ phosphorylated. The printed joined bridge fixes the nick after base 7.")
 
-def captured_scene(bead_state=None):
- sc=bead_scene() if bead_state is None else deepcopy(bead_state)
- sc.strand("RNA",[role("independent tissue poly(A)RNA; physical U")],label="hybridized RNA population; no covalent RNA–barcode fusion")
- return sc
+def captured_scene(bead_state, rna):
+    scene = deepcopy(bead_state)
+    scene.anneal("RNA", rna.segments, to="bead DNA",
+                 pair=("RNA poly(A) window", "dT20"),
+                 unpaired=("Tissue RNA body",),
+                 label="Tissue RNA with a representative poly(A) window")
+    return scene
 def cdna_parts():return [*capture_parts(released=True),role("extended antisense transcript cDNA")]
 def cdna_scene(duplex=False):
  sc=Scene()
@@ -88,36 +103,71 @@ def arna_parts(coding=None):
  start=Segment("transcribed GGG",coding[promoter].top[-3:])
  copied=[replace(p,top=p.top.replace("T","U")) for p in coding[promoter+1:-1]]
  return [start,*copied,role("antisense transcript RNA; physical U")]
-def arna_scene(ligated=False,template_state=None):
+def arna_scene(template_state):
  sc=Scene()
- coding=cdna_parts() if template_state is None else template_state.strands["promoter DNA"].segs
- parts=arna_parts(coding)+([role("native ligated RNA3′adapter; strand/end chemistry unassigned")] if ligated else [])
+ coding=template_state.strands["promoter DNA"].segs
+ parts=arna_parts(coding)
  start=Construct(coding).span("T7 promoter")[1]-len(parts[0].top)
- sc.strand("new aRNA",parts,at=start if not ligated else 0,label="Released antisense RNA; RNA U distinct from DNA T")
+ sc.strand("new aRNA",parts,at=start,label="Released antisense RNA; RNA U distinct from DNA T")
  add_duplex(sc,"DNA template",coding,"Independent promoter DNA duplex; may persist after cleanup")
  sc.strand("prior populations",[role("possible original RNA, USER fragments, primers and other reaction products; recovery unresolved")],label="independent possible carried species")
  return sc
-def second_cdna_scene(template_state=None):
- source = arna_scene(True) if template_state is None else template_state
- sc = deepcopy(source)
- arna_insert = source.strands["new aRNA"].segs[:-1]
- sc.strand("second cDNA", [role("native secondRT primer/adapter-derived end; geometry unassigned"),
-                           *rc_parts(arna_insert)], label="Selected second-RT-derived single DNA strand")
- return sc
-FINAL_LIBRARY=Construct([role("native PCR/Read1 end"),*identity_parts(),role("native transcript insert"),role("native opposite PCR/index end; width unassigned",molecular_feature=INDEX)],name="HDST source-limited library")
-SEQ_PRIMERS=();FINAL_CAPTION="Physical15/14/15barcodes+UMI5; native outer ends/index scheme unassigned."
-SEQUENCING_ENDING="Represented MOB run R1=125/R2=175; independent breast cancer cohort R1=150/R2=150. Index acquisition unassigned. The published computational R1 mask conflicts with physical synthesis lengths."
-READ_SPECS = (
-    sp.read_spec("Read 1", "125 (mouse olfactory bulb), 150 (breast tumor)",
-                 "Published preprocessing mask: barcode cycles 1–15, 31–45 and 61–76; "
-                 "UMI cycles 77–82. This mask conflicts with the synthesis lengths.", "extract"),
-    sp.read_spec("Read 2", "175 (mouse olfactory bulb), 150 (breast tumor)",
-                 "Transcript sequence", "include"),
-    sp.read_spec("Index 1 (i7)", None, "Index member, extent and acquisition unassigned",
-                 "undetermined"),
-    sp.read_spec("Index 2 (i5)", None, "Index scheme and acquisition unassigned", "undetermined"),
+def inferred_segment(name, bases, tag="", **kwargs):
+    return Segment(name, bases, tag, inferred=True, **kwargs)
+
+
+SECOND_RT = Construct([inferred_segment("Second RT primer", RT_ORDER)], name="Second RT primer")
+INPE1 = Construct([inferred_segment("P5 arm", INPE1_ORDER[:-len(il.TRUSEQ_READ1)], "p5"),
+                   inferred_segment("Read 1 site", il.TRUSEQ_READ1, "r1")], name="InPE1.0")
+INPE2 = Construct([inferred_segment("Read 2 site", INPE2_ORDER, "r2")], name="InPE2.0")
+INDEX_PRIMER = Construct([
+    inferred_segment("P7 arm", il.P7, "p7"),
+    inferred_segment("Sample index", "N" * INDEX_WIDTH, "i7", placeholder=True, feature=INDEX),
+    inferred_segment("Index primer 3′ tail", INDEX_TAIL, "r2"),
+], name="Index primer")
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["R2"])
+FINAL_CAPTION = "Inferred P5 and P7 library arms for mouse olfactory bulb"
+SEQUENCING_ENDING = (
+    "Published bead synthesis specifies spatial blocks of 15/14/15 bases and a five-base UMI. "
+    "The published Read 1 preprocessing mask uses 15/15/16 bases and a six-base UMI. "
+    "The diagram follows synthesis lengths. The six-base PCR index belongs to the documented "
+    "finishing design. The selected index and its acquisition remain open."
 )
-def oligos():return ("Precursor as source-written: "+PRECURSOR_WRITTEN,"Ligated bridge1+2: "+B12,"Ligated bridge3+4: "+B34)
+READ_SPECS = (
+    SourceRead("Read 1", 125, "Spatial barcode and UMI. Published mask: barcode cycles "
+               "1–15, 31–45 and 61–76, and UMI cycles 77–82.", "extract"),
+    SourceRead("Read 2", 175, "Transcript sequence", "include"),
+)
+
+
+def oligos():
+    return (
+        "Bead precursor: " + PRECURSOR_WRITTEN,
+        "Ligated Bridge1+2: " + B12,
+        "Ligated Bridge3+4: " + B34,
+        "Delegated ligation adapter: /rApp/" + ADAPTER_BODY + "/ddC/",
+        "Delegated second RT primer: " + RT_ORDER,
+        "Delegated InPE1.0: " + INPE1_ORDER,
+        "Delegated InPE2.0: " + INPE2_ORDER,
+        "Delegated index primer: " + il.P7 + "X" * INDEX_WIDTH + INDEX_TAIL,
+    )
+
+
+def copied_parts(product, transcript_label):
+    parts = []
+    for part in product:
+        if part.is_role_token() and "transcript" in part.name:
+            parts.append(role(transcript_label))
+            continue
+        name = part.name.rsplit(" / ", 1)[-1].rstrip("'")
+        parts.append(replace(part, name=name))
+    return parts
+
+
+def finishing_oligo(g, identifier, label, order):
+    return g.input(identifier, label, MaterialKind.OLIGO, state=order,
+                   source=FINISH_SOURCE, inferred=True)
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);inp,out,op,clean=tools(g)
  bead=g.input("bead","AmC6-linked precursor-bearing silica beads",MaterialKind.BIOLOGICAL,state=bead_scene(1),primary=True)
@@ -164,12 +214,18 @@ def protocol_graph():
  bead=op("ligate_round3","Split/pool and splint-ligate barcode3/capture tail",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor3,InputRole.STRUCTURAL),(helper3,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined3,geometry=geo3)
  decode=inp("decoders","14cycles complementaryFAM/Cy3/dark decoder pools and stripping",MaterialKind.OLIGO)
  bead=op("decode","Load array and decode native bead identities; strip decoder pools",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decode,InputRole.STRUCTURAL)),bead.state)
- rna=inp("rna","independent tissue poly(A)RNA after fixation/H&E/permeabilization",MaterialKind.MOLECULAR)
- captured=op("capture","Capture tissue RNA by poly(dT) hybridization",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(rna,InputRole.STRUCTURAL)),captured_scene(bead.state))
+ transcript = Construct([
+     role("Tissue RNA body"),
+     Segment("RNA poly(A) window", revcomp(CAPTURE_TAIL), inferred=True),
+ ], name="Polyadenylated tissue RNA")
+ rna = g.input("rna", "Tissue RNA after exonuclease I buffer and pepsin treatment",
+               MaterialKind.MOLECULAR, state=transcript, source=CAPTURE_SOURCE)
+ captured=op("capture","Anneal tissue RNA to the bead-linked poly(dT)",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(rna,InputRole.STRUCTURAL)),captured_scene(bead.state, transcript))
  primer=inp("native_rt_primer","actual assembled bead capture primer; same molecular species",MaterialKind.OLIGO,Construct(capture_parts()))
- rt=inp("ssiii","SuperscriptIII+actinomycinD/RNaseOUT;42°Covernight")
- bound=bead_scene();bound.strands["bead DNA"].segs.append(role("extended antisense transcript cDNA"))
- bound.strand("RNA",[role("independent original RNA; physical U")],label="retained RNA template")
+ rt = g.input("ssiii", "SuperScript III with RNaseOUT and actinomycin D; 42°C overnight",
+              MaterialKind.CATALYST, source=CAPTURE_SOURCE)
+ bound = deepcopy(captured.state)
+ bound.strands["bead DNA"].segs.append(role("extended antisense transcript cDNA"))
  cdna=op("rt","Extend native bead primer with first-strand DNA",StepKind.REVERSE_TRANSCRIPTION,((captured,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),bound)
  pk=inp("proteinase","ProteinaseK56°C1h")
  cdna=op("digest_tissue","Digest tissue; bead/cDNA not physically released by proteolysis",StepKind.DEPROTEINIZATION,((cdna,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),cdna.state)
@@ -183,47 +239,52 @@ def protocol_graph():
          StepKind.GENERIC, ((released,InputRole.TEMPLATE),), (transferred,),
          changes_molecule=False,source=transfer_source)
  g.declare_reviewed_scope(("transfer_released_cdna",),transfer_source)
- second=inp("second_mix","Jemt second-strand synthesis reagents; exact enzymes deferred")
+ second=inp("second_mix","DNA polymerase I and RNase H in the delegated second-strand synthesis")
  ds=op("second_strand","Synthesize actual paired-promoter dsDNA",StepKind.EXTENSION,((transferred,InputRole.TEMPLATE),(second,InputRole.CATALYST)),cdna_scene(True));ds=clean("second_cleanup","Jemt reaction cleanup after second strand",ds)
- repair=inp("end_repair_mix","Jemt end-repair reagents; exact end chemistry deferred")
+ repair=inp("end_repair_mix","T4 DNA polymerase in the delegated end repair")
  ds=op("end_repair","End-repair promoter-bearing DNA",StepKind.END_REPAIR,((ds,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),ds.state);ds=clean("repair_cleanup","Jemt reaction cleanup after end repair",ds)
  t7=inp("t7","T7IVT reagents with RNA nucleotides; detailed conditions deferred")
  arna=op("ivt","Transcribe new antisense RNA from paired T7promoter",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),arna_scene(template_state=ds.state));arna=clean("ivt_cleanup","Jemt reaction cleanup after IVT",arna)
- adapter_state=Scene()
- adapter_state.strand("RNA adapter", [role("Native 3′ adapter; ordered strand and ends unassigned")])
- adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER,adapter_state);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
- ligated_rna=deepcopy(arna.state)
+ adapter_state = Scene()
+ adapter_body = inferred_segment("3′ ligation adapter", ADAPTER_BODY, "r2")
+ adapter_state.strand("DNA adapter", [adapter_body], mod5="rApp", mod3="ddC")
+ adapter_state.ligation_end("DNA adapter", adapter_body.name, kind="single-strand",
+                            polarity="5-prime", owner="adapter", text="5′-preadenylated DNA donor")
+ adapter = g.input("rna_adapter", "Inferred preadenylated ddC-blocked DNA adapter",
+                   MaterialKind.ADAPTER, state=adapter_state, source=FINISH_SOURCE, inferred=True)
+ rl = inp("rna_ligase", "Truncated T4 RNA ligase 2 from the delegated finishing route")
  a_rna = arna.state.strands["new aRNA"]
  arna.state.ligation_end("new aRNA", a_rna.segs[-1].name, kind="single-strand",
-                         polarity="3-prime", owner="substrate", text="3′-OH RNA acceptor")
- ageo=AdapterLigationGeometry.unavailable(
-     "The inherited Jemt workflow ligates an adapter to the retained IVT RNA before second RT. "
-     "Ståhl's published adapter gives a 5′ preadenylated comparison. The robotic method "
-     "and HDST study do not identify their ordered oligo and donor chemistry here.",
-     arna.state,adapter.state)
- precedent = Scene()
- precedent.strand("Ståhl reference adapter", [
-     Segment("Published DNA adapter body", "AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC"),
- ], mod5="rApp", mod3="ddC")
- precedent.ligation_end("Ståhl reference adapter", "Published DNA adapter body",
-                        kind="single-strand", polarity="5-prime", owner="adapter",
-                        text="5′-preadenylated reference donor")
- reference = AdapterLigationGeometry.known(
-     "single-strand", arna.state, precedent,
-     statement="Ståhl et al. Science 2016, supplement pp. 7–9 identifies the preadenylated "
-               "adapter with a 3′ ddC block and a truncated T4 RNA ligase 2 reaction. "
-               "This is a comparator for the RNA 3′ acceptor on the selected HDST product. "
-               "Applicability of the exact donor order and reagents remains open.",
+                        polarity="3-prime", owner="substrate", text="3′-OH RNA acceptor")
+ ageo = AdapterLigationGeometry.known(
+     "single-strand", arna.state, adapter.state,
+     statement="Inferred from the explicitly delegated Ståhl ligation: the preadenylated "
+               "DNA 5′ end ligates to the IVT RNA 3′-OH and the donor retains its 3′ ddC block.",
  )
- ligated_rna.strands["new aRNA"].segs.append(role("native ligated RNA3′adapter; strand/end chemistry unassigned"))
- arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,
-         ((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),
-         ligated_rna,geometry=ageo)
- g.annotate(DetailView("rna_ligate", "INFERRED — Ståhl adapter end comparison",
-                       reference.statement, reference))
- arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
- rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
- copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene(arna.state));copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
+ ligated_rna = deepcopy(arna.state)
+ selected_rna = ligated_rna.strands["new aRNA"]
+ selected_rna.segs.append(adapter_body)
+ selected_rna.mod3 = "ddC"
+ ligated_rna.junction("new aRNA", selected_rna.segs[-2].name, adapter_body.name,
+                      "RNA 3′-O–P–5′ DNA ligation junction (inferred)")
+ arna = op("rna_ligate", "Join the delegated DNA adapter to the RNA 3′ end", StepKind.LIGATION,
+           ((arna, InputRole.TEMPLATE),(adapter, InputRole.STRUCTURAL),(rl, InputRole.CATALYST)),
+           ligated_rna, geometry=ageo)
+ arna = clean("rna_ligation_cleanup", "Jemt reaction cleanup after RNA adapter ligation", arna)
+ rtp = finishing_oligo(g, "second_rt_primer", "Inferred second RT primer", SECOND_RT)
+ rt2 = inp("second_rt", "SuperScript III from the delegated finishing route")
+ second_copy = PrimerExtension(Construct(selected_rna.segs, name="Adapter-ligated RNA"),
+                               rtp.state, len(RT_ORDER), FINISH_SOURCE, template_mod3="ddC")
+ second_cdna = second_copy.product("Adapter-primed second cDNA")
+ copied_scene = deepcopy(arna.state)
+ copied_scene.strand("second cDNA", copied_parts(second_cdna, "Sense transcript cDNA"),
+                     label="Second RT copies three adapter bases before entering the RNA")
+ copied = op("second_rt_copy", "Copy the remaining adapter and RNA into single-stranded DNA",
+             StepKind.REVERSE_TRANSCRIPTION,
+             ((arna, InputRole.TEMPLATE),(rtp, InputRole.STRUCTURAL),(rt2, InputRole.CATALYST)),
+             copied_scene)
+ g.annotate(DetailView("second_rt_copy", "Second RT primer contact", FINISH_SOURCE, second_copy))
+ copied = clean("second_rt_cleanup", "Jemt reaction cleanup after second cDNA synthesis", copied)
  cycle_source = "Vickovic et al. HDST Methods; Jemt et al. 2016, Figures 2 and 3, indexing cycle selection"
  retained_cdna=out("retained_second_cdna","Retained second cDNA for production indexing",copied.state)
  qc_aliquot=out("cycle_selection_sample","Sample of second cDNA for qPCR",copied.state,MaterialKind.QC)
@@ -231,43 +292,58 @@ def protocol_graph():
          StepKind.SPLIT,((copied,InputRole.TEMPLATE),),(retained_cdna,qc_aliquot),
          changes_molecule=False,source=cycle_source)
  cycles=out("index_cycles","qPCR-guided indexing cycle count",kind=MaterialKind.CONDITION)
- qf=inp("index_cycle_qpcr_forward","Analytical qPCR forward primer; order open",MaterialKind.OLIGO)
- qr=inp("index_cycle_qpcr_reverse","Analytical qPCR reverse primer; order open",MaterialKind.OLIGO)
- qp=inp("index_cycle_qpcr_polymerase","Analytical qPCR enzyme; identity open")
- assayed=out("index_cycle_qpcr_product","Assayed second-cDNA sample",kind=MaterialKind.QC)
- g.react("measure_index_cycles","Use the second-cDNA qPCR result to select indexing cycles",
-         StepKind.PCR,((qc_aliquot,InputRole.TEMPLATE),(qf,InputRole.STRUCTURAL),
-                       (qr,InputRole.STRUCTURAL),(qp,InputRole.CATALYST)),
-         (assayed,cycles),source=cycle_source,
-         geometry=PCRGeometry.unavailable(qc_aliquot.state,
-            reason="Jemt reports cycle selection by qPCR. Native analytical primers and occupied sites remain open."))
- g.mark_terminal(Terminal(assayed.id,Disposition.QC,"Assayed separately from retained library material."))
- g.declare_reviewed_scope(("allocate_cycle_test",qf.id,qr.id,qp.id,"measure_index_cycles"),cycle_source)
- index_source = "Ståhl et al. 2016, Supplementary Methods, cDNA library preparation and oligo table, PDF pp. 8–9; delegated by Jemt et al. 2016, Methods."
- inpe1 = Construct([Segment("InPE1.0", il.P5 + il.TRUSEQ_READ1[4:])], name="InPE1.0")
- f=g.input("forward", "InPE1.0 from the delegated indexing design", MaterialKind.OLIGO,
-           state=inpe1, source=index_source)
- r=inp("reverse", "Indexed opposite-primer contribution; study member unassigned", MaterialKind.OLIGO)
- inpe2=g.input("opposite_common_primer", "InPE2.0 common primer from the delegated indexing design",
-               MaterialKind.OLIGO, state=Construct([Segment("InPE2.0", il.TRUSEQ_READ2)]),
-               source=index_source)
- pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")
- g.declare_reviewed_scope(("opposite_common_primer",), index_source)
- final=Scene()
- add_duplex(final,"expected library",list(FINAL_LIBRARY),"Expected amplified duplex class; native PCR ends unassigned")
- final.strand("retained second RT class",copied.state.strands["second cDNA"].segs,
-              label="Independent original second-RT molecules could remain in the PCR reaction")
- amplified=out("pcr_preparation","Amplified HDST library and PCR companion material",final)
- g.react("pcr", "Index the recovered second-RT cDNA",
-         StepKind.PCR, ((retained_cdna, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
-                        (r, InputRole.STRUCTURAL), (inpe2, InputRole.STRUCTURAL),
-                        (pol, InputRole.CATALYST), (cycles, InputRole.CONDITION)), (amplified,),
-         source=index_source, geometry=StrandPCRGeometry(
-             retained_cdna.state,
-             (PCRStrandContact("second cDNA", f.id, f.state, len(HANDLE)),),
-             "InPE1.0 has a known 3′ match to the copy of the HDST capture-primer handle. "
-             "The delegated protocol supplies InPE2.0 and an index primer in the same reaction. "
-             "The opposite native junction, occupied opposite contacts and selected index remain unassigned."))
+ qf = finishing_oligo(g, "index_cycle_qpcr_forward", "Inferred analytical InPE1.0", INPE1)
+ qr = finishing_oligo(g, "index_cycle_qpcr_reverse", "Inferred analytical index primer", INDEX_PRIMER)
+ qc_common = finishing_oligo(g, "index_cycle_qpcr_common", "Inferred analytical InPE2.0", INPE2)
+ qp = inp("index_cycle_qpcr_polymerase", "KAPA HiFi HotStart and EvaGreen from delegated qPCR")
+ assayed = out("index_cycle_qpcr_product", "Assayed second-cDNA sample", kind=MaterialKind.QC)
+ g.react("measure_index_cycles", "Use the second-cDNA qPCR result to select indexing cycles",
+         StepKind.PCR, ((qc_aliquot,InputRole.TEMPLATE),(qf,InputRole.STRUCTURAL),
+                       (qr,InputRole.STRUCTURAL),(qc_common,InputRole.STRUCTURAL),(qp,InputRole.CATALYST)),
+         (assayed,cycles), source=cycle_source,
+         geometry=StrandPCRGeometry(qc_aliquot.state,
+             (PCRStrandContact("second cDNA", qf.id, qf.state, len(HANDLE)),), FINISH_SOURCE))
+ g.mark_terminal(Terminal(assayed.id, Disposition.QC, "Assayed separately from retained library material."))
+ g.declare_reviewed_scope(("allocate_cycle_test",qf.id,qr.id,qc_common.id,qp.id,"measure_index_cycles"),
+                          cycle_source)
+
+ f = finishing_oligo(g, "forward", "Inferred InPE1.0 adds P5", INPE1)
+ r = finishing_oligo(g, "reverse", "Inferred index primer adds P7 and the sample index", INDEX_PRIMER)
+ inpe2 = finishing_oligo(g, "opposite_common_primer", "Inferred InPE2.0 common primer", INPE2)
+ pol = inp("pcr_mix", "KAPA HiFi HotStart from the delegated PCR")
+ g.declare_reviewed_scope((inpe2.id,), FINISH_SOURCE)
+ geometry = StrandPCRGeometry(retained_cdna.state,
+     (PCRStrandContact("second cDNA", f.id, f.state, len(HANDLE)),),
+     "Inferred InPE1.0 contact on the copied native capture handle.")
+ first_pcr_copy, = geometry.bindings()
+ p5_copy = first_pcr_copy.product("InPE1.0 extension")
+ common_copy = PrimerExtension(p5_copy, inpe2.state, len(INPE2_ORDER), FINISH_SOURCE)
+ index_copy = PrimerExtension(p5_copy, r.state, len(INDEX_TAIL), FINISH_SOURCE)
+ p7_copy = index_copy.product("Indexed P7 strand")
+ reciprocal = PrimerExtension(p7_copy, f.state, len(INPE1_ORDER), FINISH_SOURCE)
+ completed = copied_parts(reciprocal.product(), "Antisense transcript cDNA")
+ read2_start = next(i for i, part in enumerate(completed) if part.name == adapter_body.name)
+ read2_end = next(i for i, part in enumerate(completed) if part.feature == INDEX)
+ read2_parts = completed[read2_start:read2_end]
+ final_library = Construct([
+     *completed[:read2_start],
+     inferred_segment("Read 2 site", "".join(part.top for part in read2_parts), "r2"),
+     *completed[read2_end:],
+ ], name="HDST selected indexed library")
+ final = Scene()
+ add_duplex(final, "expected library", final_library.segments, "Inferred double-stranded P5/P7 library")
+ final.strand("retained second RT class", copied.state.strands["second cDNA"].segs,
+              label="Independent second-RT molecules may carry through PCR")
+ amplified = g.product("pcr_preparation", "Indexed HDST library and companion material",
+                       MaterialKind.MOLECULAR, state=final, source=FINISH_SOURCE, inferred=True)
+ g.react("pcr", "Extend from the capture handle and add the indexed P7 arm",
+         StepKind.PCR, ((retained_cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
+                        (r,InputRole.STRUCTURAL),(inpe2,InputRole.STRUCTURAL),
+                        (pol,InputRole.CATALYST),(cycles,InputRole.CONDITION)), (amplified,),
+         source=FINISH_SOURCE, geometry=geometry)
+ g.annotate(DetailView("pcr", "Indexed P7 primer contact", FINISH_SOURCE, index_copy))
+ g.annotate(DetailView("pcr", "Common InPE2.0 contact", FINISH_SOURCE, common_copy))
+ g.annotate(DetailView("pcr", "Reciprocal P5 copy on indexed strand", FINISH_SOURCE, reciprocal))
  recovery_source = "Vickovic et al., HDST library preparation; cited Jemt et al. 2016, PCR indexing and PEG purification, PMC5111054 line 53."
  beads=g.input("final_recovery_beads","Jemt post-indexing PEG/carboxylic bead purification",
                MaterialKind.SELECTION,source=recovery_source)
@@ -287,11 +363,16 @@ def protocol_graph():
  instrument=g.input("nextseq", "Illumina NextSeq 500 v2 acquisition",MaterialKind.CONDITION,
                     source=run_source)
  library=g.product("library","Recovered HDST library at sequencing",MaterialKind.LIBRARY,
-                   state=recovered.state)
+                   state=recovered.state, source=FINISH_SOURCE, inferred=True)
  g.react("load_library","Load the recovered library for the selected MOB run",StepKind.GENERIC,
          ((recovered,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(library,),
          changes_molecule=False,source=run_source)
  g.declare_reviewed_scope(("load_library",instrument.id),run_source)
- g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":125,"Read 2":175},limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(("bead","donor2","helper2","ligase","ligate_round2","donor3","helper3","ligate_round3","decoders","decode","rna","capture","native_rt_primer","ssiii","rt","proteinase","digest_tissue","user","release","second_mix","second_strand","second_cleanup_selection","second_cleanup","end_repair_mix","end_repair","repair_cleanup_selection","repair_cleanup","t7","ivt","ivt_cleanup_selection","ivt_cleanup","rna_adapter","rna_ligase","rna_ligate","rna_ligation_cleanup_selection","rna_ligation_cleanup","second_rt_primer","second_rt","second_rt_copy","second_rt_cleanup_selection","second_rt_cleanup","forward","reverse","pcr_mix","pcr","library"),SOURCE)
+ g.sequence(library, SequencingPlan(library=final_library, primers=SEQ_PRIMERS,
+                                   acquired_roles=("Read 1","Read 2"),
+                                   read_lengths={"Read 1":125,"Read 2":175},
+                                   unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+                                   limitation=SEQUENCING_ENDING))
+ g.declare_reviewed_scope(("rna", "capture", "native_rt_primer", "ssiii", "rt"), CAPTURE_SOURCE)
+ g.declare_reviewed_scope(("bead","donor2","helper2","ligase","ligate_round2","donor3","helper3","ligate_round3","decoders","decode","proteinase","digest_tissue","user","release","second_mix","second_strand","second_cleanup_selection","second_cleanup","end_repair_mix","end_repair","repair_cleanup_selection","repair_cleanup","t7","ivt","ivt_cleanup_selection","ivt_cleanup","rna_adapter","rna_ligase","rna_ligate","rna_ligation_cleanup_selection","rna_ligation_cleanup","second_rt_primer","second_rt","second_rt_copy","second_rt_cleanup_selection","second_rt_cleanup","forward","reverse","pcr_mix","pcr","library"),SOURCE)
  return g.require_publishable()

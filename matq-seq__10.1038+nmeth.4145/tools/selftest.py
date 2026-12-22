@@ -32,4 +32,16 @@ c("conversion roles share one pool with unassigned member identity",
 c("conversion windows reserve the degenerate 5′ bases at both ends",
   [(hit.end - hit.start, hit.free5) for hit in (conversion.forward_hit, conversion.reverse_hit)],
   [(24, 3), (24, 3)])
+plan = g.sequencing["sequencing_pool"]
+c("the pooled library carries both documented shared TruSeq terminal regions",
+  (plan.library.top().startswith(P.SHARED_P5), plan.library.top().endswith(P.il.P7_RC)),
+  (True, True))
+c("both inferred read contacts enter the same sheared MATQ fragment",
+  [(hit.strand, hit.reads_from) for hit in
+   (P.sp.locate(plan.library, primer) for primer in plan.primers)],
+  [("bottom", "sheared MATQ cDNA"), ("top", "sheared MATQ cDNA")])
+c("the quantification aliquot is separate from the retained pooling input",
+  (g.steps["allocate_quantification"].outputs,
+   g.steps["pool_libraries"].inputs[0].material),
+  (("quantification_aliquot", "library_for_pool"), "library_for_pool"))
 c.report()

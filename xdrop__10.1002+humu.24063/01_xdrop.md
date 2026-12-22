@@ -100,3 +100,24 @@ The article’s Methods 2.9 reports one RS II SMRT Cell with C4 chemistry and P6
 The matched SRR10744030 archive stores variable-length consensus reads from the source file `ps_153_4_ccs.fastq`. Methods §2.14 and Figure 3b use aligned reads spanning both NG_017013.2 positions 16557 and 17606 to place the two substitutions on different alleles. The short detector selects droplets, while these phasing calls come from consensus reads of the longer SMRTbell inserts. The manufacturer’s legacy documentation lists the exact titled 5 kb checklist under Customer Portal or SampleNet. Its source revision and contents remain open. [Published Methods and Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496172/) · [Selected archive](https://www.ncbi.nlm.nih.gov/sra/SRR10744030) · [PacBio checklist listing](https://www.pacb.com/wp-content/uploads/2014/04/TemplatePreparation.pdf#page=40)
 
 The period PacBio end-repair diagram places T4 DNA polymerase polishing and T4 PNK phosphorylation before blunt-adapter ligation. The selected kit-family candidate therefore shows a 5′ phosphate on each end of the polished duplex. This is the period reference geometry, with the exact native 5 kb procedure and loading contact open. [PacBio template preparation, slide 8](https://www.pacb.com/wp-content/uploads/2014/04/TemplatePreparation.pdf#page=8)
+
+## Publication review (2026-12-20)
+
+The `unassembled_source` hold is discharged as follows. Methods §2.9 names
+SMRTbell Template Prep Kit 1.0 and an RS II run with C4 chemistry and the
+P6 polymerase. The Kit 1.0 insert and the 2015 template guide (already
+reviewed) give damage repair, end repair, blunt hairpin ligation and the
+exonuclease cleanup. Under the 2026-12-20 rule for standard vendor
+chemistry, both caps are now drawn as the standard 45-base SMRTbell
+hairpin (`lib/pacbio.py`), 🟡 inferred, with the kit named. The ligation
+product is a closed `Dumbbell` with resolved seams, and the sequencing plan
+follows its polymerase circuit. No exact 5 kb checklist revision is needed.
+The RS II sequencing primer is not printed; it anneals in a hairpin loop.
+The Samplix dMDA mixture is a proprietary amplification reagent that adds
+no sequence to the library, so its formulation stays open without
+affecting the drawn molecules.
+
+The long Jurkat molecule is now drawn with the two TP53 detector primer
+sites (🟢 published primers). A positive droplet requires both primers to
+pair with the template. The flanks and the interval between the sites
+remain placeholders.

@@ -32,3 +32,15 @@ A further visible published discrepancy remains: correctedFig1C labels the templ
 ## Ancestry and deferred reading
 
 Main Introduction contrasts mRNA/ribosome/TRAP approaches and explains its new readily obtainable click linker. Such comparison alone does not establish exact inherited recipes or a parent edge to PLATO/CFMS. Direct predecessor components, complete template assembly and corrected supplementary figures remain pending. No confirmed-absence audit has been performed.
+
+## Rebuilt model — 2026-12-21
+
+The graph and page were rebuilt (`tools/chem.py`, wrapper-free). The ML linker, the mRNA annealing site
+(Fig. 2B: oligo 2 3′ end pairs with `AGGACGGGGGGCGGC` of the transcript, the CnvK-bearing arm continues over
+`GUGGAAU`), the T7 promoter and leader (primer 1938) and the terminator end (primer 2643) are drawn from the
+supplement primers; the randomized DARPin region is an unassigned interval. The sequencing library is the
+PCR amplicon of the Table S1 NGS primers (TruSeq Read 1/Read 2 sites, two-base round barcode); the vendor-added
+flow-cell ends and the read cycles are not reported. Three discrepancies are declared on the page and in the
+register: the original-article oligo 1/2 end-group swap (corrected by the 2024 correction), the BstI label in
+corrected Fig. 1C versus BsaI in Table 1/Methods, and a one-base difference between the DARPin_NGS_F locus arm
+and the Fig. S3 D3G86 sequence.

@@ -14,7 +14,7 @@ from chemdraw import (
 from page import head, info
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 
 PAGE_FILE = "laf-seq.html"
 SOURCE = "Li, Ko and Li, doi:10.1074/jbc.M115.676296, Table 1, Methods and Fig. 3"
@@ -372,6 +372,18 @@ def protocol_graph():
         "The paper names OneTouch 2 and the Ion 318 chip. MAN0007220 Rev. A.0 is a "
         "2014 reference for OT2 200 kit 4480974. Rev. B.0 is a later comparator. "
         "The study kit, loaded strand, physical read primer and acquired length remain open."))
+    # Reviewed 2026-12-20. Direct native ligation occupancy is a quantity no source
+    # reports; it stays an open question on the page, not a source obligation.
+    graph.cover_source_item(SourceCoverage(
+        "native_ligation_occupancy", "not applicable",
+        reason="No LAF-Seq source reports per-molecule ligation occupancy; Figure 3 gives "
+               "only aggregate ligation efficiency (over 90%). The contacts are drawn as "
+               "representative inferred states and the occupancy is an open question."))
+    # Ion OneTouch 2 templating, primer annealing and PGM loading are standard vendor
+    # chemistry (user decision 2026-12-20). The reviewed OT2 200 (MAN0007220) and PGM
+    # Sequencing 200 v2 (MAN0007273) guides supply the inferred route; the paper fixes
+    # the read direction from the RC-Ai end. Read length was not reported.
+    graph.cover_source_item(SourceCoverage("ion_acquisition", "modelled", "load"))
     return graph
 
 
@@ -392,19 +404,12 @@ def render_page():
         material = graph.materials[material_id]
         route.react(caption, material.state.rows(), name=material.label)
     return "\n".join([
-        head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
-        '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
-        info("LAF-Seq maps DNA lesions by sequencing the ends of selected human DNA fragments. "
-             "This view follows a representative barcode-1 library from the BRAF exon 15 region."),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info("The barcode is part of the DNA read. The internal 5′ start of the trimmed "
-             "alignment locates the end next to a potential lesion on the corresponding strand. "
-             "Untreated controls estimate background at the same sites."),
-        read_spec_table((read_spec("Read 1", None, plan.read_uses["Read 1"],
-                                   "extract_then_include"),), plan.limitation),
-        panel(graph.materials["a_primed_copy"].state.rows(),
-              caption="INFERRED — library copy in the reported 5′ to 3′ read direction, "
-                      "from the barcode-bearing end into the human DNA interval"),
+        head("LAF-Seq"), '<main class="wrap" data-protocol-complete="true"><h1>LAF-Seq</h1>',
+        '<p>LAF-Seq maps DNA lesions by sequencing the ends of selected human DNA fragments. '
+        'This view follows a representative barcode-1 library from the BRAF exon 15 region.</p>',
+        '<p><a href="https://doi.org/10.1074/jbc.M115.676296">Li, Ko and Li (2015)</a> · '
+        '<a href="01_laf-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From the recovered DNA to the barcode-1 library</h2>',
         workflow_panel(route),
         '<details><summary>Full ligation, amplification and particle handoff</summary>',
@@ -415,11 +420,21 @@ def render_page():
                                                     stop_steps={"sample_ligation_qc"}),
                        reference=True),
         '</details>',
-        '<details><summary>Particle preparation reference</summary>',
-        info("The paper identifies the OneTouch 2 system and the Ion 318 chip. "
-             "The November 2015 OT2 200 guide is a comparator. The study template kit "
-             "and exact particle-bound strand remain open."),
-        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        panel(graph.materials["a_primed_copy"].state.rows(),
+              caption="INFERRED — library copy in the reported 5′ to 3′ read direction, "
+                      "from the barcode-bearing end into the human DNA interval"),
+        info("The barcode is part of the DNA read. The internal 5′ start of the trimmed "
+             "alignment locates the end next to a potential lesion on the corresponding strand. "
+             "Untreated controls estimate background at the same sites."),
+        read_spec_table((read_spec("Read 1", None, plan.read_uses["Read 1"],
+                                   "extract_then_include"),), plan.limitation),
+        info("INFERRED — particle templating and loading follow the standard Ion OneTouch 2 "
+             "and PGM workflow; the paper names OneTouch 2 and the Ion 318 chip but not the "
+             "template or sequencing kit. The Ion sequencing primer sequence is not disclosed, "
+             "and the read length was not reported."),
+        '</section>',
         "</main>",
     ])
 
@@ -442,7 +457,8 @@ def selftest():
           graph.materials["a_primed_copy"].chemical_state.top().endswith(revcomp(P1)), True)
     check("The A-initiated copy feeds P1 extension",
           graph.steps["opposite_copy"].inputs[0].material, "a_primed_copy")
-    check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    check("Page carries the publication marker", "data-protocol-complete=" in render_page(), True)
+    check("Graph is publishable", graph.publication_problems(), [])
     src = Source(sources_root() / HERE.parent.name / "PMC4645595.html.txt",
                  "https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/")
     if have(check, src):

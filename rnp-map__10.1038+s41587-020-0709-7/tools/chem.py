@@ -5,18 +5,86 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import (MolecularState, Scene, Segment, Workflow, panel,
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       workflow_from_protocol_graph, workflow_panel)
-from nextera import ME
+import nextera as nx
+from illumina import P5, P7
+from chemdraw import revcomp
 from page import head, info
-from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceItem, StepKind, Terminal)
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal)
+import seqprimers as sp
+from tagmentation import compact_gapped_duplex
 from protocol_model import molecule, role
 
 PAGE_FILE = "rnp-map.html"
 SOURCE = ("Weidmann et al., doi:10.1038/s41587-020-0709-7, Methods, "
           "Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries")
+
+
+# Standard Nextera XT chemistry (2026-12-20 standard-chemistry rule): the transferred
+# S5/S7 adapter handles, the mosaic end and the N5xx/N7xx index-primer layout are drawn
+# from lib/nextera.py and marked inferred. The study names the kit, not its index members.
+INDEX_LENGTH = 8
+I5 = feature("rnpmap.i5", "sample_index", "unknown",
+             note="Nextera XT i5 index; the study does not report the member.")
+I7 = feature("rnpmap.i7", "sample_index", "unknown",
+             note="Nextera XT i7 index; the study does not report the member.")
+INSERT = Segment("cDNA insert", "N" * 18, "insert", placeholder=True)
+STAGGER = Segment("Duplicated target bases", "N" * nx.TAGMENTATION_GAP, "insert", placeholder=True)
+
+
+def _arm(which):
+    handle = nx.S5 if which == "s5" else nx.S7
+    return (Segment(f"{which.upper()} handle", handle, which, inferred=True),
+            Segment("Mosaic end", nx.ME, "me", inferred=True))
+
+
+def tagmented_duplex():
+    """One cDNA fragment carrying an S5 and an S7 transferred adapter."""
+    reverse_insert, = complement_segments((INSERT,))
+    scene = Scene()
+    scene.strand("s5_strand", (*_arm("s5"), STAGGER, INSERT), label="INFERRED — S5-tagged strand")
+    scene.anneal("s7_strand", (*_arm("s7"), STAGGER, reverse_insert), to="s5_strand",
+                 pair=(reverse_insert.name, INSERT.name), label="INFERRED — S7-tagged strand")
+    for short, host in (("s5_partner", "s5_strand"), ("s7_partner", "s7_strand")):
+        me = Segment("ME complement", nx.ME_RC, "me", inferred=True)
+        scene.anneal(short, (me,), to=host, pair=(me.name, "Mosaic end"), label="", mod5="P")
+    return compact_gapped_duplex(scene, top="s5_strand", bottom="s7_strand",
+                                 left_short="s5_partner", right_short="s7_partner",
+                                 gap_nt=nx.TAGMENTATION_GAP)
+
+
+def filled_fragment():
+    """The tagged fragment after each recessed 3′ end copies the opposite adapter."""
+    top = tagmented_duplex().strands["s5_strand"].segs
+    bottom = tagmented_duplex().strands["s7_strand"].segs
+    return Construct((*top, *complement_segments(bottom[:3])),
+                     name="INFERRED gap-filled tagged cDNA fragment")
+
+
+def index_primers():
+    i5 = Construct((Segment("P5", P5, "p5", inferred=True),
+                    Segment("i5 index", "N" * INDEX_LENGTH, "cbc", placeholder=True, feature=I5),
+                    Segment("S5 entry", nx.S5, "s5", inferred=True)),
+                   name="Nextera XT i5 index primer")
+    i7 = Construct((Segment("P7", P7, "p7", inferred=True),
+                    Segment("i7 index", "N" * INDEX_LENGTH, "cbc", placeholder=True, feature=I7),
+                    Segment("S7 entry", nx.S7, "s7", inferred=True)),
+                   name="Nextera XT i7 index primer")
+    if i5.top() != nx.n5xx_primer("N" * INDEX_LENGTH) or i7.top() != nx.n7xx_primer("N" * INDEX_LENGTH):
+        raise ValueError("Index primers must follow the standard Nextera XT layout")
+    return i5, i7
+
+
+def indexed_library():
+    i5, i7 = index_primers()
+    return Construct((*i5.segments[:2], *filled_fragment().segments,
+                      Segment("i7 index complement", "N" * INDEX_LENGTH, "cbc", placeholder=True,
+                              feature=I7, inferred=True),
+                      Segment("P7 complement", revcomp(P7), "p7", inferred=True)),
+                     name="INFERRED indexed RNP-MaP cytoplasmic library")
 
 
 def protocol_graph():
@@ -81,12 +149,15 @@ def protocol_graph():
                 ((duplex, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
                  (elution, InputRole.CONDITION)), (recovered, separated))
     graph.discard(separated, "The selected eluate proceeds. Fractional recovery and depletion are unquantified.")
-    selected = graph.product("selected_duplex", "5 µL of 0.2 ng/µL cytoplasmic dsDNA for tagmentation",
+    selected = graph.product("selected_duplex", "Selected cytoplasmic dsDNA aliquot for tagmentation",
                              MaterialKind.MOLECULAR, state=recovered.state)
     rest = graph.product("duplex_remainder", "Recovered DNA outside the selected aliquot",
                          MaterialKind.MOLECULAR, state=recovered.state)
+    amount = graph.input("tagment_input_amount", "5 µL of 0.2 ng/µL dsDNA", MaterialKind.CONDITION,
+                         source=SOURCE)
     graph.react("allocate_duplex", "Select the reported dsDNA aliquot",
-                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (selected, rest))
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE), (amount, InputRole.CONDITION)),
+                (selected, rest))
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Remainder stays outside this library."))
     tagment_mix = graph.input("tagment_mix", "5 µL of study Amplicon Tagment Mix", MaterialKind.MOLECULAR)
     atm = graph.product("atm", "Transposase in the Amplicon Tagment Mix", MaterialKind.CATALYST)
@@ -99,15 +170,10 @@ def protocol_graph():
     tagment_temperature = graph.input('tagment_temperature', '55 °C for 5 minutes',
                                        MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((tagment_temperature.id,), SOURCE)
-    mosaic_end = Segment("Nextera XT shared mosaic end", ME, "me", inferred=True)
-    tagged_state = Scene()
-    tagged_state.strand("transferred", (
-        role("ATM-derived 5′ handle, member unassigned"), mosaic_end, role("cDNA"),
-    ), label="INFERRED — regional view of one transferred ATM end")
-    tagged_state.note("transferred", "Other cDNA ends and reaction companions are outside this regional view.")
     tagged = graph.product("tagged_dna", "Tagged cDNA fragments and reaction companions",
-                           MaterialKind.MOLECULAR, state=tagged_state, inferred=True)
-    graph.react("tagment", "INFERRED — regional Nextera XT end of the tagged cytoplasmic cDNA", StepKind.TAGMENTATION,
+                           MaterialKind.MOLECULAR, state=tagmented_duplex(), inferred=True)
+    graph.react("tagment", "INFERRED — Nextera XT adapters are joined to both ends of a cDNA fragment",
+                StepKind.TAGMENTATION,
                 ((selected, InputRole.TEMPLATE), (atm, InputRole.CATALYST),
                  (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION),
                  (tagment_temperature, InputRole.CONDITION)), (tagged,))
@@ -116,7 +182,7 @@ def protocol_graph():
     cooled = graph.product("cooled_tagged_dna", "Cooled tagmentation mixture",
                            MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("cool_tagmentation", "Cool to the reported neutralization temperature",
-                StepKind.THERMAL_TREATMENT,
+                StepKind.GENERIC,
                 ((tagged, InputRole.TEMPLATE), (cooling, InputRole.CONDITION)),
                 (cooled,), changes_molecule=False, source=SOURCE)
     nt_buffer = graph.input("nt_buffer", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
@@ -128,21 +194,16 @@ def protocol_graph():
                 ((cooled, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION),
                  (nt_hold, InputRole.CONDITION)), (neutralized,),
                 changes_molecule=False)
+    i5_order, i7_order = index_primers()
     master = graph.input("pcr_master", "Nextera PCR Master Mix", MaterialKind.CATALYST)
-    fwd = graph.input("forward_index", "Selected forward indexing primer", MaterialKind.OLIGO)
-    rev = graph.input("reverse_index", "Selected reverse indexing primer", MaterialKind.OLIGO)
+    fwd = graph.input("forward_index", "INFERRED — Nextera XT i5 index primer (member not reported)",
+                      MaterialKind.OLIGO, state=i5_order, inferred=True)
+    rev = graph.input("reverse_index", "INFERRED — Nextera XT i7 index primer (member not reported)",
+                      MaterialKind.OLIGO, state=i7_order, inferred=True)
     index_reagents = ((master, InputRole.CATALYST), (fwd, InputRole.STRUCTURAL),
                       (rev, InputRole.STRUCTURAL))
-    _, retained_mosaic_end, intervening_cdna = neutralized.state.strands["transferred"].segs
-    end_copy = Scene.duplex(
-        [retained_mosaic_end, intervening_cdna],
-        unpaired=(intervening_cdna.name + "'",),
-        label="INFERRED — common mosaic end after local copying",
-    )
-    end_copy.note("top", "The transferred sequence is now shown with a complementary copy. "
-                  "The adjacent cDNA, other end and exact extent of extension remain open.")
-    extended = graph.product("initial_extension_dna", "The same mixture after the initial extension",
-                             MaterialKind.MOLECULAR, state=end_copy, inferred=True)
+    extended = graph.product("initial_extension_dna", "Gap-filled tagged fragments in the PCR mixture",
+                             MaterialKind.MOLECULAR, state=filled_fragment(), inferred=True)
     carried_reagents = tuple(
         (graph.product(reagent.id + "_carried", reagent.label + " carried in the same PCR mixture",
                        reagent.kind, state=reagent.state), role)
@@ -155,18 +216,19 @@ def protocol_graph():
         "95 °C for 30 s; 12 cycles of 95 °C for 10 s, 55 °C for 30 s and 72 °C for 30 s; 72 °C for 5 min",
         MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((initial_hold.id, indexing_program.id), SOURCE)
-    graph.react("initial_extension", "INFERRED — copy the transferred mosaic interval during the initial extension",
+    graph.react("initial_extension", "INFERRED — fill the nine-base gaps and copy each adapter",
                 StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents, (initial_hold, InputRole.CONDITION)),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=SOURCE)
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
-                              MaterialKind.MOLECULAR, state=extended.state, inferred=True)
-    graph.react("pcr", "INFERRED — regional duplex from PCR in the same reaction mixture",
+                              MaterialKind.MOLECULAR, state=indexed_library(), inferred=True)
+    graph.react("pcr", "INFERRED — index PCR adds P5/i5 and i7/P7 to the adapter ends",
                 StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents, (indexing_program, InputRole.CONDITION)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    extended.state,
-                    reason="The Methods identify the primer classes and cycle schedule. "
-                           "Actual index members and occupied sites remain open."))
-    final_beads = graph.input("final_beads", "SPRI cleanup", MaterialKind.CONDITION)
+                (amplified,), geometry=PCRGeometry.exact(
+                    extended.state, PCRPrimer("Nextera XT i5 index primer", i5_order.top(), len(nx.S5), inferred=True),
+                    PCRPrimer("Nextera XT i7 index primer", i7_order.top(), len(nx.S7), inferred=True),
+                    statement="Standard Nextera XT index primers prime on the S5 and S7 adapter "
+                              "handles. The study does not report which index members it used."))
+    final_beads = graph.input("final_beads", "0.65× SPRI cleanup; elute in 15 µL water", MaterialKind.CONDITION, source=SOURCE)
     clean_library = graph.product("library", "Recovered indexed cytoplasmic library",
                                   MaterialKind.LIBRARY, state=amplified.state)
     excluded = graph.product("excluded", "Excluded SPRI material", MaterialKind.WASTE)
@@ -200,16 +262,20 @@ def protocol_graph():
                 changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
-        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
-        read_uses={role: "Align the MaP cDNA sequence and count mutations."
-                   for role in ("Read 1", "Read 2")},
+        library=indexed_library(),
+        primers=(sp.NEXTERA["R1"], sp.NEXTERA["I1"], sp.NEXTERA["I2"], sp.NEXTERA["R2"]),
+        acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        read_lengths={"Read 1": 300, "Read 2": 300},
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="The Methods report paired 300-base MiSeq acquisition and combine multiple "
-                   "runs. The paired MiSeq deposit SRR12016856 for GSM4616432 is a "
-                   "randomly primed HEK293 cytoplasmic RNA library. The archive reports "
-                   "variable stored lengths, mean 244.07 and 245.39 bases. Exact sequencing-primer landing "
-                   "and acquired index roles remain open."))
+                   "runs. The libraries are multiplex indexed with Nextera XT index primers, "
+                   "but the index members and index-read settings are not reported. The paired "
+                   "MiSeq deposit SRR12016856 for GSM4616432 is a randomly primed HEK293 "
+                   "cytoplasmic RNA library with variable stored mate lengths (mean 244.07 "
+                   "and 245.39 bases)."))
     graph.declare_reviewed_scope(
-        ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", second_strand_hold.id, "spri", elution.id, "recover_duplex",
+        ("buffer_exchanged_cdna", "tagment_input_amount", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", second_strand_hold.id, "spri", elution.id, "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
          "tagment_cooling", "cool_tagmentation", "cooled_tagged_dna", "nt_buffer", nt_hold.id,
          "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",
@@ -228,54 +294,61 @@ def protocol_graph():
                                      "and lists multiple index kit sets. The actual study set, occupied "
                                      "contacts and acquisition settings remain open. Table 3 primer orders "
                                      "belong to the separate targeted preparation."))
+    graph.cover_source_item(SourceCoverage("nebnext", "modelled", target="second_strand", reason=NEBNEXT_REVIEW))
+    graph.cover_source_item(SourceCoverage("nextera_xt", "modelled", target="pcr", reason=NEXTERA_REVIEW))
     return graph
 
 
-def render_page():
-    from seqprimers import read_spec, read_spec_table
+NEBNEXT_REVIEW = (
+    "Reviewed 2026-12-20: Weidmann et al. published Methods (lines 2559–2568) name NEBNext "
+    "Second Strand Synthesis Enzyme Mix and Reaction Buffer with their volumes, 16 °C for 2.5 h "
+    "and 0.8× SPRI. NEB E6111/E6110 instructions (read) describe the standard non-directional "
+    "second-strand reaction. This is standard vendor chemistry (2026-12-20 rule): the product is "
+    "a double-stranded cDNA whose insert bases are unknown, drawn as a paired placeholder; no "
+    "study-specific modification is reported.")
+NEXTERA_REVIEW = (
+    "Reviewed 2026-12-20: published Methods lines 2569–2579 name the Nextera XT DNA Library Prep "
+    "Kit (Amplicon Tagment Mix, Tagment DNA Buffer, NT Buffer, Nextera PCR Master Mix, forward and "
+    "reverse indexing primers). Nextera XT is standard vendor chemistry: the S5/S7 transferred "
+    "adapters, mosaic end, N5xx/N7xx index primer layout and Nextera sequencing primers are drawn "
+    "from lib/nextera.py and marked inferred under the 2026-12-20 rule, checked against Illumina "
+    "guide 15031942 Rev. C and the Illumina adapter-sequence table. The study does not report its "
+    "index members; they are shown as 8-base placeholders.")
 
-    graph = protocol_graph()
-    plan = graph.sequencing["submitted_library"]
-    start = graph.materials['diluted_cdna']
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
-    for key, action, note in (
-        ('recovered_duplex', 'Make and recover double-stranded cDNA',
-         'The selected duplex retains the mutations encoded during reverse transcription.'),
-        ('tagged_dna', 'Tag a cDNA fragment with a transposase-derived end',
-         'The named Nextera XT chemistry supports the inferred shared mosaic interval.'),
-        ('initial_extension_dna', 'Copy the transferred end before indexed PCR',
-         'The representative local complement illustrates fill-in. Complete ends remain open.'),
-        ('submitted_library', 'Amplify and recover the sequencing library',
-         'The local copied end persists through PCR and recovery. The actual index members remain open.'),
-    ):
-        output = graph.materials[key]
-        retained.react(action, output.state.rows(), name=output.label, note=note)
-    return "\n".join([
-        head("RNP-MaP"), '<main class="wrap"><h1>RNP-MaP</h1>',
-        '<p><a href="01_identity.html">Research notes</a></p>',
-        info('This worked route follows randomly primed cDNA from human total cytoplasmic '
-             'RNA into the retained Nextera XT sequencing library.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(
-            (read_spec(role, plan.read_lengths[role], plan.read_uses[role], "include")
-             for role in plan.acquired_roles), plan.limitation,
-        ),
-        '<p>The mapped base changes report modifications through reverse transcription. '
-        'The matched sequencing example is '
-        '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR12016856">SRR12016856</a>.</p>',
-        panel(graph.materials["submitted_library"].state.rows(),
-              caption="INFERRED — local retained mosaic end on the submitted cDNA"),
-        '<h2>From the MaP cDNA to the sequencing library</h2>',
-        workflow_panel(retained),
-        '<details><summary>Full cDNA preparation and library recovery</summary>',
+
+def render_page():
+    from protocol_views import SequencingReadout, assemble_page
+
+    graph = protocol_graph().require_publishable()
+    route = workflow_from_protocol_graph(
+        graph, "submitted_library", stop_steps={"allocate_duplex"},
+        omit_unchanged={"cool_tagmentation", "neutralize", "library_cleanup",
+                        "allocate_sizing", "submit_library"})
+    return assemble_page(graph, [
+        head("RNP-MaP"), '<main class="wrap" data-protocol-complete="true"><h1>RNP-MaP</h1>',
+        '<p>RNP-MaP crosslinks proteins bound to RNA in cells and records the crosslink sites as '
+        'mutations during MaP reverse transcription. This page follows the randomly primed cDNA '
+        'from total cytoplasmic RNA through second-strand synthesis, Nextera XT tagmentation and '
+        'index PCR. <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1038/s41587-020-0709-7">Weidmann et al., Nature '
+        'Biotechnology (2021)</a> · <a href="01_identity.html">Research notes and source evidence</a></p>',
+        info('INFERRED — the study names the Nextera XT kit but not its index members. The '
+             'transferred adapters, index primers and sequencing primers are standard Nextera XT '
+             'sequences, drawn as inferred with 8-base placeholder indexes. The cDNA insert bases '
+             'are unknown.'),
+        AnnotationSlot.INTRO,
+        '<h2>From double-stranded cDNA to the indexed library</h2>',
+        workflow_panel(route),
+        '<details><summary>Second-strand synthesis and full library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
         '</details>',
-        '<details><summary>Mosaic-end evidence</summary>',
-        info('The shared Nextera XT mosaic end is inferred from the named stock and the '
-             'Illumina adapter sequence table. '
-             '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
-             'Illumina Nextera XT adapter sequences</a>'),
-        '</details>',
+        SequencingReadout(
+            "submitted_library",
+            caption="INFERRED — indexed Nextera XT cytoplasmic library with Nextera primers",
+            note=("Both reads cover the cDNA insert. ShapeMapper 2 aligns them to the RNA and "
+                  "counts the mutations that MaP reverse transcription left at crosslinked or "
+                  "modified nucleotides. The index reads separate multiplexed libraries; their "
+                  "settings are not reported. Example deposit: SRR12016856.")),
         "</main>",
     ])
 
@@ -292,7 +365,9 @@ def selftest():
           graph.steps["recover_duplex"].inputs[0].material, "duplex_cdna")
     check("Recovered library proceeds to acquisition",
           graph.terminals["submitted_library"].disposition, Disposition.SEQUENCING)
-    check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
-    check("The indexed product retains the copied mosaic end",
-          graph.materials['indexed_dna'].state is graph.materials['initial_extension_dna'].state, True)
+    check("Tagmentation uses the selected 1 ng dsDNA aliquot",
+          graph.steps["tagment"].inputs[0].material, "selected_duplex")
+    check("Publication gate accounts for every source item", graph.publication_problems(), [])
+    check("Finished page carries the completion marker",
+          'data-protocol-complete="true"' in render_page(), True)
     check.report()

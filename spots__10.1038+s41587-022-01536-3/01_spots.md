@@ -140,3 +140,55 @@ with the vendor tag family. Study-lot tag boundaries and actual occupied
 sites remain open.
 
 The published size split incubates the mixed amplified material with 60 µL SPRI reagent before magnetic separation. The model now follows the bead-bound RNA cDNA and transferred antibody-tag supernatant as two retained fractions. Native study Visium capture and index geometry remain open. [Published Supplementary Note 2, cDNA and Antibody-product Size selection](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41587-022-01536-3/MediaObjects/41587_2022_1536_MOESM1_ESM.pdf)
+
+## Access check (2026-12-20)
+
+The defining publisher article was requested again from nature.com (HTML and
+PDF routes). Both returned the subscription page without Methods, and Europe
+PMC has no open full text. The source hold therefore stays and the protocol
+remains disabled. An interactive institutional browser download of the
+published Methods would unblock the next review.
+
+## Published main Methods (read 2026-12-21)
+
+The user supplied the Nature Biotechnology version of record
+(`user_spots_s41587-022-01536-3.pdf`). Its Methods (`.txt` lines 1484–1625)
+and the Extended Data Fig. 2 legend were read; this supersedes the access
+check above. The user copies of MOESM1 and MOESM3 are byte-identical to the
+Springer copies already used.
+
+🟢 The Methods give the solution recipes in full (2× blocking buffer,
+saponin pre-staining permeabilization, antibody staining with 10 µl of
+100 µM dT25 blocker, blocking with vanadyl complex and Fc block, wash
+buffer), then fixation in 1% PFA, blocking, saponin, 90 min staining,
+washes, imaging, Tissue Removal Enzyme/SDS permeabilization (9 min
+spleen, 27 min breast cancer) and 0.1× SSC washes. The rest follows the
+10x Visium Gene Expression protocol from step 2.2, with no revision named.
+The only stated deviations are the FB additive primer at second-strand
+synthesis (step 3.0) and cDNA amplification (step 4.2), retention of the
+step 4.3 supernatant, two 1.9× SPRI cleanups (130 and 95 µl) with 45 µl
+elution, and ADT indexing PCR with SI-PCR and a TruSeq Small RNA RPI
+primer (45 µl ADT, 50 µl Amp Mix, 2.5 µl of each 20 µM primer;
+10 cycles). GEX and ADT libraries ran on NextSeq 500 (spleen) or
+NovaSeq 6000 (breast cancer).
+
+**Published discrepancy (declared as `SourceDiscrepancy`, shown on the
+page).** The main Methods give the FB additive as 8.8 µl of 100 µM
+(second strand) and 4 µl of 0.2 µM (cDNA amplification). Published
+Supplementary Note 2 gives 2 µl of 100 µM in 77 µl and 1 µl of 0.2 µM in
+102 µl. The accepted manuscript PMC10272089 agrees with the main text. The
+model follows Supplementary Note 2, which the main Methods name as the
+extended protocol; no amount enters the molecular model. Minor difference,
+not declared: the main text gives 10 ADT PCR cycles, the SI about 6–10.
+
+## 2026-12-21 rebuild: cDNA primers, GEX finishing and readouts
+
+🟡 The model work that held publication is done, drawn as inferred standard 10x chemistry from the Visium CG000239 Rev A appendix (Rev A and Rev F are on disk; the study names no revision):
+
+- cDNA amplification: Visium cDNA Primers PN-2000089 are the Partial Read 1 forward primer (CTACACGACGCTCTTCCGATCT) and the Partial TSO reverse primer (AAGCAGTGGTATCAACGCAGAG). The reverse primer pairs to the copied template-switch end of the released first strand (a checked strand contact). The FB additive is a third primer.
+- GEX finishing: the amplified duplex is Partial Read 1, 16-base spot barcode, 12-base UMI, poly(dT)VN, cDNA, copied TSO. After fragmentation, end repair and A-tailing, the Read 2 adaptor (Adaptor Oligos PN-2000094; 5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′ paired with 3′-TCTAGCCTTCTCG-5′) is ligated to the 3′ dA end through its 3′ T overhang, and Dual Index TT Set A primers add i5, i7, P5 and P7.
+- Readouts are derived from the library and primers. GEX: TruSeq Read 1 and Read 2 (28 and 90 bases recommended by the guide and stored in the deposit). ADT: TruSeq Read 1; the deposit stores a 90-base Read 2, but the study names no Read 2 primer. The RPIx 3′ arm is drawn as a labelled candidate and Read 2 stays unassigned. A standard TruSeq Read 2 primer would not match the RPIx-derived end.
+
+Published discrepancy added (declared on the page): the 10x guides print the TT i5 primer and the Read 2 adaptor strand differently from their own product lines (Visium Rev A and CG000330 Rev A, Appendix Step 5.5 and 5.3). The model draws the standard 29-base P5 end and the 33-base adaptor strand.
+
+Page order: both workflows first, then the readout. No paper is missing; the exact Visium revision is not needed for standard chemistry.

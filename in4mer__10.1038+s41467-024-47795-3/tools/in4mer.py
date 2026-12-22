@@ -12,7 +12,7 @@ from chemdraw import (Construct, Row, Scene, Segment, complement_segments, featu
 from cohesive_assembly import FivePrimeFragment
 import illumina as il
 from page import head, info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole as R, MaterialKind as K, MolecularRelation,
                             ProtocolGraph, SequencingPlan, StepKind as S)
 from protocol_model import closed_circle, role
@@ -39,6 +39,14 @@ INZOLIA_052_R_SITE = "TCTACTATTCTTTCCCCTGCACTGT"
 CUSTOM_READ1 = "CTTGTGGAAAGGACGAAACACCGGTAATTTCTACTCTTGTAGAT"
 SOURCE_TOKEN = "[s]"
 PROTOTYPE_CYCLES = {"Read 1": 151, "Index 1 (i7)": 8, "Index 2 (i5)": 8}
+_S_TOKEN_REASON = ("Supplementary Data 10 (MOESM13) prints this forward primer as P5–N8–TruSeq Read 1–"
+                   "[s]–TGTGGAAAGGACGAAACACCG. The paper does not define the literal [s] or give its "
+                   "length, so the complete primer cannot be written as bases; the reverse primer is "
+                   "printed in full.")
+PCR_PRIMER_EXCEPTIONS = {
+    "inzolia550_genomic_pcr": _S_TOKEN_REASON,
+    "inzolia052_genomic_pcr": _S_TOKEN_REASON,
+}
 
 
 def bp(name, bases, **kw):
@@ -129,7 +137,8 @@ def genomic_primers(branch):
     fsite = GENOMIC_F_SITE if is_proto else INZOLIA_F_SITE
     forward = [bp("P5", il.P5), sample_index(branch, "i5"), bp("TruSeq Read1 arm", il.TRUSEQ_READ1)]
     if not is_proto:
-        forward.append(Segment("literal unassigned source token", SOURCE_TOKEN, placeholder=True))
+        forward.append(Segment("[s] token printed in Supplementary Data 10 (undefined)", SOURCE_TOKEN,
+                               placeholder=True))
     forward.append(bp("source genomic forward end", fsite))
     rsite = (PROTOTYPE_R_SITE if is_proto else
              INZOLIA_550_R_SITE if branch.endswith("550") else INZOLIA_052_R_SITE)
@@ -146,11 +155,29 @@ def library(branch):
         prefix = CUSTOM_READ1[len(GENOMIC_F_SITE):-len(LEFT_END)]
         context = (bp("INFERRED pre-guide vector context", prefix, inferred=True),)
     else:
-        context = (role("unassigned vector-specific pre-guide interval"),)
+        context = (role("pRDA pre-guide vector interval (vector map not printed)"),)
     return Construct((*forward, *context,
         bp("INFERRED left cassette junction", LEFT_END, inferred=True), *array_core(),
         bp("INFERRED right cassette junction", RIGHT_END, inferred=True),
-        role("unassigned downstream vector interval"), *complement_segments(reverse)), branch + " genomic array library")
+        role("vector interval after the array (vector map not printed)"), *complement_segments(reverse)), branch + " genomic array library")
+
+
+def prototype_genomic_template():
+    """INFERRED integrated prototype cassette between the two printed genomic primer sites.
+
+    The vector flanks are the 3′ ends of the printed Supplementary Data 10 primers and the
+    custom Read 1 primer; the interval between the terminator and the reverse site is not
+    printed and stays a placeholder.
+    """
+    prefix = CUSTOM_READ1[len(GENOMIC_F_SITE):-len(LEFT_END)]
+    return Construct((bp("U6 3′ end (forward primer site)", GENOMIC_F_SITE, inferred=True),
+                      bp("INFERRED pre-guide vector context", prefix, inferred=True),
+                      bp("INFERRED left cassette junction", LEFT_END, inferred=True), *array_core(),
+                      bp("INFERRED right cassette junction", RIGHT_END, inferred=True),
+                      Segment("vector interval after the array (not printed)", "X" * 12,
+                              placeholder=True, inferred=True),
+                      bp("reverse primer site", revcomp(PROTOTYPE_R_SITE), inferred=True)),
+                     "INFERRED integrated prototype cassette")
 
 
 def assert_array(product):
@@ -224,7 +251,9 @@ def protocol_graph():
         samples = g.input(branch + "_samples", branch + " source assay samples; biological state unassigned",
                           K.BIOLOGICAL, primary=True)
         genomic = g.product(branch + "_genomic", branch + " post-assay genomic DNA", K.MOLECULAR,
-                            state=Construct((role("unassigned recovered genomic DNA"),)))
+                            state=(prototype_genomic_template() if branch == "prototype" else
+                                   Construct((role(branch + " integrated cassette; vector map not printed"),))),
+                            inferred=branch == "prototype")
         g.react(branch + "_assay_boundary", "Unexpanded source assay and genomic recovery boundary", S.MAGIC,
                 [(recovered, R.TEMPLATE), (samples, R.TEMPLATE)], [genomic],
                 reason="The reported downstream biological assay and genomic recovery are an explicit unmodelled boundary. No delivery, integration, guide processing, editing, target specificity, genomic identity or molecular copy relation is asserted.")
@@ -240,8 +269,21 @@ def protocol_graph():
                               K.LIBRARY, state=lib, inferred=candidate)
         g.react(branch + "_genomic_pcr", prefix + "INFERRED cassette context — make " + branch + " genomic library", S.PCR,
                 [(genomic, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (taq, R.CATALYST)], [amplified],
-                geometry=PCRGeometry.unavailable(genomic.state,
-                    reason="Full vector/genomic binding coordinates remain unassigned. Inzolia forward primers also retain the literal unresolved [s] token; no meaning, sequence or length is supplied for it."))
+                geometry=(PCRGeometry.exact(
+                    genomic.state,
+                    PCRPrimer("prototype indexed genomic forward", Construct(fparts).top(),
+                              len(GENOMIC_F_SITE)),
+                    PCRPrimer("prototype indexed genomic reverse", Construct(rparts).top(),
+                              len(PROTOTYPE_R_SITE)),
+                    statement="Both Supplementary Data 10 primers are printed in full. Their 3′ ends "
+                              "land on the U6 3′ end and the post-array vector site of the INFERRED "
+                              "integrated cassette; the vector between the array and the reverse site "
+                              "is not printed.")
+                    if branch == "prototype" else PCRGeometry.unavailable(genomic.state,
+                    reason="The pRDA-550/052 vector maps are not printed in the sources, and the forward "
+                           "primers carry a literal [s] between the TruSeq Read 1 arm and the U6 site that "
+                           "the paper does not define or give a length for, so the primer cannot be "
+                           "written as bases.")))
         ready = g.product(branch + "_library", prefix + branch + " purified genomic array library", K.LIBRARY,
                           state=lib, inferred=candidate)
         waste = g.product(branch + "_genomic_waste", branch + " unretained genomic-PCR material", K.WASTE)
@@ -299,8 +341,9 @@ def render_page():
                    caption="Prototype sequencing directions on the inferred genomic cassette context"),
         '<h2>From recovered genomic DNA to the prototype sequencing library</h2>',
         '<p>The visible route starts with DNA recovered after the assay. '
-        'The biological interval between plasmid preparation and genomic recovery '
-        'remains unmodelled, and the complete genomic primer contacts remain unassigned.</p>',
+        'The screen itself (transduction, selection and growth) is not modelled. Both printed '
+        'genomic primers land on the inferred integrated cassette; the paper does not print the '
+        'vector interval between the array and the reverse primer site.</p>',
         workflow_panel(route, caption="Prototype genomic DNA to the purified sequencing library"),
         '<details><summary>Prototype primer contacts and calculated read spans</summary>',
         sp.section(prototype.library, prototype.primers, required_roles=prototype.acquired_roles,
@@ -314,7 +357,8 @@ def render_page():
              "remain outside the model."),
         info("Supplementary Data 10 (MOESM13) repeats the prototype/7mer heading above the vector-specific "
              "primer block. The pRDA-550 and pRDA-052 rows are candidates for the corresponding Inzolia "
-             "recipients, with their experiment assignments open and the literal [s] token unresolved. "
+             "recipients. Their forward primers print a literal [s] before the U6 site, which the paper "
+             "does not define or give a length for. "
              "The 7mer paired-end acquisition belongs to its own preparation."),
         WorkflowSection("Construction and genomic recovery", paths=(
             ("prototype_plasmid", ()), ("prototype_library", ("prototype_recover",)),

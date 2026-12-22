@@ -93,3 +93,20 @@ The deposit leaves cycle counts and native read/feature assignments open.
 Publisher PDF retrieval returned a non-PDF response, leaving the full defining
 Methods, custom sequencing-primer orders and native read geometry unverified.
 [GSM6042329](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042329) · [SRR18735443](https://www.ncbi.nlm.nih.gov/sra/SRR18735443)
+
+## Source retry (2026-12-21)
+
+The published Nature Methods article ([10.1038/s41592-023-01841-y](https://doi.org/10.1038/s41592-023-01841-y))
+is still needed. It is not in PMC or Europe PMC; nature.com redirected to an institutional sign-in and the
+Springer PDF route is in host cool-down. The bioRxiv preprint now on disk does not substitute for it. The
+protocol stays disabled until the article is obtained.
+
+## Published Methods read (2026-12-22)
+
+The published article PDF (`user_traps_seq_s41592-023-01841-y.pdf`, Wu et al., Nat. Methods 2023) is now on disk; its Methods (text lines 3006–3230) were read: **Generation and validation of Ab-oligo conjugates**, **Tube-based cytokine secretion capture assay (SCA)**, **TRAPS-seq for end-point cytokine secretion measurement**, **On-array secretion tracing**, **Preparation of sequencing libraries for TRAPS-seq** and **Single-cell RNA and protein data processing**. The user copy of MOESM1 is byte-identical to the publisher SI already read.
+
+🟢 Published route: detection antibodies are coupled to streptavidin (Lightning-Link Streptavidin kit) and loaded with 5′ biotin-TEG poly(A)-tailed barcode oligos (Supplementary Table 2) at 8:1 biotin:streptavidin; free oligo is removed on streptavidin microbeads. Cells carry Miltenyi cytokine capture antibodies (CapAb); capture runs at 37 °C for 45 min. End-point TRAPS-seq hashtags samples with β2M (or CD45) Ab-oligos, stains with a filtered Ab-oligo cocktail (surface markers and cytokines) and loads the Chromium controller. Secretion tracing repeats CapAb labelling and capture twice on a nanowell array, detecting round 1 with barcode-1 and round 2 with barcode-2 Ab-oligos. Libraries: 10x 3′ v3.1; silane cleanup; 35 µL preamplified with the kit primers plus the surface-protein and hashtag additive primers (12 cycles); double SPRIselect separates protein tags from cDNA; cDNA → standard gene-expression library; two 5 µL tag aliquots → surface/cytokine and hashtag libraries with KAPA HiFi and the Table 2 P7/read 2 primers ("the P5/read 1 primer is similar to what was used in the cDNA library"). cDNA and hashtag libraries were pooled on HiSeq; surface-protein and cytokine libraries on MiSeq v3 "using customized sequencing primers listed in Supplementary Table 2".
+
+🔴 **Published omission.** Supplementary Table 2 (rendered printed pp. 27–28 checked) lists no sequencing primer: the table closes on p. 27 and p. 28 is blank. The custom MiSeq primers that read the protein-tag libraries therefore cannot be transcribed. The protein tag handle `CCTTGGCACCCGAGAATTCCA` and the second-round P7 primer suggest a small-RNA-type index/read primer, but that is a guess, not a source assignment. Recorded in `catalogue/published_discrepancies_extra.tsv`. The GEO cytokine record (GSM6042329 → SRR18735443, HiSeq X Ten, 28 + ~26 bases) also differs from the Methods' MiSeq assignment; a bounded read check of that run could identify the read-2/index layout of the tag library.
+
+The published Methods agree with the GEO-derived library steps already in the private model. Status remains HELD: the graph still lacks the full v3.1 bead/RT/preamp/tag-PCR geometry, the secretion-capture core and the protein readout, and the protein-library sequencing primers are unprinted.

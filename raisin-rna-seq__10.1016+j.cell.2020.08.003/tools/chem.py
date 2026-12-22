@@ -1,11 +1,13 @@
 """RAISIN2020 plate route: native particle/RNA populations and actual PCR inputs."""
-from chemdraw import Construct,MolecularState,Scene,Segment,feature,oligo,revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, complement_segments, oligo, revcomp
 from protocol_model import role,molecule
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, Terminal, Disposition
+from tagmentation import compact_gapped_duplex, loaded_tn5_adapter
 from types import SimpleNamespace
 import seqprimers as sp
+import nextera as nx
 RAISIN_CST=(("CHAPS","0.49% w/v"),("NaCl","146 mM"),("CaCl2","1 mM"),("MgCl2","21 mM"),("Tris pH 8.0","10 mM"))
 RAISIN_RT_PRIMER='AAGCAGTGGTATCAACGCAGAGTACT(30)VN'
 RAISIN_RT_HANDLE=RAISIN_RT_PRIMER.removesuffix('T(30)VN')
@@ -16,20 +18,36 @@ if not all(x.startswith(RAISIN_PCR_PRIMER) for x in (RAISIN_RT_HANDLE,TSO_HANDLE
 TITLE='RAISIN RNA-seq — intact nuclei with ribosome-bound RNA'
 NOTES='01_raisin_rna_seq.html'
 SOURCE='Drokhlyansky et al., Cell2020, <a href="https://doi.org/10.1016/j.cell.2020.08.003">doi:10.1016/j.cell.2020.08.003</a>; PMC8358727 Methods1032–1076/KeyResources3032–3040; expressly inherited Shekhar2016 plateMethods290.'
-SUMMARY = ("The selected plate library pools 384 indexed wells for NextSeq 500. The "
-           "reported 75-cycle reagent kit does not specify the mate or index cycle allocation. "
-           "The opening amplified cDNA already carries the SMART ends from oligo(dT) "
-           "priming, locked-TSO copying and preamplification, shown in the full preparation. "
-           "Well indexes are added later, before pooling.")
-CAVEAT='The separate GemCode droplet RAISIN implementation is not merged. Particle components and nuclear/ribosome-associated RNA are independent populations. Physical custom XT barcode/adapter species and native tagmentation/PCR geometry remain unassigned. The named75-cycle NextSeq kit does not assign acquired read/index allocation; no generic8nt indices or fixed transcript lengths are inserted.'
-SEQ_PRIMERS=()
-READ_LENGTHS=None
-SEQUENCING_INTRO='Source plate libraries pool384 uniquely barcoded wells and use NextSeq500 FC-404-2005 (75-cycle high-outputv2 kit); exact biological/index acquisition remains unassigned.'
-SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE='Actual custom XT adapters and native sequencing-primer geometry are not reconstructed.'
-READ_SPECS=tuple(sp.read_spec(x,None,'Acquisition allocation unassigned for source75-cycle kit; no predecessor run mask substituted','undetermined') for x in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
-FINAL_LIBRARY=Construct([role('custom XT left end; native index placement/width unassigned',molecular_feature=feature('raisin_index_left','sample_index','unknown')),role('tagmented transcript-derived fragment; extent unassigned'),role('custom XT right end; native index placement/width unassigned',molecular_feature=feature('raisin_index_right','sample_index','unknown'))],name='RAISIN source-limited custom XT endpoint')
-FINAL_CAPTION='Expected source-kit endpoint; full-length cDNA and native tagged substrate are distinct earlier molecules.'
+SUMMARY = ("The selected plate library pools 384 indexed wells for NextSeq 500. "
+           "Well identifiers are installed after the Nextera XT tagmentation of amplified SMART cDNA.")
+CAVEAT = ("The selected workflow profiles endogenous RNA from a plate-sorted mammalian sample. "
+          "The known Nextera XT stock windows support one compatible tagmented fragment. "
+          "The actual custom barcode orders and the physical outer termini remain open.")
+XT_ORDERS = "Illumina Adapter Sequences 1000000002694 v11 (2019), Nextera transposase adapters and PCR primers, pp. 3–4"
+XT_PROCEDURE = "Illumina Nextera XT Sample Preparation Guide 15031942 Rev. C, Tagmentation and PCR Amplification"
+RT_PREDECESSOR = (
+    "Shekhar et al., Plate-based RNA-seq experiments, citing Picelli et al. 2014 "
+    "(10.1038/nprot.2014.006), steps 8–11. RAISIN STAR Methods give the local Maxima and locked TSO."
+)
+SEQ_PRIMERS = (sp.NEXTERA["R1"], sp.NEXTERA["R2"])
+READ_LENGTHS = None
+SEQUENCING_INTRO = ("Plate libraries pool 384 uniquely barcoded wells for NextSeq 500 with "
+                    "FC-404-2005, the 75-cycle high-output v2 reagent kit.")
+SEQUENCING_ENDING = SEQUENCING_INTRO
+SEQUENCING_UNAVAILABLE = (
+    "Candidate Nextera read-primer sites come from the transferred stock arms. The study leaves "
+    "the actual read-cycle allocation, custom adapter orders, and barcode positions open."
+)
+FINAL_CAPTION = "Candidate Nextera XT contact windows with unresolved custom outer library ends"
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": (
+        "Drokhlyansky et al., STAR Methods (PMC8358727 lines 1067–1072), identify separately "
+        "supplied custom barcode adapters and make their sequences available upon request. "
+        "The named Nextera XT stock supplies compatible inner recognition sites only."
+    ),
+}
+
+
 def rt_parts():return [Segment('SMART RT handle',RAISIN_RT_HANDLE),Segment('oligo(dT)30','T'*30),Segment('anchoredVN','VN',placeholder=True,length_bp=2)]
 def cdna_parts(*,switched=True):
  p=[*rt_parts(),role('RNA-derived first-strand cDNA interval')]
@@ -63,10 +81,41 @@ def rna_scene():
            label='INFERRED — representative associated poly(A) RNA; tail length unassigned')
  return sc
 
-def tagged_scene():
- sc=Scene()
- for side in ('A','B'):sc.strand('tag'+side,[role('source NexteraXT transferred arm'+side+'; physical strand/gap unassigned'),role('tagmented cDNA-derived strand interval'+side)],label='independent tagged-strand class; native pairing unassigned')
- return sc
+def _tag_arm(side, sequence):
+    return [Segment(side + " recognition handle", sequence, side, inferred=True),
+            Segment("mosaic end", nx.ME, "me", inferred=True)]
+
+
+def _stock_adapters():
+    stock = loaded_tn5_adapter(_tag_arm("s5", nx.S5), mosaic_end="mosaic end",
+                               label="Nextera XT stock s5 transfer strand")
+    stock.strand("s7 transfer", _tag_arm("s7", nx.S7), label="Nextera XT stock s7 transfer strand")
+    stock.anneal("s7 partner", [Segment("mosaic complement", nx.ME_RC, "me")],
+                 to="s7 transfer", pair=("mosaic complement", "mosaic end"), mod5="p")
+    return stock
+
+
+def _xt_fragment():
+    """Represent one internal dual-arm cDNA fragment, with symbolic insert length."""
+    interior = Segment("transcript cDNA interior", "X" * 24, placeholder=True,
+                       note="Schematic width; insert length varies.")
+    left = Segment("left stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True)
+    right = Segment("right stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True)
+    s5, s7 = _tag_arm("s5", nx.S5), _tag_arm("s7", nx.S7)
+    gapped = Scene()
+    gapped.strand("s5 strand", [*s5, left, interior], label="s5 transfer at the cDNA 5′ end")
+    gapped.anneal("s7 strand", [*s7, *complement_segments([interior, right])], to="s5 strand",
+                  pair=(interior.name + "'", interior.name), label="s7 transfer at the other cDNA 5′ end")
+    for short, parent in (("left annealer", "s5 strand"), ("right annealer", "s7 strand")):
+        gapped.anneal(short, [Segment("mosaic complement", nx.ME_RC, "me")],
+                      to=parent, pair=("mosaic complement", "mosaic end"),
+                      above=parent == "s7 strand")
+    compact_gapped_duplex(gapped, top="s5 strand", bottom="s7 strand",
+                         left_short="left annealer", right_short="right annealer",
+                         gap_nt=nx.TAGMENTATION_GAP)
+    filled = [*s5, left, interior, right, *complement_segments(s7)]
+    return gapped, Scene.duplex(filled, label="Candidate gap-filled Nextera XT fragment"), filled
+
 
 def oligos():return (oligo('Source SMART oligo-dT RT primer',rt_parts()),'5′-'+RAISIN_LOCKED_TSO+'-3′ — source locked SMART TSO; rG/rG/+G as printed',oligo('Source single SMART cDNA PCR species',[Segment('SMART PCR primer',RAISIN_PCR_PRIMER)]))
 
@@ -89,18 +138,23 @@ def protocol_graph():
  g.react('rna_cleanup','Purify RNA from lysed RAISIN wells',StepKind.CLEANUP,((lysate,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(rna,washes));g.discard(washes,'Source bead/supernatant removal, not retention of intact nuclei as RT substrate.')
  primer=g.input('rt_primer','source SMART anchored oligo-dT',MaterialKind.OLIGO,state=Construct(rt_parts(),name='source RT primer'))
  rt=g.input('reverse_transcriptase','MaximaHMinus EP0753; selected source replacement',MaterialKind.CATALYST)
+ tso=g.input('locked_tso','Source locked SMART TSO with the printed rGrG+G 3′ end',
+             MaterialKind.OLIGO,state=RAISIN_LOCKED_TSO,source=RT_PREDECESSOR)
+ available_tso=g.product('rt_tso','Locked TSO already present in the reverse-transcription mixture',
+                         MaterialKind.OLIGO,state=tso.state,source=RT_PREDECESSOR)
  first=g.product('first_strand','first-strand RAISIN cDNA target in the RT mixture',
                  MaterialKind.MOLECULAR,state=same_tube_cdna(cdna_scene(switched=False)))
  g.react('reverse_transcribe','Oligo-dT reverse-transcribe purified RNA',StepKind.REVERSE_TRANSCRIPTION,
-         ((rna,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
- tso=g.input('locked_tso','source locked SMART TSO; rGrG+G physical3′end',MaterialKind.OLIGO,state=RAISIN_LOCKED_TSO)
+         ((rna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+          (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+         (first, available_tso), source=RT_PREDECESSOR)
  native=Construct(cdna_parts(),name='Representative switched RAISIN cDNA')
  switched=g.product('switched','representative template-switched ssDNA target',
                     MaterialKind.MOLECULAR,state=same_tube_cdna(cdna_scene(),switched=True),chemical_state=native,
                     inferred=True)
  g.react('template_switch','INFERRED — template-switch copy within same RT incubation',
-         StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
-                                      (rt,InputRole.CATALYST)),(switched,))
+         StepKind.TEMPLATE_SWITCHING, ((first, InputRole.TEMPLATE), (available_tso, InputRole.STRUCTURAL),
+                                       (rt, InputRole.CATALYST)), (switched,), source=RT_PREDECESSOR)
  body=Construct([Segment('SMART PCR primer',RAISIN_PCR_PRIMER)],name='Source SMART PCR primer')
  stock=g.input('preamp_primer','Single source SMART cDNA PCR primer stock',MaterialKind.OLIGO,state=body)
  kapa=g.input('preamp_polymerase','KAPA HiFi HotStart ReadyMix; source 21-cycle program',MaterialKind.CATALYST)
@@ -142,13 +196,24 @@ def protocol_graph():
   g.declare_reviewed_scope((beads.id, step_id), SOURCE)
   clean = recovered
  stock=g.input('xt_tagment_stock','Nextera XT loaded reagent (FC-131-1096)',MaterialKind.MOLECULAR)
- xt=g.product('transposome','Adapter contribution of the Nextera XT reagent',MaterialKind.ADAPTER)
+ xt=g.product("transposome","Compatible transferred strands from the named Nextera XT stock",
+              MaterialKind.ADAPTER, state=_stock_adapters(), inferred=True, source=XT_ORDERS)
  tn5=g.product('tn5','Catalytic contribution of the same Nextera XT reagent',MaterialKind.CATALYST)
  g.react('xt_tagment_roles','Identify adapter and catalyst roles of the Nextera XT reagent',
          StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(xt,tn5),changes_molecule=False)
- tagged=g.product('tagged','native tagged cDNA substrate before indexPCR',MaterialKind.MOLECULAR,state=tagged_scene())
+ gapped, filled, filled_parts = _xt_fragment()
+ tagged = g.product("tagged", "Representative s5/s7-tagged cDNA", MaterialKind.MOLECULAR,
+                    state=gapped, inferred=True, source=XT_ORDERS)
+ final_library = Construct([
+     role("Custom outer 5′ end; sequence and index register open"),
+     *filled_parts,
+     role("Custom outer 3′ end; sequence and index register open"),
+ ], name="Plate RAISIN library with resolved inner Nextera XT windows")
  nonamp=g.product('nonamplifying','candidate same-end/non-library tagged molecules',MaterialKind.MOLECULAR)
- g.react('tagment','Tagment amplified cDNA using the inherited quarter-volume plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp))
+ g.react("tagment","Tagment amplified cDNA with the loaded Nextera XT stock",StepKind.TAGMENTATION,
+         ((clean, InputRole.TEMPLATE),(xt, InputRole.STRUCTURAL),(tn5, InputRole.CATALYST)),
+         (tagged, nonamp), source=XT_ORDERS,
+         reason="The representative selected class inherits compatible s5 and s7 arms, while other tagged classes remain in the tube.")
  neutral_source = "Drokhlyansky et al. plate library Methods; cited Shekhar 2016 plate library quarter-volume Nextera XT; 15031942 Rev C reference"
  nt=g.input('xt_neutralization','Nextera XT NT neutralization condition',MaterialKind.CONDITION,
             source=neutral_source,inferred=True)
@@ -159,21 +224,37 @@ def protocol_graph():
                              (nt,InputRole.CONDITION)),(neutralized,),
          changes_molecule=False,source=neutral_source)
  g.declare_reviewed_scope((nt.id,'neutralize_xt'),neutral_source)
- lf=g.input('library_forward','custom XT index-adapter primer; physical sequence/width unassigned',MaterialKind.OLIGO)
- lr=g.input('library_reverse','opposing custom XT index-adapter primer;physicalsequence/widthunassigned',MaterialKind.OLIGO)
+ lf=g.input("library_forward", "Custom XT forward indexing adapter; complete order open", MaterialKind.OLIGO)
+ lr=g.input("library_reverse", "Custom XT opposing indexing adapter; complete order open", MaterialKind.OLIGO)
  library_mix_source = ("Drokhlyansky et al., plate library preparation; Shekhar et al., "
                        "Single-cell library preparation; Illumina Nextera XT 15031942 Rev C, PCR Amplification")
  pol = g.input('library_polymerase', 'Nextera PCR Master Mix (NPM) for inherited quarter-volume PCR',
                MaterialKind.CATALYST, source=library_mix_source)
+ ready = g.product("gap_filled", "Candidate cDNA ends filled in the first PCR extension",
+                   MaterialKind.MOLECULAR, state=filled, inferred=True)
+ carried = []
+ for reagent in (lf, lr, pol):
+  carried.append(g.product(reagent.id + "_carried", reagent.label + " in the same PCR tube",
+                           reagent.kind, source=library_mix_source))
+ g.react("fill_gaps", "INFERRED — fill the two recessed 3′ ends before cycling",
+         StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), (pol, InputRole.CATALYST),
+                              (lf, InputRole.STRUCTURAL), (lr, InputRole.STRUCTURAL)),
+         (ready, *carried), source=XT_PROCEDURE)
+ g.declare_reviewed_scope(("fill_gaps", ready.id), library_mix_source)
  well=g.product('indexed_well','Indexed library from one RAISIN or nucleus well',
-                MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+                MaterialKind.LIBRARY,state=final_library,inferred=True)
  residual=g.product('pcr_residual','Other material outside the tracked indexed-library class',
                     MaterialKind.MOLECULAR)
  g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,
-         ((neutralized,InputRole.TEMPLATE),
-          (lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
-         (well,residual),geometry=PCRGeometry.unavailable(
-          neutralized.state,reason='The neutralized tagged cDNA enters PCR in its original well. Other wells enter only after indexing. Custom XT primer members, widths and native gap/first-copy geometry remain open.'))
+         ((ready, InputRole.TEMPLATE), (carried[0], InputRole.STRUCTURAL),
+          (carried[1], InputRole.STRUCTURAL), (carried[2], InputRole.CATALYST)),
+         (well,residual), geometry=PCRGeometry.unavailable(
+          ready.state, reason="The compatible stock windows remain in this reference library. "
+                              "The actual custom primer contacts, orders and barcode register remain open."),
+         source=SOURCE)
+ g.annotate(DetailView("library_pcr", "Compatible Nextera XT internal windows",
+                       "The reference preserves both transposase arms. The customized oligos may supply "
+                       "additional sequence outside those windows.", state=final_library))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           'Fate of material outside the indexed library class is unassigned.'))
  acquisition_source = "Drokhlyansky et al., plate-based RAISIN RNA-seq, PMC8358727 JATS lines 1067–1072."
@@ -193,7 +274,10 @@ def protocol_graph():
          StepKind.GENERIC,((lib,InputRole.TEMPLATE),(run,InputRole.CONDITION)),
          (submitted,), changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((run.id, 'submit_pool', submitted.id), acquisition_source)
- g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+ g.sequence(submitted, SequencingPlan(
+     library=final_library, primers=SEQ_PRIMERS, acquisition="unspecified",
+     limitation=SEQUENCING_ENDING + " " + SEQUENCING_UNAVAILABLE,
+ ))
  g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','xt_tagment_stock','xt_tagment_roles','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','other_indexed_wells','pool_wells','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

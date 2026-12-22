@@ -1,6 +1,6 @@
 """PRIM-seq private Fig. S9 component and HEK-1 library-handoff views."""
 from pathlib import Path
-import sys
+import re, sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments, feature, revcomp,
@@ -11,11 +11,14 @@ from page import head, info
 from pcr import PCRGeometry
 from protocol_model import molecule
 from protocol_views import deposited_read_layouts, render_annotations
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DepositedReadLayout
+from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DepositedReadLayout
 BOTTOM_AS_PRINTED_3_TO_5='GGTTACCGCGGCCCGGAAAGAAATACAAAAACCGCAGAACCAGT'
 BOTTOM_5_TO_3=BOTTOM_AS_PRINTED_3_TO_5[::-1]
 TOP='TGACCAATGGCGCCGGGCCTTTCTTTATGTTTTTGGCGTCTTGG'
-AUTHORITY='Published2025/issue2026PRIMmainpreviewidentity/abstract/ED1–2 only; publishedSI1Fig9actualPDFp13/printed12. Componentonly, notwholeSMART-display/REILISrecipe.'
+AUTHORITY='Published 2025 PRIM-seq article Methods (Preparation of the linker; REILIS Steps 1-3) and published SI1 Fig. 9 (PDF p13). Linker component and HEK-1 handoff only; SMART-display is delegated to the article reference 48 and is not drawn.'
+MAIN_PDF='s41587-025-02780-z.pdf.txt'
+METHODS_BOTTOM='5′-/Phos/TGACCAAGACGCCAAAAACA/iBiodT/AAAGAAAGGCCCGGCGCCATTGG-3′'
+BIOTIN_DT_POSITION=21  # Methods: iBiodT follows the 20-nt TGACCAAGACGCCAAAAACA
 PAGE_FILE = 'prim-seq.html'
 GEO_SOURCE = 'GSE270010 / GSM8332737 (HEK-1), author-deposited extraction protocol'
 PLATFORM_NOTE = (
@@ -28,7 +31,7 @@ ARCHIVE = DepositedReadLayout('SRR29432925', (('Read 1', 101), ('Read 2', 101)),
 
 
 def bottom_scene(activated=True):
-    sc=Scene();sc.strand('bottom',[Segment('published44ntDNA',BOTTOM_5_TO_3)],mod5='App'if activated else'');sc.note('bottom','Sourceinternalbiotinmarkpresent; exactcovalentattachmentpositionnotatom-mapped');
+    sc=Scene();sc.strand('bottom',[Segment('published44ntDNA',BOTTOM_5_TO_3)],mod5='App'if activated else'P');sc.note('bottom','Methods: 5′ phosphate before adenylation; internal biotin-dT is nucleotide 21 (IDT /iBiodT/)');
     if activated:sc.ligation_end('bottom','published44ntDNA',kind='single-strand',polarity='5-prime',text='Knownsource5App donor in FREEactivatedlinker; afterligationactivationAMPisreleased,notbackbone')
     return sc
 def top_scene():
@@ -169,10 +172,18 @@ def add_library_handoff(graph):
          'hek_pcr_premix', 'hek_pcr_components', 'hek_index_pcr', 'hek_ampure', 'hek_final_clean'),
         GEO_SOURCE,
     )
+    graph.annotate(SourceDiscrepancy('hek_load_library', 'Sequencer and read length differ between the article and the deposit',
+        (SourceClaim('Article Methods, PRIM-seq Step 3 (PDF text line 7559)',
+                     'paired-end, 150 cycles per read, on an Illumina NovaSeq 6000'),
+         SourceClaim('GSM8332737 instrument field and SRX24945765 / SRR29432925 run XML',
+                     'Illumina HiSeq 4000; two stored reads of 101 bases')),
+        'Draw the deposited 101-base mates for the linked HEK-1 run and report the article statement beside them.',
+        'Both originals were read; the article describes the method in general, the deposit describes this sample.',
+        'Whether the article statement covers a different run or the archive records trimmed or re-basecalled reads is unresolved; no reads were sampled.'))
     graph.add_source_item(SourceItem(
         'hek_upstream_downstream', 'Exact producer connecting the two previewed portions and full library geometry',
-        'Defining published Methods and GSM8332737; the sample report identifies the late capture order but leaves '
-        'exact oligo geometry and the instrument discrepancy unresolved in this pass.',
+        'Published Methods (Step 3) and GSM8332737 now both read; the NEBNext adaptor ligation, streptavidin capture and index PCR are named, '
+        'but the adaptor and its junction to the cDNA1-linker-cDNA2 insert are vendor-defined; the cDNA1 end (BbvCI cut TSO) is not yet drawn.',
     ))
 
 
@@ -225,7 +236,12 @@ def selftest():
     from storage import sources_root
     c=Check();p=sources_root()/HERE.parent.name/'s41587-025-02780-z_41587_2025_2780_MOESM1_ESM.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41587-025-02780-z')):
-        t=p.read_text();c('Wholeprinted3to5bottomsource',BOTTOM_AS_PRINTED_3_TO_5 in t,True);c('Whole5Phostopsource','/Phos/'+TOP in t,True);c('Sourceexplicit5DNAadenylation','5´ DNA adenylation'in t or'5′ DNA adenylation'in t,True)
+        t=p.read_text();m=p.parent/MAIN_PDF
+    if have(c,Source(m,'https://doi.org/10.1038/s41587-025-02780-z')):
+        mt=' '.join(m.read_text().split());c('Methods bottom strand verbatim (5′-Phos, iBiodT at nt 21)',METHODS_BOTTOM in mt and re.sub(r'/(?!iBiodT)[A-Za-z]+/','',METHODS_BOTTOM[3:-3]).replace('/iBiodT/','T')==BOTTOM_5_TO_3 and METHODS_BOTTOM.split('/iBiodT/')[0].count('/')==2 and len(METHODS_BOTTOM.split('/iBiodT/')[0].split('/Phos/')[1])==BIOTIN_DT_POSITION-1,True)
+        c('Methods top strand verbatim','/Phos/ '+TOP in mt or '/Phos/'+TOP in mt,True)
+        c('Methods RNA end repair by Quick CIP before App-linker ligation','end-repaired using Quick CIP' in mt and 'T4 RNA Ligase 2, truncated KQ' in mt,True)
+    c('Wholeprinted3to5bottomsource',BOTTOM_AS_PRINTED_3_TO_5 in t,True);c('Whole5Phostopsource','/Phos/'+TOP in t,True);c('Sourceexplicit5DNAadenylation','5´ DNA adenylation'in t or'5′ DNA adenylation'in t,True)
     g=protocol_graph();sc=duplex_scene(True)
     c('Reverseprintedbottomnotrevcomp',BOTTOM_5_TO_3[::-1],BOTTOM_AS_PRINTED_3_TO_5)
     c('RNAviewinferreddefault',sc.strands['bottom'].segs[0].inferred,True)

@@ -4,7 +4,7 @@ Kalhor et al., *Genome architectures revealed by tethered chromosome conformatio
 
 ## Source identity and correction
 
-🟢 PublishedMOESM22 begins with a correction notice: the originally posted experimental protocols were incorrect, and this file was corrected as of **3July2012**. The model uses this corrected published original, SupplementaryMethodspp38–45/lines1578–1942. The historical uncorrected recipe is excluded, not merged or treated as a current unresolved contradiction. AssociatedAMNIHMS512052/PMC3782096 overview/Fig1 only supplies qualified context; final author-hostedPDF retrieval returned403. PublishedSI is sufficient positive recipe evidence while final-main applicability remains unreviewed. Mandatory scraper0candidates is an extraction/sequence observation, not absent-disclosure evidence. SourceXLS not chemically read; source cap closed.
+🟢 PublishedMOESM22 begins with a correction notice: the originally posted experimental protocols were incorrect, and this file was corrected as of **3July2012**. The model uses this corrected published original, SupplementaryMethodspp38–45/lines1578–1942. The historical uncorrected recipe is excluded, not merged or treated as a current unresolved contradiction. AssociatedAMNIHMS512052/PMC3782096 overview/Fig1 only supplies qualified context. The version of record (Figure 1, Online Methods TCC) was later read from the Kalhor-laboratory PDF (2026-12-07) and agrees with the corrected SI route. Mandatory scraper0candidates is an extraction/sequence observation, not absent-disclosure evidence. SourceXLS not chemically read; source cap closed.
 
 ## Two distinct chemical labels
 
@@ -37,10 +37,18 @@ The TCC supplement leaves the exact reagent identity and primer chemistry open.
 
 ## Boundaries
 
-The private graph retains a preparative PCR geometry limitation pending confirmation of the
-historical Illumina PE kit or individual primer and adapter identities for this TCC library.
-Exact TCC read entry and full main-article applicability remain open. The model follows
-the corrected HindIII route. MboI and non-tethered Hi-C are separate source branches.
+🟡 2026-12-20 review: the corrected Supplementary Methods (pp. 43–45) name unmodified
+“paired-end sequencing adaptors (Illumina)”, “each PE primer (Illumina)” and a GAIIx
+paired-end run; the scraper finds no printed oligo in the source bundle. Under the
+2026-12-20 user rule for standard vendor chemistry, the graph now draws the standard
+Illumina PE adapter (Read 1 strand with 3′ dT; 5′-phosphorylated partner), PE PCR
+Primers 1.0/2.0 and the PE Read 1/Read 2 sequencing primers from the Illumina PE oligo
+sheet, marked inferred, with no exact kit revision. The PCR primers are placed by
+computation on the ligated strand; the final library has known P5 and P7 ends. The
+study does not modify this chemistry. The non-indexed PE adapter carries no index read.
+The model follows the corrected HindIII route. MboI and non-tethered Hi-C are separate
+source branches.
+
 ## Ligation-ready DNA on the C1 beads
 
 The corrected supplement's “End-repair and adding the A-overhangs”
@@ -49,17 +57,16 @@ exo-minus Klenow/dATP treatment and EDTA quench before the C1
 pull-down. The model now carries the selected duplex with one 3′ dA
 overhang on each strand into bead capture, bead washing and adapter
 ligation. The unknown genomic sequence is paired in the diagram.
-This defines the substrate ends. The native adapter strands and the
-exact TCC ligation junction remain open.
+This defines the substrate ends. The 3′ dT of the inferred standard PE
+adapter pairs with that dA at each ligation junction.
 [Corrected publisher supplement, pp. 43–44](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
 
 The corrected Supplementary Methods, p. 44, keep the contact DNA on C1
 beads during adapter ligation and EDTA quenching. The model now separates
 the ligation mixture from the washed bead fraction and carries that bead
 fraction into both allocations of the resuspended stock. PCR takes the
-20 µL bead fraction. Its unresolved geometry uses the actual bead-bound
-input, with the compatible legacy Illumina candidate retained in the
-independent reference computation. Quail’s Supplementary Protocol 4 uses
+20 µL bead fraction. Its inferred exact geometry places the standard
+PE PCR primers on the adapter-ligated bead-bound strand. Quail’s Supplementary Protocol 4 uses
 a column after ligation. TCC specifies magnetic bead washes for this handoff.
 [Corrected TCC supplement, p. 44](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
 [Quail et al., Supplementary Protocol 4](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf)
@@ -101,6 +108,6 @@ view shows the selected copy.
 The GM12878 tethered HindIII catalogue SRX030110 records four runs with
 two fixed 40-base reads. Its platform field says Genome Analyzer II.
 The corrected supplement names Genome Analyzer IIx and also specifies
-40 bases per mate. The historical adapter stock, primer contacts, and
-any acquired index remain open.
+40 bases per mate. The adapter, primer contacts and read entries are
+the inferred standard Illumina PE chemistry described above.
 [Matched archive](https://www.ncbi.nlm.nih.gov/sra/SRX030110)

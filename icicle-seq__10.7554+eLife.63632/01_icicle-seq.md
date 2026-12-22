@@ -56,7 +56,12 @@ The selftest compares every complete base sequence with the extracted table.
   the Table 5 TruSeq R1 Seq Primer is spiked in (0.3 µM) as Custom Read 1 primer.
 - 🟢 Fig. 3—S1e: ATAC i7 and Read 2 use the Nextera Read 2 priming site (single-end
   gDNA read); ADT uses a "TruSeq small RNA/i7 Read 2 Priming site". The ADT loaded
-  primer sequence is not printed, so its I1/R2 binding sites are not asserted.
+  primer sequence is not printed.
+- 🟡 The printed ADT-i7 binding arm (`GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`) is exactly the
+  Illumina TruSeq Small RNA RPIX arm (`illumina.TRUSEQ_SMALL_RNA_PCR_ARM`, Illumina Adapter
+  Sequences #1000000002694). The page therefore draws the standard Small RNA Index 1
+  contact (reverse complement of the arm) and Read 2 contact (the arm) on the ADT library,
+  marked inferred (2026-12-20 standard-vendor rule).
 - 🟡 ATAC library (derived): P5–TruSeq Read 1–CB16–UMI12–T30–VN–ME–gDNA–ME′–s7′–i7–P7.
   ADT library (derived): P5–TruSeq Read 1–CB16–UMI12–T30–VN–antibody barcode′–ADT-i7 arm′–i7–P7.
 

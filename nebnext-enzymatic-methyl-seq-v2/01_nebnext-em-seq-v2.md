@@ -6,11 +6,11 @@ The page follows **E8015 manual v2.0_7/26**, verified from the original's printe
 
 🟢 The selected 0.1–10 ng route combines sample DNA with independent unmethylated lambda and CpG-methylated pUC19 controls, fragments them, repairs/dA-tails ends and ligates the native EM adaptor. After the first 1X recovery, §1.4.9B adds separate carrier DNA. The carrier does not acquire fictitious adapters from its position in a combined drawing.
 
-🟡 E8015 Figure 1 and §§1.2–1.3 place ligation of E7165AVIAL immediately after dA-tailing. The modeled compatible adaptor end is an inferred 3′ dT. The ligated product shows both strand junctions at one representative sample fragment end. The control fragment ends use the same end preparation and ligation. The native adaptor sequences, exact stem footprint, activation and cytosine protection remain open.
+🟡 E8015 Figure 1 and §§1.2–1.3 place ligation of E7165AVIAL immediately after dA-tailing. The modeled adaptor end is inferred from the manual's statement that NEBNext libraries resemble TruSeq libraries and from its two printed trim sequences (2026-12-20 standard-chemistry rule): the strand ligated to the sample 3′ dA is `GATCGGAAGAGCACACGTCTGAACTCCAGTCA` (Adaptor Read 1 trim minus its leading dA-tail base) and the opposite strand ends `ACACTCTTTCCCTACACGACGCTCTTCCGATCT`, whose 3′ dT pairs with the dA (reverse complement of the Adaptor Read 2 trim). The two strands pair through the standard 12-base stem; the Read 1/Read 2 arms are drawn unpaired. The ligated product shows both strand junctions at one representative sample fragment end. The control fragment ends use the same end preparation and ligation. NEB does not print the E7165AVIAL oligos themselves, the loop or fork that joins the arms beyond the trim intervals, or the oligos' cytosine modification state; these are not drawn.
 
 🟢 TET2 oxidation and T4-BGT glucosylation protect modified cytosines as 5caC/5gmC. Stop reagent and a second 1X recovery precede the selected formamide denaturation route. Both original strands of each sample/control population remain explicit. APOBEC converts unmodified C to physical U. Q5U copying reports converted sites as T/A and protected sites as C/G; it does not erase the original modified templates.
 
-🟢 The actual converted single-strand mixture enters PCR, followed by 0.8X recovery. Carrier chemistry, original-template survival and class-specific carryover remain unassigned. Unknown adaptor/PCR ends are role tokens, rather than a completed canonical indexed library.
+🟢 The actual converted single-strand mixture enters PCR, followed by 0.8X recovery. Carrier chemistry, original-template survival and class-specific carryover remain unassigned.
 
 E8015 §1.9 adds 5 µL of a premixed LV UDI primer pair. The LV UDI companion manual’s Overview and Table 3.1 identify the index pair for E3390 well A1 as expected i7 `TCTTGTTT` and expected i5 `CCTTTCAC` in the forward-strand workflow or `GTGAAAGG` in the reverse-complement workflow. The two local duplex windows appear together in a labelled example. Complete synthesis strands, relative placement within the native library and acquired cycles remain unassigned. The two E8015 trim motifs constrain partial read-through sequence.
 
@@ -46,9 +46,17 @@ ligation and its cleanup.
 
 The open view follows one converted sample duplex into the final library.
 The source-specific fragment spans remain paired through end preparation and
-carry one 3′ dA on each strand at opposite ends. The production library
-retains the sample PCR copy with unassigned outer ends. The PCR view
-shows the manufacturer’s A1 i7 window on its own, with the two
-example windows available in a supporting diagram. The manual
-gives paired-end cycle examples in the library validation section without
-assigning an instrument or a run to the schematic.
+carry one 3′ dA on each strand at opposite ends. The manual's TruSeq trimming
+intervals and the named LV UDI primers support an inferred standard P5/P7
+finish introduced during PCR after cytosine conversion. That same product
+continues through bead recovery and the analytical aliquot split. The eight-base
+index windows represent the named LV UDI family. The manufacturer’s example
+values appear together in a supporting diagram.
+
+The standard Read 1 footprint is present in reverse-complement orientation
+in the vendor's Read 2 trim interval. The other trim interval establishes
+32 bases of the standard Read 2 contact. Both enter the converted insert.
+The index windows abut P5/P7 and the TruSeq-type arms as in a standard
+dual-index TruSeq library (inferred). NEB does not print the full LV UDI
+primer orders; the indexing well is the user's choice and no run is selected.
+[Illumina dual-index workflow](https://support-docs.illumina.com/SHARE/IndexedSeq/Content/SHARE/IndexedSequencing/DualIndexWorkflowPE.htm)

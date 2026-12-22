@@ -6,6 +6,7 @@ from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
+import illumina as il
 TITLE="iMARGI — in situ RNA–genome interaction mapping"
 NOTES="01_imargi.html"
 SOURCE='<a href="https://doi.org/10.1073/pnas.1819788116">Yan et al.,PNAS2019</a>; directly linked <a href="https://doi.org/10.1038/s41596-019-0229-4">Wu et al.,NatProtocols2019</a>.'
@@ -16,26 +17,18 @@ CUT='TCGTGTAGGGAGGATCCGTTCAGACGTGTGCTCT'
 UNIVERSAL='AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 INDEX_PREFIX='CAAGCAGAAGACGGCATACGAGAT'
 INDEX_SUFFIX='GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
-SAMPLE=feature('imargi.sample','sample_index','unknown',note='source six-base index family; selected member and acquired cycles unassigned')
-SEQ_PRIMERS=()
-SHOW_READ_CONTENT=False
+SAMPLE=feature('imargi.sample','sample_index','unknown',note='Wu et al. print the index primer as a six-base [barcode] slot in the NEBNext E7335 family; neither paper reports which member each library used or the index-read cycles')
+NOT_REPORTED = 'Neither Yan et al. nor Wu et al. report which NEBNext E7335 six-base index each library used'
+SEQ_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "R2", "I1"))
+RELINEARIZED_ELUATE_UL = 25
+PILOT_ALIQUOT_UL = 5
+PRODUCTION_ALIQUOT_UL = 5
 READ_LENGTHS = {"Read 1": 100, "Read 2": 100}
 READ_USES = dict.fromkeys(READ_LENGTHS, "include")
 READ_CONTENT = {
     "Read 1": "RNA-derived end with two leading random linker bases, removed before alignment",
     "Read 2": "Genomic DNA end; the expected CT is checked before alignment",
 }
-READ_SPECS = (
-    *(sp.read_spec(role, length, READ_CONTENT[role], READ_USES[role])
-      for role, length in READ_LENGTHS.items()),
-    sp.read_spec("Index 1 (i7)", "unassigned", "Physical six-base index family; acquisition unassigned", "undetermined"),
-    sp.read_spec("Index 2 (i5)", "unassigned", "Acquisition unassigned", "undetermined"),
-)
-SEQUENCING_ENDING = (
-    "The source reports paired-end 100-base reads on HiSeq 4000. Analysis removes the first "
-    "two random linker bases from RNA-derived Read 1 and rejects paired reads lacking the "
-    "expected CT at the start of genomic Read 2. Index acquisition remains unassigned."
-)
 def primer(name,seq):
  sc=Scene();sc.strand(name,[Segment(name,seq[:-1]),Segment('terminalT',seq[-1])],label='sourcePCR DNA oligo');sc.junction(name,name,'terminalT',text='source terminalC–T phosphorothioate bond');return sc
 
@@ -53,7 +46,17 @@ def cut_binding():
  return sc
 
 def index_primer():
- sc=Scene();sc.strand('index primer',[Segment('P7 sourceprefix',INDEX_PREFIX),Segment('selected6ntsampleindex','N'*6,placeholder=True,feature=SAMPLE),Segment('sourceannealingarm',INDEX_SUFFIX)],label='source6ntfamily; memberunassigned, terminalC–T PS');return sc
+    sc = Scene()
+    sc.strand('index primer', (
+        Segment('P7', INDEX_PREFIX, 'p7'),
+        Segment('Six-base sample index', 'N' * 6, 'cbc', placeholder=True, feature=SAMPLE),
+        Segment('Read 2 arm', INDEX_SUFFIX[:-1], 'r2'),
+        Segment('terminal dT', INDEX_SUFFIX[-1], 'r2'),
+    ), label='Source Index primer family')
+    sc.junction('index primer', 'Read 2 arm', 'terminal dT',
+                text='Source terminal C–T phosphorothioate bond')
+    return sc
+
 
 def cut_primer():
  sc=Scene();sc.strand('Cut_oligo',[Segment('sourcecutoligo',CUT),Segment('additional physical inverted terminaldT','T')],label='3′inverted dT blocks extension; not copied');return sc
@@ -79,15 +82,26 @@ def linker_scene(*, linked_to_rna=False):
                   owner='adapter', text='Source activated 5′ App RNA-ligation end')
  return sc
 
+def alui_end():
+    return Segment('AluI-side genomic AG', 'AG', inferred=True)
+
+
 def released_parts():
- return [role('genomicDNA original strand'),Segment('original sourcegenomicDNA3′dAtail','A'),Segment('BOTTOM',BOTTOM),Segment('copied RNA-side linker tail',revcomp(TOP[2:10])),role('copiedNN ligationbias; notUMI',length_bp=2),role('RNA-derived cDNA')]
+    return [
+        role('original genomic DNA'), alui_end(),
+        Segment('original genomic 3′ dA tail', 'A'), Segment('BOTTOM', BOTTOM),
+        Segment('copied RNA-side linker tail', revcomp(TOP[2:10])),
+        Segment('Two random linker bases', 'NN', placeholder=True),
+        role('RNA-derived cDNA'),
+    ]
+
 
 def native_state(stage):
  if stage in ('released','linear','circle','annealed'):
   parts=released_parts()
   if stage=='linear':
    cut=BOTTOM.index('GGATCC')+1
-   parts=[Segment('BamHIright halfBOTTOM',BOTTOM[cut:]),*parts[3:],*parts[:2],Segment('BamHIleft halfBOTTOM',BOTTOM[:cut])]
+   parts=[Segment('BamHIright halfBOTTOM',BOTTOM[cut:]),*parts[4:],*parts[:3],Segment('BamHIleft halfBOTTOM',BOTTOM[:cut])]
   if stage in ('circle','annealed'):
    rows=list(circle_rows(Construct(parts,name='source5′P single strand circle'),closure_label='ssDNA covalent closure; sourceCircLigase'))
    if stage=='annealed':rows.extend(cut_binding().rows())
@@ -95,14 +109,21 @@ def native_state(stage):
    return MolecularState('single-strand contact circle'+(' plus localCutoligo; BamHIsite paired, globalfoldunassigned' if stage=='annealed' else ''),tuple(rows))
   sc=Scene();sc.strand('SS contact',parts,mod5='p',label='actual single-strand '+stage+' precursor');residues='possible originalRNA/oligo fragments; hydrolysis/recovery bounded by physical purification' if stage=='released' else 'possible uncircularizedSS, residualcircle/Cutfragments, RNA/oligofragments; physicalrecovery unassigned';sc.strand('possible residues',[role(residues)],label='independent residualclass');return sc
  sc = linker_scene(linked_to_rna=True) if stage == 'rna_joined' else Scene()
- if stage=='library':
-  sc.strand('amplified native product',[Segment('sourceuniversalprimer',UNIVERSAL),role('copiedNN ligationbias',length_bp=2),role('RNAderivedcDNA'),role('genomicDNA'),Segment('copiedindexannealingarm',revcomp(INDEX_SUFFIX)),Segment('copied6ntindex','N'*6,feature=SAMPLE),Segment('copiedP7',revcomp(INDEX_PREFIX))],label='conditional PCRdaughter footprint; full native assembly/firstcycle bounded')
-  sc.strand('remaining templates',[role('possible originalSS/circle/offtarget/primer lineages; recovery unassigned')],label='independent residualorigins');return sc
- dna=role('originalAluIgenomicDNA' if stage!='raw' else 'nativegenomicDNA')
- if stage in ('tailed','rna_joined'):
-  sc.strand('DNA',[dna,Segment('3primeA','A')],label='originalgenomic3′dAend')
-  comp=complement_segments([dna]);sc.anneal('DNAopposite',comp,to='DNA',pair=(comp[0].name,dna.name),unpaired=(comp[0].name,));sc.overhang('DNA','3primeA',polarity='3-prime',owner='substrate',text='source3′dA')
- elif stage not in ('joined','rt','phosphorylated'):sc.strand('DNA',[dna],label='independent genomicDNA')
+ if stage in ('tailed', 'rna_joined'):
+  genomic_end = [role('genomic DNA'), alui_end()]
+  sc.strand('DNA', [*genomic_end, Segment('3primeA','A')], label='AluI-cut genomic DNA with 3′ dA')
+  opposite = complement_segments(genomic_end)
+  sc.anneal('DNAopposite', opposite, to='DNA', pair=(opposite[0].name, genomic_end[-1].name),
+            unpaired=(opposite[-1].name,))
+  sc.overhang('DNA', '3primeA', polarity='3-prime', owner='substrate', text='Source 3′ dA')
+ elif stage in ('cut', 'fragmented', 'rna_oh'):
+  genomic_end = [role('genomic DNA'), alui_end()]
+  sc.strand('DNA', genomic_end, label='Representative AluI-cut genomic DNA')
+  opposite = complement_segments(genomic_end)
+  sc.anneal('DNAopposite', opposite, to='DNA', pair=(opposite[0].name, genomic_end[-1].name),
+            unpaired=(opposite[-1].name,))
+ elif stage == 'raw':
+  sc.strand('DNA', [role('native genomic DNA')], label='Independent genomic DNA')
  if stage in ('joined','rt','phosphorylated'):
   sc.strand('RNA-top',[role('originalfragmentedRNA; physicalU'),Segment('TOPoriginal PS/internalbiotin retained',TOP),*([role('originalgenomicDNA joined throughdA/Tend')] if stage in ('joined','rt','phosphorylated') else [])],label='original RNA–linker'+('–DNA' if stage in ('joined','rt','phosphorylated') else ''))
   if stage in ('rt','phosphorylated'):sc.strand('copiedstrand',released_parts(),mod5='p' if stage=='phosphorylated' else '',label='oppositeoriginalgenomicDNA–BOTTOM–copiedtail–cDNA; '+('source5′P installed' if stage=='phosphorylated' else '5′P installed later'))
@@ -134,8 +155,21 @@ def staged_amplification(graph, key, template, universal, index, polymerase):
     if not PrimerExtension.matches_reference(
             mature_bottom, Construct(complement_segments(mature_top.segments))):
         raise ValueError("the completed Index copy does not match the Universal strand")
-    duplex = Scene.duplex(list(mature_top), label="representative completed PCR duplex",
-                          unpaired=tuple(part.name + "'" for part in mature_top if part.is_role_token()))
+    library = Construct((
+        Segment('P5 extension', UNIVERSAL[:-len(il.TRUSEQ_READ1)], 'p5', inferred=True),
+        Segment('Read 1 arm', il.TRUSEQ_READ1, 'r1', inferred=True),
+        Segment('Two random linker bases', 'NN', placeholder=True),
+        role('RNA-derived cDNA'),
+        role('original genomic DNA'),
+        alui_end(),
+        Segment('Read 2 arm', revcomp(INDEX_SUFFIX), 'r2', inferred=True),
+        Segment('Six-base sample index', 'N' * 6, 'cbc', placeholder=True, feature=SAMPLE),
+        Segment('P7', revcomp(INDEX_PREFIX), 'p7', inferred=True),
+    ), name='Inferred iMARGI PCR duplex')
+    if not PrimerExtension.matches_reference(mature_top, library):
+        raise ValueError("the mature iMARGI duplex must come from the retained PCR copying path")
+    duplex = Scene.duplex(list(library), label=library.name,
+                          unpaired=tuple(part.name + "'" for part in library if part.is_role_token()))
     steps = (
         ("index_first", first, index, first_copy, copying_state(first_copy),
          "Index primer copies the BamHI-relinearized strand"),
@@ -151,8 +185,8 @@ def staged_amplification(graph, key, template, universal, index, polymerase):
                     ((template, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                      (polymerase, InputRole.CATALYST)), (output,), geometry=geometry)
         template = output
-    paired = graph.product(f"{key}_paired_template", mature_top.name, MaterialKind.MOLECULAR,
-                           state=duplex, chemical_state=mature_top, inferred=True)
+    paired = graph.product(f"{key}_paired_template", library.name, MaterialKind.MOLECULAR,
+                           state=duplex, chemical_state=library, inferred=True)
     view = f"{key}_identify_paired_template"
     graph.react(view, "Track the paired template after the completed Index copy",
                 StepKind.GENERIC, ((template, InputRole.TEMPLATE),), (paired,),
@@ -164,7 +198,7 @@ def staged_amplification(graph, key, template, universal, index, polymerase):
         PCRPrimer(index.chemical_state.name, index.chemical_state.top(),
                   anneal_nt=len(INDEX_SUFFIX)),
         statement="Subsequent amplification of a representative completed duplex. "
-                  "The physical index member and off-target species remain unassigned.")
+                  f"{NOT_REPORTED}. Off-target species are not modelled.")
     return paired, geometry
 
 
@@ -183,8 +217,10 @@ def dna_ligation_geometry(substrate, linker):
      statement="The RNA-linked bridge’s disclosed 3′ dT pairs with the retained "
                "genomic 3′ dA class. The RNA-side attachment and complete sealed strand "
                "are outside the local cohesive check.")
-FINAL_LIBRARY=Construct([role('nativeP5PCRend'),role('RNAderivedcDNA'),role('contactgenomicDNA'),role('sourcei7index',length_bp=6,molecular_feature=SAMPLE),role('nativeP7PCRend')],name='iMARGI native PCR reference')
-FINAL_CAPTION='INFERRED — source-specific component/identifier reference; actual PCR input is BamHI-relinearized single-strand DNA, not this final readout.'
+FINAL_CAPTION = (
+    "Inferred iMARGI duplex for the endogenous HEK/HFF method. The paired read contacts "
+    "follow the printed PCR arms. " + NOT_REPORTED + "."
+)
 
 CAVEAT = 'The author protocol prints the modified bivalent linker, cut oligo and PCR primers. The workflow follows Yan et al. 2019 Methods and the Wu et al. 2019 Procedure (Steps 73–114): exonuclease biotin removal, streptavidin capture, on-bead RT, 5′ phosphorylation, NaOH release, CircLigase circularization, Cut_oligo/BamHI relinearization, PCR and gel size selection. Native copied-linker tail and BamHI strand order are derived from source oligos. The staged PCR view derives the first productive Index and Universal primer footprints from the physical strands. The staged panels trace the productive lineage within each PCR tube. Residual and off-target species can remain. Global fold, selected index member and full acquisition remain bounded; original PS/biotin and blocked Cut_oligo are not silently copied. Published citation discrepancy: Yan et al. 2019 reference 10 cites <a href="https://doi.org/10.1016/j.cub.2017.01.068">DOI 10.1016/j.cub.2017.01.068</a> for Sridhar et al. MARGI, but that DOI is the erratum; the <a href="https://doi.org/10.1016/j.cub.2017.01.011">original article</a> has DOI 10.1016/j.cub.2017.01.011. The model uses the iMARGI detailed-protocol oligos. Original Sridhar 2017 MARGI Document S1 (Supplemental Experimental Procedures, lines 204–215) prints a top linker ending ...TCCGA/BiodT/CT without a C* mark; later Wu 2019 iMARGI Nature Protocols (JATS lines 275–285) prints ...TCC*GA/iBiodT/CT and defines C* as phosphorothioated C. The bases agree, but the printed modifications differ. This model uses the later iMARGI-specific C* oligo; the 2019 PNAS paper\'s statement that it reused the MARGI linker sequence does not establish which modification was in its experimental oligo. Apparent reagent typo in Wu et al. 2019 detailed protocol: stock-preparation text (extracted JATS lines 395–397) says ATP for a reagent labeled 10 mM dATP, while its dA-tailing reaction table (lines 673–685) and Yan et al. 2019 Methods (line 203) specify dATP. This model uses a 3′-dA tail from the reaction descriptions; the reagent actually used in the experiment remains unverified. Wu et al. 2019 also names the PCR master mix inconsistently: Step 104 (pilot PCR, JATS line 1159) says “2× NEBNext HC PCR Master Mix”, whereas Step 106 (line 1173 table) and the reagent list (line 259) give NEBNext High-Fidelity 2× PCR Master Mix (M0541). The model uses the High-Fidelity mix; “HC” appears to be a typo.'
 def oligos():
@@ -318,7 +354,7 @@ def protocol_graph():
                                  name='BamHI-relinearized contact strand')
     linear = graph.product('relinearized_ssdna', 'BamHI-relinearized ssDNA: half bottom linker–copied linker tail–cDNA–genomicDNA–other half', MaterialKind.MOLECULAR, state=linear_state, chemical_state=linear_reference)
     graph.react('bamhi_relinearize', 'Relinearize the circle with BamHI, splitting the linker', StepKind.DIGESTION, ((annealed, InputRole.TEMPLATE), (bamhi, InputRole.CATALYST)), (linear,))
-    recovered_linear=graph.product('recovered_linear','SILANE-recovered relinearizedSS plus possibleco-recoveredclasses',MaterialKind.MOLECULAR,state=linear.state, chemical_state=linear.chemical_state)
+    recovered_linear=graph.product('recovered_linear','SILANE-recovered relinearized ssDNA and possible co-recovered material',MaterialKind.MOLECULAR,state=linear.state, chemical_state=linear.chemical_state)
     digest_waste=graph.product('post_bamhi_waste','SILANEflowthrough/washfractions',MaterialKind.WASTE)
     graph.react('post_bamhi_silane', 'The relinearized contact strand is recovered for PCR',
                 StepKind.CLEANUP, ((linear, InputRole.TEMPLATE),), (recovered_linear, digest_waste))
@@ -327,16 +363,28 @@ def protocol_graph():
                      chemical_state=Construct([Segment('universal', UNIVERSAL)],
                                               name='NEBNext Universal PCR primer'))
     index_scene = index_primer()
-    p7 = graph.input('p7_primer', 'NEBNext Index PCR primer (6-nt index unassigned)', MaterialKind.OLIGO, state=index_scene, chemical_state=Construct(index_scene.strands['index primer'].segs,
-                                              name='NEBNext Index PCR primer'))
-    polymerase = graph.input('polymerase', 'NEBNext High-Fidelity 2× PCR Master Mix; finalcycles selected by pilot minus one, not fixed12', MaterialKind.CATALYST)
-    pilot = graph.product('pilot_aliquot', '5µl relinearized product for pilotPCR', MaterialKind.MOLECULAR, state=tuple(linear.state.rows()), chemical_state=linear_reference)
-    production = graph.product('production_aliquot', 'remaining actual relinearized ssDNA for finalPCR', MaterialKind.MOLECULAR, state=tuple(linear.state.rows()), chemical_state=linear_reference)
-    graph.react('pilot_split', 'The production template stays separate from the pilot PCR aliquot',
+    p7 = graph.input('p7_primer', 'NEBNext Index PCR primer (E7335 family; per-library 6-nt index not reported by Yan et al. or Wu et al.)', MaterialKind.OLIGO, state=index_scene, chemical_state=Construct((
+                     Segment('P7', INDEX_PREFIX, 'p7'),
+                     Segment('Six-base sample index', 'N' * 6, 'cbc', placeholder=True, feature=SAMPLE),
+                     Segment('Read 2 arm', INDEX_SUFFIX, 'r2'),
+                 ), name='NEBNext Index PCR primer'))
+    polymerase = graph.input('polymerase', 'NEBNext High-Fidelity 2× PCR Master Mix',
+                             MaterialKind.CATALYST)
+    aliquot_view = tuple(linear.state.rows())
+    pilot = graph.product('pilot_aliquot', f'{PILOT_ALIQUOT_UL} µL for pilot PCR',
+                          MaterialKind.MOLECULAR, state=aliquot_view, chemical_state=linear_reference)
+    production = graph.product('production_aliquot', f'{PRODUCTION_ALIQUOT_UL} µL for production PCR',
+                               MaterialKind.MOLECULAR, state=aliquot_view, chemical_state=linear_reference)
+    remainder_ul = RELINEARIZED_ELUATE_UL - PILOT_ALIQUOT_UL - PRODUCTION_ALIQUOT_UL
+    remainder = graph.product('relinearized_remainder', f'{remainder_ul} µL residual eluate',
+                              MaterialKind.MOLECULAR, state=aliquot_view, chemical_state=linear_reference)
+    graph.react('pilot_split', f'Allocate two separate PCR aliquots of the {RELINEARIZED_ELUATE_UL} µL eluate',
                 StepKind.PARTITION, ((recovered_linear, InputRole.TEMPLATE),),
-                (pilot, production), changes_molecule=False)
+                (pilot, production, remainder), changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The detailed protocol assigns the two aliquots and leaves the residual eluate fate open.'))
     pilot_duplex, pilot_geometry = staged_amplification(graph, "pilot", pilot, p5, p7, polymerase)
-    pilot_product = graph.product('pilot_pcr_product', 'pilot amplified DNA for cycle titration', MaterialKind.QC, state=native_state('library'))
+    pilot_product = graph.product('pilot_pcr_product', 'pilot amplified DNA for cycle titration', MaterialKind.QC, state=pilot_duplex.state, chemical_state=pilot_duplex.chemical_state, inferred=True)
     graph.react('pilot_pcr', 'Pilot amplification: sample at 10/13/15/18/22 cycles',
                 StepKind.PCR, ((pilot_duplex, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -356,37 +404,46 @@ def protocol_graph():
     graph.declare_reviewed_scope((pilot_gel.id,'assess_pilot_pcr'),pilot_source)
     production_duplex, production_geometry = staged_amplification(
         graph, "production", production, p5, p7, polymerase)
-    amplified = graph.product('amplified_library', FINAL_LIBRARY.name + ' (before size selection)', MaterialKind.LIBRARY, state=native_state('library'))
+    mature_library = production_duplex.chemical_state
+    amplified = graph.product('amplified_library', 'Amplified contact duplex before size selection',
+                              MaterialKind.LIBRARY, state=production_duplex.state,
+                              chemical_state=mature_library, inferred=True)
     graph.react('library_pcr', 'Amplify the completed contact duplex in the production PCR',
                 StepKind.PCR, ((production_duplex, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=production_geometry)
     # Wu et al. Steps 108–111 describe the iMARGI-specific workup.
     purified_pcr = graph.product('purified_pcr', 'MinElute-purified PCR product',
-                                 MaterialKind.MOLECULAR, state=native_state('library'))
+                                 MaterialKind.MOLECULAR, state=amplified.state, chemical_state=mature_library, inferred=True)
     pcr_waste = graph.product('pcr_wash', 'PCR purification flow-through and washes', MaterialKind.WASTE)
     graph.react('minelute_pcr', 'Purify PCR product on MinElute before gel selection',
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),), (purified_pcr, pcr_waste))
     graph.discard(pcr_waste, 'Nonretained PCR purification fractions.')
     gel_slice = graph.product('gel_slice', 'Library in the excised 250–1000 bp gel slice',
-                              MaterialKind.MOLECULAR, state=native_state('library'))
+                              MaterialKind.MOLECULAR, state=amplified.state, chemical_state=mature_library, inferred=True)
     out_of_range = graph.product('size_rejected', 'gel outside the 250–1000 bp interval', MaterialKind.WASTE)
     gel = graph.input('egel', 'Precast 2% agarose E-gel', MaterialKind.SELECTION)
     graph.react('size_selection', 'Excise 250–1000 bp from the 2% agarose E-gel',
                 StepKind.SELECTION, ((purified_pcr, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (gel_slice, out_of_range))
     graph.discard(out_of_range, 'Gel outside the excised interval.')
-    library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=native_state('library'))
+    library = graph.product('library', mature_library.name, MaterialKind.LIBRARY, state=amplified.state, chemical_state=mature_library, inferred=True)
     gel_waste = graph.product('gel_extraction_waste', 'Gel extraction residues and wash fractions',
                               MaterialKind.WASTE)
     graph.react('minelute_gel', 'Recover size-selected DNA with MinElute Gel Extraction',
                 StepKind.CLEANUP, ((gel_slice, InputRole.TEMPLATE),), (library, gel_waste))
     graph.discard(gel_waste, 'Nonretained gel extraction fractions.')
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(), read_lengths=READ_LENGTHS, acquired_roles=tuple(READ_LENGTHS), read_uses=READ_USES,limitation="Exact instrument index acquisition and the historical sequencing-primer landing sites remain open."))
+    graph.sequence(library, SequencingPlan(
+        library=library.chemical_state, primers=SEQ_PRIMERS, read_lengths=READ_LENGTHS,
+        acquired_roles=tuple(READ_LENGTHS), read_uses=READ_USES,
+        unassigned_roles=("Index 1 (i7)",),
+        limitation=("The compatible sequencer contacts are inferred from the source PCR arms. " +
+                    NOT_REPORTED + ", or the index-read cycles."),
+    ))
     synthesis = tuple(f"{branch}_{stage}{suffix}"
                       for branch in ("pilot", "production")
                       for stage in ("index_first", "universal_copy", "index_complete")
                       for suffix in ("", "_product"))
     founder_views = tuple(f"{branch}_identify_paired_template" for branch in ("pilot", "production"))
     graph.declare_reviewed_scope((*REVIEWED, *synthesis, *founder_views, 'purified_pcr', 'pcr_wash', 'minelute_pcr',
-                                  'egel', 'gel_slice', 'gel_extraction_waste', 'minelute_gel'), source)
+                                  'egel', 'gel_slice', 'gel_extraction_waste', 'minelute_gel', 'relinearized_remainder'), source)
     return graph.require_publishable()

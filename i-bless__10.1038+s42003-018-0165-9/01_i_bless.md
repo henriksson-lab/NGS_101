@@ -123,3 +123,48 @@ follows that molecule, with the opposite genomic interval left as a
 paired placeholder. Completeness of either end ligation and the
 precise released termini remain open.
 [Published Methods and Supplementary Table 4](https://doi.org/10.1038/s42003-018-0165-9)
+
+## ThruPLEX finishing for the yeast library
+
+The original i-BLESS Methods name the Rubicon ThruPLEX DNA-seq Kit.
+The September 2016 guide QAM-108-003 prints the complete P5 and P7
+ends and TruSeq read arms in its single-index drawing (Figure 9,
+printed p. 27) and dual-index drawing (Figure 14, printed p. 30).
+The single-index drawing has a fixed AGGCGAAG beside P5 and an
+eight-base variable i7 beside P7. The dual-index drawing has
+variable eight-base indexes at both positions. The two configurations
+share the full distal ends. The exact study stock, index member and
+technical index cycles remain open.
+[Rubicon ThruPLEX guide, Figures 9 and 14](https://www.takara.co.kr/file/manual/pdf/ThruPLEX-DNA-seq-Kit-Manual-QAM-108-003-updated-9_16_16.pdf)
+
+The published Methods remove the tags TCGAGGTAGTA and TCGAGACGACG
+from the actual reads. The model preserves both windows through
+the blunt repair of the XhoI ends. Filling is compatible with their
+recovery. The guide specifies blunt repair and blocked stem-loop
+adapters. The representative ligated material shows sealing to both
+insert 5′ ends and the remaining adjacent 3′ nicks. Extension and
+stem cleavage carry both tags into the indexing PCR, which yields
+the complete distal ends. Takara/Rubicon do not print the stem-loop
+adapter body or its cleavage positions.
+
+The study acquired 2 × 75-base reads on HiSeq 2500 and 4000.
+The proximal end tags the native break. The distal end tags the
+fragmentation end. Either library arm may face the proximal end.
+iSeq identifies proximal-tagged reads by sequence and maps them to
+locate breaks. The pictured i7 contact is compatible with the
+printed constant arm. The instrument index masks remain open.
+
+Study archive SRP125409 identifies the untreated wild-type G1 yeast
+library as sample SAMN08042305, experiment SRX3413578 and paired
+HiSeq 2500 run SRR6313645. This pass verified the archive metadata.
+The cited low-diversity procedural dependencies remain to be scoped
+before inspecting preserved mate orientation and index information.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6208412/)
+[Study archive](https://www.ebi.ac.uk/ena/browser/view/SRR6313645)
+
+## ThruPLEX index PCR and insert-PCR reagents (2026-12-20)
+
+🟡 Takara's ThruPLEX FAQ "What are the index adapter sequences after preparation using ThruPLEX DNA libraries?" (updated 2023-09-28, local copy in the source bundle) prints the two indexing oligos as 5′-AATGATACGGCGACCACCGAGATCTACAC-N8-ACACTCTTTCCCTACACGACGCTCTTCCGA\*T\*C\*T-3′ and 5′-CAAGCAGAAGACGGCATACGAGAT-N8-GTGACTGGAGTTCAGACGTGTGCTCTTCCGA\*T\*C\*T-3′ (P5/P7, eight index bases, full TruSeq Read 1/Read 2 arms, three 3′ phosphorothioates). These give the same finished arms as the 2016 guide figures. Under the standard-vendor-chemistry rule the model now uses them as the inferred index-PCR primer family (index positions variable, study member unreported) with exact geometry. Each opened stem-loop end is drawn only as the 18-base TruSeq-arm 3′ window that the primer 3′ end anneals to. 🔴 Takara/Rubicon do not print the stem-loop adapter body, its cleavage positions or how much of each arm the adapter carries.
+
+🔴 The i-BLESS Methods name no polymerase or purification method for the insert PCR. The cited original BLESS Methods (Crosetto et al. 2013, Nat. Methods 10.1038/nmeth.2408, Online Methods) used Phusion (NEB), 18 cycles at Ta 55 °C and gel purification (Qiagen). The page labels say exactly this; i-BLESS cites BLESS for the adapters, not explicitly for this PCR.
+

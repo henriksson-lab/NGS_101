@@ -2,7 +2,7 @@
 
 ## Active native migration, 2026-10-18
 
-Selected linear GoT from native 10x3′v2 recovered first-strand cDNA. Native version-specific kit amplification is bounded; its source extra cycle is explicit. SPRIselect recovery precedes physical allocation of3µl for genotyping and the distinct expression remainder. The genotyping aliquot receives source3–4 extra cycles with KAPA/10x primer mix and another cleanup, then SI-PCR plus a locus-specific reverse primer, SPRI, and P5generic/RPI-X PCR. The selected zero-stagger CALR reverse is assembled from the source handle row and gene-specific row; its two components are source-tested. The source P5generic is not placed on a pre-indexPCR product as if SI-PCR were a disclosed P5 primer. The source-named Chromium 3′ v2 first-strand preparation carries the 16 nt cell barcode and 10 nt UMI through the two amplification allocations;  the RPI sample index is source-positive8bases. Acquired linear3′v2 reads26/index8/98or130 are separate from physical native geometry.
+Selected linear GoT from native 10x3′v2 recovered first-strand cDNA. Native version-specific kit amplification is bounded; its source extra cycle is explicit. SPRIselect recovery precedes physical allocation of3µl for genotyping and the distinct expression remainder. The genotyping aliquot receives source3–4 extra cycles with KAPA/10x primer mix and another cleanup, then SI-PCR plus a locus-specific reverse primer, SPRI, and P5generic/RPI-X PCR. The selected zero-stagger CALR reverse is assembled from the source handle row and gene-specific row; its two components are source-tested. The compatible SI-PCR order is established by the reference for the named reagent. P5generic acts during the later indexing PCR. The source-named Chromium 3′ v2 first-strand preparation carries the 16 nt cell barcode and 10 nt UMI through the two amplification allocations;  the RPI sample index is source-positive8bases. The selected linear 3′ v2 readout separates the reported 26/8/98-or-130 cycle range from the 26- and 98-base ET01 archive outputs.
 
 Other 3′v3/5′ inputs and optional spike-ins are distinct experimental variants. Circular GoT remains outside the selected native graph, with its extensive source-known operations and discrepancy summarized publicly: optional SF3B1 pre-enrichment; PCR1;1.3XSPRI; USERII; overnight T4 circularization; lambda exonuclease;1.3XSPRI; PCR2 followed by the analogous conversion/closure/digestion/recovery; PCR3 linearization; SPRI; P5/RPI indexPCR; PE150MiSeq. The Gibson variant uses distinct complementary handles/KAPA and50°C1h assembly. Methods PCR2Fw/Rv U handles are AGGUCAGTCU/AGACUGACCU while Table5 assigns the reverse names; Methods PCR1Rv omits the Table5 terminal phosphorothioate “…CCGATC*T”. Neither ambiguity is silently repaired. Native circular topology/primer assignment requires a follow-up graph; the linear migration is not complete circular-variant coverage.
 
@@ -68,8 +68,8 @@ The defining article's [Supplementary Table 5](https://www.nature.com/articles/s
 
 ## Construct-changing steps
 
-0. 🟢 After SPRIselect cleanup of amplified cDNA, 3 µL (3′ v2) or 10 µL (3′ v3, 5′) is set aside for GoT. For 3′ v2 only, cDNA amplification gets one extra cycle and the GoT aliquot is re-amplified 3–4 cycles with KAPA HiFi HotStart ReadyMix and 10x primer mix (not drawn).
-1. 🟢 Target PCR (linear GoT): the generic forward SI-PCR oligo (10x Genomics; sequence not printed) anneals partial Read 1 and preserves cell barcode and UMI; a locus-specific reverse primer carries a partial Read 2 handle, a stagger and the gene-specific region. Cycle number is set experimentally (10 for CALR). The “about 50 bases upstream” wording belongs to circularization PCR#1, not the linear primers.
+0. 🟢 After SPRIselect cleanup of amplified cDNA, 3 µL (3′ v2) or 10 µL (3′ v3, 5′) is set aside for GoT. For 3′ v2 only, cDNA amplification gets one extra cycle and the GoT aliquot is re-amplified 3–4 cycles with KAPA HiFi HotStart ReadyMix and 10x primer mix.
+1. 🟢 Target PCR (linear GoT): the 10x generic forward SI-PCR oligo anneals partial Read 1 and preserves cell barcode and UMI; a locus-specific reverse primer carries a partial Read 2 handle, a stagger and the gene-specific region. Cycle number is set experimentally (10 for CALR). The “about 50 bases upstream” wording belongs to circularization PCR#1, not the linear primers.
 2. 🟢 SPRI purification removes unincorporated primers; a second PCR with P5_generic (= `illumina.P5`, {{= len(illumina.P5) }} nt) and RPI-x completes P7 and adds the sample index. The library is spiked into the 10x library (HiSeq 2500) or sequenced separately (MiSeq).
 3. 🟢 “Circularization GoT” is an explicitly named alternative amplification strategy in the same paper; it is noted but not silently substituted in the main linear schematic.
 
@@ -77,7 +77,7 @@ The defining article's [Supplementary Table 5](https://www.nature.com/articles/s
 
 - 🟢 Read 1 is 26 cycles (3′ v2 and 5′) or 28 cycles (3′ v3); Read 2 is 98 or 130 cycles; the sample-index read is 8 cycles. Circularization GoT was sequenced PE150 on MiSeq. The exact barcode/UMI split follows the chosen 10x chemistry.
 - 🟢 The cell barcode and UMI are the molecular join key to the parent expression profile.
-- 🟡 Exact 10x primer bases are not retyped from a secondary source; the final page records the barcode, UMI, target and read direction by role.
+- The current figure uses the source-qualified 3′ v2 sequences and shows the supported read directions. See the register evidence below.
 
 ## Full input-ledger review, 2 November 2026
 
@@ -89,7 +89,7 @@ guide revision or complete input state is inherited. Mandatory bundle scraper:
 55 sequences across four files. The published method's full-recipe equivalence
 was not established by this bounded reading.
 
-🟡 In the selected zero-stagger linear route, the purified locus-PCR product carries a copy complementary to the 15-base terminal interval of RPI-X. The indexing reaction shows that binding site on a representative duplex. P5generic acts at the opposite end, where the full native SI-PCR-derived target remains unresolved.
+🟡 In the selected zero-stagger linear route, the purified locus-PCR product carries a copy complementary to the 15-base terminal interval of RPI-X. The indexing reaction shows that binding site on a representative duplex. The older regional model omitted the opposite end. The current model resolves it from the named SI-PCR order, as described below.
 
 ### Historical 3′ v2 cDNA primer mix
 
@@ -109,23 +109,55 @@ The original GoT Methods send the expression remainder through standard
 10x library preparation after the genotyping aliquot is removed.
 CG00052 Rev D §§3.1–3.6 show fragment and end preparation, SPRIselect
 selection, adapter ligation, cleanup, index PCR and final size selection.
-CG000108 Rev A Fig. 4 shows the local dA/dT adapter junction.
-The expression branch shows these operations as a conditional 3′ v2
-reference. The complete pre-index duplex, study index well and occupied
-primer sites remain unassigned.
+CG000108 Rev A Fig. 4 gives the partial Read 1 arm before ligation,
+the PN-220026 dA/dT junction and the entire indexed duplex. The selected
+expression view follows the barcode-bearing fragment. Index PCR completes
+this molecule with the PN-220111 P5-side arm and the indexed P7 arm. The
+vendor guide fixes the reference arm sequences. 🟡 With both ligated
+ends known, the page gives the index PCR exact inward footprints: SI-PCR
+overlaps 13 bases of the bead partial Read 1, and the 21-base i7 primer
+arm is complementary to the PN-220026 Read 2 arm (2026-12-20). 🔴 The
+study does not report which Chromium i7 sample-index well it used, nor
+its executed expression cycle mask.
+[10x 3′ v2 assay configuration CG000108 Rev A](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000108_AssayConfiguration_SC3v2.pdf)
 
-The selected target PCR product and the recovered input to index PCR
-now share the same representative duplex. The regional RPI-X contact is
-checked directly on that recovered state. The P5generic contact and
-complete native target-product boundaries remain open.
+## Selected linear CALR library
 
-## Selected v2 sequencing readout
+The linear Methods name the 10x SI-PCR oligo as the target PCR forward
+primer. The Circularization GoT subsection also names SI-PCR for its final
+linearizing PCR, and Table 5 prints that universal PCR3 primer. Its order
+matches the corresponding 3′ v2 SI-PCR primer PN-220111 in Figure 4 of
+CG000108 Rev A. This corroborates the sequence of the same named oligo for the
+linear route. The selected zero-stagger CALR reverse primer combines the
+table's zero-stagger handle and CALR locus-specific sequence as shown
+in Extended Data Fig. 1b,c.
 
-The linear GoT Methods give 26 cycles for Read 1, 98 or 130 for
-Read 2, and eight for the sample index. Chromium 3′ v2 guide CG00052
-Rev D, “Sequencing,” splits the native Read 1 identifier region into
-16 cell-barcode and 10 UMI bases. This supports the selected v2 width
-assignments. The study actually screens targeted Read 2 for the primer
-and expected sequence before the variant. The independently finished
-expression library uses the guide's reference read assignments, with its
-executed mate and index lengths unassigned separately by the paper.
+The SI-PCR primer contributes the full P5-side sequence while the native
+cDNA supplies the remaining partial Read 1 arm, cell barcode, and UMI. In the
+indexing PCR, P5generic binds the SI-PCR-derived end and RPI-X binds the
+copied 15-base locus-primer handle. This gives both physical termini of
+the indexed molecule and the full 33-base RPI arm. The sample index is
+an unassigned 8-base member. No evidence assigns an exact study kit lot.
+[Defining GoT Methods and Supplementary Table 5](https://doi.org/10.1038/s41586-019-1367-0)
+
+## Sequencing readout and archive check
+
+The linear Methods give 26 Read 1 cycles, eight sample-index cycles and 98
+or 130 Read 2 cycles. Read 1 covers a 16-base cell barcode and a 10-base UMI
+for Chromium 3′ v2. Read 2 covers the target interval. The study screens
+that read for the CALR primer and expected sequence before the variant.
+
+GEO identifies the native linear ET01 CALR library as GSM3309838 / SRX4478358,
+with MiSeq as the instrument. ENA lists two separate archive files, each
+with 1,308,773 reads, 26 bases per read in SRR7613781 and 98 in SRR7613782.
+These archive lengths are separate from the study-wide range of cycles.
+No standalone index read is listed. An ordinary HTTP range request
+retrieved the first 512 KiB of the compressed SRR7613782 FASTQ. Among the
+11,295 complete 98-base records, the exact source CALR primer starts after
+a table-listed stagger in 4,082 (zero 1,224, A 1,166, TT 899, CAT 793).
+The TT, CAT and zero-stagger cases locate the first base of Read 2 immediately
+after the RPI arm of the corresponding represented molecules. The A prefix
+coincides with the terminal RPI base and is ambiguous by itself. The diagram
+shows compatible occupancy at the supported 3′ register. The full loaded
+Read 2 oligo and the occupied index primer remain unassigned.
+[GEO GSM3309838](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309838) · [ENA SRX4478358](https://www.ebi.ac.uk/ena/browser/view/SRX4478358)

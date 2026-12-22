@@ -106,3 +106,86 @@ relevant library Methods pending.
 [Defining article](https://doi.org/10.1038/nbt.2938) ·
 [GenBank record](https://www.ncbi.nlm.nih.gov/nuccore/KM004027) ·
 [Cited reference 13](https://doi.org/10.1073/pnas.1311861110)
+
+## Representative assembly through all three PCRs (2026-12-20)
+
+Sources read for this pass: Online Methods lines 124–128; Supplementary Table 1
+(rendered page 9, checked against the image), Supplementary Table 3 and
+Supplementary Figure 1 (rendered pages 10 and 1); the GATA3 row of
+Supplementary Table 2. The corrigendum text is now on disk.
+
+🟢 Representative TCRα primers: TRAV12.2 reaction 1 `{{= chem.TRAV12_2_FIRST }}`,
+TRAV12 reaction 2 `{{= chem.TRAV12_NESTED }}`, TRAC reaction 1
+`{{= chem.TRAC_FIRST }}`, TRAC reaction 2 `{{= chem.TRAC_NESTED }}` and the
+Cα column-primer contact `{{= chem.TCRA_COLUMN_CONTACT }}`. GATA3 reaction 2
+primers: `{{= chem.GATA3_NESTED[0] }}` and `{{= chem.GATA3_NESTED[1] }}`.
+
+🟡 The three TRAC primers lie on the same strand and overlap one another.
+Each one extends further into the transcript than the one before. The nested
+primer adds `{{= chem.TRAC_NESTED_EXTENSION }}`, and the column contact adds
+`{{= chem.TRAC_COLUMN_EXTENSION }}`. Together they give the antisense
+interval `{{= chem.TRAC_COMPOSITE }}`. `chem.nested_overlap` computes this
+and fails if any primer does not overlap the one before it. The TRBC primers
+nest the same way and give `{{= chem.TRBC_COMPOSITE }}`. This fixes the
+register of the TRAC contacts in every reaction. The model now draws one
+TRAV12-2 TCRα product and one GATA3 product through all stages: TRAC-primed
+first-strand cDNA, the first multiplex PCR, nested PCR (exact geometry), the
+barcoding PCR (exact geometry, with plate/row and column primer families and
+PEprimer1/2) and the equal-volume pool. The V-region and GATA3 nested primers
+bind inside the first amplicon by design. Their distances from the outer
+primers are not reported, so those intervals stay symbolic. The other panel
+members follow the same route and are not drawn.
+
+The handle-length and Cα:Cβ ratio discrepancies are now declared on the page as
+source discrepancies.
+
+## Open: delegated reference 13
+
+The Online Methods say the three nested PCRs were done "as described" in
+reference 13 (Han et al., PNAS 2013; DOI 10.1073/pnas.1311861110; PMC3740842).
+That paper's procedure is a delegated procedural original and has not been
+read. It was retried on 2026-12-20. It is not in the PMC Cloud bucket. The
+Europe PMC full-text service returned HTTP 500, and both the PNAS PDF and the
+Europe PMC PDF returned browser challenges. The PMC host was in fetcher
+cool-down and was not retried. The graph keeps it as the source item
+`reference13_delegated_method`, so the protocol stays unpublishable until
+someone reads it, for example by downloading it in an interactive browser.
+This is not an absence finding.
+
+## Corrected publisher PDF, 2026-12-20 (user-supplied)
+
+The user supplied the Nature Biotechnology PDF (`user_han_nbt.2938.pdf`,
+the version corrected after print on 14 January 2015) and MOESM24, which is
+byte-identical to the copy already read. 🟢 Its Online Methods give the same
+three-PCR procedure, primer concentrations, cycle programs, barcode design
+and Cα:Cβ wording as the version the model follows. The first-reaction
+V-primer concentration reads 0.06 µM, and the erratum on the last page states
+that 0.6 µM was printed originally. That correction is now declared as a
+published discrepancy. The Methods still say the three nested PCRs were done
+"as described" in reference 13, so this delivery does not discharge
+`reference13_delegated_method`. Still needed: Han et al., PNAS 2013,
+[10.1073/pnas.1311861110](https://doi.org/10.1073/pnas.1311861110)
+(PMC3740842). The PMC Cloud route again returned no file on 2026-12-20.
+
+## Reference 13 retrieval, 2026-12-21
+
+The publisher-version PMC article page for reference 13 (PMC3740842) was
+read. Its Methods give no PCR detail. They say the three nested PCRs follow
+its own reference 24 and that the full method is in SI Methods
+(`1311861110_pnas.201311861SI.pdf`). PMC served that file through its download
+gate and then a reCAPTCHA, and pnas.org returned HTTP 403. Tables S1–S4
+(`st01`–`st04.docx`) were blocked in the same way. SI Methods is still
+unread, so `reference13_delegated_method` stays open and the protocol stays
+disabled.
+
+## Reference 13 SI Methods read, 22 December 2026
+
+The user supplied the Han et al. 2013 PNAS SI (`user_pnas.201311861si.pdf`). Its SI Methods, *TCR Sequencing*, describe the three-nested-PCR scheme that the defining Online Methods cite "as described13":
+
+1. One-step RT and multiplex preamplification (Qiagen) with V- and C-region primers.
+2. A nested V/C PCR with HotStarTaq on an aliquot. Its V primers carry a common 23-base 5′ sequence.
+3. A third PCR on an aliquot, using the common primer and a third nested C primer (HiFi HotStar), then ExoSAP and Sanger sequencing from both ends.
+
+The 2013 TCRβ primers are delegated to Su et al. 2013 (Immunity 38:373). TCRδ primers are in the 2013 Table S4.
+
+🟢 The 2014 study prints its own primers for all three reactions: MOESM24 Supplementary Table 1 covers the first two PCRs and Table 3 the column barcoding primers. Its Online Methods give its own concentrations and cycling. The 2014 third reaction is the plate/row/column barcoding PCR read on a MiSeq; it replaces the 2013 common-tail PCR and Sanger readout. Reference 13 therefore supplies only the inherited reaction scheme, which the model already follows. Su et al. 2013 and the 2013 Tables S1–S4 are outside the procedural scope of the modelled route. The `reference13_delegated_method` hold is covered.

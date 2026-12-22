@@ -456,8 +456,13 @@ def protocol_graph():
     g.react("well_index_pcr_components", "Identify contributions of one well-specific PCR mix",
             StepKind.GENERIC, ((well_pcr_mix,InputRole.TEMPLATE),), (i5,i7w,p5,tso,q5,q5_nt,q5_buffer),
             changes_molecule=False, source=mix_source)
+    indexed_windows = Scene()
+    indexed_windows.strand("rna", [*truseq_i5_index_primer(), role("rest of well-indexed cDNA")],
+                           label="RNA well-indexed end")
+    indexed_windows.strand("atac", [*atac_bead_parts(), role("rest of well-indexed ATAC DNA")],
+                           label="Retained ATAC droplet-barcode end")
     indexed=g.product("well_indexed","well-indexed cDNA and ATAC products",MaterialKind.MOLECULAR,
-                      inferred=True,source=KIT)
+                      state=indexed_windows,inferred=True,source=mix_source)
     well_program = g.input("well_pcr_program", "72 °C 5 min, 98 °C 3 min, 7 × 98 °C 20 s / "
                            "63 °C 30 s / 72 °C 1 min, 72 °C 1 min", MaterialKind.CONDITION)
     g.react("well_pcr","Add well indexes to both molecule classes",StepKind.PCR,
@@ -466,23 +471,24 @@ def protocol_graph():
              (q5_nt,InputRole.STRUCTURAL),(q5_buffer,InputRole.CONDITION),(well_program,InputRole.CONDITION)),(indexed,),
             geometry=PCRGeometry.unavailable(
                 purified.state, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
-                "The opposite native ATAC terminus and RNA primer sites remain unassigned."))
+                "10x CG000338 does not print its ATAC Tn5 adapter, Multiome TSO or gel-bead RNA "
+                "oligo, so the opposite ATAC end and the cDNA primer sites are not drawn here."))
     pool_input = g.product("pool_input", "Selected half-volume per indexed well",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR,state=indexed.state)
     unpooled = g.product("unpooled_half", "Other half of each indexed well",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR,state=indexed.state)
     g.react("select_pool_aliquots", "Allocate half of each indexed well to the plate pool",
             StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (pool_input, unpooled))
     g.mark_terminal(Terminal(unpooled.id, Disposition.STORED,
                              "Unpooled half outside the described library construction"))
     combined = g.product("combined_well_products", "Combined indexed well aliquots",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR,state=pool_input.state)
     # The representative well branch summarizes the collection of indexed wells.
     g.react("pool_wells", "Combine selected indexed aliquots from the 96-well plate",
             StepKind.GENERIC, ((pool_input, InputRole.TEMPLATE),), (combined,),
             changes_molecule=False)
     pooled = g.product("pooled", "Purified well-indexed pool",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR,state=combined.state)
     xp = g.input("xp_beads", "AMPure XP beads at 1.6×", MaterialKind.SELECTION)
     pool_waste = g.product("pool_waste", "Excluded bead cleanup supernatant and wash fractions",
                            MaterialKind.WASTE)
@@ -504,11 +510,12 @@ def protocol_graph():
     )
     kapa=g.input("kapa","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
     p7=g.input("p7_primer","P7 primer",O,state=(seg("P7 primer",P7_PRIMER,"p7"),))
-    atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,
+                       state=ATAC,inferred=True,source=KIT)
     _pcr(g,"atac_pcr","Enrich the ATAC library with Partial P5 and P7",
          atac_in,(partial_p5,p7),kapa,atac_amp,
          "The 22-base Table 7 P5 order is a candidate for Partial P5. "
-         "The exact occupied sites on the post-indexing precursor remain unresolved.",
+         "Its site on the post-indexing precursor is inferred from the shared P5 end.",
          program="98 °C 45 s, 7–9 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s, 72 °C 1 min")
     atac_lib=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC,inferred=True,source=KIT)
     atac_size_waste=g.product("atac_size_waste","fragments outside 0.5–1.4× XP",MaterialKind.WASTE)
@@ -520,19 +527,21 @@ def protocol_graph():
 
     bio_tso=g.input("bio_partial_tso","Bio-Partial TSO (Methods: Bio-Tso/ISPCR)",O,
                     state=(seg("Bio-Partial TSO (5′ biotin)",PARTIAL_TSO,"tso"),))
-    biotin_cdna=g.product("biotin_cdna","5′-biotinylated amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    capture_state = Scene()
+    capture_state.strand(
+        "biotinylated cDNA", [seg("Bio-Tso/ISPCR-derived end", PARTIAL_TSO, "tso"),
+                             role("Remainder of cDNA")],
+        mod5="biotin", label="Bio-Tso/ISPCR-derived 5′ end")
+    biotin_cdna=g.product("biotin_cdna","5′-biotinylated amplified cDNA",MaterialKind.MOLECULAR,
+                         state=capture_state,inferred=True,source=KIT)
     _pcr(g,"cdna_bio_pcr","Enrich cDNA with Partial P5 and biotinylated Bio-Tso/ISPCR",
          rna_in,(partial_p5,bio_tso),kapa,biotin_cdna,
-         "The Table 7 P5 order is the inferred candidate. Its native contact and the "
-         "TSO-side contact on the 10x cDNA precursor remain unassigned.",
+         "The Table 7 P5 order is the inferred candidate. 10x does not print the Multiome "
+         "TSO, so the Bio-Partial TSO contact rests only on the Table 7 primer sequence.",
          program="98 °C 3 min, 4–5 × 98 °C 15 s / 63 °C 20 s / 72 °C 1 min")
     capture_source = "Published UDA-seq Methods, cDNA enrichment"
     c1 = g.input("streptavidin_c1", "Prepared Dynabeads MyOne Streptavidin C1 in 2× B&W buffer",
                  MaterialKind.SELECTION, source=capture_source)
-    capture_state = Scene()
-    capture_state.strand(
-        "bead-associated cDNA", [role("Enriched cDNA; oligo and insert extent unresolved")],
-        mod5="biotin", label="Selected 5′ biotin-bearing cDNA class on C1 beads")
     captured = g.product("captured_cdna", "Streptavidin-captured cDNA", MaterialKind.MOLECULAR,
                          inferred=True, source=capture_source, state=capture_state)
     unbound = g.product("unbound", "Non-biotinylated and unretained species", MaterialKind.WASTE)
@@ -549,13 +558,17 @@ def protocol_graph():
             StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (capture_cleanup, InputRole.CONDITION)),
             (prepared_cdna, washes), changes_molecule=False, source=capture_source)
     g.discard(washes, "Separated washes preceding on-bead PCR.")
-    cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    cdna_window = Construct([seg("Tso/ISPCR-derived end", PARTIAL_TSO, "tso"), role("Remainder of cDNA")],
+                            name="Tso/ISPCR-PCR product window")
+    cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,
+                       state=cdna_window,inferred=True,source=KIT)
     _pcr(g,"cdna_pcr","Amplify the bead-bound cDNA with Partial P5 and Tso/ISPCR",
          prepared_cdna,(partial_p5,tso),kapa,cdna_amp,
-         "The Table 7 P5 order is the inferred candidate. Native occupied sites on "
-         "the captured cDNA remain unassigned.",
+         "The Table 7 P5 order is the inferred candidate. 10x does not print the Multiome "
+         "TSO, so the captured cDNA's Partial TSO site is inferred from the primer itself.",
          program="4–5 cycles")
-    cdna=g.product("cdna","Purified cDNA for tagmentation",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    cdna=g.product("cdna","Purified cDNA for tagmentation",MaterialKind.MOLECULAR,
+                   state=cdna_amp.state,inferred=True,source=KIT)
     _cleanup(g,"cdna_cleanup","Recover the amplified cDNA",cdna_amp,cdna,"0.6× XP supernatant",
              condition="0.6× XP; 40 µL EB")
 
@@ -597,7 +610,8 @@ def protocol_graph():
                           "Table 7 prints both orders. Their complementary mosaic ends define this "
                           "inferred cassette register. The s7 segment extends beyond the blocked strand.",
                           state=cassette.state))
-    rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,
+                      state=RNA,inferred=True,source=KIT)
     _pcr(g,"rna_pcr","Add the sample index and amplify the RNA library with Partial P5",
          recovered_fragments,(partial_p5,i7s),q5,rna_amp,
          "The Table 7 P5 order is the inferred candidate. A conditional copied s7 "

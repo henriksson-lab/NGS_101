@@ -98,6 +98,19 @@ identifies itself as revision AQ, March 2026. Its end-preparation and ligation
 sections are a later revision for gDNA. The historical cDNA instructions for
 the study are still to be located.
 
+## Standard vendor adapters (2026-12-20)
+
+🟡 Under the 2026-12-20 standard-chemistry rule the adapters are now drawn
+from vendor references, marked inferred, with the study's kits named. The
+PacBio hairpin is the standard SMRTbell overhang hairpin (`lib/pacbio.py`,
+{{= len(pacbio.SMRTBELL_OVERHANG_BODY) }}-base body plus the Overhang Adapter v3
+3′ dT that the same-kit checklist pairs with the dA-tailed amplicon). The ONT
+adapter shows the conserved arm shared by the ONT-published LA top strand and
+the LSK109-era adapter template, ending in the 3′ dT. ONT does not disclose the
+AMX leader or the motor protein, so that part stays a labelled placeholder. The
+article does not describe the ONT kit end preparation, so the cDNA end that the
+ONT adapter joins is not drawn.
+
 ## Open questions
 
 - Protocol Exchange full protocol and the ref. 46 linker-ligation method: linker annealing
@@ -130,3 +143,9 @@ outside that view.
 ## Source follow-up
 
 The cited contemporaneous Protocol Exchange v1, section D.5, directs two cDNA release transfers from the M-270 beads and combines the recovered supernatants before RNase H/RNase ONE treatment. The graph now tracks the transfers, pooled release, and post-digest AMPure recovery. The residual bead material and actual ONT adapter ends remain open. [Protocol Exchange v1](https://doi.org/10.21203/rs.3.pex-2646/v1).
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK108/109). The adapter stock is now a duplex (top strand with dT and 22-nt partner).
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

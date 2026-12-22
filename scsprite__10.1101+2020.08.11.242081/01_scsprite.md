@@ -187,6 +187,49 @@ and the molecular composition of the discarded liquids, remain open.
 
 The sequencing-library Methods place EvaGreen and Q5 master mix in the 14-cycle amplification. Qubit and TapeStation assess separate aliquots. Their concentration and fragment-size measurements yield an analytical molarity estimate used to estimate the number of unique library molecules. The retained library goes to the reported paired-end run. Read 1 supplies the DPM and genomic information, and Read 2 supplies the other five tags.
 
+The published Methods and Arrastia’s thesis pair the name “Q5 Hot Start
+High-Fidelity 2X Master Mix” with catalogue number M0493S. The 2021–22 NEB
+catalogue lists M0493S for the standalone polymerase and M0494S for the
+2× mix. The schematic follows the stated mix formulation and leaves the
+exact historical stock unresolved. EvaGreen supplies the amplification
+signal. [Arrastia et al., published Methods](https://ismagilovlab.caltech.edu/documents/25007/2021_NBT_ms_scSPRITE.pdf#page=12) · [NEB catalogue, PDF p. 68](https://www.neb.com/en/-/media/nebus/files/catalogs/neb_usacatalog_rgb_150dpi.pdf?rev=5ed5aef3f7f945d1bc9651ce2a567df6#page=68)
+
+## HpyCH4V ends and the retained DPM junction
+
+Both restriction ends retain their 5′ phosphates. At each end of a fragment
+cut at two `TG/CA` sites, the strand beginning there starts with `CA` and the
+opposite strand carries the new 3′ dA after tailing. The inferred selected
+model joins DPM bottom’s 3′ end to that genomic 5′ phosphate. The sequence
+diagram carries this `CA` flank from the tag-bearing fragment through sonication,
+further ligation and PCR. The NEB E6053 v5.0 manual confirms the same-part
+3′ dAMP addition. The published Methods supply the study-specific conditions.
+
+## Bounded read-through evidence
+
+The paired mouse stem-cell run `SRR12212044` corresponds to `GSM4669508`.
+The published workflow trims adapters for analysis. Submitted 150-base pairs
+still contain some short-fragment read-through. The first 4 MiB of each mate’s
+gzip stream gave 61,995 complete matched pairs. Comparing exact complementary
+Read 1 and Read 2 arm sequences and requiring reciprocal inserts at least
+90% identical found 202 pairs. Of these, 92 begin with an exact DPM motif in
+Read 1 and an exact Y motif in Read 2. Ten of those 92 include all 24 bases of
+the P7 complement after eight bases beyond the Read 2 arm in Read 1.
+
+This supports the candidate P7-side region installed by indexing PCR and a
+Read 2 contact into the Y-even region. The index order and stock remain open.
+
+A second check of the same submitted read prefix found six pairs with both
+expected tag starts, reciprocal inserts and a four-base overlap between the
+reciprocal Read 1 arm and the P5 complement. Together the two intervals match
+the historical universal primer shown in the comparison. Two pairs also reach
+the complete P7 complement and have identical reciprocal overlaps of 82 or 84
+bases. Neither supports the four intervening barcode tags. These pairs support
+both sequencing arms together in a short recovered class. The model now draws the genomic-side end as an inferred copy of the
+standard P5 plus TruSeq Read 1 arm (NEBNext universal primer order; vendor chemistry, kit named
+by the study only as indexed Illumina primers). The study's actual primer order remains open. In the
+run prefix, 15,785 Read 1 records begin with an exact 10-base DPM code immediately
+followed by `CA`. [Matched sequencing archive](https://www.ebi.ac.uk/ena/browser/view/SRR12212044)
+
 ## Source follow-up
 
 The published scSPRITE Library preparation Methods (PMC11588347 JATS line 189) specify fourfold dilution of amplified libraries before running the E-gel. Library DNA now passes through an explicit concentration adjustment before preparative selection and recovery. Dilution volumes are open.
@@ -212,3 +255,83 @@ selected barcode-bearing genomic interval after sonication. The
 DPM–genomic junction, full Y-even ordering strand and sequencing and PCR
 contacts remain open.
 [Published scSPRITE Methods](https://doi.org/10.1038/s41587-021-00998-1) · [SPRITE predecessor](https://doi.org/10.1016/j.cell.2018.05.024)
+
+## Sequencing boundary review — 2026-12-19
+
+The Caltech copy of the published article includes Extended Data Figure
+1c. It places paired-end Illumina adapter trimming before barcode
+identification. The exact trimming settings and the preprocessing of
+the deposited FASTQ files remain open. The figure labels the alignment
+stage Bowtie2, while the published alignment Methods and the sample
+record specify STAR. The figure applies to the analysis path and gives
+no physical primer orders.
+[Published article including Extended Data Figure 1c](https://ismagilovlab.caltech.edu/documents/25007/2021_NBT_ms_scSPRITE.pdf)
+
+Sample GSM4669508 is the six-tag mouse embryonic stem cell library in
+GSE154353. Its ENA experiment SRX8722756 has paired NovaSeq 6000 run
+SRR12212044, with an aggregate 300 bases per pair. The sample record
+names Illumina-standard amplification primers and describes
+computational pooling of aligned files from different Illumina primer
+groups. The published 120- and 95-base lower bounds therefore remain
+separate from the archive mean and the study-specific index choices.
+[Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4669508)
+[Original ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR12212044)
+
+The exact NCBI experiment package reports two original submitted FASTQs
+with the shared filename stem `m2_50p_H9_USPD16099557-AK13179_HL7J5DSXX_L3`
+and the `_1.fq.gz` and `_2.fq.gz` suffixes. The experiment title and matched
+GEO record identify the mouse embryonic stem-cell library. The stem leaves
+the physical lane and its internal labels unassigned. Both stored read
+distributions have mean 150 bases and standard deviation zero. The paper’s
+120- and 95-base minima and its 100-base Read 1 analysis trim describe
+separate stages. The experiment XML leaves the native acquisition cycles
+and pre-deposit trimming open. No new read contents were sampled.
+[NCBI exact experiment package](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12212044&rettype=full&retmode=xml)
+
+The open molecular route shows release of the original tagged strand,
+the PCR mixture, excision of the selected gel band, column recovery and
+the handoff of the retained library to sequencing. The inferred
+duplex preserves the earlier source-supported tag intervals. The
+complete Y-even junction and the physical placement of the P5 arm
+on this six-tag molecule remain open. The bounded archive checks
+above distinguish the short technical read-through class from the
+representative library.
+
+## Author thesis and historical finishing comparison
+
+Arrastia’s thesis confirms the three on-bead spatial tagging rounds,
+indexed Illumina PCR, and recovery of the 300–1,000 bp gel fraction in
+Chapter 2, pp. 30–34. The selected mouse library uses the six-tag
+route. The thesis gives the sequencing minima and tag parsing, with
+no additional order or stock identifier for its finishing primers or
+Y-even tag in those methods.
+[Caltech thesis, DOI 10.7907/w70x-2294](https://thesis.caltech.edu/14382/01/20211001_PhD_Thesis_MA_Proofread_Final.pdf)
+
+The July 2018 SPRITE guide §3.4 explicitly describes the DPM annealer
+as the first extending PCR primer and sets the Read 1 entry at that
+end of the library. It prints a universal forward order and a reverse
+order with an eight-base barcode. Section 3.3 mentions a separate
+Even-compatible terminal tag and diagrams the Odd-compatible tag.
+These are historical bulk SPRITE specifications. The short phased
+mouse read-through class is consistent with the older universal
+primer but leaves the P5 arm on the complete six-tag molecule and the
+physical Y-even stock open.
+[2018 SPRITE preparation guide](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf)
+
+## Retained route and an independent barcode-chain check
+
+The open route follows the same graph as the full preparation. It now
+shows the 10 µm filtration, withdrawal of 1,500 nuclei, and separate
+on-bead Odd, Even, and Y-even reactions. The route ends at the retained
+NovaSeq library after gel excision and column recovery.
+[Published scSPRITE Methods](https://ismagilovlab.caltech.edu/documents/25007/2021_NBT_ms_scSPRITE.pdf#page=12)
+
+The ScSmOP case study reprocesses a prefix of GSM4669508/SRR12212044.
+Its released v0.1.3 scSPRITE configuration expects Y, Even, Odd, Even,
+Odd, and the DPM prefix and barcode in Read 2. That prefix,
+`TCATGTCTTCCGATCT`, also appears in the original authors’ alternate
+DPM parser and inside the Table S5 DPM ordering strand. The comparison
+supports this local DPM region when Read 2 reaches it. The P5-side
+attachment and complete finishing-primer order remain open.
+[ScSmOP case study](https://github.com/ZhengmzLab/ScSmOP/wiki/Case-Study#5-scsprite) ·
+[ScSmOP v0.1.3 barcode-chain configuration](https://github.com/ZhengmzLab/ScSmOP/blob/a8c86101fa08c30e3c1cb2697b80f07e4280c369/ConfigFiles/scsprite_config.json.gz)

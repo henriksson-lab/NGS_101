@@ -52,6 +52,35 @@ if OLINK_INLINE_BP != OLINK_READ_CYCLES:
     raise ValueError("published Olink product length and Read 1 length are inconsistent")
 
 
+# PCR1/PCR2 common forward primer.  The patent states the primer comprises SEQ ID 1 and
+# the final library starts with P5, so SEQ ID 1 is the primer's 5' end.  The rest of the
+# primer is INFERRED as Illumina's standard PE PCR Primer 1.0 continuation through Rd1SP
+# (the same inferred 58-nt end drawn on the library); Olink does not print it.
+COMMON_FORWARD_PRIMER = Construct([
+    Segment("P5 portion (patent SEQ ID 1)", OLINK_P5_ADAPTER, "p5"),
+    Segment("Illumina PE PCR Primer 1.0 continuation through Rd1SP (inferred)",
+            il.TRUSEQ_P5_FULL[len(OLINK_P5_ADAPTER):], "r1", inferred=True),
+], name="common forward primer (P5 portion printed; continuation inferred)")
+# PCR2 reverse primers: the patent prints the 24-nt P7 portion (SEQ ID 2) and says each
+# primer adds a sample-index barcode.  Olink does not publish the index sequences or the
+# 3' region that anneals to the common reverse probe sequence.
+SAMPLE_INDEX_REVERSE_PRIMER = Construct([
+    Segment("P7 portion (patent SEQ ID 2)", OLINK_P7_ADAPTER, "p7"),
+    role("sample index; Olink does not publish the 96 index sequences", tag="cbc",
+         molecular_feature=OLINK_SAMPLE),
+    role("3′ region annealing to the common reverse probe sequence; not printed by Olink"),
+], name="sample-indexed P7 reverse primer")
+PCR_PRIMER_EXCEPTIONS = {
+    "pcr1": ("Olink's article, its four supplements and patent WO2021191442A1 do not print the "
+             "universal PCR1 reverse primer or the common reverse probe region it anneals to; the "
+             "forward primer carries the patent's SEQ ID 1 P5 portion with an inferred Illumina "
+             "continuation."),
+    "pcr2": ("The patent prints only the 24-nt P7 portion (SEQ ID 2) of the 96 sample-indexed "
+             "reverse primers; Olink does not publish their index or common-region annealing bases. "
+             "The forward primer is the PCR1 forward species."),
+}
+
+
 def preindex_parts():
     """The reporter has both assay barcodes before a sample index is introduced."""
     return (
@@ -130,7 +159,7 @@ def _olink_graph(source: str) -> ProtocolGraph:
     apposed = Scene()
     for key, probe in (("forward", forward), ("reverse", reverse)):
         apposed.strand(key, probe.state.strands["molecule"].segs, label=probe.label)
-    apposed.note("forward", "Apposed probe arms hybridize; exact paired footprint is unassigned.")
+    apposed.note("forward", "Apposed probe arms hybridize; Olink does not publish the hybridization-arm sequences.")
     bound = g.product("bound_pair", "Hybridization of the two target-bound probe arms",
                       MaterialKind.MOLECULAR, state=apposed)
     g.react("hybridize_probes", "Bring the forward and reverse probe arms into register",
@@ -141,8 +170,9 @@ def _olink_graph(source: str) -> ProtocolGraph:
     pcr1_mix = g.input("pcr1_mix", "Combined Olink PCR1 mix", MaterialKind.MOLECULAR)
     polymerase = g.product("extension_polymerase", "Polymerase in the Olink PCR1 mix",
                            MaterialKind.CATALYST)
-    pcr1_f = g.product("pcr1_f", "Universal PCR1 forward primer", MaterialKind.OLIGO)
-    pcr1_r = g.product("pcr1_r", "Universal PCR1 reverse primer", MaterialKind.OLIGO)
+    pcr1_f = g.product("pcr1_f", "Common forward primer: P5 portion (patent SEQ ID 1) + inferred Illumina continuation",
+                         MaterialKind.OLIGO, state=COMMON_FORWARD_PRIMER, inferred=True)
+    pcr1_r = g.product("pcr1_r", "Universal PCR1 reverse primer (sequence not published by Olink)", MaterialKind.OLIGO)
     components = g.product("pcr1_components", "PCR1 solution, enhancer and water in the same mix",
                            MaterialKind.MOLECULAR)
     g.react("pcr1_mix_inventory", "Identify co-present PCR1 mix contributions",
@@ -151,7 +181,7 @@ def _olink_graph(source: str) -> ProtocolGraph:
     reporter = g.product("reporter", "Proximity-extension reporter",
                          MaterialKind.MOLECULAR, state=reporter_precursor())
     carried_f = g.product("pcr1_carried_f", "Forward primer already present in the PCR1 reaction",
-                          MaterialKind.OLIGO)
+                          MaterialKind.OLIGO, state=COMMON_FORWARD_PRIMER, inferred=True)
     carried_r = g.product("pcr1_carried_r", "Reverse primer already present in the PCR1 reaction",
                           MaterialKind.OLIGO)
     carried_pol = g.product("pcr1_carried_polymerase", "PCR1 enzyme already present after extension",
@@ -204,8 +234,9 @@ def _olink_graph(source: str) -> ProtocolGraph:
             StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
             (diluted,), changes_molecule=False, source=pcr2_source)
     pcr2_f = g.input("pcr2_f", "PCR2 forward primer (same species as PCR1)",
-                     MaterialKind.OLIGO)
-    pcr2_r = g.input("pcr2_r", "sample-indexed P7 reverse primer", MaterialKind.OLIGO)
+                     MaterialKind.OLIGO, state=COMMON_FORWARD_PRIMER, inferred=True)
+    pcr2_r = g.input("pcr2_r", "sample-indexed P7 reverse primer (P7 portion patent SEQ ID 2)", MaterialKind.OLIGO,
+                     state=SAMPLE_INDEX_REVERSE_PRIMER)
     pcr2_mix = g.input("pcr2_mix", "Olink PCR2 solution and enzyme supplied in the reaction mix",
                        MaterialKind.MOLECULAR, source=pcr2_source)
     pcr2_enzyme = g.product("pcr2_enzyme", "Enzyme component of the Olink PCR2 mix",
@@ -300,8 +331,9 @@ def _olink_graph(source: str) -> ProtocolGraph:
         "and Rd1SP).",
         "Both statements come from Olink originals; the article also calls the reverse "
         "primer \"complementary\" to a common probe sequence, suggesting loose wording.",
-        "Neither source prints the complete forward-primer bases, so its full sequence "
-        "and any 5' extension beyond the 20-nt P5 portion remain unverified."))
+        "Neither source prints the complete forward primer. The model draws the patent's "
+        "20-nt P5 portion at its 5' end and infers the continuation through Rd1SP from "
+        "Illumina's standard PE PCR Primer 1.0; a shorter Olink primer would not change the library."))
     return g.require_publishable()
 
 

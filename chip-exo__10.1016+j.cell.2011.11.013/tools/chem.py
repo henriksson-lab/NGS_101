@@ -1,15 +1,16 @@
-"""Protocol-owned source-qualified incomplete graph; no publication marker."""
+"""ChIP-exo: protocol-owned graph of the 2011 yeast SOLiD route (Reb1 replicate 2)."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel,
-                      revcomp, workflow_from_protocol_graph, workflow_panel)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature, panel,
+                      protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_views import render_annotations
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -36,6 +37,50 @@ P1_SHORT = 'TCTCTATGGGCAGTCGGTGAT'
 P1_LONG = 'ATCACCGACTGCCCATAGAGAGG'
 P1_PCR = 'CCACTACGCCTCCGCTTTCC' + P1_SHORT
 P2_PCR = 'CTGCCCCGGGTTCCTCATTCT'
+# Deposit SRA044886 (SRX098242 design description): Reb1 biological replicate 2 carries
+# the 4-base barcode TCCC at the start of each 35-base F3 read.
+REB1_REP2_BARCODE = 'TCCC'
+DEPOSIT = DepositedReadLayout('SRR346400', (('Read 1', 35),),
+                              'https://www.ncbi.nlm.nih.gov/sra/SRX098242')
+if revcomp(P2_LONG)[2:2 + len(P2_PCR)] != revcomp(P2_PCR):
+    raise AssertionError('P2 PCR primer must lie inside the repaired P2 interval')
+
+
+def barcode_segment():
+    return Segment('Reb1 replicate 2 barcode', REB1_REP2_BARCODE, inferred=True,
+                   feature=feature('chipexo.reb1_rep2_barcode', 'inline_barcode', 'fixed',
+                                   note='SRA044886: first four F3 bases identify Reb1 replicate 2'))
+
+
+def barcoded_p1_adapter():
+    """INFERRED: printed P1 adapter with the deposit-reported barcode at its ligating end."""
+    bc = barcode_segment()
+    short = [Segment('P1 adapter short strand', P1_SHORT), bc]
+    long = [Segment('Barcode complement', revcomp(REB1_REP2_BARCODE), inferred=True),
+            Segment('P1 long paired region', P1_LONG[:len(P1_SHORT)]),
+            Segment('P1 long 3′ overhang', P1_LONG[len(P1_SHORT):])]
+    sc = Scene()
+    sc.strand('P1 short strand', short, mod5='OH',
+              label='INFERRED — barcoded P1 adapter, ligating strand')
+    sc.anneal('P1 long strand', long, to='P1 short strand',
+              pair=('P1 long paired region', 'P1 adapter short strand'),
+              unpaired=('P1 long 3′ overhang',), mod5='OH',
+              label='INFERRED — barcoded P1 adapter, unphosphorylated partner')
+    sc.ligation_end('P1 short strand', 'P1 adapter short strand', through=bc.name, kind='blunt',
+                    owner='adapter')
+    return sc
+
+
+def solid_library():
+    genomic = p2_retained_segments()[:-2]
+    return Construct([
+        Segment('P1 PCR primer tail', P1_PCR[:-len(P1_SHORT)], inferred=True),
+        Segment('P1 adapter', P1_SHORT),
+        barcode_segment(),
+        *genomic,
+        Segment('Repaired P2 bases before the primer site', revcomp(P2_LONG)[:2], inferred=True),
+        Segment('P2 PCR primer site', revcomp(P2_PCR)),
+    ], name='INFERRED — Reb1 replicate 2 ChIP-exo SOLiD library')
 
 
 def solid_adapter_stock(*, p2):
@@ -110,24 +155,30 @@ def p2_copy_scene():
               label='INFERRED — P2-primed daughter')
     sc.note('daughter', 'The printed extension primer pairs across 23 bases of the inferred '
             'adapter-derived template after nick repair.')
+    sc.ligation_end('parent', parts[0].name, kind='blunt', owner='substrate',
+                    text='λ-defined 5′-phosphate end')
     return sc
 
 
 def p1_ligation_product(extended):
+    """Barcoded P1 joined to the λ-defined 5′ end of the retained strand; the partner nick stays open."""
     sc = Scene()
-    copied = extended.strands['daughter'].segs[1:]
-    retained = extended.strands['parent'].segs[:-2]
-    regions = [
-        extended.strands['daughter'].segs[0],
-        *copied,
-        Segment('P1 side', '[P1 adaptor region]', placeholder=True),
-    ]
-    sc.strand('regional library path', regions, label='Representative regional library path')
-    sc.anneal('retained genomic template', retained, to='regional library path',
-              pair=(retained[0].name, copied[-1].name),
-              label='Opposite genomic strand of the selected library precursor')
-    sc.junction('regional library path', copied[-1].name, 'P1 side',
-                'P1 side at the copied λ-defined boundary')
+    parent = extended.strands['parent'].segs
+    daughter = extended.strands['daughter'].segs
+    adapter = barcoded_p1_adapter()
+    short = adapter.strands['P1 short strand'].segs
+    long = adapter.strands['P1 long strand'].segs
+    sc.strand('regional library path', [*short, *parent], mod5='OH',
+              label='INFERRED — retained strand with barcoded P1 at its λ-defined 5′ end')
+    sc.anneal('P2-primed daughter', daughter, to='regional library path',
+              pair=(daughter[0].name, parent[-2].name),
+              label='P2-primed copy; its 3′ end is nicked against the P1 partner strand')
+    sc.anneal('P1 partner strand', long, to='regional library path',
+              pair=('P1 long paired region', 'P1 adapter short strand'),
+              unpaired=('P1 long 3′ overhang',), mod5='OH',
+              label='Unphosphorylated P1 partner strand (not sealed)')
+    sc.junction('regional library path', short[-1].name, parent[0].name,
+                'P1 ligation at the λ-defined boundary')
     return sc
 
 
@@ -141,25 +192,22 @@ def unknown_pcr(g,key,x,label,reagent):
     r = g.input(key + '_r', 'Printed P2 PCR primer', K.OLIGO,
                 state=Construct([Segment('P2 PCR primer', P2_PCR)]), source=NATIVE_SI)
     cat = g.input(key + '_enzyme', reagent, K.CATALYST)
-    copied = tuple(x.state.strands['regional library path'].segs[1:-1])
-    amplified = Scene()
-    amplified.strand('PCR daughter', (Segment('P2-derived arm', '[P2 end]', placeholder=True),
-                                     *copied,
-                                     Segment('P1-derived arm', '[P1 end]', placeholder=True)),
-                      label='Representative amplified P1/P2 library')
-    partner = complement_segments(copied)
-    amplified.anneal('paired PCR core', partner, to='PCR daughter',
-                     pair=(partner[0].name, copied[-1].name))
+    library = solid_library()
+    amplified = Scene.duplex(list(library), label=library.name)
     amplified.strand('original P1/P2 template', x.state.strands['regional library path'].segs,
                      label='Possible original template in the PCR mixture')
-    y = g.product(key + '_product', 'Amplified DNA and unresolved reaction companions',
-                  K.MOLECULAR, state=amplified)
+    y = g.product(key + '_product', 'Amplified library and possible original template',
+                  K.MOLECULAR, state=amplified, inferred=True)
+    template = Construct(x.state.strands['regional library path'].segs,
+                         name='INFERRED — P1-ligated retained strand')
     g.react(key, label, S.PCR,
             ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
-            (y,), geometry=PCRGeometry.unavailable(
-                x.state, reason='The production PCR receives P1-ligated DNA. The earlier '
-                'P2-primed daughter is carried through P1 ligation; its earlier P2 contact does not establish a productive '
-                'PCR contact or the order of the library primers.'))
+            (y,), geometry=PCRGeometry.exact(
+                template, PCRPrimer('P1 PCR primer', P1_PCR, len(P1_SHORT)),
+                PCRPrimer('P2 PCR primer', P2_PCR, len(P2_PCR)),
+                statement='The printed P1 PCR primer ends in the P1 short-strand sequence ligated to '
+                          'the retained strand. The printed P2 PCR primer pairs inside the repaired '
+                          'P2 interval at its 3′ end. Placement is computed on the inferred template.'))
     return y
 
 SOURCE=('Rhee and Pugh 2011, DOI 10.1016/j.cell.2011.11.013, Cell pp. 1409 and 1417, '
@@ -223,7 +271,9 @@ def protocol_graph():
     g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,
             ((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),source=ligation_source,
             geometry=AdapterLigationGeometry.unavailable(
-                'The exact printed stem and 5′ phosphate are known. The attachment register of P2 at the native polished end remains open.',
+                'The printed P2 strands put the only ligatable 3′-OH on the long strand at the blunt end; '
+                'the short strand is 5′-OH and stays nicked until phi29 nick repair. Step 1 polishes '
+                'with T4 DNA polymerase only, so which sonicated 5′ ends carry phosphate is not stated.',
                 x.state,a.state))
     nick_repaired=op(g,'nick_repair',y,'Repair nicks after on-resin P2 attachment',S.EXTENSION,
                      reagent='Phi29 DNA polymerase for the reported nick repair',
@@ -294,15 +344,20 @@ def protocol_graph():
     g.annotate(DetailView('p2_extend', 'INFERRED — P2 primer contact on the SOLiD 2.0 reference',
                           p2_reference_source + '. The original 2011 supplement specifies a different, longer native extension primer.',
                           reference))
-    a=g.input('p1_adapter','Original SOLiD P1 adapter stock',K.ADAPTER,
-              state=solid_adapter_stock(p2=False),source=ligation_source)
+    a=g.input('p1_adapter','Barcoded SOLiD P1 adapter (printed P1 with the deposit-reported barcode; inferred)',
+              K.ADAPTER, state=barcoded_p1_adapter(), source=ligation_source + '; SRA044886 design description',
+              inferred=True)
     cat=g.input('p1_ligase','T4 DNA ligase for native P1 attachment',K.CATALYST)
-    x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p1_ligation_product(y.state))
-    g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,
+    x=g.product('p1_product','P1-ligated retained strand with its P2-primed copy',K.MOLECULAR,
+                state=p1_ligation_product(y.state), inferred=True)
+    g.react('p1_ligate','Ligate barcoded P1 to the λ-defined end',S.LIGATION,
             ((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),source=ligation_source,
-            geometry=AdapterLigationGeometry.unavailable(
-                'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
-                'The exact native end chemistry and strand pairing remain open.',y.state,a.state))
+            geometry=AdapterLigationGeometry.known(
+                'blunt', y.state, a.state,
+                statement='INFERRED — both printed P1 strands are 5′-OH. The blunt adapter end can '
+                          'join only the 5′-phosphate left by λ exonuclease on the retained strand; '
+                          'the partner strand stays nicked against the P2-primed copy. The four '
+                          'barcode bases come from the SRA044886 description, not the printed order.'))
     x=cleanup(g, 'clean_p1', x, 'Recover the P1-ligated DNA with AMPure', state=x.state)
     x=unknown_pcr(g,'pcr',x,'Amplify with the printed P1 and P2 PCR primers','Taq DNA polymerase and PfuTurbo')
     source = NATIVE_SI
@@ -336,59 +391,72 @@ def protocol_graph():
     g.declare_reviewed_scope((gel.id, 'gel', recovery.id, 'recover_library', platform.id,
                               'submit_solid_library', submitted.id), source)
     g.sequence(submitted, SequencingPlan(
-        acquisition="unspecified",
-        limitation="Published Experimental Procedures report an Applied Biosystems SOLiD genome "
-                   "sequencer and report archive submission SRA044886. The later MACE paper separately "
-                   "analyzes the original Reb1 data and describes an Illumina P5 adapter for its "
-                   "own libraries. Original read roles, cycle counts and primer placement remain "
-                   "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 35},
+        deposited_reads=(DEPOSIT,),
+        limitation="SOLiD System 3.0 F3 reads of 35 bases (SRA044886, SRR346400). The deposit "
+                   "describes bases 1–4 as the replicate barcode and bases 5–35 as yeast sequence; "
+                   "the first genomic base marks the λ exonuclease boundary. The F3 primer is the "
+                   "standard SOLiD fragment-library primer on P1 and is not drawn here. Strand-"
+                   "specific peak pairs are calculated after alignment."))
+    g.annotate(SourceDiscrepancy(
+        'submitted_solid_library', 'Printed adapters lack the barcodes reported for the deposited Reb1 runs',
+        (SourceClaim(NATIVE_SI + ', steps 2, 11 and 13',
+                     'P1 and P2 adapter and PCR primer orders without any sample barcode'),
+         SourceClaim('SRA044886, SRX098242 design description',
+                     'Reb1 replicates 2 and 3 carry 4-base barcodes (TCCC, TAGC) as the first F3 '
+                     'bases; replicate 1 carries a 6-base barcode in a 10-base R3 read')),
+        'The model draws replicate 2 with TCCC between the printed P1 sequence and the genomic '
+        'boundary, the position implied by the F3 read layout. This placement is inferred.',
+        'The deposit was submitted by the authors and describes the sequenced libraries; the '
+        'supplement gives the base adapter design.',
+        'The barcoded adapter orders and the replicate 1 P2-side barcode construction are not '
+        'published.'))
     g.add_source_item(SourceItem(
-        'native_solid_library_sources', 'Native SOLiD sealing, PCR contacts and instrument preparation',
-        'The exact 2011 supplement gives the P2/P1 and PCR orders. Full occupied seals and PCR '
-        'contacts, study SOLiD run-preparation instructions and programmed cycles remain open.'))
+        'native_solid_library_sources', 'Published Extended Experimental Procedures (version of record)',
+        'Reviewed 2026-12-20 from the NIHMS338311 author supplement: printed 5′ end states fix the '
+        'P2 long-strand seal, phi29 nick repair and the P1 seal at the λ 5′ phosphate; both PCR '
+        'contacts are computed; SRA044886 gives the 35-base F3 layout and replicate barcodes. The '
+        'published Cell Supplemental Information (Extended Experimental Procedures, '
+        'https://www.cell.com/cell/fulltext/S0092867411013511, doi:10.1016/j.cell.2011.11.013) '
+        'could not be retrieved (HTTP 403 / challenge) and the author supplement cannot substitute '
+        'for it.'))
     return g
 PAGE_FILE = 'chip-exo.html'
 
 
 def render_page():
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
     terminal = 'submitted_solid_library'
-    states = graph.materials
-    route = Workflow(MolecularState('Selected resin-bound yeast ChIP DNA after polishing and P2 ligation',
-                                   tuple(states['p2_product'].state.rows())), track_graph=False)
-    route.react('Resect the accessible 5′ strands toward the crosslink barrier',
-                states['lambda_product'].state.rows(), name='INFERRED — opposing λ exonuclease boundaries')
-    route.react('Release the DNA, remove protein and copy the P2-bearing strand',
-                states['extended'].state.rows(), name='INFERRED — P2-primed copy',
-                note='After λ and RecJf treatment, the retained genomic interval is copied from '
-                     'a checked 23-base native P2 primer contact.')
-    route.react('Add P1 at the copied λ boundary', states['p1_product'].state.rows(),
-                name='Representative P1/P2 library precursor')
-    route.react('Amplify the ligated material and recover the gel-selected library',
-                states[terminal].state.rows(), name='Selected material for SOLiD sequencing')
-    return '\n'.join((
-        head('ChIP-exo'), '<main class="wrap"><h1>ChIP-exo</h1>',
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    return assemble_page(graph, (
+        head('ChIP-exo'), f'<main class="wrap"{complete}><h1>ChIP-exo</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Sequencing output', None,
-                                    'SOLiD tag from the λ-defined boundary in yeast DNA', 'include'),),
-                        graph.sequencing[terminal].limitation),
-        info('The analysis calls forward- and reverse-strand peaks separately and pairs them '
-             'around the binding site. These peak pairs are derived after alignment.'),
-        panel(states[terminal].state.rows(),
-              caption='Regional Reb1 library. The source shows the native binding motif. '
-                      'The recovered supplement identifies the P1 and P2 stocks. '
-                      'Full occupied seals and loaded read sites remain open.'),
+        info('ChIP-exo (Rhee and Pugh 2011) ligates a SOLiD P2 adapter to immunoprecipitated '
+             'yeast DNA on the resin, then trims each strand 5′→3′ with λ exonuclease up to the '
+             'crosslinked protein. After release, a P2 primer copies the retained strand and a '
+             'P1 adapter is joined at the trimmed end, so the read start marks the protein border.'),
+        info('INFERRED — adapter seals follow the printed 5′ end states. The four-base barcode of '
+             'Reb1 replicate 2 comes from the sequence deposit and its position is inferred.'),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
         '<h2>From ChIP-retained chromatin to the SOLiD library</h2>',
-        workflow_panel(route),
-        '<details><summary>Full yeast ChIP, end processing and SOLiD library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
-        '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        protocol_graph_panels(graph, private_preview=not graph.publishable,
+                              first_view=((terminal, 'p2_product'),), collapse_precursors=True),
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            terminal,
+            note='INFERRED — Reb1 replicate 2 library. The F3 read enters from P1, reads the '
+                 'barcode and then the yeast DNA from the λ exonuclease boundary.',
+            caption='INFERRED — Reb1 replicate 2 ChIP-exo SOLiD library',
+            reads=(SourceRead('Read 1', 35,
+                              'Bases 1–4: replicate barcode; bases 5–35: yeast DNA starting at '
+                              'the exonuclease border. Forward- and reverse-strand peaks are '
+                              'paired around each bound site after alignment.',
+                              'extract_then_include'),)),
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -415,14 +483,20 @@ def selftest():
     c('P1ligationfollowsP2copying',g.steps['p1_ligate'].inputs[0].material,'extended')
     p1 = g.materials['p1_product'].state.strands
     extended = g.materials['extended'].state.strands
-    c('P1 ligation retains both genomic strands of the prior extension duplex',
-      (p1['regional library path'].segs[1:-1], p1['retained genomic template'].segs,
-       p1['retained genomic template'].partner),
-      (extended['daughter'].segs[1:], extended['parent'].segs[:-2], 'regional library path'))
+    c('P1 ligation retains both strands of the prior extension duplex',
+      (p1['regional library path'].segs[2:], p1['P2-primed daughter'].segs),
+      (extended['parent'].segs, extended['daughter'].segs))
+    c('Printed 5′-OH P1 strands leave the partner nick open',
+      (p1['P1 partner strand'].mod5, p1['regional library path'].mod5), ('OH', 'OH'))
+    library = solid_library()
+    c('Library is bounded by the printed P1 and P2 PCR primers',
+      (library.top().startswith(P1_PCR), library.top().endswith(revcomp(P2_PCR))), (True, True))
     c('Reb1 motif remains on the selected strand through DNA release and protein removal',
       tuple(g.materials[key].state.strands['top'].segs[1].top
             for key in ('lambda_product', 'elute_kept', 'pk_product')), ('TTACCCG',) * 3)
-    c('The selected P1/P2 PCR daughter carries the complementary motif',
-      g.materials['pcr_product'].state.strands['PCR daughter'].segs[3].top, 'CGGGTAA')
-    c('sourceSI/geometryboundariespreventpromotion',bool(g.publication_problems()),True);c.report()
+    c('The selected PCR product keeps the Reb1 motif on the P1-strand',
+      [x.top for x in g.materials['pcr_product'].state.strands['top'].segs if x.name == REB1_MOTIF.name], ['TTACCCG'])
+    c('The unread published Extended Experimental Procedures keep the graph private',
+      'native_solid_library_sources' in g.source_coverage, False)
+    c.report()
 if __name__=='__main__':selftest()

@@ -119,3 +119,28 @@ R8 records lists original R1 and R2 files and two variable stored lengths.
 Both experiment XMLs use the layout field SINGLE, leaving the reason for
 that discrepancy open. The readout shows the published cycles and the
 authors’ processing assignments. [Mouse brain R6](https://www.ncbi.nlm.nih.gov/sra/SRX30428684) · [Mouse brain R8](https://www.ncbi.nlm.nih.gov/sra/SRX30428685)
+
+## Source review and publication readiness (2026-12-20)
+
+🟢 The printed SDS step was rechecked: the JATS Methods (line 275) and the
+published PDF p. 15 both give 36 µL of 10% SDS at 62 °C after the 30 µL lysis
+buffer. No other authoritative source gives a different value, so the model
+keeps it as printed. It is not declared as a publication error. The
+pre-tagmentation wash lists stock strengths without component volumes. It is
+drawn as a wash whose formulation is stated as open, and it does not change
+the retained DNA.
+
+🟢 The remaining published supplements were checked for chemistry:
+MOESM2 is the reporting summary; MOESM3–MOESM17 are Supplementary Tables 4–10
+and source data (pixel metrics, loops, SVs, GO terms, CNV clusters). None adds
+a reagent, oligo or run setting. Methods delegations are to the device and
+photomask fabrication (ref. 91, outside the molecular route) and to the
+Diagenode C01070010 transposome guide (already read).
+
+🟡 Still labelled as inference on the page: the loaded transposome
+population, the spatial-barcode ligation junctions, N501/N701 primer contacts,
+sample indexes and the archive layout field (SINGLE versus the published
+paired 150-base run).
+
+The `printed_reagent_descriptors` source item is covered and the selected
+graph is publishable. No reads were sampled.

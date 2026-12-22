@@ -71,7 +71,7 @@ TRUSEQ_V2_GUIDE = (
     "Ligate Adapters and Enrich DNA Fragments."
 )
 
-CAVEAT = "The proximal/distal tags are exact. The paper names TruSeq DNA Sample Preparation Kit v2 (Methods, Next-generation sequencing); Illumina guide 15026486 Rev. C establishes the LT kit workflow and six-base index family. The actual BLESS index member, complete reagent orders, and use of PCR enrichment remain unresolved, so the outer regions are inferred."
+CAVEAT = "The proximal/distal tags are exact. The paper names TruSeq DNA Sample Preparation Kit v2 (Methods, Next-generation sequencing); Illumina guide 15026486 Rev. C establishes the LT kit workflow and six-base index family. The paper prints no adapter or primer and does not report the index given to each sample or whether the kit PCR enrichment was run, so the outer regions are drawn from the standard TruSeq universal/single-index adapter and PCR Primer 1.0/2.0 orders and marked inferred."
 FINAL_CAPTION = 'One insert orientation is shown. Proximal and distal 11-nt tags identify which genomic end was the native break; inferred outer sequencing-kit regions are shaded.'
 # Supplementary Table 1 (published Springer supplement) lists GAII single-end runs for most
 # BLESS samples and HiSeq 2000 paired-end runs for N1/N2; no read length or index read is
@@ -94,7 +94,7 @@ def bless_library():
                 feature=feature("distal_fragment_end","feature_barcode","fixed")),
         Segment("ligation junction","A",inferred=True),
         Segment("Index1 + Read2 arm",il.INDEX1_PRIMER,"r2",inferred=True),
-        Segment("unassigned kit i7 index", "N" * 6, "cbc", placeholder=True, inferred=True,
+        Segment("i7 sample index", "N" * 6, "cbc", placeholder=True, inferred=True,
                 feature=feature("sample_index_i7", "sample_index", "unknown")),
         Segment("P7 reverse complement",il.P7_RC,"p7",inferred=True)],name="BLESS conditional TruSeq v2 library")
     primers=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
@@ -106,6 +106,63 @@ def bless_library():
     return lib,primers
 
 FINAL_LIBRARY,SEQ_PRIMERS=bless_library()
+
+# INFERRED standard vendor parts (2026-12-20 rule): the paper names the TruSeq DNA
+# Sample Preparation Kit v2 (LT, single-index) but prints no adapter.  The TruSeq
+# Universal and single-index Indexed Adapter orders and the PCR Primer 1.0/2.0 ends
+# of the kit's PCR Primer Cocktail come from Illumina's published adapter sequences.
+TRUSEQ_PCR_PRIMER_1 = il.TRUSEQ_P5_FULL
+TRUSEQ_PCR_PRIMER_2 = il.P7
+
+
+def truseq_adapter_parts(tag=""):
+    """TruSeq universal (P5/Read 1) and single-index (Read 2/i7/P7) adapter oligos."""
+    universal = (
+        Segment(f"P5/Read 1 adapter arm{tag}", il.TRUSEQ_P5_FULL[:-13], "p5", inferred=True),
+        Segment(f"universal paired core{tag}", il.TRUSEQ_P5_FULL[-13:-1], inferred=True),
+        Segment(f"adapter 3′ dT{tag}", il.TRUSEQ_P5_FULL[-1], inferred=True),
+    )
+    indexed = (
+        Segment(f"indexed paired core{tag}", il.CANONICAL_ARM_READ2[:12], inferred=True),
+        Segment(f"Read 2 adapter arm{tag}", il.CANONICAL_ARM_READ2[12:], "r2", inferred=True),
+        Segment(f"i7 sample index{tag}", "N" * 6, "cbc", placeholder=True, inferred=True,
+                feature=feature("sample_index_i7", "sample_index", "unknown")),
+        Segment(f"P7 adapter end{tag}", il.P7_RC, "p7", inferred=True),
+    )
+    return universal, indexed
+
+
+def truseq_adapter_scene():
+    universal, indexed = truseq_adapter_parts()
+    adapter = Scene()
+    adapter.strand("universal", universal, label="INFERRED TruSeq universal adapter")
+    adapter.anneal("indexed", indexed, to="universal",
+                   pair=(indexed[0].name, universal[1].name), mod5="p",
+                   unpaired=tuple(part.name for part in indexed[1:]),
+                   label="INFERRED TruSeq single-index adapter (one six-base index per sample)")
+    adapter.ligation_end("universal", universal[-1].name, kind="cohesive",
+                         polarity="3-prime", owner="adapter")
+    return adapter
+
+
+def truseq_ligated_scene(tailed):
+    """Y adapters joined to both dA ends of the tagged insert."""
+    top_parts = tailed.strands["top"].segs
+    bottom_parts = tailed.strands["bottom"].segs
+    u1, i1 = truseq_adapter_parts()
+    u2, i2 = truseq_adapter_parts(" (opposite end)")
+    joined = Scene()
+    joined.strand("ligated top", (*u1, *top_parts, *i1),
+                  label="INFERRED adapter-ligated top strand")
+    joined.anneal("ligated bottom", (*u2, *bottom_parts, *i2), to="ligated top",
+                  pair=(bottom_parts[1].name, top_parts[1].name),
+                  unpaired=(u1[0].name, *(p.name for p in i1[1:]),
+                            u2[0].name, *(p.name for p in i2[1:])),
+                  label="INFERRED adapter-ligated bottom strand")
+    joined.junction("ligated top", u1[-1].name, top_parts[0].name, "adapter-to-insert bond")
+    joined.junction("ligated top", top_parts[-1].name, i1[0].name, "insert-to-adapter bond")
+    return joined
+
 # Supplementary Table 5 marks the biotinylated base by cyan highlighting only (46th base,
 # in the T7 loop); it prints no 5'-phosphate on L1/L3, and the Methods do not say whether
 # the annealed linkers were phosphorylated, so no /5Phos/ is displayed.
@@ -362,34 +419,13 @@ def protocol_graph():
                 StepKind.TAILING,
                 ((blunt, InputRole.TEMPLATE), (tail_mix, InputRole.CATALYST)),
                 (tailed,), source=TRUSEQ_V2_GUIDE)
-    guide_donor = Scene()
-    guide_donor.strand("TruSeq LT guide adapter", [
-        Segment("Indexed adapter body", "[order unassigned]", placeholder=True),
-        Segment("Guide 3′ dT", "T", inferred=True),
-    ], label="INFERRED for BLESS — 3′ dT specified by the kit guide")
-    guide_donor.ligation_end("TruSeq LT guide adapter", "Guide 3′ dT", kind="cohesive",
-                            polarity="3-prime", owner="adapter")
-    adapter = graph.input("truseq_adapter", "TruSeq LT guide single-index adapter, study member unresolved",
-                          MaterialKind.ADAPTER, state=guide_donor, inferred=True, source=TRUSEQ_V2_GUIDE)
+    adapter_state = truseq_adapter_scene()
+    adapter = graph.input("truseq_adapter", "INFERRED TruSeq LT single-index Y adapter (kit v2)",
+                          MaterialKind.ADAPTER, state=adapter_state, inferred=True, source=TRUSEQ_V2_GUIDE)
     ligase = graph.input("truseq_ligase", "TruSeq ligation mix",
                          MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
-    left = role("unassigned library arm", inferred=True)
-    right = role("unassigned opposite arm", inferred=True)
-    # Keep the retained genomic duplex and both tags. The two dA/dT pairs
-    # describe the guide-compatible product class; they supply no outer footprint.
-    top = [left, Segment("top adapter junction dT", "T", inferred=True),
-           *tailed.state.strands["top"].segs, right]
-    bottom = [
-        Segment(right.name + "'", right.top, placeholder=True, inferred=True),
-        Segment("bottom adapter junction dT", "T", inferred=True),
-        *tailed.state.strands["bottom"].segs,
-        Segment(left.name + "'", left.top, placeholder=True, inferred=True),
-    ]
-    shell = Scene.duplex(
-        top, bottom=bottom, on="genomic insert", label="INFERRED — retained tagged insert and kit junctions",
-        unpaired=(left.name + "'", right.name + "'"),
-    )
-    ligated = graph.product("truseq_ligated", "Adapter-ligated DNA with native adapter structure unresolved",
+    shell = truseq_ligated_scene(tailed.state)
+    ligated = graph.product("truseq_ligated", "INFERRED TruSeq Y-adapter-ligated BLESS insert",
                             MaterialKind.MOLECULAR, state=shell, inferred=True, source=TRUSEQ_V2_GUIDE)
     graph.react("truseq_ligate", "INFERRED — ligate TruSeq adapters to the BLESS insert",
                 StepKind.LIGATION,
@@ -397,8 +433,9 @@ def protocol_graph():
                  (ligase, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", tailed.state, adapter.state,
-                    statement="The kit guide establishes the local 3′ dA and 3′ dT contact for this "
-                              "guide reference. Study-specific strand orders, index member and seals remain open."),
+                    statement="The kit guide establishes the 3′ dA/3′ dT contact. The adapter strands are the "
+                              "standard TruSeq universal and single-index orders (inferred); the paper does not "
+                              "report which six-base index each sample received."),
                 source=TRUSEQ_V2_GUIDE)
     cleanup = graph.input("truseq_ligation_cleanup_beads", "Guide-reference AMPure ligation cleanup",
                           MaterialKind.SELECTION, source=TRUSEQ_V2_GUIDE, inferred=True)
@@ -409,14 +446,16 @@ def protocol_graph():
     graph.react("truseq_recover_ligation", "INFERRED — recover the ligated material before PCR",
                 StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                 (recovered, excluded), changes_molecule=False, source=TRUSEQ_V2_GUIDE)
-    graph.discard(excluded, "Excluded in the guide-reference recovery. Fragment classes are unassigned.")
+    graph.discard(excluded, "Excluded in the guide-reference recovery; the guide does not characterise the removed fragment classes.")
     graph.declare_reviewed_scope((cleanup.id, "truseq_recover_ligation"), TRUSEQ_V2_GUIDE)
     cocktail = graph.input("truseq_primers", "TruSeq PCR Primer Cocktail",
                            MaterialKind.MOLECULAR, source=TRUSEQ_V2_GUIDE)
-    p5 = graph.product("truseq_p5_primer", "One end-specific component of the same cocktail",
-                       MaterialKind.OLIGO, inferred=True, source=TRUSEQ_V2_GUIDE)
-    p7 = graph.product("truseq_p7_primer", "Opposite end-specific component of the same cocktail",
-                       MaterialKind.OLIGO, inferred=True, source=TRUSEQ_V2_GUIDE)
+    p5 = graph.product("truseq_p5_primer", "INFERRED PCR Primer 1.0 (P5 end) in the cocktail",
+                       MaterialKind.OLIGO, state=Construct((Segment("PCR Primer 1.0", TRUSEQ_PCR_PRIMER_1, "p5", inferred=True),), name="PCR Primer 1.0"),
+                       inferred=True, source=TRUSEQ_V2_GUIDE)
+    p7 = graph.product("truseq_p7_primer", "INFERRED PCR Primer 2.0 (P7 end) in the cocktail",
+                       MaterialKind.OLIGO, state=Construct((Segment("PCR Primer 2.0", TRUSEQ_PCR_PRIMER_2, "p7", inferred=True),), name="PCR Primer 2.0"),
+                       inferred=True, source=TRUSEQ_V2_GUIDE)
     graph.react("truseq_primer_components", "PCR cocktail component inventory",
                 StepKind.GENERIC, ((cocktail, InputRole.TEMPLATE),), (p5, p7),
                 changes_molecule=False, source=TRUSEQ_V2_GUIDE)
@@ -428,10 +467,13 @@ def protocol_graph():
                 StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="The recovered TruSeq-reference ligation is downstream of the source-defined "
-                    "P1/P3 amplification and XhoI workup. The guide supports enrichment at this stage, "
-                    "while study-specific PCR use, orders, cycle count and first contacts remain open."), source=TRUSEQ_V2_GUIDE)
+                geometry=PCRGeometry.exact(
+                    Construct(recovered.state.strands["ligated top"].segs, name="INFERRED Y-ligated BLESS insert"),
+                    PCRPrimer("PCR Primer 1.0", TRUSEQ_PCR_PRIMER_1, anneal_nt=25, inferred=True),
+                    PCRPrimer("PCR Primer 2.0", TRUSEQ_PCR_PRIMER_2, anneal_nt=len(TRUSEQ_PCR_PRIMER_2), inferred=True),
+                    statement="INFERRED — the kit cocktail's PCR Primer 1.0 and 2.0 ends anneal to the adapter "
+                              "P5/Read 1 and P7 arms. The paper does not state whether or how many PCR cycles "
+                              "were used after ligation."), source=TRUSEQ_V2_GUIDE)
     graph.declare_reviewed_scope((
         "truseq_end_mix", "truseq_repair", "truseq_a_tail_mix", "truseq_tail",
         "truseq_adapter", "truseq_ligase", "truseq_ligate", "truseq_primers",

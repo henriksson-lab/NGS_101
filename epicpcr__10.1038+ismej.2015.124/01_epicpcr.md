@@ -36,23 +36,35 @@ Full bead-formation/lysis route, all exact primer pools, qPCR aliquot details, s
 
 Private incomplete source-local graph. Required source inventory explicitly retains unassembled full-strand chemistry; a valid local reaction contract does not establish source-review completion. Mandatory primer scraper was run against fetched sources and relevant hits checked in originals. No two-reader missing-information pass has been completed.
 
-## Bounded publication-preflight hold
+## Model rebuild (2026-12-20)
 
-The existing supplement `ismej2015124x1.pdf.txt` lines 118–158 (printed
-pages 2–3) positively specifies fusion-emulsion aliquots before cycling and
-pooling afterwards, four independent 25 µl nested reactions before pooling,
-and four independent adapter-PCR reactions before pooling. It also specifies
-the separate cycle-selection qPCR, equal-stoichiometry barcoded sample pool,
-20% PhiX and an eight-base index read. The current six-step local graph is a
-single-reaction chain and does not represent these actual allocations/arrays.
-Its unassembled-source gate is retained. Clearing that source item, relabeling
-one PCR product or splitting it into supposed reaction replicates would not
-repair the physical preparation. A later model pass must allocate templates
-before each independent reaction array and pool the distinct produced classes
-after cycling, retaining stock and analytical fates. This is a model hold,
-not a claim that the source lacks the chemistry.
+The earlier hold asked for the actual reaction allocations. The model now
+follows Supplementary Methods printed pp. 2–3: the bead emulsion is
+aliquoted into PCR tubes, cycled and pooled; EDTA, ether/ethyl acetate
+extraction and modified AMPure XP purification follow; a separate qPCR
+aliquot with 0.5X SYBR Green I chooses the nested cycle number (analytical
+branch); four 25 µL nested replicates with the C3-blocked 519 primers are
+pooled and purified; four adapter-PCR replicates with PE-PCR-F and one
+PE-PCR-XXX primer are pooled and purified; an E-Gel aliquot confirms size;
+barcoded samples are pooled equimolarly with 20% PhiX for MiSeq 2 × 250
+with an 8-base barcode read. Each replicate array is drawn as one
+representative reaction plus the other replicates, allocated before
+cycling and pooled after it.
 
-The existing main-source review calls the main an associated accepted
-manuscript, whereas its fetch manifest labels author-manuscript false. This
-bounded pass preserves the unresolved version qualification; no additional
-identity record or final/AM equivalence is adopted.
+🟢 Table S5 (rendered page 19 inspected): PE-PCR-F is `{{= chem.PE_PCR_F }}`,
+the full Illumina PE PCR Primer 1.0. Each PE-PCR-XXX is P7, an underlined
+9-base barcode and the 37-base PE Read 2 sequencing-primer site (PE PCR
+Primer 2.0 layout). Its last 31 bases are the i_E786R tail; the last 20
+bases of PE-PCR-F are the i_dsrB-F3 tail.
+
+🟡 The fused strand is assembled from the primer sequences: dsrB-F1, the
+dsrB interval with the i_dsrB-F3 site, the copied dsrB-R1 site, the copied
+519R (519F) junction, the 16S interval with the E786R site, and the copied
+1492R site. Interval lengths are arbitrary placeholders. The index-read
+primer is not reported; it is inferred as the reverse complement of the PE
+Read 2 site. The source reports an 8-base barcode read while the Table S5
+barcodes are 9 bases; the page states both. Which barcode each sample used
+is not reported.
+
+The main article PMC4737934 is the published ISME J version (open access).
+

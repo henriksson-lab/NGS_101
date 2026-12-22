@@ -36,10 +36,24 @@ as raw selectable ordering text.
 NEBNext end repair and double-sided AMPure size selection before Klenow exo− dA tailing.
 The ligation view shows the selected duplex with its opposed 3′ dA ends alongside the
 named Illumina TruSeq adapter stock. The Methods identify T4 DNA Quick Ligase and
-a bead cleanup before library PCR. The exact TruSeq variant, complete stock strands and
-opposite backbone remain open, as does primer placement on the purified PCR precursor.
-The author protocol preprint links a `supplement0.docx` attachment that remains
-inaccessible; the source review keeps this missing-detail claim blocked.
+a bead cleanup before library PCR. The October 2015 Illumina tables, document
+1000000002694 v00 pp. 15–17, support the shared HT/LT Y-shaped adapter arms,
+single 3′ dT, and 12-base paired stem. The diagram shows an inferred dA/dT
+junction at each end of the selected fragment. Its variant-dependent
+intervals stay symbolic. LT and HT differ in the sequence between the
+shared P5 window and Read 1 arm and in their i7 sizes.
+
+The shared P7 interval can support copying across the recovered ligation
+product. The copied strand can then support extension from the reciprocal
+P5 interval. The indexed product and both read contacts are inferred
+from these shared regions. The displayed primer windows leave the exact
+ordered PCR primers and loaded sequencing primers open. The graph
+preserves the published KAPA quantification and pooling steps after
+post-PCR recovery. The pooling view represents the ordinary library;
+the source also describes optional DSN treatment after pooling.
+
+The short author protocol preprint lists a separate `supplement0.docx`
+attachment. Its exact original URL and contents remain unresolved.
 
 **Published read-length discrepancy.** The defining article's Online Methods, “Overall
 cost per cell” (lines 1475–1485), explicitly say a NextSeq 500 **2×75** midoutput kit.
@@ -126,4 +140,8 @@ schematic preserves the blunt fragment ends through both selections.
 
 ## Final amplification primer stock
 
-The final library workflow carries the two binding roles as contributions from the supplied TruSeq primer mix. Both roles enter the same amplification with KAPA HiFi. The exact kit revision, primer polymers and native occupied ends remain open. [Defining publication](https://doi.org/10.1038/nmeth.4145).
+Both template-facing regions in the representative library copies use
+the arms shared by the period TruSeq HT and LT families. The variant,
+the complete PCR primer polymers, index sizes for the selected study
+library, and the index acquisition settings remain open.
+[Defining publication](https://doi.org/10.1038/nmeth.4145) · [Illumina Adapter Sequences v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)

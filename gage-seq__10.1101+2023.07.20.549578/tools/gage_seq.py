@@ -61,7 +61,7 @@ TITLE="GAGE-seq — gene expression and genome architecture"
 NOTES="01_gage-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/s41588-024-01745-3">Zhou et al., <i>Nature Genetics</i> (2024)</a> (protocol first posted as bioRxiv 10.1101/2023.07.20.549578).'
 SUMMARY="In fixed cells, RNA is reverse-transcribed and genomic contacts are proximity-ligated. Two rounds of well-specific adapter ligation barcode both analytes before cDNA/DNA separation and library-specific tagmentation."
-CAVEAT=("The published Supplementary Table 1 gives every 96-well RNA and Hi-C adapter sequence plus the non-barcoded and terminal PCR primers. Index-primer sequences specify physical index lengths; index acquisition and acquired cycle counts remain unassigned. Native first-cycle/PCR and tagmentation geometry is bounded separately from these conditional endpoints. The page shows A1 representatives while retaining the two 96-member barcode whitelists; B/C/U/N/X denote varying barcode, UMI, random or biological sequence. "
+CAVEAT=("The published Supplementary Table 1 gives every 96-well RNA and Hi-C adapter sequence plus the non-barcoded and terminal PCR primers. Index-primer sequences specify physical index lengths; the paper does not print index-read cycle counts. The index PCR is drawn on an inferred gap-filled fragment carrying one Tn5 end (S5 for contact DNA, S7 for RNA), as the printed index primers require. The page shows A1 representatives while retaining the two 96-member barcode whitelists; B/C/U/N/X denote varying barcode, UMI, random or biological sequence. "
  "Model corrections in this pass (2026-10-17): the published Methods order is RT before MseI/CviQI digestion, proximity ligation without fill-in, and DdeI re-digestion; the TdT tail is poly(G) (dGTP/ddGTP), annealed by the printed poly(C)12 primer; the Hi-C AD-1 A1 barcode and 3-prime GA, the /iBiodT/ residue of the RT primers and the Hi-C read-2 barcode order were mis-transcribed earlier. "
  "Open: the Methods trim 12 nt from DNA read 1, which matches an AD-1 BC1+A+TNA end rather than a Tn5 end; the model draws the Tn5 end and does not resolve which P5 end read 1 starts from.")
 FINAL_LIBRARIES=(("Chromatin-contact library",DNA,DNA_P,"INFERRED endpoint — proximity-ligated DNA is capped with Nextera-P5-AD, preamplified, tagmented and indexed.","Read 2 reads BC2, the 15-nt AD-1/AD-2 joint, BC1 and the restriction end (Methods trim 35 nt); the drawn read-1 start is conditional because the source 12-nt trim remains unresolved."),("RNA library",RNA,RNA_P,"Biotinylated cDNA is recovered on streptavidin beads, poly(G)-tailed, amplified and tagmented.","Read 1 reads the Round-2 N10 UMI, BC2, the 30-nt linker, BC1 and the 15-nt round-1 arm (Methods positions 1-71)."))
@@ -75,14 +75,14 @@ READ_SPECS={
  "Chromatin-contact library":(
   sp.read_spec("Read 1",150,"Genomic contact insert; drawn Tn5 start conditional against published12nt trim","include"),
   sp.read_spec("Read 2",150,"BC2, AD-1/AD-2 joint, BC1 and restriction end; source trims35nt before genomic alignment","extract_then_include"),
-  sp.read_spec("Index 1 (i7)","unassigned","Physical i7 sample index in printed indexed reverse primer; acquisition and run cycles unassigned","undetermined"),
-  sp.read_spec("Index 2 (i5)","unassigned","Physical i5 sample index in printed indexed forward primer; acquisition and run cycles unassigned","undetermined")),
+  sp.read_spec("Index 1 (i7)","not printed","8-nt i7 sample index of the printed TruSeq-8bp primer; Fig. S1 legend assigns index 1 to the TruSeq end. The paper does not print index-read cycle counts.","undetermined"),
+  sp.read_spec("Index 2 (i5)","not printed","10-nt i5 sample index of the printed Nextera-P5 primer; Fig. S1 legend assigns index 2 to the Nextera end. The paper does not print index-read cycle counts.","undetermined")),
  "RNA library":(
   sp.read_spec("Read 1",150,"Round2 N10 UMI, BC2, linker and BC1; source identifier extraction precedes cDNA alignment","extract_then_include"),
   sp.read_spec("Read 2",150,"RNA-derived cDNA insert","include"),
-  sp.read_spec("Index 1 (i7)","unassigned","Physical i7 sample index in printed indexed reverse primer; acquisition and run cycles unassigned","undetermined"),
-  sp.read_spec("Index 2 (i5)","unassigned","Physical i5 sample index in printed indexed forward primer; acquisition and run cycles unassigned","undetermined"))}
-READ_SPECS_NOTE="Published paired-end150 acquisition is retained. Printed indexed primers establish physical sample-index identities, not whether index reads were acquired or their cycle counts. R1/R2 primer geometry is drawn separately; the DNA Read1 start remains conditional."
+  sp.read_spec("Index 1 (i7)","not printed","10-nt i7 sample index of the printed Nextera-P7 primer. The paper does not print index-read cycle counts.","undetermined"),
+  sp.read_spec("Index 2 (i5)","not printed","10-nt i5 sample index of the printed TruSeq-F-L primer; Fig. S1 legend assigns index 2 to the TruSeq i5 end. The paper does not print index-read cycle counts.","undetermined"))}
+READ_SPECS_NOTE="Published paired-end 150 acquisition is retained. The printed indexed primers fix the physical sample indexes and the Fig. S1 legend names index 1 and index 2 sequencing; neither the Methods nor the supplements print index-read cycle counts. R1/R2 primer geometry is drawn separately; the DNA Read1 start remains conditional."
 
 def hic_ad1_scene():
  sc=Scene()
@@ -178,10 +178,6 @@ def rna_parts(rounds=0,tailed=False):
     return parts
 
 
-def dna_scene(label):
-    return molecule(label,(role(label+"; native paired ends and complete strand assembly unassigned"),))
-
-
 def mixed_scene(label,rounds=0,copied=True):
     sc=Scene()
     sc.strand("DNA population",[role(label+" chromatin DNA; restriction/contact/adapter extent source-scoped")],label="independent chromatin-DNA population")
@@ -270,7 +266,12 @@ def protocol_graph():
                               "combine_resuspended_plate_pools"), pool_source)
     beads=g.input("streptavidin","MyOne C1 streptavidin beads",MaterialKind.SELECTION)
     rna=g.product("rna_branch","biotinylated single-strand cDNA on beads",MaterialKind.MOLECULAR,state=molecule("barcoded ss cDNA",tuple(rna_parts(2))))
-    dna=g.product("dna_branch","chromatin-contact DNA supernatant",MaterialKind.MOLECULAR,state=dna_scene("source DNA branch"))
+    contact_arm = (
+        Segment("AD-2 HI retained barcode-bearing arm", DNA_AD2_HI, inferred=True),
+        role("Earlier AD-1 junction and chromatin-contact DNA"),
+    )
+    dna=g.product("dna_branch","chromatin-contact DNA supernatant",MaterialKind.MOLECULAR,
+                  state=molecule("Selected AD-2-bearing contact DNA interval", contact_arm))
     g.react("separate","Capture biotinylated cDNA; retain genomic supernatant",StepKind.AFFINITY_CAPTURE,((released,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(rna,dna),changes_molecule=False)
     tdt=g.input("tdt","TdT/CoCl2;0.95µMdGTP+0.05µMddGTP;37°C20min",MaterialKind.CATALYST)
     tailed=g.product("rna_tailed","single-strand poly(G)-tailed/ddG-terminated cDNA",MaterialKind.MOLECULAR,state=molecule("actual tailed ss cDNA",tuple(rna_parts(2,True))))
@@ -299,7 +300,11 @@ def protocol_graph():
     tdt_pcr_programme = g.input("rna_pre_programme", "Published 13–18-cycle post-TdT PCR programme",
                                 MaterialKind.CONDITION, source=tdt_pcr_source)
     g.declare_reviewed_scope((tdt_pcr_programme.id,), tdt_pcr_source)
-    rna_pre=g.product("rna_preamp","post-TdT amplified cDNA; full native assembly unassigned",MaterialKind.MOLECULAR,state=dna_scene("duplex amplified RNA-derived cDNA"))
+    rna_retained_parts = tuple(replace(part, inferred=True) for part in rna_parts(2)[:-1])
+    rna_pre=g.product("rna_preamp","post-TdT amplified cDNA; full native assembly unassigned",
+                      MaterialKind.MOLECULAR,
+                      state=molecule("Representative retained cDNA strand interval",
+                                     (*rna_retained_parts, role("Amplified cDNA insert"))))
     g.react("amplify_rna_pre","Amplify the tailed cDNA",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(tdt_pcr_programme,InputRole.CONDITION)),(rna_pre,),source=tdt_pcr_source,geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
     p5=g.input("p5_adapter","Nextera-P5-AD F-TNA/TA+R and HiC-AD1-Block",MaterialKind.ADAPTER)
     cap_geometry, conditional_tna, cap_products = p5_cap_geometry()
@@ -333,7 +338,8 @@ def protocol_graph():
         "strand. The opposite site and its same-molecule linkage remain unresolved.",
     )
     dr=g.input("dna_pre_r","TruSeq-P7-pre-P-S",MaterialKind.OLIGO,state=Construct([Segment("DNApreR",DNA_PRE_R)]))
-    dna_pre=g.product("dna_preamp","preamplified contact DNA",MaterialKind.MOLECULAR,state=dna_scene("pre-amplified contact DNA"))
+    dna_pre=g.product("dna_preamp","preamplified contact DNA",MaterialKind.MOLECULAR,
+                      state=molecule("Representative inherited contact-DNA strand interval", contact_arm))
     dna_pre_programme = g.input("dna_pre_programme", "Nine PCR cycles at 98/60/65 °C",
                                 MaterialKind.CONDITION)
     g.declare_reviewed_scope((dna_pre_programme.id,), scope)
@@ -343,9 +349,11 @@ def protocol_graph():
             (dna_pre,), geometry=dna_pre_geometry)
     dna_pre=cleanup(g,"dna_pre",dna_pre,"0.75×AMPure;42µl elution")
     rna_pre=cleanup(g,"rna_pre",rna_pre,"0.8×AMPure;32µl elution")
-    for prefix,stock,final,primers,fs,rs,mass,tagment_stock,cycles in (
-        ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1",7),
-        ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT Amplicon Tagment Mix",12),
+    for prefix,stock,final,primers,fs,rs,mass,tagment_stock,cycles,tagged_interval in (
+        ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1",7,
+         (*contact_arm[:-1], role("Retained genomic contact ending within the tagmented interval"))),
+        ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT Amplicon Tagment Mix",12,
+         (*rna_retained_parts, role("Retained cDNA ending within the tagmented interval"))),
     ):
         analyte = "chromatin-contact DNA" if prefix == "dna" else "RNA-derived cDNA"
         assay_source = ("Published GAGE-seq Supplementary Note MOESM1 pp. 3–4, "
@@ -401,11 +409,16 @@ def protocol_graph():
         g.react(prefix+"_tn5_roles", "Identify contributions of the loaded tagmentation reagent",
                 StepKind.GENERIC, ((stock,InputRole.TEMPLATE),), (enzyme,adapter), changes_molecule=False)
         td = g.input(prefix+"_td", "Tagment DNA Buffer. 55 °C for 5 min.", MaterialKind.CONDITION)
-        tagged=g.product(prefix+"_tagged","actual pre-index tagmented "+prefix+" population",MaterialKind.MOLECULAR,state=molecule("pre-index "+prefix,(role("tagmented "+prefix+" molecule; native strand/gap assembly unassigned"),)))
+        tagged_state, filled_state = tagmented_states(prefix)
+        tagged=g.product(prefix+"_tagged", "Tagmented fragment carrying the barcode end and one Tn5 end",
+                         MaterialKind.MOLECULAR, state=tagged_state, inferred=True)
         other=g.product(prefix+"_other","other tagmentation end classes",MaterialKind.MOLECULAR,inferred=True)
         g.react("tagment_"+prefix,"Tagment the "+analyte,StepKind.TAGMENTATION,
                 ((selected_tube,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
-                 (td,InputRole.CONDITION)),(tagged,other))
+                 (td,InputRole.CONDITION)),(tagged,other), source=tag_source,
+                reason="INFERRED — the drawn fragment keeps the barcode end and gains one Tn5 end "
+                       "(S5 adapter for the contact library, S7 adapter for the RNA library, as the printed "
+                       "index primers require). The opposite Tn5 end is cut away from the barcode side.")
         nt = g.input(prefix+"_nt", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
         neutral = g.product(prefix+"_neutralized", "Neutralized tagmentation mixture", MaterialKind.MOLECULAR,
                             state=tagged.state)
@@ -418,14 +431,38 @@ def protocol_graph():
         npm = g.input(prefix+"_npm", "Nextera PCR Master Mix", MaterialKind.CATALYST, source=tag_source)
         water = g.input(prefix+"_index_water", "51 µL water per Hi-C mixture" if prefix == "dna"
                         else "4 µL water per RNA tube", MaterialKind.CONDITION, source=tag_source)
-        programme = g.input(prefix+"_index_programme", f"Published initial 72 °C hold and {cycles}-cycle index PCR",
+        hold = g.input(prefix+"_gap_fill_hold", "Published initial 72 °C hold of the index-PCR programme",
+                       MaterialKind.CONDITION, source=tag_source)
+        programme = g.input(prefix+"_index_programme", f"Published {cycles}-cycle index PCR",
                             MaterialKind.CONDITION, source=tag_source)
-        g.declare_reviewed_scope((water.id, programme.id), tag_source)
+        g.declare_reviewed_scope((water.id, hold.id, programme.id), tag_source)
+        filled = g.product(prefix+"_gap_filled", "INFERRED — gap-filled fragment with the full Tn5 adapter duplex",
+                           MaterialKind.MOLECULAR, state=filled_state, inferred=True, source=tag_source)
+        displaced = g.product(prefix+"_displaced_me", "Displaced non-transferred ME strand",
+                              MaterialKind.MOLECULAR, inferred=True)
+        reagents = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL), (npm, InputRole.CATALYST))
+        carried = tuple((g.product(m.id+"_after_fill", m.label, m.kind, state=m.state, source=tag_source), role_)
+                        for m, role_ in reagents)
+        g.react(prefix+"_gap_fill", "INFERRED — fill the 9-nt gap and copy the Tn5 adapter",
+                StepKind.EXTENSION, ((neutral, InputRole.TEMPLATE), *reagents,
+                                     (water, InputRole.CONDITION), (hold, InputRole.CONDITION)),
+                (filled, displaced, *(m for m, _ in carried)), source=tag_source)
+        g.declare_reviewed_scope((prefix+"_gap_fill",), tag_source)
+        g.mark_terminal(Terminal(displaced.id, Disposition.UNRESOLVED,
+                                 "Strand-displaced 19-nt oligo; it cannot prime the index PCR and is "
+                                 "removed with the final bead cleanup's short material."))
         amplified=g.product(prefix+"_amplified","conditional source-primer-derived "+prefix+" endpoint",MaterialKind.MOLECULAR,state=final)
+        fwd_anneal, rev_anneal = (len(nx.S5), 18) if prefix == "dna" else (18, len(nx.S7))
         g.react(prefix+"_index_pcr","INFERRED — index the "+analyte+" library",StepKind.PCR,
-                ((neutral,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST),
-                 (water,InputRole.CONDITION),(programme,InputRole.CONDITION)),(amplified,),source=tag_source,
-                geometry=PCRGeometry.unavailable(neutral.state,reason="The neutralized pre-index mixture enters the PCR programme. Gap filling and native primer contacts remain unassigned."))
+                ((filled,InputRole.TEMPLATE),*carried,(programme,InputRole.CONDITION)),(amplified,),source=tag_source,
+                geometry=PCRGeometry.exact(
+                    filled.state,
+                    PCRPrimer("Nextera-P5-2A" if prefix == "dna" else "TruSeq-F-L-1", fs, fwd_anneal, inferred=True),
+                    PCRPrimer("TruSeq-8bp-R1" if prefix == "dna" else "Nextera-P7-6A", rs, rev_anneal, inferred=True),
+                    statement="INFERRED — the printed Supplementary Table 1 index primers pair to the copied "
+                              + ("Tn5 S5 end and the AD-2 TruSeq Read 2 arm" if prefix == "dna" else
+                                 "Round2 TruSeq Read 1 arm and the copied Tn5 S7 end")
+                              + " of the A1 representative fragment."))
         cleaned = cleanup(g, prefix+"_final", amplified, "0.7×AMPure;40µl elution")
         other_libraries = g.input(prefix+"_other_libraries",
                                   "Other indexed libraries of the same modality",
@@ -440,12 +477,62 @@ def protocol_graph():
             library=final, primers=primers, acquired_roles=("Read 1", "Read 2"),
             unassigned_roles=tuple(p.role for p in primers if p.role.startswith("Index")),
             read_lengths={"Read 1": 150, "Read 2": 150},
-            limitation="Published PE150 on Illumina HiSeq, NextSeq, or NovaSeq. Platform "
-                       "assignment and index acquisition/cycle counts are unassigned. DNA Read 1 "
+            limitation="Published PE150 on Illumina HiSeq, NextSeq, or NovaSeq. The paper does not "
+                       "say which platform ran which library or print index-read cycle counts. DNA Read 1 "
                        "Tn5-start representation remains conditional against the source 12 nt trim."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate unassigned","cDNA is tracked separately from chromatin; RNA-template persistence/degradation is not declared a physical discard."))
     g.declare_reviewed_scope(REVIEWED_TARGETS,scope)
     return g.require_publishable()
+
+
+def tagmented_states(prefix):
+    """INFERRED retained tagmented fragment (one Tn5 end) and its gap-filled duplex.
+
+    Nextera tagmentation joins the adapter 3′ end to one strand; the complementary strand
+    stays recessed by nine bases and the non-transferred ME strand remains annealed.  The
+    printed index primers (Supplementary Table 1) select an S5 end on the contact library and
+    an S7 end on the RNA library.  A1 barcodes stand for the 96-member whitelists.
+    """
+    gap = nx.TAGMENTATION_GAP
+    flank = lambda: Segment("genomic flank exposed by the Tn5 gap", "X"*gap, placeholder=True, inferred=True)
+    body = lambda name, n: Segment(name, "X"*n, placeholder=True, inferred=True)
+    sc = Scene()
+    if prefix == "dna":
+        s5 = Segment("Tn5 S5 adapter arm", nx.S5, "s5", inferred=True)
+        me = Segment("Tn5 mosaic end", nx.ME, "me", inferred=True)
+        arm_rc = Segment("AD-2 HI arm (reverse complement)", revcomp(DNA_AD2_HI), "r2", inferred=True)
+        top = [s5, me, flank(), body("contact DNA and earlier AD-1 junction", 24), arm_rc]
+        sc.strand("transferred", top, label="INFERRED — Tn5-transferred strand")
+        sc.anneal("barcode strand", [Segment("AD-2 HI retained barcode-bearing arm", DNA_AD2_HI, "r2", inferred=True),
+                                     body("contact DNA complement; 3′ end recessed", 24)],
+                  to="transferred", pair=("AD-2 HI retained barcode-bearing arm", arm_rc.name),
+                  label="INFERRED — barcode-bearing strand, 3′ end recessed 9 nt")
+        sc.anneal("non-transferred ME", [Segment("non-transferred ME", nx.ME_RC, "me", inferred=True)],
+                  to="transferred", pair=("non-transferred ME", me.name), label="Tn5 non-transferred ME")
+        filled = Construct([s5, me, flank(), body("contact DNA and earlier AD-1 junction", 24), arm_rc],
+                           name="INFERRED — gap-filled contact fragment")
+        return sc, filled
+    arms = [Segment("Round2 5′ arm (TruSeq Read 1 3′ part)", RNA_R2_LEFT, "r1", inferred=True),
+            Segment("Round2 N10 UMI", "N"*10, "umi", placeholder=True, feature=UMI_F, inferred=True),
+            Segment("Round2 barcode", RNA_R2_BC, "cbc", feature=CELL2, inferred=True),
+            Segment("round-2/round-1 linker arms", RNA_R2_RIGHT+RNA_R1_LEFT, inferred=True),
+            Segment("Round1 barcode", RNA_R1_BC, "cbc", feature=CELL1, inferred=True),
+            Segment("round-1 arm, RT handle, biotin-dT and spacer", RNA_R1_RIGHT+RT_HANDLE+RT_BIOTIN_DT+"TCG", inferred=True)]
+    me_rc = Segment("Tn5 mosaic end (reverse complement)", nx.ME_RC, "me", inferred=True)
+    s7_rc = Segment("Tn5 S7 adapter arm (reverse complement)", nx.S7_RC, "s7", inferred=True)
+    sc.strand("barcode strand", [*arms, body("cDNA; 3′ end recessed", 24)],
+              label="INFERRED — barcode-bearing cDNA strand, 3′ end recessed 9 nt")
+    s7 = Segment("Tn5 S7 adapter arm", nx.S7, "s7", inferred=True)
+    me = Segment("Tn5 mosaic end", nx.ME, "me", inferred=True)
+    complement = [Segment(a.name+" complement", revcomp(a.top), a.tag, placeholder=a.placeholder, inferred=True)
+                  for a in reversed(arms)]
+    sc.anneal("transferred", [s7, me, flank(), body("cDNA complement", 24), *complement],
+              to="barcode strand", pair=(complement[-1].name, arms[0].name),
+              label="INFERRED — Tn5-transferred strand")
+    sc.anneal("non-transferred ME", [Segment("non-transferred ME", nx.ME_RC, "me", inferred=True)],
+              to="transferred", pair=("non-transferred ME", me.name), label="Tn5 non-transferred ME")
+    filled = Construct([*arms, body("cDNA", 24), flank(), me_rc, s7_rc], name="INFERRED — gap-filled cDNA fragment")
+    return sc, filled
 
 
 def cleanup(g,prefix,template,recipe,library=False):

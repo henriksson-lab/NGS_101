@@ -6,12 +6,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
+import illumina
+import nextera
 import seqprimers as sp
 from proximity_topology import ProximityNetworkTopology
 
@@ -36,9 +38,9 @@ SUMMARY = (
 CAVEAT = (
     "The article establishes the linkage mechanism. The v2 manual establishes the displayed commercial preparation and index windows. Pixelator publishes "
     "the Proxiome v2 internal amplicon schema, both fixed linker-binding sequences and PID "
-    "panels, so those regions are drawn base by base. The padlocks, conjugate oligos and "
-    "complete PCR/flow-cell ends remain unresolved; patent examples are not assumed to be "
-    "identical to the current kit."
+    "panels, so those regions are drawn base by base. The PCR handles, primers and flow-cell "
+    "ends are inferred standard Illumina sequences. Pixelgen does not publish the padlock or "
+    "antibody-conjugate oligo sequences, and its patent examples are not assumed to match the kit."
 )
 
 UMI1 = feature("pna.umi1", "umi", "random", group="pna-link", part="type-1")
@@ -86,10 +88,16 @@ PAPER_V1_AMPLICON = Construct((
     Segment("type-2 protein ID", "N" * 10, "cbc", feature=PID2),
     Segment("type-2 UMI", "N" * 28, "umi", feature=UMI2),
 ), name="paper-era Proxiome v1 internal amplicon")
+# Standard Illumina components, INFERRED from UM002 Figure 2b (TruSeq R1 / Nextera R2 handle
+# families flank the link) and the kit named by the manual. The kit's own IP086 / PCR Index
+# Primer orders are not printed, so these bases are the canonical vendor sequences, not a
+# study-specific assignment. P5 ends in ACAC, which the TruSeq Read 1 primer shares.
+TRUSEQ_R1_TAIL = illumina.TRUSEQ_READ1[4:]                     # after the P5 ...CTACAC
+NEXTERA_R2_SIDE = nextera.ME_RC + nextera.S7_RC                # top-strand view of the N7 arm
 LINK_WITH_HANDLES = (
-    seg("TruSeq R1-side handle region", "[TruSeq R1-side region]", "r1"),
+    Segment("TruSeq R1 handle (inferred)", TRUSEQ_R1_TAIL, "r1", inferred=True),
     *AMPLICON_SEGMENTS,
-    seg("Nextera R2-side handle region", "[Nextera R2-side region]", "r2"),
+    Segment("Nextera R2 handle (inferred)", NEXTERA_R2_SIDE, "r2", inferred=True),
 )
 PREAMP_LIBRARY = Construct(LINK_WITH_HANDLES, name="pre-amplified proximity-link duplex")
 
@@ -103,23 +111,46 @@ def released_link_scene():
 
 
 FINAL_LIBRARY = Construct([
-    seg("P5-side flow-cell end", "[P5-side end]", "p5"),
+    Segment("P5 flow-cell end (inferred)", illumina.P5, "p5", inferred=True),
     seg("8-nt i5 sample index", "N" * 8, "cbc", molecular_feature=I5),
-    seg("TruSeq Read 1 handle", "[TruSeq R1 handle]", "r1"),
+    Segment("Read 1 primer 5′ ACAC (inferred, from the i5 primer)", illumina.TRUSEQ_READ1[:4], "r1",
+            inferred=True),
+    Segment("TruSeq Read 1 handle (inferred)", TRUSEQ_R1_TAIL, "r1", inferred=True),
     *AMPLICON_SEGMENTS,
-    seg("Nextera Read 2 handle", "[Nextera R2 handle]", "r2"),
+    Segment("Nextera Read 2 handle (inferred)", NEXTERA_R2_SIDE, "r2", inferred=True),
     seg("8-nt i7 sample index", "N" * 8, "cbc", molecular_feature=I7),
-    seg("P7-side flow-cell end", "[P7-side end]", "p7"),
+    Segment("P7 flow-cell end (inferred)", illumina.P7_RC, "p7", inferred=True),
 ], name="PNA proximity-link library")
 
 SEQ_PRIMERS = ()
 FINAL_CAPTION = (
-    "One 133-nt internal amplicon records a link between a type-1 and a type-2 antibody "
-    "node. Region order, lengths and both fixed linker-binding sequences come directly "
-    "from Pixelator's Proxiome v2 assay definition. PCR/flow-cell ends remain role-labelled "
-    "because this assay-definition file specifies the internal amplicon, not the physical primer ends. "
-    "UM002 STEP 6.1 states the cleaned indexed library is approximately 271 bp."
+    "Commercial v2 indexed library. The 133-nt internal amplicon comes from Pixelator's "
+    "v2 schema. UM002 Figure 2b identifies the flanking families, and Step 6.1 gives a "
+    "271-bp product. The Illumina P5, TruSeq Read 1, Nextera Read 2 and P7 intervals are "
+    "inferred canonical vendor sequences (they sum to 269 bp, 2 short of the manual's 271 bp); "
+    "Pixelgen does not print its own primer orders."
 )
+PRIMER1_INDEX_WINDOWS = ("TTCTCCAA", "TTGTGGAA", "TTCCACAA")
+# Inferred standard Illumina primers (2026-12-20 vendor-chemistry rule).  UM002 Figure 2b
+# places TruSeq R1 and Nextera R2 handle families on the released link; Pixelgen does not
+# print the IP086 or PCR Index Primer orders.  Pre-amplification is drawn with primers equal
+# to the two handles; the indexing primers are the standard dual-index forms that add P5 +
+# i5 + the Read 1 primer's ACAC on one side and P7 + i7 onto the Nextera S7 entry on the
+# other.  Table A6 prints the index windows, so they stay N8 here for the selected well.
+PREAMP_R1_PRIMER = Construct([Segment("TruSeq R1 handle primer (inferred)", TRUSEQ_R1_TAIL, "r1",
+                                      inferred=True)], name="pre-amp R1-handle primer (inferred)")
+PREAMP_R2_PRIMER = Construct([Segment("Nextera R2 handle primer (inferred)", revcomp(NEXTERA_R2_SIDE),
+                                      "r2", inferred=True)], name="pre-amp R2-handle primer (inferred)")
+I5_INDEX_PRIMER = Construct([
+    Segment("P5 (inferred)", illumina.P5, "p5", inferred=True),
+    Segment("i5 index window (Table A6)", "N" * 8, "cbc", feature=I5),
+    Segment("Read 1 site (inferred)", illumina.TRUSEQ_READ1, "r1", inferred=True),
+], name="i5 index primer, standard dual-index form (inferred)")
+I7_INDEX_PRIMER = Construct([
+    Segment("P7 (inferred)", illumina.P7, "p7", inferred=True),
+    Segment("i7 index window (Table A6)", "N" * 8, "cbc", feature=I7),
+    Segment("Nextera S7 entry (inferred)", nextera.S7, "r2", inferred=True),
+], name="i7 index primer, Nextera N7 form (inferred)")
 PAPER_V1_REFERENCE = (
     "Historical Proxiome v1 internal amplicon",
     PAPER_V1_AMPLICON,
@@ -137,8 +168,8 @@ SEQUENCING_ENDING = (
 )
 SEQUENCING_UNAVAILABLE = (
     "Pixelator exposes the entire 133-nt internal amplicon and therefore its read content, "
-    "but not the complete PCR primers or physical flow-cell constructs. Primer landing "
-    "positions at the outer handles therefore remain role-level rather than base-level."
+    "but Pixelgen does not print its PCR primers. The outer handles, primers and flow-cell "
+    "ends are drawn as inferred standard Illumina TruSeq Read 1 / Nextera Read 2 sequences."
 )
 
 
@@ -213,12 +244,15 @@ def protocol_graph():
     stabilized = g.product("stabilized", "cells with 2nd-antibody-stabilized barcoded antibodies",
                            MaterialKind.MOLECULAR, state=stained.state)
     free_second = g.product("free_second_ab", "unbound 2nd antibody", MaterialKind.WASTE)
-    g.react("second_ab", "Bind the 2nd antibody (10 min, 4 °C) and wash", StepKind.BINDING,
-            ((stained, InputRole.TEMPLATE), (second_ab, InputRole.SELECTION)),
+    second_cond = g.input("second_ab_condition", "10 min, 4 °C, then Wash Buffer washes",
+                          MaterialKind.CONDITION)
+    g.react("second_ab", "Bind the 2nd antibody and wash", StepKind.BINDING,
+            ((stained, InputRole.TEMPLATE), (second_ab, InputRole.SELECTION),
+             (second_cond, InputRole.CONDITION)),
             (stabilized, free_second), changes_molecule=False)
     g.discard(free_second, "removed by Wash Buffer washes (UM002 STEP 3.2 N-S)")
 
-    padlocks = g.input("padlocks", "Padlock Oligos (type-1 and type-2 padlock probes), hybridized 30 min at 45 °C then washed",
+    padlocks = g.input("padlocks", "Padlock Oligos (type-1 and type-2 padlock probes; sequences not published by Pixelgen)",
                        MaterialKind.OLIGO)
     fill_pol = g.input("fill_polymerase", "gap-fill polymerase", MaterialKind.CATALYST)
     fill_ligase = g.input("fill_ligase", "gap-fill ligase", MaterialKind.CATALYST)
@@ -227,10 +261,13 @@ def protocol_graph():
                         state=_state("two padlock classes", "type-1 PID + UMI circle",
                                      "type-2 PID + UMI circle"))
     failed_circles = g.product("failed_circles", "unclosed padlock products", MaterialKind.WASTE)
-    g.react("close_padlocks", "Hybridize padlocks, wash, then Gap-fill 1 (30 min, 25 °C) closes both classes",
+    gapfill_program = g.input("gapfill1_program", "Padlock hybridization 30 min at 45 °C and wash; Gap-fill 1: 30 min at 25 °C",
+                              MaterialKind.CONDITION)
+    g.react("close_padlocks", "Gap-fill closes both padlock classes on the antibody oligos",
             StepKind.CIRCULARIZATION,
             ((stabilized, InputRole.TEMPLATE), (padlocks, InputRole.STRUCTURAL),
-             (fill_pol, InputRole.CATALYST), (fill_ligase, InputRole.CATALYST)),
+             (fill_pol, InputRole.CATALYST), (fill_ligase, InputRole.CATALYST),
+             (gapfill_program, InputRole.CONDITION)),
             (circles, failed_circles), geometry=CircularizationGeometry.known(
                 "gap-sealing probe closure",
                 statement="The antibody oligo templates PID and UMI copying across the padlock gap before ligase seals the circle."))
@@ -243,20 +280,23 @@ def protocol_graph():
                     MaterialKind.MOLECULAR,
                     state=_state("neighboring spatial nodes", "type-1 PID + UMI repeats",
                                  "type-2 PID + UMI repeats"))
-    g.react("rca", "Amplify each padlock circle in situ (RCA, 15 min at 30 °C)", StepKind.EXTENSION,
-            ((circles, InputRole.TEMPLATE), (rca_pol, InputRole.CATALYST)), (rcps,))
+    rca_program = g.input("rca_program", "15 min at 30 °C", MaterialKind.CONDITION)
+    g.react("rca", "Amplify each padlock circle in situ by RCA", StepKind.EXTENSION,
+            ((circles, InputRole.TEMPLATE), (rca_pol, InputRole.CATALYST), (rca_program, InputRole.CONDITION)), (rcps,))
 
-    linkers = g.input("linkers", "Proximity Oligos (linkers), hybridized 30 min at 45 °C then washed",
-                      MaterialKind.OLIGO)
+    linkers = g.input("linkers", "Proximity Oligos (linkers)", MaterialKind.OLIGO)
+    link_cond = g.input("link_condition", "Linker hybridization 30 min at 45 °C and wash; Gap-fill 2: 30 min at 25 °C",
+                        MaterialKind.CONDITION)
     link_pol = g.input("link_polymerase", "proximity-link gap-fill polymerase", MaterialKind.CATALYST)
     link_ligase = g.input("link_ligase", "proximity-link ligase", MaterialKind.CATALYST)
     links = g.product("links", "type-1/linker/type-2 proximity products",
                       MaterialKind.MOLECULAR, state=INTERNAL_AMPLICON)
     unlinked = g.product("unlinked", "unlinked or same-type RCA products", MaterialKind.WASTE)
-    g.react("link", "Bridge neighboring type-1 and type-2 RCPs; Gap-fill 2 (30 min, 25 °C)",
+    g.react("link", "Bridge neighboring type-1 and type-2 RCPs by gap-fill and ligation",
             StepKind.PROXIMITY_LIGATION,
             ((rcps, InputRole.TEMPLATE), (linkers, InputRole.STRUCTURAL),
-             (link_pol, InputRole.CATALYST), (link_ligase, InputRole.CATALYST)),
+             (link_pol, InputRole.CATALYST), (link_ligase, InputRole.CATALYST),
+             (link_cond, InputRole.CONDITION)),
             (links, unlinked))
     g.mark_terminal(Terminal("unlinked", Disposition.UNRESOLVED,
         "RCPs without a gap-filled type-1/type-2 linker stay with the cells and enter the "
@@ -278,12 +318,12 @@ def protocol_graph():
             StepKind.DIGESTION,
             ((links, InputRole.TEMPLATE), (digest, InputRole.CATALYST)), (released,))
 
-    def amplification_supplies(key, primer_label, mix_label, source):
+    def amplification_supplies(key, primer_label, mix_label, source, fwd_state, rev_state):
         primers = g.input(key + "_primers", primer_label, MaterialKind.MOLECULAR)
-        forward = g.product(key + "_f", "Forward primer role of this primer stock",
-                            MaterialKind.OLIGO)
-        reverse = g.product(key + "_r", "Reverse primer role of this primer stock",
-                            MaterialKind.OLIGO)
+        forward = g.product(key + "_f", fwd_state.name, MaterialKind.OLIGO,
+                            state=fwd_state, inferred=True)
+        reverse = g.product(key + "_r", rev_state.name, MaterialKind.OLIGO,
+                            state=rev_state, inferred=True)
         primer_inventory = key + "_primer_inventory"
         g.react(primer_inventory, "Track both primer roles from one supplied stock",
                 StepKind.GENERIC, ((primers, InputRole.TEMPLATE),), (forward, reverse),
@@ -308,16 +348,18 @@ def protocol_graph():
     preamp_supplies = amplification_supplies(
         "pre", "Pre-amp Primers IP086 in prepared pre-amplification mixture",
         "PCR Master Mix MM092 in prepared pre-amplification mixture",
-        "Pixelgen UM002 v1.00 STEP 5.3 Table 10")
+        "Pixelgen UM002 v1.00 STEP 5.3 Table 10", PREAMP_R1_PRIMER, PREAMP_R2_PRIMER)
     preamp = g.product("preamp", "Pre-amplified proximity links and co-carried digested material", MaterialKind.MOLECULAR,
                        state=PREAMP_LIBRARY)
     g.react("preamp_pcr", "Pre-amplify released proximity links (4 cycles)", StepKind.PCR,
             ((released, InputRole.TEMPLATE), *preamp_supplies,
              (preamp_programme, InputRole.CONDITION)), (preamp,), source=preamp_source,
-            geometry=PCRGeometry.unavailable(released.state,
-                reason="The complete digested pool enters pre-amplification. UM002 Figure 2b shows "
-                       "the joined link and flanking handle families. Exact primer molecules and "
-                       "occupied sites remain unresolved."))
+            geometry=StrandPCRGeometry(released.state, (
+                PCRStrandContact("released proximity link", "pre_r", PREAMP_R2_PRIMER,
+                                 len(NEXTERA_R2_SIDE)),),
+                "INFERRED — the Nextera R2 handle primer pairs to the 3′ handle of the released "
+                "link strand; the R1-handle primer then primes its copy. Pixelgen does not print "
+                "the IP086 orders, so both are the standard handle sequences."))
 
     preamp_spri = g.input("preamp_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",
                           MaterialKind.SELECTION)
@@ -331,7 +373,7 @@ def protocol_graph():
     g.discard(preamp_sup, "supernatant discarded on the magnet (UM002 STEP 5.4 G)")
 
     index_source = "Pixelgen UM002 v1.00 STEP 5.5 C–E"
-    index_template = g.product("index_template", "10 µL of cleaned pre-amplified links",
+    index_template = g.product("index_template", "cleaned pre-amplified links (indexing aliquot)",
                                MaterialKind.MOLECULAR, state=preamp_clean.state)
     reserve = g.product("preamp_reserve", "Remaining cleaned pre-amplified links",
                          MaterialKind.MOLECULAR, state=preamp_clean.state)
@@ -343,7 +385,7 @@ def protocol_graph():
     g.declare_reviewed_scope(("index_allocate",), index_source)
     index_supplies = amplification_supplies(
         "index", "15 µL of one selected PCR Index Primers stock",
-        "25 µL PCR Master Mix for indexing", index_source)
+        "25 µL PCR Master Mix for indexing", index_source, I5_INDEX_PRIMER, I7_INDEX_PRIMER)
     index_programme_source = "Pixelgen UM002 v1.00 Step 5.5 F, Table 12"
     index_programme = g.input("index_programme", "UM002 five-cycle programme for the selected 8,000-cell pool",
                               MaterialKind.CONDITION, source=index_programme_source)
@@ -353,17 +395,44 @@ def protocol_graph():
     g.react("index_pcr", "Add unique dual indexes to the 8,000-cell pool with five PCR cycles", StepKind.PCR,
             ((index_template, InputRole.TEMPLATE), *index_supplies,
              (index_programme, InputRole.CONDITION)), (indexed,), source=index_programme_source,
-            geometry=PCRGeometry.unavailable(index_template.state,
-                reason="The cleaned pre-amplified link supplies the indexing PCR template. UM002 gives the index values and handle families. Full primer molecules and their exact binding sites remain unresolved."))
+            geometry=PCRGeometry.exact(
+                index_template.state,
+                PCRPrimer(I5_INDEX_PRIMER.name, I5_INDEX_PRIMER.top(), anneal_nt=len(TRUSEQ_R1_TAIL),
+                          inferred=True),
+                PCRPrimer(I7_INDEX_PRIMER.name, I7_INDEX_PRIMER.top(), anneal_nt=len(nextera.S7),
+                          inferred=True),
+                statement="INFERRED — standard dual-index primers: the i5 primer anneals on the "
+                          "TruSeq R1 handle and the i7 primer on the Nextera S7 entry of the "
+                          "pre-amplified link. Pixelgen prints only the Table A6 index windows."))
     final_spri = g.input("final_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",
                          MaterialKind.SELECTION)
-    library = g.product("library", "dual-indexed PNA sequencing library (~271 bp)",
+    cleaned = g.product("cleaned_library", "Purified dual-indexed PNA library (~271 bp)",
                         MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     final_sup = g.product("final_sup", "SPRI supernatant (primers, salts, dNTPs)", MaterialKind.WASTE)
     g.react("index_cleanup", "Clean up the indexing PCR with 1:1 SPRI beads", StepKind.CLEANUP,
             ((indexed, InputRole.TEMPLATE), (final_spri, InputRole.SELECTION)),
-            (library, final_sup), changes_molecule=False)
+            (cleaned, final_sup), changes_molecule=False)
     g.discard(final_sup, "supernatant discarded on the magnet (UM002 STEP 5.6 E)")
+    ngs_source = "Pixelgen UM002 v1.00 Steps 6.1–6.3, Tables 13–14"
+    qc = g.product("library_qc", "Material for sizing and concentration measurement",
+                   MaterialKind.QC)
+    stock = g.product("measured_library_stock", "Indexed DNA stock retained after QC sampling",
+                      MaterialKind.LIBRARY, state=cleaned.state)
+    g.react("allocate_library_qc", "Sample the cleaned library for size and concentration checks",
+            StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qc, stock),
+            changes_molecule=False, source=ngs_source)
+    g.mark_terminal(Terminal(
+        qc.id, Disposition.QC, "UM002 lists instrument options for sizing and quantification."
+    ))
+    dilution = g.input("library_dilution_target", "Loading concentration for the selected Illumina setup",
+                       MaterialKind.CONDITION, source=ngs_source)
+    library = g.product("library", "Prepared dual-indexed PNA sequencing library",
+                        MaterialKind.LIBRARY, state=stock.state)
+    g.react("dilute_library", "Dilute the retained library for sequencing",
+            StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+            (library,), changes_molecule=False, source=ngs_source)
+    g.declare_reviewed_scope(("allocate_library_qc", stock.id, dilution.id,
+                              "dilute_library", library.id), ngs_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1": 44, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 78},
@@ -372,11 +441,11 @@ def protocol_graph():
 
     reviewed = [
         "cells", "pfa", "fix", "hashtags", "hashtag", "antibodies", "stain",
-        "padlocks", "fill_polymerase", "fill_ligase", "close_padlocks",
-        "rca_polymerase", "rca", "linkers", "link_polymerase", "link_ligase", "link",
+        "padlocks", "fill_polymerase", "fill_ligase", "gapfill1_program", "close_padlocks",
+        "rca_polymerase", "rca_program", "rca", "linkers", "link_polymerase", "link_ligase", "link",
         "digest_enzyme", "digest", "pre_f", "pre_r", "pre_pol", "preamp_pcr",
-        "index_f", "index_r", "index_pol", "index_pcr", "library",
-        "second_antibody", "second_ab", "failed_circles", "unlinked",
+        "index_f", "index_r", "index_pol", "index_pcr", "cleaned_library",
+        "second_antibody", "second_ab_condition", "second_ab", "link_condition", "failed_circles", "unlinked",
         "preamp_spri", "preamp_cleanup", "final_spri", "index_cleanup",
     ]
     g.declare_reviewed_scope(reviewed, SOURCE)

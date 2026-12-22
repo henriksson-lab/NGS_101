@@ -34,10 +34,10 @@ def render():
                          "Genomic sequence from the opposite fragment end", plan.read_uses["Read 2"]),
         ], "HiSeq 2500 rapid mode. The reported mutation-prevalence calculation "
            "uses 88 bases after excluding seven leading and five trailing bases. "
-           "Separate index acquisition remains unassigned."),
+           "The paper does not state whether the adapter's i7 index was read."),
         panel(M.final_rows(), cls="long",
-              caption="Inferred TruSeq compatibility view. The acquired mates approach "
-                      "the original fragment from opposite ends. The physical kit index layout remains open."),
+              caption="Inferred standard TruSeq adapters of the named PCR-Free kit. The acquired mates approach "
+                      "the original fragment from opposite ends. The paper does not report which index each library carried."),
         '<h2>How native fragment ends identify both strand families</h2>',
         '<p>Shearing creates the genomic endpoints. After Y-adapter ligation, '
         'dilution restricts the molecules entering PCR. PCR generates descendants '

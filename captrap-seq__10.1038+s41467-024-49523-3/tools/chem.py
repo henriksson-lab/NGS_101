@@ -10,6 +10,9 @@ from copy import deepcopy
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
+import nanopore_library as ont_lib
+import pacbio
+from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
@@ -51,6 +54,28 @@ LINKER5_LOWER = LINKER5_LOWER_PRINTED[::-1]
 LINKER3_LOWER = LINKER3_LOWER_PRINTED[::-1]
 
 UMI = feature("umi", "umi", "random")
+
+# INFERRED standard vendor parts (2026-12-20 standard-chemistry rule; kits named by the
+# study).  PacBio: SMRTbell Express Template Prep Kit 2.0 Overhang Adapter v3, drawn as
+# the standard SMRTbell hairpin body plus its 3' dT (lib/pacbio).  ONT: SQK-LSK108/109
+# AMX strands from ONT's Dorado LSK109 templates (AATGT start, 22-nt arm, 3' dT and the
+# 22-nt partner; ref/concepts/ont_adapter_disclosure.md class b).  ONT does not publish the
+# leader, spacers, motor protein or the partner strand's 3' continuation.
+SMRTBELL_CAP = (Segment("SMRTbell overhang-adapter body", pacbio.SMRTBELL_OVERHANG_BODY,
+                        inferred=True),
+                Segment("adapter 3′ dT", "T", inferred=True))
+ONT_AMX = ont_lib.ligation_adapter("SQK-LSK109")
+
+
+def ont_adapter_scene():
+    """INFERRED SQK-LSK108/109 AMX DNA strands from ONT's Dorado LSK109 templates (class b)."""
+    sc = Scene()
+    sc.strand("ONT adapter top", ont_lib.adapter_top_segments(ONT_AMX, prefix="ONT adapter"),
+              label="INFERRED — SQK-LSK109 adapter top strand", mod5=ont_lib.MOTOR_NOT_PUBLISHED)
+    sc.anneal("ONT adapter bottom", ont_lib.adapter_bottom_segments(ONT_AMX, prefix="ONT adapter"),
+              to="ONT adapter top", pair=ont_lib.adapter_pair_names("ONT adapter"),
+              label="INFERRED 22-nt partner strand (3′ continuation not published)")
+    return sc
 
 
 def _umi8_segments():
@@ -190,17 +215,19 @@ def protocol_graph():
     source = AUTHORITY
     ont_source = source + " (ONT and PacBio sequencing, named SQK-LSK108 and SQK-LSK109)"
     g = ProtocolGraph("CapTrap-seq", authority=source)
-    rna = g.input("rna", "5 µg total RNA (capped, polyadenylated mRNA analysed)",
+    rna = g.input("rna", "Total RNA (capped, polyadenylated mRNA analysed)",
                   MaterialKind.BIOLOGICAL, primary=True)
     oligo_dt = g.input("anchored_oligo_dt", "OligodT 16VN (5′-phosphorylated)", MaterialKind.OLIGO,
                        state=OLIGO_DT_16VN)
     rt = g.input("reverse_transcriptase", "PrimeScript II reverse transcriptase", MaterialKind.CATALYST)
-    hybrid = g.product("rna_cdna_hybrid", "RNA–cDNA hybrids (42 °C 60 min; RNAClean 1.8x)",
+    hybrid = g.product("rna_cdna_hybrid", "RNA–cDNA hybrids",
                        MaterialKind.MOLECULAR)
     g.react("reverse_transcription", "Prime at poly(A) and synthesize first-strand cDNA",
             StepKind.REVERSE_TRANSCRIPTION,
             ((rna, InputRole.TEMPLATE), (oligo_dt, InputRole.STRUCTURAL),
-             (rt, InputRole.CATALYST)), (hybrid,))
+             (rt, InputRole.CATALYST),
+             (g.input("rt_conditions", "5 µg total RNA; 42 °C for 60 min; RNAClean XP 1.8×",
+                      MaterialKind.CONDITION), InputRole.CONDITION)), (hybrid,))
     periodate = g.input("periodate", "NaIO4 in NaOAc pH 4.5, 5 min on ice; Tris pH 8.5 stop",
                         MaterialKind.CONDITION)
     oxidized = g.product("oxidized_hybrids", "hybrids with RNA diols (m7G cap, RNA 3′ end) oxidized to aldehydes",
@@ -475,11 +502,9 @@ def protocol_graph():
             StepKind.SPLIT, ((enriched, InputRole.TEMPLATE),), (ont_input,pacbio_input),
             changes_molecule=False)
     before_ont = Scene.duplex(list(ont_input.state), label="LA-PCR duplex entering the ONT workflow")
-    adapter_view = Scene()
-    adapter_view.strand("ONT adapter stock", [
-        Segment("motor adapter", "[strands and ends unresolved]", placeholder=True, inferred=True),
-    ])
-    ont_adapter = g.input("ont_adapter", "SQK-LSK108/109 adapter stock", MaterialKind.ADAPTER,
+    adapter_view = ont_adapter_scene()
+    ont_adapter = g.input("ont_adapter", "SQK-LSK108/109 Adapter Mix (DNA strands inferred)",
+                          MaterialKind.ADAPTER,
                           state=adapter_view, inferred=True, source=ont_source)
     ont_ligase = g.input("ont_ligase", "ONT kit ligation reagents", MaterialKind.CATALYST,
                          inferred=True, source=ont_source)
@@ -493,8 +518,9 @@ def protocol_graph():
              (ont_ligase, InputRole.CATALYST)), (library,),
             geometry=AdapterLigationGeometry(
                 "unavailable", "unavailable", (before_ont, adapter_view),
-                "The duplex is the LA-PCR output entering the delegated kit workflow. "
-                "Historical kit end preparation, physical adapter ends and sealed positions remain open."),
+                "The duplex is the LA-PCR output entering the delegated kit workflow. The adapter "
+                "arm and 3′ dT are standard ONT parts (inferred). The article does not describe the "
+                "kit end preparation, so the cDNA end the adapter joins is not drawn."),
             source=ont_source)
     ont_instrument = g.input("ont_instrument", "MinION with R9.4 flow cell",
                              MaterialKind.CONDITION, source=source)
@@ -507,8 +533,8 @@ def protocol_graph():
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
         limitation="The ONT aliquot of the shared enriched cDNA is separately adapter-ligated "
                    "and run on MinION R9.4. The separate PacBio aliquot enters SMRTbell preparation. "
-                   "The basecalled strand reports transcript cDNA; exact adapter entry and a "
-                   "fixed read length are unassigned."))
+                   "The basecalled strand reports transcript cDNA from the adapter end; read "
+                   "length follows each molecule."))
     pacbio_source = (source + "; PacBio Express Template Prep 2.0 amplicon checklist "
                      "101-791-800 v02, Fig. 2 and p. 11, same-kit comparator")
     pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",
@@ -524,11 +550,12 @@ def protocol_graph():
             ((pacbio_input, InputRole.TEMPLATE),(pacbio_repair, InputRole.CATALYST)),
             (prepared,), source=pacbio_source)
     hairpin_view = Scene()
-    hairpin_view.strand("hairpin stock", [
-        Segment("SMRTbell adapter", "[hairpin sequence and ligating end unresolved]",
-                placeholder=True, inferred=True),
-    ])
-    hairpins = g.input("pacbio_hairpins", "SMRTbell hairpin adapters; ordered stocks unassigned",
+    hairpin_view.strand("hairpin stock", list(SMRTBELL_CAP),
+                        label="INFERRED — SMRTbell overhang hairpin (stem self-pairs)")
+    hairpin_view.ligation_end("hairpin stock", "adapter 3′ dT", kind="cohesive",
+                              polarity="3-prime", owner="adapter")
+    hairpins = g.input("pacbio_hairpins",
+                       "Express 2.0 Overhang Adapter v3 (standard SMRTbell hairpin, inferred)",
                        MaterialKind.ADAPTER, state=hairpin_view, source=pacbio_source)
     pacbio_ligase = g.input("pacbio_ligase", "Express Template Prep 2.0 ligation reagents",
                             MaterialKind.CATALYST, source=pacbio_source)
@@ -536,8 +563,9 @@ def protocol_graph():
     cdna_interior = Scene.duplex(retained_interval,
                                    label="Retained cDNA interval within the SMRTbell class")
     cdna_interior.note("top", "The end-prepared substrate supplies the paired interior. "
-                       "The conditional terminal dA residues, hairpins and sealed nicks are unassigned "
-                       "in this library view.")
+                       "A hairpin cap closes each end (inferred standard SMRTbell hairpin).")
+    cdna_interior.strand("hairpin_context", list(SMRTBELL_CAP),
+                         label="INFERRED — one of the two identical hairpin caps")
     smrtbell = g.product("pacbio_library", "CapTrap cDNA in the closed SMRTbell library class",
                          MaterialKind.LIBRARY, state=cdna_interior,
                          inferred=True, source=pacbio_source)
@@ -546,10 +574,11 @@ def protocol_graph():
             ((prepared, InputRole.TEMPLATE),(hairpins, InputRole.STRUCTURAL),
              (pacbio_ligase, InputRole.CATALYST)),
             (smrtbell,), source=pacbio_source,
-            geometry=AdapterLigationGeometry.unavailable(
-                "The comparator supports hairpin ligation in the named kit family. "
-                "The reference prescribes dA tails. Native adapter strands, occupied ends and sealed nicks remain open.",
-                prepared.state, hairpins.state))
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", hairpins.state, prepared.state,
+                statement="The same-kit amplicon checklist pairs dA-tailed amplicons with the "
+                          "Overhang Adapter v3 3′ dT. The hairpin body is the standard SMRTbell "
+                          "hairpin (inferred)."))
     for side in ("top", "bottom"):
         reference_contact = deepcopy(prepared.state)
         adapter_tip = Segment("candidate hairpin 3′ dT", "T", inferred=True)
@@ -565,8 +594,7 @@ def protocol_graph():
             "ligate_pacbio", f"INFERRED — local A/T contact on the {side} cDNA strand",
             "The 101-791-800 v02 checklist pairs end-repaired and A-tailed amplicons with its "
             "Overhang Adapter v3. This view checks one end of the actual retained reference "
-            "duplex. Native adapter revision, simultaneous occupancy and the sealed junctions "
-            "remain unassigned.",
+            "duplex. The article names the kit but not the adapter lot.",
             state=reference_contact,
         ))
     recovery_source = pacbio_source + "; p. 12, Purification of SMRTbell Templates"
@@ -606,7 +634,7 @@ def protocol_graph():
     g.declare_reviewed_scope(("pacbio_end_prep", "prepare_pacbio_ends", "pacbio_hairpins",
                               "pacbio_ligase", "ligate_pacbio", "pacbio_library"), pacbio_source)
     g.declare_reviewed_scope((
-        "rna", "anchored_oligo_dt", "reverse_transcriptase", "reverse_transcription",
+        "rna", "anchored_oligo_dt", "reverse_transcriptase", "rt_conditions", "reverse_transcription",
         "periodate", "oxidation", "biotin_hydrazide", "biotinylation", "rnase_one",
         "rnase_one_trim", "streptavidin", "cap_capture", "cap_wash_buffer", "wash_cap_capture", "release_digest", "release",
         "linker5", "ligase", "linker5_ligation", "linker3", "linker3_ligation", "sap_user", "sap_user_treatment",

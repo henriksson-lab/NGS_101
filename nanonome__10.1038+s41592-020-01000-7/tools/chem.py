@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
+import nanopore_library as ont
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
@@ -178,9 +179,12 @@ AMX_CONTACT_SOURCE = "Oxford Nanopore US11085078B2, SQK-LSK108 AMX 1D dT-overhan
 def amx_ligation_end(recovered_dna):
     view = recovered_dna.scene()
     tip = Segment("AMX 3′ dT", "T", inferred=True)
-    view.anneal("leader", (role("Leader adapter body; order unassigned"), tip),
+    # INFERRED SQK-LSK108 AMX top strand: AATGT start + 22-nt arm from ONT's Dorado LSK109
+    # template (class b, ref/concepts/ont_adapter_disclosure.md); motor/leader not published.
+    lead = ont.adapter_top_segments(ont.ligation_adapter("SQK-LSK108"), prefix="AMX", dT=False)
+    view.anneal("leader", (*lead, tip),
                 to="top", pair=(tip.name, "top 3-prime dA"),
-                unpaired=("Leader adapter body; order unassigned",),
+                unpaired=tuple(seg.name for seg in lead), mod5=ont.MOTOR_NOT_PUBLISHED,
                 label="INFERRED — regional AMX 1D leader end")
     view.ligation_end("leader", tip.name, kind="cohesive", polarity="3-prime", owner="adapter")
     view.note("leader", "AMX 1D reference is compatible with genomic dA; study stock occupancy is unresolved.")

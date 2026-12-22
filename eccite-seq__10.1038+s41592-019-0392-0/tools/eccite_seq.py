@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
-from pcr import PCRGeometry,PrimerExtension
+from pcr import PCRGeometry,PCRStrandContact,PrimerExtension,StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tail_only, dA_tailed_scene
 from protocol_graph import DetailView,Disposition,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal
@@ -32,6 +32,7 @@ UMI=feature("umi","umi","random")
 ANTIBODY_FEATURE=feature("antibody_barcode","feature_barcode","whitelist",whitelist="ECCITE-seq Supplementary Table 3")
 HASHTAG_FEATURE=feature("hashtag_barcode","sample_index","whitelist",whitelist="ECCITE-seq Supplementary Tables 4–5")
 GUIDE_FEATURE=feature("guide","guide_barcode","unknown")
+CDNA_REVERSE_PRIMER="AAGCAGTGGTATCAACGCAGAG"  # CG000086 Rev K Appendix Step 3.1, PN-220106
 ANTIBODY_LONG_BARCODE="TAGAACCGTATCCGT"
 ANTIBODY_SHORT_BARCODE="AATAGCGGAGCC"
 HASHTAG_A_BARCODE="AGGACCATCCAA"
@@ -174,7 +175,13 @@ def protocol_graph():
     failed=g.product("failed","empty/ambiguous GEM reaction material",MaterialKind.MOLECULAR)
     g.react("partition","Partition cells and barcoded beads",StepKind.PARTITION,((cells,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(occupied,failed),changes_molecule=False)
     g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Unresolved cell assignments are computational; source does not establish physical exclusion of these molecules."))
-    bead=g.input("bead_oligo","10x5′ cell-barcode/UMI bead-associated TSO; native species unassigned",MaterialKind.OLIGO)
+    # CG000086 Rev K Appendix, Step 1.5 Gel Bead Oligo (TSO): partial Read 1, 16-nt
+    # barcode, 10-nt UMI, TTTCTTATAT + rGrGrG.  INFERRED for the study (revision unspecified).
+    bead=g.input("bead_oligo","10x 5′ gel-bead TSO (CG000086 Rev K Appendix)",MaterialKind.OLIGO,inferred=True,
+        state=molecule("Gel bead TSO",(seg("Partial Read 1",il.TRUSEQ_P5_FULL[-22:],"r1",inferred=True),
+            seg("cell barcode","B"*16,"cbc",placeholder=True,feature=CELL,inferred=True),
+            seg("UMI","U"*10,"umi",placeholder=True,feature=UMI,inferred=True),
+            seg("TSO, 3′ rGrGrG","TTTCTTATATGGG",inferred=True,note="three 3′ riboguanosines"))))
     rt=g.input("rt","10x5′RT mix with soluble poly(dT) primer",MaterialKind.CATALYST)
     guide_rt=g.input("guide_rt_primer","gd_RT_v4 / listed sg_RT_v4 (12pmol)",MaterialKind.OLIGO,
         state=Construct([Segment("sgRTv4","AGCAAGTGAGAAGCATCGTGTCAAAGCACCGACTCGGTGCCAC")]),source=source)
@@ -192,7 +199,11 @@ def protocol_graph():
             *[tuple(st.segs) for st in tag.state.strands.values()],tuple(guide.state.strands["molecule"].segs)))
     g.react("recover_rt","Recover the RT molecular populations together",StepKind.POOL,
         ((cdna,InputRole.TEMPLATE),(tag,InputRole.TEMPLATE),(guide,InputRole.TEMPLATE)),(recovered,),changes_molecule=False)
-    cdna_primers=g.input("cdna_primers","historical10xV(D)J cDNA primer mixture; ordered species unassigned",MaterialKind.OLIGO)
+    # CG000086 Rev K Appendix, Step 3.1 cDNA Primer Mix PN-220106 (INFERRED for the study).
+    cdna_primers=g.input("cdna_primers","10x cDNA Primer Mix PN-220106 (partial Read 1 and non-poly(dT) primers)",MaterialKind.OLIGO,
+        inferred=True,state=independent_populations("cDNA Primer Mix PN-220106",
+            (seg("Forward: partial Read 1",il.TRUSEQ_P5_FULL[-22:],"r1",inferred=True),),
+            (seg("Reverse: non-poly(dT)",CDNA_REVERSE_PRIMER,inferred=True),)))
     additives=g.input("tag_additives","hashtag1pmol,guide-tag1pmol,protein-tag2pmol additive oligos",MaterialKind.OLIGO,
         state=independent_populations("source additive oligos",(Segment("hashtag","GTGACTGGAGTTCAGACGTGTGCTC",note="terminal phosphorothioates"),),
             (Segment("guide","AGCAAGTGAGAAGCATCGTGTC",note="terminal phosphorothioates"),),
@@ -254,64 +265,84 @@ def protocol_graph():
 
     ready = g.product("gex_ligation_input", "Size-selected dA-tailed cDNA", MaterialKind.MOLECULAR, state=prepared)
     gex_cleanup("gex_select", "Select the end-prepared cDNA fragments", tailed, ready)
-    adapter_stock = molecule("Vendor GEX adaptor mix", (role("Native adaptor orders and ends unassigned"),))
-    adapters = g.input("gex_adaptors", "Vendor GEX adaptor mix; physical strands unassigned",
-                       MaterialKind.ADAPTER, state=adapter_stock)
-    ligated_view = Scene()
+    # Rev K Appendix Step 6.3 prints PN-220026: long strand
+    # 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' over short strand 3'-TCTAGCCTTCTCG-5'.
+    # INFERRED for the study (revision unspecified; 2026-12-20 standard-chemistry rule).
     retained_top = ready.state.strands["top"].segs
     retained_bottom = ready.state.strands["bottom"].segs
+    read2 = il.INDEX1_PRIMER
+    stem = Segment("PN-220026 twelve-base stem", read2[:12], inferred=True)
+    arm = Segment("PN-220026 single-strand continuation", read2[12:], inferred=True)
+    donor = Segment("PN-220026 terminal dT", "T", inferred=True)
+    short_stem = Segment("PN-220026 stem complement", revcomp(stem.top), inferred=True)
+
+    def adaptor_duplex(scene):
+        scene.strand("vendor adaptor long strand", [stem, arm],
+                     label="INFERRED — CG000086 Rev K PN-220026 long strand")
+        scene.anneal("vendor adaptor short strand", [short_stem, donor],
+                     to="vendor adaptor long strand", pair=(short_stem.name, stem.name),
+                     unpaired=(donor.name,), label="PN-220026 short strand with 3′ dT")
+        return scene.overhang("vendor adaptor short strand", donor.name, polarity="3-prime",
+                              owner="adapter", text="3′ dT")
+
+    adapter_stock = Scene()
+    adapter_end = adaptor_duplex(adapter_stock)
+    adapters = g.input("gex_adaptors", "GEX Adaptor Mix (PN-220026 Read 2 adaptor)",
+                       MaterialKind.ADAPTER, state=adapter_stock, inferred=True, source=gex_source)
+    top_dA = next(end for end in ready.state.overhangs if end.strand == "top")
+    ligated_view = Scene()
     read2_region = Segment("Read 2-side adaptor (guide)", GEX_ADAPTOR[1:], "r2", inferred=True)
-    other_adaptor = role("Opposing adaptor interval unassigned", inferred=True)
+    short_strand = Segment("Ligated PN-220026 short strand", short_stem.top + donor.top, "r2", inferred=True)
     ligated_view.strand("top", (*retained_top, read2_region),
-                        label="INFERRED — retained end-prepared cDNA and adaptor region")
-    ligated_view.anneal("bottom", (*retained_bottom, other_adaptor), to="top",
+                        label="INFERRED — retained end-prepared cDNA and adaptor long strand")
+    ligated_view.anneal("bottom", (short_strand, *retained_bottom), to="top",
                         pair=(retained_bottom[-2].name, retained_top[0].name),
-                        unpaired=(other_adaptor.name,), label="Selected complementary cDNA")
+                        label="Complementary cDNA with the adaptor short strand")
+    ligated_view.junction("top", retained_top[-1].name, read2_region.name, "ligation")
+    ligated_view.junction("bottom", short_strand.name, retained_bottom[0].name, "ligation")
     ligated = g.product("gex_ligated", "Vendor-adapted cDNA", MaterialKind.MOLECULAR,
                         state=ligated_view, inferred=True)
     g.react("gex_ligation", "Ligate GEX adaptors to the size-selected cDNA", StepKind.LIGATION,
             ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable(
-                "Guide supports the retained adenylated cDNA. Native study stock and contact remain open.",
-                ready.state, adapter_stock),
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", ready.state, adapter_stock,
+                statement="INFERRED — CG000086 Rev K Step 6.3 prints the PN-220026 duplex with a 3′ dT "
+                          "that pairs with the cDNA 3′ dA. The study's guide revision is unspecified.",
+                contact_pairs=((adapter_end, top_dA),)),
             source=gex_source)
 
-    # Rev K Appendix Step 6.3 prints PN-220026, including its 12-base duplex.
-    # This is a comparator for the historical kit route, with no lot assignment.
+    # The same printed adaptor, shown docked on the retained cDNA end.
     reference = Scene()
-    read2 = il.INDEX1_PRIMER
-    stem = Segment("PN-220026 twelve-base stem", read2[:12], inferred=True)
-    arm = Segment("PN-220026 single-strand continuation", read2[12:], inferred=True)
-    reference.strand("vendor adaptor long strand", [stem, arm])
-    donor = Segment("PN-220026 terminal dT", "T", inferred=True)
-    short_stem = Segment("PN-220026 stem complement", revcomp(stem.top), inferred=True)
-    reference.anneal("vendor adaptor short strand", [short_stem, donor],
-                     to="vendor adaptor long strand", pair=(short_stem.name, stem.name),
-                     unpaired=(donor.name,))
+    adaptor_duplex(reference)
     reference.anneal("retained cDNA strand", retained_top, to="vendor adaptor short strand",
                      pair=(retained_top[-1].name, donor.name),
                      unpaired=tuple(part.name for part in retained_top[:-1]))
-    reference.ligation_end("vendor adaptor short strand", donor.name, kind="cohesive",
-                           polarity="3-prime", owner="adapter")
     reference.ligation_end("retained cDNA strand", retained_top[-1].name, kind="cohesive",
                            polarity="3-prime", owner="substrate")
-    g.annotate(DetailView("gex_ligation", "INFERRED — one comparative PN-220026 end",
+    g.annotate(DetailView("gex_ligation", "INFERRED — PN-220026 docked on the retained cDNA end",
                           "CG000086 Rev K Appendix Step 6.3 prints the adaptor stem and terminal dT. "
-                          "The comparison pairs that dT with the retained cDNA dA. "
-                          "The study guide revision and native ligation register stay open.",
+                          "The dT pairs with the retained cDNA 3′ dA before ligation. "
+                          "The study's guide revision is unspecified.",
                           state=reference))
     clean_ligated = g.product("gex_clean_ligation", "Cleaned adaptor-bearing cDNA", MaterialKind.MOLECULAR, state=ligated.state)
     gex_cleanup("gex_clean_adapted", "Recover ligated cDNA by SPRI cleanup", ligated, clean_ligated)
+    forward_state = primer_state("Guide SI-PCR", "", SI_PCR)
+    reverse_state = primer_state("Guide i7 primer", il.P7, GEX_INDEX_ARM, True)
+    SI_PCR_CONSTRUCT = Construct(forward_state.strands["molecule"].segs)
+    I7_PRIMER_CONSTRUCT = Construct(reverse_state.strands["molecule"].segs)
     forward = g.input("gex_opposing_primer", "Guide SI-PCR primer, PN-220111", MaterialKind.OLIGO,
-                      state=primer_state("Guide SI-PCR", "", SI_PCR), inferred=True, source=gex_source)
+                      state=forward_state, chemical_state=SI_PCR_CONSTRUCT, inferred=True, source=gex_source)
     reverse = g.input("gex_index_primer", "Guide i7 primer family, PN-220103", MaterialKind.OLIGO,
-                      state=primer_state("Guide i7 primer", il.P7, GEX_INDEX_ARM, True),
+                      state=reverse_state, chemical_state=I7_PRIMER_CONSTRUCT,
                       inferred=True, source=gex_source)
     indexed = g.product("gex_indexed", "GEX sample-index PCR product", MaterialKind.MOLECULAR, state=GEX, inferred=True)
     g.react("gex_index_pcr", "Add P5, P7 and i7 to fragments carrying the cell barcode", StepKind.PCR,
             ((clean_ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)),
-            (indexed,), geometry=PCRGeometry.unavailable(clean_ligated.state,
-                reason="The guide prints both primer families. The study's exact kit revision and first-cycle geometry remain open."),
+            (indexed,), geometry=StrandPCRGeometry(clean_ligated.state, (
+                PCRStrandContact("bottom", "gex_opposing_primer", SI_PCR_CONSTRUCT, 13),
+                PCRStrandContact("top", "gex_index_primer", I7_PRIMER_CONSTRUCT, len(GEX_INDEX_ARM))),
+                "INFERRED — CG000086 Rev K Step 6.5: SI-PCR primes on the retained partial Read 1 "
+                "and the i7 primer on the ligated Read 2 adaptor; the study's i7 member is unassigned."),
             source=gex_source)
     gex = g.product("gex_library", "Cleaned transcript sequencing library", MaterialKind.LIBRARY, state=GEX)
     gex_cleanup("gex_final_cleanup", "Recover the indexed GEX library by double-sided SPRI cleanup", indexed, gex)

@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from illumina import TRUSEQ_READ2
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
@@ -18,8 +19,11 @@ SUMMARY = ("The published NovaSeq run reports forward and reverse reads from bis
            "genomic DNA. The mapping summary reports the two mates separately. Template "
            "read lengths and index acquisition remain unassigned.")
 CAVEAT = ('AD002 and Table2 index pair1 are source-printed representatives, not assigned to every '
-          'experimental nucleus. Adaptase-derived span and native P7 priming geometry remain '
-          'unassigned. The regional P5 site is inferred on the RP-H complement after successful first copying. '
+          'experimental nucleus. INFERRED — the Adaptase adapter stub is drawn as the standard Illumina '
+          'TruSeq Read 2 site: the source places the synthetic tail at the start of reverse reads, so the '
+          'standard Read 2 primer must end at the tail, and the printed P7 primer 3′ 27 bases match that site. '
+          'Swift does not print the stub; its exact 5′ end chemistry and any extra bases remain undisclosed. '
+          'The P5 site is inferred on the RP-H complement after successful first copying. '
           'The source10bp index definitions determine the primer subregions; no generic8bp '
           'TruSeq shell or canonical P7 boundary is substituted. Acquisition cycles remain unassigned.')
 INLINE = 'CGATGT'
@@ -28,6 +32,11 @@ P5_INDEX_1 = 'AATGATACGGCGACCACCGAGATCTACACACGATCAGACACTCTTTCCCTACACGACGCTCT'
 P7_INDEX_1 = 'CAAGCAGAAGACGGCATACGAGATAGGCAATGGTGACTGGAGTTCAGACGTGTGCTCTT'
 P5_INDEX_1_CODE = 'ACGATCAGAC'
 P7_INDEX_1_CODE = 'CATTGCCTAT'
+# INFERRED: 3′ Adaptase stub carried by the copied strand. Luo et al. place the synthetic
+# tail at the start of reverse reads (Results, PMC6147798), so the standard Illumina Read 2
+# primer ends at the tail; the printed Table 2 P7 primer's 3′ end equals that primer's first
+# 27 bases. Swift does not print the stub (vendor chemistry; standard TruSeq site inferred).
+ADAPTASE_STUB = revcomp(TRUSEQ_READ2)
 INLINE_FEATURE = feature('snmc2_inline', 'cell_barcode', 'whitelist',
                           whitelist='Luo2018 published eight RP-H barcodes', group='cell_identity',
                           note='Together with dual library-pool indexes identifies a nucleus.')
@@ -61,36 +70,47 @@ def copied_p5_reference():
     return Construct([
         Segment('copied RP-H handle', RP_HANDLE, inferred=True),
         *random_parts()[1:],
-        role('insert beyond the P5 region; copy extent unassigned'),
-        role('Adaptase-derived tail and P7 stub; landing unassigned'),
-    ], name='INFERRED regional paired RP-H reference after first copy')
+        role('copied genomic or lambda DNA insert'),
+        role('Adaptase low-complexity tail; about 8 nt, length varies'),
+        adaptase_stub(),
+    ], name='INFERRED paired RP-H reference after first copy')
+
+
+def adaptase_stub():
+    return Segment('INFERRED Adaptase stub (TruSeq Read 2 site)', ADAPTASE_STUB, inferred=True)
 
 
 def library():
     i5 = _unique_start(P5_INDEX_1, P5_INDEX_1_CODE)
     i7 = _unique_start(P7_INDEX_1, revcomp(P7_INDEX_1_CODE))
     overlap = p5_footprint_length()
+    footprint = revcomp(P7_INDEX_1[i7 + len(P7_INDEX_1_CODE):])
+    if not ADAPTASE_STUB.endswith(footprint):
+        raise ValueError('Printed P7 primer must anneal to the inferred Adaptase stub')
     return Construct([
         Segment('P5 primer upstream region', P5_INDEX_1[:i5]),
         Segment('source i5 code', P5_INDEX_1_CODE, feature=I5_FEATURE),
         Segment('P5 primer downstream region', P5_INDEX_1[i5 + len(P5_INDEX_1_CODE):]),
         Segment('remaining RP-H handle', RP_HANDLE[overlap:]),
         *random_parts()[1:], role('copied genomic or lambda DNA insert'),
-        role('additional Adaptase-dependent span outside P7 footprint; extent unassigned'),
-        Segment('PCR-installed P7 annealing footprint', revcomp(P7_INDEX_1[i7 + len(P7_INDEX_1_CODE):])),
+        role('Adaptase low-complexity tail; about 8 nt, length varies'),
+        Segment('INFERRED Adaptase stub 5′ bases', ADAPTASE_STUB[:len(ADAPTASE_STUB) - len(footprint)],
+                inferred=True),
+        Segment('P7 primer annealing footprint', footprint),
         Segment('source i7 code', P7_INDEX_1_CODE, feature=I7_FEATURE),
         Segment('P7 primer upstream region reverse complement', revcomp(P7_INDEX_1[:i7])),
     ], name='snmC-seq2 representative source-primer endpoint'), ()
 
 
 FINAL_LIBRARY, SEQ_PRIMERS = library()
-FINAL_CAPTION = 'Expected representative PCR endpoint from printed primer ends; native Adaptase junction and input-to-product derivation remain unvalidated.'
+FINAL_CAPTION = ('Representative indexed library carried into the sequencing pool. '
+                 'The printed PCR oligos establish the outer arms. The native Adaptase junction remains open.')
 SEQUENCING_INTRO = 'Published NovaSeq sequencing and the snmC-seq2 mapping summary establish forward and reverse reads. Template and index cycle counts remain open.'
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SHOW_READ_CONTENT = False
 READ_SPECS = (
     sp.read_spec('Read 1', None, 'Forward read included in reported mapping statistics', 'include'),
-    sp.read_spec('Read 2', None, 'Reverse read included in reported mapping statistics', 'include'),
+    sp.read_spec('Read 2', None, 'Starts on the Adaptase-derived tail before mapping the insert', 'include'),
     sp.read_spec('Index 1 (i7)', None, 'Index acquisition and cycles unassigned', 'undetermined'),
     sp.read_spec('Index 2 (i5)', None, 'Index acquisition and cycles unassigned', 'undetermined'),
 )
@@ -116,8 +136,8 @@ def primed_state(*, adapted=False, denatured=False):
     for identity in ('genomic DNA-derived copy', 'lambda DNA-derived copy'):
         parts = [*random_parts(), role(identity + '; copying converted U installs A')]
         if adapted:
-            parts.extend((role('Adaptase-added synthetic tail; sequence and length vary'),
-                          role('3′ ligated adapter stub; P7 landing sequence unassigned')))
+            parts.extend((role('Adaptase low-complexity tail; about 8 nt, length varies'),
+                          adaptase_stub()))
         label = identity + ('; single-strand Adaptase precursor' if adapted or denatured else '; original/copy duplex occupancy unassigned before denaturation')
         sc.strand(identity, parts, label=label, mod5='SpC3')
         sc.strand(identity + ' original', [role('original converted template beside ' + identity + '; physical U remains; later fate unassigned')], label='independent original DNA template population')
@@ -211,7 +231,10 @@ def protocol_graph():
     denatured = g.product('denatured', 'denatured RP-H copies for Adaptase', MaterialKind.MOLECULAR, state=primed_state(denatured=True))
     g.react('denature_copies', 'Denature recovered copies before Adaptase', StepKind.THERMAL_TREATMENT,
             ((purified, InputRole.TEMPLATE), (adapt_heat, InputRole.CONDITION)), (denatured,))
-    adapter = g.input('adaptase_end', 'native Adaptase completion end; bases unassigned', MaterialKind.ADAPTER)
+    stub_state = Scene()
+    stub_state.strand('stub', [adaptase_stub()], label='INFERRED Adaptase adapter stub; Swift does not print it')
+    adapter = g.input('adaptase_end', 'Adaptase adapter stub (inferred TruSeq Read 2 site)', MaterialKind.ADAPTER,
+                      state=stub_state, inferred=True)
     adaptase = g.input('adaptase', 'Swift Adaptase module', MaterialKind.CATALYST)
     adapted = g.product('adapted', 'single-strand Adaptase-completed copies', MaterialKind.MOLECULAR, state=primed_state(adapted=True))
     g.react('adaptase_complete', 'Adaptase37°C30min then95°C2min', StepKind.ADAPTER_ATTACHMENT,
@@ -243,17 +266,18 @@ def protocol_graph():
             StepKind.EXTENSION, ((adapted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                  (p7, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (first_copied,),
             reason='Local view within the same PCR mix, conditional on successful extension through RP-H. '
-                   'Native P7 footprint and additional copy boundaries remain unassigned.')
+                   'The printed P7 primer anneals to the inferred TruSeq Read 2 stub.')
     amplified = g.product('amplified', '15-cycle indexed pool; representative lineage endpoint', MaterialKind.LIBRARY, state=POST_PCR_STATE)
     g.react('index_pcr', 'Continue amplification with printed dual-index pair within the 15-cycle PCR', StepKind.PCR,
             ((first_copied, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
              (kapa, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.regional(
+            geometry=PCRGeometry.exact(
                 paired_region, PCRPrimer('printed Table2 P5 primer1', P5_INDEX_1, p5_footprint_length()),
-                reverse_pool='printed Table2 P7 primer1; native site unassigned',
-                reverse_region='Adaptase-derived tail and P7 stub; landing unassigned',
+                PCRPrimer('printed Table2 P7 primer1', P7_INDEX_1,
+                          len(P7_INDEX_1) - _unique_start(P7_INDEX_1, revcomp(P7_INDEX_1_CODE))
+                          - len(P7_INDEX_1_CODE)),
                 statement='The exact P5 suffix pairs with a copied RP-H segment after first extension. '
-                          'The native P7 site, complete template and absolute pair geometry remain open.'))
+                          'The printed P7 primer 3′ end pairs with the INFERRED TruSeq Read 2 Adaptase stub.'))
     paired_amp = g.input('paired_amp', 'Indexed library in the corresponding PCR plate well',
                          MaterialKind.MOLECULAR)
     clean1 = g.product('clean1', 'First 0.8× SPRI recovered pool', MaterialKind.LIBRARY,
@@ -359,7 +383,7 @@ def protocol_graph():
         limitation='Luo et al. report NovaSeq acquisition and compute snmC-seq2 mapping '
                    'from forward and reverse reads. Native mouse cortical sample GSM3070753 links an indexed '
                    'processed specimen to this study. Template cycles, index acquisition and '
-                   'native Adaptase junction remain unassigned.',
+                   'exact Swift stub bases (inferred TruSeq Read 2 site) remain unprinted.',
     ))
     g.declare_reviewed_scope((
         'nucleus','lambda','proteinase','release_dna','released','bisulfite','convert','converted',

@@ -2,7 +2,7 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from protocol_model import role
 from illumina import P5, P7
-from nextera import ME, S5, S7
+from nextera import ADAPTOR_S5, ADAPTOR_S7, ME, ME_RC, S5, S7
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -18,8 +18,8 @@ SECOND_NSR_2 = "CCGGTT"
 NSR_POOL_SIZE = 408
 XT_SOURCE = "Illumina Nextera XT guide 15031942 v03, pp. 12–13, 21; Adapter Sequences 1000000002694 v01, Nextera Transposase Adapters"
 XT_MOSAIC_END = Segment("Nextera XT mosaic end", ME, inferred=True)
-I5 = feature("ramda_xt_i5", "sample_index", "fixed", note="Study index member unassigned")
-I7 = feature("ramda_xt_i7", "sample_index", "fixed", note="Study index member unassigned")
+I5 = feature("ramda_xt_i5", "sample_index", "fixed", note="Per-well Nextera XT i5 member not printed by Hayashi et al.")
+I7 = feature("ramda_xt_i7", "sample_index", "fixed", note="Per-well Nextera XT i7 member not printed by Hayashi et al.")
 XT_S5 = Segment("Nextera XT S5 arm", S5, inferred=True)
 XT_S7 = Segment("Nextera XT S7 arm", S7, inferred=True)
 XT_I5_PRIMER = Construct([
@@ -40,14 +40,17 @@ FINAL_LIBRARY = Construct([
     *XT_I5_PRIMER.segments, XT_MOSAIC_END, XT_INSERT,
     *complement_segments([*XT_I7_PRIMER.segments, XT_MOSAIC_END]),
 ], name="Representative standard plate RamDA library with different XT arms")
-SEQ_PRIMERS=(sp.NEXTERA["R1"],)
-FINAL_CAPTION="INFERRED — one RamDA cDNA fragment with different Nextera XT arms and symbolic index members."
+# Standard Nextera index-read primers (NextSeq reverse-complement i5 workflow), inferred;
+# their sites are checked on the library, but the source reports no index-read cycles.
+SEQ_PRIMERS=(sp.NEXTERA["R1"], sp.NEXTERA["I1"], sp.NEXTERA["I2"])
+FINAL_CAPTION="INFERRED — one RamDA cDNA fragment with different Nextera XT arms; the per-well i5/i7 members are not printed, so index windows stay symbolic."
 SEQUENCING_ENDING = ("The standard plate pool was sequenced on NextSeq 500 using a 76-cycle single read. "
-                     "The inferred standard Nextera XT Read 1 entry follows the S5-side adapter into cDNA on the selected example. The exact loaded priming stocks and technical index acquisition remain unassigned.")
+                     "The inferred standard Nextera XT Read 1 entry follows the S5-side adapter into cDNA on the selected example. Hayashi et al. report only the 76-cycle read; they do not report index-read cycles or the Nextera XT index members used per well.")
 READ_SPECS = (sp.read_spec("Read 1", 76, "cDNA fragment after the S5-side adapter in the inferred kit example", "include"),)
 READ_SPECS_NOTE = ("The 76 cycles are from the published NextSeq 500 run. The separate HiSeq 2500 "
-                   "101-cycle paired-end run applies to bulk comparator libraries. Technical index "
-                   "acquisition and cycle counts remain unassigned for the selected plate pool.")
+                   "101-cycle paired-end run applies to bulk comparator libraries. The standard Nextera "
+                   "index-read primer sites are shown, but the source does not report index-read "
+                   "cycles for the plate pool.")
 
 
 def oligos():
@@ -186,8 +189,11 @@ def protocol_graph():
     ))
     g.declare_reviewed_scope((second_buffer.id,second_dntps.id),second_source)
     recovered=cleanup(g,'pre_tagment',ds,'15µl AMPureXP; washed bead-bound cDNA directly eluted in6µl1×TagmentDNA Buffer',duplex())
-    loaded=g.input('xt_transposome','historical Nextera XT loaded transposomes; native strands unassigned',MaterialKind.ADAPTER)
-    tn5=g.input('xt_tn5','Nextera XT Tn5;2/5volume standard plate preparation',MaterialKind.CATALYST)
+    loaded=g.input('xt_transposome','Nextera XT transposome adapters (S5/S7 transferred strands, mosaic-end complement)',MaterialKind.ADAPTER,
+                 state=(ADAPTOR_S5, ADAPTOR_S7, ME_RC), inferred=True,
+                 source=XT_SOURCE+'; standard Nextera transposase adapters, inferred')
+    tn5=g.input('xt_tn5','Nextera XT Tn5',MaterialKind.CATALYST,
+              source=SOURCE+' (2/5 volume of the kit reaction in the standard plate preparation)')
     tagged_region = Scene()
     for arm, name in ((XT_S5, "S5"), (XT_S7, "S7")):
         tagged_region.strand(f"{name} transferred strand", [arm, XT_MOSAIC_END, XT_INSERT],
@@ -207,9 +213,9 @@ def protocol_graph():
     g.react('neutralize_tagmentation', 'Neutralize the tagmentation mixture before index PCR',
             StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
                                  (nt, InputRole.CONDITION)), (stopped,), source=neutralization_source)
-    f = g.input('xt_forward', 'Nextera XT i5 family; member unassigned',
+    f = g.input('xt_forward', 'Nextera XT i5 index primer family (per-well member not printed)',
                 MaterialKind.OLIGO, state=XT_I5_PRIMER, inferred=True, source=XT_SOURCE)
-    r = g.input('xt_reverse', 'Nextera XT i7 family; member unassigned',
+    r = g.input('xt_reverse', 'Nextera XT i7 index primer family (per-well member not printed)',
                 MaterialKind.OLIGO, state=XT_I7_PRIMER, inferred=True, source=XT_SOURCE)
     pcr_source = "Hayashi et al. Methods, PMC5809388 JATS line 182; Nextera XT 15031942 Rev C, PCR Amplification"
     mix = g.input('xt_pcr_mix', 'Nextera PCR Master Mix (NPM) for the standard plate',
@@ -243,8 +249,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('xt_initial_hold',), founding_source)
     amp = g.product('amplified_library', 'standard plate indexed library', MaterialKind.MOLECULAR,
                     state=FINAL_LIBRARY, inferred=True)
-    g.react('index_pcr', 'INFERRED adapter interval — complete XT library in 13 cycles', StepKind.PCR,
-            ((founding, InputRole.TEMPLATE), *carried), (amp,),
+    index_cycles = g.input('index_pcr_cycles', '13 library PCR cycles (standard plate method)',
+                           MaterialKind.CONDITION, source=pcr_source)
+    g.react('index_pcr', 'INFERRED adapter interval — add the indexed Nextera XT arms', StepKind.PCR,
+            ((founding, InputRole.TEMPLATE), *carried, (index_cycles, InputRole.CONDITION)), (amp,),
             source=pcr_source, geometry=StrandPCRGeometry(
                 founding.state,
                 (PCRStrandContact("bottom", carried[0][0].id, XT_I5_PRIMER, len(S5)),
@@ -299,7 +307,7 @@ def protocol_graph():
             StepKind.GENERIC, ((size_sample, InputRole.TEMPLATE), (sizing_kit, InputRole.CONDITION)),
             (sized,), changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Sizing sample remains outside the sequencing stock.'))
-    quant_kit = g.input('pooled_quant_kit', 'KAPA Library Quantification Kit, study formulation unassigned',
+    quant_kit = g.input('pooled_quant_kit', 'KAPA Library Quantification Kit (formulation not reported)',
                         MaterialKind.CONDITION, source=qc_source)
     quantified = g.product('pooled_quant_measured', 'Analyzed pooled-library quantification aliquot',
                            MaterialKind.QC)
@@ -333,5 +341,5 @@ def protocol_graph():
         'The intended C1 setting remains open. The standard plate method shown here reports 30 °C.',
         slot=AnnotationSlot.INTRO,
     ))
-    g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)
+    g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','index_pcr_cycles','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)
     return g.require_publishable()

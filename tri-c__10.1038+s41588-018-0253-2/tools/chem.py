@@ -1,10 +1,11 @@
 """Oudelaar2018 Tri-C: native contact and capture declarations, no shared endpoint recipe."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature, complement_segments
+from chemdraw import Construct, Scene, Segment, feature, complement_segments, revcomp
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
+from dumbbell import Dumbbell, OpenedDumbbell
 import illumina as il
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import seqprimers as sp
@@ -12,9 +13,10 @@ TITLE='Tri-C — targeted multiway chromatin contacts'
 NOTES='01_tri_c.html'
 SOURCE='Oudelaar et al., Nature Genetics2018, <a href="https://doi.org/10.1038/s41588-018-0253-2">doi:10.1038/s41588-018-0253-2</a>; defining Methods, Supplementary Table 5 and cited2018 detailed protocol. The digestion step shows an internal reference window of the R2 viewpoint from <a href="https://genome.ucsc.edu/cgi-bin/hgTracks?db=mm9&amp;position=chr11%3A32150965-32151084">UCSC mouse mm9</a>.'
 SUMMARY='Native NlaIII concatemers are gently sheared, adapted and indexed before two viewpoint-capture rounds. Captured DNA is amplified from streptavidin beads; capture probes remain separate molecules.'
-CAVEAT="""Published source boundaries: article Methods uses2.9nM total capture-probe pool; cited2018 ProtocolExchange v1 Capture enrichment p.7 says2.9nM per oligonucleotide. The2018 materials list p.2 names E6040, while its library-prep heading p.5 says E7370. The2019 v2 revision names E6040 and presents E7645 UltraII as a later low-input option; it does not identify the historical kit lot. Both detailed versions state10nmol in3.46µl gives2.9µM; arithmetic gives about2.9mM. The graph uses the source-listed end-repair/dA/ligation operations with actual kit identity and probe concentration unassigned. The article0.7:1 post-sonication cleanup differs from the2018 protocol1.8× instruction; the graph follows the article for that step. Superseded preprint values are not current authority. The 3′ dT donor end is inferred from the ProtEx dA-tailed substrate and NEB E6040 ligation instructions. The E6040 vendor reference lists the oligo kit separately from the DNA preparation mix and applies USER to the NEBNext adapter route. Whole adapter strands, selected indexes and exact PCR/USER boundaries remain unresolved."""
+CAVEAT="""Published source boundaries: article Methods uses2.9nM total capture-probe pool; cited2018 ProtocolExchange v1 Capture enrichment p.7 says2.9nM per oligonucleotide. The2018 materials list p.2 names E6040, while its library-prep heading p.5 says E7370. The2019 v2 revision names E6040 and presents E7645 UltraII as a later low-input option; it does not identify the historical kit lot. Both detailed versions state10nmol in3.46µl gives2.9µM; arithmetic gives about2.9mM. The graph uses the source-listed end-repair/dA/ligation operations with actual kit identity and probe concentration unassigned. The article0.7:1 post-sonication cleanup differs from the2018 protocol1.8× instruction; the graph follows the article for that step. Superseded preprint values are not current authority. The 3′ dT donor end is inferred from the ProtEx dA-tailed substrate and NEB E6040 ligation instructions. The E6040 vendor reference lists the oligo kit separately from the DNA preparation mix and applies USER to the NEBNext adapter route. The period E7335 oligo manual and common E7500 family support the inferred hairpin, USER-opened branches and single-index pre-capture duplex. A same-kit published comparison supports both terminal primer contacts. The exact Tri-C stock and individual indexes remain open."""
 SHEARING_ID=feature('sonication_endpoint','umi','random',note='Physical genomic shearing coordinate used computationally for deduplication; no synthesized nucleotide barcode.')
-SAMPLE_ID=feature('tri_c_sample','sample_index','unknown',note='Differential library index; native member, count and width unassigned.')
+SAMPLE_ID = feature('tri_c_sample', 'sample_index', 'unknown',
+                    note='Differential library index; individual index and acquisition unassigned.')
 ENDPOINT=role('physical sonication endpoint; coordinate identifier, no added barcode bases',molecular_feature=SHEARING_ID)
 R2_REFERENCE = "GGTCAAAGTAGCATACACCCATCT"  # mm9 chr11:32150965–32150988, 1-based inclusive
 def contact_parts():
@@ -23,12 +25,13 @@ def contact_parts():
          role('right R2 viewpoint flank'), Segment('first NlaIII ligation junction','CATG'),
          role('reporter fragment1'), Segment('second NlaIII ligation junction','CATG'),
          role('reporter fragment2')]
-FINAL_LIBRARY=Construct([role('native Illumina end A'),ENDPOINT,*contact_parts(),role('native indexed Illumina end B',molecular_feature=SAMPLE_ID)],name='Tri-C source-limited captured endpoint')
-SEQ_PRIMERS=()
-FINAL_CAPTION='Illustrative multiway endpoint retaining the selected genomic R2 window, physical shearing coordinate and native adapter/index roles. It is not an assumed canonical TruSeq library.'
-SEQUENCING_INTRO='First erythroid experiment MiSeq v2 PE250; second multiplexed erythroid/ES experiment NextSeq v2 PE150. Index acquisition remains unassigned.'
-SEQUENCING_ENDING=SEQUENCING_INTRO
-READ_SPECS=(sp.read_spec('Read 1','250 first experiment;150 second','viewpoint/reporter contacts; computational duplicate filtering by physical coordinates','include'),sp.read_spec('Read 2','250 first experiment;150 second','viewpoint/reporter contacts','include'),sp.read_spec('Index 1 (i7)','unassigned','Native sample index acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native index acquisition unassigned','undetermined'))
+SEQ_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "R2", "I1"))
+FINAL_CAPTION = "Inferred Tri-C library with compatible NEBNext arms and terminal SeqCap EZ primer contacts."
+SEQUENCING_INTRO = (
+    "The first erythroid experiment used MiSeq v2 PE250. The second multiplexed "
+    "erythroid/ES experiment used NextSeq v2 PE150. The individual i7 member and "
+    "index acquisition cycles remain open."
+)
 DEFINITION=SimpleNamespace(title=TITLE,doi='10.1038/s41588-018-0253-2',citation='Oudelaar et al., Nature Genetics2018')
 
 def duplex(parts,label):
@@ -68,28 +71,41 @@ def end_prep_insert():
 def da_tailed(label):
  return dA_tailed_scene(EndPreparedDuplex(end_prep_insert(), five_prime_phosphate=None),
                         label=label+"; 5′ phosphorylation unassigned. Sheared endpoint is a coordinate.")
+def ligated_hairpins():
+    hairpin = il.NEBNEXT_HAIRPIN_MODEL
+    insert = Construct([ENDPOINT, *end_prep_insert().segments])
+    return Dumbbell(insert, hairpin.sequence, hairpin.sequence,
+                    name='Inferred doubly ligated NEBNext hairpin intermediate',
+                    left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len,
+                    overhang_inferred=True)
+
+
 def native_adapter_geometry(substrate):
     return reported_adapter_end(
         'NEBNext adaptor', kind='cohesive', polarity='3-prime', terminal_sequence='T',
         substrate_scenes=(substrate,), inferred=True,
         statement='INFERRED — ProtEx v1 pp. 5–6 and the NEB E6040 multiplex-oligo '
                   'procedure ligate NEBNext adaptor to dA-tailed DNA before USER. '
-                  'A single compatible donor 3′ dT is inferred; exact kit, arms, and '
-                  'uracil position remain unresolved.',
+                  'The named oligo family supplies a compatible 3′ dT hairpin. The '
+                  'experimental oligo lot remains open.',
     )
 
 
-def adapted_state(*, opened=False):
-    stage = 'USER end boundary unresolved' if opened else 'native adaptor arm'
-    left = role('left ' + stage)
-    right = role('right ' + stage)
-    join_t = Segment('adapter-derived dT', 'T', inferred=True)
-    join_a = Segment('insert-derived dA', 'A')
-    body = [left, join_t, ENDPOINT, *contact_parts(), join_a, right]
-    scene = duplex(body, 'Native adapted 3C precursor with inferred local A/T junctions')
-    scene.junction('top', join_t.name, ENDPOINT.name, 'inferred adapter ligation')
-    scene.junction('top', join_a.name, right.name, 'inferred adapter ligation')
-    return scene
+def indexed_precapture():
+    # The selected E7335 and E7500 alternatives share this register.
+    return (
+        Segment('NEB Universal primer-derived P5', il.NEBNEXT_UNIVERSAL_PRIMER[:25],
+                tag='p5', inferred=True),
+        Segment('Read 1 arm including junction dT', il.NEBNEXT_UNIVERSAL_PRIMER[25:],
+                tag='r1', inferred=True),
+        ENDPOINT, *contact_parts(),
+        Segment('Read 2 arm including junction dA', revcomp(il.TRUSEQ_READ2),
+                tag='r2', inferred=True),
+        Segment('Six-base sample index', 'NNNNNN', tag='cbc', inferred=True,
+                feature=SAMPLE_ID),
+        Segment('Indexed NEB primer-derived P7 reverse complement', il.P7_RC,
+                tag='p7', inferred=True),
+    )
 
 
 def post_pcr_state(parts, *, capture_round=0):
@@ -106,13 +122,25 @@ def capture_state(n, parts):
 
 ARTICLE = ("Oudelaar et al., Nature Genetics 50:1744 (2018), doi:10.1038/s41588-018-0253-2, "
            "Online Methods 'Tri-C - Experimental procedure'")
+NEB_OLIGO_MANUAL = (
+    "NEB E7335S/L Index Primers Set 1 v2.0 (February 2013), Fig. 1 and pp. 5–9; "
+    "NEB E7500 Index Primers Set 2, components table"
+)
 PROTEX = ("Oudelaar et al. 2018 Tri-C Protocol Exchange v1, doi:10.1038/protex.2018.113, "
           "'Sonication and addition of Illumina sequencing adaptors' and 'Capture enrichment' "
           "pp. 5–9, Tables 3 and 5 pp. 10–11 (cited as defining-article reference 49)")
 
 
-def _tri_c_graph(definition, final: Construct,
-                 primers: tuple[sp.SeqPrimer, ...]) -> ProtocolGraph:
+POST_LM_SOURCE = (
+    "Tri-C Protocol Exchange v1 materials, pp. 8–9 and Table 5; Roche SeqCap EZ SR "
+    "v5.4 Chapter 7; Schreiber et al., Plant Methods 15:99 (2019), printed p. 9, "
+    "doi:10.1186/s13007-019-0486-9, Sample library preparation and Washing"
+)
+POST_LM_FORWARD = "AATGATACGGCGACCACCGAGA"
+POST_LM_REVERSE = "CAAGCAGAAGACGGCATACGAG"
+
+
+def _tri_c_graph(definition) -> ProtocolGraph:
     """Tri-C graph from the defining Methods and the directly cited detailed method.
 
     The defining article says 3C libraries were "prepared as previously described"
@@ -263,8 +291,9 @@ def _tri_c_graph(definition, final: Construct,
     adapter_ligase = graph.input("adapter_ligase",
                                  "Quick Ligation buffer and T4 DNA ligase, 20 °C 15 min",
                                  MaterialKind.CATALYST, source=PROTEX)
+    hairpins = ligated_hairpins()
     ligated = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
-                            MaterialKind.MOLECULAR, state=adapted_state(), inferred=True, source=PROTEX)
+                            MaterialKind.MOLECULAR, state=hairpins, inferred=True, source=PROTEX)
     graph.react("adapter_ligation", "INFERRED — ligate compatible Illumina adaptors", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST)), (ligated,),
@@ -273,14 +302,15 @@ def _tri_c_graph(definition, final: Construct,
     user = graph.input("user_enzyme", "USER Enzyme Mix (3 µl), 37 °C 15 min",
                        MaterialKind.CATALYST, source=PROTEX)
     user_treated = graph.product("user_treated_dna", "USER-treated adapter-ligated 3C DNA",
-                                 MaterialKind.MOLECULAR, state=adapted_state(opened=True),
+                                 MaterialKind.MOLECULAR, state=OpenedDumbbell(hairpins, il.NEBNEXT_USER_OPENED,
+                                                      il.NEBNEXT_USER_OPENED), inferred=True,
                                  source=PROTEX)
     user_products=graph.product('user_products','USER cleavage products; physical partition unassigned',MaterialKind.MOLECULAR)
     graph.react("user_treatment", "Treat the ligation with USER enzyme", StepKind.DIGESTION,
                 ((ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
                 (user_treated,user_products), source=PROTEX,
                 reason="The detailed method adds USER directly to the ligation. Its molecular "
-                       "target (a uracil in the kit adaptor) is not printed in the inspected sources.")
+                       "target is the loop deoxyuridine in the period vendor oligo manual.")
     graph.mark_terminal(Terminal(user_products.id,Disposition.UNRESOLVED,reason='Chemical USER cleavage does not determine physical recovery of its fragments.'))
     beads_ligation = graph.input("ligation_ampure", "AMPure XP, 1.8:1 bead-to-sample",
                                  MaterialKind.SELECTION, source=ARTICLE)
@@ -297,12 +327,18 @@ def _tri_c_graph(definition, final: Construct,
 
     polymerase = graph.input("pcr_polymerase", "Agilent Herculase II Fusion DNA polymerase",
                              MaterialKind.CATALYST, source=ARTICLE)
-    forward = graph.input("index_forward_primer", "NEB Universal primer", MaterialKind.OLIGO,
-                          source=PROTEX)
-    reverse = graph.input("index_reverse_primer", "NEB Index primer (E7335/E7500 sets)",
-                          MaterialKind.OLIGO, source=PROTEX)
-    adapter_carried = cleaned.state.strands['top'].segs[2:-2]
-    selected_indexed = (FINAL_LIBRARY.segments[0], *adapter_carried, FINAL_LIBRARY.segments[-1])
+    forward = graph.input("index_forward_primer", "NEB Universal primer E7336A", MaterialKind.OLIGO,
+                          state=Construct([Segment("E7336A order; terminal C*T",
+                                                   il.NEBNEXT_UNIVERSAL_PRIMER)]),
+                          inferred=True, source=f"{PROTEX}; {NEB_OLIGO_MANUAL}")
+    reverse = graph.input("index_reverse_primer", "NEB Index primer (Set 1 or Set 2 representative)",
+                          MaterialKind.OLIGO, state=Construct([
+                              Segment("P7", il.P7), Segment("Six-base index in oligo", "NNNNNN"),
+                              Segment("Read 2 arm; terminal C*T", il.TRUSEQ_READ2),
+                          ]), inferred=True, source=f"{PROTEX}; {NEB_OLIGO_MANUAL}")
+    selected_indexed = indexed_precapture()
+    post_lm_forward = PCRPrimer("Post-LM-PCR Oligo 1", POST_LM_FORWARD, len(POST_LM_FORWARD), inferred=True)
+    post_lm_reverse = PCRPrimer("Post-LM-PCR Oligo 2", POST_LM_REVERSE, len(POST_LM_REVERSE), inferred=True)
     indexed = graph.product("indexed_library", "indexed adapter-ligated 3C library",
                             MaterialKind.MOLECULAR, state=post_pcr_state(selected_indexed), source=ARTICLE)
     graph.react("index_pcr", "Seven-cycle indexing PCR", StepKind.PCR,
@@ -310,9 +346,10 @@ def _tri_c_graph(definition, final: Construct,
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (indexed,),
                 geometry=PCRGeometry.unavailable(
-                    cleaned.state, reason="Article: 7-cycle Herculase II PCR; Protocol Exchange Table 3 "
-                                  "names NEB Universal and Index primers without bases or the "
-                                  "index chosen for each library."),
+                    cleaned.state, reason="The Kit E7336A and indexed primer orders are established "
+                                  "at family level. The selected index is open and the two "
+                                  "contacts on the initial opened hairpins and their copies "
+                                  "are not localized in this model."),
                 source=ARTICLE)
     others = graph.input("other_indexed_libraries",
                          "other differentially indexed Tri-C libraries",
@@ -406,8 +443,14 @@ def _tri_c_graph(definition, final: Construct,
             mix_components = graph.product(pcr_id + "_mix_components",
                                            "Other components of this ReadyMix aliquot",
                                            MaterialKind.MOLECULAR)
-            oligo_1 = graph.product(pcr_id + "_oligo_1", "Post-LM-PCR Oligo 1", MaterialKind.OLIGO)
-            oligo_2 = graph.product(pcr_id + "_oligo_2", "Post-LM-PCR Oligo 2", MaterialKind.OLIGO)
+            oligo_1 = graph.product(
+                pcr_id + "_oligo_1", "Compatible Post-LM-PCR Oligo 1", MaterialKind.OLIGO,
+                state=Construct([Segment("Post-LM-PCR Oligo 1", POST_LM_FORWARD, inferred=True)]),
+                source=POST_LM_SOURCE, inferred=True)
+            oligo_2 = graph.product(
+                pcr_id + "_oligo_2", "Compatible Post-LM-PCR Oligo 2", MaterialKind.OLIGO,
+                state=Construct([Segment("Post-LM-PCR Oligo 2", POST_LM_REVERSE, inferred=True)]),
+                source=POST_LM_SOURCE, inferred=True)
             mix_inventory = pcr_id + "_mix_inventory"
             primer_inventory = pcr_id + "_primer_inventory"
             graph.react(mix_inventory, "Identify co-present ReadyMix contributions",
@@ -417,37 +460,24 @@ def _tri_c_graph(definition, final: Construct,
                         StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (oligo_1, oligo_2),
                         changes_molecule=False, source=PROTEX)
             replicate_scope.extend((mix.id, mix_inventory, primer_inventory))
-            retained = aliquot.state.strands['top'].segs
-            state = post_pcr_state(retained, capture_round=n)
+            template = Construct(aliquot.state.strands["top"].segs,
+                                 name=f"Round {n} retained captured library")
+            geometry = PCRGeometry.exact(
+                template, post_lm_forward, post_lm_reverse,
+                statement="Both inferred Accessory Kit v2 primers start flush with their "
+                          "matching NEBNext arms. Amplification retains the Read 1 and Read 2 "
+                          "arms, the index register and the internal ligation junctions.",
+            )
+            state = post_pcr_state(template.segments, capture_round=n)
             product = graph.product(f"{pcr_id}_product", f"Round {n} PCR product {replicate}",
-                                    MaterialKind.MOLECULAR, state=state, source=PROTEX)
+                                    MaterialKind.MOLECULAR, state=state, source=POST_LM_SOURCE,
+                                    inferred=True)
             graph.react(pcr_id, f"Amplify round-{n} capture aliquot {replicate} on beads",
                         StepKind.PCR,
                         ((aliquot, InputRole.TEMPLATE), (oligo_1, InputRole.STRUCTURAL),
                          (oligo_2, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
                          (mix_components, InputRole.STRUCTURAL), (capture_program, InputRole.CONDITION)),
-                        (product,), geometry=PCRGeometry.unavailable(
-                            aliquot.state, reason="Steps 80.4 and Table 5 identify a combined reconstituted "
-                                                  "primer supply. The two oligo orders and their occupied "
-                                                  "sites on the retained captured library remain open."),
-                        source=PROTEX)
-            if n == 1 and replicate == 1:
-                reference = Construct(
-                    (Segment('Reference P5 interval', il.P5, inferred=True),
-                     *retained[1:-1],
-                     Segment('Reference P7 interval', il.P7_RC, inferred=True)),
-                    name='Representative captured DNA with period Roche TruSeq comparison ends',
-                )
-                primer_reference = PCRGeometry.exact(
-                    reference, PCRPrimer('TS-PCR Oligo 1', il.P5[:21], 21),
-                    PCRPrimer('TS-PCR Oligo 2', il.P7[:21], 21),
-                    statement='The Roche TruSeq/SeqCap technical note prints these comparison primers. '
-                              'They pair to the corresponding reference arms; the exact study Post-LM '
-                              'primer kit and occupied native contacts remain open.',
-                )
-                graph.annotate(DetailView(
-                    pcr_id, 'INFERRED — period Roche comparison on the retained capture interior',
-                    primer_reference.statement, state=primer_reference.rows()))
+                        (product,), geometry=geometry, source=POST_LM_SOURCE)
             recovered = graph.product(f"{cleanup_id}_kept", f"Purified PCR replicate {replicate}",
                                       MaterialKind.MOLECULAR, state=state, source=PROTEX)
             waste = graph.product(f"{cleanup_id}_waste", "Discarded AMPure supernatant and washes",
@@ -482,11 +512,14 @@ def _tri_c_graph(definition, final: Construct,
                     tuple((replicate, InputRole.TEMPLATE) for replicate in recovered_replicates),
                     (current,), changes_molecule=False, source=PROTEX)
         replicate_scope.append(pool_id)
+    final = Construct(current.state.strands["top"].segs,
+                      name="Inferred Tri-C post-capture library")
     graph.sequence(current, SequencingPlan(
-        library=final, acquired_roles=('Read 1', 'Read 2'),
-        limitation='The first experiment used MiSeq PE250 and the second used NextSeq PE150. '
-                   'This representative library is not assigned to one run. Computational '
-                   'trimming and merging do not establish native primer sites or index acquisition.',
+        library=final, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)",),
+        limitation="Both physical termini and read-entry contacts are inferred from the "
+                   "compatible oligo families. The representative library is not assigned to a "
+                   "specific run, oligo lot or index member.",
     ))
     graph.declare_reviewed_scope([
         "fixed_chromatin", "primary_restriction_enzyme", "primary_digest",
@@ -507,5 +540,4 @@ def _tri_c_graph(definition, final: Construct,
 
 
 def protocol_graph():
- return _tri_c_graph(DEFINITION,FINAL_LIBRARY,())
-SPEC=SimpleNamespace(TITLE=TITLE,NOTES=NOTES,SOURCE=SOURCE,SUMMARY=SUMMARY,CAVEAT=CAVEAT,FINAL_LIBRARY=FINAL_LIBRARY,SEQ_PRIMERS=(),FINAL_CAPTION=FINAL_CAPTION,SEQUENCING_INTRO=SEQUENCING_INTRO,SEQUENCING_ENDING=SEQUENCING_ENDING,READ_SPECS=READ_SPECS,SHOW_READ_CONTENT=False,protocol_graph=protocol_graph)
+    return _tri_c_graph(DEFINITION)

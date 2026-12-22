@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
+import nextera as nx
 import seqprimers as sp
 from restriction import MBOI
 from chemdraw import Construct, Scene, Segment, revcomp, complement_segments, feature
@@ -263,7 +264,7 @@ def protocol_graph() -> ProtocolGraph:
     ampure = g.input("ampure", "AMPure XP beads, 0.7x post-PCR recovery", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "AMPure-purified single-cell library", MaterialKind.MOLECULAR, state=amplified_scene())
     waste = g.product("cleanup_waste", "material not recovered in post-PCR cleanup", MaterialKind.WASTE)
-    g.react("post_pcr_cleanup", "Purify adapter-route library with 0.7x AMPure XP", StepKind.CLEANUP,
+    g.react("post_pcr_cleanup", "Purify the adapter-route library on AMPure XP beads", StepKind.CLEANUP,
             ((library, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (cleaned, waste))
     g.discard(waste, "not retained in library eluate; exact composition unrepresented")
     checked = g.product("checked_library", "Single-cell library retained after QC allocation",
@@ -309,20 +310,36 @@ FINAL_CAPTION=LIBRARY_CAPTION
 SEQUENCING_INTRO=READOUT
 SEQUENCING_ENDING=READOUT
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1',READ_LENGTHS['Read 1'],'first3nt inline identification tag, dT junction, genomic contact arm','extract_then_include'),sp.read_spec('Read 2',READ_LENGTHS['Read 2'],'first3nt inline identification tag, dT junction, opposite contact arm','extract_then_include'),sp.read_spec('Index 1 (i7)','unassigned','Inline tags do not assign separate index acquisition','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Index acquisition unassigned in selected historical route','undetermined'))
+READ_SPECS=(sp.read_spec('Read 1',READ_LENGTHS['Read 1'],'first3nt inline identification tag, dT junction, genomic contact arm','extract_then_include'),sp.read_spec('Read 2',READ_LENGTHS['Read 2'],'first3nt inline identification tag, dT junction, opposite contact arm','extract_then_include'),sp.read_spec('Index 1 (i7)','not reported','The inline tags identify the nucleus library; the source reports no index read for this route','undetermined'),sp.read_spec('Index 2 (i5)','not reported','The source reports no index read for this route','undetermined'))
 
 def oligos():
  return ["CAA adapter F — 5′-"+il.TRUSEQ_READ1+"CAA*T-3′", "CAA adapter R — 5′-pTTGAGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG-3′", "PCR forward — 5′-"+PCR_FORWARD[:-1]+"*"+PCR_FORWARD[-1]+"-3′", "PCR reverse — 5′-"+PCR_REVERSE[:-1]+"*"+PCR_REVERSE[-1]+"-3′"]
 
-XT_INDEX5=feature('xt_i5','sample_index','unknown',note='source named i5; member/width unassigned')
-XT_INDEX7=feature('xt_i7','sample_index','unknown',note='source named i7; member/width unassigned')
-XT_LIBRARY=Construct([role('native XT P5/i5 end',molecular_feature=XT_INDEX5),*contact_product(),role('native XT P7/i7 end',molecular_feature=XT_INDEX7)],name='Stevens published Nextera XT alternative')
-def xt_state(stage,*,indexed=True):
- sc=Scene();parts=[role(stage+' native XT/contact geometry; extent unassigned')]
- if indexed:parts.extend([role('installed i5 lineage',molecular_feature=XT_INDEX5),role('installed i7 lineage',molecular_feature=XT_INDEX7)])
- sc.strand('XT material',parts,label='native XT tagged/copy lineage; no CAA inline adapter assigned')
- sc.strand('originals',[role('possible original biotin contact molecules, offproducts and prior copies; recovery unresolved')],label='independent original/background lineages')
+XT_INDEX5=feature('xt_i5','sample_index','unknown',note='Nextera XT i5 member per nucleus library; Stevens et al. do not list the members used')
+XT_INDEX7=feature('xt_i7','sample_index','unknown',note='Nextera XT i7 member per nucleus library; Stevens et al. do not list the members used')
+XT_SOURCE=('INFERRED standard Nextera XT parts (Illumina Nextera XT Index Kit; lib/nextera.py): '
+           'the study names the kit but prints no oligo sequences')
+def _xt_contact():
+ return [Segment(s.name,"XXX...XXX",placeholder=True) if s.is_role_token() else s for s in contact_product()]
+def _xt_index(name,feat):
+ return Segment(name,"N"*8,"idx",placeholder=True,length_bp=8,feature=feat,inferred=True)
+XT_PRECURSOR=Construct([Segment('S5 arm',nx.S5,'s5',inferred=True),Segment('mosaic end',nx.ME,'me',inferred=True),*_xt_contact(),
+                        Segment('mosaic end reverse complement',nx.ME_RC,'me',inferred=True),Segment('S7 arm reverse complement',nx.S7_RC,'s7',inferred=True)],
+                       name='INFERRED gap-filled Nextera XT contact fragment')
+XT_LIBRARY=Construct([Segment('P5',il.P5,'p5',inferred=True),_xt_index('i5 index',XT_INDEX5),*XT_PRECURSOR,
+                      _xt_index('i7 index',XT_INDEX7),Segment('P7 reverse complement',il.P7_RC,'p7',inferred=True)],
+                     name='INFERRED Stevens Nextera XT dual-index contact library')
+XT_I5_PRIMER=PCRPrimer('Nextera XT i5 (S5xx) index primer family',nx.n5xx_primer('N'*8),len(nx.S5),inferred=True)
+XT_I7_PRIMER=PCRPrimer('Nextera XT i7 (N7xx) index primer family',nx.n7xx_primer('N'*8),len(nx.S7),inferred=True)
+XT_SEQ_PRIMERS=(sp.NEXTERA['R1'],sp.NEXTERA['I1'],sp.NEXTERA['I2'],sp.NEXTERA['R2'])
+def _xt_scene(construct,label):
+ sc=Scene();top=list(construct);sc.strand('XT top',top,label=label)
+ bottom=complement_segments(top);sc.anneal('XT bottom',bottom,to='XT top',pair=(bottom[-1].name,top[0].name),
+   unpaired=tuple(p.name for p in bottom if p.placeholder and not p.top.startswith('N')),label='opposite strand')
  return sc
+def xt_state(stage,*,indexed=True):
+ if indexed:return _xt_scene(XT_LIBRARY,'INFERRED '+stage+' Nextera XT dual-index contact library')
+ return _xt_scene(XT_PRECURSOR,'INFERRED Nextera XT-tagged contact fragment after gap filling')
 
 def nextera_graph():
  g=ProtocolGraph(TITLE+' — published Nextera XT alternative',authority=CITATION)
@@ -339,23 +356,26 @@ def nextera_graph():
  x=physical_wash(g,'xt_tag_wash',neutral,'Two BWT/two Tris washes; transfer beads to PCR tube')
  source=CITATION + ' Supplementary Methods, Preparing libraries with the Nextera XT kit'
  for n,cycles,primer_volume,mix_volume in ((1,9,2.5,7.5),(2,16,5,15)):
-  i5=g.input('xt_i5_'+str(n),f'Round {n}: {primer_volume} µl i5 primer allocation; member unassigned',MaterialKind.OLIGO,source=source)
-  i7=g.input('xt_i7_'+str(n),f'Round {n}: {primer_volume} µl i7 primer allocation; member unassigned',MaterialKind.OLIGO,source=source)
+  i5=g.input('xt_i5_'+str(n),f'Round {n}: Nextera XT i5 index primer (one member per nucleus)',MaterialKind.OLIGO,source=source+'; '+XT_SOURCE,
+             state=Construct([Segment('P5',il.P5,'p5',inferred=True),_xt_index('i5 index',XT_INDEX5),Segment('S5 arm',nx.S5,'s5',inferred=True)],name='Nextera XT i5 index primer family'),inferred=True)
+  i7=g.input('xt_i7_'+str(n),f'Round {n}: Nextera XT i7 index primer (one member per nucleus)',MaterialKind.OLIGO,source=source+'; '+XT_SOURCE,
+             state=Construct([Segment('P7',il.P7,'p7',inferred=True),_xt_index('i7 index',XT_INDEX7),Segment('S7 arm',nx.S7,'s7',inferred=True)],name='Nextera XT i7 index primer family'),inferred=True)
+  primer_amount=g.input('xt_primer_amount_'+str(n),f'Round {n}: {primer_volume} µl of each index primer; 72°C 3 min, 95°C 30 s, {cycles} cycles 95/55/72°C, 72°C 5 min',MaterialKind.CONDITION,source=source)
   mix=g.input('xt_kapa_mix_'+str(n),f'Round {n}: {mix_volume} µl KAPA amplification mix',MaterialKind.MOLECULAR,source=source)
   pol=g.product('xt_kapa_'+str(n),'KAPA HiFi polymerase from the round-specific mix',MaterialKind.CATALYST)
   buffer=g.product('xt_buffer_'+str(n),'HiFi Fidelity Buffer from the same mix',MaterialKind.CONDITION)
   nucleotides=g.product('xt_nts_'+str(n),'dNTPs from the same mix',MaterialKind.MOLECULAR)
   inventory='xt_pcr_inventory_'+str(n)
   g.react(inventory,'Track the round-specific PCR mix contributions',StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(pol,buffer,nucleotides),changes_molecule=False,source=source)
-  g.declare_reviewed_scope((i5.id,i7.id,mix.id,inventory),source)
+  g.declare_reviewed_scope((i5.id,i7.id,primer_amount.id,mix.id,inventory),source)
   amp=g.product('xt_amplified'+str(n),'XT round'+str(n)+' amplified mixture',MaterialKind.MOLECULAR,state=xt_state('round'+str(n)+' amplified'))
-  g.react('xt_pcr'+str(n),'72°C3min;95°C30s;'+str(cycles)+'cycles95/55/72;72°C5min',StepKind.PCR,((x,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(buffer,InputRole.CONDITION),(nucleotides,InputRole.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Actual native XT-tagmented/copy precursor; selected indexed primer members and exact strand extents unassigned.'))
+  g.react('xt_pcr'+str(n),'Amplify with the Nextera XT index primers (round '+str(n)+')',StepKind.PCR,((x,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(buffer,InputRole.CONDITION),(primer_amount,InputRole.CONDITION),(nucleotides,InputRole.STRUCTURAL)),(amp,),geometry=PCRGeometry.exact(XT_PRECURSOR if n==1 else XT_LIBRARY,XT_I5_PRIMER,XT_I7_PRIMER,statement='INFERRED standard Nextera XT index PCR: the i5 and i7 primer families pair with the S5 and S7 arms of the gap-filled tagmented fragment'+('' if n==1 else ' and then with the full indexed ends')+'. Stevens et al. do not list the index members.'))
   x=physical_wash(g,'xt_cleanup'+str(n),amp,'Remove streptavidin beads/1×AMPure recovery' if n==1 else '1×AMPure recovery after second PCR')
  pool=g.input('xt_other_libraries','other independently prepared libraries for pooling',MaterialKind.MOLECULAR);pooled=g.product('xt_pool','pooled XT libraries',MaterialKind.MOLECULAR,state=x.state)
  g.react('xt_pooling','Pool independently indexed libraries',StepKind.POOL,((x,InputRole.TEMPLATE),(pool,InputRole.TEMPLATE)),(pooled,))
  selection=g.input('xt_size_selection','concentratedAMPure double0.5–0.7× selection300–700bp',MaterialKind.SELECTION);lib=g.product('xt_library',XT_LIBRARY.name,MaterialKind.LIBRARY,state=xt_state('size-selected amplified'));w=g.product('xt_size_waste','outside physically recovered fraction',MaterialKind.WASTE)
  g.react('xt_size','Select pooled size interval',StepKind.SELECTION,((pooled,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(lib,w));g.discard(w,'Physical double-selection fractions; no complete class purge assumed.')
- g.sequence(lib,SequencingPlan(library=XT_LIBRARY,primers=(),acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation=('MiSeq paired-end 75 is reported for this route. GSM2219497 describes the '
-       'Nextera XT library separately from the adapter-ligation CAA pool. Its i5 and i7 cycle counts remain unassigned.')))
+ g.sequence(lib,SequencingPlan(library=XT_LIBRARY,primers=XT_SEQ_PRIMERS,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},unassigned_roles=('Index 1 (i7)','Index 2 (i5)'),limitation=('MiSeq paired-end 75 is reported for this route. GSM2219497 describes the '
+       'Nextera XT library separately from the adapter-ligation CAA pool. Standard Nextera read and index primers are inferred; the source does not print the index-read lengths.')))
  g.declare_reviewed_scope(('xt_captured','xt_pre_wash','xt_pre_wash_selection','xt_alui','xt_fragment','xt_post_alui_wash','xt_post_alui_wash_selection','xt_transposase','xt_loaded_adapter','xt_tag','xt_nt','xt_neutralize','xt_tag_wash','xt_tag_wash_selection','xt_pcr1','xt_cleanup1','xt_cleanup1_selection','xt_pcr2','xt_cleanup2','xt_cleanup2_selection','xt_other_libraries','xt_pooling','xt_size_selection','xt_size','xt_library'),CITATION)
  return g.require_publishable()

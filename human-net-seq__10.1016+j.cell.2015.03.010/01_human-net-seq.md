@@ -18,9 +18,25 @@ The 2015 original prints these ordering strings with modifications:
 - oLSC007: `Phos/ATCTCGTATGCCGTCTTCTGCTTG/iSp18/CACTCA/iSp18/TCCGACGATCATTGATGGTGCCTACAG`.
 - oLSC006: `TCCGACGATCATTGATGGTGCCTACAG`.
 
-The 2012 inherited original Table 4.14.1 prints reverse PCR primer oNTI231, `CAAGCAGAAGACGGCATACGA`, full oNTI230 and indexed oMHL001/002 alternatives. These are positive published primer data. They do not identify the exact forward member selected in 2015 after its RT-primer changes. The declaration keeps that outer arm and selected index unassigned; this is model data awaiting assignment, not accepted publication absence.
+The inherited 2012 original, Table 4.14.1, prints reverse primer
+oNTI231 (`CAAGCAGAAGACGGCATACGA`) and two indexed forward primers.
+The oMHL001 and oMHL002 orders share this structure, 5′ to 3′:
 
-🟡 The 2012 RT primer oLSC003 carried the `AATGATACGGCGACCACCGA` tract that oNTI230 matches; the 2015 oLSC007 omits it, so oNTI230 alone would find no site in the 2015 circle. The 3′ ends of oMHL001/002 (`…TCCGACGATCATTGATGG`) match the oLSC006 site. This is a sequence comparison, not a source statement; the 2016 successor (PMC5326677 line 123, reagent table line 888) names only an "Illumina Index forward primer". (2026-10-17 bounded pass, 2012 PDF Table 4.14.1 lines 376–425.)
+```text
+AATGATACGGCGACCACCGAGATCGGAAGAGCACACGTCTGAACTCCAGTCAC [6-base index] TCCGACGATCATTGATGG
+```
+
+The table underlines `TGCATC` and `ATGCCA`, respectively, and permits
+replacement barcode sequences. The 2015 Methods delegates its PCR
+to the 2012 procedure. Both indexed forward primers are compatible
+with the modified circle after oNTI231 copying, so the common arm is
+an inferred assignment. The exact study primer and index remain open.
+
+The 2012 oLSC003 carried the tract needed by oNTI230. The 2015
+oLSC007 omits that tract. The shared 18-base 3′ end of oMHL001/002
+matches the complement of the oLSC006-derived site after the first
+copy. The later 2016 protocol separately names an Illumina Index
+forward primer and oNTI231.
 
 🟡 Circularization retains the first three bases of the 2015 RT primer before the reverse-primer-complement tract. The earlier endpoint silently omitted them. The final construct now preserves the complete source-known RT5 tract across the closure junction. Biological inserts are variable-length roles; the 28-nt oGAB11 sequence is a separate control, not the length of every nascent RNA.
 
@@ -40,16 +56,24 @@ The defining article's processing section computationally removes barcode-matche
 
 ## Remaining source obligations
 
-The 2015 Table S1 is explicitly a separate original, PMC SD6 / `NIHMS680477-supplement-6.pdf` (65.9 KB). Current PMC download routes are gated and the PMC Cloud TDM record has no attachments. The recovered author PDF cites the table but does not contain it. The twenty depletion oligos in the 2016 successor are not substituted for the nineteen-target 2015 set. This is an access blocker, not confirmed absence.
+The publisher's separate 2015 Table S1 lists twenty HPLC-purified
+DNA probes with 5′ biotin-TEG. The 2015 Extended Experimental
+Procedures describes the pool as complementary to the 3′ ends of
+nineteen abundant mature RNAs. The schematic uses all twenty
+published orders for the depletion stock and preserves that
+count difference. [Original Table S1](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415002639-mmc1.pdf)
 
 The source-review checklist preserves exact located readings and named predecessor, supplement, data and vendor scope still awaiting inspection. No missing-information claim is accepted from that incomplete inventory.
 
 ## Primer compatibility on the closed precursor
 
-The PCR input remains the depleted closed cDNA. The predecessor's oNTI231
-base-pairs to the 2015 RT oligo tract next to the circle junction. The local
-view shows that inferred footprint and the extension direction. The selected
-forward primer and complete native first-cycle geometry remain open.
+The PCR input is the depleted closed cDNA. The inferred oNTI231
+footprint makes the first copy across the circle closure. That daughter
+contains the complement of the custom sequencing-primer interval, which
+can accept the oMHL-family primer. The displayed reciprocal copy
+preserves the N6 barcode and the nascent-RNA region between the inferred
+PCR ends. The exact native primer, index and first-cycle occupancy
+remain open.
 
 ## Physical precursor after mature-RNA depletion
 
@@ -75,8 +99,8 @@ Rendered Supplementary Figure 1 of Ingolia et al. 2012 compares
 gene-expression measurements across ribosome-profiling lysis buffers.
 Supplementary Figure 2 compares footprint read lengths and reading-frame
 distributions. Neither figure supplies a step in the inherited cDNA
-depletion procedure. The 2015 Human NET-seq Table S1 remains the source
-needed to assign the study’s depletion probes.
+depletion procedure. The original 2015 Human NET-seq Table S1 supplies
+the study’s depletion-probe orders.
 [Ingolia 2012 predecessor and supplemental figure captions](https://pmc.ncbi.nlm.nih.gov/articles/PMC3535016/)
 
 ## Recovery of gel-selected PCR products
@@ -85,10 +109,5 @@ The directly cited 2012 NET-seq protocol, *Purify DNA from gel*, steps 60–68, 
 
 ## Library quantification and sizing
 
-The published human NET-seq protocol from Mayer and Churchman (2016), steps 103–104, identifies the Qubit dsDNA HS and Agilent Bioanalyzer high-sensitivity DNA assays. The graph follows independent aliquots to the concentration and size measurements as reference details for the endpoint QC reported in the 2015 article. The exact 2015 Table S1 and study-specific forward PCR primer remain open.
+The published human NET-seq protocol from Mayer and Churchman (2016), steps 103–104, identifies the Qubit dsDNA HS and Agilent Bioanalyzer high-sensitivity DNA assays. The graph follows independent aliquots to the concentration and size measurements as reference details for the endpoint QC reported in the 2015 article. The selected 2015 forward primer and sample index remain open.
 [Published protocol, steps 103–104](https://www.cecerelab.com/_files/ugd/594009_0ee2a1fe68094ad6bf1afdbf5d1724e9.pdf)
-
-The production PCR checks the inherited oNTI231 contact on the retained
-closed cDNA. This checks local pairing while preserving the covalent
-closure. The selected forward-primer site and copying through the
-spacers remain open.

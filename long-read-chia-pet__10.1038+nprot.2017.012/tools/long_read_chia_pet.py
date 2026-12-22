@@ -17,6 +17,13 @@ from protocol_model import role
 
 def seg(name,top,tag=None,**kw):return Segment(name,top,tag,**kw)
 
+NOT_REPORTED = "Li et al. do not report which Nextera N7xx/N5xx index pair each library used"
+_PPC_REASON = ("Li et al. Step 67 adds Nextera PPC with the i7 and i5 index primers. The index "
+               "primers carry the Nextera Index Kit formulas from Illumina Adapter Sequences "
+               "(1000000002694 v00). Illumina names PPC in the Nextera DNA guide 15027987 v01 "
+               "but does not publish its oligo sequences, so PPC is drawn without bases.")
+PCR_PRIMER_EXCEPTIONS = {step: _PPC_REASON
+                         for step in ("library_pcr", "library_pcr_tube2", "library_pcr_tube3")}
 TITLE = "Long-read ChIA-PET — bridge-linked chromatin contacts"
 NOTES = "01_long-read-chia-pet.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/nprot.2017.012">'
@@ -25,7 +32,16 @@ SUMMARY = ("The two Nextera-facing reads enter opposite contact tags. The source
            "paired 150- or 250-base runs. The biotin bridge marks linker-bearing inserts "
            "enriched after tagmentation.")
 CAVEAT = ("Original Methods (PMC5537732, workflow overview) place crosslink reversal and DNA release before Tn5 tagmentation; the graph now includes that transition. "
-          "The bridge-linker bases and modification are published. INFERRED — one S5/S7-bearing precursor illustrates the 72 °C fill-in and common indexed-primer sites for the named Nextera kit. The historical PPC strands, index members and index widths remain unassigned.")
+          "The bridge-linker bases and modification are published. INFERRED — one S5/S7-bearing precursor illustrates the 72 °C fill-in and common indexed-primer sites for the named Nextera kit. The index primers are drawn from the Nextera Index Kit primer formulas in Illumina Adapter Sequences (8-base i7 and i5 indexes; inferred). " + NOT_REPORTED + ". Illumina does not publish the PPC oligo sequences.")
+
+INDEX_WIDTH = 8  # Nextera Index Kit N7xx/N5xx, Illumina Adapter Sequences 1000000002694 v00
+
+
+def index_slot(name, key):
+    return seg(name, "N" * INDEX_WIDTH, "cbc", placeholder=True, inferred=True,
+               feature=feature(key, "sample_index", "fixed",
+                               note="Nextera Index Kit 8-base index; " + NOT_REPORTED))
+
 
 BRIDGE_F = "CGCGATATCTTATCTGACT"
 BRIDGE_R = "GTCAGATAAGATATCGCGT"
@@ -46,14 +62,15 @@ def contact_segments() -> list[Segment]:
 
 CONTACT = Construct(contact_segments(), name="DNA–bridge–DNA proximity product")
 # Explicit conditional reference for the named FC-121-1031 Nextera DNA kit.
-# Source gives i5/i7 primer roles, not physical members/widths or loaded oligos.
+# Source gives i5/i7 primer roles; the Nextera Index Kit primer formulas (Illumina
+# Adapter Sequences) give the bodies and 8-base index width. The member is not reported.
 FINAL_LIBRARY=Construct([
  seg("conditional P5",il.P5,"p5",inferred=True),
- role("i5 index; member/width unassigned",tag="cbc",inferred=True,molecular_feature=feature("chia_i5","sample_index","unknown")),
+ index_slot("i5 index (8 nt; member not reported)","chia_i5"),
  seg("conditional S5",nx.S5,"s5",inferred=True),seg("conditional left mosaic end",nx.ME,"me",inferred=True),
  *contact_segments(),
  seg("conditional right mosaic end",nx.ME_RC,"me",inferred=True),seg("conditional S7 reverse complement",nx.S7_RC,"s7",inferred=True),
- role("i7 reverse complement; member/width unassigned",tag="cbc",inferred=True,molecular_feature=feature("chia_i7","sample_index","unknown")),
+ index_slot("i7 index reverse complement (8 nt; member not reported)","chia_i7"),
  seg("conditional P7 reverse complement",il.P7_RC,"p7",inferred=True)],name="Conditional source-kit-compatible long-read ChIA-PET reference")
 SEQ_PRIMERS=(sp.NEXTERA["R1"],sp.NEXTERA["R2"])
 if sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Read 2")):
@@ -61,13 +78,26 @@ if sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Read 2")):
 SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec("Read 1","150 or250;source alternatives","contact-tag side A; bridge may be reached","include"),
  sp.read_spec("Read 2","150 or250;source alternatives","contact-tag side B; bridge may be reached","include"),
- sp.read_spec("Index 1 (i7)",None,"acquisition cycles and index member/width unassigned","undetermined"),
- sp.read_spec("Index 2 (i5)",None,"acquisition cycles and index member/width unassigned","undetermined"))
-FINAL_CAPTION = ("INFERRED — conditional source-kit-compatible ends with unassigned index widths. A bridge-containing proximity product after Nextera tagmentation, "
+ sp.read_spec("Index 1 (i7)",None,"8-base i7 index; member and index-read cycles not reported by Li et al.","undetermined"),
+ sp.read_spec("Index 2 (i5)",None,"8-base i5 index; member and index-read cycles not reported by Li et al.","undetermined"))
+FINAL_CAPTION = ("INFERRED — Nextera Index Kit ends with 8-base indexes whose members Li et al. do not report. A bridge-containing proximity product after Nextera tagmentation, "
                  "streptavidin selection and indexed PCR.")
-SEQUENCING_INTRO = ("Paired reads enter from the two Tn5 ends. The source describes 2 × 150 or 2 × 250 base reads; the exact run and index mask remain unassigned. A bridge sequence identifies a linker-bearing fragment; it does not by itself establish a biological contact.")
+SEQUENCING_INTRO = ("Paired reads enter from the two Tn5 ends. The source describes 2 × 150 or 2 × 250 base reads; Li et al. do not report the run settings or index-read cycles. A bridge sequence identifies a linker-bearing fragment; it does not by itself establish a biological contact.")
 TAGMENTATION = (55, 5)
 MAX_PCR_CYCLES = 13
+
+
+def index_primer_scene(which: str) -> Scene:
+    """Nextera Index Kit PCR primer formula (Illumina Adapter Sequences)."""
+    sc = Scene()
+    if which == "i7":
+        parts = [seg("P7", il.P7, "p7", inferred=True), index_slot("i7 index (8 nt)", "chia_i7"),
+                 seg("S7 arm", nx.S7, "s7", inferred=True)]
+    else:
+        parts = [seg("P5", il.P5, "p5", inferred=True), index_slot("i5 index (8 nt)", "chia_i5"),
+                 seg("S5 arm", nx.S5, "s5", inferred=True)]
+    sc.strand(which + " primer", parts, label="Nextera " + which + " index primer formula")
+    return sc
 
 
 def contact_scene() -> Scene:
@@ -282,9 +312,10 @@ def protocol_graph():
     graph.declare_reviewed_scope(("extraction_solvent", "extract_released_dna",
                                   "dna_precipitant", "recover_precipitated_dna"),
                                  "Defining protocol, Steps 43–49")
-    loaded_adapter = graph.input("loaded_nextera_adapter", "Nextera FC-121-1031 adapter-loaded transposome; physical strands unassigned",
-                                 MaterialKind.ADAPTER)
-    tn5 = graph.input("tn5", "source Nextera Tn5,55°C5min", MaterialKind.CATALYST)
+    loaded_adapter = graph.input("loaded_nextera_adapter", "Nextera DNA kit (FC-121-1031) transposome loaded with S5–ME and S7–ME adapters (standard Nextera chemistry, inferred)",
+                                 MaterialKind.ADAPTER, inferred=True)
+    tn5 = graph.input("tn5", "Nextera Tagment DNA Enzyme", MaterialKind.CATALYST)
+    tagment_conditions = graph.input("tagment_conditions", "55 °C for 5 min in 1× Tagmentation buffer", MaterialKind.CONDITION)
     tagged = graph.product("tagmented_contact", "tagmented bridge-containing contact fragments",
                            MaterialKind.MOLECULAR, state=tagmented_precursor())
     tn5_waste = graph.product("tn5_waste", "candidate non-library tagmentation products",
@@ -292,7 +323,7 @@ def protocol_graph():
     graph.react("tagment", "INFERRED representative — tagment bridge-linked contacts",
                 StepKind.TAGMENTATION,
                 ((recovered, InputRole.TEMPLATE), (loaded_adapter, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, tn5_waste))
+                 (tn5, InputRole.CATALYST), (tagment_conditions, InputRole.CONDITION)), (tagged, tn5_waste))
     graph.mark_terminal(Terminal(tn5_waste.id, Disposition.UNRESOLVED, "Candidate insertion products and physical recovery have not been resolved; capture is represented separately."))
     zymo=graph.input("post_tn5_cleanup","Steps51–56:Zymo GenomicDNA Clean&Concentrator column",MaterialKind.SELECTION)
     cleaned_tn5=graph.product("cleaned_tagmented","column-recovered tagmented contact products",MaterialKind.MOLECULAR,state=tagged.state)
@@ -356,20 +387,21 @@ def protocol_graph():
                 StepKind.SPLIT, ((washed, InputRole.TEMPLATE),), beads_by_tube,
                 changes_molecule=False, source=SOURCE + " Procedure step 67")
     indexing_source = SOURCE + " Step 67 and Illumina Nextera DNA 15027987 v01 pp. 13–14, 25"
-    ppc = graph.input("ppc_primers", "Nextera PCR Primer Cocktail (PPC); strands unassigned",
+    ppc = graph.input("ppc_primers", "Nextera PCR Primer Cocktail (PPC; Illumina does not publish its oligo sequences)",
                       MaterialKind.OLIGO, source=indexing_source)
-    forward = graph.input("pcr_forward", "Nextera i5 index primer; study member unassigned",
-                          MaterialKind.OLIGO, source=indexing_source)
-    reverse = graph.input("pcr_reverse", "Nextera i7 index primer; study member unassigned",
-                          MaterialKind.OLIGO, source=indexing_source)
+    forward = graph.input("pcr_forward", "Nextera i5 index primer (N5xx; 8-base member not reported by Li et al.)",
+                          MaterialKind.OLIGO, source=indexing_source, inferred=True, state=index_primer_scene("i5"))
+    reverse = graph.input("pcr_reverse", "Nextera i7 index primer (N7xx; 8-base member not reported by Li et al.)",
+                          MaterialKind.OLIGO, source=indexing_source, inferred=True, state=index_primer_scene("i7"))
     polymerase = graph.input("pcr_polymerase", "Nextera PCR Master Mix (NPM)",
                              MaterialKind.CATALYST, source=indexing_source)
     filled = filled_contact()
     primer_sites = PCRGeometry.exact(
         filled, PCRPrimer("i5 primer shared S5 arm", nx.S5, len(nx.S5)),
         PCRPrimer("i7 primer shared S7 arm", nx.S7, len(nx.S7)),
-        statement="Canonical Nextera 3′ arms face inward after fill-in. This view does not assign "
-                  "the full historical primer tails, PPC composition, or barcode member.")
+        statement="Canonical Nextera 3′ arms face inward after fill-in. The full primers add P5 or P7 "
+                  "and an 8-base index (Illumina Adapter Sequences). " + NOT_REPORTED + "; "
+                  "Illumina does not publish the PPC oligo sequences.")
     libraries = []
     for tube, (suffix, selected_beads) in enumerate(zip(pcr_tubes, beads_by_tube), start=1):
         fill_product = graph.product("filled_contact" + suffix, filled.name, MaterialKind.MOLECULAR,
@@ -394,7 +426,7 @@ def protocol_graph():
                      "Index 1 supplies i7, and Index 2 supplies i5")),
         "The graph labels the two independently added primers by their i7 and i5 roles.",
         "The original specifies both roles separately, and the manufacturer stocks match those roles.",
-        "The historical index kit size, selected well and exact sequencing index acquisition remain open."))
+        NOT_REPORTED + ", or the index-read cycles."))
 
     cleanup_source = SOURCE + " Procedure step 69 and Box 3, steps 2–8"
     combined = graph.product("pooled_contact_pcr", "Combined products of the three PCR tubes",
@@ -451,12 +483,12 @@ def protocol_graph():
     graph.sequence(retained, SequencingPlan(
         library=retained.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),
-        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="Source biological reads2×150 or2×250 are alternatives. Exact acquired index cycles/member/width remain unassigned; canonical priming sites are a conditional reference."))
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="Source biological reads 2×150 or 2×250 are alternatives. " + NOT_REPORTED + ", or the index-read cycles; the canonical Nextera priming sites are inferred from the named kit."))
     graph.declare_reviewed_scope((
         "crosslinked_chromatin", "sonication", "fragment", "target_antibody",
         "immunoprecipitate", "end_repair_mix", "end_repair", "tailing_polymerase",
         "datp", "da_tail", "bridge_linker", "bridge_ligase", "bridge_ligation",
-        "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
+        "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment_conditions", "tagment", "streptavidin",
         "post_tn5_cleanup", "purify_tagmented", "tagment_qc_volume", "allocate_tagment_qc", "capture_bridge", "capture_wash_buffer", "wash_ssc",
         "capture_final_wash_buffer", "wash_bw", "allocate_pcr_beads", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library", "allocate_final_qc",

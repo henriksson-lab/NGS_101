@@ -12,6 +12,14 @@ if have(c,s,label="2012CEL-seq primer transcription"):
  # #1 is a source-listed concrete member, independently fixing the model's placeholder window.
  ordered="".join("CATCACGC" if p.name=="cell barcode" else p.top for p in P.rt_parts())
  c("original primer1 including spacer/promoter/RA5/barcode/T24V",ordered in text,True)
+vendor = Source(sources_root() / H.parent.name / "illumina_TruSeq-SmallRNA.htm.txt",
+                "Illumina TruSeq Small RNA oligos, document 1000000002694 v22")
+if have(c, vendor, label="vendor RP1 and RPI orders"):
+ vendor_text = re.sub(r"\s+", "", vendor.path.read_text())
+ c("The candidate RP1 exactly matches the complete vendor order",
+   P.PCR_FORWARD.top() in vendor_text, True)
+ c("The candidate RPI matches the vendor's six-base reference family",
+   P.PCR_REVERSE.top().replace("NNNNNN", "[6bases]") in vendor_text, True)
 graph = P.protocol_graph()
 ivt = graph.steps["ivt"]
 incoming = graph.materials[ivt.inputs[0].material].state
@@ -70,4 +78,14 @@ c("the vendor RTP reference has one free 5′ base and pairs across RA3",
   (vendor_contact.strands["vendor RTP"].partner,
    vendor_contact.strands["vendor RTP"].unpaired),
   ("vendor RA3", ("Vendor RTP 5′ G",)))
+plan = graph.sequencing["sequencing_submission"]
+c("The retained library derives both termini from the candidate PCR oligos",
+  (plan.library.segments[0].top, plan.library.segments[-1].top),
+  (P.PCR_FORWARD.segments[0].top, P.revcomp(P.PCR_REVERSE.segments[0].top)))
+c("The compatible biological reads enter the original cell barcode and transcript tag",
+  tuple(P.sp.locate(plan.library, primer).reads_from for primer in plan.primers[:2]),
+  ("cell barcode", "transcript insert"))
+c("The library index read remains an optional acquisition",
+  (plan.acquired_roles, plan.unassigned_roles),
+  (("Read 1", "Read 2"), ("Index 1 (i7)",)))
 c.report(exit_on_fail=True)

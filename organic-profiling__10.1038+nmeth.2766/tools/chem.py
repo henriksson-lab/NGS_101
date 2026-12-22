@@ -3,7 +3,9 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
 import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry
+from dataclasses import replace
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import DetailView
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
@@ -72,7 +74,7 @@ def _recover_native_dna(graph, prefix, template, reviewed):
     graph.react(prefix + "_digest_rna", "Digest RNA in the native sample", StepKind.DIGESTION,
                 ((template, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (rna_digested,))
     proteinase = graph.input(prefix + "_proteinase", "Proteinase K; defining FigS1", MaterialKind.CATALYST)
-    sds = graph.input(prefix + "_sds", "Native deproteinization condition; detailed formulation unassigned", MaterialKind.CONDITION)
+    sds = graph.input(prefix + "_sds", "SDS deproteinization with Proteinase K (inherited Zentner 2013 Methods)", MaterialKind.CONDITION)
     digested = graph.product(prefix + "_protein_digested", "Protein/RNA-digested mixture before purification", MaterialKind.MOLECULAR,state=dna_population("native DNA after protein digestion; products remain until recovery",rna=True,protein=True))
     graph.react(prefix + "_digest_protein", "Digest protein after RNase treatment", StepKind.DEPROTEINIZATION,
                 ((rna_digested, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST), (sds, InputRole.CONDITION)), (digested,))
@@ -93,38 +95,94 @@ TRUSEQ_STEM = il.CANONICAL_ARM_READ2[:12]
 NATIVE_INSERT = Segment("MNase-protected fragment", "X" * 24, placeholder=True)
 
 
-def native_truseq_stem_scene():
-    """Only the shared TruSeq ligating end is assigned."""
+NATIVE_INDEX = feature("native_truseq_lt_index", "sample_index", "whitelist",
+                       whitelist="TruSeq LT 6-base i7 index; per-sample member not reported")
+TRUSEQ_SCOPE = ("INFERRED — Fig. S1c names TruSeq adapters without printing them. The standard TruSeq "
+                "Universal and single-index (LT) Indexed Adapter strands from Illumina Adapter Sequences "
+                "are drawn; the authors' 2015 Orsi protocol prints the same two strands under these names. "
+                "The study does not report which 6-base index each sample received.")
+
+
+def native_truseq_adapter_scene():
+    """Standard TruSeq Universal + Indexed Adapter Y duplex (inferred for Fig. S1c)."""
     scene = Scene()
-    stem = Segment("common TruSeq stem", TRUSEQ_STEM, inferred=True)
-    paired = Segment("paired TruSeq stem", revcomp(TRUSEQ_STEM), inferred=True)
-    tail = Segment("adapter 3′ dT", "T", inferred=True)
-    scene.strand("adapter", [role("unassigned TruSeq arm"), paired, tail],
-                 label="TruSeq ligating end")
-    scene.anneal("opposite", [stem, role("opposite unassigned arm")], to="adapter",
-                 pair=(stem.name, paired.name), unpaired=("opposite unassigned arm",),
-                 label="Opposite TruSeq strand")
-    scene.overhang("adapter", tail.name, polarity="3-prime", owner="adapter")
+    scene.strand("universal", [
+        Segment("TruSeq Universal P5/Read 1 arm", ORSI_UNIVERSAL_ADAPTER[:-13], "r1", inferred=True),
+        Segment("TruSeq Universal paired core", ORSI_UNIVERSAL_ADAPTER[-13:-1], inferred=True),
+        Segment("TruSeq adapter 3′ dT", ORSI_UNIVERSAL_ADAPTER[-1], inferred=True)],
+        label="INFERRED TruSeq Universal Adapter", mod3="terminal phosphorothioate")
+    scene.anneal("indexed", native_indexed_segments(), to="universal",
+                 pair=("TruSeq Indexed paired core", "TruSeq Universal paired core"),
+                 unpaired=("TruSeq Indexed Read 2 arm", "TruSeq LT index", "TruSeq P7 complement"),
+                 label="INFERRED TruSeq Indexed Adapter", mod5="/5Phos/", mod3="terminal phosphorothioate")
+    scene.overhang("universal", "TruSeq adapter 3′ dT", polarity="3-prime", owner="adapter",
+                   text="adapter 3′ dT")
     return scene
 
 
-def native_truseq_junctions():
-    """Regional paired junctions at both ends, with distal Y arms omitted."""
-    product = Construct([
-        Segment("left TruSeq paired stem", revcomp(TRUSEQ_STEM), inferred=True),
-        Segment("left adapter-derived dT", "T", inferred=True),
+def native_indexed_segments():
+    return [Segment("TruSeq Indexed paired core", ORSI_INDEXED_ADAPTER[:12], inferred=True),
+            Segment("TruSeq Indexed Read 2 arm", ORSI_INDEXED_ADAPTER[12:33], "r2", inferred=True),
+            Segment("TruSeq LT index", "N" * 6, "i7", placeholder=True, feature=NATIVE_INDEX, inferred=True),
+            Segment("TruSeq P7 complement", ORSI_INDEXED_ADAPTER[39:], "p7", inferred=True)]
+
+
+def native_y_ligated_scene():
+    """Both strands of the Y-ligated MNase fragment, forks unpaired."""
+    adapter = native_truseq_adapter_scene()
+    universal, indexed = adapter.strands["universal"].segs, adapter.strands["indexed"].segs
+    sc = Scene()
+    for name, insert in (("top", NATIVE_INSERT), ("bottom", complement_segments([NATIVE_INSERT])[0])):
+        parts = (*universal, insert, Segment("fragment 3′ dA", "A"), *indexed)
+        if name == "top":
+            sc.strand(name, parts, label="INFERRED Y-ligated DNA strand")
+        else:
+            sc.anneal(name, parts, to="top", pair=(insert.name, NATIVE_INSERT.name),
+                      unpaired=("TruSeq Universal P5/Read 1 arm", "TruSeq Indexed Read 2 arm",
+                                "TruSeq LT index", "TruSeq P7 complement"),
+                      label="INFERRED Y-ligated opposite strand")
+        sc.junction(name, "TruSeq adapter 3′ dT", insert.name, "dT-to-fragment seal")
+        sc.junction(name, "fragment 3′ dA", "TruSeq Indexed paired core", "dA-to-adapter seal")
+    return sc
+
+
+def native_pcr_primers():
+    return (Construct((Segment("P5 enrichment primer", ORSI_P5_PCR, "p5", inferred=True),)),
+            Construct((Segment("P7 enrichment primer", ORSI_P7_PCR, "p7", inferred=True),)))
+
+
+def native_pcr_products(ligated):
+    rp5, rp7 = native_pcr_primers()
+    top = Construct(ligated.strands["top"].segs, name="INFERRED Y-ligated strand")
+    first = PrimerExtension(top, rp7, len(ORSI_P7_PCR),
+                            "The P7 enrichment primer pairs to the TruSeq P7 complement on the ligated strand.")
+    second = PrimerExtension(first.product("Copy from the P7 primer"), rp5, len(ORSI_P5_PCR),
+                             "The copy carries the P5 complement for the P5 enrichment primer.")
+    return first, second
+
+
+def native_library():
+    """Linear TruSeq library from the Y-ligated fragment (universal adapter included once)."""
+    library = Construct([
+        Segment("TruSeq Universal Adapter; P5/Read 1", ORSI_UNIVERSAL_ADAPTER, "r1", inferred=True),
         NATIVE_INSERT,
-        Segment("right fragment-derived dA", "A"),
-        Segment("right TruSeq paired stem", TRUSEQ_STEM, inferred=True),
-    ])
-    return ligation_product_scene(product, NATIVE_INSERT.name, "right fragment-derived dA",
-                                  label="Paired junctions only; distal adapter arms unassigned",
-                                  adapter_group="TruSeq adapter")
+        Segment("fragment-derived dA", "A"),
+        Segment("TruSeq Read 2 arm", ORSI_INDEXED_ADAPTER[:33], "r2", inferred=True),
+        Segment("TruSeq LT index", "N" * 6, "i7", placeholder=True, feature=NATIVE_INDEX, inferred=True),
+        Segment("TruSeq P7 complement", ORSI_INDEXED_ADAPTER[39:], "p7", inferred=True),
+    ], name="INFERRED native TruSeq library")
+    errors = sp.verify(library, NATIVE_SEQ_PRIMERS, required_roles=tuple(p.role for p in NATIVE_SEQ_PRIMERS))
+    if errors:
+        raise ValueError("native TruSeq readout: " + "; ".join(errors))
+    return library
+
+
+NATIVE_SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 
 
 def _native_library_branch(graph, prefix, template, reviewed):
-    """Defining Supplementary Figure1c workflow; historical enzymes/oligos unassigned."""
-    repair=graph.input(prefix+"_repair_enzyme","native end-repair reagents; identities unassigned",MaterialKind.CATALYST)
+    """Defining Supplementary Figure1c workflow with inferred standard TruSeq adapters."""
+    repair=graph.input(prefix+"_repair_enzyme","end-repair enzymes (not named in the inspected 2014 sources)",MaterialKind.CATALYST)
     repaired=graph.product(prefix+"_repaired","end-repaired native fragments",MaterialKind.MOLECULAR,state=Scene.duplex([NATIVE_INSERT], label="blunt end-repaired native duplex"))
     graph.react(prefix+"_repair","End repair (defining FigS1c)",StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
     def recover(key, before, label, *, beads=False):
@@ -138,55 +196,48 @@ def _native_library_branch(graph, prefix, template, reviewed):
         reviewed.extend((key+"_reagent",key));return kept
     clean=recover(prefix+"_repair_phenol",repaired,"Phenol/chloroform after end repair")
     clean=recover(prefix+"_repair_s300",clean,"S-300 spin-column purification after end repair")
-    enzyme=graph.input(prefix+"_tail_enzyme","native dA-tailing reagent; enzyme unassigned",MaterialKind.CATALYST)
+    enzyme=graph.input(prefix+"_tail_enzyme","dA-tailing enzyme (not named in the inspected 2014 sources)",MaterialKind.CATALYST)
     prep=EndPreparedDuplex(Construct([NATIVE_INSERT]),five_prime_phosphate=False,three_prime_overhang="A")
     tailed=graph.product(prefix+"_tailed","opposed native 3′dA ends;5′ chemistry unassigned",MaterialKind.MOLECULAR,state=dA_tailed_scene(prep))
     graph.react(prefix+"_tail","Add3′A overhangs (defining FigS1c)",StepKind.TAILING,((clean,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(tailed,))
     tailed=recover(prefix+"_tail_phenol",tailed,"Phenol/chloroform after A-tailing")
     tailed=recover(prefix+"_tail_s300",tailed,"S-300 spin-column purification after A-tailing")
-    adapter=graph.input(prefix+"_adapter","native Illumina TruSeq adapters named by FigS1c; historical member/strands unassigned",MaterialKind.ADAPTER)
-    ligase=graph.input(prefix+"_ligase","native adapter ligase; identity unassigned",MaterialKind.CATALYST)
-    adapted=graph.product(prefix+"_adapted","Native adapter-ligated DNA, regional junction view",
-                          MaterialKind.MOLECULAR,state=native_truseq_junctions(),inferred=True)
-    graph.react(prefix+"_ligate","INFERRED TruSeq stem — ligate adapters to native 3′ dA ends (Fig. S1c)",
+    adapter=graph.input(prefix+"_adapter","INFERRED TruSeq Universal + Indexed (LT) Adapter",MaterialKind.ADAPTER,
+                        state=native_truseq_adapter_scene(),inferred=True)
+    ligase=graph.input(prefix+"_ligase","adapter ligase (not named in the inspected 2014 sources)",MaterialKind.CATALYST)
+    adapted=graph.product(prefix+"_adapted","INFERRED TruSeq Y-ligated MNase fragment",
+                          MaterialKind.MOLECULAR,state=native_y_ligated_scene(),inferred=True)
+    graph.react(prefix+"_ligate","INFERRED TruSeq adapters — ligate to the native 3′ dA ends (Fig. S1c)",
                 StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                                    (ligase,InputRole.CATALYST)),(adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", native_truseq_stem_scene(), tailed.state,
-                    statement="Fig. S1c specifies A-tailing and TruSeq ligation. The common "
-                    "LT/CD paired stem and terminal 3′ dT are inferred from Illumina's "
-                    "sequence and product documents. Exact historical distal arms, modification "
-                    "pattern and indexes remain unassigned."))
+                    "cohesive", adapter.state, tailed.state, statement=TRUSEQ_SCOPE))
     adapted=recover(prefix+"_postligation_beads",adapted,"AMPure XP bead purification before PCR (Fig. S1c)", beads=True)
-    f=graph.input(prefix+"_forward","native library forward-primer role unassigned",MaterialKind.OLIGO,inferred=True)
-    r=graph.input(prefix+"_reverse","native library opposite-primer role unassigned",MaterialKind.OLIGO,inferred=True)
-    p=graph.input(prefix+"_polymerase","native library-PCR enzyme; identity unassigned",MaterialKind.CATALYST)
-    # Fig. S1c carries ligated DNA through AMPure into PCR. Keep the local
-    # inferred TruSeq stem on the daughter without assigning whole primer sites.
-    retained_window = adapted.state.strands["top"].segs
-    copied = Scene()
-    copied.strand("copy", [
-        role("native library end A; primer boundary unassigned", inferred=True),
-        *retained_window,
-        role("native library end B; index scheme unassigned", inferred=True,
-             molecular_feature=feature("native_sample_index", "sample_index", "unknown")),
-    ], label="INFERRED — representative native PCR daughter")
-    opposite = complement_segments(retained_window)
-    copied.anneal("opposite", opposite, to="copy",
-                  pair=(opposite[-1].name, retained_window[0].name))
-    copied.strand("other", [role("possible templates and background; recovery unassigned")],
+    rp5, rp7 = native_pcr_primers()
+    f=graph.input(prefix+"_forward","INFERRED P5 enrichment primer",MaterialKind.OLIGO,state=rp5,inferred=True)
+    r=graph.input(prefix+"_reverse","INFERRED P7 enrichment primer",MaterialKind.OLIGO,state=rp7,inferred=True)
+    p=graph.input(prefix+"_polymerase","library-PCR polymerase (not named in the inspected 2014 sources)",MaterialKind.CATALYST)
+    first, second = native_pcr_products(adapted.state)
+    final_library = native_library()
+    copied = Scene.duplex(list(final_library), label="INFERRED — TruSeq library duplex",
+                          unpaired=tuple(part.name + "'" for part in final_library if part.is_role_token()))
+    copied.strand("other", [role("remaining Y-ligated templates and background")],
                   label="Separate reaction companions")
     amplified = graph.product(
-        prefix + "_amplified", "Native PCR mixture with amplicons and remaining templates",
+        prefix + "_amplified", "PCR mixture with TruSeq library amplicons and remaining templates",
         MaterialKind.MOLECULAR, state=copied, inferred=True,
     )
-    graph.react(prefix + "_pcr", "INFERRED boundaries — native library amplification (Fig. S1c)",
+    graph.react(prefix + "_pcr", "INFERRED — amplify with P5/P7 enrichment primers (Fig. S1c)",
                 StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
                  (r, InputRole.STRUCTURAL), (p, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    adapted.state,
-                    reason="The native primer identities and first-cycle boundaries remain open."))
+                (amplified,), geometry=StrandPCRGeometry(
+                    adapted.state, (PCRStrandContact("top", r.id, rp7, len(ORSI_P7_PCR)),),
+                    "The P7 enrichment primer pairs to the TruSeq P7 complement on each ligated strand; "
+                    "the P5 site exists only on that copy (see the P5 contact view). Primer sequences "
+                    "are inferred from the authors' 2015 Orsi protocol."))
+    graph.annotate(DetailView(prefix + "_pcr", "INFERRED P5 contact on the P7 copy", second.statement,
+                              state=second.rows()))
     final = recover(prefix + "_postpcr_beads", amplified,
                     "Purify the whole PCR reaction with AMPure XP (Fig. S1c)", beads=True)
     library=graph.product(prefix+"_library","native "+prefix+" library",MaterialKind.LIBRARY,state=final.state,inferred=True)
@@ -198,7 +249,9 @@ def _native_library_branch(graph, prefix, template, reviewed):
         "retains the study's 25-cycle method and records the archive mean separately."
         if prefix == "ip" else ""
     )
-    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+    graph.sequence(library, SequencingPlan(library=native_library(), primers=NATIVE_SEQ_PRIMERS,
+                                          acquired_roles=("Read 1", "Read 2"),
+                                          unassigned_roles=("Index 1 (i7)",),
                                           read_lengths=READ_LENGTHS,
                                           read_uses={"Read 1": "include", "Read 2": "include"},
                                           limitation=SEQUENCING_ENDING + sample_scope))
@@ -219,16 +272,16 @@ SEQ_PRIMERS = ()
 ORSI_ADAPTER_REFERENCE = (
     '<details><summary>Separate later Orsi adapter reference</summary>'
     + panel(orsi_adapter_scene().rows(),
-            caption="2015 Basic Protocol 3 reagent reference. Step 39 uses an optional 5 µL "
-                    "finished-library aliquot on a 2% agarose gel to check size, amplification and "
-                    "adapter dimers. Historical 2014 adapter identity and QC allocation remain unresolved.")
+            caption="2015 Basic Protocol 3 TruSeq Universal and Indexed Adapters, the same strands "
+                    "drawn for the 2014 ligation. Its optional agarose check of a finished-library "
+                    "aliquot is not reported for the 2014 libraries.")
     + '</details>'
 )
 TITLE = 'ORGANIC profiling — native affinity-purified chromatin footprints'
 NOTES = '01_organic_profiling.html'
 SOURCE = '<a href="https://doi.org/10.1038/nmeth.2766">Kasinathan et al., Nature Methods (2014)</a>; the fixed oligo example comes from the authors’ later <a href="https://doi.org/10.1002/0471142727.mb2131s110">detailed Current Protocols procedure (2015)</a>. The 2014 article instead cites <a href="https://doi.org/10.1073/pnas.1110731108">Henikoff et al. (2011)</a> for its modified library preparation.'
 SUMMARY = 'MNase digests unfixed native chromatin before affinity purification of factor-associated DNA. The graph illustrates the yeast 80 mM salt branch; the original source also describes other salt conditions and a separate fly branch. Its paired endpoints and insert lengths report protected fragments.'
-CAVEAT = 'ORGANIC relies on stable native protein–DNA association: weak or rapidly exchanging complexes can be lost, while MNase sequence preference and digestion depth affect boundaries. A titrated MNase ladder, total-digest input and biological replicates are integral controls. INFERRED — the native ligation view shows the common Illumina TruSeq LT/CD ligating stem and terminal dT. Supplementary Figure 1c names TruSeq adapters. Complete historical arms and sample-index assignments remain open. The later Orsi full adapter appears in its own reference panel. The cited 2011 predecessor article is available. Its detailed Supporting Information remains inaccessible through the tested routes. The cited 2013 Zentner Figure S1 caption describes processed binding profiles and supplies no library preparation instruction. The defining article’s cited Online Methods remains under review. These gaps do not establish that historical details were unpublished. The physical initial Y-adapter PCR geometry remains unconstructed.'
+CAVEAT = 'ORGANIC relies on stable native protein–DNA association: weak or rapidly exchanging complexes can be lost, while MNase sequence preference and digestion depth affect boundaries. A titrated MNase ladder, total-digest input and biological replicates are integral controls. INFERRED — Supplementary Figure 1c names TruSeq adapters; the standard TruSeq Universal and LT Indexed Adapter strands from Illumina Adapter Sequences are drawn, the same strands the authors’ 2015 Orsi protocol prints under these names. The study does not report each sample’s 6-base index. The cited 2011 predecessor article is available. Its detailed Supporting Information remains inaccessible through the tested routes. The cited 2013 Zentner Figure S1 caption describes processed binding profiles and supplies no library preparation instruction. The defining article’s cited Online Methods remains under review. These gaps do not establish that historical details were unpublished.'
 FINAL_CAPTION = 'The insert reports repaired MNase-derived fragment boundaries around DNA retained with the affinity-purified factor. The exact adapter arms and six-position index shown here illustrate the separate later Orsi implementation, whose full Universal Adapter is included once with its P5/Read1 overlap. Paired-end geometry is essential because short factor-associated fragments and longer co-occupied or nucleosomal fragments are distinguished by their full insert span.'
 READ_LENGTHS = {'Read 1': 25, 'Read 2': 25}
 SEQUENCING_INTRO = 'The defining study used 25-cycle paired-end HiSeq 2000 sequencing. Standard TruSeq primers read inward from the two native MNase boundaries. The six-position Index1 view belongs to the separately illustrated Orsi variant; it is not a recovered 2014 sample-index assignment or instrument mask.'
@@ -331,8 +384,9 @@ def protocol_graph() -> ProtocolGraph:
 SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec("Read 1",25,"Defining source paired-end genomic boundary read","include"),
             sp.read_spec("Read 2",25,"Defining source paired-end opposite boundary read","include"),
-            sp.read_spec("Index 1 (i7)",None,"Native historical index acquisition/width unassigned","undetermined"),
-            sp.read_spec("Index 2 (i5)",None,"Native historical index scheme/acquisition unassigned","undetermined"))
-SEQUENCING_ENDING="Defining source25-cycle paired-end sequencing. Native adapter/index identity, acquired index cycles and run-primer landing remain unassigned in this capped pass."
+            sp.read_spec("Index 1 (i7)",None,"TruSeq LT 6-base index carried by the inferred adapter; index read not reported","undetermined"))
+SEQUENCING_ENDING=("Defining source: 25-cycle paired-end HiSeq 2000 sequencing. INFERRED — standard TruSeq Read 1, "
+                   "Index 1 and Read 2 primers on the inferred TruSeq adapters; the study does not report an index "
+                   "read or each sample's 6-base index.")
 SEQUENCING_INTRO=""
-CAVEAT += " INFERRED — native library ends and opposing primer roles are unassigned. The exact Orsi oligos are a separate2015 reference and do not assign historical native index geometry or sequencing cycles."
+CAVEAT += " INFERRED — the P5/P7 enrichment primers use the sequences printed in the authors' 2015 Orsi protocol; the 2014 sources name no PCR primers."

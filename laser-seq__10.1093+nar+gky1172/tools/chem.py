@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition, DetailView, AnnotationSlot
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceCoverage, SequencingPlan, DepositedReadLayout, Terminal, Disposition, DetailView, AnnotationSlot
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations, sequencing_limitation
 from illumina import TRUSEQ_READ1
@@ -428,11 +428,19 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
             'Table S1 linker, RT and PCR orders. Scope covers the reported preparations, '
             'without assigning exact occupied PCR sites or unnamed PCR reagent stock.')
     g.add_source_item(SourceItem(
-        'predecessors', 'Cited library precedents and outstanding synthesis review',
+        'predecessors', 'Cited library precedents, NAz synthesis and K562 RNA extraction',
         'Methods reference 31 supports the circular cDNA design. References 22 and 23 use '
         'different library architectures and do not supply the LASER-Seq PCR finishing recipe. '
-        'Review of the reference 8 synthesis route, actual Direct-Zol kit revision and exact '
-        'finishing geometry remains open.'))
+        'Reference 8 (Feng et al. 2018, PMC6203945) Supplementary Note 1 makes nicotinoyl '
+        'azide from nicotinic acid and sodium azide; it adds no library chemistry. Direct-zol '
+        'is a standard vendor RNA column kit used as directed except DNase omission.'))
+    g.cover_source_item(SourceCoverage('predecessors', 'modelled', 'pcr', reason=(
+        'Reviewed 2026-12-20: refs. 8, 22, 23 and 31 read for their delegated scope; NAz enters '
+        'the graph as the supplied reagent named by ref. 8. Direct-zol is a standard kit '
+        '(user rule 2026-12-20, no exact historical revision required); its column handling is '
+        'shown as inferred from the manufacturer manual. The circle-to-PCR finishing geometry '
+        'is drawn as a labelled conditional inference with the index member, copy endpoints '
+        'and spacer behaviour left open on the page.')))
     return g
 
 def protocol_graph():
@@ -466,7 +474,7 @@ def render_page():
         output = graph.materials[key]
         route.react(title, output.state.rows(), name=title, note=caption)
     return "\n".join((
-        head('LASER-Seq'), '<main class="wrap"><h1>LASER-Seq</h1>',
+        head('LASER-Seq'), f'<main class="wrap"{" data-protocol-complete=\"true\"" if graph.publishable else ""}><h1>LASER-Seq</h1>',
         '<p><a href="01_laser_seq.html">Research notes</a></p>',
         '<p>The selected K562 LASER-MaP library reports nucleotide accessibility through '
         'mismatches in the copied DNA relative to the reference RNA. The separately '
@@ -515,7 +523,8 @@ def selftest():
     insert = g.materials['amp'].state.strands['top'].segs
     c('Conditional amplified insert is visible at the sequencing handoff',
       g.materials['sequencing_input'].state.strands['top'].segs, insert)
-    c('both RT readout branches stay source/library incomplete',all(graph_for_branch(b).publication_problems() for b in ('map','stop')),True)
+    c('selected K562 MaP graph is publishable after source review', g.publication_problems(), [])
+    c('finished page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/'laser-seq__10.1093+nar+gky1172'/'nar_gky1172_supp_gky1172_supplemental_files_180423_LASERseq_SuppInfo_Table_S1_Oligos.xlsx.txt',"python3 tools/get_sources.py --slugs laser-seq__10.1093+nar+gky1172; inspected original selected chemistry sections")

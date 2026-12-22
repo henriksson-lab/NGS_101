@@ -484,3 +484,7 @@ among four WTA tubes. Each tube supplies its own PCR product to the
 pooled AMPure cleanup. The schematic follows all four aliquots from that
 allocation.
 [Cell STAR Methods, p. e3](https://doi.org/10.1016/j.cell.2018.02.001)
+
+### Post-PCR cleanup wording (2026-12-20)
+
+🟢 STAR Methods (Transposase fragmentation and selective PCR, Cell pdf p. e3): "To eliminate primer dimers and large fragments, AMPure XP beads were then used"; the same paragraph says fragments other than the 3′-end class "will form self-loops, which impede their binding to PCR primers". The discard note now states both. 🔴 The paper does not report how much of the unamplified internal-fragment material the cleanup removes.

@@ -20,4 +20,10 @@ c("RNA library PCR receives the neutralized tagmentation preparation",
   finish.inputs[0].material, "rna_neutralized")
 c("RNA index PCR draws the neutralized template",
   finish.geometry.template is graph.materials["rna_neutralized"].state, True)
+# Macosko et al. 2015 Table S6 (delegated RNA library PCR): P5-TSO_Hybrid and Nextera_N701.
+import illumina as il, nextera as nx
+c("P5-TSO Hybrid transcription", il.P5 + P.READ1_CUSTOM,
+  "AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC")
+c("Nextera_N701 transcription", nx.n7xx_primer("TCGCCTTA"),
+  "CAAGCAGAAGACGGCATACGAGATTCGCCTTAGTCTCGTGGGCTCGG")
 c.report()

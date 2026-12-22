@@ -81,7 +81,16 @@ lengths remain unverified against the publication 🔴.
 
 The selected fragment drawing carries the original barcode-bearing cDNA
 interval through fragmentation, end preparation and adapter ligation.
-It leaves the native cleavage positions and exact adapter junctions open.
+Fragmentation breakpoints vary between molecules.
+🟡 (2026-12-20) The adapter-ligated state now carries the published
+BC_0243/BC_0244 duplex at both dA-tailed ends: BC_0243's 3′ T pairs with
+each fragment dA, and BC_0244 sits on the opposite strand. The library PCR
+records two strand contacts on that state: BC_0027 ends in the BC_0243
+sequence (`{{= microsplit_graph.BC_0243_TOP }}`) and pairs to BC_0244 on
+each strand; BC_0076 ends in the round-3 handle and pairs only on the
+barcode-bearing strand. Adapter–adapter copies of a fragment therefore lack
+a reverse-primer site. Whether BC_0244 carries a 5′ phosphate is not
+printed in Table S3, so the BC_0244–fragment nick may stay unsealed until PCR.
 The final library derives its barcode and linker order from the original
 first-strand model and keeps the individual cell-specific sequences
 symbolic. The reference Read 2 starts with UMI cycles 1–10, barcode 3 at

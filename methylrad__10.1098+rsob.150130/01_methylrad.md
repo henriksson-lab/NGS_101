@@ -12,7 +12,7 @@ The selected graph starts with prepared Arabidopsis Col-0 aerial-tissue CTAB-ext
 
 ## Whole source orderings
 
-🟢 Table S5 prints all oligos 5′→3′. The independent whole-ordering fixtures are retained in `tools/chem.py`; canonical parts are imported and the actual source adapter pairing is computed locally. `AminoC6` is a physical **3′ amine block**, not a nucleotide. No 5′ phosphate is silently added. `XXXXXX` denotes six sample-index positions; a particular index sequence is unassigned.
+🟢 Table S5 prints all oligos 5′→3′. The independent whole-ordering fixtures are retained in `tools/chem.py`; canonical parts are imported and the actual source adapter pairing is computed locally. `AminoC6` is a physical **3′ amine block**, not a nucleotide. No 5′ phosphate is silently added. `XXXXXX` denotes six sample-index positions; Wang et al. do not list the per-sample index bases (Table S5 and Methods §5.2 print only XXXXXX; data in SRA SRP046208, SRP059569, SRP059524). All adapter and primer bodies are printed, so no primer or adapter bases are left as placeholders. The remaining variable positions are biological (locus-specific tag and overhang bases, matched by the degenerate NNNN adapter windows) or the unprinted sample index.
 
 | Oligo | Verbatim ordering envelope |
 |---|---|

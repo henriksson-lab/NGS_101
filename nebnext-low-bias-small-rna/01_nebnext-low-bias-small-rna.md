@@ -19,20 +19,29 @@ read-through sequences for this particular kit. The schematic now shows
 those known intervals inside the amplified and recovered library. It
 displays the 5′→3′ orientation in which Read 1 traverses the insert,
 with the Read 1 trimming motif downstream of the insert and the reverse
-complement of the Read 2 motif upstream. These are regional sequence
-assignments. The complete ligation adapters, activation and splint
-chemistry, first-copy geometry and exact index member remain open.
+complement of the Read 2 motif upstream. The named LV UDI primer sets
+and those two intervals support the inferred standard dual-index library
+with P5 and P7 termini. The open production route carries that product
+from PCR through both bead selections and elution. The complete
+ligation adapters, activation and splint chemistry, first-copy contacts,
+and sequences immediately outside the trimming intervals remain open.
 
 The E3420 manual names the separately bought E3390/E3392/E3400/E3402/
 E3404/E3406/E3408 LV UDI options. The separately inspected June 2026
 LV UDI manual, §3, prints expected index reads for these product sets.
-This supplies candidate index values without establishing whole primer
-orders, the chosen plate well or a particular kit lot. No public reads
-were examined.
+The eight-base windows on the inferred library show this reference
+family. The chosen wells, full ordered primers and executed kit lot
+remain open.
 [NEB E3420 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale3420.pdf)
 [NEB LV UDI manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale3390_e3392_e3400_e3402_e3404_e3406_e3408.pdf)
 
-The vendor says a single 56-base read is typically sufficient and allows longer or paired reads. This is a recommendation, not an executed run declaration. Original RNA/template and off-target carryover are explicitly unresolved.
+The full standard Read 1 footprint matches the reverse complement of
+the printed Read 2 trimming interval and enters the insert. For optional
+paired-end sequencing, the other interval establishes a 32-base Read 2
+contact, with one base of the standard primer lying outside the printed
+interval. The vendor recommends one 56-base read for typical inserts and
+also allows longer or paired reads. The example has no executed run.
+[Illumina dual-index workflow](https://support-docs.illumina.com/SHARE/IndexedSeq/Content/SHARE/IndexedSequencing/DualIndexWorkflowPE.htm)
 
 ## Bounded migration pass
 

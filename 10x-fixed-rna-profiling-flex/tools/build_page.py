@@ -52,9 +52,11 @@ def render() -> str:
         'barcode in that same compartment. Both reporter classes receive '
         'the GEM barcode and UMI and are preamplified together. Separate '
         'TS and TN index PCRs finish the two libraries.</p>',
-        '<p>The vendor provides both final library layouts. The commercial RNA '
-        'probe orders and the exact bond attaching the antibody multiplexing '
-        'barcode remain unresolved.</p>',
+        '<p>The vendor prints both final library layouts. 10x does not print the '
+        'commercial whole-transcriptome probe orders, the Pre-Amp or Dual Index TS/TN '
+        'primer sequences, or the chemistry that attaches the antibody multiplexing '
+        'barcode. The drawn primers are inferred from the printed library constants '
+        'and standard Illumina index-primer architecture.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "flex_pcr_product", stop_steps={"fix"},
             omit_unchanged={"wash_unbound", "filter_sample", "preamp_cleanup_step"}),

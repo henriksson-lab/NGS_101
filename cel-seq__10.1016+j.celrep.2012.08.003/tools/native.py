@@ -6,11 +6,11 @@ import celseq as C
 from chemdraw import Construct,Scene,Segment,complement_segments,iupac_complement,revcomp,feature,oligo
 from dataclasses import replace
 from copy import deepcopy
-from protocol_model import Drawing, role
+from protocol_model import role
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 
 def rc_parts(parts):
@@ -176,41 +176,33 @@ def rt2_state(primed, primer):
   sc.strand(name, fragment.segs, label=fragment.label)
  return sc
 
-def amplified_state(rt_reaction):
+def amplified_state(rt_reaction, library):
  sc = Scene()
- copy = rt_reaction.strands["second RT cDNA"]
- interior = rc_parts(copy.segs[1:-2])
- anchor = next(index for index, part in enumerate(interior)
-               if part.name.startswith("Copied V anchor"))
- source_anchor = next(part for part in copy.segs if part.name == "Copied V anchor")
- interior[anchor] = replace(source_anchor, name="source V anchor",
-                            top=source_anchor.bottom, bottom=source_anchor.top,
-                            note="The inferred PCR daughter retains the source V anchor.")
- add_duplex(sc, "expected PCR daughter",
-            [*FINAL_LIBRARY.segments[:2], *interior, FINAL_LIBRARY.segments[-1]],
-            "Expected two-primer amplified library retaining the RTP-derived barcode, "
-            "oligo(dT), anchor and insert; native primer footprints unassigned")
+ add_duplex(sc, "expected PCR daughter", library.segments,
+            "Inferred indexed CEL-Seq library using the named TruSeq Small RNA primer family")
  for key in ("second RT cDNA", "RNA template", "other populations"):
   strand = rt_reaction.strands[key]
   sc.strand(key, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
             label="Possible PCR carryover: " + strand.label)
  return sc
 
-def vendor_pcr_copies(rt_reaction):
+def vendor_pcr_copies(rt_reaction, rp1, rpi):
  native_copy = rt_reaction.strands["second RT cDNA"]
- rtp_contact = revcomp(TRUSEQ_SMALL_RNA_RA3)
- rp1_arm = C.CEL1_RA5.removesuffix("GATC")
- rp1 = Construct([Segment("Reference RP1 flow-cell tail", P5, inferred=True),
-                  Segment("Reference RP1 annealing arm", rp1_arm, inferred=True)], name="Reference RP1")
+ rp1_anneal_nt = len(rp1.segments[-1])
+ rpi_anneal_nt = len(TRUSEQ_SMALL_RNA_RA3)
  actual_template = Construct(native_copy.segs, name=native_copy.label)
- first = PrimerExtension(actual_template, rp1, len(rp1_arm),
+ first = PrimerExtension(actual_template, rp1, rp1_anneal_nt,
                          "The reference RP1 binds the complementary study RA5 interval.")
- rpi = Construct([Segment("Reference RPI flow-cell tail", P7, inferred=True),
-                  Segment("Reference index", "N" * 6, placeholder=True, inferred=True, feature=INDEX),
-                  Segment("Reference RPI arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True)], name="Reference RPI")
- second = PrimerExtension(first.product("Reference RP1-initiated strand"), rpi, len(rtp_contact),
+ second = PrimerExtension(first.product("Reference RP1-initiated strand"), rpi, rpi_anneal_nt,
                           "The reference RPI binds the copied RTP interval of the RP1 daughter.")
- return Drawing(tuple(first.rows() + second.rows()))
+ final = PrimerExtension(second.product("Reference RPI-initiated strand"), rp1, rp1_anneal_nt,
+                         "Reciprocal copying preserves both outer PCR ends.").product()
+ names = ("P5 outer arm", "RP1 arm", "RA5 continuation", "cell barcode", "oligo(dT)",
+          "source V anchor", "transcript insert", "RPI arm complement", "i7", "P7 outer arm complement")
+ renamed = tuple(replace(part, name=name)
+                 for part, name in zip(final.segments, names, strict=True))
+ return Construct(renamed, name="Inferred original CEL-Seq library"), second
+
 
 def graph_tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None): return g.input(i,label,kind,state=state)
@@ -228,7 +220,9 @@ TITLE="CEL-seq — native barcoded T7 linear amplification"
 NOTES="01_cel-seq.html"
 SOURCE='<a href="https://doi.org/10.1016/j.celrep.2012.08.003">Hashimshony et al., Cell Reports (2012)</a>, with the original CEL-Seq protocol and supplemental methods.'
 SUMMARY="Per-cell RT and second-strand synthesis precede pooling. A paired T7 promoter produces antisense RNA, whose tag-retaining fragments acquire the native RA3 adapter, a second RT copy and indexed PCR."
-CAVEAT="INFERRED — The RA3 adapter and RTP primer are modeled using Illumina’s TruSeq Small RNA sequences and the archived Rev C guide for the named kit. The edition used by the study, the adapter’s end modifications and the selected RPIX order remain open."
+CAVEAT = ("The RA3, RTP, RP1 and RPI arms are inferred using Illumina’s TruSeq Small RNA "
+          "sequence reference and the archived Rev C guide for the kit named by the authors. "
+          "The exact study kit revision, adapter end modifications and RPIX member remain open.")
 RT2_LABEL="INFERRED — RTP-derived single-stranded cDNA"
 ADAPTER_MOD3="native RA3 terminal modification unassigned"
 INDEX=feature("cel_library_index","sample_index","unknown")
@@ -243,17 +237,28 @@ def adapter_parts():
 
 def rtp_arm():
  return Segment("RTP primer-derived arm", "G" + revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True)
-FINAL_LIBRARY=Construct([role("native RP1-derived end"),Segment("RA5 source handle",C.CEL1_RA5,"r1"),Segment("cell barcode","N"*8,"cbc",placeholder=True,feature=C.CELL_BARCODE),Segment("copied oligo(dT)","T"*24),Segment("source V anchor",C.ANCHOR,bottom=iupac_complement(C.ANCHOR),placeholder=True),role("native tag insert"),role("RA3/RPIX-derived indexed end",molecular_feature=INDEX)],name="CEL-seq native library boundary")
-SEQ_PRIMERS=()
-FINAL_CAPTION="Source-positive barcode8 and tag insert; native outer arms/index extent unassigned."
-SEQUENCING_ENDING="HiSeq2000 paired-end: Read1 at least15 bases, Read2 50; Illumina library barcode acquired when needed. Exact primer sites and selected index extent unassigned."
-READ_SPECS = (
-    sp.read_spec("Read 1", "at least 15", "8-base cell barcode then poly(T)", "extract"),
-    sp.read_spec("Read 2", 50, "transcript 3′ tag", "include"),
-    sp.read_spec("Index 1 (i7)", None, "RPIX library identity; acquired when needed", "demultiplex"),
+PCR_FORWARD = Construct([
+ Segment("P5 outer arm", P5, "p5", inferred=True),
+ Segment("RP1 priming arm", C.CEL1_RA5.removesuffix("CGATC"), "r1", inferred=True),
+], name="Inferred RP1 primer")
+PCR_REVERSE = Construct([
+ Segment("P7 outer arm", P7, "p7", inferred=True),
+ Segment("i7", "N" * 6, "cbc", placeholder=True, inferred=True, feature=INDEX),
+ Segment("RPI priming arm", TRUSEQ_SMALL_RNA_PCR_ARM, "r2", inferred=True),
+], name="Inferred RPI reference family")
+SEQ_PRIMERS = (
+ sp.SeqPrimer("Read 1", "Candidate Small RNA Read 1 contact", C.CEL1_RA5),
+ sp.SeqPrimer("Read 2", "Candidate Small RNA Read 2 contact", TRUSEQ_SMALL_RNA_PCR_ARM),
+ sp.SeqPrimer("Index 1 (i7)", "Candidate optional index contact", revcomp(TRUSEQ_SMALL_RNA_PCR_ARM)),
 )
-READ_SPECS_NOTE = ("The supplement describes an optional Illumina index read. "
-                   "Acquisition and cycle count for a specific run remain unassigned.")
+FINAL_CAPTION = "Inferred original CEL-Seq library using the cited TruSeq Small RNA primer family."
+SEQUENCING_ENDING = (
+    "HiSeq 2000 paired-end sequencing reads the barcode end for at least 15 bases and the "
+    "transcript's 3′ tag for 50 bases. The supplement reports an Illumina library index read "
+    "when needed. The shown six-base window is the vendor reference family. The actual "
+    "kit revision, loaded primers and index acquisition for each run remain unassigned."
+)
+
 def oligos(): yield oligo("original CEL-seq RT primer",rt_parts())
 
 def protocol_graph():
@@ -373,10 +378,15 @@ def protocol_graph():
              ((primed, InputRole.TEMPLATE), (carried_rtp, InputRole.STRUCTURAL),
               (rt2, InputRole.CATALYST), (rt_dntp, InputRole.STRUCTURAL),
               (rt_buffer, InputRole.CONDITION)), rt2_state(primed.state, carried_rtp.state.segments))
- pcr_source = SOURCE + " Supplementary Protocol, PCR amplification"
+ pcr_source = (
+     SOURCE + ' Supplementary Protocol, PCR amplification; '
+     '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm">'
+     'Illumina TruSeq Small RNA oligo table</a>, document 1000000002694 v22.'
+ )
  pcr_mix = inp("rtp_cdna_pcr_premix", "35.5 µL premix containing PML, RP1 and water",
                MaterialKind.MOLECULAR)
- f = out("rp1", "TruSeq RP1 in the premix; order unresolved", None, MaterialKind.OLIGO)
+ f = g.product("rp1", "Candidate TruSeq RP1 in the premix", MaterialKind.OLIGO,
+               state=PCR_FORWARD, source=pcr_source, inferred=True)
  pol = out("pml", "Amplification catalyst from the Illumina PML contribution",
            None, MaterialKind.CATALYST)
  diluent = out("pcr_premix_diluent", "8.5 µL Ultra Pure Water from the premix",
@@ -384,28 +394,25 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify the components supplied in one PCR premix",
          StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),), (f, pol, diluent),
          changes_molecule=False, source=pcr_source)
- r = inp("rpix", "Separate 2 µL of uniquely indexed TruSeq RPIX; exact member unassigned",
-         MaterialKind.OLIGO,
-         Construct([role("RPIX primer region", molecular_feature=INDEX)],
-                   name="Uniquely indexed TruSeq RPIX; native extent unresolved"))
+ r = g.input("rpix", "Candidate TruSeq RPIX family; selected member unassigned",
+             MaterialKind.OLIGO, state=PCR_REVERSE,
+             source=pcr_source, inferred=True)
  g.declare_reviewed_scope((pcr_mix.id, "pcr_premix_components"), pcr_source)
- library = out("library", "Native CEL-seq amplified library", amplified_state(copied.state), MaterialKind.LIBRARY)
- g.react("library_pcr", "Amplify RTP-derived single-stranded cDNA with RP1 and RPIX",
+ final, rpi_copy = vendor_pcr_copies(copied.state, f.state, r.state)
+ library = out("library", "Indexed CEL-Seq library", amplified_state(copied.state, final),
+               MaterialKind.LIBRARY)
+ g.react("library_pcr", "Amplify RTP-derived cDNA with RP1 and RPIX",
          StepKind.PCR, ((copied, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
                         (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
                         (diluent, InputRole.CONDITION)), (library,),
-         geometry=PCRGeometry.unavailable(
-             copied.state, reason="The native single-stranded RTP-derived cDNA retains the copied "
-                                  "RNA fragment. The historical RPIX member and exact order and "
-                                  "placement of RP1 and RPIX on starting templates or daughters "
-                                  "remain unresolved."),
-         source=SOURCE + " Supplementary Protocol, PCR Amplification")
- g.annotate(DetailView("library_pcr", "INFERRED — two successive copies with the Illumina reference primers",
-  "Reference RP1 pairs to the copied study RA5 region on the cDNA. "
-  "The reference RPI then pairs with the copy of the inferred RTP segment. "
-  "The primer sequences come from Illumina's sequence reference. "
-  "The study's historical kit revision and selected RPIX member remain open.",
-  state=vendor_pcr_copies(copied.state)))
+         geometry=StrandPCRGeometry(
+             copied.state, (PCRStrandContact("second RT cDNA", f.id, f.state,
+                                             len(f.state.segments[-1])),),
+             "The inferred RP1 3′ region pairs to the copied RA5 arm of the incoming single strand. "
+             "RPI can anneal on the RP1 daughter."),
+         source=pcr_source)
+ g.annotate(DetailView("library_pcr", "Inferred RPI contact on the RP1 daughter",
+                      rpi_copy.statement, state=rpi_copy.rows()))
  cleanup_source = SOURCE + " Supplementary Protocol, Bead Cleanup of PCR Products"
  ethanol_wash = inp("final_ethanol_wash", "Freshly prepared 80% ethanol", MaterialKind.CONDITION)
  elution = inp("final_resuspension_buffer", "Illumina Resuspension Buffer", MaterialKind.CONDITION)
@@ -469,7 +476,8 @@ def protocol_graph():
          (loading,), changes_molecule=False, source=qc_source)
  g.declare_reviewed_scope(("select_submission", loading_condition.id, loading.id), qc_source)
  g.declare_reviewed_scope((instrument.id,), "Hashimshony et al. 2012, Supplemental Experimental Procedures, Sequencing.")
- g.sequence(loading, SequencingPlan(limitation=SEQUENCING_ENDING, acquired_roles=("Read 1", "Read 2"),
+ g.sequence(loading, SequencingPlan(library=final, primers=SEQ_PRIMERS, limitation=SEQUENCING_ENDING,
+                                   acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)",),
                                    read_lengths={"Read 2": 50},
                                    read_uses={"Read 1": "extract", "Read 2": "include"}))
  g.declare_reviewed_scope(("mrna","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","hml","ligate_adapter","stp","stop_ligation","dilution_water","dilute_ligation","allocate_ligated_rna","rtp","rtp_anneal_conditions","anneal_rtp","ssii","rt2_dntp","rt2_buffer","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)

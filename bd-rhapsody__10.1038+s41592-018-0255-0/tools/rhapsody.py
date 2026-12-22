@@ -1,31 +1,14 @@
-"""Construct model for the documented BD Rhapsody WTA alpha workflow.
-
-Provenance.  The platform paper (Yoon et al., Nat Methods 2019) is a kit user and prints
-no Rhapsody oligo.  The one real sequence drawn here, `RANDOMER_HANDLE`, is printed by BD
-itself in the Whole Transcriptome Analysis Alpha Protocol 23-21179-00 (12/2018), a vendor
-document mirrored in the scg_lib_structs repository under `data/BD/` (the manifest records
-the mirrored copy and the hand-fetched one as md5-identical, so it is an ordinary vendor
-original whichever name it sits under).
-
-The remaining bead details are unresolved in the checked sources.  The BD instrument user guide (Doc ID
-214062 Rev. 2.0) gives only the cartoon order `Univ | CL | UMI | poly(T)` with the legend
-"Univ: universal oligo; CL: cell label; UMI: Unique Molecular Identifier" -- an order, not
-bases and not lengths.  The checked guides give no bead bases, cell-label or UMI length, no
-Universal Oligo sequence and no library-primer sequence, so those are symbolic placeholders created
-`inferred=True`; the drawing therefore claims no width for them.
-
-The scg_lib_structs drawn page is **not** a source here: it is inspiration only, nothing
-is taken from it, and agreement with it is not verification.  Its own author describes its
-bead and primer sequences as an educational guess reconstructed from read data, which is
-not a vendor or author statement; an earlier revision of the research note reproduced
-them, and they are no longer asserted anywhere.
-"""
+"""Yoon et al. historical organoid library and the separate BD Alpha comparison."""
 from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct,Scene,Segment,feature, revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature, revcomp
+from adapter_ligation import AdapterLigationGeometry
+from protocol_model import molecule, role
 from pcr import PCRGeometry
+import illumina as il
+import seqprimers
 from protocol_graph import (InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,
                             SourceDiscrepancy,StepKind,Disposition,Terminal)
 
@@ -116,7 +99,7 @@ def spri_cleanup(graph, template, key, label):
     return eluate
 
 
-def protocol_graph():
+def alpha_reference_graph():
     source=("Chemistry authority: BD Whole Transcriptome Analysis Alpha Protocol "
             "23-21179-00 (December 2018); application paper (catalogue identity, not platform-development authority): "
             "https://doi.org/10.1038/s41592-018-0255-0")
@@ -368,4 +351,216 @@ def protocol_graph():
         "universal_oligo","rpe_reverse","rpe_polymerase","split_rpe_pcr",
         "rpe_pcr_1","rpe_pcr_2","pool_rpe_pcr","rpe_pcr_cleanup_beads","rpe_pcr_cleanup",
         "library_forward","library_reverse","library_polymerase","library_pcr","library"),source)
+    return graph.require_publishable()
+
+YOON_SOURCE = "Yoon et al. Nature Methods 2019, Single-cell gene expression, version of record p. 6"
+GEO_SOURCE = "Yoon et al. matched sample GSM2878890, extraction protocol and data processing"
+NATIVE_DISCREPANCY = (
+    "GSM2878890's extraction text gives a total 27-base cell label and eight-base molecular index. "
+    "Its processing text lists three 8-mer whitelists and uses overlapping label and UMI coordinates. "
+    "The sample supports three label sections and an eight-base UMI. Exact section widths and cycle positions remain open."
+)
+PCR_PRIMER_EXCEPTIONS = {
+    "native_universal_pcr": (
+        "Yoon's original Methods name 22 cycles of universal amplification after adapter ligation. "
+        "Birey's preparation reports the same general order without defining these primer "
+        "sequences. Fan's targeted and nested PCR primers belong to a different library route."
+    ),
+    "native_random_pcr": (
+        "Yoon's original Methods specify a random-priming PCR on the amplified library. "
+        "The original random and opposing primer orders remain open. The drawn TruSeq Read 2, "
+        "P5 and P7 arms are standard-sequence inferences from Fan's CytoSeq bead and nested-primer "
+        "flank, not printed primers. The December 2018 Alpha Randomer is a separately documented "
+        "reagent for a different reaction order."
+    ),
+}
+NATIVE_CLS = tuple(feature(f"native_cls_{i}", "cell_barcode", "unknown",
+                           note="GSM2878890 reports a decoded section with unresolved physical length.")
+                   for i in range(1, 4))
+
+
+# Fan et al. 2015 Science Supplementary Materials, SI Fig. 1 (fan-sm.pdf p. 2) draws the
+# CytoSeq bead oligo as "Illumina seq primer 1 | Cell Label | Molecular label | oligodT"
+# and prints no bases for that primer site. GSM2878890 begins Read 1 at the first cell-label
+# section, so the Read 1 primer must end immediately 5' of that section. The standard
+# TruSeq Read 1 sequence stands in for the unprinted site (vendor-standard rule, inferred).
+NATIVE_READ1_SITE_NOTE = (
+    "INFERRED — standard TruSeq Read 1 sequence. Fan et al. 2015 SI Fig. 1 labels this bead "
+    "region Illumina sequencing primer 1 without printing bases; GSM2878890 starts Read 1 "
+    "at the first cell-label section.")
+# Fan SI Table 1 nested primers carry the common 5' flank CAGACGTGTGCTCTTCCGATCT, the 3'
+# 22 bases of TruSeq Read 2; the December 2018 Alpha Randomer handle is its 3' 23 bases.
+FAN_NESTED_FLANK = "CAGACGTGTGCTCTTCCGATCT"
+NATIVE_I7 = feature("native_i7", "sample_index", "unknown",
+                    note="Fan's adapter PCR adds a six-base sample index with P7; the Yoon run's index occupancy is open.")
+
+
+def native_read1_site():
+    return Segment("Read 1 primer site", il.TRUSEQ_READ1, "r1", inferred=True,
+                   note=NATIVE_READ1_SITE_NOTE)
+
+
+def _native_capture_parts():
+    return [
+        native_read1_site(),
+        role("Cell label section 1", molecular_feature=NATIVE_CLS[0]),
+        role("Bases between sections 1 and 2"),
+        role("Cell label section 2", molecular_feature=NATIVE_CLS[1]),
+        role("Bases between sections 2 and 3"),
+        role("Cell label section 3", molecular_feature=NATIVE_CLS[2]),
+        Segment("Eight-base molecular index", "N" * 8, "umi", placeholder=True, feature=UMI_FEATURE),
+        Segment("Poly(dT) tract", "T" * DRAWN_POLYT, inferred=True,
+                note="Representative drawing width. The exact ordered length is open."),
+    ]
+
+
+def _native_duplex(construct):
+    scene = Scene()
+    parts = construct.segments
+    mate = complement_segments(parts)
+    unpaired = tuple(part.name for part in mate if part.is_role_token())
+    scene.strand("retained strand", parts, label=construct.name)
+    scene.anneal("opposite strand", mate, to="retained strand",
+                 pair=("Poly(dT) tract'", "Poly(dT) tract"), unpaired=unpaired)
+    return scene
+
+
+def protocol_graph():
+    """Track only the historical day-105 hCS-FF library used by Yoon et al."""
+    graph = ProtocolGraph("BD Rhapsody WTA", authority=YOON_SOURCE)
+    target = Construct((
+        role("Unspecified transcript"),
+        Segment("3′ poly(A) tract", "A" * DRAWN_POLYT, inferred=True),
+    ), name="Polyadenylated cellular RNA")
+    cells = graph.input("native_cells", "Single cells from day-105 hCS-FF",
+                        MaterialKind.BIOLOGICAL, state=target, primary=True, source=YOON_SOURCE)
+    capture = _native_capture_parts()
+    bead = graph.input("native_bead", "Barcoded oligo(dT) on the capture bead",
+                       MaterialKind.ADAPTER, state=Construct(capture), inferred=True, source=GEO_SOURCE)
+    microwells = graph.input("native_microwells", "Rhapsody microwells",
+                             MaterialKind.CONDITION, source=YOON_SOURCE)
+    partitioned = graph.product("native_partitioned_cells", "Representative singly occupied microwells",
+                                MaterialKind.BIOLOGICAL, state=cells.state)
+    other_wells = graph.product("native_other_wells", "Other occupancy outcomes",
+                                MaterialKind.MOLECULAR)
+    graph.react("native_partition", "Distribute dissociated cells among microwells",
+                StepKind.PARTITION, ((cells, InputRole.TEMPLATE), (microwells, InputRole.CONDITION)),
+                (partitioned, other_wells), changes_molecule=False, source=YOON_SOURCE)
+    graph.mark_terminal(Terminal(other_wells.id, Disposition.UNRESOLVED,
+                                 "Physical fates outside the selected single-cell wells are open."))
+    lysis = graph.input("native_lysis", "Cell lysis buffer in the bead-containing wells",
+                        MaterialKind.CONDITION, source=YOON_SOURCE)
+    hybrid = Scene()
+    hybrid.strand("RNA", target.segments, label="Cellular RNA")
+    hybrid.anneal("bead oligo", capture, to="RNA", pair=("Poly(dT) tract", "3′ poly(A) tract"))
+    captured = graph.product("native_captured", "Cellular RNA captured on beads",
+                             MaterialKind.MOLECULAR, state=hybrid, inferred=True)
+    graph.react("native_capture", "After bead addition and lysis, polyadenylated RNA binds the labelled beads",
+                StepKind.HYBRIDIZATION,
+                ((partitioned, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+                 (lysis, InputRole.CONDITION)), (captured,), source=YOON_SOURCE)
+    recovered = graph.product("native_recovered", "Capture beads recovered together",
+                              MaterialKind.MOLECULAR, state=captured.state)
+    graph.react("native_recover_beads", "Recover the beads in a shared tube", StepKind.GENERIC,
+                ((captured, InputRole.TEMPLATE),), (recovered,),
+                changes_molecule=False, source=YOON_SOURCE)
+    rt = graph.input("native_rt", "Reverse transcriptase; native product unassigned",
+                     MaterialKind.CATALYST, source=YOON_SOURCE)
+    transcript = role("RNA-derived cDNA")
+    first_parts = [*capture, transcript]
+    first = graph.product("native_first", "Bead-linked first-strand cDNA", MaterialKind.MOLECULAR,
+                          state=Construct(first_parts), inferred=True)
+    graph.react("native_reverse_transcribe", "Copy RNA from the bead primer", StepKind.REVERSE_TRANSCRIPTION,
+                ((recovered, InputRole.TEMPLATE), (recovered, InputRole.SELF_PRIMER),
+                 (rt, InputRole.CATALYST)), (first,), source=YOON_SOURCE)
+    retained = graph.product("native_retained", "Beads selected for this library",
+                             MaterialKind.MOLECULAR, state=first.state)
+    archived = graph.product("native_archived", "Archived bead fraction",
+                             MaterialKind.MOLECULAR, state=first.state)
+    graph.react("native_subsample", "Keep beads representing about 67% of captured cells",
+                StepKind.SPLIT, ((first, InputRole.TEMPLATE),), (retained, archived),
+                changes_molecule=False, source=YOON_SOURCE)
+    graph.mark_terminal(Terminal(archived.id, Disposition.STORED, "The original Methods report archiving the other beads."))
+    polymerase = graph.input("native_second_polymerase", "Second-strand synthesis enzyme; identity open",
+                             MaterialKind.CATALYST, source=YOON_SOURCE)
+    duplex = graph.product("native_second", "Bead-derived double-stranded cDNA",
+                           MaterialKind.MOLECULAR, state=_native_duplex(Construct(first_parts)), inferred=True)
+    graph.react("native_second_strand", "Copy the complementary cDNA strand", StepKind.EXTENSION,
+                ((retained, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (duplex,),
+                source=YOON_SOURCE)
+    adapter = graph.input("native_ligation_adapter", "Universal amplification adapter; ordered ends open",
+                          MaterialKind.ADAPTER, state=molecule("Ligation adapter", (role("Adapter sequence not printed (Yoon, Birey Methods name only \"adaptor ligation\")"),)),
+                          source=YOON_SOURCE)
+    ligase = graph.input("native_ligase", "Ligation enzyme; identity open", MaterialKind.CATALYST, source=YOON_SOURCE)
+    adapted_state = _native_duplex(Construct([*first_parts, role("Ligated adapter; sequence not printed in Yoon or Birey Methods")],
+                                             name="Adapter-bearing cDNA; exact seam open"))
+    adapted = graph.product("native_adapted", "Adapter-ligated cDNA", MaterialKind.MOLECULAR,
+                            state=adapted_state, inferred=True)
+    graph.react("native_ligate", "Ligate the adapter for universal amplification", StepKind.LIGATION,
+                ((duplex, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+                (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                    "The Methods give the handoff order. Physical adapter termini and the exact ligation site remain open.",
+                    duplex.state, adapter.state), source=YOON_SOURCE)
+    universal_near = graph.input("native_universal_near", "Bead-side universal PCR primer role",
+                                 MaterialKind.OLIGO, source=YOON_SOURCE, inferred=True)
+    universal_far = graph.input("native_universal_far", "Opposing universal PCR primer role",
+                                MaterialKind.OLIGO, source=YOON_SOURCE, inferred=True)
+    universal_pol = graph.input("native_universal_polymerase", "Native universal PCR polymerase",
+                                MaterialKind.CATALYST, source=YOON_SOURCE)
+    amplified = graph.product("native_amplified", "Universally amplified transcript cDNA",
+                              MaterialKind.MOLECULAR, state=adapted.state)
+    universal_cycles = graph.input("native_universal_cycles", "22 cycles (reported)", MaterialKind.CONDITION,
+                                   source=YOON_SOURCE)
+    graph.react("native_universal_pcr", "Amplify the ligated cDNA with the universal primers", StepKind.PCR,
+                ((adapted, InputRole.TEMPLATE), (universal_near, InputRole.STRUCTURAL),
+                 (universal_far, InputRole.STRUCTURAL), (universal_pol, InputRole.CATALYST),
+                 (universal_cycles, InputRole.CONDITION)), (amplified,),
+                geometry=PCRGeometry.unavailable(adapted.state, reason=PCR_PRIMER_EXCEPTIONS["native_universal_pcr"]),
+                source=YOON_SOURCE)
+    random = graph.input("native_random_primers", "Native random-primer pool; orders open",
+                         MaterialKind.OLIGO, source=YOON_SOURCE)
+    random_opposite = graph.input("native_random_opposite", "Bead-side enrichment primer role",
+                                  MaterialKind.OLIGO, source=YOON_SOURCE, inferred=True)
+    random_pol = graph.input("native_random_polymerase", "Native random-priming PCR polymerase",
+                             MaterialKind.CATALYST, source=YOON_SOURCE)
+    library_dna = Construct([
+        Segment("P5 flow-cell arm", il.P5, "p5", inferred=True,
+                note="INFERRED — standard Illumina P5; Fan's final adapter PCR adds P5."),
+        *capture,
+        role("Selected transcript 3′ region"),
+        Segment("Read 2 primer site'", revcomp(il.TRUSEQ_READ2), "r2", inferred=True,
+                note="INFERRED — TruSeq Read 2 site; Fan's nested flank and the BD Randomer handle are its 3′ part."),
+        role("i7 sample-index position; occupancy open", molecular_feature=NATIVE_I7, inferred=True),
+        Segment("P7 flow-cell arm'", il.P7_RC, "p7", inferred=True,
+                note="INFERRED — standard Illumina P7; Fan's final adapter PCR adds P7."),
+    ], name="Historical native BD Rhapsody library")
+    enriched = graph.product("native_enriched_library", "PCR library enriched for transcript 3′ regions",
+                             MaterialKind.LIBRARY, state=_native_duplex(library_dna), inferred=True)
+    graph.react("native_random_pcr", "INFERRED — Random-prime the amplified cDNA to retain transcript 3′ ends; standard Illumina arms shown",
+                StepKind.PCR, ((amplified, InputRole.TEMPLATE), (random, InputRole.STRUCTURAL),
+                               (random_opposite, InputRole.STRUCTURAL),
+                               (random_pol, InputRole.CATALYST)), (enriched,),
+                geometry=PCRGeometry.unavailable(amplified.state, reason=PCR_PRIMER_EXCEPTIONS["native_random_pcr"]),
+                source=YOON_SOURCE)
+    hi_seq = graph.input("native_hi_seq", "Illumina HiSeq 2500", MaterialKind.CONDITION,
+                         source=YOON_SOURCE)
+    library = graph.product("native_library", "Day-105 hCS-FF library used for paired-end sequencing",
+                            MaterialKind.LIBRARY, state=enriched.state, inferred=True, source=YOON_SOURCE)
+    graph.react("native_sequence", "The transcript 3′ library goes to the HiSeq 2500",
+                StepKind.GENERIC, ((enriched, InputRole.TEMPLATE), (hi_seq, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=YOON_SOURCE)
+    graph.sequence(library, SequencingPlan(
+        library=library_dna, primers=(seqprimers.TRUSEQ["R1"], seqprimers.TRUSEQ["R2"]),
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 101, "Read 2": 101},
+        read_uses={"Read 1": "extract", "Read 2": "include"},
+        limitation=("The article reports 101-base pairs on HiSeq 2500. The sample identifies "
+                    "barcode and molecular-index extraction from Read 1 and transcript alignment from Read 2. "
+                    "The TruSeq Read 1/Read 2 sites and P5/P7 arms are inferred standard Illumina sequence: "
+                    "Fan's CytoSeq bead names Illumina sequencing primer 1 and its nested primers carry the "
+                    "TruSeq Read 2 flank, but neither Yoon nor Fan prints the bead site or the native outer "
+                    "primers. Whether one random-priming PCR or a further amplification adds the outer arms, "
+                    "and the run's index acquisition, remain open."),
+    ))
+    graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), YOON_SOURCE + "; " + GEO_SOURCE)
     return graph.require_publishable()

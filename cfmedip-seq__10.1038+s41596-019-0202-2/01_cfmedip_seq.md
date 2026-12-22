@@ -38,8 +38,14 @@ denatured cfDNA. The paper permits equivalents and does not specify a
 study lot or manual revision.
 
 The same NEB Set 1 table identifies the universal primer sequence and
-indexed-primer family. The model exposes the constant primer regions and
-keeps the sample’s index and checked first-copy PCR geometry open. The
+indexed-primer family. 🟡 Since the 2026-12-20 prose round the model draws
+the NEBNext Index 1 Primer (manual p. 4: `CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T`,
+expected index read `ATCACG`) as the representative Set 1 member, marked
+inferred, because the article does not report which index each sample
+received. The readout declares the standard TruSeq Read 1, Index 1 and
+Read 2 primers (inferred from the NEBNext primer ends); Read 1 and Read 2
+are the Step 158 PE75 reads and the index read stays a candidate because
+the article does not report it. The
 vendor revision history records a January 2018 correction to the printed
 adapter sequence. The selected sequence here comes from the cited
 edition. The earlier product revision and original study lot remain

@@ -1,6 +1,6 @@
 # SiMSen-Seq
 
-DefiningDOI[10.1093/nar/gkw224](https://doi.org/10.1093/nar/gkw224). This is a capped published-source pass and private incomplete model, not a finished schematic or accepted absence audit.
+DefiningDOI[10.1093/nar/gkw224](https://doi.org/10.1093/nar/gkw224). The finished schematic follows the restoration review at the end of this note; it is not an accepted absence audit.
 
 ## Selected plasma TP_4 library
 
@@ -71,3 +71,15 @@ The published Sequencing Methods state 150 bases for full runs sequenced in eith
 ### Checkpoint 4300 source follow-up
 
 The published Sequencing Methods state that the full libraries were multiplexed per lane. The preview preserves the visible selected TP_2 duplex as one contribution to this pool and at subsequent allocation. The individual pool members and acquired index cycles remain open.
+
+## Restoration review — 2026-12-20
+
+🟢 Re-read the published PMC4914102 Methods (barcoding and library construction, sequencing and sequence analysis), the hairpin-design Results with Figure 1, Supplementary Table S1 (File008), the supplementary figure legends (File006/File007) and Table S2 (File009). The library Methods cite no procedural predecessor or kit protocol. Safe-SeqS (ref. 20) is a comparator that the authors could not reproduce, and Schmitt et al. (ref. 19) is cited only for conceptually similar consensus analysis. AMPure XP is used per the manufacturer's instructions at the stated ratios. File007 and File009 add no library chemistry.
+
+🟡 The page follows TP_4 as one representative of the Table S1 targets that share the same route. Standard Illumina read and index primers are drawn on the final library under the 2026-12-20 standard-chemistry rule.
+
+🔴 Not reported per sample: other target arms in a given pool, the SMA1/SMA4 no-GG and SMA2 GGG forward-primer variants in use, the sample-to-index allocation and the single- or paired-end mode of the TP_4 pool. These are open study values.
+
+⚠️ Published discrepancy: the Results give the hairpin Tm as 74.0 ± 0.3 °C (PDF text line 193), while the Figure 1D legend gives a mean of 70.01, SD ± 0.24 for the same 36 primers (line 253). The model uses neither value; it is declared as a `SourceDiscrepancy` on the barcoding PCR and shown on the page.
+
+The graph items `native_target_assignments` and `native_read_register` are covered as `excluded` with this review as their reason. The page carries the finished-schematic marker. The readout follows the graph-derived workflow, and the PCR programs, protease dose and AMPure ratio are reaction conditions rather than step labels.

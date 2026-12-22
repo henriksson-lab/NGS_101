@@ -112,3 +112,8 @@ sample-index primer and complete native duplex remain open.
 The three molecular routes keep the cell-barcode identity shared. The
 ATAC library acquires that barcode in forward Index 2. The transcript
 and antibody-tag libraries acquire it in Read 1 alongside their UMIs.
+
+
+## Primer and adapter placeholders (2026-12-20)
+
+🟡 Tagmented accessible DNA is drawn with Nextera-type s5-ME and s7-ME ends and nine-base gaps (inferred; the Multiome ATAC Enzyme B oligos are not printed), and the ATAC index primer as P7 + i7 + Nextera Read 2. 🔴 10x Pre-Amp Primers PN-2000271 and cDNA Primers PN-2000089 are not printed in the sources read.

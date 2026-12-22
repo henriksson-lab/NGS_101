@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+import nanopore_library as ont
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -105,8 +106,11 @@ def protocol_graph():
         'Associated PMC8995386, MNase cleavage and library preparation Methods; selected '
         'DNA recovery through aqueous extraction and ethanol precipitation.',
     )
-    donor_view = molecule('AMX stock', [role('Adapter Mix strands and ends unassigned')])
-    adapter = g.input('adapter','Nanopore Adapter Mix (AMX)',K.ADAPTER,state=donor_view,source=METHOD_S1)
+    # INFERRED SQK-LSK109 AMX DNA strands from ONT's Dorado templates (class b,
+    # ref/concepts/ont_adapter_disclosure.md); motor and leader not published.
+    donor_view = ont.ligation_adapter_scene(ont.ligation_adapter('SQK-LSK109'), name='AMX', declare_end=False)
+    adapter = g.input('adapter','Nanopore Adapter Mix (AMX); DNA strands inferred',K.ADAPTER,state=donor_view,
+                      inferred=True,source=METHOD_S1)
     ligase = g.input('ligase', 'NEBNext Quick T4 DNA Ligase', K.CATALYST, source=METHOD_S1)
     ligation_buffer = g.input('ligation_buffer', 'Ligation Buffer (LNB)',
                               K.CONDITION, source=METHOD_S1)

@@ -41,7 +41,7 @@ Its table defines `L` as a 3′-OH blocking group; Fig. 1 caption identifies an 
 
 ## Reported readout, metadata and remaining model work
 
-🟢 The original discusses 32-nt Solexa sequence segments as representative (Discussion 187), and its mutation-control example discusses 40-nt reads (Results 103). These contextual values are not promoted to one universal run length. The current graph exposes no exact sequencing plan, UMI, sample-sheet index or instrument primer.
+🟢 The original discusses 32-nt Solexa sequence segments as representative (Discussion 187), and its mutation-control example discusses 40-nt reads (Results 103). These contextual values are not promoted to one universal run length. The selected IGF2BP1 sample now shows the inferred historical Solexa library and a compatible read entry. Index acquisition and loaded primer orders remain open.
 
 Proposed source-supported metadata: RNA; bulk cultured cells; metabolic 4SU labeling; 365 nm crosslink/IP; RNase fragmentation; ligation/RT/PCR library as an explicitly cited downstream route; Solexa sequencing; published instance. Keep `pending_source_review` until the complete molecular/readout scope is curated.
 
@@ -83,3 +83,14 @@ pellet into RT. The conditional panel checks the retained primer's
 contact with the blocked adapter on a representative ligated strand.
 Actual 2010 adapter stock and primer occupancy remain open.
 [Cited Hafner et al. library guide](https://pmc.ncbi.nlm.nih.gov/articles/PMC2847350/)
+
+
+## Sequencing boundaries for the HEK293 IGF2BP1 sample
+
+The published Cell version of record delegates cDNA preparation to Hafner et al. 2008. The authors’ IGF2BP1 sample record specifies their Solexa adapter sets and describes gel recovery of the longer library when insertless products appear. The 2008 Solexa table prints both adapters and the two exact primer orders. A forward primer copy starts on the reverse complement of the RNA 5′ adapter and retains the other adapter. A reciprocal PCR copy pairs with that 3′ adapter’s body. The inferred duplex therefore carries the historical primer ends and preserves the 5′ adapter’s sequencing site. The study-selected preparation is the human 4SU IGF2BP1 sample. [Published article](https://courses.cs.duke.edu/cps262/compsci262/cps262/spring11/pdf/hafner.2010.pdf) · [Original sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM545206) · [Cited Solexa method](https://doi.org/10.1016/j.ymeth.2007.09.009)
+
+The six archived libraries within SRX020777 are single-end Genome Analyzer runs and each averages 32 bases per deposited read. That archive statistic does not establish instrument cycle counts. The loaded primer remains inferred from the inherited Solexa 5′ adapter. The original chemistry supplement and tables remain in download request 19. No public reads were sampled while that source review is open.
+
+## Unresolved-primer prose round (2026-12-20)
+
+All adapter and primer inputs already carry bases from the cited Hafner 2008 Solexa table (3′ adapter, RNA 5′ adapter, 5′ and 3′ PCR primers, the 3′ primer also as gel-elution carrier), marked inferred for the 2010 samples. Their visible labels and the reagent inputs now name the cited component instead of a generic "unassigned". What stays open is stated at the source: the Cell Methods (JATS 205) and GEO GSM545206 cite "Solexa sequencing adapter sets" without reprinting them, and the 2010 Supplement (PMC NIHMS195398 .doc) is behind the PMC download gate, so a study-specific variant (Rnl2 truncation vs K227Q; any adapter change) cannot be checked. A Europe PMC supplementary-files request timed out on 2026-12-20.

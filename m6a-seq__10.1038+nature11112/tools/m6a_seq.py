@@ -8,13 +8,12 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
-from terminal_rna import immunoprecipitation_rows
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule,role
@@ -22,34 +21,21 @@ from protocol_model import molecule,role
 TITLE="m6A-seq / MeRIP-seq — antibody enrichment of methylated RNA"
 NOTES="01_m6a-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nature11112">Dominissini et al., <i>Nature</i> (2012)</a>.'
-SUMMARY = ("The original GAIIx run yields 36-base cDNA reads from the m6A-enriched and "
-           "matched input libraries. Coverage analysis extends alignments to 100 bases "
-           "in silico to compare RNA-fragment enrichment. Primer and index assignments "
-           "remain unverified.")
-CAVEAT=("The GenElute selection view shows a short A/T pairing window. Total tract "
-        "lengths remain open. The Illumina mRNA sequencing kit member, complete adapters "
-        "and primer orders are unassigned. Kit stages are inferred from the authors’ 2013 "
-        "companion and Illumina’s historical Rev. D guide.")
-# do not assign canonical TruSeq arms or sample-index reads to this library.
-FINAL_LIBRARY=Construct([role("Illumina mRNA-seq kit adapter end"),
-                         role("IP or input RNA-fragment-derived cDNA"),
-                         role("opposite kit adapter end")],name="source-limited m6A-seq library")
-SEQ_PRIMERS=()
-FINAL_CAPTION="The IP and matched input use the same historical kit reference. Actual library oligo assignments remain open."
-SEQUENCING_ENDING=("Illumina Genome Analyzer GAIIx, 10 pM template per sample for cluster generation, genomic sequencing kit V2 "
-                   "(Methods “m6A-seq”). The coverage analysis treats each read as a sequenced 36-nucleotide stretch "
-                   "extended in silico to 100 nt in the 5′→3′ direction (Methods “Calculation of coverage”).")
-SEQUENCING_UNAVAILABLE="The historical Illumina mRNA sequencing kit adapters and sequencing-primer sites have not been reconstructed."
-READ_SPECS=(sp.read_spec("Read 1",36,
-    "Methods: 36-nucleotide sequenced stretch of the IP or input RNA-fragment cDNA; a second read is not described "
-    "and strand/orientation relative to the RNA is not stated.","include"),)
-
-def sections(): return [
- ("Select polyadenylated RNA and fragment it",[Row(chunks=[("poly(A)+ RNA → ZnCl2, 94 °C 5 min → ~100-nt RNA fragments",None,False)])],"Fragmentation limits immunoprecipitation enrichment to a local interval around a modified residue."),
- ("Immunoprecipitate m6A-containing fragments",immunoprecipitation_rows("m6A"),"Anti-m6A antibody retains methylated fragments while an aliquot is kept as input."),
- ("Competitively elute with free m6A",[Row(chunks=[("antibody-bound RNA + free N6-methyladenosine → released enriched RNA", "w1",False)])],"Methods: bound RNA is eluted with free N6-methyladenosine in IPP buffer."),
- ("Convert IP and input RNA into libraries",[Row(chunks=[("RNA fragment → Illumina mRNA sequencing kit → library",None,False)])],"IP enrichment is quantified relative to the matched input library."),
-]
+HEPG2_SOURCE = (
+    "2012 HepG2 GEO sample records GSM908337 (IP1) and GSM908341 (Input1), "
+    "Extraction protocol. Both identify mRNA-seq box part 1004814."
+)
+CAVEAT = ("The GenElute selection view shows a short A/T pairing window. Total tract "
+          "lengths remain open. The HepG2 study records identify Illumina mRNA-seq "
+          "box 1004814. Both library arms come from the corresponding historical "
+          "kit guide and oligo table. The precise 2012 stock revision remains open.")
+SEQUENCING_ENDING = (
+    "The 2012 study reports a 36-nt GAIIx read. Coverage analysis extends alignments "
+    "to 100 nt in software. The read orientation relative to the starting RNA and "
+    "any sample-index acquisition are unspecified."
+)
+READ1 = sp.custom("Read 1", "Legacy PE Read 1 Sequencing Primer", TRUSEQ_READ1,
+                  "Illumina Adapter Sequences (2007–2012), p. 10; inferred kit assignment.")
 
 
 def gen_elute_pairing():
@@ -64,7 +50,7 @@ def gen_elute_pairing():
 
 
 KIT_CDNA_SOURCE = (
-    "Dominissini et al., Nature Protocols 2013, steps 26–27 and Reagents; "
+    HEPG2_SOURCE + " Dominissini et al., Nature Protocols 2013, steps 26–27 and Reagents; "
     "Illumina 1004898 Rev. D, First and Second Strand cDNA, End Repair and "
     "Adenylate 3′ Ends. Conditional reconstruction of the kit family."
 )
@@ -72,11 +58,11 @@ KIT_CDNA_SOURCE = (
 
 def prepare_kit_cdna(graph, prefix, template):
     """Trace the period kit’s cDNA chemistry, with the original kit revision open."""
-    fragment = Segment("Transcript-derived sequence", "X" * 24, placeholder=True)
+    fragment = Segment("Transcript-derived sequence", "X" * 40, placeholder=True)
     cds = Construct([fragment])
     hybrid = Scene()
     hybrid.strand("rna", [fragment], label="RNA fragment in a selected hybrid")
-    copied = Segment("First cDNA strand", "x" * 24, placeholder=True)
+    copied = Segment("First cDNA strand", "x" * 40, placeholder=True)
     hybrid.anneal("first cDNA strand", [copied], to="rna",
                   pair=(copied.name, fragment.name), label="First-strand cDNA")
     duplex = Scene.duplex(list(cds), label="Double-stranded cDNA, regional view")
@@ -124,9 +110,9 @@ def prepare_kit_cdna(graph, prefix, template):
 
 
 KIT_FINISH_SOURCE = (
-    "Illumina mRNA Sequencing Sample Preparation Guide 1004898 Rev. D, pp. 18–22; "
+    HEPG2_SOURCE + " Illumina Guide 1004898 Rev. D, pp. 18–22; "
     "and Illumina Adapter Sequences (2007–2012), p. 10, Paired End DNA; "
-    "conditional historical kit-family reference for the 2012 preparations."
+    "reference oligo assignment for the documented kit box."
 )
 
 
@@ -156,35 +142,38 @@ def finish_kit_cdna(graph, prefix, template):
     # The period adapter table prints both strands. Retain the single
     # complementary stem and opposite unpaired tail in this kit comparison.
     acceptor_site = revcomp(PE_PCR_PRIMER_2[-33:])
-    donated_arm = Segment("Printed PE adapter 5′ arm", acceptor_site[1:], inferred=True)
     paired_nt = 13
-    paired_arm = Segment("Paired phosphorylated arm", donated_arm.top[:paired_nt], inferred=True)
-    adapter_duplex = Segment("PE adapter stem", revcomp(paired_arm.top), inferred=True)
+    paired_arm = Segment("Adapter phosphorylated stem", acceptor_site[1:1 + paired_nt],
+                         inferred=True)
+    short_tail = Segment("Short unpaired PE arm", acceptor_site[1 + paired_nt:],
+                         inferred=True)
+    long_tail = Segment("Long unpaired PE arm", TRUSEQ_READ1[:-paired_nt - 1],
+                        inferred=True)
+    long_stem = Segment("Adapter complementary stem", revcomp(paired_arm.top), inferred=True)
     terminal = Segment("Adapter 3′ dT", TRUSEQ_READ1[-1], inferred=True)
     adapter = Scene()
-    adapter.strand("adapter", [
-        Segment("Long unpaired PE arm", TRUSEQ_READ1[:-paired_nt - 1], inferred=True),
-        adapter_duplex, terminal,
-    ], mod3="OH")
-    partner_tail = Segment("Short unpaired PE arm", donated_arm.top[paired_nt:], inferred=True)
-    adapter.anneal("opposite strand", [paired_arm, partner_tail], to="adapter",
-                   pair=(paired_arm.name, adapter_duplex.name), mod5="P",
-                   unpaired=(partner_tail.name,))
+    adapter.strand("adapter", (long_tail, long_stem, terminal), mod3="OH")
+    adapter.anneal("opposite strand", (paired_arm, short_tail), to="adapter",
+                   pair=(paired_arm.name, long_stem.name), mod5="P",
+                   unpaired=(short_tail.name,))
     adapter.ligation_end("adapter", terminal.name, kind="cohesive", polarity="3-prime", owner="adapter")
     pool = inp("pe_adapter_mix", "Reference PE Adapter Oligo Mix, part 1001782",
                MaterialKind.ADAPTER, adapter)
     ligase = inp("adapter_ligase", "Reference T4 DNA ligase", MaterialKind.CATALYST)
     body, overhang = template.state.strands["top"].segs
-    opposite = template.state.strands["bottom"].segs
+    opposite, opposite_overhang = template.state.strands["bottom"].segs
     joined = Scene()
-    joined.strand("local ligated strand", (body, overhang, donated_arm),
-                  label="INFERRED — one compatible adapter junction")
-    joined.anneal("retained cDNA partner", opposite, to="local ligated strand",
-                  pair=(opposite[0].name, body.name), unpaired=(opposite[-1].name,))
-    joined.overhang("retained cDNA partner", opposite[-1].name, polarity="3-prime",
-                    owner="substrate", text="Opposite cDNA 3′ dA in this one-junction view")
-    joined.junction("local ligated strand", overhang.name, donated_arm.name,
-                    "Conditional cDNA-to-adapter junction")
+    joined.strand("ligated reference strand",
+                  (long_tail, long_stem, terminal, body, overhang, paired_arm, short_tail),
+                  label="Inferred ligated PE adapter and cDNA")
+    joined.anneal("ligated reference partner",
+                  (long_tail, long_stem, terminal, opposite, opposite_overhang, paired_arm, short_tail),
+                  to="ligated reference strand", pair=(opposite.name, body.name),
+                  unpaired=(long_tail.name, short_tail.name), label="Opposite cDNA strand")
+    for strand, insert, tail in (("ligated reference strand", body, overhang),
+                                 ("ligated reference partner", opposite, opposite_overhang)):
+        joined.junction(strand, terminal.name, insert.name, "Adapter-to-cDNA ligation")
+        joined.junction(strand, tail.name, paired_arm.name, "cDNA-to-adapter ligation")
     adapted = graph.product(prefix + "_adapted_cdna", "Reference adapter-ligated cDNA",
                             MaterialKind.MOLECULAR, state=joined, inferred=True,
                             source=KIT_FINISH_SOURCE)
@@ -194,12 +183,12 @@ def finish_kit_cdna(graph, prefix, template):
                 (adapted,), geometry=AdapterLigationGeometry.known(
                     "cohesive", template.state, adapter,
                     statement="The reference guide specifies the complementary 3′ dA/dT ends. "
-                              "The exact study adapter pair, native contact and full junction remain open."),
+                              "Both ends are drawn for the historical kit reference."),
                 source=KIT_FINISH_SOURCE)
     graph.declare_reviewed_scope((prefix + "_attach_adapters",), KIT_FINISH_SOURCE)
     cleaned = recover("ligation_cleanup", "Recover adapter-ligated cDNA",
                       adapted, "MinElute column")
-    selected = recover("gel_selection", "Select the adapter-ligated cDNA band",
+    selected = recover("gel_selection", "Recover the adapter-ligated cDNA band from a 2% gel",
                        cleaned, "Agarose gel excision and QIAquick gel recovery", size_select=True)
     pe1 = Construct([Segment("PE PCR Primer 1.0", TRUSEQ_P5_FULL, inferred=True)],
                     name="Reference PE PCR primer 1.0")
@@ -210,23 +199,28 @@ def finish_kit_cdna(graph, prefix, template):
     enzyme = inp("pcr_polymerase", "Reference Phusion DNA polymerase", MaterialKind.CATALYST)
     geometry = StrandPCRGeometry(
         selected.state,
-        (PCRStrandContact("local ligated strand", reverse.id, pe2, len(acceptor_site)),),
-        "Conditional legacy PE contact on the retained reference cDNA. Primer 2.0 "
-        "pairs across the insert 3′ dA and phosphorylated adapter arm. "
-        "The other adapter junction and native study primer choice remain open.",
-        template_id=selected.id,
+        (PCRStrandContact("ligated reference strand", reverse.id, pe2, len(acceptor_site)),),
+        "PE primer 2.0 pairs across insert 3′ dA and the phosphorylated adapter arm "
+        "in the historical kit reference.", template_id=selected.id,
     )
     daughter, = geometry.bindings()
-    copied = Scene()
-    copied.strand("PCR daughter", [replace(part, inferred=True) for part in daughter.product().segments],
-                  label="INFERRED — first copy from the PE primer 2.0 reference")
-    for strand in selected.state.strands.values():
-        copied.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
-                      label="Possible parent carryover: " + strand.label)
+    first = daughter.product()
+    completed = PrimerExtension(
+        first, pe1, len(TRUSEQ_READ1),
+        "The first copy carries the complement of the long PE adapter arm.",
+    ).product()
+    opposing = PrimerExtension(
+        completed, pe2, len(acceptor_site),
+        "Subsequent PCR copies retain the full PE primer tails at both ends.",
+    ).product()
+    if revcomp(completed.top().upper()).upper() != opposing.top().upper():
+        raise ValueError("Reference PE products must form the completed PCR duplex")
+    terminal_segments = [replace(part, inferred=True) for part in completed]
+    copied = Scene.duplex(terminal_segments, label="Inferred completed reference PE amplicon")
     amplified = graph.product(prefix + "_amplified_cdna", "Reference PCR-amplified cDNA",
                               MaterialKind.MOLECULAR, state=copied, inferred=True,
                               source=KIT_FINISH_SOURCE)
-    graph.react(prefix + "_amplify_library", "INFERRED — amplify the gel-selected cDNA with PE primer pair",
+    graph.react(prefix + "_amplify_library", "INFERRED — amplify the gel-selected cDNA with the PE primer pair for 15 cycles",
                 StepKind.PCR,
                 ((selected, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),(enzyme, InputRole.CATALYST)), (amplified,),
@@ -252,8 +246,11 @@ def protocol_graph():
              ((rna,InputRole.TEMPLATE),(poly_dt,InputRole.SELECTION)),(selected_bound,depleted))
  graph.discard(depleted,"Removed in the GenElute supernatant and filter washes")
  elution=graph.input("poly_a_elution_buffer","GenElute elution solution",MaterialKind.CONDITION)
+ released = Scene()
+ released.strand("rna", selected_bound.state.strands["rna"].segs,
+                 label="Released polyadenylated RNA")
  selected=graph.product("poly_a_rna","Released polyadenylated RNA",
-                        MaterialKind.MOLECULAR,state=molecule("poly(A)+ RNA",(role("polyadenylated transcripts"),)))
+                        MaterialKind.MOLECULAR,state=released)
  spent_beads=graph.product("poly_a_spent_beads","GenElute beads retained by the spin filter",
                           MaterialKind.WASTE)
  graph.react("elute_polya","Elute selected RNA from the GenElute beads",StepKind.EXTRACTION,
@@ -337,8 +334,9 @@ def protocol_graph():
               StepKind.GENERIC, ((library, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
               (loaded,), changes_molecule=False, source=SOURCE)
   graph.sequence(loaded, SequencingPlan(
+      library=Construct(loaded.state.strands['top'].segs), primers=(READ1,),
       acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
-      read_uses={'Read 1': 'Map the acquired interval, then extend the alignment for coverage analysis'},
+      read_uses={'Read 1': 'include'}, unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
       limitation=SEQUENCING_ENDING,
   ))
   graph.declare_reviewed_scope((loading.id, prefix + "_load_library", loaded.id), SOURCE)

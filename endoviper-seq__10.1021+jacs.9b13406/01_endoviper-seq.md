@@ -2,7 +2,7 @@
 
 Knutson et al. (2020), *Selective enrichment of A-to-I edited transcripts from cellular RNA using Endonuclease V*. [Defining article](https://doi.org/10.1021/jacs.9b13406).
 
-This capped pass uses the associated author manuscript NIHMS1587417 / PMC7286354. The final published body and SI applicability remain unverified; this is a private partial preparation, not a complete chemistry or missing-information review.
+The published JACS version and its Supporting Information were read on 2026-12-22 (user-supplied PDF and SI 001/002). The published Experimental Section prints the same native route as the earlier-used author manuscript NIHMS1587417 / PMC7286354; the model now cites the published version. No information is declared absent.
 
 ## Inspected source and boundary
 
@@ -30,9 +30,11 @@ This is the standard order for the named kit. The defining study identifies alre
 
 ## Open scope
 
-The final published article and the supplemental figures remain subject to source verification. Synthetic oligo/hairpin assays, glyoxal chemical atom maps, complete RNA/adapter/library molecules, per-step off-products, exact historical kit internals and read landing are outside this capped model. No information is declared absent.
+Synthetic oligo/hairpin assays, glyoxal chemical atom maps, complete RNA/adapter/library molecules, per-step off-products, exact historical kit internals and read landing are outside this capped model. No information is declared absent.
 
-The associated manuscript Results52 describes approximately4ng for library preparation, while detailed Methods96 specifies8ng from each replicate. The model uses the detailed Methods allocation; the actual value and final published wording remain unverified. This is a discrepancy within the inspected associated manuscript, not a claimed final-publication error.
+🟢 **Published internal discrepancy.** The published Results (Figure 4 benchmark paragraph) say libraries were prepared from “∼4 ng” of each RNA-seq and EndoVIPER-seq mRNA, while the published Experimental Section says “Eight nanograms of each RNA-seq and EndoVIPER-seq RNA replicate”. The author manuscript has the same pair. The model uses the detailed Experimental Section 8 ng; the amount actually used is unresolved and does not change the molecular route. The page shows this as a source discrepancy.
+
+🟢 The published Experimental Section cites “(Figure S6)” for the Bioanalyzer size distributions; the SI list and Results assign them to Figure S8. This cross-reference error is registered in `catalogue/published_discrepancies_extra.tsv`.
 
 The [published workbook](https://doi.org/10.1021/jacs.9b13406.s001) labels Table S15 as a list for trimming reads. It includes reference sequences from several library families. It does not assign an adapter strand or an index to a physical EndoVIPER library. The workflow distinguishes RNA binding by MBP–eEndoV in calcium buffer from the subsequent magnetic bead capture.
 
@@ -46,6 +48,10 @@ the final published study Methods remain open.
 [Takara v2 Pico Input Mammalian guide, Fig. 1 and §V](https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf)
 
 The authors’ detailed protocol Basic Protocol 3 and Figure 7 identify the GGG/CCC template-switch junction for the named Pico v2 kit. The private regional model carries this motif from the selected first-strand synthesis into both amplification stages and the library handoff. The eight-base index members, full oligo orders and original input amount remain open. [Knutson and Heemstra 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7313397/).
+
+## Final library (inferred from the kit manual)
+
+🟡 Guide 050619 Fig. 3 states that the 3′ PCR Primer HT (i5, TruSeq HT D501–D508) and 5′ PCR Primer HT (i7, D701–D712) install P5, i5, the Read 1 site, the Read 2 site, i7 and P7, that Read 1 is antisense to the RNA and that the first three Read 2 bases come from the SMART adapter. The page draws the standard TruSeq HT adapter bodies from `lib/illumina.py` (inferred; 2026-12-20 standard-vendor-chemistry rule) with the study's 8-base indexes as unreported windows, and P5/P7 as the universal PCR2 primers. The random primer and SMART adapter bodies are undisclosed vendor components, so the PCR1 contact bases stay undrawn; the three SMART-derived bases are drawn as the CCC copy of the reference GGG switching junction. Index-read acquisition is not reported.
 
 ## Published supplement and paired readout
 

@@ -134,3 +134,29 @@ paired-end 150-cycle sequencing. The parent protocol's Illumina
 sequencing recommendations apply to its own run setup. The study's
 exact index members and AVITI index-read layout remain open. No reads
 were sampled.
+
+## Schematic model (2026-12-20)
+
+The wrapper-free module `tools/select_seq.py` now draws the single-cell
+route for the NRF2 T80K example. Inherited scope: the preprint states that
+lysis, RT, the whole-transcriptome PCR, purification, tagmentation and
+index PCR follow Smart-seq3 Protocol V.3, so the oligo-dT30VN, N8 TSO and
+WTA primers are transcribed from that protocol's List of oligos (verified
+in `selftest()`). The preprint's own changes are modelled on top: WTA
+primers at 0.05 µM, NRF2_F_T80K and NRF2_R at 0.1 µM, 35 cycles; Cas12a
+detection added to the unpurified well with the fluorescence call as an
+analytical output; 10 µL AMPure XP cleanup; Qubit; 100 pg/µL; Smart-seq3
+tagmentation stopped with 0.1% SDS (the parent uses 0.5 µL of 0.2% SDS;
+the preprint lists this as its own modification, not a source conflict);
+14-cycle index PCR; AMPure XP; Element AVITI PE150.
+
+🟡 The representative library is a UMI-bearing 5′ cDNA fragment: the WTA
+forward primer supplies S5 + mosaic end + TSO tag, Tn5 adds an S7 adapter
+at the other end, and custom Nextera N5xx/N7xx index primers add P5/i5 and
+i7/P7. Index members (8 or 10 bases in Smart-seq3 V.3) are not reported
+and are drawn as 8-base placeholders. The AVITI read primers are drawn on
+the Nextera read sites as an inference; the AVITI library-compatibility
+workflow and index-read settings are not described. The co-purified NRF2
+amplicons are tagmented with the cDNA; the analysis excludes the target
+gene. The separate genotyping amplicon libraries are not part of this
+route.

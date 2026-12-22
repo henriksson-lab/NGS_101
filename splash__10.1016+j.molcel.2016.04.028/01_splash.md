@@ -21,13 +21,13 @@ The defining article was read on 2026-10-17 from the publisher's combined articl
 - 🟢 2016 Experimental Procedures (text 1940–1979): 20 µg RNA fragmented in 9 mM MgCl2/225 mM KCl/150 mM Tris pH 8.3 at 95 °C for 5 min and gel-selected at 90–110 nt; 1.5 µg bound to MyOne C1 streptavidin beads; T4 PNK (4 h, then fresh 1 mM ATP and PNK 1 h); T4 RNA ligase I 2.5 U/µL overnight at 16 °C; elution, TRIzol/RNeasy, UV 254 nm reversal; 6 µM 3′ adaptor ligated with T4 RNA ligase 2 KQ at 25 °C for 2.5 h, gel 110–130 nt; RT with 208 nM RT primer and SuperScript III at 50 °C for 30 min; RNA hydrolysis in 100 mM NaOH at 98 °C for 20 min; cDNA gel 200–220 nt; CircLigase II; 9–12 PCR cycles with NEB Primers Set 1 and Q5 DNA polymerase; 3% agarose selection of 200–300 bases; NextSeq 500 (text 2176–2179). SRA SRP073550, BioProject PRJNA318958 (2203–2205).
 - 🟢 Differences from the 2017 author protocol, shown on the page as source notices: linker-ligated RNA gel 110–130 nt (2016) versus 110–140 nt (JoVE 7.9); cDNA gel 200–220 nt (2016) versus 200–240 nt (JoVE 7.17); Q5 polymerase (2016) versus Phusion HF master mix (JoVE Materials). The graph uses the defining 2016 values; both use the NEB Index Primers Set 1 family.
 - 🟢 The native migration now draws 90–110 nt fragment selection, 110–130 nt linker-ligated RNA selection and 200–300 bp final PCR-product selection as separate physical recovery steps.
-- 🟡 The exact circle-to-amplicon and sequencing-entry coordinates have not yet been assembled in this model. This is a modelling gap, not confirmed missing source information; Figure S2F draws the PCR primer/circle pairing that a later pass can transcribe.
+- 🟡 Figure S2F and the April 2016 NEB Set 1 primer orders support the inferred two-ended amplicon. The exact stock, selected index and loaded sequencing oligos remain open.
 
 ## Protocol boundary
 
 The biotin–streptavidin enrichment is the defining distinction from the 2D-gel selection in PARIS and RNase R enrichment in LIGR-seq.
 
-The two disclosed custom oligos and explicitly labelled later NEB Rev 8.0 reference primers are rendered on the schematic page. The later primer reference does not establish the executed 2016 kit strand or member. Circle and amplicon geometry remain explicitly unresolved.
+The schematic shows both disclosed custom oligos and the documented April 2016 NEB Set 1 primer family. The inferred amplicon uses Index 1 as a worked example.
 
 
 ## Native graph migration (2026-10-18, batch06)
@@ -62,18 +62,11 @@ sequences and phosphorothioate-linked terminal T agree with the later Rev
 8.0 reference. The study's selected index and experimental lot remain
 unresolved. [NEB E7335S/L v3.1 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
 
-The universal primer reference pairs on the RT primer's 49-base 5′ arm.
-If extension crosses the circle junction and reaches the RT primer's other
-arm, the indexed primer can pair with a 24-base interval on that copy.
-Both local contacts lie within uninterrupted DNA. The model leaves first-copy
-extent, spacer traversal, occupied sites and mature amplicon geometry unresolved.
+The universal primer reference pairs on the 49-base 5′ RT arm. Its copy follows the DNA arc through the CircLigase junction and the chimera, reaching the other RT arm without crossing either non-nucleotide spacer. The indexed primer pairs to 24 bases of this copied arm. Reciprocal amplification produces both full library termini, and gel recovery retains the indexed duplex. Figure S2F shows the paired part of the amplicon, beginning at the 49-base overlap. The period vendor order supplies the nine additional bases at the universal primer’s 5′ end. [Defining Figure S2F](https://ars.els-cdn.com/content/image/1-s2.0-S1097276516301046-mmc7.pdf)
 
+In the inferred library, Read 1 enters the chimera cDNA. Read 2 first encounters the 17-base linker-derived interval and then the cDNA. Index 1 is the illustrated primer member. The authors report paired 150-base sequencing and identity from split alignments after trimming and merging.
 
-## Span shown after PCR in the defining supplement
-
-The rendered 2016 Figure S2F shows the 49-base upper-strand universal-primer overlap paired to the RT primer’s 5′ arm, then a symbolic chimera, then 39 known bases complementary to the RT primer’s 3′ arm. The lower strand continues into the indexed arm. The upper-strand label starts at the same 49-base tract as the NEB primer’s 3′ end and omits the full vendor primer’s nine-base 5′ prefix `AATGATACG`. The schematic reproduces the figure’s paired interval and leaves the complete product termini open. The figure supports the topology of the overlap, while the NEB manual supports the separate reagent-order reference.
-
-Figure S2F shows the product of PCR without resolving the first round on the modified circular template. The graph therefore retains the actual circle as its PCR input. A universal-primer copy can reach the indexed binding interval through the circular closure and chimera without crossing either iSp18 if it reaches the required portion of the opposite RT arm. The actual first-copy extent and selected index remain unassigned. No reads were sampled. [Defining Figure S2F](https://ars.els-cdn.com/content/image/1-s2.0-S1097276516301046-mmc7.pdf) · [NEB E7335S/L v3.1 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+The [author data page](https://csb5.github.io/splash/) says that it deposited successfully merged, adapter-trimmed reads. For the biotinylated GM12892 replicates SRR3404931 and SRR3404929, a bounded check of the first 4,096 records each found one sequence per spot, lengths of 30–133 bases, and no exact linker or P5/P7 reverse-complement motifs. The archive cannot verify either original mate's entry or the loaded primer orders.
 
 The original Experimental Procedures distinguish biotinylated psoralen
 from the irradiation condition and specify fresh ATP and T4 PNK after

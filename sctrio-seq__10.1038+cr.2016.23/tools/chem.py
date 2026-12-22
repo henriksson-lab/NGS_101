@@ -3,8 +3,9 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 import illumina as il
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from dumbbell import Dumbbell, OpenedDumbbell
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from restriction import MSPI
 import seqprimers as sp
@@ -12,7 +13,30 @@ TITLE="scTrio-seq — genome copy number, methylome and transcriptome"
 NOTES="01_sctrio-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/cr.2016.23">Hou etal., CellResearch2016</a>, Methods152–166; explicitly cited Guo2013 scRRBS Methods105 and Tang component scope named locally.'
 SUMMARY="Soft lysis and centrifugation separate4µl cytoplasm/ERCC RNA from3µl nuclear fraction. Tang-lineage cDNA is size-selected, Covaris-sheared and processed with NEBNextUltraE7370; nuclear/lambda DNA enters native scRRBS and supplies both CNV and methylation reads."
-CAVEAT="No canonical TruSeq shell, fixed index width or borrowed cell barcode is supplied. Native NEBNextE7370 oligo/strand assembly and premethylated scRRBS adapters remain unassigned. INFERRED — the nuclear DNA branch shows an Illumina methylated dT adapter contact as a reference. The cited Tang 2010 second PCR uses AUP1 and AUP2 on first-round cDNA. Their sites are checked on the inferred scTrio precursor. The native scTrio reaction settings and end retention remain open. Historical SOLiD adapters are not substituted for E7370."
+CAVEAT = ("Matched mouse RNA and RRBS reads support these inferred library models. "
+          "The exact historical oligo lots and acquisition masks remain open. "
+          "The same nuclear library supplies methylation and copy-number data.")
+NEB_E7370_V3 = "NEB E7370S/L Ver 3.0, August 2015, §§1.1–1.5"
+RNA_ARCHIVE = "https://www.ebi.ac.uk/ena/browser/view/SRR2544636"
+RNA_INDEX = "GAGTGG"
+RNA_INDEX_FLANK = "AT"
+RNA_ARMS_SOURCE = ("Matched mouse RNA sample SRR2544636 and the E7500 Set 2 Index 23 order "
+                   "in the NEB E7335/E7500 oligo guide v8.0_6/24; kit workflow in the 2015 E7370 original")
+NEB_OLIGO_ORDERS = "NEB E7335/E7500 oligo manual v8.0_6/24, pp. 4–6"
+RRBS_ARCHIVE = "https://www.ebi.ac.uk/ena/browser/view/SRR2544637"
+RRBS_ARMS_SOURCE = (
+    "Matched mouse cell GSM1900052/SRR2544637 and Guo et al. (2015) Nature Protocols, "
+    "Table 1, index 5 adapter comparison"
+)
+RRBS_INDEX = "ACAGTG"
+RRBS_R2_SITE = revcomp(il.TRUSEQ_READ2)
+RRBS_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["R2"])
+# Guo et al. (2013) ligate full-length "Illumina standard premethylated indexed adaptors"
+# and amplify twice without naming the primers. The only sites shared by every such
+# library are the P5/P7 flow-cell termini (read-backed here), so both rounds are drawn
+# with INFERRED Illumina P5/P7 terminal primers.
+RRBS_PCR_SOURCE = ("Guo et al. (2013), PMC3847781 Methods line 105 (two PCR rounds, primers not "
+                   "named); INFERRED Illumina P5/P7 terminal primers on the full-length adapters")
 METHYLATED_ADAPTER_REFERENCE = (
     "https://support.illumina.com/content/dam/illumina-support/documents/documentation/"
     "chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=2"
@@ -21,62 +45,49 @@ UP1_HANDLE="ATATGGATCCGGCGCGCCGTCGAC"
 UP2_HANDLE="ATATCTCGAGGGCGCGCCGGATCC"
 UP1=UP1_HANDLE+"T"*24
 UP2=UP2_HANDLE+"T"*24
-RNA=Construct([role("nativeNEBNextUltraE7370 end A"),role("cytoplasmic/ERCC cDNA-derived fragment"),role("nativeE7370 end B; index family/member/width unassigned")],name="scTrio transcriptome native endpoint")
-DNA=Construct([role("native premethylated adapter-derived end A"),role("nuclear or lambda DNA insert; converted-site PCR readout T/A"),role("native adapter-derived end B; index member/width unassigned")],name="scTrio genome/methylome native endpoint")
-RP=DP=()
-READ_LENGTHS={"Read 1":100,"Read 2":100}
-FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"NativeE7370 endpoint roles; Tang/SOLiD sequencing ends not inherited.","Published HiSeq2000/2500 PE100."),("Genome and methylome library",DNA,(),"One physical scRRBS library supplies CNV and methylation observations.","Published HiSeq2000/2500 PE100; index acquisition unassigned."))
-SHOW_READ_CONTENT=False
+READ_LENGTHS = {"Read 1": 100, "Read 2": 100}
 READ_USES = dict.fromkeys(READ_LENGTHS, "include")
-READ_SPECS = {
-    name: (
-        *(sp.read_spec(role, length, content, READ_USES[role])
-          for role, length in READ_LENGTHS.items()),
-        sp.read_spec("Index 1 (i7)", "unassigned", "Native acquisition and width unassigned", "undetermined"),
-        sp.read_spec("Index 2 (i5)", "unassigned", "Native acquisition and width unassigned", "undetermined"),
-    )
-    for name, content in (
-        ("Transcriptome library", "RNA-derived cDNA"),
-        ("Genome and methylome library", "Matched mate from the single nuclear DNA library"),
-    )
-}
-READ_SPECS_NOTE = {
-    "Transcriptome library": "RNA processing removes low-quality ends, adapters and "
-                             "amplification primers before alignment.",
-    "Genome and methylome library": "RRBS processing removes low-quality ends and adapters "
-                                    "before alignment. The same library provides methylation "
-                                    "calls and copy-number coverage. Simulated paired RRBS "
-                                    "reads serve the coverage analysis only.",
-}
+
 
 def _rna_e7370_reference():
-    """Trace founding copies for the E7335 oligo option in the E7370 v4.0 manual."""
-    template = Construct((
-        Segment("USER-opened universal-side arm", il.NEBNEXT_ARM_READ1, "r1", inferred=True),
-        Segment("Selected sheared RNA-derived cDNA", "N" * 24, placeholder=True),
-        Segment("Insert-derived dA", "A", inferred=True),
-        Segment("USER-opened indexed-side arm", il.NEBNEXT_ARM_READ2, "r2", inferred=True),
-    ), name="Selected denatured reference strand after USER")
-    index = Construct((
-        Segment("P7 arm", il.P7, "r2", inferred=True),
-        Segment("E7335 reference index window", "NNNNNN", "cbc", placeholder=True, inferred=True,
-                feature=feature("sctrio_e7335_reference_index", "sample_index", "unknown")),
-        Segment("E7335 index-primer recognition arm", il.TRUSEQ_READ2, "r2", inferred=True,
-                note="E7335 Set 1 primer table: terminal phosphorothioate bond"),
-    ), name="E7335 indexed primer family")
-    first = PrimerExtension(
-        template, index, 1 + len(il.NEBNEXT_ARM_READ2),
-        statement="The indexed primer's 3′ end spans the insert-derived dA and opened adapter arm.",
+    """Trace founding copies for the single-index multiplex option in the 2015 E7370 protocol."""
+    hairpin = il.NEBNEXT_HAIRPIN_MODEL
+    opening = hairpin.user_open_at(il.NEBNEXT_HAIRPIN_DU_POS)
+    insert = Segment("Selected sheared RNA-derived cDNA", "XXXXXXXX...XXXXXXXX", placeholder=True)
+    ligated = Dumbbell(
+        Construct([insert]), hairpin.sequence, hairpin.sequence,
+        name="Compatible cDNA with a ligated hairpin at each end",
+        insert_overhang="A", adapter_overhang=hairpin.overhang_3,
+        left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len,
     )
+    opened = OpenedDumbbell(ligated, opening, opening)
+    template = Construct((
+        Segment("USER-opened universal-side arm", opening.right_arm, "r1", inferred=True),
+        insert,
+        Segment("Insert-derived dA", "A", inferred=True),
+        Segment("USER-opened indexed-side arm", opening.left_arm, "r2", inferred=True),
+    ), name="Selected denatured reference strand after USER")
     universal = Construct([
-        Segment("E7335 universal primer", il.NEBNEXT_UNIVERSAL_PRIMER, "r1", inferred=True,
-                note="E7335 Set 1 primer table: terminal phosphorothioate bond"),
-    ], name="E7335 universal primer")
+        Segment("NEB multiplex universal primer", il.NEBNEXT_UNIVERSAL_PRIMER, "r1", inferred=True,
+                note="NEB E7335/E7500 tables: terminal phosphorothioate bond"),
+    ], name="NEB multiplex universal primer")
+    index = Construct((
+        Segment("P7 arm", il.P7, "p7", inferred=True),
+        Segment("Index 23 short flank", revcomp(RNA_INDEX_FLANK), "r2", inferred=True),
+        Segment("Sample index", revcomp(RNA_INDEX), "cbc", inferred=True,
+                feature=feature("sctrio_e7500_index", "sample_index", "fixed")),
+        Segment("Multiplex index-primer recognition arm", il.TRUSEQ_READ2, "r2", inferred=True,
+                note="NEB E7500 Index 23 order has a terminal phosphorothioate bond"),
+    ), name="NEB E7500 Index 23 primer")
+    first = PrimerExtension(
+        template, index, 1 + len(opening.left_arm),
+        statement="Index 23 contacts the insert-derived dA and opened adapter arm.",
+    )
     second = PrimerExtension(
-        first.product("Reference indexed first copy"), universal, len(il.NEBNEXT_ARM_READ1),
+        first.product("Index 23 first copy"), universal, len(opening.right_arm),
         statement="The universal primer binds the copied USER-opened universal region.",
     )
-    return first, second
+    return ligated, opened, first, second
 
 
 def populations(*labels):
@@ -117,22 +128,6 @@ def representative_up_copies():
 def oligo_state(name,seq,amine=False):
  sc=Scene();sc.strand(name,[Segment(name,seq)],mod5="NH2" if amine else "",label=name);return sc
 
-def dna_population(stage,converted=False,carrier=False,*,strand_label="physical converted strand; U before PCR"):
- sc=Scene()
- for name in ("nuclear genomic DNA","unmethylated lambda spike-in"):
-  if stage.startswith("PCR"):
-   copied = Segment(name + " copied interval", "XXXX", placeholder=True)
-   sc.strand(name + " PCR product", [copied], label=stage)
-   complement = Segment(name + " complementary copy", "xxxx", placeholder=True)
-   sc.anneal(name + " PCR complement", [complement], to=name + " PCR product",
-             pair=(complement.name, copied.name))
-   sc.strand(name+" carried originals",[role("carried converted U-bearing original "+name+"; native survival/recovery unassigned")],label="original templates are not assumed chemically erased by PCR")
-  else:
-   for n in range(2 if converted else 1):
-    sc.strand(name+str(n),[role(name+": "+stage)],label=strand_label if converted else name)
- if carrier:sc.strand("tRNA",[role("10ng tRNA carrier; source added during conversion-column recovery")],label="independent RNA carrier; later fate unassigned")
- return sc
-
 def restriction_state():
  rows=[]
  for name in ("nuclear DNA","lambda DNA"):
@@ -161,26 +156,51 @@ def prepared_scenes():
     return tuple(scenes)
 
 
-def _methylated_ligation_reference():
-    body = _filled_mspi_fragment("representative nuclear DNA")
-    adapter_stem = Segment("methylated adapter paired region", "XXXX", placeholder=True)
-    dt = Segment("candidate adapter 3′ dT", "T", inferred=True)
-    ready = Scene()
-    ready.strand("nuclear DNA", (*body, Segment("genomic 3′ dA", "A")))
-    ready.anneal("reference methylated adapter", (adapter_stem, dt), to="nuclear DNA",
-                 pair=(dt.name, "genomic 3′ dA"))
-    ready.ligation_end("nuclear DNA", "genomic 3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
-    ready.ligation_end("reference methylated adapter", dt.name, kind="cohesive", polarity="3-prime")
+def inferred_rrbs_adapter_parts():
+    left = (
+        Segment("P5 region", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
+        Segment("Read 1 distal adapter", il.TRUSEQ_READ1[:-13], "r1", inferred=True),
+        Segment("Read 1 shared stem", il.TRUSEQ_READ1[-13:-1], "r1", inferred=True),
+        Segment("Adapter 3′ dT", "T", "r1", inferred=True),
+    )
+    right = (
+        Segment("Read 2 shared stem", RRBS_R2_SITE[1:13], "r2", inferred=True),
+        Segment("Read 2 distal adapter", RRBS_R2_SITE[13:], "r2", inferred=True),
+        Segment("Sample index", RRBS_INDEX, "cbc", inferred=True,
+                feature=feature("sctrio_rrbs_sample_index", "sample_index", "fixed")),
+        Segment("P7 complement", il.P7_RC, "p7", inferred=True),
+    )
+    return left, right
 
-    product = Construct((
-        Segment("left reference adapter stem", "XXXX", placeholder=True),
-        dt, *body,
-        Segment("genomic 3′ dA", "A"),
-        Segment("right reference adapter stem", "XXXX", placeholder=True),
-    ))
-    joined = ligation_product_scene(product, body[0].name, "genomic 3′ dA",
-                                    label="Conditional sealed dA/dT junctions")
-    return ready, joined
+
+def converted_rrbs_strand(ligated_parts, *, nucleobase):
+    """Follow one insert with unmethylated flanks through the chemical and copied states."""
+    return tuple(
+        Segment(part.name + " " + nucleobase, part.top.replace("C", nucleobase),
+                inferred=True) if "filled MspI site" in part.name else part
+        for part in ligated_parts
+    )
+
+
+def conversion_view(parts, label, *, recovered=False):
+    scene = Scene()
+    scene.strand("selected nuclear strand", parts, label=label)
+    scene.note("selected nuclear strand", "An unmethylated insert example. Adapter cytosines "
+               "are protected in the compatible premethylated model.")
+    scene.strand("other templates", [role("Other converted nuclear and lambda strands")])
+    if recovered:
+        scene.strand("tRNA", [role("tRNA carrier; retained amount remains open")])
+    return scene
+
+
+def rrbs_pcr_view(library):
+    scene = Scene.duplex(
+        list(library), label="Copied nuclear DNA, selected compatible duplex",
+        unpaired=tuple(part.name + "'" for part in library if part.is_role_token()),
+    )
+    scene.strand("other products", [role("Other amplified nuclear and lambda DNA")])
+    scene.strand("carried material", [role("Original U-bearing strands and tRNA may remain")])
+    return scene
 
 
 def cleanup(g,key,template,label):
@@ -265,86 +285,106 @@ def protocol_graph():
  shear=g.input("covaris","CovarisS2 fragmentation to150–250bp",MaterialKind.CONDITION)
  frag=g.product("rna_fragments","150–250bp cDNA fragments; terminal amine classes unassigned",MaterialKind.MOLECULAR,state=populations("fragmented cytoplasmic cDNA","fragmented ERCC cDNA","residual RNA/native amine-terminal fragments; class recovery unassigned"))
  g.react("shear","Shear selected cDNA",StepKind.FRAGMENTATION,((selected,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(frag,))
- end_source = "NEB E7370 v4.0, June 2016, §1.1 and End Prep Enzyme Mix description"
+ closed, opened, first_copy, reciprocal_copy = _rna_e7370_reference()
+ indexed_daughter = reciprocal_copy.template
+ rna_endpoint = reciprocal_copy.product("Compatible scTrio_mESC_1_RNA E7500 Index 23 library")
+ end_source = NEB_E7370_V3 + "; E7370 End Prep Enzyme Mix description"
  end_enzyme = g.input("rna_end_prep_enzyme", "Reference E7370 End Prep Enzyme Mix", MaterialKind.CATALYST,
                       inferred=True, source=end_source)
  end_buffer = g.input("rna_end_prep_buffer", "Reference E7370 End Repair Reaction Buffer", MaterialKind.CONDITION,
                       inferred=True, source=end_source)
  reference_duplex = EndPreparedDuplex(
-     Construct([Segment("cDNA fragment interior", "NNNNNNNN", placeholder=True)]),
+     closed.insert,
      five_prime_phosphate=True, three_prime_overhang="A")
  prepared = g.product("rna_prepared_ends", "Representative E7370-prepared cDNA ends",
                       MaterialKind.MOLECULAR,
                       state=dA_tailed_scene(reference_duplex, label="INFERRED cDNA ends"),
                       inferred=True)
- g.react("rna_end_prep", "INFERRED later E7370 guide — repair, phosphorylate and dA-tail fragments",
+ g.react("rna_end_prep", "INFERRED — repair, phosphorylate and dA-tail fragments",
          StepKind.END_REPAIR,
          ((frag, InputRole.TEMPLATE), (end_enzyme, InputRole.CATALYST), (end_buffer, InputRole.CONDITION)),
          (prepared,), source=end_source)
  g.declare_reviewed_scope((end_enzyme.id, end_buffer.id, "rna_end_prep"), end_source)
- ligation_source = "NEB E7370 v4.0, June 2016, §1.2"
+ ligation_source = NEB_E7370_V3 + "; ligation and USER"
  kit = g.input("e7370", "Reference E7370 Blunt/TA Ligase Master Mix", MaterialKind.CATALYST,
                inferred=True, source=ligation_source)
  enhancer = g.input("rna_ligation_enhancer", "Reference E7370 Ligation Enhancer",
                     MaterialKind.CONDITION, inferred=True, source=ligation_source)
+ hairpin = il.NEBNEXT_HAIRPIN_MODEL
  rna_adapter_view = Scene()
- rna_adapter_view.strand("RNA-library adapter stock", [role("Study-selected adapter ends and order unassigned")])
- rna_adapter = g.input("rna_adapter_stock", "Separately supplied library adapter; historical stock unassigned",
-                       MaterialKind.ADAPTER, state=rna_adapter_view, source=ligation_source)
- joined_state = Scene.duplex(
-     reference_duplex.insert.segments,
-     label="INFERRED — retained cDNA interior in the adapter ligation mixture",
- )
- joined_state.note("top", "The separately supplied adapter and its sealed junctions remain "
-                          "outside this selected duplex interval.")
- joined=g.product("rna_joined","Candidate E7370 adapter-joined cDNA before bead workup",
-                  MaterialKind.MOLECULAR,state=joined_state,inferred=True)
- g.react("e7370_prepare", "INFERRED — ligate adapters to E7370-prepared cDNA", StepKind.LIGATION,
+ rna_adapter_view.strand(
+     "compatible E7500 hairpin", [Segment("NEBNext hairpin", hairpin.sequence, "r2", inferred=True)],
+     label="E7500-compatible hairpin with 5′ phosphate and terminal phosphorothioate", mod5="p")
+ rna_adapter = g.input("rna_adapter_stock", "E7500-compatible adapter",
+                       MaterialKind.ADAPTER, state=rna_adapter_view, source=NEB_OLIGO_ORDERS, inferred=True)
+ joined = g.product("rna_joined", "Compatible E7500 hairpin–cDNA ligation product",
+                    MaterialKind.MOLECULAR, state=closed, inferred=True)
+ g.react("e7370_prepare", "Ligate the dT adapter ends to the dA-tailed cDNA",
+         StepKind.LIGATION,
          ((prepared, InputRole.TEMPLATE), (rna_adapter, InputRole.STRUCTURAL),
           (kit, InputRole.CATALYST), (enhancer, InputRole.CONDITION)), (joined,),
          geometry=AdapterLigationGeometry.unavailable(
-             "The reference guide uses a separately ordered adapter. The study-selected adapter, "
-             "sealed junctions and subsequent adapter-specific processing remain open.",
-             prepared.state, rna_adapter.state),
-         source=ligation_source)
- g.annotate(DetailView("e7370_prepare", "INFERRED — adapter-specific workup boundary",
-                       "The reference guide opens its NEBNext hairpin with USER before bead cleanup. "
-                       "The study does not identify the adapter or establish that opening reaction.",
-                       state=joined.state))
- g.declare_reviewed_scope(("e7370_prepare", kit.id, enhancer.id, rna_adapter.id), ligation_source)
- workup_source="NEB E7370 v4.0, June 2016, §1.3A–B"
- beads=g.input("rna_adapter_cleanup_beads","Reference AMPure XP for post-ligation cleanup",MaterialKind.SELECTION,
-               inferred=True,source=workup_source)
- native=g.product("rna_native","Candidate adapter-bearing eluate for the library PCR",
-                   MaterialKind.MOLECULAR,state=joined.state,inferred=True)
- removed=g.product("rna_adapter_cleanup_waste","Removed workup fractions",MaterialKind.WASTE,inferred=True)
- g.react("rna_adapter_cleanup","INFERRED — recover adapter-bearing cDNA for indexing PCR",
-         StepKind.CLEANUP,((joined,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(native,removed),
-         changes_molecule=False,source=workup_source)
- g.discard(removed,"Reference cleanup removes physical fractions; composition and chosen size-selection route remain open.")
- g.declare_reviewed_scope((beads.id,"rna_adapter_cleanup"),workup_source)
- rf=g.input("rna_forward","nativeE7370 PCR primerA",MaterialKind.OLIGO)
- rr=g.input("rna_reverse","nativeE7370 PCR primerB",MaterialKind.OLIGO)
- rp=g.input("rna_polymerase","nativeE7370 PCR polymerase",MaterialKind.CATALYST)
- rna=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA)
- g.react("rna_index_pcr","Amplify source barcoded cDNA library",StepKind.PCR,((native,InputRole.TEMPLATE),(rf,InputRole.STRUCTURAL),(rr,InputRole.STRUCTURAL),(rp,InputRole.CATALYST)),(rna,),geometry=PCRGeometry.unavailable(native.state,reason="Actual nativeE7370 prepared input; exact kit primer/junction assembly unassigned."))
- first_reference, second_reference = _rna_e7370_reference()
- g.annotate(DetailView(
-     "rna_index_pcr", "INFERRED — indexed primer contact on a USER-opened E7370 reference",
-     "NEB E7370 v4.0 recommends the E7335 oligo set as one option. In this example, the "
-     "indexed primer contacts the insert-derived dA and opened adapter arm. The guide "
-     "postdates the study, so the historical oligo set, USER procedure and index remain unassigned.",
-     state=first_reference,
- ))
- g.annotate(DetailView(
-     "rna_index_pcr", "INFERRED — universal primer copies the first extension",
-     "The universal primer binds the copied universal region of the computed first extension. "
-     "The example applies to RNA-derived cDNA and leaves the scRRBS library chemistry separate.",
-     state=second_reference,
- ))
+             "The compatible hairpin and dA-tailed insert constrain the inferred dT/dA junction. "
+             "The exact historical adapter order and retained population remain open.",
+             prepared.state, rna_adapter.state), source=ligation_source)
+ user = g.input("rna_user_enzyme", "NEBNext USER enzyme", MaterialKind.CATALYST, source=ligation_source)
+ opened_stock = g.product("rna_opened", "Compatible cDNA with both adapter loops opened",
+                          MaterialKind.MOLECULAR, state=opened, inferred=True)
+ g.react("rna_user", "Open both hairpin loops at the adapter dU residue", StepKind.DIGESTION,
+         ((joined, InputRole.TEMPLATE), (user, InputRole.CATALYST)), (opened_stock,), source=ligation_source)
+ g.declare_reviewed_scope(("e7370_prepare", kit.id, enhancer.id, rna_adapter.id, user.id, "rna_user"),
+                          ligation_source)
+ workup_source = NEB_E7370_V3 + "; adapter-bearing library recovery"
+ beads = g.input("rna_adapter_cleanup_beads", "Reference AMPure XP for post-ligation cleanup",
+                 MaterialKind.SELECTION, inferred=True, source=workup_source)
+ native = g.product("rna_native", "Compatible USER-opened cDNA for indexing PCR",
+                    MaterialKind.MOLECULAR, state=opened_stock.state, inferred=True)
+ removed = g.product("rna_adapter_cleanup_waste", "Removed workup fractions", MaterialKind.WASTE, inferred=True)
+ g.react("rna_adapter_cleanup", "Recover adapter-bearing cDNA for indexing PCR",
+         StepKind.CLEANUP, ((opened_stock, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (native, removed),
+         changes_molecule=False, source=workup_source)
+ g.discard(removed, "Reference cleanup removes physical fractions; the selected size-selection option remains open.")
+ g.declare_reviewed_scope((beads.id, "rna_adapter_cleanup"), workup_source)
+ rf = g.input("rna_forward", reciprocal_copy.primer.name, MaterialKind.OLIGO,
+              state=reciprocal_copy.primer, source=RNA_ARMS_SOURCE, inferred=True)
+ rr = g.input("rna_reverse", first_copy.primer.name, MaterialKind.OLIGO,
+              state=first_copy.primer, source=RNA_ARMS_SOURCE, inferred=True)
+ rp = g.input("rna_polymerase", "E7370 guide Q5 PCR mix", MaterialKind.CATALYST, source=NEB_E7370_V3)
+ heat = g.input("rna_index_denaturation", "Initial library PCR denaturation", MaterialKind.CONDITION,
+                source=NEB_E7370_V3)
+ ss = g.product("rna_index_template", first_copy.template.name, MaterialKind.MOLECULAR,
+                state=first_copy.template, inferred=True)
+ g.react("rna_denature", "Separate the opened strands in the library PCR",
+         StepKind.THERMAL_TREATMENT, ((native, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (ss,),
+         source=NEB_E7370_V3, changes_molecule=False)
+ daughter = g.product("rna_index_daughter", indexed_daughter.name, MaterialKind.MOLECULAR,
+                      state=indexed_daughter, inferred=True)
+ g.react("rna_copy_index", "Copy the insert from E7500 Index 23",
+         StepKind.EXTENSION, ((ss, InputRole.TEMPLATE), (rr, InputRole.STRUCTURAL), (rp, InputRole.CATALYST)),
+         (daughter,), geometry=first_copy, source=RNA_ARMS_SOURCE)
+ amplicons = g.product("rna_indexed_product", rna_endpoint.name, MaterialKind.MOLECULAR,
+                      state=rna_endpoint, inferred=True)
+ g.react("rna_index_pcr", "Complete the P5 side from the universal primer and amplify",
+         StepKind.PCR, ((daughter, InputRole.TEMPLATE), (rf, InputRole.STRUCTURAL),
+                        (rr, InputRole.STRUCTURAL), (rp, InputRole.CATALYST)), (amplicons,),
+         geometry=PCRGeometry.exact(
+             indexed_daughter, PCRPrimer(rr.label, first_copy.primer.top(), first_copy.anneal_nt),
+             PCRPrimer(rf.label, reciprocal_copy.primer.top(), reciprocal_copy.anneal_nt),
+             statement="The reciprocal universal copy adds the distal P5 region to the indexed template."),
+         source=RNA_ARMS_SOURCE)
+ rna = g.product("rna_library", "Recovered scTrio RNA library", MaterialKind.LIBRARY,
+                state=rna_endpoint, inferred=True)
+ waste = g.product("rna_index_cleanup_waste", "Removed final bead-cleanup fractions", MaterialKind.WASTE)
+ g.react("rna_cleanup_indexed", "Recover the indexed duplex by bead cleanup",
+         StepKind.CLEANUP, ((amplicons, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (rna, waste),
+         source=NEB_E7370_V3, changes_molecule=False)
+ g.discard(waste, "Only the recovered library is carried forward.")
+ g.declare_reviewed_scope((rp.id, heat.id, "rna_denature", "rna_copy_index", "rna_cleanup_indexed"),
+                          NEB_E7370_V3)
+ g.declare_reviewed_scope((rf.id, rr.id, "rna_index_pcr"), RNA_ARMS_SOURCE)
  protease=g.input("protease","protease nuclear release",MaterialKind.CATALYST)
  lam=g.input("lambda","60fg unmethylated lambda DNA",MaterialKind.MOLECULAR)
- naked=g.product("naked","released nuclear DNA and independent lambda DNA",MaterialKind.MOLECULAR,state=dna_population("released DNA"))
+ naked=g.product("naked","released nuclear DNA and independent lambda DNA",MaterialKind.MOLECULAR,state=populations("nuclear DNA", "unmethylated lambda DNA"))
  g.react("release_dna","Release nuclear DNA and add lambda control",StepKind.DEPROTEINIZATION,((nuc,InputRole.TEMPLATE),(lam,InputRole.SPIKE_IN),(protease,InputRole.CATALYST)),(naked,))
  mspi=g.input("mspi","inherited scRRBS9U MspI,37°C3h",MaterialKind.CATALYST)
  restriction=g.product("restriction","MspI fragments with opposed5′CG ends",MaterialKind.MOLECULAR,state=restriction_state())
@@ -363,64 +403,72 @@ def protocol_graph():
                                (substrates, InputRole.STRUCTURAL)), (prep,), source=endprep_source)
  g.declare_reviewed_scope(("endprep_dntps",), endprep_source)
  adapter_view = Scene()
- adapter_view.strand("adapter stock", [role("premethylated indexed Illumina adapters")],
-                     label="Stock strands, ligating ends and index member unassigned")
- adapter=g.input("dna_adapter","standard premethylated indexed Illumina adapters; native strands/member unassigned",
-                 MaterialKind.ADAPTER,state=adapter_view)
- ligase=g.input("ligase","30U concentratedT4DNA ligase",MaterialKind.CATALYST)
+ adapter_tip = Segment("Compatible methylated donor 3′ dT", "T", inferred=True)
+ adapter_view.strand("adapter stock", (role("Stock order remains open"), adapter_tip),
+                     label="Compatible TruSeq adapter window")
+ adapter_view.ligation_end("adapter stock", adapter_tip.name, kind="cohesive", polarity="3-prime",
+                            owner="adapter")
+ adapter=g.input("dna_adapter","standard premethylated indexed Illumina adapters",
+                 MaterialKind.ADAPTER,state=adapter_view,source=RRBS_ARMS_SOURCE)
+ ligase=g.input("ligase","30U concentrated T4 DNA ligase",MaterialKind.CATALYST)
+ left, right = inferred_rrbs_adapter_parts()
+ nuclear_prepared, _ = prepared
+ top = nuclear_prepared.strands["top"].segs
+ bottom = nuclear_prepared.strands["bottom"].segs
+ ligated_parts = (*left, *top, *right)
  ligated_view = Scene()
- for name, precursor in zip(("nuclear DNA", "lambda DNA"), prepared, strict=True):
-  top = precursor.strands["top"].segs
-  core = top[:-1]
-  left = role(name + " left premethylated adapter", inferred=True)
-  right = role(name + " right premethylated adapter", inferred=True)
-  ligated_view.strand(name, [left, *top, right],
-                      label="INFERRED — representative adapter-bearing " + name)
-  core_complement = complement_segments(core)
-  ligated_view.anneal(name + " complement", core_complement, to=name,
-                       pair=(core_complement[-1].name, core[0].name),
-                       label="Retained duplex interval")
-  ligated_view.note(name, "The retained genomic strand includes its original dA. "
-                     "Adapter termini and exact junctions remain unassigned.")
+ ligated_view.strand("nuclear DNA", ligated_parts,
+                     label="Inferred premethylated adapter-bearing representative strand")
+ opposite_parts = tuple(Segment(
+     part.name + " on the opposite strand", part.top, part.tag,
+     placeholder=part.placeholder, inferred=part.inferred,
+ ) for part in (*left, *bottom, *right))
+ distal_names = {part.name for part in (*left[:2], *right[1:])}
+ ligated_view.anneal("nuclear DNA complement", opposite_parts, to="nuclear DNA",
+                      pair=(opposite_parts[len(left) + 1].name, top[1].name),
+                      unpaired=tuple(part.name for part in opposite_parts
+                                     if part.name.removesuffix(" on the opposite strand") in distal_names
+                                     or part.placeholder),
+                      label="Opposite strand, distal adapter arms unpaired")
+ ligated_view.strand("lambda DNA", (role("Independent adapter-ligated lambda control"),))
+ ligated_view.note("nuclear DNA", "The protected adapter bases and index are inferred for the "
+                    "represented library. The precise stock orders remain open.")
  ligated=g.product("ligated","adapter-ligated nuclear/lambda DNA",MaterialKind.MOLECULAR,
-                   state=ligated_view, inferred=True)
- g.react("ligate","Ligate source premethylated indexed adapters",StepKind.LIGATION,((prep,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable(
-     "Guo et al. report dA-tailed MspI fragments and premethylated indexed Illumina adapters. "
-     "The vendor's methylated dT adapter demonstrates a compatible contact. The study's exact "
-     "stock, terminal strand orders and occupied junctions remain unassigned.", *prepared, adapter.state),
-     source=SOURCE + f' <a href="{METHYLATED_ADAPTER_REFERENCE}">Illumina WGBS Rev. B contact reference</a>.')
- ready_ref, joined_ref = _methylated_ligation_reference()
- g.annotate(DetailView("ligate", "INFERRED — Illumina methylated adapter contact",
-     "Illumina WGBS guide 15021861 Rev. B, p. 2, describes single-base T compatibility with "
-     "dA-tailed DNA. The retained MspI sites are derived from the scRRBS digest and fill-in.",
-     state=ready_ref))
- g.annotate(DetailView("ligate", "INFERRED — local sealed dA/dT junctions",
-     "Conditional reference for this contact. The complete historical scRRBS adapter "
-     "and selected index remain unassigned.",
-     state=joined_ref))
- bs=g.input("bisulfite","MethyCode:98°C10min then64°C2.5h",MaterialKind.CONDITION)
+                   state=ligated_view, inferred=True, source=RRBS_ARMS_SOURCE)
+ g.react("ligate","Ligate source premethylated indexed adapters",StepKind.LIGATION,
+         ((prep,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+         (ligated,),geometry=AdapterLigationGeometry.known(
+             "cohesive", nuclear_prepared, adapter.state,
+             statement="The source gives 3′ dA and premethylated indexed adapters. "
+                       "A compatible 3′ dT contact is inferred from the matched library and "
+                       "the manufacturer's methylated adapter reference."),
+         source=SOURCE + f' <a href="{METHYLATED_ADAPTER_REFERENCE}">Illumina WGBS Rev. B contact reference</a>.')
+ bs=g.input("bisulfite","MethylCode bisulfite conversion",MaterialKind.CONDITION,
+            source="Invitrogen MethylCode MECOV-50 Version A, 6 March 2007, pp. 6–7")
+ converted_parts = converted_rrbs_strand(ligated_parts, nucleobase="U")
  converted=g.product("converted","Single-stranded DNA before column desulfonation",
-                     MaterialKind.MOLECULAR,state=dna_population(
-                         "Bisulfite-treated bases including sulfonated uracil",
-                         converted=True,strand_label="Bisulfite-treated strand before desulfonation"))
+                     MaterialKind.MOLECULAR,state=conversion_view(
+                         converted_parts, "Selected bisulfite-treated strand with sulfonated uracil"))
  g.react("convert","Bisulfite-convert adapter-ligated DNA",StepKind.CHEMICAL_CONVERSION,
          ((ligated,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),(converted,))
  column=g.input("bs_column","Zymo-Spin column with desulfonation conditions",MaterialKind.CONDITION)
  desulfonated=g.product("desulfonated","Desulfonated single-stranded DNA on the recovery column",
-                        MaterialKind.MOLECULAR,state=dna_population(
-                            "Converted U-bearing strands on the recovery column",converted=True))
+                        MaterialKind.MOLECULAR,state=conversion_view(
+                            converted_parts,"Selected desulfonated strand bearing uracil"))
  g.react("desulfonate_conversion","Desulfonate the converted DNA on the column",StepKind.CHEMICAL_CONVERSION,
          ((converted,InputRole.TEMPLATE),(column,InputRole.CONDITION)),(desulfonated,))
  trna=g.input("trna","10 ng tRNA carrier for conversion-column recovery",MaterialKind.MOLECULAR)
  elution=g.input("bs_elution","30 µL elution buffer",MaterialKind.SELECTION)
  recovered=g.product("recovered","Column eluate containing converted DNA; carrier recovery unassigned",
-                     MaterialKind.MOLECULAR,state=dna_population(
-                         "Converted U-bearing originals",converted=True,carrier=True))
+                     MaterialKind.MOLECULAR,state=conversion_view(
+                         converted_parts,"Selected U-bearing PCR template",recovered=True))
  waste=g.product("conversion_waste","Removed column fractions",MaterialKind.WASTE)
  g.react("recover_conversion","Recover converted DNA from the column with tRNA carrier",StepKind.CLEANUP,
          ((desulfonated,InputRole.TEMPLATE),(trna,InputRole.SPIKE_IN),(elution,InputRole.SELECTION)),
          (recovered,waste),changes_molecule=False)
  g.discard(waste,"Column fractions removed during recovery; individual DNA and carrier recovery unassigned.")
+ dna_endpoint = Construct(converted_rrbs_strand(ligated_parts, nucleobase="T"),
+                          name="Inferred archived mESC 1 scRRBS library")
  current=recovered
  programs = (
   ("dna_round1", 25, "PfuTurbo Cx uracil-tolerant polymerase",
@@ -428,32 +476,49 @@ def protocol_graph():
   ("dna_round2", 22, "Phusion High-Fidelity polymerase",
    "98 °C for 2 min; 22 cycles of 98 °C for 10 s, 60 °C for 30 s and 72 °C for 1 min"),
  )
+ p5_terminal = Construct([Segment("Illumina P5 terminal primer", il.P5, "p5", inferred=True)],
+                         name="Illumina P5 terminal primer")
+ p7_terminal = Construct([Segment("Illumina P7 terminal primer", il.P7, "p7", inferred=True)],
+                         name="Illumina P7 terminal primer")
  for key,cycles,enzyme,thermal in programs:
-  f=g.input(key+"_forward","native scRRBS forward primer; sequence unassigned",MaterialKind.OLIGO)
-  r=g.input(key+"_reverse","native scRRBS reverse primer; relation between rounds unassigned",MaterialKind.OLIGO)
+  f=g.input(key+"_forward","INFERRED — Illumina P5 terminal primer",MaterialKind.OLIGO,
+            state=p5_terminal,inferred=True,source=RRBS_PCR_SOURCE)
+  r=g.input(key+"_reverse","INFERRED — Illumina P7 terminal primer",MaterialKind.OLIGO,
+            state=p7_terminal,inferred=True,source=RRBS_PCR_SOURCE)
+  g.declare_reviewed_scope((f.id, r.id), RRBS_PCR_SOURCE)
   enzyme_port=g.input(key+"_polymerase",enzyme,MaterialKind.CATALYST)
   program_scope = "Guo et al. scRRBS, PMC3847781 Methods line 105; DNA-branch reference"
   program = g.input(key+"_program", thermal + "; 50 µL reaction",
                     MaterialKind.CONDITION, source=program_scope)
   g.declare_reviewed_scope((program.id,), program_scope)
-  product_state = dna_population("PCR-copied DNA; converted-site A/T", carrier=True)
-  product_state.strand(
-   "possible converted parents",
-   [role("original physical U-bearing nuclear and lambda strands; transfer unassigned")],
-   label="Co-carried original templates if retained through the reaction workup",
-  )
-  product=g.product(key,"amplified nuclear/lambda DNA; copied U yields A/T",MaterialKind.MOLECULAR,state=product_state)
-  g.react(key+"_pcr",str(cycles)+"-cycle "+enzyme+" amplification",StepKind.PCR,((current,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme_port,InputRole.CATALYST),(program,InputRole.CONDITION)),(product,),geometry=PCRGeometry.unavailable(current.state,reason="The preceding mixture can include converted U-bearing parents and PCR-derived A/T copies. The source does not assign which carry into the next PCR or specify the primers' occupied sites."))
+  product=g.product(key,"amplified nuclear/lambda DNA; copied U yields A/T",
+                    MaterialKind.MOLECULAR,state=rrbs_pcr_view(dna_endpoint),
+                    inferred=True, chemical_state=dna_endpoint)
+  if key == "dna_round1":
+   geometry = StrandPCRGeometry(current.state, (
+       PCRStrandContact("selected nuclear strand", r.id, p7_terminal, len(il.P7)),),
+       "The P7 primer pairs with the converted strand's protected P7 complement; the P5 "
+       "primer acts on the copies. Guo et al. do not name the primers (inferred).")
+  else:
+   geometry = PCRGeometry.exact(
+       dna_endpoint, PCRPrimer("Illumina P5 terminal primer", il.P5, 20, inferred=True),
+       PCRPrimer("Illumina P7 terminal primer", il.P7, 20, inferred=True),
+       statement="Both inferred terminal primers land on the read-backed adapter ends of "
+                 "the round-1 product. Guo et al. do not name the primers.")
+  g.react(key+"_pcr",str(cycles)+"-cycle "+enzyme+" amplification",StepKind.PCR,
+          ((current,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
+           (enzyme_port,InputRole.CATALYST),(program,InputRole.CONDITION)),(product,),
+          geometry=geometry, source=RRBS_PCR_SOURCE)
   current=product
  page=g.input("page","12%nativeTBE PAGE200–500bp",MaterialKind.SELECTION)
- dna=g.product("dna_library",DNA.name,MaterialKind.LIBRARY,state=DNA)
+ dna=g.product("dna_library",dna_endpoint.name,MaterialKind.LIBRARY,state=current.chemical_state)
  rejected=g.product("page_waste","nonrecovered PAGE size fraction",MaterialKind.WASTE)
  g.react("size_select","Retain200–500bp DNA library after twoPCRrounds",StepKind.SELECTION,((current,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(dna,rejected))
  g.discard(rejected,"Physically nonrecovered PAGE size fraction; tRNA/other species class recovery unassigned.")
  qc_source = "Hou et al. (2016), Sample quality control and library construction for sequencing"
  qc=g.product("dna_qc_sample", "Aliquot for qPCR of the two genomic loci", MaterialKind.QC)
  retained=g.product("dna_retained_for_qc","Size-selected DNA library stock pending QC",
-                    MaterialKind.LIBRARY,state=DNA)
+                    MaterialKind.LIBRARY,state=dna.state)
  g.react("allocate_dna_qc","Reserve a DNA library aliquot for two-locus qPCR",StepKind.SPLIT,
          ((dna,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
  qc_scope = []
@@ -486,7 +551,7 @@ def protocol_graph():
      "The original checks both loci. The assay layout and exact amplified templates remain open."))
  g.declare_reviewed_scope((*qc_scope, "assign_qc_primers", "check_dna_qc_loci"), qc_source)
  passed=g.product("dna_sequencing_library","DNA library meeting the two-locus QC criterion",
-                  MaterialKind.LIBRARY,state=DNA)
+                  MaterialKind.LIBRARY,state=dna.state)
  failed=g.product("dna_failed_qc","DNA library stock outside the sequencing criterion",MaterialKind.LIBRARY)
  g.react("select_dna_for_sequencing","Select DNA libraries with both loci detected",StepKind.SELECTION,
          ((retained,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(passed,failed),changes_molecule=False)
@@ -494,7 +559,7 @@ def protocol_graph():
  sequencer = g.input("library_sequencer", "Illumina HiSeq 2000 or HiSeq 2500",
                      MaterialKind.CONDITION, source=qc_source)
  g.declare_reviewed_scope((sequencer.id,), qc_source)
- for prefix, lib, endpoint in (("rna", rna, RNA), ("dna", passed, DNA)):
+ for prefix, lib, endpoint in (("rna", rna, rna_endpoint), ("dna", passed, dna_endpoint)):
   loaded = g.product(prefix + "_loaded_library", "Library supplied to the Illumina sequencer",
                      MaterialKind.LIBRARY, state=lib.state)
   key = prefix + "_load_library"
@@ -502,11 +567,18 @@ def protocol_graph():
           ((lib, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)), (loaded,),
           source=qc_source, changes_molecule=False)
   g.declare_reviewed_scope((key, loaded.id), qc_source)
-  g.sequence(loaded, SequencingPlan(library=endpoint, acquired_roles=tuple(READ_LENGTHS),
-             read_lengths=READ_LENGTHS, read_uses=READ_USES,
-             limitation="Published PE100; native read-primer and index acquisition unassigned."))
+  g.sequence(loaded, SequencingPlan(
+      library=endpoint, primers=RRBS_PRIMERS,
+      acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS, read_uses=READ_USES,
+      limitation=(
+          "Matched archive reads support this single-index library model. Exact PCR primer "
+          "orders and index-read acquisition remain open." if prefix == "dna" else
+          "Matched mouse RNA reads support the E7500 Index 23 interval and both inner sequencing arms. "
+          "The outer termini and primer orders are inferred from the matching stock family. Index cycles remain open."
+      ),
+  ))
 
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","desulfonate_conversion","bs_elution","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")
+REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","desulfonate_conversion","bs_elution","recover_conversion","dna_round1_polymerase","dna_round1_pcr","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")

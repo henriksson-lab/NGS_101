@@ -83,3 +83,35 @@ unpaired. The model carries the selected primer-bearing cDNA with its
 copied UMI and adapter prefix through RNA hydrolysis and gel recovery.
 The extent of the native RNA copy remains open.
 [Published article and Supplementary Table S5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8782182/)
+
+## Cited enzyme originals and finishing (2026-12-20)
+
+The defining Methods cite Lama and Ryan 2016 (ref. 67) for adapter
+adenylylation with TS2126 RNA ligase 1. Its Results, Fig. 1 and Materials
+and Methods were read (PMC4691829). 🟢 A 5′-phosphorylated DNA adapter with a
+3′ amino blocking group is converted to 5′-AppDNA with ATP. The 3′ block
+prevents circularization, and conversion is about 95%, not complete. The
+model therefore keeps residual 5′-phosphorylated adapter in the adenylylation
+mixture. The local CEW316 has the same 5′ P / 3′ Amino-C7 design.
+
+Viollet et al. 2011 (ref. 63, PMC3149579) identifies T4 RNL2 truncated KQ
+(R55K/K227Q) and its reduced donor re-adenylation. That enzyme belongs to the
+5′-OH branch, not to the cP linear route on the page. Steiger et al. 2001
+(ref. 38) is cited only as the source of the pET-24b-TPT1 expression plasmid.
+The Tpt1/NAD reaction is fully specified in the defining Methods, so this
+citation is outside the procedural scope.
+
+🟡 TruSeq Small RNA finishing and HiSeq sequencing are standard Illumina
+chemistry, so no exact historical guide is required. The page shows the RA5
+Read 1 contact as a candidate. The paper reports 150 bp paired-end reads but
+not the Read 2 primer or an index read. Read 2 is listed as acquired with its
+priming site unrepresented.
+
+Published discrepancy: the Results describe the CEW369 hairpin as having a
+"3′-NTGG overhang". Table S5 orders 5′-…TGGN-3′, and Supplementary Figure S4
+draws 3′-NGGT, which is the same order. The model uses Table S5. The conflict
+is shown on the page and declared as a `SourceDiscrepancy`.
+
+The circular spike-in branch stays held. Circularization originals refs. 64
+and 69 and the Amplicon-EZ finishing are unread, and HEG traversal is
+unassembled.

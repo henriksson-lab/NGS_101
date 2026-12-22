@@ -30,3 +30,7 @@ The reference-RNA run acquires 86 bases in Read 1. The released parser
 moves bases 1–5 to the read name as the UMI, drops bases 6–8 of the
 template-switch G overhang and writes the remaining sequence for alignment.
 [Author Read 1 preprocessor](https://github.com/jwfoley/3SEQtools/blob/f10b68a6036d0f7eb3548ff99626e34cbafba04e/extract_umi.py#L48-L87)
+
+## Library quantification qPCR (2026-12-20)
+
+Foley et al. cite Quail et al. (2008) for the dual-labeled probe qPCR. 🟢 Quail Supplementary Protocol 11 prints c_qPCR_v2.1 `AATGATACGGCGACCACCGAGATC`, PE_qPCR_v2.2 `CAAGCAGAAGACGGCATACGAGATC` and DLP `[6FAM]CCCTACACGACGCTCTTCCGATCT[TAMRA]`. 🟡 The model uses them as inferred inherited oligos because Foley et al. print no qPCR orders of their own. The 3′ C of PE_qPCR_v2.2 pairs with the first base of printed index 1 (`CGTGAT`), the drawn representative. See `01_chem.md` for details.

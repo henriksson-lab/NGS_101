@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from seqprimers import read_spec, read_spec_table
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceCoverage, SourceItem, StepKind)
 from protocol_model import role
 
 PAGE_FILE = 'chem.html'
@@ -87,6 +88,11 @@ def protocol_graph(*, gel_extract=False):
                                      SUPPLEMENT))
     graph.add_source_item(SourceItem('cleanup_manual', 'Historical MinElute procedure for the selected cleanup route',
                                      SOURCE + ', Sequencing sample preparation and sequencing'))
+    graph.cover_source_item(SourceCoverage(
+        'cleanup_manual', 'not applicable', reason=
+        'QIAGEN MinElute PCR purification and gel extraction are standard silica-column cleanups. '
+        'They retain the pooled duplex without changing its sequence or ends, so no historical '
+        'kit revision is needed (user rule 2026-12-20). The Methods state which route applies.'))
     return graph
 
 
@@ -122,10 +128,9 @@ def selftest():
     for label, graph in (('direct', direct), ('gel', gel)):
         c(f'{label} preparation preserves independent input libraries',
           tuple(port.material for port in graph.steps['pool'].inputs), ('well_1', 'well_2'))
-        c(f'{label} workflow is blocked on the named supplement and cleanup original',
+        c(f'{label} workflow is blocked on the named supplement',
           set(graph.publication_problems()), {
-            "authoritative source item 'table_s3' is not accounted for",
-            "authoritative source item 'cleanup_manual' is not accounted for"})
+            "authoritative source item 'table_s3' is not accounted for"})
     c('Each conditional cleanup uses its own source reagent',
       direct.materials['cleanup_reagent'].label != gel.materials['cleanup_reagent'].label, True)
     c('Private page has no completion marker', 'data-protocol-complete=' in render_page(), False)

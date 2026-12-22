@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
                       revcomp, strand_row, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceCoverage, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -25,7 +25,10 @@ def operations(g):
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
-    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
+    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT))
+    # Not covered: the published version of record (Nature Methods 2022, doi:10.1038/s41592-022-01461-y)
+    # main text has not been read; only the PMC accepted manuscript is cached (2026-12-20).
+    return g
 
 from dataclasses import dataclass, replace
 from pcr import PCRGeometry, PCRPrimer
@@ -74,36 +77,55 @@ def index_primer(which):
     else:prefix=il.P7;arm=('GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT' if which=='adt_p7' else nx.ADAPTOR_S7);role='neat.library_i7'
     return ModifiedDNA((Segment('source flowcellpart',prefix),Segment('8bpindex','N'*8,placeholder=True,feature=feature(role,'sample_index','unknown')),Segment('source PCRarm',arm)),prefix+'[8bp index]'+arm[:-2]+'*'+arm[-2]+'*'+arm[-1],(-2,-1))
 
+BEAD_PARTIAL_R1 = il.TRUSEQ_READ1[-22:]
+MULTIOME_GUIDE = ('10x CG000338 Rev A Appendix p. 81 (gel-bead primer: partial Read 1, 16-nt barcode, '
+                  '12-nt UMI, 30-nt poly(dT)VN); delegated by NEAT-seq Protocol v1.0 step 10')
+
+
 def reporter_precursor(which):
-    parts = tag(which).parts
+    """Bead-primed copy of the reporter, drawn in P5 orientation (bead strand on top).
+
+    The gel-bead dT30VN pairs with the reporter A25; its VN anchor pairs with the last two
+    identity positions, so the copied identity is drawn as one 36-position interval."""
+    handle, umi, identity, _ = tag(which).parts
     return Construct([
-        *(replace(part, inferred=True) for part in parts),
-        Segment("Multiome-side primer region", "N", placeholder=True, inferred=True),
-    ], name=f"Inferred {which.upper()} pre-amplification product class")
+        Segment("Bead partial Read 1", BEAD_PARTIAL_R1, "r1", inferred=True),
+        Segment("10x cell barcode", "N" * 16, "cbc", placeholder=True, inferred=True,
+                feature=feature("neat." + which + "_cell", "cell_barcode", "unknown")),
+        Segment("10x UMI", "N" * 12, "umi", placeholder=True, inferred=True,
+                feature=feature("neat." + which + "_bead_umi", "umi", "random")),
+        Segment("Bead dT30VN (pairs with the reporter poly(A))", "T" * 30, inferred=True),
+        replace(identity, name="copied reporter identity", inferred=True),
+        replace(umi, name="copied reporter UMI", inferred=True),
+        Segment("copied reporter handle", revcomp(handle.top), inferred=True),
+    ], name=f"Inferred {which.upper()} bead-primed reporter copy")
+
+
+def p5_primer_construct():
+    return Construct([replace(x, inferred=True) for x in index_primer('p5').parts], name='P5 index primer')
+
+
+def p7_primer_construct(which):
+    return Construct([replace(x, inferred=True) for x in index_primer(which + '_p7').parts],
+                     name=which.upper() + ' P7 index primer')
 
 
 def reporter_pcr_geometry(which, precursor):
-    primer = index_primer(which + "_p7")
-    handle = tag(which).parts[0].top
-    bases = "".join(part.top for part in primer.parts)
-    return PCRGeometry.regional(
-        precursor, PCRPrimer("P7 indexing primer", bases, anneal_nt=len(handle)),
-        reverse_pool="P5 index primer family", reverse_region="Multiome-side primer region",
-        statement="Appendix IV prints the reporter and indexing primer arms. The reference derives "
-                  "the reporter-side 3′ match only. The distal Multiome-side junction, primer "
-                  "footprint, and selected sample index remain open.",
-    )
+    from pcr import PCRGeometry as G
+    return G.exact(
+        precursor, PCRPrimer("P5 indexing primer", p5_primer_construct().top(), anneal_nt=len(BEAD_PARTIAL_R1)),
+        PCRPrimer(which.upper() + " P7 indexing primer", p7_primer_construct(which).top(),
+                  anneal_nt=len(tag(which).parts[0].top)),
+        statement="Appendix IV prints both indexing primers. The P5 primer 3′ end matches the gel-bead "
+                  "partial Read 1 (Rev A Appendix); the P7 primer 3′ end matches the reporter handle. "
+                  "Index members are unassigned.", amplicon_id=which + "_pcr_product")
 
 
 def reporter_indexed_copy(which, precursor, geometry):
-    """Retain the printed primer-derived end and copied reporter features."""
-    copied_interior = list(precursor.segments[1:])
-    if geometry.forward_hit.end != len(precursor.segments[0]):
-        raise ValueError('The selected reporter contact must end at the handle boundary')
-    return Construct([
-        *(replace(part, inferred=True) for part in index_primer(which + '_p7').parts),
-        *copied_interior,
-    ], name=f'Inferred {which.upper()} copy with P7-derived end')
+    """Indexed reporter library derived from both primer polymers and their sites."""
+    from assembly_geometry import pcr_product
+    return pcr_product(geometry, p5_primer_construct(), p7_primer_construct(which),
+                       name=f'INFERRED — {which.upper()} reporter library', whole_placeholders=True)
 
 
 def protocol_graph():
@@ -270,6 +292,7 @@ def protocol_graph():
                    'report the recommended configuration. The selected CD4 memory ATAC lane '
                    'GSM5396332 (SRR14882988) reports a rounded mean of 59 deposited bases per spot. '
                    'The deposited extent does not identify individual acquired read cycles.'))
+    import seqprimers as sp
     for which,x in (('adt',adt),('hto',hto)):
         primers=g.input(which+'_primer_mix','Actual3ul25uM prepared F+R primer mix for this source reporter PCR',K.MOLECULAR)
         p5=g.product(which+'_p5','Source PS-modified P5 primer in actual3ul F+R mix',K.OLIGO,state=index_primer('p5').scene())
@@ -282,9 +305,10 @@ def protocol_graph():
         buffer=g.product(which+'_pcr_buffer','Buffer co-present in same actual master stock',K.CONDITION)
         g.react(which+'_master_components','Expose actual master-stock components; no fresh duplicate additions',S.GENERIC,((master,R.STRUCTURAL),),(polymerase,nts,buffer),changes_molecule=False)
         geometry = reporter_pcr_geometry(which, x.state)
-        y=g.product(which+'_pcr_product','Reporter DNA amplification mixture',K.MOLECULAR,
-                    state=reporter_indexed_copy(which, x.state, geometry), inferred=True)
-        g.react(which+'_index_pcr','INFERRED — reporter-side indexing primer match',
+        indexed = reporter_indexed_copy(which, x.state, geometry)
+        y=g.product(which+'_pcr_product','Indexed reporter library',K.MOLECULAR,
+                    state=indexed, chemical_state=indexed, inferred=True)
+        g.react(which+'_index_pcr','INFERRED — index PCR adds P5/i5 at the bead side and P7/i7 at the reporter handle',
                 S.PCR, ((x,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
                         (polymerase,R.CATALYST),(nts,R.NUCLEOTIDES),(buffer,R.CONDITION)),
                 (y,),geometry=geometry)
@@ -317,7 +341,15 @@ def protocol_graph():
         g.react(which+'_qc_allocation','Separate source analytical aliquot from retained production library',S.SPLIT,((y,R.TEMPLATE),),(qa,production))
         g.mark_terminal(Terminal(qa.id,Disposition.QC,'Source analytical library assessment, not production sequencing material.'))
         y=production
-        end(g,y,'PublishedSI'+which.upper()+'reporterlibrary;8bpindexprimerclasses distinctfromreporterUMI12/identity36andkitcellbarcodeunknown. NoMS-only28/48/8/8runassignedtothisgenericrecipe.')
+        r2 = sp.TRUSEQ['R2'] if which == 'adt' else sp.NEXTERA['R2']
+        i1 = sp.TRUSEQ['I1'] if which == 'adt' else sp.NEXTERA['I1']
+        g.sequence(y, SequencingPlan(
+            library=g.materials[which + '_pcr_product'].state,
+            primers=(sp.TRUSEQ['R1'], r2, i1, sp.TRUSEQ['I2']), acquisition='unspecified',
+            limitation=('Published v1.0 ' + which.upper() + ' reporter library. Read 1 starts at the '
+                        '10x cell barcode and UMI; Read 2 reads the reporter UMI and 36-base identity. '
+                        'The 8-base i7 and i5 indexes identify the library. The generic protocol reports '
+                        'no run; the associated manuscript’s barnyard ADT MiSeq run used 28/48/8/8.')))
     g.declare_reviewed_scope(
         ('cells', 'fix', 'fix_reagent', 'fix_wash', 'fix_wash_selection', 'perm', 'perm_reagent',
          'perm_wash', 'perm_wash_selection', 'blocker', 'block', 'block_wash', 'block_wash_selection'),
@@ -367,11 +399,11 @@ def render_page():
     precursor = graph.materials['adt_aliquot']
     reporter = Workflow(MolecularState('Antibody tag cDNA from Multiome pre-amplification',
                                        (strand_row(precursor.state),)), track_graph=False)
-    reporter.react('Add the reporter-side indexing arm',
+    reporter.react('Add P5/i5 and P7/i7 by index PCR',
                    (strand_row(graph.materials['adt_pcr_product'].state),),
                    name='INFERRED — indexed antibody-tag copy',
-                   note='The printed P7 primer matches the reporter-side arm. The cell-barcode-side '
-                        'junction and actual sample index remain open.')
+                   note='The P5 primer lands on the gel-bead partial Read 1 and the printed P7 primer '
+                        'on the reporter handle. The sample index members remain open.')
     reporter.react('Select and recover the reporter library',
                    (strand_row(graph.materials['adt_production'].state),),
                    name='Retained antibody-tag library interval',
@@ -387,7 +419,7 @@ def render_page():
         'the labeled cell sample. The tag oligos carry a 12-base molecular identifier and '
         '36-base reporter identity. The sample indexes on the sequencing library are separate.</p>',
         panel((strand_row(graph.materials['adt_production'].state),), cls='long',
-              caption='INFERRED — P7-side interval of the supplementary v1.0 antibody tag library'),
+              caption='INFERRED — supplementary v1.0 antibody tag library'),
         sp.read_spec_table((
             sp.read_spec('Read 1', 28, 'Cell identity is inferred from the Multiome-side read.', 'extract'),
             sp.read_spec('Read 2', 48, 'Reporter UMI and identity are inferred from the reporter-side read.', 'extract'),
@@ -454,9 +486,10 @@ def selftest():
     c('ReporterPCRsource22uLallocation',g.steps['adt_index_pcr'].inputs[0].material,'adt_aliquot')
     for which in ("adt", "hto"):
         geometry = g.steps[which + "_index_pcr"].geometry
-        c(which.upper() + " P7 annealing core matches the actual reporter precursor",
-          geometry.forward_hit.covers, ("source handle",))
-        c(which.upper() + " P5 site remains region-level", geometry.reverse_hit, None)
+        c(which.upper() + " P5 primer lands on the bead partial Read 1",
+          geometry.forward_hit.covers, ("Bead partial Read 1",))
+        c(which.upper() + " P7 primer lands on the copied reporter handle",
+          geometry.reverse_hit.covers, ("copied reporter handle",))
     c('Secondselection usestransferredsupernatant',g.steps['adt_size12_bind'].inputs[0].material,'adt_used75')
     c('TransferredSPRIremainder accounted',g.terminals['adt_leftover'].disposition,Disposition.UNRESOLVED)
     c('Antibody-DNA is a molecular conjugate, not plain oligo',g.materials['adt_oligo'].kind,K.MOLECULAR)

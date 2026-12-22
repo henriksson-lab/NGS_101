@@ -15,6 +15,21 @@ DEFINITION = Definition("TIRTL-seq — throughput-intensive rapid TCR library se
 
 METHODS = "Methods, TIRTL-seq library preparation (PMC12791010 JATS)"
 SUPP1 = "Supplementary Data 1 (41592_2025_2907_MOESM3_ESM.xls)"
+PROTOCOL_96 = "TIRTL-seq 96-well protocols.io (dx.doi.org/10.17504/protocols.io.kqdg3k6xpv25), Materials"
+
+
+def rt_primer_scene():
+    """Random hexamer d(N)6 (Thermo SO142) and an inferred oligo(dT)18.
+
+    The published Methods name Thermo 'Random Hexamer Primer' and 'Oligo(dT)' without
+    a length; the 96-well protocols.io lists Thermo SO142 and IDT Oligo(dT)18.
+    """
+    sc = Scene()
+    sc.strand("hexamer", (Segment("random hexamer", "N" * 6, placeholder=True),),
+              label="Random hexamer d(N)6")
+    sc.strand("oligo_dT", (Segment("oligo(dT)18", "T" * 18, inferred=True),),
+              label="INFERRED — oligo(dT)18 (length from the 96-well protocol)")
+    return sc
 
 
 def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
@@ -29,8 +44,11 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
                         "0.1% Triton X-100 lysis/RT mix under Vapor-Lock overlay",
                         MaterialKind.CONDITION, source=f"{source}; {METHODS}")
     rt_primers = graph.input("rt_primer_pool",
-                             "random hexamer and oligo(dT) RT primers (Thermo; sequences not printed)",
-                             MaterialKind.OLIGO, source=f"{source}; {METHODS}")
+                             "random hexamer and oligo(dT) RT primers",
+                             MaterialKind.OLIGO, state=rt_primer_scene(), inferred=True,
+                             source=f"{source}; {METHODS}; {PROTOCOL_96}")
+    rt_program = graph.input("rt_program", "42 °C 5 min, 25 °C 10 min, 50 °C 60 min, 94 °C 5 min",
+                             MaterialKind.CONDITION, source=f"{source}; {METHODS}")
     reverse_transcriptase = graph.input("reverse_transcriptase",
                                        "Maxima H Minus reverse transcriptase",
                                        MaterialKind.CATALYST, source=f"{source}; {METHODS}")
@@ -42,19 +60,19 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
         MaterialKind.MOLECULAR, state=receptor_cdna)
     graph.react(
         "reverse_transcription",
-        "Lyse and reverse-transcribe in each well (42 C 5 min, 25 C 10 min, 50 C 60 min, 94 C 5 min)",
+        "Lyse and reverse-transcribe in each well",
         StepKind.REVERSE_TRANSCRIPTION,
-        ((cells, InputRole.TEMPLATE), (lysis, InputRole.CONDITION),
+        ((cells, InputRole.TEMPLATE), (lysis, InputRole.CONDITION), (rt_program, InputRole.CONDITION),
          (rt_primers, InputRole.STRUCTURAL),
          (reverse_transcriptase, InputRole.CATALYST)), (cdna,),
         source=f"{source}; {METHODS}")
 
     vc_forward = graph.input("vc_forward_pool",
                              "88 V-segment PCR-I primers with the Nextera Read 2 (P7-side) arm",
-                             MaterialKind.OLIGO, source=f"{source}; {SUPP1}, sheet Vmix_PCRI_forward")
+                             MaterialKind.OLIGO, state=V_EXAMPLE, source=f"{source}; {SUPP1}, sheet Vmix_PCRI_forward (P7_TRAV01-1 shown)")
     vc_reverse = graph.input("vc_reverse_pool",
                              "TRAC/TRBC PCR-I primers with the Nextera Read 1 (P5-side) arm and a plate barcode",
-                             MaterialKind.OLIGO, source=f"{source}; {SUPP1}, sheet C_PCRI_reverse")
+                             MaterialKind.OLIGO, state=C_EXAMPLE, source=f"{source}; {SUPP1}, sheet C_PCRI_reverse (TIRTL_alpha_P5_ID01 shown)")
     pcr1_polymerase = graph.input("pcr1_polymerase", "KAPA2G Fast Multiplex Mix",
                                   MaterialKind.CATALYST, source=f"{source}; {METHODS}")
     pcr1 = graph.product(
@@ -123,7 +141,7 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
             "https://trace.ncbi.nlm.nih.gov/Traces/?view=run_browser&acc=SRR33561548"),),
     ))
     graph.declare_reviewed_scope((
-        "replicate_well_cells", "lysis_condition", "rt_primer_pool",
+        "replicate_well_cells", "lysis_condition", "rt_program", "rt_primer_pool",
         "reverse_transcriptase", "reverse_transcription", "vc_forward_pool",
         "vc_reverse_pool", "pcr1_polymerase", "pcr1", "pcr2_forward",
         "pcr2_reverse", "pcr2_polymerase", "pcr2", "ampure_1x",
@@ -160,12 +178,22 @@ PCR1_PARTS = (
     Segment("Nextera Read 2 arm (reverse complement)", revcomp(nx.ADAPTOR_S7), "r2"),
 )
 PCR1_AMPLICON = Construct(PCR1_PARTS, name="PCR-I product with shared Nextera tails")
+# Representative members of the two PCR-I pools, verbatim from Supplementary Data 1.
+P7_TRAV01_1 = nx.ADAPTOR_S7 + "TCATTCCTTAGTCGCTCTGATAGTTATGGTTA"
+ALPHA_P5_ID01 = nx.ADAPTOR_S5 + "TCCTTCG" + "AGCTGGTACACGGCAGGGTC"
+V_EXAMPLE = Construct((Segment("Nextera Read 2 arm", nx.ADAPTOR_S7, "r2"),
+                       Segment("TRAV01-1 gene-specific 3′ part", P7_TRAV01_1[len(nx.ADAPTOR_S7):])),
+                      name="P7_TRAV01-1 (one of 88 V-segment primers)")
+C_EXAMPLE = Construct((Segment("Nextera Read 1 arm", nx.ADAPTOR_S5, "r1"),
+                       Segment("plate ID 01 varying window", "TCCTTCG", "cbc"),
+                       Segment("TRAC gene-specific 3′ part", "AGCTGGTACACGGCAGGGTC")),
+                      name="TIRTL_alpha_P5_ID01 (alpha plate-ID primer)")
 FINAL_PARTS = (Segment("P5", il.P5, "p5"), WELL_I5, *PCR1_PARTS,
                WELL_I7, Segment("P7 (reverse complement)", il.P7_RC, "p7"))
 SEQUENCING_LIMITATION = (
-    "The selected 384-well library was sequenced on NovaSeq. The primer sites show "
-    "compatibility with the published arms. Instrument cycles, loaded primers and "
-    "index-read acquisition remain open.")
+    "The selected 384-well library was sequenced on NovaSeq with no custom primer stated, so "
+    "the standard Nextera primers are drawn on the published arms. The Methods do not state "
+    "cycle or index-read settings; SRR33561548 deposits two 151-base reads.")
 
 FINAL_LIBRARY = Construct(FINAL_PARTS, name="TIRTL-seq final library, well A1 example")
 

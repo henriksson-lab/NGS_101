@@ -207,9 +207,9 @@ phosphorothioate): the **same 23-nt handle** in front of the barcode. CH-ATAC-se
   nt of HY_head, so it primes on the complement of s5 brought in by the HY oligo.
 - **MGI_P7_index** (50 nt) = MGI_P7 (25) + 10-nt i7 + `nextera.S7` (15). Primes on the
   s7 brought in by Primer C.
-- **Sequencing primers**: Read 1 = `nextera.READ1_PRIMER`, Index = `nextera.INDEX1_PRIMER`
-  (ME_RC + s7_RC), Read 2 = `nextera.READ2_PRIMER` — i.e. all three are the standard
-  Nextera ones, used on DNBSEQ (CH-RNA-seq calls them custom "TM (Tn5 modified)" primers 🟢).
+- **Linear primer comparisons**: the model computes contacts for the standard Nextera
+  Read 1, Index 1 and Read 2 primers on the PCR precursor. The study names custom
+  TM primers for DNBSEQ-T7. Their ordered bases and occupied contacts remain open.
 - MGI_P5 and MGI_P7 are not in `lib/`; they are taken as given.
 
 ## 3. Step by step
@@ -269,11 +269,29 @@ the rendered page) 🟢; **products** computed from the oligos with `lib/` 🟡.
    The quench is printed as "12 µL 10% Tween-10" 🟢 (also "Tween-10" in the bulk
    benchmark, `mmc3.pdf.txt:1859, 1880`); the detergent identity is not modelled.
 
-**Reduced-index variant (not drawn).** For the fresh and formalin-fixed HEK 293T/NIH 3T3
+**Mouse benchmark scope.** For the fresh and formalin-fixed HEK 293T/NIH 3T3
 mixtures, "we only introduced 96 indices in tagmentation, 384 indices in hybridization and
 32 indices in PCR reaction here" 🟢 (`mmc3.pdf.txt:1883`, p. e5). The bulk ATAC
 benchmark tagments three wells with indexed Tn5 and goes straight to lysis and indexed PCR
-(no HY step) 🟢 (`mmc3.pdf.txt:1878-1882`). The model draws only the full CH-ATAC design.
+(no HY step) 🟢 (`mmc3.pdf.txt:1878-1882`). The molecular diagram uses one
+representative combination from the published orders. The actual members
+assigned to the benchmark wells remain open.
+
+The open route carries the representative indexed Tn5 transfer window
+through pooling and redistribution. The complementary HY window then
+survives blocking, kinase treatment and redistribution to the gap-fill
+well. Free HY is a separate class. The local view leaves the genomic
+attachment, phosphates on individual occupied ends and full nick geometry
+open.
+
+The author’s download page lists fresh and fixed mouse 3T3 outputs as
+`mixed_species_fresh_3T3_fragment.bed.gz` and
+`mixed_species_fixed_3T3_fragment.bed.gz`. These are processed fragment
+intervals with barcode information. The mouse entries leave the original
+FASTQ layout, preprocessing and custom TM primer contacts open. The GEO
+atlas SuperSeries lists zebrafish, fly and earthworm samples. No matched
+mouse raw locator was identified in these listings.
+[Author mouse benchmark inventory](https://bis.zju.edu.cn/chatac/download.html#panelsStayOpen-heading14) · [GEO atlas SuperSeries](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE232162)
 
 **Published discrepancy — nuclei per final well.** The Results (`mmc3.pdf.txt:182`,
 p. 795) collect "3,000–6,000 nuclei for each well of 96-well plates" after PNK; the STAR
@@ -281,10 +299,11 @@ Methods (`mmc3.pdf.txt:1856`, p. e4) load "3,000-10,000 nuclei" per well 🟢. L
 is not part of the molecular model, so the drawn chemistry is unaffected; the page states
 the discrepancy and which range applies to which experiment remains unstated 🔴.
 9. **MGI conversion** ("MGI library preparation and sequencing", `mmc3.pdf.txt:1884-1888`,
-   p. e5): circularize to ssDNA with a VAHTS Circularization Kit for MGI (Vazyme), make
-   DNBs with a DNBSEQ DNB preparation kit (MGI), sequence on DNBSEQ-T7 🟢. The model ends
-   at the linear PCR library and states the conversion in its sequencing limitation; the
-   circularization chemistry is not drawn here.
+   p. e5): after bead cleanup and the reported dsDNA quantification (p. e4), send the
+   retained linear library to the VAHTS Circularization Kit for MGI (Vazyme).
+   The resulting ssDNA circle supplies the DNBSEQ DNB preparation kit (MGI), and the
+   nanoballs go to DNBSEQ-T7 🟢. The model shows the aliquot used for concentration
+   measurement. The assay and aliquot amount are unassigned.
 
 ## 4. Final library — 🟡 (computed from Supplementary Table 1 with `lib/`)
 
@@ -316,9 +335,10 @@ Barcode orientation 🟡 (computed):
   Barcoded_HY_oligo (the HY oligo is the bottom strand). E.g. Barcoded_HY_oligo_1 has
   `TTCTCGCATG`; read 1 sees `CATGCGAGAA`.
 - **Tn5 barcode**: as written in Tn5_barcode_primer (it is the top strand).
-- **i7**: the index read (primer = ME_RC + s7_RC, which has top-strand sense and copies
-  the bottom strand, so it reports top-strand sequence) reads the **reverse complement** of the 10 nt in MGI_P7_index. E.g. MGI_P7_index_1 has
-  `TAGGTCCGAT`; the index read is `ATCGGACCTA`.
+- **PCR index**: the drawn top strand carries the **reverse complement** of the
+  10 nt in MGI_P7_index. For example, the printed primer's `TAGGTCCGAT` appears
+  as `ATCGGACCTA` on that modeled strand. The native index acquisition and
+  reported index orientation remain open.
 
 ## 5. Sequencing
 
@@ -329,23 +349,28 @@ The STAR Methods print the recipe verbatim 🟢 (`mmc3.pdf.txt:1886-1888`, p. e5
 > reaction from 11-33, 44-62, 100 cycles of read2)."
 
 The graph's `SequencingPlan` declares Read 1 = 100 and Read 2 = 100 with that source
-statement in its limitation. The custom TM primer bases are **not printed** 🔴, so the
-model places the standard Nextera primers by computation (`seqprimers.verify`; the build
-fails if a required read primer fails to land) 🟡. The library encodes a 10-nt i7.
-The printed recipe leaves acquisition and lengths of both index reads unresolved 🔴.
+statement in its limitation. The custom TM primer bases and occupied DNB template
+sites remain unresolved. The standard Nextera primer matches appear in a folded
+comparison on the linear PCR precursor. The library encodes a 10-nt i7.
+The printed recipe leaves acquisition and lengths of both index reads unresolved.
 
-| Read | Primer (modelled) | Length | Contents |
+| Read | Occupied DNB primer | Instrument cycles | Contents |
 |---|---|---|---|
-| Read 1 | `nextera.READ1_PRIMER` (s5+ME) | 100 cycles 🟢, **dark 11–33 and 44–62** 🟢 | 1–10 HY bc', 11–33 SMART handle (dark), 34–43 Tn5 bc, 44–62 ME (dark), 63–100 genomic |
-| Index (i7) | `nextera.INDEX1_PRIMER` | Unassigned | Conditional i7' footprint (10-nt encoded index) |
-| Read 2 | `nextera.READ2_PRIMER` (s7+ME) | 100 🟢 | genomic |
+| Read 1 | Custom TM, contact open | 100 🟢, dark 11–33 and 44–62 🟢 | Candidate: 1–10 HY barcode, 11–33 SMART handle (dark), 34–43 Tn5 barcode, 44–62 ME (dark), 63–100 genomic |
+| Read 2 | Custom TM, contact open | 100 🟢 | Modeled opposite genomic fragment end |
 
 The modelled read-1 segments give the same windows as the printed ones: 10 + 23 = 33;
-33 + 10 = 43; 43 + 19 = 62 🟡 *(computed)*. That agreement supports a read-1 primer ending
-in s5+ME, which is what the model places. The same first window (`11 to 33`) is printed
-for CH-RNA-seq, which shares the HY barcode and handle (`related_CH-RNA-seq_PMC9307617.html.txt:53`).
-GEO GSM7324821 says one of two FASTQ files carries both the HY (768) and Tn5 (384) indices,
-and the STAR Methods "Preprocessing" paragraph says the same 🟢.
+33 + 10 = 43; 43 + 19 = 62 🟡 *(computed)*. That agreement supports a candidate
+entry beside HY. The adjacent primer footprint remains unassigned. The same
+first dark window appears in CH-RNA-seq, which shares the HY barcode and
+handle (`related_CH-RNA-seq_PMC9307617.html.txt:53`).
+
+The general STAR Methods preprocessing section (p. e5, lines 1889–1893) describes
+one FASTQ with both the Tn5 and HY barcodes at specific positions and a second with
+complete DNA reads. Adapter trimming is a downstream computational step. This
+output description supplies no NIH/3T3-specific FASTQ coordinates or read lengths.
+The author’s fresh and fixed NIH/3T3 benchmark downloads are processed fragment
+intervals with genomic coordinates.
 
 ## 6. Open questions
 
@@ -429,20 +454,78 @@ establish those acquisition details. No new missing-information claim is made.
 Each final-well PCR now takes the same expected mixed-end construct that enters lysis after the fill and ligation step. Both printed primer footprints are computed on this precursor, including the unpaired 5′ MGI and index tails. The resulting product accounts for both primer contributions. The precursor represents the successfully filled class and leaves complete nick occupancy and competing products unresolved. [Published STAR Methods and Supplementary Table 1](https://doi.org/10.1016/j.devcel.2024.01.015)
 
 The published STAR Methods pool the final indexed PCR products and
-purify that pool with VAHTS DNA Clean Beads before MGI preparation.
-The graph now follows the final wells into the pooled, purified
-linear DNA. Circularization and DNA nanoball preparation still await
-a source-qualified molecular model. [Published STAR Methods](https://doi.org/10.1016/j.devcel.2024.01.015)
+purify that pool with VAHTS DNA Clean Beads before MGI preparation. The
+final PCR duplex is the input to circularization.
+
+## Candidate circle and DNB repeat boundary
+
+Supplementary Table 1 marks the PCR P5 primer as 5′ phosphorylated.
+The printed indexed P7 primer orders leave 5′ modification unspecified.
+The [Vazyme NM201 V22.1 guide](https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/NM201-01.pdf?timestamp=20260128#page=5)
+shows denaturation with a splint followed by DNA ligase and no separately added
+kinase. These observations support an inferred productive circle on the
+phosphorylated P5-initiated PCR strand. The model directly joins the
+P7-derived 3′ end to that strand’s P5 5′ end. The exact native splint oligo,
+occupied junction and kit versions remain unverified.
+
+STAR Methods p. e5 names DNB preparation after ssDNA circularization. The
+[MGI H-T-012 G400RS guide, §4.3.4](https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf#page=23)
+provides a rolling-circle comparator. The DNB interval shows one
+complementary traversal and the adjacency with the next repeat. Its
+continuation marks represent unknown physical ends, not a length or a
+repeat count. The linearly drawn Nextera contacts are a separate
+comparison on the PCR precursor.
+
+Read 1 starts with the HY barcode in the model. The printed dark windows
+then match the 23-base shared SMART handle and 19-base mosaic end, with
+the Tn5 barcode visible between them. The 100-cycle Read 2 maps the opposite
+genomic flank. Actual custom TM primer sequences, occupied DNB contacts,
+and index acquisition remain unassigned. The candidate repeat does not
+resolve those sequencing boundaries.
 
 
-The MGI handoff now tracks single-stranded circular DNA and DNA nanoballs
-as successive products after the purified linear library. STAR Methods
-p. e5 names both products. The same-named VAHTS NM201 v22.1 guide
-(§§8.1–8.4) supports the splint-and-ligase mechanism, and MGI H-T-012,
-“Making DNBs,” Table 17, describes rolling-circle amplification.
-The study’s exact reagent revisions, selected circular strand, ligation
-junction and occupied DNB template remain open. The sequence panel
-continues to show the linear PCR product as the reference for reads.
-[VAHTS NM201 manual](https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/NM201-01.pdf#page=6) · [MGI guide](https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf#page=23)
+### Candidate native cycle register and standard MGI comparison
 
-The MGI H-T-012 v5.0 manual describes DNB production on the G400RS platform. It supports the rolling-circle mechanism as a comparator. The defining study used DNBSEQ-T7 and does not identify a matching DNB kit revision or exact stock formulation. [MGI H-T-012, §4.3.4](https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf#page=22).
+The conditional Read 1 entry follows the HY barcode at cycles 1–10.
+The 23-base SMART handle then occupies 11–33, the Tn5 barcode occupies
+34–43, and the 19-base mosaic end occupies 44–62. These boundaries
+align the two printed dark windows with the known handle lengths.
+Cycles 63–100 can cover up to 38 genomic bases before trimming. The
+diagram shows the cycle register on the conditional repeat. The
+exact primer order and the physical binding site remain unassigned.
+
+The January 2021 [MGI oligo sheet, PDF p. 5](https://web.archive.org/web/20251111140944id_/https://en.mgi-tech.com/Uploads/Temp/file/20210122/600a95a858ddd.pdf#page=5)
+prints standard DNBSEQ primer orders. The standard Read 1 primer has a
+full complement across the inferred P5-strand circle seam. Its local
+extension would first traverse the 33 bases of s5 and mosaic end,
+before reaching the HY barcode. This places HY outside cycles 1–10
+and leaves the two observed dark windows misaligned with the two
+handles. The standard Read 2 primer lacks a full match on both
+orientations of this candidate product. The standard MGI orders
+therefore cannot supply the source’s named custom TM contacts.
+
+The [author Zenodo release v1.01](https://doi.org/10.5281/zenodo.10500481)
+was recovered with MD5 `067eabfa5d2a463fdd238380685524b4`.
+Its 58-entry archive holds downstream analysis. Its file inventory
+and README give no native demultiplexing or custom-primer file.
+The exact [Vazyme NM201 V20.2 original](https://v1.cecdn.yun300.cn/100001_2005205005/NM201-20.2.pdf)
+again returned HTTP 567 and had no Internet Archive snapshot.
+It remains in request #186. No raw reads were sampled.
+The manufacturer’s accessible download listing still identifies the same
+433.2 kB V20.2 asset. An alternate exact PDF locator was not identified.
+The official product page points both attachment controls at the same
+asset (attachment ID `1767350435549757440`).
+[Vazyme V20.2 download listing](https://bio.vazyme.com/companyfile/599.html) · [Vazyme NM201 product page](https://bio.vazyme.com/product/309.html)
+
+### Earlier Illumina ATAC benchmark
+
+Zhejiang University’s 2022 CN114107459A gives the same phosphorylated
+mosaic-end oligo and Primer C as published Supplementary Table 1. Its
+indexed Tn5 transfer strand has the same constant arms and 10-base index
+window. The study workbook supplies the individual index orders and
+first phosphorothioate bond. The patent’s cultured human–mouse analytical
+example uses the earlier P5-S and TruePrep i7 PCR scheme and HiSeq X Ten
+PE150. The published CH-ATAC workflow specifies MGI-arm PCR, ssDNA
+circularization, DNB generation and paired acquisition with custom TM
+primers. The earlier example leaves the native TM stock and occupied DNB
+read sites open. [CN114107459A, Examples 4–5 and ¶¶0105–0107](https://patentimages.storage.googleapis.com/9f/22/a3/1c3f7b9dd64956/CN114107459A.pdf) · [Published STAR Methods and Supplementary Table 1](https://doi.org/10.1016/j.devcel.2024.01.015)

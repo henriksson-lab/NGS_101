@@ -31,9 +31,18 @@ if have(c,predecessor,label="inherited original reverse PCR primer"):
     table=text.split('Table 4.14.1 DNA and RNA Oligonucleotide Sequences',1)[1].split('RNA oligonucleotide',1)[0]
     reverse=table.split('oNTI231',1)[1].split('oMHL001',1)[0]
     c("entire reverse primer is in original predecessor table",N.REVERSE_PCR in re.sub(r'\s+','',reverse))
+    for member, index, next_oligo in (("oMHL001", "TGCATC", "oMHL002"),
+                                      ("oMHL002", "ATGCCA", "oLSC006")):
+        entry = table.split(member,1)[1].split(next_oligo,1)[0]
+        c(member + " has the inferred invariant arms around its six-base index",
+          N.FORWARD_PREFIX + index + N.FORWARD_FOOT in re.sub(r'\s+','',entry))
 read=sp.locate(N.FINAL_LIBRARY,N.SEQ_PRIMERS[0],n=N.READ_LENGTHS['Read 1']).reads
 c("variable biological interval prevents fabricated read-through into RT5",read,'N'*6+'…')
 g=N.protocol_graph()
 c("PCR receives the precipitation-recovered circle population",
   g.producer_of(g.steps["library_pcr"].inputs[0].material).id,"recover_depleted")
+depletion_strands = g.materials["depletion_oligos"].state.strands
+c("Table S1 lists twenty modified depletion probes",
+  (len(depletion_strands), {strand.mod5 for strand in depletion_strands.values()}),
+  (20, {"biotin-TEG"}))
 c.report()

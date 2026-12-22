@@ -37,8 +37,11 @@ def render() -> str:
                    caption="Representative early 8-base PCR-index library with "
                            "conditional Index 2 entry from the flow-cell P5 oligo"),
         '<p>The example uses the standard Nextera PCR barcode layout from the first '
-        'three experiments. Total index cycles and the exact Index 2 primer remain '
-        'unassigned. Later experiments used 10-base PCR barcodes.</p>',
+        'three experiments. The 2015 supplement and the Adey 2014 and Amini 2014 '
+        'methods it cites print no Index 2 primer and do not state the index-read '
+        'cycle counts. The drawing therefore starts Index 2 at the flow-cell P5 oligo, '
+        'as in the MiSeq forward-strand workflow (inferred). Later experiments used '
+        '10-base PCR barcodes.</p>',
         AnnotationSlot.INTRO,
         '<h2>From indexed tagmentation to the recovered library</h2>',
         '<p>Indexed tagmentation adds the first-well barcode pair. Nuclei are '
@@ -53,8 +56,8 @@ def render() -> str:
         info('Amini et al. 2014 supplies the Tn5 architecture and delegated '
              'Tn5 release, gap fill and PCR mix. The '
              '<a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx">corrected Supplementary Table 4</a> '
-             'restores the first five indexed Tn5 oligos. The experiment-specific '
-             'members are unassigned. Adey et al. and Amini et al. supply the '
+             'restores the first five indexed Tn5 oligos. The 2015 supplement does '
+             'not list which Tn5 and PCR index members each experiment used. Adey et al. and Amini et al. supply the '
              'referenced custom sequencing setup.'),
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',

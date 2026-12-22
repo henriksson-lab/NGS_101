@@ -41,7 +41,7 @@ DUPLEX_COPY=PrimerExtension(FINAL_LIBRARY,REVERSE,len(A3F),
 FOUNDER_BOTTOM=DUPLEX_COPY.product('INFERRED — full RPIn-initiated complement')
 GEOMETRY=PCRGeometry.exact(FOUNDER_BOTTOM,PCRPrimer('RPIn',REVERSE.top(),len(A3F)),
     PCRPrimer('RP1',RP1,21),
-    statement='Subsequent amplification of the RP1/RPIn-derived duplex; selected index member unassigned.')
+    statement='Subsequent amplification of the RP1/RPIn-derived duplex. Hu et al. do not report which RPIn index member each library used.')
 
 
 def single_strand(construct, *, mod3=''):
@@ -51,19 +51,19 @@ def single_strand(construct, *, mod3=''):
 
 
 REPAIRED_STRAND=single_strand(TEMPLATE,mod3='SpacerC3')
-FINAL_CAPTION='INFERRED — PCR reference derived from full source primers and retained template interval; source sample index member and genomic sequence remain unassigned.'
+FINAL_CAPTION='INFERRED — product of the printed RP1 and RPIn primers on the adapter-ligated repair oligo. The excised genomic interval varies by molecule; Hu et al. do not report which six-base RPIn index each library carries.'
 CAVEAT += (' The XR-seq Methods label the 6-4PP reagent with E. coli, while the '
            '<a href="https://doi.org/10.1021/bi201536w">cited preparation study</a> describes '
            'Drosophila photolyases. The sketch assigns the repair activity and leaves the '
            'protein and expression-stock provenance open.')
 SEQ_PRIMERS=()
-SEQUENCING_UNAVAILABLE='Source HiSeq2000 single-end50; acquired index mask and exact loaded sequencing primers remain unassigned. Source-known PCR primers are not automatically treated as run primers.'
+SEQUENCING_UNAVAILABLE='Hu et al. report HiSeq 2000 single-end 50-base reads. They do not report index-read cycles or the sequencing primers loaded. Source-known PCR primers are not automatically treated as run primers.'
 SEQUENCING_ENDING = (
     "HiSeq acquires one 50-base Read 1. Removing flanking adapter sequence reveals the excised "
     "repair oligonucleotide and determines its insert length. The plus and minus tracks derive "
     "from alignment of those trimmed reads to hg19 and subsequent splitting by mapped strand."
 )
-READ_SPECS=(sp.read_spec('Read 1', 50, 'Excised repair oligonucleotide with flanking adapter read-through. Length and strand shown in analysis come from trimming and mapping.', 'include'),sp.read_spec('Index 1 (i7)','unassigned','six-base sample index; selected member and acquired cycles unassigned','undetermined'))
+READ_SPECS=(sp.read_spec('Read 1', 50, 'Excised repair oligonucleotide with flanking adapter read-through. Length and strand shown in analysis come from trimming and mapping.', 'include'),sp.read_spec('Index 1 (i7)','not reported','six-base RPIn sample index; member and index-read cycles not reported','undetermined'))
 
 def adapter_pool():
  sc=Scene()
@@ -256,7 +256,7 @@ def render_page():
      '<h2 id="sequencing-readout">Sequencing readout</h2>',
      '<p><strong>Read 1</strong> maps the excised repair oligonucleotide after adapter '
      'trimming. Its alignment supplies the genomic position, strand and insert length. '
-     'The library carries a six-base sample index. Index acquisition is unassigned.</p>',
+     'The library carries a six-base sample index. The paper does not report whether it was read.</p>',
      panel(duplex_rows(library, label="NHF1 library", unpaired=unpaired),
            caption=FINAL_CAPTION),
      sequencing_limitation(plan),

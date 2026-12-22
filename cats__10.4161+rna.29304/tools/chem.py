@@ -386,37 +386,41 @@ PAGE_FILE = 'cats.html'
 
 
 def render_page():
+    from protocol_views import SequencingReadout
+
     graph = protocol_graph().require_publishable()
-    plan = graph.sequencing['library']
     control = graph_for_template('RNA')
+    readout = SequencingReadout(
+        'library',
+        caption='INFERRED — custom Read 1 contact on the retained R10 library',
+        note='The custom Read 1 primer reads into cDNA copied from fragmented, '
+             'poly(A)-enriched U2OS RNA. The study trims adapter and tail bases, '
+             'then maps the remaining sequence to the human genome and transcriptome. '
+             'The printed PCR primer carries a six-base sample index.',
+    )
     return ''.join((
         head('CATS — endogenous R10 RNA library'),
         '<main class="wrap" data-protocol-complete="true"><h1>CATS — endogenous R10 RNA library</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The custom Read 1 primer reads into cDNA copied from fragmented, '
-        'poly(A)-enriched U2OS RNA. The study trims adapter and tail bases, then maps '
-        'the remaining sequence to the human genome and transcriptome. The printed PCR '
-        'primer carries a six-base sample index. Exact Read 1 length and index acquisition remain open.</p>',
-        sp.diagram(plan.library, plan.primers,
-                   caption='INFERRED — custom Read 1 landing on a representative R10 amplicon'),
+        '<p><a href="01_chem.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From fragmented U2OS RNA to the retained library</h2>',
         '<p>End repair allows poly(A) tailing of the selected fragment. The anchored '
         'primer contributes one PCR handle, and template switching adds the other. '
-        'The representative molecule uses a conditional switching junction.</p>',
+        'The representative molecule uses a conditional switching junction. '
+        'Gel recovery retains the indexed DNA, which separates into strands for MiSeq loading.</p>',
         protocol_graph_panels(graph, first_view=(
             ('tail_product', 'template'),
             ('ts_product', 'prepared_template'),
             ('pcr_product', 'rt_transfer_0'),
             ('gel_extraction_kept', 'column_kept'),
+            ('library', 'gel_extraction_kept'),
         )),
+        readout.render(graph),
         '<details><summary>MiSeq settings and the R10 pool</summary>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', None, 'Custom-primed transcript cDNA', plan.read_uses['Read 1']),
-        ), plan.limitation),
         '<p>The R10 acquisition also contained an independently prepared synthetic C39R '
-        'control. The 50-cycle MiSeq v2 reference guide lists 75 total cycles. The '
-        'study reports 77 run cycles and leaves the reagent revision and allocation open.</p>',
+        'control. The study reports co-acquisition and leaves the exact mixing stage open. '
+        'The 50-cycle MiSeq v2 reference guide lists 75 total cycles. The study reports '
+        '77 run cycles and leaves the reagent revision and allocation open.</p>',
         '</details>',
         '<details><summary>Independent synthetic C39R control</summary>',
         workflow_panel(workflow_from_protocol_graph(control, 'gel_extraction_kept',
@@ -439,6 +443,9 @@ def selftest():
    (plan.read_lengths, plan.read_length_basis, plan.acquired_roles, plan.unassigned_roles),
    ({'Read 1': 70}, 'minimum', ('Read 1',), ('Read 2', 'Index 1 (i7)', 'Index 2 (i5)')))
  c('The native RNA variant models the documented custom acquisition', r.publication_problems(), [])
+ from presentation_audit import sequencing_end_problems
+ c('The open production endpoint supports both illustrated R10 library ends',
+   sequencing_end_problems(render_page()), [])
  src=Source(sources_root()/'cats__10.4161+rna.29304'/'rna.29304_PMC4179956.xml.txt','Publishedmain162wholePCRprimerbodies')
  if have(c,src,label='Publishedmain'):
   t=''.join(src.path.read_text().split());c('BothwholePCRprimerssourceexact',all(x in t for x in (PCR_F,PCR_R)),True)

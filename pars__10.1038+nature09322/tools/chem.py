@@ -11,10 +11,21 @@ SOURCE='Kertesz et al., Nature(2010), <a href="https://doi.org/10.1038/nature093
 SUMMARY = ("RNA read starts identify structure-sensitive cleavage in separate V1 and S1 "
            "libraries. SOLiD output sequences span 35–50 bases, and mapping uses their "
            "first 35 bases. Instrument ligation cycles and index acquisition remain unassigned.")
-CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. The ligation panels show inferred local Mix A termini. Exact Mix A strands, hybridization footprints and native RT/PCR geometry remain unresolved. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
+CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. Mix A bases are not printed; the drawn adapter ends and RT primer are inferred from the kit P1 primer and the 3′ adapter part of the kit reverse primers. The degenerate hybridizing partner strands remain undisclosed. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
 P1='CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
 P2_OUTER='CTGCCCCGGGTTCCTCATTCTCT'
 P2_INNER='CTGCTGTACGGCCAAGGCG'
+# Kit guide p.4: the 5' PCR primer "corresponds to" P1 and the guide calls it "the P1 adapter";
+# the reverse primers carry P2, the barcode and, on the 3' side, "the adapter sequence".
+# Mix A bases themselves are not printed, so these adapter ends are inferred from the primers.
+MIXA_5_END = Segment('Mix A 5′ adapter P1 end (inferred from kit P1 primer)', P1, inferred=True,
+                     note='Kit guide calls the P1 5′ PCR primer the P1 adapter; Mix A strand order not printed.')
+MIXA_3_END = Segment('Mix A 3′ internal adapter end (inferred from reverse-primer 3′ part)', revcomp(P2_INNER),
+                     inferred=True, note='Complement of the "adapter sequence" at the 3′ side of every kit '
+                     'reverse PCR primer; Mix A strand order and any further bases not printed.')
+RT_PRIMER = Segment('RT primer (inferred: internal-adapter complement)', P2_INNER, inferred=True,
+                    note='Kit RT primer is not printed; drawn as the complement of the inferred 3′ adapter end, '
+                         'which the reverse PCR primer 3′ part also matches.')
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='Both V1 and S1 libraries undergo source SOLiD emulsionPCR/bead deposition. SupplementaryMethods reports35–50bp sequences generated; analysis truncates to35bp. Index acquisition/color-space run-cycle allocation is unassigned.'
@@ -32,26 +43,27 @@ def endpoint(branch, insert=None):
  return Construct([
     Segment('source common SOLiD P1 PCR end', P1),
     insert,
-    role('SOLiD P2 proximal arm and unassigned barcode member',
-         molecular_feature=feature('pars_'+branch.lower()+'_index','sample_index','unknown')),
+    Segment('copied internal adapter (inferred)', revcomp(P2_INNER), inferred=True),
+    Segment('kit barcode (one of ten; member not reported)', 'N' * 6, placeholder=True,
+            feature=feature('pars_'+branch.lower()+'_index','sample_index','unknown')),
     Segment('kit-reference copied outer P2 arm', revcomp(P2_OUTER), inferred=True),
  ], name=branch+' PARS source-limited SOLiD endpoint')
 FINAL_LIBRARY=endpoint('V1')
-FINAL_CAPTION='Representative V1 endpoint; independent S1 branch has its own terminal plan. Exact selected P2/adapter geometry is unassigned.'
+FINAL_CAPTION='Representative V1 endpoint; independent S1 branch has its own terminal plan. Adapter ends inferred from the kit PCR primers; barcode member not reported.'
 def oligos():return (oligo('Common5′PCR primer —2009 kit AppendixA, all10sets',[Segment('common P1',P1)]),)
 def rna_scene(label,*,five=False,three=False,mod5='',mod3=''):
  p=[]
- if five:p.append(role('MixA5′adapter; native sequence/geometry unassigned'))
+ if five:p.append(MIXA_5_END)
  p.append(role(label))
- if three:p.append(role('MixA3′adapter; native sequence/geometry unassigned'))
+ if three:p.append(MIXA_3_END)
  sc=Scene();sc.strand('RNA',p,label=label,mod5=mod5,mod3=mod3)
  if five:sc.junction('RNA',p[0].name,p[1].name,'RNA ligation')
  if three:sc.junction('RNA',p[-2].name,p[-1].name,'RNA ligation')
  return sc
 
 def mix_a_adapter(*, rna_five_prime):
-    """The inferred covalent end of the unresolved Mix A structure."""
-    donor = role("Mix A ligating strand; bases unassigned")
+    """The inferred ligating strand of Mix A (bases inferred from the kit PCR primers)."""
+    donor = MIXA_5_END if rna_five_prime else MIXA_3_END
     scene = Scene()
     scene.strand("donor", [donor], label="Inferred Mix A ligating strand",
                  mod3="OH" if rna_five_prime else "", mod5="" if rna_five_prime else "P")
@@ -133,15 +145,16 @@ def protocol_graph():
   g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
       '_gel_water', '_gel_recovery', '_precipitation_ethanol', '_precipitate_rna')),
       'Published Supplementary Methods, SOLiD library construction, text lines 99–103')
-  mix=g.input(prefix+'_mixa','SOLiD SmallRNAExpressionKit AdapterMixA; selected species/ends unassigned',
+  mix=g.input(prefix+'_mixa','SOLiD SmallRNAExpressionKit AdapterMixA; P1-side ligating end inferred',
               MaterialKind.ADAPTER,state=mix_a_adapter(rna_five_prime=True),inferred=True)
   ligase=g.input(prefix+'_ligase','kit ligation enzyme mix;16°Covernight',MaterialKind.CATALYST)
   first=g.product(prefix+'_five_ligated',label+'5′adapter-ligated cleavage-target RNA',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='P/cyclicP; heterogeneous'))
   other=g.product(prefix+'_unligated','unligated RNA including5′OH fragmentation products',MaterialKind.MOLECULAR)
-  g.react(prefix+'_ligate5','Select nuclease-created5′P by first MixA ligation',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(mix,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(first,other),geometry=AdapterLigationGeometry.known(
+  g.react(prefix+'_ligate5','INFERRED P1 adapter end — select nuclease-created5′P by first MixA ligation',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(mix,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(first,other),geometry=AdapterLigationGeometry.known(
               "single-strand", selected.state, mix.state,
               statement="The source selects nuclease-derived RNA 5′ phosphate. The adapter-side "
-                        "3′ OH is inferred; Mix A bases and annealing register remain open."))
+                        "3′ OH and P1 bases are inferred from the kit P1 primer; the degenerate "
+                        "hybridizing partner strand is not printed."))
   phosph=g.input(prefix+'_phosphatase','AntarcticPhosphatase;37°C1h,65°C7min',MaterialKind.CATALYST)
   dephos=g.product(prefix+'_dephosphorylated',label+'5′adapted RNA with3′OH',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='OH'))
   dephos.state.ligation_end("RNA", dephos.state.strands["RNA"].segs[-1].name,
@@ -149,25 +162,26 @@ def protocol_graph():
                            text="Phosphatase-generated 3′ OH")
   other_dephos=g.product(prefix+'_other_dephos',label+' co-present RNA outside the 5′-adapted class after phosphatase treatment',MaterialKind.MOLECULAR)
   g.react(prefix+'_dephosphorylate','Remove terminal phosphate after selective5′ligation',StepKind.DEPHOSPHORYLATION,((first,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(phosph,InputRole.CATALYST)),(dephos,other_dephos))
-  more=g.input(prefix+'_second_mixa','re-added source AdapterMixA plusligation system;16°C6h',
+  more=g.input(prefix+'_second_mixa','re-added source AdapterMixA plusligation system;16°C6h; internal-adapter ligating end inferred',
                MaterialKind.ADAPTER,state=mix_a_adapter(rna_five_prime=False),inferred=True)
   adapted_state = rna_scene(label + ' cleavage-defined RNA', five=True, three=True)
   adapted_state.strand('other RNA classes', [role('RNA outside the selected dual-adapter class')],
                        label='Other RNA carried in the same ligation mixture')
   dual = g.product(prefix + '_adapted', label + ' mixed RNA preparation with dual-adapter targets',
                    MaterialKind.MOLECULAR, state=adapted_state)
-  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(other_dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known(
+  g.react(prefix+'_ligate3','INFERRED internal adapter end — re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(other_dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known(
               "single-strand", dephos.state, more.state,
               statement="The phosphatase product supplies the RNA 3′ hydroxyl. The adapter-side "
-                        "5′ phosphate is inferred; Mix A bases and annealing register remain open."))
-  rtprimer=g.input(prefix+'_rt_primer','source kit RT primer; native sequence/landing unassigned',MaterialKind.OLIGO)
+                        "5′ phosphate and bases are inferred from the kit reverse-primer adapter part; "
+                        "the degenerate hybridizing partner strand is not printed."))
+  rtprimer=g.input(prefix+'_rt_primer','source kit RT primer (sequence not printed; inferred as internal-adapter complement)',MaterialKind.OLIGO,state=Construct([RT_PRIMER],name='inferred kit RT primer'),inferred=True)
   rt=g.input(prefix+'_array_script','ArrayScript reverse transcriptase',MaterialKind.CATALYST)
-  ss=molecule(label+' actual ss first-strand cDNA',(role('kit RT primer'),role('adapter-derived copy beyond RT site; extent unassigned'),role(label+' cleavage-defined cDNA'),role('copied5′adapter')))
+  ss=molecule(label+' actual ss first-strand cDNA',(RT_PRIMER,role(label+' cleavage-defined cDNA'),Segment('copied 5′ adapter (P1 complement, inferred)',revcomp(P1),inferred=True)))
   cdna=g.product(prefix+'_cdna',label+'first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)
   rnas=g.product(prefix+'_rt_rna',label+' retained selected RNA templates',MaterialKind.MOLECULAR,
                  state=rna_scene(label+' cleavage-defined RNA',five=True,three=True))
   rt_other=g.product(prefix+'_rt_other',label+' co-present nucleic acids outside the tracked RT target',MaterialKind.MOLECULAR)
-  g.react(prefix + '_rt', 'Reverse-transcribe the selected adapted RNA in the ' + label + ' mixture',
+  g.react(prefix + '_rt', 'INFERRED RT primer — reverse-transcribe the selected adapted RNA in the ' + label + ' mixture',
           StepKind.REVERSE_TRANSCRIPTION,
           ((dual, InputRole.TEMPLATE), (rtprimer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
           (cdna, rnas, rt_other))
@@ -178,15 +192,16 @@ def protocol_graph():
   pcr_stock_source = "Published PARS Supplementary Methods, lines 125–128"
   primer_inventory = g.input(prefix+'_library_primer_inventory', 'SOLiD library PCR kit primer inventory',
                              MaterialKind.MOLECULAR, source=pcr_stock_source)
+  pcr_p1 = Construct([Segment('SOLiD P1', P1)], name='Common SOLiD P1 PCR primer')
   f = g.product(prefix+'_pcr_forward', 'Common SOLiD P1 PCR primer', MaterialKind.OLIGO,
-                state=P1, source='SOLiD Small RNA Expression Kit 4399434 Rev C, Appendix A')
+                state=pcr_p1, source='SOLiD Small RNA Expression Kit 4399434 Rev C, Appendix A')
   p2_family = Construct([
       Segment('SOLiD reverse-primer shared outer arm', P2_OUTER),
-      Segment('Unassigned six-base kit index', 'N' * 6, placeholder=True,
+      Segment('Six-base kit barcode (member not reported)', 'N' * 6, placeholder=True,
               feature=feature('pars.' + prefix + '.index', 'sample_index', 'unknown')),
       Segment('SOLiD reverse-primer shared 3′ suffix', P2_INNER),
   ], name='SOLiD indexed reverse-primer family')
-  r = g.product(prefix+'_pcr_reverse', 'Indexed reverse primer from the same kit; member unassigned',
+  r = g.product(prefix+'_pcr_reverse', 'Indexed reverse primer from the same kit; barcode member not reported',
                 MaterialKind.OLIGO, state=p2_family,
                 source='SOLiD Small RNA Expression Kit 4399434 Rev C, Appendix A p.21')
   g.react(prefix+'_library_primer_components', 'Identify the two library PCR primer roles',
@@ -198,7 +213,7 @@ def protocol_graph():
   cycles = g.input(prefix+'_library_pcr_cycles', '18–20 library PCR cycles',
                    MaterialKind.CONDITION, source=pcr_stock_source)
   g.declare_reviewed_scope((cycles.id,), pcr_stock_source)
-  first_strand_insert = target.state.strands['molecule'].segs[2]
+  first_strand_insert = target.state.strands['molecule'].segs[1]
   copied_insert, = complement_segments((first_strand_insert,), suffix=' sense copy')
   final = endpoint(label, copied_insert)
   paired_library = Scene.duplex(
@@ -215,10 +230,12 @@ def protocol_graph():
           ((target, InputRole.TEMPLATE), (debris, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
            (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST), (cycles, InputRole.CONDITION)),
           (lib, residual), source=pcr_stock_source,
-          geometry=PCRGeometry.unavailable(
-              target.state, reason='The actual post-RNase H first strand enters PCR. Native '
-              'adapter and RT species are unassigned, so neither the shared P1 order nor '
-              'the conserved indexed reverse suffix can be placed on this actual first strand.'))
+          geometry=StrandPCRGeometry(
+              target.state, (PCRStrandContact('molecule', f.id, pcr_p1, len(P1)),),
+              'The common P1 primer anneals to the copied 5′ adapter at the 3′ end of the actual '
+              'post-RNase H first strand (adapter bases inferred from the kit primers). The indexed '
+              'reverse primer acts on the sense copy; its barcode member is not reported.',
+              template_id=target.id))
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Product identity and recovery outside the tracked library class are unassigned.'))
   acquisition_source = "Kertesz et al. published Supplementary Information, SOLiD Sequencing, lines 137–143"
   bead_stock = g.input(prefix+'_solid_beads', 'SOLiD emulsion PCR sequencing beads',
@@ -229,17 +246,17 @@ def protocol_graph():
   epcr_reference = 'SOLiD Small RNA Expression Kit 4399434 Rev C, p. 5 and Appendix A'
   p1_primer = Construct([Segment('SOLiD P1', P1)], name='Common SOLiD P1 primer')
   bead_primer = g.product(prefix+'_solid_bead_primer',
-                         'P1 emulsion PCR primer role; tethering unassigned',
+                         'P1 emulsion PCR primer; bead tethering not described',
                          MaterialKind.OLIGO, state=p1_primer, inferred=True, source=epcr_reference)
   p2_primer = Construct((Segment('SOLiD P2', P2_OUTER, inferred=True),),
                         name='Common kit-reference SOLiD P2 primer')
   opposing_primer = g.product(prefix+'_solid_opposing_primer',
                              'Outer P2 emulsion PCR primer reference', MaterialKind.OLIGO,
                              state=p2_primer, inferred=True, source=epcr_reference)
-  g.react(prefix+'_solid_epcr_components', 'Track the unassigned emulsion PCR primer roles',
+  g.react(prefix+'_solid_epcr_components', 'Identify the emulsion PCR primer roles',
           StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),),
           (bead_primer, opposing_primer), changes_molecule=False, source=acquisition_source)
-  epcr_pol = g.input(prefix+'_solid_epcr_polymerase', 'Emulsion PCR polymerase; stock unassigned',
+  epcr_pol = g.input(prefix+'_solid_epcr_polymerase', 'Emulsion PCR polymerase; stock not described',
                      MaterialKind.CATALYST, source=acquisition_source)
   templated_beads = g.product(prefix+'_solid_templated', label+' sequence-bearing beads',
                               MaterialKind.MOLECULAR, state=final, inferred=True)

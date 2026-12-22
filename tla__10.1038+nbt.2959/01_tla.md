@@ -109,3 +109,31 @@ and intervening product sequence remain unassigned.
 
 
 The visible inverse-PCR step includes a distinct conditional product from the printed PSD2 primer pair. The generic reaction and later random fragmentation do not assign an occupied PSD2 circle or claim the exact primer-derived ends survive in every library fragment. Exact occupied anchor sites, internal junctions and library-facing oligos remain unresolved. No reads sampled.
+
+### The cited 4C template procedure and the TLA library
+
+The defining Online Methods cite Simonis et al. 2006 and Splinter et al.
+2012 for initial sample preparation. Simonis's figure 1a and “4C
+technology” Methods start from a HindIII-based 3C template and refer
+its preparation to Splinter et al. 2004. The TLA Methods specify their
+own NlaIII proximity digestion and NspI re-digestion. The tertiary
+digestion and array readout in the Simonis workflow do not carry into
+TLA inverse PCR or the subsequent Illumina library preparation.
+[Simonis et al. original](https://doi.org/10.1038/ng1896)
+
+The publisher requires institutional access to download the 2012
+Splinter paper from this environment. The delegated template handling
+and the unnamed Illumina library kit remain open.
+[Splinter et al. publisher article](https://www.sciencedirect.com/science/article/abs/pii/S1046202312001144)
+
+The earlier Splinter, Grosveld and de Laat chapter describes how fixation and nuclear preparation preserve proximity before restriction and how reverse cross-linking releases ligated DNA afterward. That workup supplies the context for the older Simonis preparation. The TLA supplement supplies its own digestion and inverse PCR. The 2004 chapter’s analytical qPCR cannot establish the later library ends. [Splinter et al. 2004, pp. 493–500](https://www.academia.edu/13869881/3C_Technology_Analyzing_the_Spatial_Organization_of_Genomic_Loci_In_Vivo)
+
+The public workflow follows the directly specified NlaIII digest, proximity ligation, NspI re-digestion, circular template, and subsequent fragmentation of the TLA amplicons. The paired-end readout is attached to the prepared linear Illumina library. The delegated 2012 preparation and the study’s unnamed Illumina library kit remain independent source questions. The publisher’s 2012 XML record returns the citation without the methods. [Splinter et al., publisher PDF](https://www.sciencedirect.com/science/article/pii/S1046202312001144/pdfft?isDTMRedir=true&download=true)
+
+The retained fragments pass through separate restriction-enzyme stops before
+the two ligations. The source heats the NlaIII digest at 65 °C for 20 min and
+cools it on ice for 1 min before proximity ligation. It heats the NspI digest
+at 65 °C for 25 min before dilute ligation. The same cohesive-end classes
+enter both handoffs. The circular drawing places the restored NspI RCATGY
+class across the return bond. The locus-specific R and Y residues remain open.
+[de Vree et al., Supplementary Protocol, steps 20–24 and 43–45](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2959/MediaObjects/41587_2014_BFnbt2959_MOESM1_ESM.pdf)

@@ -29,10 +29,8 @@ def render(protocol) -> str:
         '<p><strong>Read 1</strong> maps the ribosome-protected RNA in RNA-sense orientation. '
         'The added poly(A) tract follows the insert. Genomic A bases next to that tract can '
         'make the fragment end ambiguous.</p>',
-        panel(duplex_rows(library, label="2009 footprint library", unpaired=unpaired),
-              caption=protocol.FINAL_CAPTION),
-        info("The two recorded supplement primer orders differ by one A. Only the "
-             "oNTI202 order fully matches the calculated site. The loaded primer remains open."),
+        sp.diagram(library, protocol.SEQ_PRIMERS,
+                   caption=protocol.FINAL_CAPTION + " Custom primer oNTI202 (SOM p. 4) starts Read 1 at the footprint."),
         '<h2>From a protected RNA footprint to the original poly(A)-tail library</h2>',
         info("Monosome-associated RNA yields protected footprints. The original workflow "
              "adds poly(A) before reverse transcription. The cDNA forms a circle, which "
@@ -46,10 +44,6 @@ def render(protocol) -> str:
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Read settings, alignment and length interpretation</summary>',
         sp.read_spec_table(protocol.READ_SPECS), info(protocol.SEQUENCING_ENDING), '</details>',
-        '<details><summary>Alternate printed sequencing primer on the library</summary>',
-        sp.diagram(library, (protocol.ALTERNATE_READ_PRIMER,),
-                   caption="INFERRED — the alternate supplement order matches the representative library. The loaded primer remains unresolved."),
-        '</details>',
         '<details><summary>Original oligo orders and later linker workflow scope</summary><seq>',
         *oligo_rows(protocol.oligos()), '</seq>', info(protocol.CAVEAT), '</details>',
         '</div>',

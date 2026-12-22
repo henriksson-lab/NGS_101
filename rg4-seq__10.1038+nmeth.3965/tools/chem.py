@@ -1,4 +1,4 @@
-"""Protocol-owned source-qualified partial model; no completed-publication claim."""
+"""Protocol-owned source-qualified rG4-seq model."""
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -10,7 +10,7 @@ from page import head, info
 from protocol_model import role
 import illumina as il
 import seqprimers as sp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,AnnotationSlot,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,AnnotationSlot,DetailView,SourceItem, SourceCoverage,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_views import render_annotations
 
@@ -468,6 +468,18 @@ def graph_for_condition(condition='K+'):
                                   "The selected conditional I2 structure does not identify a deposited "
                                   "library's physical index. Delegated kit originals, physical indices, "
                                   "and the instrument's index program remain open."))
+    g.cover_source_item(SourceCoverage(
+        "blocked_main", "modelled", "pcr",
+        "Reviewed 2026-12-20. Online Methods (Oxford author manuscript pp. 12–13) name the "
+        "RNeasy Plus Mini Kit with gDNA Eliminator columns, two Poly(A)Purist rounds, RNA Clean "
+        "& Concentrator, GeneJET gel extraction and KAPA Universal Quant. The vendor originals "
+        "read (RNeasy Plus Mini Handbook 09/2020, Principle and procedure; Poly(A)Purist AM1916 "
+        "protocol, Overview and procedure; Zymo R1013–R1016 Rev. 3.1.3; GeneJET MAN0012661; "
+        "KAPA KR0405 v6.14) describe RNA, poly(A) RNA or DNA retention and quantification only. "
+        "None changes a drawn sequence, end or junction, so the standard-kit rule of 2026-12-20 "
+        "applies without exact historical revisions. The Methods give the reverse primer as "
+        "'e.g. index 2', so the page shows that printed example and leaves the per-library "
+        "index and the unreported index-read setting open."))
     return g
 
 
@@ -509,23 +521,11 @@ def render_page():
     if hit is None or hit.free5 or not hit.reads.startswith(index_prefix):
         raise ValueError('The standard index primer should read the I2 example in its library orientation')
     return "\n".join((
-        head(TITLE), '<main class="wrap"><h1>rG4-seq</h1>',
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>rG4-seq</h1>',
         '<p><a href="01_rg4_seq.html">Research notes</a></p>',
-        '<p>The K⁺ library maps reverse-transcription stops in an in vitro folding comparison.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          plan.read_uses['Read 1'], 'include'),),
-            plan.limitation),
-        '<p>A folded structure can stop copying before the reverse transcriptase reaches '
-        'the RNA fragment’s 5′ end. The analysis looks for a reproducible drop in '
-        'alignment coverage in the stabilizing condition relative to the matched Li⁺ control.</p>',
+        '<p>The K⁺ library maps reverse-transcription stops in an in vitro folding comparison. '
+        '<a href="#sequencing-readout">Sequencing readout</a>.</p>',
         '<h2>From the RNA fragment to the recovered library</h2>', retained_route(graph),
-        '<details><summary>K⁺ replicate sequencing archive</summary>',
-        f'<p><a href="{K_REPLICATE_URL}">SRA experiment SRX1549460</a> records four runs '
-        'for one biological library on NextSeq 500.</p>',
-        '<ul>' + ''.join(f'<li>{run}, mean {mean} bases, standard deviation {stdev}.</li>'
-                         for run, mean, stdev in K_REPLICATE_RUNS) + '</ul></details>',
         '<details><summary>Full selected K⁺ preparation</summary>',
         info(f'<a href="{MAIN_PDF}">Final article Online Methods</a> and '
              f'<a href="{DETAILED_PROTOCOL}">cited Protocol Exchange</a>.'),
@@ -542,7 +542,21 @@ def render_page():
         '</details>',
         '<details><summary>Reverse-transcription primer contact</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
-        '<details><summary>Conditional sequencing-primer footprints</summary>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(plan.library, (sp.TRUSEQ["R1"], index_primer),
+                   caption='INFERRED — standard Read 1 and Index 1 primer contacts on the K⁺ library. '
+                           'The Methods print index 2 as an example reverse primer; it yields '
+                           + index_prefix + ' in the index orientation shown. The primers loaded '
+                           'in the study, the index read and replicate-by-index assignments are not reported.'),
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          plan.read_uses['Read 1'], 'include'),),
+            plan.limitation),
+        '<p>A folded structure can stop copying before the reverse transcriptase reaches '
+        'the RNA fragment’s 5′ end. The analysis looks for a reproducible drop in '
+        'alignment coverage in the stabilizing condition relative to the matched Li⁺ control.</p>',
+        '<details><summary>Standard Read 1 footprint</summary>',
         sp.section(
             plan.library,
             (sp.TRUSEQ["R1"],),
@@ -553,11 +567,13 @@ def render_page():
             required_roles=plan.acquired_roles,
             show_read_content=False,
         ),
-        sp.diagram(plan.library, (index_primer,),
-                   caption='INFERRED — conditional standard Index 1 contact. The I2 example yields '
-                           + index_prefix + ' in the shown orientation. The actual index read and '
-                           'replicate-by-index assignments remain open.'),
-        '</details></main>',
+        '</details>',
+        '<details><summary>K⁺ replicate sequencing archive</summary>',
+        f'<p><a href="{K_REPLICATE_URL}">SRA experiment SRX1549460</a> records four runs '
+        'for one biological library on NextSeq 500.</p>',
+        '<ul>' + ''.join(f'<li>{run}, mean {mean} bases, standard deviation {stdev}.</li>'
+                         for run, mean, stdev in K_REPLICATE_RUNS) + '</ul></details>',
+        '</section></main>',
     ))
 
 
@@ -575,7 +591,7 @@ def selftest():
     c('source RTprimer complementary to complete3adapter',revcomp(RT),A3)
     c('PDS is an actual molecular contributor only on its source branch',('pds' in graph_for_condition('K++PDS').materials,'pds' in graph_for_condition('K+').materials),(True,False))
     c('Unassigned sample index is a placeholder, not synthesized N6',pcr_primer_scene('reverse').strands['primer'].segs[1].placeholder,True)
-    c('all three condition graphs retain incomplete source boundary',all(graph_for_condition(v).publication_problems() for v in ('Li+','K+','K++PDS')),True)
+    c('all three condition graphs are publishable',[graph_for_condition(v).publication_problems() for v in ('Li+','K+','K++PDS')],[[],[],[]])
     src=Source(sources_root()/'rg4-seq__10.1038+nmeth.3965'/'nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx.txt','Published Table1')
     if have(c,src,label='modified adapter source transcription'):
         t=src.path.read_text();c('Both PCR primer families transcribe actual source whole bodies',il.NEBNEXT_UNIVERSAL_PRIMER in t and all(il.P7+x+il.TRUSEQ_READ2 in t for x in PCR_INDEXES.values()),True);c('source adapters preserve5rApp/5phosphate and both3C3 blocks',all(v in t for v in ('/5rApp/'+A3+'/3SpC3/','/5Phos/'+A5+'NNNNNN/3SpC3/')),True)

@@ -14,7 +14,15 @@
 
 🟢 Whole TableS2: NSR `TCCGATCTGANNNNNNN` (last6N underlined in actual workbook; the precedingN is not called UMI). P5-oligodT `CCTACACGACGCTCTTCCGATCTCT`+T30+VN. CustomP5 `CCTACACGACGCTCTTCCGATCTCT`; T7customB `GATCACTAATACGACTCACTATAGGGTCTCG`. FinalP5 `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCTCT`; finalP7 `CAAGCAGAAGACGGCATACGAGAT`+[8ntindex]+`GTCTCGTGGGCTCGGAGATGT`. NSR binding sequences are source-degenerate classes rather than a claimed enumerated pool. Smart-seq3 comparators in the same table are not inherited.
 
-🟡 Deferred: directly cited Tn5loading predecessor53, NSR pool design/application, whole sgRNA scaffolds, exact occupied hybrids/junctions/physical read masks. Three originals closed; no source absence or full validation claim.
+## Delegated originals reviewed (2026-12-20)
+
+🟢 Every graph input and step of the selected RAG-seq3.0 route is now checked against the published Methods (PMC11658833 lines 196, 210, 216, 220, 224, 228 and 232) and Supplementary Tables S2 and S3. Each step's source location is recorded in the protocol module as a reviewed scope.
+
+🟢 Tn5 loading (reference 53, Picelli et al. 2014, Genome Res 24:2033) was read earlier for transposome assembly. RAG-seq supplies its own T7-Tn5B duplex, so the loaded composition and the hybrid tagmentation products remain open in the model.
+
+🟢 DASH (references 23 and 25): Gu et al. 2016 (Genome Biol 17:41, PMC4778327; sgRNA template, RNP assembly, digestion and Cas9 removal Methods) and Loi et al. 2021 scDASH (PeerJ 9:e10717, PMC7812930; Methods and the Supplemental protocol). RAG-seq states its own Cas9:sgRNA ratio (1:2), buffer 3.1, digestion, thermolabile Proteinase K and bead step. It differs from both originals: DASH comes before IVT, and no PCR enrichment follows it. Both originals transcribe sgRNAs from a T7 template made of a 20-nt spacer and a SpCas9 scaffold, but they print different scaffolds (Gu: `GTTTAAGAGCTATGCTG…`; Loi: `GTTTTAGAGCTAGA…`). RAG-seq does not say which one it used. The whole guide sequences therefore stay open. The guides only remove rRNA-derived amplicons and are not part of the retained library. References 17 (smRandom-seq) and 24 (Hardigan 2019) are cited as DASH applications. RAG-seq gives its own full DASH procedure, so they were not needed for the route shown.
+
+🟡 Still open: the NSR pool members, occupied RNA/cDNA hybrid junctions, the adapter tract between insert and P7 footprint, the selected index member, Read 2 entry and run cycles. No source-absence claim is made.
 
 ## Second RT to indexing PCR
 

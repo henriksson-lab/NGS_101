@@ -23,7 +23,7 @@ be described by this page's construct.
   paired-end runs (JATS lines 62–78); Supplementary Table S2 gives the MiSeq runs as 2×75.
 - 🟢 The 39-nt synthetic 2′-O-methylated RNA `5′-CCUUAAGGCNmNAUAACAUACCAGAUCGCCACCCGCGCUC-3′`
   (JATS line 60) is a quantification substrate, not a library oligo.
-- 🟡 The 3′ adapter is inferred for the named E7330S route from the evidence below. The historical revision and exact primer members remain open.
+- 🟡 The illustrated E7330S branch carries both adapter junctions through RT and indexed PCR to the finished P5/P7 duplex. The historical revision, sample-to-kit allocation and exact loaded primer members remain open.
 
 ## Oligo source boundary
 
@@ -39,7 +39,7 @@ oligos, between the two chemistries.
 
 🟢 The [NEB E7330S/L manual v9.0_07/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2#page=20), cover, §1 and p. 20, prints the 3′ SR adapter as `5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′`. The [2015 Liebers dissertation](https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81), printed p. 73, independently records the same 20 bases for the named NEBNext 3′ SR adapter. The dissertation does not specify the adapter modifications.
 
-🟡 Marchand’s Library preparation names E7330S or an Illumina equivalent, and “Comparison of fragmentation approaches” identifies direct ligation at both RNA ends. The model draws the named NEB route, using the matching 3′ adapter bases and the vendor’s later end chemistry as an inference. The sealed RNA product retains the 3′ block, while the adenylate is consumed at the junction. The 2016 manual revision, per-sample kit assignments, alternative Illumina route and remaining historical oligos are open. Public reads were not analyzed.
+🟡 Marchand’s Library preparation names E7330S or an Illumina equivalent, and “Appropriate library preparation protocols” identifies direct ligation at both RNA ends. The model draws the named NEB route using the same-catalogue vendor reference. The sealed RNA product retains the 3′ block, while the adenylate is consumed at the junction. The 2016 manual revision, per-sample kit assignments, and the alternative Illumina route remain open.
 
 ## Construct logic
 
@@ -205,4 +205,12 @@ inference and the published SR50 and PE2×75 declarations.
 [ENA run ERR3607378](https://www.ebi.ac.uk/ena/browser/view/ERR3607378)
 
 
-Derive the conditional first strand from the source-retained 5′ SR adapter. Show the copied tract in actual RT output and use the same construct in the checked conditional PCR view. Put the unrelated historical Ion Torrent comparison in a closed disclosure. Actual 2016 stock, RT completion, exact study PCR occupancy and index member remain open. No reads sampled.
+## E7330S amplification and read entry
+
+The retained RT primer `AGACGTGTGCTCTTCCGATCT` binds the ligated 3′ adapter before reverse transcription. The illustrated first strand copies the entire fragmented RNA and the 5′ SR adapter. Partial products may also occur.
+
+The E7330S manual gives the SR PCR primer `5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A-3′`. Its 3′ 21-base footprint binds the copied 5′ adapter. It supplies P5 and copies the remaining bases of the 5′ adapter, insert and RT primer. The indexing primer matches the 20-base RT-primer interval on that daughter. The manual’s bundled Index 1 order is `5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′`. `*` marks a phosphorothioate bond. The inferred duplex uses the same fixed arms around a variable six-base i7 slot without assigning a study-specific member. [NEB E7330S/L manual v9.0_07/25, §§4–6 and p. 20](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2).
+
+The compatible Read 1 footprint on the copied 5′ adapter enters at the RNA 5′ boundary. Read 2 can prime on the copied 3′ adapter and read the reverse complement starting at the RNA 3′ boundary. The insert sequence and length vary with the cleaved RNA. Table S2 row 2 specifies MiSeq 2×75 for alkaline-fragmented pure yeast rRNA. Its identification as an E7330S preparation is conditional because the publication also permits an equivalent Illumina kit. The independent total-RNA SR50 preparation in row 4 retains its reported read assignment. In the published analysis, sufficiently short single reads can also reveal 3′ boundaries after adapter trimming. Exact kit allocation, loaded primer stocks, index member and index acquisition remain open. [Published Methods, Figure 1 and Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5027498/).
+
+The named kit reference includes PCR cleanup and a choice of size-selection routes. The model shows retained duplex recovery without imposing the manual’s miRNA size window on the 30–200-nt RNA fragments. The historical NEB revision and the RNeasy MinElute cleanup delegate remain follow-up targets. Public reads were not sampled.

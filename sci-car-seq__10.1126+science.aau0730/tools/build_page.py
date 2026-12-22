@@ -24,7 +24,8 @@ def render() -> str:
         plan, = (plan for plan in graph.sequencing.values() if plan.library == library)
         if heading == "RNA library":
             caption = "RNA duplex with an inferred cDNA-end mosaic end"
-            note = "The RNA PCR-index lengths on the physical library remain unassigned."
+            note = ("The 10-nt PCR-index windows are inferred from the 10 + 10 index cycles and the "
+                    "10-nt barcodes of the cited Cusanovich 2018 PCR plates; the sci-CAR plate lists are not printed.")
         else:
             caption = "ATAC duplex with inferred internal transposon sequence"
             note = M.READ_SPECS_NOTE

@@ -150,9 +150,36 @@ summary does not assign individual read cycles to either ordinary
 Nextera XT branch. The data files require access approval.
 [Original EGA dataset](https://ega-archive.org/datasets/EGAD00001001332)
 
-Both selected branches carry the shared Nextera XT end interval from
-tagmentation into the modeled copied duplex, post-PCR cleanup and pool.
-Each readout reuses that branch's conditional mosaic-end and insert
-region. The native primer occupancy, complete fragment junction and
-index member remain open.
-[Illumina Adapter Sequences v00](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+The original analysis reports clipping 23 bases from the 5′ end of the
+Nextera genomic reads to remove adapter contamination. The readout shows the
+compatible product contacts and leaves the sample-specific read boundaries
+and trimming behavior open.
+
+## Physical Nextera XT boundaries in both branches
+
+The defining 2015 Library Preparation and Sequencing methods name Nextera XT
+for both ordinary libraries and follow the manufacturer’s instructions.
+Illumina Adapter Sequences v00 pp. 10–13 explicitly covers Nextera XT, prints
+the transferred s5–ME and s7–ME oligos and the indexed PCR primer orders.
+The period 15031942 Rev. C guide prints the two historical primer families,
+the initial 72 °C extension and the cleanup.
+
+Both open routes show the representative productive fragment with the two
+transferred 5′ ends and the short adapter partners leaving nine-base gaps.
+The gap-fill product supplies both PCR footprints. Reciprocal copies add
+both complete flow-cell arms and give the same duplex in the model. The
+cleanup retains that molecule to the sequencing pool. The internally
+located cuts are schematic and do not assign a native genomic or transcript
+fragment boundary.
+
+Read 1 and Read 2 have compatible insert-facing footprints, and both
+physical indexed arms have eight positions in the vendor orders. The study
+reports HiSeq 2500 fast mode or MiSeq for the ordinary libraries as a group.
+The exact cycle mask, acquired index roles, selected member for each cell,
+and individual library-to-run assignments remain open. Controlled EGA data
+were not sampled. The separate deeper TruSeq and SureSelect branches do
+not supply this library's ends.
+
+[Defining 2015 Online Methods](https://zenodo.org/records/895966) ·
+[Illumina Adapter Sequences v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf) ·
+[Historical Illumina Nextera XT guide](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)

@@ -29,7 +29,7 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Standard single-target ChIL uses a 51-cycle genomic read from the '
         'probe-derived end. Ad2 installs an eight-base sample-index region, '
-        'with acquisition unassigned for this route. The N11 tract comes '
+        'which Step 84 does not say is read. The N11 tract comes '
         'from the random RT primer and carries no molecule identifier.</p>',
         sp.read_content_table(library, plan.primers, plan.read_lengths, plan.read_uses,
                               plan.acquired_roles, unassigned_roles=plan.unassigned_roles,

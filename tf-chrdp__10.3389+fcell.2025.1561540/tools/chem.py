@@ -2,19 +2,68 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Scene,Segment,feature,complement_segments,MolecularState,
+from chemdraw import (Construct,Scene,Segment,feature,complement_segments,MolecularState,
                      Workflow,workflow_panel)
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SequencingPlan
-from pcr import PCRGeometry
-AUTHORITY='Published2025PMC11925928 main/reagents/Methods265–479/Results497–503 andactualFigure1PDFp9. Vazyme TD202 v5.1 supplies the representative N501 sequence only. HCT116/5FU/p53 selectedreference route.'
-
-PAGE_FILE = 'tf-chrdp.html'
-TD202_N501 = 'TAGATCGC'
-TD202_N501_FEATURE = feature(
-    'tfchrdp.n501_example', 'sample_index', 'fixed',
-    note='Example N501 i5 region from Vazyme TD202 v5.1; no sample assignment',
+from assembly_geometry import pcr_product
+from pcr import PCRGeometry, PCRPrimer
+from tagmentation import compact_gapped_duplex
+import illumina as il
+import nextera as nx
+import seqprimers as sp
+AUTHORITY = (
+    "Ning et al. 2025, PMC11925928 Methods 3.13 and 3.18; "
+    "Yang et al. 2025, PMC11901021 Table 1 and §§3.1, 4.3–4.4; "
+    "Vazyme TD202 v24.1 and S603 v9.1 compatible indexed primer section."
 )
+PAGE_FILE = 'tf-chrdp.html'
+
+INDEX_WIDTH = 8
+I5 = feature('tfchrdp.i5', 'sample_index', 'unknown',
+             note='TD202 i5 family; study revision and member unassigned')
+I7 = feature('tfchrdp.i7', 'sample_index', 'unknown',
+             note='TD202 i7 family; study revision and member unassigned')
+
+
+def inferred_transfer(substrate):
+    """Selected heteroadapter candidate with the same-stock comparator arms."""
+    core = Segment(substrate, 'N' * 26, placeholder=True)
+    left = Segment('Left insert stagger', 'N' * nx.TAGMENTATION_GAP, placeholder=True)
+    right = Segment('Right insert stagger', 'N' * nx.TAGMENTATION_GAP, placeholder=True)
+    s5 = Segment('S5 handle', nx.S5, 'r1', inferred=True)
+    s7 = Segment('S7 handle', nx.S7, 'r2', inferred=True)
+    me = Segment('Mosaic end', nx.ME, 'me', inferred=True)
+    me_rc = Segment('Mosaic complement', nx.ME_RC, 'me', inferred=True)
+    tagged = Scene()
+    tagged.strand('left', [s5, me, left, core], label='Inferred S5 transfer strand')
+    tagged.anneal('right', [s7, me, right, *complement_segments((core,))],
+                  to='left', pair=(substrate + "'", substrate),
+                  label='Inferred S7 transfer strand')
+    tagged.anneal('left short', [me_rc], to='left', pair=(me_rc.name, me.name))
+    tagged.anneal('right short', [me_rc], to='right', pair=(me_rc.name, me.name), above=True)
+    compact_gapped_duplex(tagged, top='left', bottom='right', left_short='left short',
+                          right_short='right short', gap_nt=nx.TAGMENTATION_GAP)
+    filled = Construct([
+        *tagged.strands['left'].segs,
+        *complement_segments(tagged.strands['right'].segs[:-1]),
+    ], name='Inferred copy-completed Tn5 sites')
+    return tagged, filled
+
+
+def primer_orders():
+    return (
+        Construct([
+            Segment('P5', il.P5, 'p5', inferred=True),
+            Segment('i5', 'N' * INDEX_WIDTH, 'cbc', feature=I5),
+            Segment('S5 handle', nx.S5, 'r1', inferred=True),
+        ], name='TD202-compatible i5 primer'),
+        Construct([
+            Segment('P7', il.P7, 'p7', inferred=True),
+            Segment('i7', 'N' * INDEX_WIDTH, 'cbc', feature=I7),
+            Segment('S7 handle', nx.S7, 'r2', inferred=True),
+        ], name='TD202-compatible i7 primer'),
+    )
 
 
 # Curator-reviewed inventory of this source's actual inputs and operations.
@@ -50,7 +99,7 @@ RNA_RECOVERY_SCOPE = (
 )
 TAGMENT_PCR_SCOPE = (
     'template','tn5_stock','tn5_components','tag','tag_conditions','sds','sds_supply',
-    'master_stock','master_components','index_one','index_two','pcr',
+    'master_stock','master_components','index_one','index_two','copy_sites','pcr',
 )
 TESTING_SCOPE = ('test_clean','test_clean_conditions','test_analysis')
 LIBRARY_SELECTION_SCOPE = (
@@ -112,10 +161,15 @@ def dna_recover(t,key,control=False):
          kind=S.DEPROTEINIZATION, source='Published §3.11.1',
          ports=(t.stock(key+'_pk', '10 µL Proteinase K'),
                 t.cond(key+'_buffers', te + ' and 50 µL ChIP elution buffer')))
-    if not control:t.clean(key+'_bead_remove','Magnetic2min retainDNAsupernatant, excludeoriginalIPbeads')
-    t.clean(key+'_column','ZymoGenomicDNACleanConcentrator10:fivevolbindingbuffer/reapplyflowthrough/two200ulwashes/elute15ulEB')
-    t.take(key+'_collect','Actual14ulof15ulDNAeluate','Untransferred1ulDNAelutionstock')
-    t.take(key+'_quant','ActualQubit4 analyticalallocation; QsepfragmentQC oncontrol only','DNAstockafteractualanalyticalallocation',qc=True)
+    recovered = molecular_class('dna')
+    if not control:
+        t.clean(key+'_bead_remove', 'Separate the original IP beads from the DNA fraction',
+                state=recovered)
+    t.clean(key+'_column', 'Recover chromatin DNA from the cleanup column', state=recovered)
+    t.take(key+'_collect', 'Actual 14 µL of 15 µL DNA eluate',
+           'Untransferred 1 µL DNA elution stock', state=recovered)
+    t.take(key+'_quant', 'Actual Qubit 4 analytical allocation; Qsep fragment QC on control only',
+           'DNA stock after analytical allocation', qc=True, state=recovered)
     return t.x
 
 def rna_to_cdna(t,key,control=False):
@@ -202,9 +256,9 @@ def rna_to_cdna(t,key,control=False):
 def tagment(t,key,testing=False):
     dose='ActualspecifiedDNAQCtest8ul4ngtemplate/0.33ulTn5'if key=='dna_control'else'Source-selectedworkingtemplate/Tn5allocation; actualoptimizedamountunassigned. SourceDNA-testingreference8ul4ng/.33ulTn5 isnotassignedasoptimizeddose'
     t.take(key+'_template',dose,'UntransferredsourceDNA/cDNAstock afterselectedTn5allocation',state=t.x.state)
-    loaded=t.components(key+'_tn5','ActualsourceTn5stockBGILS-EZ-E-00009O selectedallocation; '+dose+'; wholeloadedgeometryunassembled',(('enzyme','Tn5catalystcomponentofSAMEactualselectedtransposomestock; sourceDNA-testreference0.33ul, optimizeddoseunassigned',K.CATALYST,R.CATALYST,{}),('adapters','SourcefunctionalDNAadaptercomponentsofSAMEactualselectedTn5stock; wholeorders/speciesunassembled',K.ADAPTER,R.STRUCTURAL,{'state':unknown_scene('SourceTn5adapterinventoryunassembled')})))
-    tagged = unknown_scene('Tagged RNA-derived cDNA with unassembled ends' if key.startswith('rna')
-                           else 'Tagged chromatin DNA with unassembled ends')
+    loaded=t.components(key+'_tn5','Selected active BGI LS-EZ-E-00009O Tn5 mixture; '+dose+'; study loading step unassigned',(('enzyme','Tn5catalystcomponentofSAMEactualselectedtransposomestock; sourceDNA-testreference0.33ul, optimizeddoseunassigned',K.CATALYST,R.CATALYST,{}),('adapters','SourcefunctionalDNAadaptercomponentsofSAMEactualselectedTn5stock; wholeorders/speciesunassembled',K.ADAPTER,R.STRUCTURAL,{'state':unknown_scene('SourceTn5adapterinventoryunassembled')})))
+    substrate = 'RNA-derived cDNA interval' if key.startswith('rna') else 'Chromatin DNA interval'
+    tagged, filled = inferred_transfer(substrate)
     t.op(key+'_tag','Tagment the selected DNA with Tn5',kind=S.TAGMENTATION,state=tagged,
          ports=loaded+(t.cond(key+'_tag_conditions','55 °C for 10 min, then cool to 4 °C. '
                              'The DNA test used 6.67 µl water, 8 µl template, 5 µl 4× THS TD and 0.33 µl Tn5. Section 3.18 reuses the '
@@ -213,12 +267,30 @@ def tagment(t,key,testing=False):
          ports=(t.cond(key+'_sds_supply','3 µl 0.2% SDS, 37 °C for 5 min, room temperature '
                        'for 5 min, then on ice for more than 5 min'),))
     master=t.components(key+'_master','Actual25ulHigh-Fidelity2xPCRMasterMixNEBM0541 referenceallocation',(('enzyme','DNApolymerasecomponentofSAMEactual25ulmastermix',K.CATALYST,R.CATALYST,{}),('nt','NucleotidecomponentsofSAMEactual25ulmastermix',K.MOLECULAR,R.STRUCTURAL,{}),('buffer','BuffercomponentsofSAMEactual25ulmastermix',K.CONDITION,R.CONDITION,{})))
-    ps=[]
-    for number,role in [('one','i7'),('two','i5')]:
-        sc=Scene();sc.strand('primer',[Segment('SourceIndex'+number,'[whole indexed primer unassembled]',placeholder=True,feature=feature('tfchrdp.sample.'+role,'sample_index','unknown',note='Source TruePrepV2Index'+number+' '+role+'; selectedvalue/width/wholeorderunassembled'))]);ps.append(t.stock(key+'_index_'+number,'Actual1ulIndex'+number+' '+role+' referenceprimerstock; wholeordersunassembled',K.OLIGO,R.STRUCTURAL,state=sc))
+    forward, reverse = primer_orders()
+    i5 = PCRPrimer(forward.name, forward.top(), len(nx.S5), inferred=True)
+    i7 = PCRPrimer(reverse.name, reverse.top(), len(nx.S7), inferred=True)
+    index_one = t.stock(key+'_index_one', i7.name, K.OLIGO, R.STRUCTURAL,
+                        state=reverse, inferred=True)
+    index_two = t.stock(key+'_index_two', i5.name, K.OLIGO, R.STRUCTURAL,
+                        state=forward, inferred=True)
     program=t.cond(key+'_pcr_program','72 °C 3 min, 98 °C 30 s, eight cycles at 98 °C 15 s, 60 °C 30 s and 72 °C 3 min, then 72 °C 5 min')
     t.g.declare_reviewed_scope((key+'_pcr_program',), 'Published PMC11925928 Methods, line 421')
-    t.op(key+'_pcr','Amplify the quenched adapter-bearing preparation',ports=tuple(ps)+master+(program,),kind=S.PCR,state=molecular_class('indexed', substrate='RNA-derived cDNA interval' if key.startswith('rna') else 'chromatin DNA interval'),geometry=PCRGeometry.unavailable(tagged,reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
+    t.op(key+'_copy_sites', 'Complete the two adapter copies in the indexing PCR mixture',
+         ports=master+(program,), kind=S.EXTENSION,
+         state=Scene.duplex(filled.segments, label=filled.name),
+         source=AUTHORITY)
+    geometry = PCRGeometry.exact(
+        filled, i5, i7,
+        statement='The compatible primer tips pair to the copied S5 and S7 handles. '
+                  'Study-specific index members remain open.',
+        amplicon_id=key+'_pcr_product')
+    finished = pcr_product(geometry, forward, reverse, name='Inferred indexed TF-chRDP duplex',
+                           whole_placeholders=True)
+    t.op(key+'_pcr', 'Inferred — add P5 and P7 during indexing PCR',
+         ports=(index_one, index_two)+master+(program,), kind=S.PCR,
+         state=Scene.duplex(finished.segments, label=finished.name),
+         geometry=geometry, source=AUTHORITY)
     if testing:
         t.clean(key+'_test_clean','Source1xAMPureaftertestingPCR')
         t.take(key+'_test_analysis','ActualQubit/QseptestingQC; source250–600bp/>30ngsuitabilitycriteria, not imposed yield','UntransferredTn5teststockafteranalysis',qc=True);t.g.mark_terminal(Terminal(t.x.id,Disposition.UNRESOLVED,'Remaininganalyticalteststock, notsequenced'));return
@@ -248,10 +320,11 @@ def tagment(t,key,testing=False):
     t.g.react(key + '_load', 'Load the NovaSeq 6000 paired-end run',
               S.GENERIC, ((t.x, R.TEMPLATE),), (lib,), changes_molecule=False)
     t.g.sequence(lib, SequencingPlan(
+        library=finished, primers=(sp.NEXTERA['R1'], sp.NEXTERA['R2']),
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='The published Methods specify paired 150-base reads for the separate DNA and RNA-derived '
-                   'libraries. Actual index read cycles, selected oligo orders and primer landing sites remain open.',
+                   'libraries. Primer contacts are inferred. Actual index read cycles and members remain open.',
     ))
 
 def protocol_graph():
@@ -315,31 +388,17 @@ def protocol_graph():
         t.x=stock;rna_to_cdna(t,key,control=key.endswith('control'));tagment(t,key,testing=key.endswith('control'))
     g.add_source_item(SourceItem('scope',AUTHORITY,'Source-qualified shared IP and independent DNA/RNA workflows; no perfect-purity or whole-library molecule claim.'))
     g.add_source_item(SourceItem('array_scope','~20Mcellsperdish pooledbytreatment→30Mselectedsample; threeactual1mlsonications.','Actualdishcardinality, recovered1mlchromatindistribution andper-samplebeadstockmultiplicityunassembled; nofakephysicalcell/nucleic-acidpool orone-dosecloning.'))
-    g.add_source_item(SourceItem('kit_scope','SourceTn5DNAadapterinstallation and25ulMasterMixM0541 arepositive; actualwholekitoligosunassembled.','Knownfunctionaladapter/enzyme andPCRenzyme/nucleotide/bufferclassesfromSAMEactualstocks; not freshindependentadditions or borrowedcanonicalends.'));return declare_page_scope(g)
+    g.add_source_item(SourceItem('kit_scope','The article names the BGI Tn5 stock and Vazyme TD202 indexing family.', 'The compatible prep is inferred from the same-stock comparator and the vendor primer guides. The actual loaded stock and sample index members remain open.'));return declare_page_scope(g)
 
 def molecular_class(kind,*,substrate='chromatin DNA interval'):
     """Source-supported molecule classes; never fabricated DNA/RNA sequences."""
     sc=Scene()
-    if kind in {'precomplex','complex','captured','dna','cdna','tagged','indexed'}:
-        body=role('RNA-derived cDNA fragment' if kind=='cdna' else substrate,inferred=True)
-        parts=[body]
-        if kind in {'tagged','indexed'}:
-            parts=[role('Tn5-derived end; exact transferred body unassembled',inferred=True),body,
-                   role('opposite adapter end; gap and strand geometry unassembled',inferred=True)]
-        if kind=='indexed':
-            parts=[role('outer i5 flank; unassigned',inferred=True),
-                   Segment('example N501 i5 region',TD202_N501,inferred=True,feature=TD202_N501_FEATURE)]+parts+[
-                role('opposite indexed extension; whole primer unassembled',inferred=True)]
-        bottom=complement_segments(parts)
-        sc.strand('top',parts,label='INFERRED DNA class')
-        if kind!='tagged':
-            if kind=='indexed':
-                sc.anneal('bottom',bottom,to='top',pair=(parts[1].name+"'",parts[1].name),
-                          unpaired=tuple(p.name for p in bottom if p.is_role_token()),
-                          label='Complementary example index interval')
-            else:
-                sc.anneal('bottom',bottom,to='top',pair=(bottom[-1].name,parts[0].name),
-                          unpaired=tuple(p.name for p in bottom),label='DNA complement class')
+    if kind in {'precomplex','complex','captured','dna','cdna'}:
+        body = role('RNA-derived cDNA fragment' if kind == 'cdna' else substrate, inferred=True)
+        bottom, = complement_segments((body,))
+        sc.strand('top', [body], label='INFERRED DNA class')
+        sc.anneal('bottom', [bottom], to='top', pair=(bottom.name, body.name),
+                  unpaired=(bottom.name,), label='DNA complement class')
     if kind in {'precomplex','complex','captured','rna','hybrid'}:
         sc.strand('rna',[role('associated RNA' if kind in {'precomplex','complex','captured'} else 'purified RNA template',inferred=True)],
                   label='Separate RNA class')
@@ -352,8 +411,6 @@ def molecular_class(kind,*,substrate='chromatin DNA interval'):
         sc.note('rna','Protein association '+('retained by anti-p53 / Protein G capture' if kind=='captured' else 'stabilized by formaldehyde then EGS')+'; crosslink atoms and occupancy unassembled.')
     if kind=='rna':
         sc.strand('n6',[Segment('Source random hexamers','NNNNNN',placeholder=True,length_bp=6)],label='Random hexamers; not UMI')
-    if kind=='tagged':
-        sc.note('top','Fragmentation plus adapter transfer are source-supported. Exact stagger, repair and full duplex ends remain unresolved; this is a class map, not a gap-filled product.')
     return sc
 
 
@@ -367,42 +424,46 @@ def presentation_workflow(graph, initial, transitions):
 
 
 def render_page():
-    import seqprimers as sp
-    from page import head, info, caveat
-    from protocol_views import assemble_page, WorkflowSection
+    from page import head, info
+    from protocol_views import assemble_page, SequencingReadout, SourceRead, WorkflowSection
 
     g = protocol_graph()
-    plan = g.sequencing['dna_library']
-    readout = sp.read_spec_table(
-        (sp.read_spec(role, plan.read_lengths[role], 'Chromatin DNA or cDNA, depending on the separately prepared library', 'include')
-         for role in plan.acquired_roles),
-        'The published Methods specify NovaSeq 6000 paired-end 150 bases for each physical library. Index acquisition and primer landing remain unassigned.',
-    )
-    dna = presentation_workflow(g, 'dna_tag_product', (
-        ('dna_pcr_product', 'Amplify the adapter-bearing DNA with index primers'),
-        ('dna_first_supernatant', 'Retain the first bead-selection supernatant'),
-        ('dna_library', 'Recover the second bead-bound fraction and the sequencing contribution'),
+    dna = presentation_workflow(g, 'dna_template_selected', (
+        ('dna_tag_product', 'Tagment chromatin DNA and transfer the inferred S5 and S7 arms'),
+        ('dna_copy_sites_product', 'Copy both adapter ends in the indexing mixture'),
+        ('dna_pcr_product', 'Add P5 and P7 with the indexed primer pair'),
+        ('dna_library', 'Recover the final library after the two bead selections'),
     ))
     rna = presentation_workflow(g, 'rna_rt_product', (
         ('rna_t4pol_product', 'Make and finish double-stranded cDNA'),
-        ('rna_tag_product', 'Tag the recovered cDNA'),
-        ('rna_pcr_product', 'Amplify the adapter-bearing cDNA with index primers'),
-        ('rna_library', 'Retain the first supernatant, then recover the second bead-bound library'),
+        ('rna_tag_product', 'Tagment the recovered cDNA with the same inferred arms'),
+        ('rna_copy_sites_product', 'Copy both adapter ends in the indexing mixture'),
+        ('rna_pcr_product', 'Add P5 and P7 with the indexed primer pair'),
+        ('rna_library', 'Recover the final library after the two bead selections'),
     ))
     return assemble_page(g, [
         head('TF-chRDP — joint capture, separate DNA/RNA libraries'),
         '<main class="wrap" data-protocol-complete="true"><h1>TF-chRDP</h1>',
         info('<a href="https://doi.org/10.3389/fcell.2025.1561540">Ning et al., Frontiers in Cell and Developmental Biology (2025)</a> · <a href="01_tf-chrdp.html">Research notes</a>'),
         '<p>The published HCT116 preparation captures transcription-factor-associated complexes and then separates DNA, RNA and protein fractions.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        readout,
-        '<p>Both mates sequence their own DNA or RNA-derived library. Chromatin DNA and RNA-derived cDNA come from independent fractions. The protein fraction goes to LC-MS/MS.</p>',
-        caveat('INFERRED — the displayed PCR product uses a representative N501 sequence from the named Vazyme TD202 kit. The selected index, transferred adapters and occupied primer sites remain open. The input-derived test dose does not establish a production Tn5 amount.'),
-        '<h2>Tagged chromatin DNA to recovered library</h2>',
+        '<h2>Chromatin DNA library</h2>',
         workflow_panel(dna),
-        '<details><summary>Independent RNA-derived library</summary>',
+        '<h2>Independent RNA-derived library</h2>',
         workflow_panel(rna),
-        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>The same-stock comparator and the named Vazyme index family support the inferred '
+        'primer contacts. The experimental index members, loaded adapter stock and acquisition '
+        'of index reads remain open.</p>',
+        *[
+            SequencingReadout(
+                terminal, caption=f'Inferred P5/P7 library from {material}',
+                reads=(SourceRead('Read 1', 150, material, 'include'),
+                       SourceRead('Read 2', 150, f'Opposite mate in {material}', 'include')),
+            ).render_library(g)
+            for terminal, material in (
+                ('dna_library', 'chromatin DNA'), ('rna_library', 'RNA-derived cDNA'))
+        ],
+        '</section>',
         '<details><summary>Shared capture, controls and full physical workflows</summary>',
         WorkflowSection('Source-qualified capture and library workflows'),
         '</details></main>',
@@ -442,6 +503,12 @@ def selftest():
         c('Libraryonlyselectedfinalloadingstock '+k,g.steps[k+'_load'].inputs[0].material,k+'_loading_selected')
         c('DNA test reference not fabricatedoptimizedproductiondose '+k,'actualoptimizedamountunassigned'in g.materials[k+'_template_selected'].label,True)
         c('Source PE150 '+k,g.sequencing[k+'_library'].read_lengths,{'Read 1': 150, 'Read 2': 150})
+        plan = g.sequencing[k+'_library']
+        c('Both sequencing primers land on the inferred indexed duplex '+k,
+          tuple(sp.locate(plan.library, primer).strand for primer in plan.primers),
+          ('bottom', 'top'))
+        c('Final recovery carries the actual modeled indexed duplex '+k,
+          g.materials[k+'_library'].state, g.materials[k+'_pcr_product'].state)
     c('Onlytwoindependentproductionlibrariessequenced',set(g.sequencing),{'dna_library','rna_library'})
     c('DNA/RNA libraries not physicallymixed',any(set(x.material for x in st.inputs)=={'dna_library','rna_library'}for st in g.steps.values()),False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'fcell.2025.1561540_PMC11925928.xml.txt'

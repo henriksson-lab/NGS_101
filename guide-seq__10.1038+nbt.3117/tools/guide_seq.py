@@ -31,7 +31,7 @@ from batch_ngs import seg
 from chemdraw import (Construct, Scene, Segment, bases_pair, complement, feature,
                       oligo, revcomp)
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -207,6 +207,58 @@ FINAL_CAPTION = ("One ligated adapter end (P5 side) and one PCR-installed arm (P
                  "degenerate molecular index sits in the adapter ahead of it, not in the "
                  "insert.")
 
+
+# ------------------------------------------------------- STAT-PCR intermediates
+# One representative molecule per dsODN orientation, written 5'->3' from P5. The
+# integrated tag reads as strand A (orientation "a") or strand B ("b") on this strand.
+ORIENTATIONS = {
+    "a": (DSODN_A, GSP1_A, GSP2_A, "Nuclease_off_+"),
+    "b": (DSODN_B, GSP1_B, GSP2_B, "Nuclease_off_-"),
+}
+P7_FAMILY = il.P7 + "N" * len(P701_BARCODE) + P7_ARM[:-1]
+_require(P7_FAMILY.replace("N" * 8, P701_BARCODE) == P701_WRITTEN,
+         "the P7_# family is not P701 with its barcode window opened")
+
+
+def _adapter_side():
+    return [FINAL_LIBRARY.segments[0], FINAL_LIBRARY.segments[1], FINAL_LIBRARY.segments[2],
+            FINAL_LIBRARY.segments[3], FINAL_LIBRARY.segments[4], FINAL_LIBRARY.segments[5]]
+
+
+def _site_end(tag: str, primer: str, tail: str) -> int:
+    site = revcomp(primer[len(tail):])
+    _require(tag.count(site) == 1, "a GSP body must pair once within the integrated tag")
+    return tag.index(site) + len(site)
+
+
+def stat_pcr_states(orientation: str):
+    """PCR 1 template and the products of PCR 1, GSP2 priming and P7_# completion."""
+    tag, gsp1, gsp2, _ = ORIENTATIONS[orientation]
+    name = "strand-" + orientation.upper()
+    template = Construct([*_adapter_side(),
+                          seg("integrated dsODN", tag, "cbc"),
+                          seg("genomic DNA beyond the tag", "X" * 16, placeholder=True)],
+                         name=f"{name} single-tail capture strand")
+    end1 = _site_end(tag, gsp1, GSP1_TAIL)
+    pcr1 = Construct([*_adapter_side(),
+                      seg("integrated dsODN", tag[:end1], "cbc"),
+                      seg("GSP1 tail complement", revcomp(GSP1_TAIL))],
+                     name=f"{name} PCR 1 product")
+    end2 = _site_end(tag, gsp2, GSP2_TAIL)
+    arm = revcomp(P7_ARM)
+    _require(arm.startswith(revcomp(GSP2_TAIL)), "the GSP2 tail is not the inner end of the P7 arm")
+    gsp2_product = Construct([*_adapter_side(),
+                              seg("integrated dsODN end", tag[:end2], "cbc"),
+                              seg("GSP2 tail complement", revcomp(GSP2_TAIL), "r2")],
+                             name=f"{name} GSP2 product")
+    if orientation == "a":
+        final = FINAL_LIBRARY
+        _require(tag[:end2] == DSODN_IN_LIBRARY, "strand-A product must keep the drawn dsODN end")
+    else:
+        final = Construct([*_adapter_side(), seg("integrated dsODN end", tag[:end2], "cbc"),
+                           *FINAL_LIBRARY.segments[7:]], name="GUIDE-seq strand-B STAT-PCR library")
+    return template, pcr1, gsp2_product, final
+
 SEQ_PRIMERS = (
     sp.TRUSEQ["R1"],
     sp.custom("Index 1 (i7)", "GUIDE-seq custom Index 1 primer", INDEX1_SEQ_PRIMER,
@@ -364,7 +416,15 @@ def ligation_product_scene() -> Scene:
 
 # ------------------------------------------------------------- protocol graph
 def _spri(graph, prefix, label, template, beads_label, reason):
-    """One source-specified AMPure XP SPRI cleanup with its removed fraction."""
+    """One source-specified AMPure XP SPRI cleanup with its removed fraction.
+
+    A parenthesized bench setting in ``label`` becomes part of the bead input label,
+    so the visible reaction title carries no condition text.
+    """
+    match = re.fullmatch(r"(.*?) \((.*)\)", label)
+    if match:
+        label, setting = match.groups()
+        beads_label = beads_label + "; " + setting
     beads = graph.input(prefix + "_beads", beads_label, MaterialKind.SELECTION)
     kept = graph.product(prefix + "_kept", "SPRI-retained DNA", MaterialKind.MOLECULAR,
                          state=template.state)
@@ -408,11 +468,11 @@ def protocol_graph():
                 ((tagged, InputRole.TEMPLATE), (dnadvance, InputRole.SELECTION)),
                 (gdna, cell_debris))
     graph.discard(cell_debris, "is separated from the bead-bound genomic DNA during isolation")
-    shear = graph.input("shear_condition", "Covaris shearing to ~500 bp",
+    shear = graph.input("shear_condition", "Covaris shearing of 400 ng to ~500 bp",
                         MaterialKind.CONDITION)
     fragments = graph.product("fragments", "sheared dsODN-tagged genomic fragments",
                               MaterialKind.MOLECULAR, state=sheared_fragment())
-    graph.react("shear", "Shear 400 ng of genomic DNA", StepKind.FRAGMENTATION,
+    graph.react("shear", "Shear the genomic DNA", StepKind.FRAGMENTATION,
                 ((gdna, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragments,))
     cleaned = _spri(graph, "shear_cleanup", "Clean the sheared DNA (1X SPRI, elute 15 µL)",
                     fragments, "AMPure XP SPRI beads, 1X ratio",
@@ -471,53 +531,62 @@ def protocol_graph():
                             MaterialKind.OLIGO, state=P701_WRITTEN)
     polymerase = graph.input("pcr_polymerase", "Platinum Taq polymerase",
                              MaterialKind.CATALYST)
-    pcr1_reason = ("This declaration does not yet assemble a strand-resolved PCR 1 template "
-                   "and product with both half-functional adapter ends. The source prints the "
-                   "primers; variable genomic flank length is not proof that their geometry "
-                   "cannot be modeled or that source information is absent.")
-    pcr2_reason = ("This declaration does not yet assemble the sequential products of GSP2, "
-                   "P5_2 and P7_# in the three-primer reaction. The ordered primers are "
-                   "source-positive; the unassigned state is a model limitation.")
-    amp1_a = graph.product("amp1_a", "strand-A PCR 1 product", MaterialKind.MOLECULAR)
-    amp1_b = graph.product("amp1_b", "strand-B PCR 1 product", MaterialKind.MOLECULAR)
-    graph.react("stat_pcr1_a", "STAT-PCR 1 from dsODN strand A (GSP1 + P5_1)",
-                StepKind.PCR,
-                ((flank_a, InputRole.TEMPLATE), (gsp1_a, InputRole.STRUCTURAL),
-                 (p5_1, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amp1_a,), geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                                                            reason=pcr1_reason))
-    graph.react("stat_pcr1_b", "STAT-PCR 1 from dsODN strand B (mirrored GSP1 + P5_1)",
-                StepKind.PCR,
-                ((flank_b, InputRole.TEMPLATE), (gsp1_b, InputRole.STRUCTURAL),
-                 (p5_1, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amp1_b,), geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                                                            reason=pcr1_reason))
+    p5_1_primer = PCRPrimer("P5_1", P5_1)
+    p5_2_primer = PCRPrimer("P5_2", P5_2)
+    p7_pcr_primer = PCRPrimer("P7_# (P701 shown)", P701_WRITTEN, anneal_nt=len(GSP2_TAIL) - 1)
+    stage_two = {}
+    for key, flank, gsp1, gsp2 in (("a", flank_a, gsp1_a, gsp2_a), ("b", flank_b, gsp1_b, gsp2_b)):
+        template, pcr1_state, gsp2_state, final_state = stat_pcr_states(key)
+        _, gsp1_seq, gsp2_seq, prefix = ORIENTATIONS[key]
+        label = "strand-" + key.upper()
+        mirrored = "" if key == "a" else "mirrored "
+        amp1 = graph.product("amp1_" + key, label + " PCR 1 product", MaterialKind.MOLECULAR,
+                             state=pcr1_state)
+        graph.react("stat_pcr1_" + key, f"STAT-PCR 1 from dsODN strand {key.upper()} ({mirrored}GSP1 + P5_1)",
+                    StepKind.PCR,
+                    ((flank, InputRole.TEMPLATE), (gsp1, InputRole.STRUCTURAL),
+                     (p5_1, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (amp1,), geometry=PCRGeometry.exact(
+                        template, p5_1_primer,
+                        PCRPrimer(prefix + "_GSP1", gsp1_seq, anneal_nt=len(gsp1_seq) - len(GSP1_TAIL)),
+                        statement="GSP1 primes inside the integrated tag and copies across the "
+                                  "genomic flank into the single P5 arm; P5_1 can pair only with "
+                                  "that copy, because the half-functional adapter's P5 arm is single-stranded."))
+        stage_two[key] = (amp1, gsp2, gsp2_seq, prefix, gsp2_state, final_state, label, mirrored)
     clean1_a = _spri(graph, "pcr1_cleanup_a",
                      "Clean strand-A PCR 1 (1.2X SPRI, elute 15 µL; beads carried into PCR 2)",
-                     amp1_a, "AMPure XP SPRI beads, 1.2X ratio",
+                     graph.materials["amp1_a"], "AMPure XP SPRI beads, 1.2X ratio",
                      "is removed with the 1.2X SPRI supernatant after PCR 1")
     clean1_b = _spri(graph, "pcr1_cleanup_b",
                      "Clean strand-B PCR 1 (1.2X SPRI, elute 15 µL; beads carried into PCR 2)",
-                     amp1_b, "AMPure XP SPRI beads, 1.2X ratio",
+                     graph.materials["amp1_b"], "AMPure XP SPRI beads, 1.2X ratio",
                      "is removed with the 1.2X SPRI supernatant after PCR 1")
-    amp2_a = graph.product("amp2_a", "strand-A nested library", MaterialKind.MOLECULAR,
-                           state=FINAL_LIBRARY)
-    amp2_b = graph.product("amp2_b", "strand-B nested library", MaterialKind.MOLECULAR)
-    graph.react("stat_pcr2_a",
-                "Nested STAT-PCR 2 from dsODN strand A (GSP2 + P5_2 + P7_#)", StepKind.PCR,
-                ((clean1_a, InputRole.TEMPLATE), (gsp2_a, InputRole.STRUCTURAL),
-                 (p5_2, InputRole.STRUCTURAL), (p7_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)),
-                (amp2_a,), geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                                                            reason=pcr2_reason))
-    graph.react("stat_pcr2_b",
-                "Nested STAT-PCR 2 from dsODN strand B (mirrored GSP2 + P5_2 + P7_#)",
-                StepKind.PCR,
-                ((clean1_b, InputRole.TEMPLATE), (gsp2_b, InputRole.STRUCTURAL),
-                 (p5_2, InputRole.STRUCTURAL), (p7_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)),
-                (amp2_b,), geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                                                            reason=pcr2_reason))
+    for key, clean1 in (("a", clean1_a), ("b", clean1_b)):
+        _, gsp2, gsp2_seq, prefix, gsp2_state, final_state, label, mirrored = stage_two[key]
+        primed = graph.product("gsp2_product_" + key, label + " GSP2 product", MaterialKind.MOLECULAR,
+                               state=gsp2_state)
+        graph.react("stat_pcr2_gsp2_" + key,
+                    f"Nested STAT-PCR 2, strand {key.upper()}: {mirrored}GSP2 + P5_2 add the inner P7-arm tail",
+                    StepKind.PCR,
+                    ((clean1, InputRole.TEMPLATE), (gsp2, InputRole.STRUCTURAL),
+                     (p5_2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (primed,), geometry=PCRGeometry.exact(
+                        clean1.state, p5_2_primer,
+                        PCRPrimer(prefix + "_GSP2", gsp2_seq, anneal_nt=len(gsp2_seq) - len(GSP2_TAIL)),
+                        statement="GSP2 pairs inside the PCR 1 copy of the tag and adds the inner "
+                                  "end of the P7 arm as its 5′ tail."))
+        amp2 = graph.product("amp2_" + key, label + " nested library", MaterialKind.MOLECULAR,
+                             state=final_state)
+        graph.react("stat_pcr2_" + key,
+                    f"Nested STAT-PCR 2, strand {key.upper()}: P7_# completes the P7 arm in the same reaction",
+                    StepKind.PCR,
+                    ((primed, InputRole.TEMPLATE), (p7_primer, InputRole.STRUCTURAL),
+                     (p5_2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (amp2,), geometry=PCRGeometry.exact(
+                        gsp2_state, p5_2_primer, p7_pcr_primer,
+                        statement="P7_# pairs with the GSP2-derived tail and adds the P7 barcode "
+                                  "and P7 end; P5_2 completes the opposite end."))
+    amp2_a, amp2_b = graph.materials["amp2_a"], graph.materials["amp2_b"]
     clean2_a = _spri(graph, "pcr2_cleanup_a",
                      "Clean the strand-A nested library (0.7X SPRI, elute 30 µL)",
                      amp2_a, "AMPure XP SPRI beads, 0.7X ratio",
@@ -528,9 +597,13 @@ def protocol_graph():
                      "is removed with the 0.7X SPRI supernatant after PCR 2")
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=FINAL_LIBRARY)
-    graph.react("pool", "Quantify by qPCR, normalize to 1.2e10 molecules and pool both "
-                "captured break orientations", StepKind.POOL,
-                ((clean2_a, InputRole.TEMPLATE), (clean2_b, InputRole.TEMPLATE)), (library,),
+    normalization = graph.input("pool_normalization",
+                                "qPCR quantification and normalization to 1.2e10 molecules",
+                                MaterialKind.CONDITION)
+    graph.react("pool", "Quantify, normalize and pool both captured break orientations",
+                StepKind.POOL,
+                ((clean2_a, InputRole.TEMPLATE), (clean2_b, InputRole.TEMPLATE),
+                 (normalization, InputRole.CONDITION)), (library,),
                 changes_molecule=False)
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
@@ -543,7 +616,8 @@ def protocol_graph():
         "anneal_adapter", "adapter_ligase", "ligate_adapter", "split_orientations",
         "p5_1", "p5_2", "gsp1_a", "gsp1_b", "gsp2_a", "gsp2_b", "p7_index_primer",
         "pcr_polymerase", "stat_pcr1_a", "stat_pcr1_b", "stat_pcr2_a", "stat_pcr2_b",
-        "pool", "library", "gdna_beads", "isolate_gdna",
+        "stat_pcr2_gsp2_a", "stat_pcr2_gsp2_b",
+        "pool_normalization", "pool", "library", "gdna_beads", "isolate_gdna",
         "shear_cleanup", "shear_cleanup_beads", "ligation_cleanup", "ligation_cleanup_beads",
         "pcr1_cleanup_a", "pcr1_cleanup_a_beads", "pcr1_cleanup_b", "pcr1_cleanup_b_beads",
         "pcr2_cleanup_a", "pcr2_cleanup_a_beads", "pcr2_cleanup_b", "pcr2_cleanup_b_beads"),

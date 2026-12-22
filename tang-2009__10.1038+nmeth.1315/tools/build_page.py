@@ -116,13 +116,13 @@ def solid_library() -> str:
             + solid_adapters()
             + panel(rows, cls="long",
                     caption="2009 final library: one cell per unbarcoded library. Adapter ligation is not directional, so either cDNA strand may face P1.")
-            + sp.unavailable_diagram(lib, "the loaded SOLiD sequencing oligo is outside this model evidence scope",
+            + sp.unavailable_diagram(lib, "Tang et al. do not print the SOLiD sequencing primer; Table 9 identifies P1 only as the standard SOLiD adaptor",
                                      roles=("Read 1",))
             + "<h3>Sequencing</h3>\n"
-            + info("SOLiD single-end reads are 35 or 50 bases and enter the cDNA from P1. Online Methods specifies 50-base output; supplementary tables also label 35-mer runs. The loaded sequencing oligo has not been established by this model.")
+            + info("SOLiD single-end reads are 35 or 50 bases and enter the cDNA from P1. Online Methods specifies 50-base output; supplementary tables also label 35-mer runs. Tang et al. do not print the SOLiD sequencing primer that anneals in P1.")
             + sp.read_spec_table([sp.read_spec("Sequencing output", "35 or 50",
                   "single-end cDNA sequence entered from P1", "include")],
-                  "The source declares SOLiD output; instrument-primer identity remains outside the modeled evidence.")
+                  "The source declares SOLiD output. Tang et al. do not print the SOLiD sequencing primer.")
             + '<details class="sources"><summary>Related source</summary><ul>'
               '<li><a href="https://doi.org/10.1038/nprot.2009.236">Tang et al. 2010 '
               'protocol</a>: adds sixteen 6-nt barcoded P2 adapters for multiplexing; '
@@ -138,12 +138,12 @@ def sequencing(graph) -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>'
         + '<p>The selected Online Methods run acquires a 50-base SOLiD read from P1. '
           'The supplementary tables also label 35-mer runs. Either cDNA strand can '
-          'face P1 because adapter ligation is non-directional. The loaded sequencing '
-          'oligo remains unassigned.</p>'
+          'face P1 because adapter ligation is non-directional. Tang et al. do not print '
+          'the SOLiD sequencing primer that anneals in the P1 adaptor.</p>'
         + sp.read_spec_table([sp.read_spec(role, plan.read_lengths.get(role),
             "single-end cDNA sequence entered from P1", plan.read_uses[role])
             for role in plan.acquired_roles],
-            "The source declares SOLiD output; instrument-primer identity remains outside the modeled evidence.")
+            "The source declares SOLiD output. Tang et al. do not print the SOLiD sequencing primer.")
         + panel(duplex_rows(lib, label="SOLiD"), cls="long",
                 caption="Representative unbarcoded SOLiD P1–cDNA–P2 daughter. "
                         "A single-cell library carries no added sample barcode.")

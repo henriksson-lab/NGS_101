@@ -1,4 +1,4 @@
-# DNA circle sequencing: published preparation prefix
+# DNA circle sequencing
 
 Lou, Hussmann, McBee et al. (2013), **High-throughput DNA sequencing errors are reduced by orders of magnitude using circle sequencing**, PNAS110,19872–19877. [Defining original](https://doi.org/10.1073/pnas.1319590110). This is DNA circle sequencing, distinct from RNA CirSeq and from vector-cloning CypherSeq.
 
@@ -20,7 +20,7 @@ The circle preparation precedes ordinary sequencing-library construction. The ma
 
 No numerical error rate, independent-copy statistical guarantee or perfect damage removal is asserted by the model. Published2014comment/reply identities surfaced during discovery—[Schmitt et al.](https://doi.org/10.1073/pnas.1400941111) and [reply](https://doi.org/10.1073/pnas.1402606111)—but their originals remain uninspected. They are recorded as follow-up material, not silently adjudicated or called chemical publication errors.
 
-Needed next: actualSI MaterialsMethods/FigS1, full source library/oligo/end inventory, and only then the directly linked component/interpretation material. The source access checklist remains blocked, not a confirmed missing-information conclusion. This is a private incomplete graph; no public schematic or full source/absence audit is claimed.
+The earlier gap list is superseded by the section on the published SI below.
 
 ## Strand topology review, 3 December 2026
 
@@ -50,3 +50,32 @@ returns HTTP 403, and PMC Cloud lists no archived object for this
 PMCID. No reads were sampled.
 [Published article](https://escholarship.org/content/qt3gt268r9/qt3gt268r9_noSplash_fda4f316e06527ded407567209a30186.pdf#page=5) ·
 [Supplementary Methods attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3856802/bin/1319590110_pnas.201319590SI.pdf)
+
+## Supplement retrieval retry, 21 December 2026
+
+The PMC Cloud bucket has no object for PMC3856802, and the Europe PMC
+supplementary-file route returned no archive. The PNAS supplement index
+returns HTTP 403. The SI Materials and Methods are still needed for the
+library workup, adapters and read layout. The protocol stays disabled.
+[PMC supplement attachment](https://pmc.ncbi.nlm.nih.gov/articles/instance/3856802/bin/1319590110_pnas.201319590SI.pdf)
+
+## Published Supporting Information read, 22 December 2026
+
+The user supplied the published PNAS SI (`user_dna_circ_seq_pnas.201319590si.pdf`, 14 pp.).
+SI Materials and Methods, *Circle-Sequencing Biochemical Protocol* (reagents A1–A29,
+equipment B1–B6, procedure steps 1–20) and the computational workflow on pp. 1–3 were read.
+The oligo scraper found no study-specific oligo sequences; the SI prints none.
+
+🟢 The SI fills the wet-lab gaps of the main text:
+
+- Genomic DNA in TE is sheared to 150 bp on a Covaris S220 and a 150 bp slice is cut from a 1.5% low-melting agarose gel (steps 1–3).
+- T4 PNK with ATP phosphorylates the fragments; MinElute cleanup; denaturation at 95 °C with a snap freeze in liquid nitrogen (steps 4–7).
+- CircLigase II with MnCl2 at 60 °C overnight, plus a second enzyme addition; Exonuclease I and Exonuclease III remove linear DNA; MinElute cleanup (steps 8–11).
+- Thermo SO181 exo-resistant random primers are annealed. Phi29 RCA runs with BSA, dNTPs, inorganic pyrophosphatase, UDG and Fpg, followed by ethanol precipitation (steps 12–14).
+- Library: RCA product sheared to 1,500 bp and MinElute-purified. Adaptor ligation is done "as suggested by manufacturer (EX. TruSeq)", followed by 0.6× Ampure XP selection. KAPA HiFi PCR with P5 and P7 PCR primers runs for 10 cycles, then a 0.6× Ampure selection (or 1.5 kb gel extraction). Libraries are for MiSeq 2 × 250 (steps 15–20).
+
+🟡 The SI says the library is "standard Illumina MiSeq library preparation". The only changes are the shearing of RCA products and the final purification. Under the 2026-12-20 standard-chemistry rule, the model draws these parts, marked inferred: TruSeq end repair, dA tailing, the single-index TruSeq Y-adapter, the P5/P7 PCR primers and the TruSeq Read 1/Read 2 primers. The SI premature-adapter filter uses the shared TruSeq read-through prefix AGATCGGAAGAGC and describes an index between the Read 2 site and P7. Both agree with that adapter. The per-sample index sequences and the index-read programme are not reported and are left unassigned.
+
+The SI protocol targets 2 × 250 reads; the main text also reports 2 × 150 runs. The readout shows the SI configuration.
+
+The Schmitt et al. 2012 clause in the main Methods concerns the barcoded comparison samples, not this route. It is not imported.

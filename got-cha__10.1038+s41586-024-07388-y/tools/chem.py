@@ -4,7 +4,7 @@ import illumina
 import nextera as nx
 import seqprimers as sp
 from multimodal_protocols import Definition
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
 from rna_cell_assays import single
@@ -16,6 +16,20 @@ CELL = role("10x scATAC cell barcode", length_bp=16,
 SAMPLE = role("RPI-X sample index", length_bp=8,
               molecular_feature=feature("sample_index", "sample_index", "unknown"))
 ATAC_INDEX = feature("parent_atac_sample_index", "sample_index", "unknown")
+ATAC_CELL = Segment("Parent ATAC cell barcode", "N" * 16, "cbc", placeholder=True,
+                    feature=feature("parent_atac_cell_barcode", "cell_barcode", "unknown"))
+# CG000209 Rev F, printed p. 50, linear GEM product and Step 4.1.
+ATAC_BEAD = (Segment("P5", illumina.P5, "p5"), ATAC_CELL, Segment("partial Read 1N", nx.S5, "s5"))
+ATAC_PREINDEX = (
+    *ATAC_BEAD,
+    Segment("Read 1N mosaic end", nx.ME, "me"),
+    Segment("ATAC fragment", "X" * 24, placeholder=True),
+    Segment("opposite mosaic end", nx.ME_RC, "me"),
+    Segment("Read 2N recipient", nx.S7_RC, "s7"),
+)
+ATAC_PRIMER_B = illumina.P5[:22]
+ATAC_READ_PRIMERS = tuple(sp.NEXTERA[name] for name in ("R1", "I1", "I2", "R2"))
+ATAC_SOURCE = "10x CG000209 Rev F, Step 2.5 and Step 4.1, Appendix p. 50."
 READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 8, "Index 2 (i5)": 16, "Read 2": 50}
 ACQUIRED_ROLES = tuple(READ_LENGTHS)
 
@@ -27,6 +41,11 @@ DEFINITION = Definition("GoT-ChA — genotyping of targeted loci with chromatin 
 P5 = illumina.P5  # Methods line 215 prints the 29-nt P5 primer.
 RPI_X_3PRIME = "GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"  # Methods line 215 / Supp. Table 1 row 33.
 NESTED_HANDLE = "CCTTGGCACCCGAGAATTCCA"
+PCR_PRIMER_EXCEPTIONS = {
+    "nested_pcr": "Published Methods, scATAC-seq with GoT-ChA, give the ordered "
+                  "5′-biotinylated handle and a variable 20–22-base locus-specific 3′ arm. "
+                  "This diagram represents that primer family without selecting a target.",
+}
 RPI_X_INDEX = "N" * 8
 RPI_X = illumina.P7 + RPI_X_INDEX + RPI_X_3PRIME
 P5_END = Segment("P5 end", P5, "p5", inferred=True)
@@ -63,8 +82,9 @@ def _gotcha_graph(d, final):
     graph = ProtocolGraph(d.title, authority=source)
     cells = graph.input("cells", "single-cell ATAC reaction containing a target genomic locus",
                         MaterialKind.BIOLOGICAL, state=_gotcha().initial, primary=True)
-    bead_primer = graph.input("bead_primer", "10x gel-bead cell-barcode primer",
-                              MaterialKind.OLIGO)
+    bead_primer = graph.input("bead_primer", "10x gel-bead cell-barcode primer PN-2000210",
+                              MaterialKind.OLIGO, state=Construct(ATAC_BEAD, name="Gel-bead primer"),
+                              source=ATAC_SOURCE)
     locus_primer = graph.input("locus_primer",
                                "GoT-ChA_R1N primer (Read 1N handle + 20–22-bp locus sequence)",
                                MaterialKind.OLIGO)
@@ -75,7 +95,8 @@ def _gotcha_graph(d, final):
                              MaterialKind.CATALYST)
     barcoded = graph.product("barcoded_products", "cell-barcoded ATAC and target-locus products",
                              MaterialKind.MOLECULAR,
-                             state=population_state('barcoded ATAC and target molecules',(CELL,role("accessible-chromatin fragments"),),(CELL,role("target-locus amplicon"),)))
+                             state=population_state("Barcoded ATAC and target molecules", ATAC_PREINDEX,
+                                                    (CELL, role("target-locus amplicon"))))
     graph.react("barcode_extension", "In-droplet barcoding PCR with 1 µL 22.5 µM GoT-ChA primer mix (exponential target, linear ATAC)",
                 StepKind.EXTENSION,
                 ((cells, InputRole.TEMPLATE), (bead_primer, InputRole.STRUCTURAL),
@@ -97,8 +118,10 @@ def _gotcha_graph(d, final):
                  (elution, InputRole.CONDITION)), (post_gem, post_gem_waste),
                 changes_molecule=False, source=recovery_source)
     graph.discard(post_gem_waste, "Outside the recovered post-GEM eluate.")
-    atac = graph.product("atac_branch", "parent scATAC branch", MaterialKind.MOLECULAR,
-                         state=post_gem.state)
+    atac_template = Construct(post_gem.state.strands["population 1"].segs,
+                              name="Retained linear ATAC strand in the mixed eluate")
+    atac = graph.product("atac_branch", "Mixed post-GEM aliquot for parent scATAC indexing",
+                          MaterialKind.MOLECULAR, state=atac_template, chemical_state=atac_template)
     target = graph.product("target_branch", "target-enrichment aliquot", MaterialKind.MOLECULAR,
                            state=post_gem.state)
     graph.react("split_branches", "Allocate 5 µL of eluate to GoT-ChA and 40 µL to ATAC",
@@ -107,34 +130,51 @@ def _gotcha_graph(d, final):
     reviewed = ["cells", "bead_primer", "locus_primer", "locus_rev_primer", "extension_polymerase",
                 "barcode_extension", "post_gem_spri", "post_gem_eluent", "recover_post_gem",
                 "split_branches"]
-    atac_final = Construct([role("P5 / 10x scATAC end"), CELL,
-                            role("accessible-chromatin insert"),
-                            role("Plate N Set A sample index", length_bp=8, molecular_feature=ATAC_INDEX),
-                            role("P7 / 10x scATAC end")], name="GoT-ChA parent ATAC endpoint roles")
-    atac_library = graph.product("atac_library", "GoT-ChA parent ATAC sequencing library",
-                                 MaterialKind.LIBRARY, state=atac_final)
-    atac_index_source = "10x CG000209 Rev F, Step 4.1 and Appendix p. 50"
+    atac_index_source = ATAC_SOURCE
     index_pattern = Construct([
-        Segment("P7", illumina.P7),
-        Segment("unassigned sample index member", "N" * 8, placeholder=True,
-                feature=ATAC_INDEX),
-        Segment("partial Read 2N", nx.S7),
+        Segment("P7", illumina.P7, "p7"),
+        Segment("Plate N Set A sample index", "N" * 8, "idx", placeholder=True, feature=ATAC_INDEX),
+        Segment("partial Read 2N", nx.S7, "s7"),
     ], name="Single Index Plate N Set A primer family")
     atac_index = graph.input("atac_index", "Single Index Plate N Set A, PN-3000427",
                              MaterialKind.OLIGO, state=index_pattern, source=atac_index_source)
-    atac_common = graph.input("atac_common_primer", "CG000209 SI-PCR Primer B",
-                             MaterialKind.OLIGO, source=atac_index_source)
+    primer_b = Construct([Segment("partial P5", ATAC_PRIMER_B, "p5")], name="SI-PCR Primer B")
+    atac_common = graph.input("atac_common_primer", "CG000209 SI-PCR Primer B, PN-2000128",
+                             MaterialKind.OLIGO, state=primer_b, source=atac_index_source)
     atac_mix = graph.input("atac_index_amp_mix", "CG000209 Amp Mix polymerase contribution",
                            MaterialKind.CATALYST, source=atac_index_source)
-    indexed_atac = graph.product("atac_indexed_pool", "Index PCR product before size selection",
+    first = PrimerExtension(atac_template, index_pattern, len(nx.S7),
+                            "Rev F prints the first reverse-primer contact on the linear GEM product.")
+    first_copy = first.product("First ATAC index-bearing copy")
+    copy_pair = Scene()
+    copy_pair.strand("ATAC template", atac_template.segments)
+    copy_pair.anneal("first copy", first_copy.segments, to="ATAC template",
+                    pair=("partial Read 2N", "Read 2N recipient"),
+                    unpaired=("P7", "Plate N Set A sample index"))
+    copied = graph.product("atac_first_index_copy", "First indexed copy within the ATAC PCR",
+                           MaterialKind.MOLECULAR, state=copy_pair, chemical_state=first_copy, inferred=True)
+    carried_f = graph.product("atac_forward_carried", atac_common.label, atac_common.kind, state=primer_b)
+    carried_r = graph.product("atac_reverse_carried", atac_index.label, atac_index.kind, state=index_pattern)
+    carried_mix = graph.product("atac_mix_carried", atac_mix.label, atac_mix.kind)
+    graph.react("atac_first_index_extension", "Copy the barcoded ATAC strand with the Plate N index primer",
+                StepKind.EXTENSION, ((atac, InputRole.TEMPLATE), (atac_index, InputRole.STRUCTURAL),
+                                     (atac_common, InputRole.STRUCTURAL), (atac_mix, InputRole.CATALYST)),
+                (copied, carried_f, carried_r, carried_mix), geometry=first, source=atac_index_source)
+    atac_final = PrimerExtension(first_copy, primer_b, len(ATAC_PRIMER_B),
+                                "The guide's partial P5 primer copies the first indexed strand.").product(
+                                    "Indexed parent ATAC library, representative strand")
+    atac_library = graph.product("atac_library", "GoT-ChA parent ATAC sequencing library",
+                                 MaterialKind.LIBRARY, state=atac_final, inferred=True)
+    indexed_atac = graph.product("atac_indexed_pool", "ATAC index PCR product before size selection",
                                  MaterialKind.MOLECULAR, state=atac_final, inferred=True)
-    graph.react("atac_index_pcr", "Amplify and index the parent ATAC library per CG000209 Rev F §4.1",
-                StepKind.PCR, ((atac, InputRole.TEMPLATE), (atac_index, InputRole.STRUCTURAL),
-                               (atac_common, InputRole.STRUCTURAL), (atac_mix, InputRole.CATALYST)),
+    graph.react("atac_index_pcr", "Complete parent ATAC library amplification in the same PCR",
+                StepKind.PCR, ((copied, InputRole.TEMPLATE), (carried_r, InputRole.STRUCTURAL),
+                               (carried_f, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)),
                 (indexed_atac,), source=atac_index_source,
-                geometry=PCRGeometry.unavailable(
-                    atac.state, reason="The guide specifies the primer families and sample index addition. "
-                    "The chosen study well members and native primer contacts remain unassigned."))
+                geometry=PCRGeometry.exact(first_copy,
+                    PCRPrimer("Plate N Set A", index_pattern.top(), len(nx.S7)),
+                    PCRPrimer("SI-PCR Primer B", ATAC_PRIMER_B, len(ATAC_PRIMER_B)),
+                    statement="Reciprocal copying reproduces the Rev F Appendix indexed ATAC duplex."))
     cleanup_source = "10x CG000209 Rev F, §4.2, Post Sample Index Double Sided Size Selection"
     first_beads = graph.input("atac_first_spri", "First SPRIselect addition",
                               MaterialKind.SELECTION, source=cleanup_source)
@@ -158,19 +198,21 @@ def _gotcha_graph(d, final):
                 (atac_library, rejected), changes_molecule=False, source=cleanup_source)
     graph.discard(rejected, "The second pellet provides the recovered parent ATAC library.")
     graph.declare_reviewed_scope(("atac_index", "atac_common_primer", "atac_index_amp_mix",
-                                  "atac_index_pcr"), atac_index_source)
+                                  "atac_first_index_extension", "atac_index_pcr"), atac_index_source)
     graph.declare_reviewed_scope(("atac_first_spri", "atac_first_size_cut", "atac_second_spri",
                                   "atac_elution_buffer", "atac_second_size_cut", "atac_library"),
                                  cleanup_source)
-    graph.sequence(atac_library, SequencingPlan(read_lengths=READ_LENGTHS,
-                   acquired_roles=ACQUIRED_ROLES, limitation="Parent scATAC i5 identifies cells. "
-                   "Plate N Set A i7 identifies samples. Exact occupied primer sites remain open."))
+    graph.sequence(atac_library, SequencingPlan(library=atac_final, primers=ATAC_READ_PRIMERS,
+                   read_lengths=READ_LENGTHS, acquired_roles=ACQUIRED_ROLES,
+                   limitation="The parent ATAC library follows the cited Rev F structure. "
+                   "Its two insert reads include naturally recovered mitochondrial reads used for variant calling. "
+                   "The exact study well and index members are unassigned."))
     nested_forward = graph.input("nested_forward", "P5 primer", MaterialKind.OLIGO,
                                  state=single("P5", (Segment("P5", P5),)))
     nested_primer = Scene()
     nested_primer.strand(
         "molecule", [Segment("published nested handle", NESTED_HANDLE),
-                     role("unassigned locus-specific annealing segment")],
+                     role("20–22-base locus-specific annealing segment")],
         label="GoT-ChA_nested", mod5="/5BiosG/",
     )
     nested_reverse = graph.input(
@@ -262,8 +304,6 @@ def _gotcha_graph(d, final):
 def protocol_graph():
     d = DEFINITION
     final = FINAL_LIBRARY
-    primers = SEQ_PRIMERS
-    key = 'got-cha'
     return _gotcha_graph(d, final)
 
 def _gotcha():
@@ -326,9 +366,29 @@ def render_page():
     from batch_page import oligo_rows
     from chemdraw import protocol_graph_panels
     from page import head, info
-    from protocol_views import assemble_page
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
+    genotype = SequencingReadout(
+        "genotype_library",
+        caption="Targeted genotyping library with inferred P5 and RPI-X ends",
+        reads=(
+            SourceRead("Read 1", 50, "Target-locus sequence from Read 1N", "extract"),
+            SourceRead("Index 1 (i7)", 8, "RPI-X sample index", "demultiplex"),
+            SourceRead("Index 2 (i5)", 16, "10x cell barcode shared with parent ATAC", "extract"),
+            SourceRead("Read 2", 50, "Target-locus sequence from the opposite handle", "extract"),
+        ),
+    )
+    atac = SequencingReadout(
+        "atac_library",
+        caption="Parent ATAC library with 10x CG000209 Rev F termini",
+        reads=(
+            SourceRead("Read 1", 50, "ATAC fragment from Read 1N", "include"),
+            SourceRead("Index 1 (i7)", 8, "Plate N Set A sample index", "demultiplex"),
+            SourceRead("Index 2 (i5)", 16, "10x cell barcode shared with genotyping", "extract"),
+            SourceRead("Read 2", 50, "Opposite ATAC fragment end from Read 2N", "include"),
+        ),
+    )
     return assemble_page(graph, (
         head(TITLE),
         '<main class="wrap" data-protocol-complete="true"><h1>GoT-ChA</h1>',
@@ -336,18 +396,10 @@ def render_page():
         f'<a href="https://doi.org/{d.doi}">{d.citation}</a></p>',
         '<p>GoT-ChA links somatic genotypes to chromatin accessibility in primary '
         'human samples. Two sequencing libraries share a 10x barcode for each nucleus.</p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Both libraries use NovaSeq 6000. The paired genomic reads span the '
-        'target locus in GoT-ChA and the accessible fragment in the parent ATAC library. '
-        'Target primer placement determines which mate covers the variant.</p>',
-        sp.read_spec_table(READ_SPECS,
-                           'GoT-ChA uses an RPI-X sample index. The parent ATAC library '
-                           'uses a Plate N Set A sample index at i7. The 16-base i5 read '
-                           'identifies the same cell in both libraries.'),
-        info('Exact sequencing-primer landing sites and sample index members remain unassigned.'),
         '<h2>From barcoded DNA to the two libraries</h2>',
         '<p>The in-droplet reaction barcodes both ATAC fragments and targeted DNA. '
-        'The recovered mixture supplies separate aliquots for ATAC indexing and target enrichment.</p>',
+        'Separate aliquots go to ATAC indexing and target enrichment. The ATAC route tracks '
+        'the guide’s representative strand within its aliquot.</p>',
         '<div class="caveat">The Methods and Supplementary Table 1 disagree on the '
         'single-target GoT-ChA_Rev handle and the printed P5 length. The drawing '
         'leaves the first handle open and uses the 29-base Methods P5.</div>',
@@ -355,6 +407,15 @@ def render_page():
             graph, first_view=(("genotype_library", "post_gem_eluate"),
                                ("atac_library", "post_gem_eluate")),
             collapse_precursors=True),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>The two libraries use the same NovaSeq 6000 read lengths and share a 10x cell barcode.</p>',
+        '<h3>Targeted genotyping library</h3>',
+        genotype.render_library(graph),
+        '<h3>Parent ATAC library</h3>',
+        atac.render_library(graph),
+        '<p>Mitochondrial variants come from aligning the parent ATAC reads. The analysis can use '
+        'naturally co-occurring mitochondrial variants to impute missing targeted genotype calls.</p>',
+        '</section>',
         '<details><summary>Oligo orders and source details</summary>',
         info(CAVEAT), '<seq>', *oligo_rows(oligos()), '</seq>', '</details>',
         '</main>',

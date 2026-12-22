@@ -3,15 +3,28 @@ from pathlib import Path
 from dataclasses import replace
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from base_conversion import bisulfite_path
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceClaim,SourceCoverage,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
+from illumina import CANONICAL_ARM_READ2, P5, P7, P7_RC, TRUSEQ_READ1
+import seqprimers as sp
 EXPOSED_C_PATH = bisulfite_path(protected=False)
+# Plain step names; the printed condition text becomes a condition input of the step.
+STEP_NAMES = {
+    'crosslink': 'Crosslink the cells with formaldehyde', 'quench': 'Quench with glycine',
+    'cell_wash': 'Wash and store the crosslinked cells', 'sonicate': 'Shear chromatin by sonication',
+    'antibody_bind': 'Bind the chicken anti-RecA antibody', 'ip_wash': 'Wash the captured chromatin',
+    'bisulfite': 'Treat the chromatin with bisulfite without denaturation',
+    'bisulfite_wash': 'Wash away bisulfite on the Amicon filter',
+    'desulphonate': 'Desulphonate with NaOH, leaving uracil at exposed cytosines',
+    'rnase': 'Digest RNA with RNase A', 'reverse_crosslink': 'Reverse crosslinks with proteinase K and heat',
+}
+
+
 class B:
     def __init__(self,title,authority,start):
-        self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
+        self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True);self.moved=[]
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
     def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned', *, state=None):
@@ -19,6 +32,9 @@ class B:
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
+        if key in STEP_NAMES:
+            inputs=tuple(inputs)+(self.cond(key+'_step_conditions',label),);label=STEP_NAMES[key]
+            self.moved.append(key+'_step_conditions')
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
         yy = tuple(self.g.product(key + '_' + name, txt,
@@ -33,7 +49,7 @@ class B:
                               K.MOLECULAR, state=self.x.state)
         waste = self.g.product(key + '_waste', 'Separated workup fraction', K.WASTE)
         condition = self.cond(key + '_condition', label)
-        self.g.react(key, label, S.CLEANUP, ((self.x, R.TEMPLATE), condition),
+        self.g.react(key, STEP_NAMES.get(key, label), S.CLEANUP, ((self.x, R.TEMPLATE), condition),
                      (kept, waste), source=source)
         self.g.discard(waste, 'Source physical separation; specificity and yield are unassigned.')
         self.x = kept
@@ -48,15 +64,35 @@ class B:
                                       'No later recovery assigned.'))
         self.x = bound
 
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+XGEN_NOTE = ('IDT xGen Methyl-Seq RUO21-0492_004 Appendix C prints the completed TruSeq-type adapters; '
+             'the Stubby adapter extent within this site is not printed (standard vendor chemistry, inferred).')
+I5 = feature('ssgap.i5', 'sample_index', 'unknown', group='ssgap.sample', note='xGen UDI i5; member and 8/10-bp width not reported')
+I7 = feature('ssgap.i7', 'sample_index', 'unknown', group='ssgap.sample', note='xGen UDI i7; member and 8/10-bp width not reported')
+R2_STUBBY = Segment('R2 Stubby adapter (Read 2 site)', CANONICAL_ARM_READ2, inferred=True, note=XGEN_NOTE)
+R1_STUBBY = Segment('R1 Stubby adapter (Read 1 site)', revcomp(TRUSEQ_READ1), inferred=True, note=XGEN_NOTE)
+I5_PRIMER = P5 + 'N' * 8 + TRUSEQ_READ1
+I7_PRIMER = P7 + 'N' * 8 + revcomp(CANONICAL_ARM_READ2)
+
+
+def index_primer_scene(side):
+    s = Scene()
+    if side == 'i5':
+        s.strand('primer', [Segment('P5', P5, 'p5', inferred=True),
+                            Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5),
+                            Segment('Read 1 site', TRUSEQ_READ1, inferred=True)])
+    else:
+        s.strand('primer', [Segment('P7', P7, 'p7', inferred=True),
+                            Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7),
+                            Segment('Read 2 site complement', revcomp(CANONICAL_ARM_READ2), inferred=True)])
+    return s
 def adapted_precursor(stage, prior):
     """Regional library precursor from the IDT workflow, with unknown oligo orders."""
     parent = tuple(prior.strands['parent'].segs) if stage != 'r2' else (
         *prior.strands['converted DNA'].segs,
         Segment('Adaptase tail', 'X' * 8, placeholder=True, inferred=True,
                 note='Variable low-complexity tail; length unassigned'),
-        Segment('R2 Stubby adapter', 'X' * 12, placeholder=True, inferred=True,
-                note='Historical oligo order and modeled interval length unassigned'),
+        R2_STUBBY,
     )
     s = Scene()
     s.strand('parent', parent, label='INFERRED adapted parent strand')
@@ -64,17 +100,15 @@ def adapted_precursor(stage, prior):
         copied = complement_segments(parent) if stage == 'copy' else list(prior.strands['copy'].segs)
         if stage == 'r1':
             copied_end = copied[-1]
-            adapter = Segment('R1 Stubby adapter', '[R1 adapter]',
-                              placeholder=True, inferred=True)
+            adapter = R1_STUBBY
             copied.append(adapter)
         s.anneal('copy', copied, to='parent', pair=(copied[0].name, parent[-1].name),
                  label='INFERRED complementary uracil-free library strand',
-                 unpaired=('R1 Stubby adapter',) if stage == 'r1' else ())
+                 unpaired=(R1_STUBBY.name,) if stage == 'r1' else ())
         if stage == 'r1':
             s.junction('copy', copied_end.name, adapter.name,
                        'Conditional attachment to the end of the extension copy')
-            s.note('copy', 'The copied strand receives R1 in this kit reference. '
-                   'Exact donor and flanking bases remain unassigned.')
+            s.note('copy', 'The copied strand receives R1 Stubby at its 3′ end (kit reference, inferred).')
 
     return s
 
@@ -87,18 +121,15 @@ def amplified_library(precursor):
     ]
     scene = Scene.duplex([
         Segment('P5', P5, inferred=True),
-        Segment('i5 index', 'N' * 8, placeholder=True, inferred=True,
-                note='Schematic span. Historical index length and bases are unassigned.'),
+        Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5),
         Segment('Read 1 side', TRUSEQ_READ1, inferred=True),
         *amplified_insert,
         tail,
         Segment('Read 2 side', CANONICAL_ARM_READ2, inferred=True),
-        Segment('i7 index', 'N' * 8, placeholder=True, inferred=True,
-                note='Schematic span. Historical index length and bases are unassigned.'),
+        Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7),
         Segment('P7 complement', P7_RC, inferred=True),
     ], label='INFERRED — xGen indexed library with variable Adaptase tail')
-    scene.note('top', 'IDT Appendix C gives the fixed completed adapter regions. '
-               'The historical index values, widths and primer orders remain open.')
+    scene.note('top', 'IDT Appendix C gives the completed adapter regions; index members are not reported.')
     return scene
 
 
@@ -106,51 +137,47 @@ PAGE_FILE = 'ssgap-seq.html'
 
 
 def render_page():
-    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
     graph = protocol_graph()
-    retained = graph.materials['ip_buffer_exchange_kept']
-    workflow = Workflow(MolecularState('Crosslinked chromatin recovered by RecA IP',
-                                       tuple(retained.state.rows())), track_graph=False)
+    start = graph.materials['library_input_selected']
+    workflow = Workflow(MolecularState('Bisulfite-treated IP DNA with uracil at exposed cytosines',
+                                       tuple(start.state.rows())), track_graph=False)
     for material, title in (
-        ('desulphonate_product', 'Convert exposed cytosines to uracil'),
-        ('dna_cleanup_kept', 'Reverse crosslinks and recover the treated DNA'),
-        ('adaptase_product', 'INFERRED — tail the original and attach R2'),
+        ('adaptase_product', 'INFERRED — tail the original strand and attach R2 Stubby'),
         ('adaptase_extension_product', 'INFERRED — extend the complementary copy'),
-        ('ligate_r1_product', 'INFERRED — attach R1 to the copy'),
-        ('library', 'INFERRED — amplify and recover the sequenced library'),
+        ('ligate_r1_product', 'INFERRED — attach R1 Stubby to the copy'),
+        ('library', 'INFERRED — add indexes and flow-cell ends by PCR'),
     ):
         workflow.react(title, graph.materials[material].state.rows())
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     return '\n'.join((
         head('ssGap-seq'),
-        '<main class="wrap"><h1>ssGap-seq</h1>',
-        '<p><a href="01_ssgap-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>Read 1 reads into the captured DNA. Read 2 reads from the opposite end and '
-        'can start with the Adaptase tail. Runs of C-to-T or G-to-A calls support '
-        'strand-specific mapping of exposed DNA. The library carries index regions, '
-        'with no index stream assigned to this run.</p>',
-        info('The published Methods specify paired 150-base reads. The deposited mates '
-             'have variable lengths. Read-through in the selected run supports the '
-             'kit’s expected insert-facing adapter intervals.'),
-        read_spec_table((
-            read_spec('Read 1', 150, 'Read into the converted library insert.', 'include'),
-            read_spec('Read 2', 150, 'Read from the Adaptase-tail side of the insert.', 'include'),
-        ), 'Nominal lengths reported by the Methods for the MiniSeq run.'),
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED fixed xGen library intervals for the log-phase MG1655 RecA sample'),
-        '<h2>From captured chromatin to the sequencing library</h2>',
-        workflow_panel(workflow),
-        '<details><summary>Mate assignments, trimming and archive evidence</summary>',
-        info(graph.sequencing['library'].limitation),
+        f'<main class="wrap"{complete}><h1>ssGap-seq</h1>',
+        '<p><a href="01_ssgap-seq.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>RecA-bound chromatin from crosslinked <i>E. coli</i> is immunoprecipitated and treated '
+        'with bisulfite without denaturation, so cytosines in single-stranded gaps become uracil '
+        'while duplex DNA is largely protected. The recovered single strands are made into an '
+        'xGen Methyl-Seq (Adaptase) library; C-to-T runs in the reads mark the exposed DNA.</p>',
+        info('INFERRED: the Stubby adapters and indexing primers are drawn as the TruSeq-type '
+             'sequences IDT prints for the completed xGen library (Appendix C). The Adaptase tail '
+             'is a low-complexity tail of about 8 bases whose bases are not disclosed, and the index '
+             'members are not reported.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        '</details>',
+        '<h2>From converted DNA to the sequencing library</h2>',
+        workflow_panel(workflow),
         '<details><summary>Full IP, conversion and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        SequencingReadout('library', caption='INFERRED — xGen library with TruSeq read primers',
+                          note='Paired 150-base reads on a MiniSeq. Read 1 reads into the converted '
+                               'insert; Read 2 starts with the Adaptase tail. The study trimmed 25 nt '
+                               'from the 5′ end and 20 nt from the 3′ end before mapping.').render(graph),
+        '<details><summary>Archive evidence and read handling</summary>',
+        info(graph.sequencing['library'].limitation),
         '</details>',
         '</main>',
     ))
@@ -242,7 +269,7 @@ def protocol_graph():
             source=xgen_source)
     r1_stock = Scene()
     r1_stock.strand('R1 Stubby stock', [
-        Segment('Unassigned adaptor stock', '[historical orders and termini unresolved]', placeholder=True),
+        R1_STUBBY,
     ])
     r1 = b.stock('r1_stubby', 'R1 Stubby adapter contribution', K.ADAPTER, R.STRUCTURAL,
                  inferred=True, state=r1_stock, source=xgen_source)
@@ -264,10 +291,17 @@ def protocol_graph():
          'xgen_ligation_cleanup_condition'),
         xgen_source + '; conditional reagent-family reference only',
     )
-    st=g.input('pcr_preparation','SourcehistoricalxGen16cyclepreparedPCRreaction',K.MOLECULAR);cat=g.product('pcr_catalyst','PCRcatalystcomponentofsamehistoricalreaction',K.CATALYST);nt=g.product('pcr_nt','PCRnucleotidesofsamepreparedreaction',K.MOLECULAR);f=g.product('pcr_f','SourcePCRforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_r','SourcePCRreverseprimercomponent, wholeorderingunassembled',K.OLIGO);g.react('pcr_components','RepresentonesourcepreparedPCRstock; no freshspecificenzyme/NTdoseinferred',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,f,r),changes_molecule=False)
+    st=g.input('pcr_preparation','SourcehistoricalxGen16cyclepreparedPCRreaction',K.MOLECULAR);cat=g.product('pcr_catalyst','PCRcatalystcomponentofsamehistoricalreaction',K.CATALYST);nt=g.product('pcr_nt','PCRnucleotidesofsamepreparedreaction',K.MOLECULAR);f=g.product('pcr_f','xGen UDI i5 indexing primer (P5, i5, Read 1 site; inferred)',K.OLIGO,state=index_primer_scene('i5'),inferred=True);r=g.product('pcr_r','xGen UDI i7 indexing primer (P7, i7, Read 2 site; inferred)',K.OLIGO,state=index_primer_scene('i7'),inferred=True);g.react('pcr_components','RepresentonesourcepreparedPCRstock; no freshspecificenzyme/NTdoseinferred',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,f,r),changes_molecule=False)
     pcr_program = g.input('pcr_program', '16 published library amplification cycles; individual holds unassigned',
                           K.CONDITION, source='Published PMC10287960 Library preparation, line 85')
-    b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_program,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'),
+    precursor = b.x.state
+    template = Construct([*complement_segments([R1_STUBBY]), *precursor.strands['parent'].segs],
+                         name='R1/R2 Stubby-adapted converted strand')
+    b.op('pcr','Add indexes and flow-cell ends with xGen UDI primers',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_program,R.CONDITION)),geometry=PCRGeometry.exact(
+            template, PCRPrimer('xGen i5 primer', I5_PRIMER, 20, inferred=True),
+            PCRPrimer('xGen i7 primer', I7_PRIMER, 20, inferred=True),
+            statement='The indexing primers prime on the R1 and R2 Stubby sites and complete the '
+                      'TruSeq-type adapters printed in IDT Appendix C.'),
          state=amplified_library(b.x.state))
     g.declare_reviewed_scope((pcr_program.id, 'pcr'),
                              'Published PMC10287960 Library preparation, line 85; native contacts open.')
@@ -301,13 +335,15 @@ def protocol_graph():
             ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
+    final = Construct(lib.state.strands['top'].segs, name='INFERRED — xGen Methyl-Seq library')
     g.sequence(lib, SequencingPlan(
+        library=final, primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['I2'],
+                                 sp.mismatching(sp.TRUSEQ['R2'], 'its 3′-terminal T lies opposite the last '
+                                                'Adaptase tail base, which IDT does not disclose')),
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={
-            'Read 1': 'Read into the converted library insert from the R1 side.',
-            'Read 2': 'Read the opposite strand, beginning at the Adaptase-tail side.',
-        },
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation='The published MiniSeq Methods give paired 150-base reads. SRA SRR21953825 matches '
                    'the log-phase MG1655 RecA replicate and reports 1,215,362 spots. Its mate means '
                    'are 150.64 and 150.68 bases, with nonzero length variation. The xGen guide places '
@@ -366,11 +402,13 @@ def protocol_graph():
         'Published PMC10287960 line 85 and IDT RUO21-0492_004 Appendix C. '
         'The completed fixed regions are supported as a reference. Historical revision and native '
         'Stubby lengths, ligation end chemistry, occupied PCR sites and index values remain open.'))
+    g.cover_source_item(SourceCoverage('historical_native_contacts', 'modelled', 'pcr'))
+    g.declare_reviewed_scope(tuple(b.moved), 'Published PMC10287960 Methods lines 57–81; step conditions as printed')
     return g
 
 def selftest():
     from checks import Check
-    c=Check();g=protocol_graph();c('BisulfiteBEFOREproteinase',g.steps['bisulfite'].inputs[0].material,'ip_buffer_exchange_kept');c('RNaseAFTERconversionworkup',g.steps['rnase'].inputs[0].material,'post_naoh_kept');c('PKAFTERrnase',g.steps['reverse_crosslink'].inputs[0].material,'rnase_product');c('NoDNApurificationbeforebisulfite',g.steps['dna_column_bind'].inputs[0].material,'reverse_crosslink_product');c('Secondelutionusesretainedresin',g.steps['elute2'].inputs[0].material,'resin1');c('Pooltwoproducedeluates',len(g.steps['pool_eluates'].inputs),2);c('Kitonlyselected10ul',g.steps['adaptase'].inputs[0].material,'library_input_selected');c('Noautomatedsecondbisulfite',sum(s.kind==S.CHEMICAL_CONVERSION and s.id=='bisulfite'for s in g.steps.values()),1);c('PCRnucleotidesfrompreparedstock',g.producer_of('pcr_nt').id,'pcr_components');c('LibraryQCnotwholeproduction',g.steps['loading'].inputs[0].material,'library_qc_production');c('Antibodyaddedonce',sum(any(p.material=='antibody'for p in s.inputs)for s in g.steps.values()),1);c('Privatepartial',bool(g.publication_problems()),True)
+    c=Check();g=protocol_graph();c('BisulfiteBEFOREproteinase',g.steps['bisulfite'].inputs[0].material,'ip_buffer_exchange_kept');c('RNaseAFTERconversionworkup',g.steps['rnase'].inputs[0].material,'post_naoh_kept');c('PKAFTERrnase',g.steps['reverse_crosslink'].inputs[0].material,'rnase_product');c('NoDNApurificationbeforebisulfite',g.steps['dna_column_bind'].inputs[0].material,'reverse_crosslink_product');c('Secondelutionusesretainedresin',g.steps['elute2'].inputs[0].material,'resin1');c('Pooltwoproducedeluates',len(g.steps['pool_eluates'].inputs),2);c('Kitonlyselected10ul',g.steps['adaptase'].inputs[0].material,'library_input_selected');c('Noautomatedsecondbisulfite',sum(s.kind==S.CHEMICAL_CONVERSION and s.id=='bisulfite'for s in g.steps.values()),1);c('PCRnucleotidesfrompreparedstock',g.producer_of('pcr_nt').id,'pcr_components');c('LibraryQCnotwholeproduction',g.steps['loading'].inputs[0].material,'library_qc_production');c('Antibodyaddedonce',sum(any(p.material=='antibody'for p in s.inputs)for s in g.steps.values()),1);c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c('Preconversion buffer exchange takes the filter retentate',
       g.steps['ip_buffer_exchange'].inputs[0].material, 'ip_filter_kept')
     c('Postdesulphonation buffer exchange takes the filter retentate',

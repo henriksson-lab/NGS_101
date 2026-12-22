@@ -23,9 +23,6 @@ CAVEAT = ('INFERRED — this molecular branch combines the explicitly cited in-h
           'Its explicit instruction is “Do not use Nextera or NEBNext primers.” Canonical adapter sequence names do not override that source-specific primer choice. '
           'The gapped A/B view shows carried transfer strands and canonical Tn5 recesses as a selected geometry. Native nontransfer-strand occupancy and competing product recovery remain unresolved.')
 
-SOURCE_OLIGO_EXCEPTIONS = {
-    'loaded_adapter_pool': 'Original PDF table columns interleave bases with numeric fields; whole source strands including [Phos] are checked against decoded anonymous API29425 table cells by local selftest.py. The generic guard currently reads text twins, not public API JSON.'
-}
 
 # Author-linked 8yrhxv6 original table assigns these bases to the in-house pool.
 ME_A = nx.S5 + nx.ME
@@ -33,14 +30,14 @@ ME_B = nx.S7 + nx.ME
 ME_REVERSE = nx.ME_RC
 I5_FEATURE = feature('sample_index_i5', 'sample_index', 'unknown')
 INDEX_FEATURE = feature('sample_index_i7', 'sample_index', 'unknown')
-I5 = Segment('candidate i5; selected member unassigned', 'N' * 8, 'cbc', placeholder=True, feature=I5_FEATURE)
+I5 = Segment('i5 index (member per sample not reported)', 'N' * 8, 'cbc', placeholder=True, feature=I5_FEATURE)
 P5_POOL = Construct((Segment('P5', il.P5, 'p5'), I5, Segment('Buenrostro i5 annealing arm', nx.S5 + nx.ME[:10], 'r1')), name='Buenrostro barcoded i5 family; optional source branch')
-I7 = Segment('candidate i7 index; selected member unassigned', 'N' * 8, 'cbc',
+I7 = Segment('i7 index (member per sample not reported)', 'N' * 8, 'cbc',
              placeholder=True, feature=INDEX_FEATURE)
 # Source-allowed Buenrostro2015 i7 family: P7 + eight bases + S7 + first7 ME bases.
 P7_POOL = Construct((Segment('P7', il.P7, 'p7'), I7,
                      Segment('Buenrostro i7 annealing arm', nx.S7 + nx.ME[:7], 'r2')),
-                    name='source-allowed Buenrostro2015 i7 family; member unassigned')
+                    name='source-allowed Buenrostro2015 i7 family; member per sample not reported')
 
 def paired_end_construct(left, right, *, name):
     """Conditional fragment assembly; adapter identities are explicit local choices."""
@@ -60,7 +57,7 @@ FINAL_LIBRARY = Construct((Segment('P5', il.P5, 'p5', inferred=True),
 FINAL_CAPTION = 'INFERRED — conditional in-house A/B branch and permitted barcoded-i5/Buenrostro-i7 family. The source also allows universal i5 and commercial pAG–Tn5; no sample-specific primer assignment or commercial oligo identity is implied.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'The original article reports paired-end sequencing on an Illumina HiSeq2500 Turbo flow cell; read lengths and index acquisition are unassigned. The represented PCR primer family contains an 8-base i7 index and includes barcoded and universal i5 options.'
-SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved. The 60-base threshold concerns adapter trimming of the GEO datasets.'
+SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. The standard Nextera Read 1 and Read 2 primers (Illumina adapter sequences) match the Buenrostro arms; they are drawn as inferred vendor chemistry. The article does not report cycle counts or whether index reads were acquired. The 60-base threshold concerns adapter trimming of the GEO datasets.'
 READ_USES = {"Read 1": "include", "Read 2": "include"}
 READ_SPECS = (
     sp.read_spec("Read 1", "not reported", "One end of an accessible genomic fragment", READ_USES["Read 1"]),
@@ -77,7 +74,7 @@ def pcr_geometry(template=PREAMP_TEMPLATE):
     return PCRGeometry.exact(template,
         PCRPrimer('Buenrostro i5 family', P5_POOL.top(), anneal_nt=len(nx.S5) + 10),
         PCRPrimer('Buenrostro i7 family', P7_POOL.top(), anneal_nt=len(nx.S7) + 7),
-        statement='INFERRED — exact inward binding of the source custom PCR arms on the conditional in-house A/B gap-filled template; selected index members unassigned.')
+        statement='INFERRED — exact inward binding of the source custom PCR arms on the conditional in-house A/B gap-filled template; index members per sample are not reported.')
 
 def adapter_pool_scene():
     sc = Scene()
@@ -138,7 +135,7 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=adapter_pool_scene(),
                          source='Author-linked 8yrhxv6 original loading table; in-house branch only')
     targeted = graph.product('targeted_cells', 'washed antibody-tethered pA–Tn5 cells', MaterialKind.MOLECULAR,
-        state=chromatin_scene('antibody-targeted chromatin', 'antibodies and pA–Tn5 interact noncovalently; dimer adapter pairing unassigned'))
+        state=chromatin_scene('antibody-targeted chromatin', 'antibodies and pA–Tn5 interact noncovalently; the A/B composition of individual Tn5 dimers is not reported'))
     adapters = graph.product('loaded_adapter_pool', 'ME-A/ME-B contribution retained in the tethered complex',
                              MaterialKind.ADAPTER, state=loaded.state)
     tn5 = graph.product('pa_tn5', 'Catalytic contribution retained in the tethered complex',
@@ -153,13 +150,13 @@ def protocol_graph():
     tagged = graph.product('gapped_ab', 'INFERRED — target-proximal A/B gapped product', MaterialKind.MOLECULAR,
         state=gapped_ab_scene(),
         inferred=True, source='Derived A/B end assignment from the source adapter pool; gap filling explicitly reported in CUTAC Methods')
-    same = graph.product('same_end_possibilities', 'INFERRED — A/A and B/B end possibilities; fates unassigned', MaterialKind.MOLECULAR,
+    same = graph.product('same_end_possibilities', 'INFERRED — A/A and B/B same-end fragments (abundance not reported)', MaterialKind.MOLECULAR,
         state=same_end_scene(), inferred=True, source='End-identity possibilities of the declared pool; not measured product frequencies or absolute amplification claims')
     graph.react('tagment', 'INFERRED — fragment-end classes after source-reported low-salt CUTAC tagmentation', StepKind.TAGMENTATION,
                 ((targeted, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST), (magnesium, InputRole.CONDITION)), (tagged, same))
     graph.mark_terminal(Terminal(same.id, Disposition.UNRESOLVED,
-        'Same-end products are shown explicitly. Their abundance and physical fate are unassigned; absence of both distinct library ends is not proof that single-primer amplification is impossible.'))
+        'Same-end fragments carry two copies of one adapter, so only one of the two indexed primers can copy them; any product carries P5 or P7 at both ends and lacks the P5/P7 pair used for paired-end clustering. The CUTAC sources do not report how many fragments fall in these classes or whether they are removed before sequencing.'))
     taps = graph.input('taps_edta_wash', '50 µL 10 mM TAPS pH 8.5, 0.2 mM EDTA bead wash', MaterialKind.CONDITION)
     washed = graph.product('washed_beads', 'bead-bound tagmented chromatin after TAPS wash', MaterialKind.MOLECULAR, state=tagged.state)
     taps_waste = graph.product('tagmentation_liquid', 'removed tagmentation solution and TAPS wash', MaterialKind.WASTE,
@@ -180,9 +177,9 @@ def protocol_graph():
                 changes_molecule=False)
     graph.declare_reviewed_scope(('triton_neutralizer', 'neutralize_sds'), SOURCE)
     mix = graph.input('pcr_mix', 'NEBNext 2X PCR Master Mix (non-hot-start)', MaterialKind.CATALYST)
-    i5 = graph.input('barcoded_i5', 'Buenrostro barcoded i5 option; member unassigned', MaterialKind.OLIGO,
+    i5 = graph.input('barcoded_i5', 'Buenrostro barcoded i5 option; member per sample not reported', MaterialKind.OLIGO,
                      state=P5_POOL, source='bmbfk2jn PCR universal OR barcoded i5; represented barcoded branch uses original Buenrostro family')
-    i7 = graph.input('barcoded_i7', 'source-allowed Buenrostro i7 family; member unassigned', MaterialKind.OLIGO, state=P7_POOL,
+    i7 = graph.input('barcoded_i7', 'source-allowed Buenrostro i7 family; member per sample not reported', MaterialKind.OLIGO, state=P7_POOL,
                      source='Buenrostro2015 MOESM36 indexed Ad2 family; CUTAC Version2 explicitly requires custom family, excludes Nextera/NEBNext primers')
     pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST))
     pcr_source = 'Published eLife v2 Methods, Library preparation and sequencing; CUTAC Version 2 gap fill and PCR'
@@ -300,6 +297,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((other.id,"pool_libraries",pool_beads.id,"recover_pool",
                                   platform.id,"load_pool",loaded.id),finishing_source)
     graph.sequence(loaded, SequencingPlan(library=loaded.state,
+        primers=(sp.NEXTERA['R1'], sp.NEXTERA['R2']),
         acquired_roles=tuple(READ_USES), read_uses=READ_USES, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_sample_volume', 'sample_library_qc', retained.id), graph.authority)
     graph.declare_reviewed_scope(

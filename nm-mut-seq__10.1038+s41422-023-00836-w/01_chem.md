@@ -34,7 +34,7 @@ PCR prose specifies15cycles permissive/21restrictive based on qPCR, whereas the 
 
 ## Remaining scope
 
-Detailed final main text remains unavailable through the selected publisher excerpt/failed PMC routes. The indexed PCR primer and complete library/read geometry remain unassembled, along with quantitative recovery and interpretation of random windows. No source absence audit, full preparation equivalence or biochemical yield validation is claimed.
+(Historical, superseded 2026-12-21: the complete main letter has since been read; see the end of these notes.) The indexed PCR primer and complete library/read geometry remain unassembled, along with quantitative recovery and interpretation of random windows. No source absence audit, full preparation equivalence or biochemical yield validation is claimed.
 
 ## Workbook-confirmed primers and adapter junctions
 
@@ -83,3 +83,19 @@ modification remains distinct from the aligned base. The human HeLa
 archive reads and published acquisition description retain their separate
 scopes.
 [Published Nm-Mut-seq and supplement](https://www.nature.com/articles/s41422-023-00836-w)
+
+## 2026-12-20 hold review and readout
+
+🟢 Re-read the published supplement (MOESM2): Materials and Methods, NGS library preparation (printed pp. 9–11; the article's Methods are in this supplement, line 4109 "MATERIALS AND METHODS") and the Extended protocols Days 1–3 (printed pp. 23–27). The biological-library Methods delegate the step-by-step procedure to the Extended protocols, which are drawn. Day 1 (DNase I, MEGAclear, two Dynabeads poly(A)+ rounds) is upstream of the named 1 µg poly(A)+ RNA input and is not drawn.
+
+🟢 Supplementary Table S11 SR-RT (`AGACGTGTGCTCTTCCGATCT`) and SR (`AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A`) orders equal the NEBNext E7300 kit SR RT Primer and SR Primer orders letter for letter (E7300/E7330/E7560/E7580 manual, adaptor and primer table). The Extended protocol names the NEBNext Multiplex Small RNA Library Prep Set and an unnamed "indexed primer". The scraper finds no P7 (`CAAGCAGAAGACGGCATACGAGAT`) in any study source.
+
+🟡 The page therefore draws the indexed primer as the standard NEBNext index-primer family (P7, a 6-nt index window, the Read 2 arm), and the Read 1 contact as the 5′ SR adapter site, both marked inferred under the 2026-12-20 standard-vendor-chemistry rule. Read 1 enters the 5′ random window and continues into the RNA-derived cDNA. The sample index is carried by the molecule; no index read is reported. The TTAGGC block in the Extended 3′ adapter is kept as fixed adapter sequence without an assigned role, as are both N5 windows.
+
+Published discrepancies declared on the page (and in the central register; the 2026-12-21 restrictive-dNTP entry is below): total-RNA amounts (short Methods ~50 µg start then 100 µg into enrichment; Extended Day 1 80–100 µg treated, 50 µg enriched); ligation elution and RT allocation (Extended 21 µL, "equal halves", 10 µL per RT; short Methods 40 µL, 10 µL per RT); PCR cycles (prose 15 permissive / 21 restrictive; program 12~15); published NextSeq 550 SE 75 versus deposited NovaSeq 6000 SE 83 (SRX10905644/SRX10905647).
+
+2026-12-21 update: the complete published letter (Cell Research 33:727–730) was supplied as a user browser download and read in full. It has no Methods section; the procedural Methods are in the supplement read above. The user-downloaded supplements are byte-identical to the cached copies, so every modelled fact stands. No missing-information claim is made.
+
+## 2026-12-21 published main article
+
+🟢 The main text defines the “restrictive RT condition” as 10 µM dNTP and 1 mM dATP and the permissive condition as 1 mM dNTP, from the fluorescence screen (Fig. 1d, e; p. 727), and then says the pipeline used “the optimized NGS conditions”. The supplement's Methods (printed p. 10) and Extended Day 3 §1 give 2 µM dNTP + 1 mM dATP (2 µL 20 µM dNTP + 2 µL 10 mM dATP in 20 µL). The model uses the supplement's library recipe; the difference is declared as a published discrepancy on the page and in the central register. The Data availability statement points to GSE174518 for the Table S10 libraries.

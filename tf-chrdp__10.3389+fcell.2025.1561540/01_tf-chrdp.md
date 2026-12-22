@@ -2,6 +2,38 @@
 
 Defining published original: Ning et al., [Frontiers2025 DOI10.3389/fcell.2025.1561540](https://doi.org/10.3389/fcell.2025.1561540).
 
+## Sequencing boundary review — 2026-12-19
+
+Methods 3.13 and 3.18 use BGI Tn5 LS-EZ-E-00009O and Vazyme TD202 for
+both independent preparations. A contemporaneous paper from the same
+research group names the exact BGI enzyme and prints ME, ME_A and ME_B
+in Table 1. Its probe-labeling workflow supports the compatible
+mosaic end and the S5/S7 handle sequences. The fluorophores are
+specific to the probe workflow. TF-chRDP leaves its sequencing adapter
+loading and stock orders open.
+[Yang et al. 2025, Table 1 and §§4.3–4.4](https://pmc.ncbi.nlm.nih.gov/articles/PMC11901021/)
+
+Vazyme’s S603 v9.1 guide prints complete compatible N5/N7 primer
+families and lists TD202 among the compatible stocks. The TD202
+v24.1 insert independently gives eight-position index families and
+their orientation conventions. The manufacturer notes a July 2024
+index-set update, and N501 from the earlier v5.1 example is absent
+from the v24.1 list. The diagrams therefore show both compatible
+fixed P5/P7 termini and the index widths with the exact members
+unassigned.
+[Vazyme compatible primer orders](https://cellagentech.com/content/product_files/Vazyme/S603_Hyperactive_pA-Tn5_Transposase_for_CUT%26Tag.pdf)
+[Vazyme TD202 v24.1](https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/TD202.pdf?timestamp=20260128)
+[Vazyme TD202 revision history](https://bio.vazyme.com/product/187.html)
+
+Each open route shows a representative inferred S5/S7 tagmented
+duplex with two nine-base gaps, the productive copy completion in the
+72 °C indexing hold, and P5/P7 incorporation with the indexed
+primers. The confirmed PE150 acquisition and the inferred read
+contacts are shown for both finished libraries. The study's
+Data availability statement provides no raw-run accession. No reads
+were sampled. Exact sample indexes, index cycles and the experimental
+loaded adapter composition remain open.
+
 ## Inspected source and boundary
 
 🟢 Published main PMC11925928, actual header/reagents/Methods265–479/Results497–503 and originalFigure1 PDFp9. This is one original, with XML/PDF representations, already selected and closed by the coordinator in `/tmp/ngs43-root-originals.tsv`; implementation rereads the same original only. Mandatory bundle scraper returned0hits, which is not an oligo-absence claim. Historical Tn5/index-kit/mix manuals and any linked supplements remain ordinary unread. No whole canonical Nextera/Illumina oligos are borrowed.

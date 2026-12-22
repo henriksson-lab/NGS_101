@@ -96,6 +96,18 @@ long-distance PCR product. The graph shows the enzyme and adapter DNA
 as components of one loaded preparation and carries the resulting
 mixture into the study's separate 5′ enrichment PCR. Read 1 supplies
 the spatial barcode filter, and Read 2 supplies transcript alignment.
+
+The final indexing PCR adds the P5/i5 and P7/i7 regions named in the
+published Methods. The inferred library retains the two source-printed
+enrichment arms, so the compatible Nextera Read 1 footprint enters
+through the SmartSeq3 tag toward the spatial letters. Read 2 enters the
+transcript-derived fragment from the opposite arm. The visibly retained
+0.8× bead cleanup and loading preserve that library. The physical index
+orders, possible adjoining bases and acquired cycle mask remain open.
 The reported kit cycle capacity leaves the exact per-read and index
 cycles open.
 [Published MOLseq Methods](https://doi.org/10.1038/s41598-026-41186-y)
+
+### Final indexing PCR and ligation labels (2026-12-20)
+
+🟡 The Methods say only that a final PCR adds P5, i5, P7 and i7 after the Nextera XT (FC-131-1024) 5′ enrichment. The model draws the standard Nextera index PCR primer formulas from Illumina Adapter Sequences (1000000002694 v00), `AATGATACGGCGACCACCGAGATCTACAC[i5]TCGTCGGCAGCGTC` and `CAAGCAGAAGACGGCATACGAGAT[i7]GTCTCGTGGGCTCGG`, with 8-base indexes. Their S5/S7 3′ ends anneal to the printed enrichment-primer arms, so the index PCR now has exact inferred geometry. Venkatramani et al. do not report the index pair used. Supplementary Table 1 prints the SmartSeq3 sequence but no splint for its final ligation to L4. The ATP and DTT are 2 mM supplements to the 2× stock buffer as printed. The printed 132 nM Tris-HCl is listed in the published-discrepancy register as an apparent unit error.

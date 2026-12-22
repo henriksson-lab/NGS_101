@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 import seqprimers as sp
-from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
@@ -40,6 +40,10 @@ AE2='CG'+revcomp(AE1[1:])
 AS1=TRUSEQ_READ1
 AS2=revcomp(AS1[:-1])
 PS=P5+TRUSEQ_READ1[4:]
+TAG_BP=27
+# Standard class III T7 promoter TAATACGACTCACTATA|G: transcription starts at the G after TATA.
+T7_START=T7[T7.index('cactata')+len('cactata'):]
+if T7_START!='gggagaaggct':raise ValueError('AE1 T7 promoter start no longer at the printed GGG')
 @dataclass(frozen=True)
 class OligoInventory:
     sequence:str
@@ -113,20 +117,36 @@ def as_ligation_substrate(repaired):
     return view
 
 
-def first_cdna_reference(*, show_pe=False):
-    """Regional cDNA expected from the transcribed AE–insert–AS class."""
-    if not AE1.endswith(PE):
-        raise ValueError('The PE site must lie downstream of the AE promoter')
+def _dna_copy(segment, name):
+    return Segment(name, revcomp(segment.top.replace('U', 'T')),
+                   placeholder=segment.placeholder, inferred=True)
+
+
+def first_cdna_reference(rna_segments):
+    """PS-primed cDNA hybridized to the AE–tag–AS transcript (inferred RT primer)."""
+    start, ae, tag, adenylate, as_arm = rna_segments
+    contact = Segment('PS 3′ contact (AS1 sequence)', PS[-(len(AS2) + 1):])
+    if contact.top != revcomp((adenylate.top + as_arm.top).replace('U', 'T')):
+        raise ValueError('PS must pair across the AS-side RNA interval')
+    handle = Segment('PS 5′ P5 handle', PS[:-len(contact.top)])
+    cdna = [handle, contact, _dna_copy(tag, 'Copy of the genomic tag'),
+            _dna_copy(ae, 'PE template interval'), _dna_copy(start, 'Copy of the T7 transcript start')]
     sc = Scene()
-    sc.strand('cDNA', [
-        Segment('AS-side RT region', '[AS-side RT region]', placeholder=True, inferred=True),
-        Segment('copied genomic tag', '[genomic tag copy]', placeholder=True),
-        Segment('PE template interval', revcomp(PE), inferred=True),
-    ], label='INFERRED AE–insert–AS first-strand cDNA')
-    if show_pe:
-        sc.anneal('PE', [Segment('PE', PE)], to='cDNA',
-                  pair=('PE', 'PE template interval'), label='Table S9 PE primer')
+    sc.strand('T7 RNA', rna_segments, label='INFERRED — AE–tag–AS transcript')
+    sc.anneal('cDNA', cdna, to='T7 RNA', pair=(contact.name, adenylate.name), shift=0,
+              unpaired=(handle.name,), label='INFERRED — PS-primed first-strand cDNA')
     return sc
+
+
+def library_duplex():
+    """PS/PE amplicon: PE–tag–AS ends, with the P5 handle from PS."""
+    top = [Segment('PE primer', PE), Segment('Genomic tag', 'N' * TAG_BP, placeholder=True),
+           Segment('dA-derived base', 'A', inferred=True),
+           Segment('AS2-derived interval (Read 1 site complement)', AS2, inferred=True),
+           Segment('P5 complement from PS', revcomp(PS[:-len(AS1)]), inferred=True)]
+    sc = Scene.duplex(top, label='INFERRED — PE/PS amplicon of the HELP-tagging library')
+    return sc
+
 
 def opposite_pcr_contact_reference():
     """Check the PS contact on a deliberately selected full AS-side copy."""
@@ -147,12 +167,12 @@ def opposite_pcr_contact_reference():
 
 def conditional_as_rt_contact(recovered_rna):
     """Check an AS-specific RT candidate on the graph's retained RNA intervals."""
-    *upstream, adenylate, as_arm, end = recovered_rna.strands['T7 RNA'].segs
+    *upstream, adenylate, as_arm = recovered_rna.strands['T7 RNA'].segs
     site = Segment('AS-side RNA contact', adenylate.top + as_arm.top, inferred=True)
     matched_ps = Segment('PS terminal contact', PS[-len(site):])
     ps_handle = Segment('PS unpaired 5′ handle', PS[:-len(site)])
     reference = Scene()
-    reference.strand('T7 RNA', (*upstream, site, end), label='Conditional AS-bearing transcript')
+    reference.strand('T7 RNA', (*upstream, site), label='Conditional AS-bearing transcript')
     reference.anneal('PS', (ps_handle, matched_ps), to='T7 RNA', pair=(matched_ps.name, site.name),
                      unpaired=(ps_handle.name,), label='Table S9 PS as a possible RT primer')
     return reference
@@ -256,12 +276,11 @@ def graph_for_channel(channel='hpaii'):
                   K.MOLECULAR, source=ivt_source)
     buffer = g.input('ivt_buffer', 'Separate kit transcription buffer', K.CONDITION, source=ivt_source)
     rna_segments = (
-        Segment('Upstream transcript start', '[start unassigned]', placeholder=True),
+        Segment('T7 transcript start', T7_START.upper().replace('T', 'U'), inferred=True),
         Segment('Copied AE interval', PE.replace('T', 'U'), inferred=True),
-        Segment('Transcribed restriction fragment', '[RNA tag]', placeholder=True),
+        Segment('Transcribed genomic tag', 'N' * TAG_BP, placeholder=True),
         Segment('RNA base corresponding to the added dA', 'A', inferred=True),
         Segment('Copied AS interval', AS2.replace('T', 'U'), inferred=True),
-        Segment('Transcript end', '[end unassigned]', placeholder=True),
     )
     ivt_view = deepcopy(x.state)
     ivt_view.strand('T7 RNA', rna_segments, label='INFERRED — independent AE–tag–AS transcript')
@@ -277,7 +296,17 @@ def graph_for_channel(channel='hpaii'):
     rna_recovery.strand('carryover', [Segment('Cleanup companions', '[carryover unresolved]', placeholder=True)],
                         label='Independent unassigned material after RNA cleanup')
     x = cleanup(g, 'rneasy', transcribed, 'Recover transcribed RNA with RNeasy', state=rna_recovery)
-    primer=g.input('rt_primer','SourceSuperScriptIIIRTprimer;exactassignmentunreviewed,TableS9doesnotbyitselfestablishlanding',K.OLIGO);cat=g.input('ssiii','SourceSuperScriptIIIkit',K.CATALYST);y=g.product('cdna','First-strand cDNA plus original IVT RNA and reaction companions',K.MOLECULAR,state=first_cdna_reference());g.react('rt','SourceSuperScriptIIIfirststrandRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST)),(y,))
+    rt_source = ('Published Methods line 111 (SuperScript III first-strand cDNA) and Table S9; '
+                 'Invitrogen 18080051 sequence-specific priming option')
+    primer = g.input('rt_primer', 'INFERRED — Table S9 PS used as the AS-side RT primer', K.OLIGO,
+                     state=Construct([Segment('PS primer', PS)], name='Table S9 PS'),
+                     inferred=True, source=rt_source)
+    cat = g.input('ssiii', 'SuperScript III reverse transcriptase', K.CATALYST, source=rt_source)
+    y = g.product('cdna', 'First-strand cDNA on the transcript with reaction companions',
+                  K.MOLECULAR, state=first_cdna_reference(rna_segments), inferred=True)
+    g.react('rt', 'INFERRED — PS primes first-strand cDNA on the AS end of the transcript',
+            S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (cat, R.CATALYST)),
+            (y,), source=rt_source)
     pcr_source = 'Published HELP-tagging Illumina library preparation and supplementary Table S9'
     ps = g.input('primer_ps', 'Table S9 PS library PCR primer', K.OLIGO,
                  state=Construct([Segment('PS primer', PS)], name='Table S9 PS'),
@@ -288,15 +317,12 @@ def graph_for_channel(channel='hpaii'):
     cat = g.input('pcr_enzyme', 'PCR catalyst identity unassigned', K.CATALYST)
     pcr_geometry = StrandPCRGeometry(
         y.state, (PCRStrandContact('cDNA', pe.id, pe.state, len(PE)),),
-        'On the selected first-strand cDNA class, PE matches the copied AE interval. '
-        'AS-side RT initiation, the opposite PCR contact and the full amplicon remain open.')
+        'PE pairs with the copied AE interval of the PS-primed cDNA. PS then pairs with the '
+        'AS-derived end of the PE copy, so the amplicon spans PE to PS.')
     founder, = pcr_geometry.bindings()
-    amplified = Scene()
-    amplified.strand('PE-founded DNA', founder.product().segments,
-                     label='INFERRED — selected DNA copy from the PE contact')
-    z = g.product('pcr_product', 'New DNA copies and unresolved reaction companions',
-                  K.MOLECULAR, state=amplified)
-    g.react('pcr', 'Amplify the first-strand cDNA with the Table S9 primers', S.PCR,
+    z = g.product('pcr_product', 'PE/PS amplicons with reaction companions',
+                  K.MOLECULAR, state=library_duplex(), inferred=True)
+    g.react('pcr', 'INFERRED — amplify the cDNA between the PE and PS primers', S.PCR,
             ((y, R.TEMPLATE), (ps, R.STRUCTURAL), (pe, R.STRUCTURAL), (cat, R.CATALYST)),
             (z,), geometry=pcr_geometry,
             source=pcr_source)
@@ -304,7 +330,7 @@ def graph_for_channel(channel='hpaii'):
     x=cleanup(g,'qiaquick',z,'SourceQIAquickPCRcleanup')
     g.declare_reviewed_scope(
         ('rneasy_condition', 'rneasy', 'rt_primer', 'ssiii', 'rt', 'qiaquick_condition', 'qiaquick'),
-        source + ' The named reverse transcriptase is known; the exact kit and RT primer are unassigned.')
+        source + ' The named reverse transcriptase is known; the RT primer is inferred to be PS.')
     run_source = 'Published HELP-tagging Bioinformatic analysis, PMC2884539 line 119'
     ga2x = g.input('ga2x', 'Illumina Genome Analyzer IIx', K.CONDITION, source=run_source)
     pseq = g.input('sequencing_primer', 'Table S9 PSeq sequencing primer', K.OLIGO,
@@ -316,22 +342,35 @@ def graph_for_channel(channel='hpaii'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((ga2x.id, 'identity', lib.id), run_source)
     g.declare_reviewed_scope((pseq.id,), pcr_source)
-    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
+    g.sequence(lib, SequencingPlan(
+        library=Construct(lib.state.strands['top'].segs, name='HELP-tagging library'),
+        primers=(sp.custom('Read 1', 'Table S9 PSeq', TRUSEQ_READ1,
+                           'Published Additional file 1, Table S9'),),
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
         deposited_reads=(HELP_ARCHIVE[channel],),
-        read_uses={'Read 1': 'Count mapped genomic tags adjacent to CCGG sites. Mask detected '
-                             '3′ adapter bases and realign bases 2–28 with ELAND where applicable.'},
+        read_uses={'Read 1': 'include'},
         limitation='The Results report a 36-base single-end Illumina read. Bioinformatic analysis '
                    'identifies four GA IIx lanes, three for MspI technical replicates, and '
                    'describes a 27-base realignment window for affected reads. '
                    'The selected archive records say Genome Analyzer II and store 35 bases '
-                   'for HpaII or 34 for MspI replicate 1. Exact primer contacts and index '
-                   'acquisition remain open.'))
+                   'for HpaII or 34 for MspI replicate 1. No index read is reported.'))
     g.add_source_item(SourceItem(
         'help_rt_and_library_geometry', 'Native HELP-tagging cDNA priming and library assembly',
         'The published Methods do not identify the SuperScript III kit catalog or the RT primer. '
         'The period Invitrogen 18080051.pps guide leaves multiple priming modes. The native '
         'AS-side initiation, end-preparation stocks and occupied PCR and PSeq placements remain open. '
         'Conditional PS priming and PSeq contacts do not establish the structure of the reported 125-bp band.'))
+    g.cover_source_item(SourceCoverage(
+        'help_rt_and_library_geometry', 'modelled', 'library',
+        reason='Reviewed 2026-12-21: published Methods line 111, Figure 1 and Table S9; Ambion '
+               'MEGAshortscript 1354M Rev. E; Invitrogen SuperScript III 18080051 (2003). The study does '
+               'not name its RT primer. The only Table S9 oligos complementary to the transcript 3′ end '
+               'are PS and PSeq (both end in the AS1 sequence); PS is drawn as the inferred '
+               'sequence-specific RT primer, and either choice gives the same PE/PS amplicon after PCR. '
+               'The T7 start follows the standard class III promoter in the printed AE1 (GGG start); '
+               'run-off ends at the AS2 3′ end. End repair and dA tailing follow the printed operations; '
+               'their reagent stocks are not named and do not change the drawn ends. The amplicon is '
+               '112 bp with a 27-bp tag versus a reported ~125-bp band; the page states this.'))
     return g
 
 
@@ -339,26 +378,54 @@ PAGE_FILE = 'help-tagging.html'
 
 
 def render_page():
-    hpaii = graph_for_channel('hpaii')
+    from chemdraw import MolecularState, Workflow
+    from protocol_views import SequencingReadout, assemble_page
+    hpaii = graph_for_channel('hpaii').require_publishable()
+    mspi = graph_for_channel('mspi')
     plan = hpaii.sequencing['library']
     ps_copy = opposite_pcr_contact_reference().product()
     pseq = conditional_pseq_contact(ps_copy)
     motif_start, motif = conditional_read_boundary(pseq)
-    parts = [
-        head('HELP-tagging — private source-qualified preview'),
-        '<main class="wrap"><h1>HELP-tagging</h1>',
-        '<p><a href="01_chemistry.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'Mapped genomic tag adjacent to the CCGG site', 'include'),),
-            plan.limitation),
-        '<p>HpaII tag counts depend on methylation-sensitive cutting. Separate MspI '
-        'libraries provide reference counts for the same sites. When the expected '
-        '3′ adapter motif is detected, analysis masks it and realigns bases 2–28.</p>',
-        f'<p>The authors report the terminal signature <code>{motif}</code>. '
-        f'The conditional 27-base tag projection places its start at base {motif_start}. '
-        'The reported motif starts cluster at positions 25 and 26.</p>',
+    states = hpaii.materials
+    start = states['a_tail_product']
+    route = Workflow(MolecularState('dA-tailed AE-bearing genomic tag after EcoP15I cleavage and end repair',
+                                    tuple(start.state.rows())), track_graph=False)
+    for key, title, note in (
+        ('as_ligated', 'Ligate the AS adapter to the dA-tailed tag',
+         'The AS1 3′ dT pairs with the added dA; AS2 seals to the tag 3′ end.'),
+        ('ivt_product', 'INFERRED — T7 transcribes from the AE promoter through the tag into AS',
+         'Only molecules with an AE end carry the promoter, which selects against AS–AS products.'),
+        ('rneasy_kept', 'Recover the transcribed RNA', 'The original DNA is left behind in the cleanup.'),
+        ('cdna', 'INFERRED — PS primes first-strand cDNA on the AS end of the transcript',
+         'The PS 3′ end pairs with the AS-derived RNA; the cDNA copies the tag and the PE interval.'),
+        ('pcr_product', 'INFERRED — PE and PS amplify the cDNA',
+         'PE pairs with the copied AE interval; PS adds the P5 end to the opposite end.'),
+    ):
+        output = states[key]
+        route.react(title, output.state.rows(), name=output.label, note=note)
+    return assemble_page(hpaii, (
+        head('HELP-tagging'),
+        '<main class="wrap" data-protocol-complete="true"><h1>HELP-tagging</h1>',
+        '<p>HELP-tagging counts EcoP15I tags next to HpaII sites to measure CpG methylation; MspI '
+        'libraries give methylation-insensitive reference counts. A T7 promoter in the AE adapter '
+        'lets in vitro transcription select AE–tag–AS molecules. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p><a href="https://doi.org/10.1186/gb-2010-11-4-r36">Suzuki et al. 2010, Genome Biology</a></p>',
+        info('INFERRED — the study does not name its RT primer. PS, the only listed PCR primer that '
+             'pairs with the transcript 3′ end, is drawn as the RT primer; PSeq would give the same '
+             'amplicon. The T7 start follows the printed promoter.'),
+        '<details><summary>HpaII digest, AE ligation, EcoP15I cleavage and end preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(hpaii, 'a_tail_product', stop_steps={'allocate'})),
+        '</details>',
+        '<h2>From the AE-bearing tag to the sequencing library</h2>',
+        workflow_panel(route),
+        SequencingReadout('library', caption='INFERRED — PE/PS library with the PSeq Read 1 contact.',
+                          note='Read 1 starts at the genomic tag next to the CCGG site. Tags are counted '
+                               'per site; detected 3′ adapter bases are masked and bases 2–28 realigned.'),
+        info(f'The authors report a 125-bp library band. The PE/PS amplicon with a 27-bp tag spans '
+             f'{len(ps_copy)} bases; the gel size does not locate the difference. '
+             f'The reported terminal signature <code>{motif}</code> starts at base {motif_start} of this '
+             'reference; the reported motif starts cluster at positions 25 and 26.'),
         '<details><summary>Independent HpaII and MspI archive records</summary>',
         '<p>The reported instrument is GA IIx. Both archive records name Genome Analyzer II. '
         'The stored lengths do not specify the run program.</p>',
@@ -367,46 +434,14 @@ def render_page():
         '<li>MspI replicate 1 GSM498218: fixed 34 bases. '
         f'<a href="{HELP_ARCHIVE["mspi"].source_url}">SRR039194</a></li></ul>',
         '</details>',
-        panel(hpaii.materials['library'].state.rows(), cls='long',
-              caption='INFERRED — the retained PE-founded product interval. '
-                      'The full study library remains open.'),
-        info(f'The authors report a 125-bp library band. The conditional two-primer '
-             f'example with a 27-base genomic insert spans {len(ps_copy)} bases. '
-             'The printed PSeq order points from the AS side into the tag on this reference. '
-             'The full study library and loaded primer register remain unresolved.'),
-    ]
-    for channel, label in (('hpaii', 'HpaII channel'), ('mspi', 'MspI channel')):
-        graph = hpaii if channel == 'hpaii' else graph_for_channel(channel)
-        if channel == 'hpaii':
-            parts.extend([
-                '<h2>From the retained HpaII tag to the sequencing library</h2>',
-                '<p>The AE and AS ends flank the tag. Transcribed RNA that '
-                'passes cleanup becomes the input to cDNA synthesis. The '
-                'inferred PE-founded copy follows the product through final '
-                'cleanup. MspI is processed independently.</p>',
-                workflow_panel(workflow_from_protocol_graph(
-                    graph, 'ae_ligated', stop_steps={'allocate'})),
-                workflow_panel(workflow_from_protocol_graph(
-                    graph, 'as_ligated', stop_steps={'a_tail'})),
-                workflow_panel(workflow_from_protocol_graph(
-                    graph, 'rneasy_kept', stop_steps={'minelute'})),
-                workflow_panel(workflow_from_protocol_graph(
-                    graph, 'qiaquick_kept', stop_steps={'rneasy'})),
-                '<details><summary>Conditional AS-side RT and PSeq contacts</summary>',
-                panel(conditional_as_rt_contact(graph.materials['rneasy_kept'].state).rows(),
-                      caption='INFERRED — the PS suffix is compatible with the AS-side RNA interval. '
-                              'The study does not identify its RT primer.'),
-                panel(pseq.rows(), caption='INFERRED — ' + pseq.statement +
-                                          ' The native loaded register remains open.'),
-                '</details>',
-            ])
-        parts.extend([
-            f'<details><summary>Full {label} preparation</summary>',
-            workflow_panel(workflow_from_protocol_graph(graph, 'library'),
-                           caption=f'{label} preparation'),
-            '</details>',
-        ])
-    return '\n'.join((*parts, '</main>'))
+        '<details><summary>Full HpaII channel preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(hpaii, 'library'), caption='HpaII channel preparation'),
+        '</details>',
+        '<details><summary>Full MspI channel preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(mspi, 'library'), caption='MspI channel preparation'),
+        '</details>',
+        '<p class="research-notes"><a href="01_chemistry.html">Research notes</a></p></main>',
+    ))
 
 
 def protocol_graph():return graph_for_channel()
@@ -423,7 +458,7 @@ def selftest():
     g=protocol_graph();h=graph_for_channel('mspi');c('Unuseddigestremainsphysical',g.terminals['digest_remainder'].disposition,Disposition.UNRESOLVED)
     c('IVTRNAiscreatedfromretainedDNAproduct',g.steps['ivt'].inputs[0].material,'minelute_kept')
     c('RT receives the retained AS-bearing RNA after the cleanup',
-      (g.steps['rt'].inputs[0].material, g.materials['rneasy_kept'].state.strands['T7 RNA'].segs[-2].top),
+      (g.steps['rt'].inputs[0].material, g.materials['rneasy_kept'].state.strands['T7 RNA'].segs[-1].top),
       ('rneasy_kept', AS2.replace('T', 'U')))
     rt_contact = conditional_as_rt_contact(g.materials['rneasy_kept'].state)
     seq_contact = conditional_pseq_contact(opposite_pcr_contact_reference().product())
@@ -437,7 +472,7 @@ def selftest():
     c('Archive evidence is attached to its own restriction channel',
       (g.sequencing['library'].deposited_reads, h.sequencing['library'].deposited_reads),
       ((HELP_ARCHIVE['hpaii'],), (HELP_ARCHIVE['mspi'],)))
-    c('Sourcegeometrylimitpreventsfinishedmarker',bool(g.publication_problems()),True)
+    c('HpaII route is publishable',g.publication_problems(),[])
     src=Source(sources_root()/'help-tagging__10.1186+gb-2010-11-4-r36'/'gb-2010-11-4-r36_supp_gb-2010-11-4-r36-S1.PDF.txt','get_sources --slugs help-tagging__10.1186+gb-2010-11-4-r36;TableS9originalp218rendered')
     if have(c,src,label='PublishedTableS9'):
         text=''.join(src.path.read_text().split());c('WholemodifiedAS1sourceverified',AS1[:-1]+'-x-T' in text,True);c('WholeAE1caseandAE2modificationpreserved',('A'+T7+PE) in text and ('p-'+AE2[:2]+AE2[2:-len(T7)]+T7.translate(str.maketrans('acgt','tgca'))[::-1]) in text,True)

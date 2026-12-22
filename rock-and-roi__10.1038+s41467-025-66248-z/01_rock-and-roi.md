@@ -10,7 +10,7 @@ Moro et al., *RoCK and ROI: single-cell transcriptomics with multiplexed enrichm
 
 🟢 WTA and TSO indexingPCRs use separate aliquots of the same primary library, same8bp sample index and different forward primers. Selected library aliquots form the actual1:1concentrationpool; stock remainders remain unresolved. CustomRead1primer and physical3%PhiXDNA stock are added for sequencing. Selected runR1:60/R2:62; leukemia/HeLaR2:180 branches are qualified alternatives. No whole primer landing or sealed-product proof is claimed.
 
-🟡 The follow-up below records the reviewed protocols.io v2 sections. BD documents 210966 and 23-21711-00 remain unreviewed. The model does not replace them with modern kits or a newer revision. Whole bead/cDNA/amplicon/read structures and factory allocations are unassembled, not source-absent.
+🟡 The follow-up below records the reviewed protocols.io v2 sections. BD documents 210966 (July 2018) and 23-21711-00 (July 2019) were read for the delegated capture, RT, Exonuclease I, random-primer-extension, PCR and indexing steps. The model does not replace them with modern kits or a newer revision.
 
 ## Selected sources and review scope
 
@@ -72,3 +72,13 @@ second bead fraction, which supplies the library eluate. The study's
 forward primer substitution defines the RoCK indexing branch. The
 complete native adapter contacts and index register remain open.
 [BD 23-21711-00, July 2019, pp. 14–20](https://www.ys-bio.cn/app/wp-content/uploads/2021/07/633801.pdf)
+
+## Rebuild 2026-12-21: connected route and inferred library
+
+🟡 The graph now carries molecular states from the native bead TSO oligo through splint annealing, T4 extension and lambda exonuclease (the published TSO suffix and eGFP capture sequence), RNA capture and reverse transcription, heat denaturation, ROI primer annealing and extension, the released copy, the T-primer PCR product and the RoCK indexing product. These are drawn with the BD bead region upstream of the TSO suffix (cell label and UMI) as a placeholder, because no BD document on disk prints the bead oligo; the published T primer is drawn as the 5' end of that bead region (inferred, since it is a primer for the universal region).
+
+🟡 Final RoCK library (inferred): P5, `TCTTTCCCTACAC`, T primer, bead cell label/UMI placeholder, native TSO suffix, eGFP capture sequence, antisense cDNA placeholder, reverse complement of the ROI site, standard TruSeq Read 2 site, the shared 8-base sample index in the i7 position, and P7. The P7 side is the standard TruSeq P7/i7/Read 2 arrangement (vendor chemistry, 2026-12-20 rule); the BD Library Reverse primer is not printed. The WTA fraction is not drawn because the BD Library Forward primer is not printed; its index interval is the only drawn content.
+
+🟡 Read 1 (custom primer from SI Table 11, 60 cycles) starts at the T primer and reads the bead region; Read 2 (standard TruSeq Read 2 primer, 62 cycles) starts at the ROI site. No index read is reported.
+
+🔴 Published discrepancy: the article gives 6 µL splint mix and 6 µL T4 polymerase per vial, protocols.io v2 gives 6.3 µL (steps 28 and 31). Registered in the central discrepancy register; the graph uses the article values.

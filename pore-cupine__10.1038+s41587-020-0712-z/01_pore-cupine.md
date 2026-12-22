@@ -24,7 +24,7 @@ Both correction bodies were actually read. Neither states a chemistry change. Th
 
 ## Deferred scope
 
-The full published main Methods are subscription-gated in the fetched main page. Obtain that actual source before assembling the complete cellular preparation or detailed sequencing workflow. Most cached supplements remain unread. Modified RNA end geometry, control allocation, the exact kit revision, and complete molecular products remain open. No missing-information or complete validation claim is made.
+The full published main Methods were subscription-gated in the fetched main page until 2026-12-20 (see below). Most cached supplements remain unread. Modified RNA end geometry, control allocation, the exact kit revision, and complete molecular products remain open. No missing-information or complete validation claim is made.
 
 ## Bounded unlinked-page adjudication (2026-10-30)
 
@@ -123,3 +123,61 @@ SRX8237439 identifies one NAI-N3 Tetrahymena sample and four variable-length
 MinION runs. Its construction field records direct RNA sequencing after
 3′ adapter ligation and motor association. The exact exposure time is
 unassigned for these archived runs. [Matched SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX8237439)
+
+## (2026-12-20) recovered source: full article (version of record)
+
+The full article PDF was obtained by browser download
+([version of record](https://www.nature.com/articles/s41587-020-0712-z.pdf)).
+The earlier gate (“Full main Methods uninspected”) is lifted for the selected
+in-vitro branch.
+
+- 🟢 Methods, “In vitro transcription, folding and in vitro structure probing”:
+  “RNA was transcribed from PCR-amplified inserts using the Hiscribe T7 High Yield
+  Synthesis Kit (NEB)”; “CMCT, NAI and NAI-N3 were added to final concentrations of
+  100 mM”; “Reactions were column purified (Zymo Research) and resuspended in
+  nuclease-free water.” The column step is now source-positive (it was inferred
+  from the GEO record).
+- 🟢 Methods, “Direct RNA sequencing library preparation”: “an input of 500 ng of
+  RNA for single templates”; “the direct RNA library preparation kit SQK-RNA001 from
+  Oxford Nanopore Technologies was used for all sequencing runs. All preparation
+  steps were followed according to the manufacturer’s specifications, except for
+  the omission of a single RT step. The libraries were loaded onto R9.4.1 or R9.5
+  flow cells and sequenced on a MinION device.”
+- 🟡 Omitting the RT step means no protective cDNA strand is made: the
+  sequenced strand is the native, probed RNA. The GEO “cDNA” selection field is
+  a generic archive value. The model already had no reverse-transcription step;
+  the page now says so.
+- 🟢 “For the in vitro and 16S rRNA templates, the RTA DNA adapter from the
+  sequencing kit in the first step was replaced with a DNA adapter complementary
+  to the 3′ end of the RNA. The sequences of these adapters are detailed in
+  Supplementary Table 1.”
+- 🟢 Published citation discrepancy: Supplementary Table 1 (MOESM3) is “Direct RNA
+  sequencing statistics of individual and pooled RNAs”. The adapter oligos are in
+  Supplementary Table 3 (MOESM5), “Primers for direct RNA sequencing and structure
+  probing”, which names Oligo A as the “General primer for annealing with Oligo B
+  to form adapter replacing RTA”. The model uses the Table 3 sequences; the page
+  shows the discrepancy.
+- 🟢 “The sequencing parameters were modified for all runs” (MinKNOW parameter
+  document in the authors’ GitHub repository; not read in this pass).
+- 🟢 The currently attached Reporting Summary (MOESM2, “Last updated by author(s):
+  Jun 16, 2020”) belongs to this study (Albacore 2.3.3 or Guppy 3.1.5; H9 cells)
+  and has no library-preparation content. This accounts for the publisher
+  correction's replacement.
+
+Model and page changes: column and motor steps cite the Methods; the
+sequencing limitation names SQK-RNA001 without RT, R9.4.1/R9.5 and MinION; the
+selected-scope, adapter-role, basecalling and publisher-correction source items
+are now accounted for. The graph has no remaining publication problems. The
+page now puts the molecular route first and the readout in a
+`sequencing-run` section after all reactions.
+
+Still open: the SQK-RNA001 RMX motor adapter and its junction (proprietary),
+the flow cell used for this sample, the occupied RNA 3′ register (inferred
+from the 1X8W terminus), the MinKNOW parameter document, and the second
+independent source pass.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 Oligo A 3′ overhang relabelled as the sequencing-adapter ligation contact and Oligo B 5′ tail as the probable tether site (class d); the motor note states that the motor adapter ligates at the overhang.
+
+🔴 Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

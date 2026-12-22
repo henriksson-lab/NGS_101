@@ -17,7 +17,7 @@ from illumina import P7, TRUSEQ_READ2
 import seqprimers
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
+                            StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan)
 
 PAGE_FILE = 'mazter-seq.html'
 SOURCE = ('Garcia-Campos et al. 2019, DOI10.1016/j.cell.2019.06.013; published '
@@ -37,7 +37,16 @@ RNA_ADAPTER_TAIL = 'AGAUCGGAAGAGCACACGUCU'
 RT_PRIMER = 'AGACGTGTGCTCTTCCG'
 DNA_ADAPTER = 'AGATCGGAAGAGCGTCGTGTAG'
 PCR_F = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
+IVT1 = ('GUCGGUCGCGUUCGUGCUUGCGCUUUGCUUCGGUCGCGUGGACAUCGUGCUUGCCGUUUUCGGGGUGC'
+        'UUUUCGUGGUGCUUGCUCGC')  # mmc7 TableS6, IVT1 row
 PCR_R = 'CAAGCAGAAGACGGCATACGAGATCCTGGTAGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
+
+
+def sequencing_primers(duplex):
+    """INFERRED standard Illumina primers; each must pair over its full length."""
+    roles = ('Read 1', 'Read 2')
+    return tuple(replace(primer, min_anneal=len(primer.seq))
+                 for primer in (*seqprimers.standard_primers(duplex, roles), seqprimers.TRUSEQ['I1']))
 
 
 @dataclass(frozen=True)
@@ -455,19 +464,17 @@ def protocol_graph():
     g.declare_reviewed_scope(('qubit_instrument', 'tapestation_instrument', 'measure_library_concentration',
                               'measure_library_size', 'nextseq', 'submit_library', loaded.id), finishing_source)
     g.sequence(loaded, SequencingPlan(
+        library=loaded.chemical_state, primers=sequencing_primers(loaded.chemical_state),
         acquired_roles=('Read 1', 'Read 2'),
-        read_uses={
-            'Read 1': 'The start of the aligned first mate supplies one boundary of the fragment coverage interval.',
-            'Read 2': 'The end of the aligned second mate supplies the other boundary of the fragment coverage interval.',
-        },
+        unassigned_roles=(seqprimers.TRUSEQ['I1'].role,),
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         deposited_reads=(ARCHIVE,),
-        limitation='The published route used paired-end NextSeq 500 sequencing. Instrument cycle '
-                   'counts, loaded primer stocks and index acquisition remain open. ENA SRR8903048 '
-                   'lists two application reads starting at spot positions 1 and 43. The matched '
-                   'experiment SRX5688890 specifies paired layout without an index read mask. '
-                   'The STAR Methods, Read Alignment, derives fragment coverage from the first mate start to the '
-                   'second mate end after alignment. These boundaries are reported analysis '
-                   'coordinates; absolute molecular positions depend on the loaded primers.'))
+        limitation='INFERRED — the published PCR F and PCR R orders are the standard TruSeq '
+                   'universal and indexed P7 primers. On the NextSeq 500 the standard Illumina '
+                   'Read 1, Read 2 and Index 1 primers therefore pair across their full lengths '
+                   'on the amplified duplex. Instrument cycle counts are not published; ENA '
+                   'SRR8903048 stores two 42-base application reads and no index read. Index 1 '
+                   'acquisition and the sample assignment of the PCR R index interval remain open.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
                              'mazf', 'cleave', 'clean_rna_cleanup', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
@@ -485,6 +492,14 @@ def protocol_graph():
         'coverage using aligned mate boundaries. In SRR8903048, 42 bases per mate describe '
         'deposited application reads. The compatible reference contacts on the selected PCR '
         'product support a reference readout with actual stocks, cycle recipe and index acquisition open.'))
+    g.cover_source_item(SourceCoverage(
+        'sequencing_geometry', 'modelled', loaded.id,
+        'Reviewed 2026-12-20: STAR Methods Library preparation (e3–e4) and the mmc7 Library '
+        'Preparation rows show that PCR F and PCR R are standard TruSeq universal and indexed '
+        'P7 primers, and the library was sequenced on a NextSeq 500. Under the standard vendor '
+        'chemistry rule the standard Illumina Read 1, Read 2 and Index 1 primers are drawn as '
+        'inferred. The archive fixes stored read lengths; cycles and Index 1 acquisition stay '
+        'declared as open on the sequencing plan.'))
     return g
 
 
@@ -528,29 +543,26 @@ def bias_control_panel():
 
 
 def render_page():
-    from protocol_views import deposited_read_layouts
+    from protocol_views import AnnotationSlot, SequencingReadout, assemble_page, deposited_read_layouts
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     duplex = graph.materials['submitted_library'].chemical_state
     plan = graph.sequencing['submitted_library']
     roles = plan.acquired_roles
-    index_reference = seqprimers.TRUSEQ['I1']
-    read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
-                         for primer in (*seqprimers.standard_primers(duplex, roles), index_reference))
-    read1_site, read2_site = (seqprimers.locate(duplex, primer) for primer in read_primers[:2])
+    read1_site, read2_site = (seqprimers.locate(duplex, primer) for primer in plan.primers[:2])
     read1_region = next(part for part in duplex if part.name == read1_site.reads_from)
     read2_region = next(part for part in duplex if part.name == read2_site.reads_from)
     if ('Copied MazF-generated fragment boundary' not in read1_region.name or
             'Copied variable adapter tract' not in read2_region.name):
         raise ValueError('Reference read contacts must lead into the selected insert and 3ILL tract')
     read_reference = seqprimers.section(
-        duplex, read_primers, heading='INFERRED — standard TruSeq read primer contacts',
-        intro=('These standard reference primers pair across their full lengths on the '
-               'selected PCR duplex. The reference Read 1 begins at the modeled ACA '
+        duplex, plan.primers, heading='INFERRED — standard TruSeq read primer contacts',
+        intro=('These standard Illumina primers pair across their full lengths on the '
+               'selected PCR duplex. Read 1 begins at the modeled ACA '
                f'boundary. Read 2 first traverses the {len(read2_region)}-base variable '
                '3ILL tract before reaching the insert in the opposite direction. '
-               'The index row shows a compatible PCR R-arm contact. Exact instrument '
-               'settings and selected index acquisition remain open.'),
+               'The Index 1 primer pairs on the PCR R arm next to its internal index interval. '
+               'Instrument cycles and index acquisition are not published.'),
         required_roles=roles, show_read_content=False,
     )
     qc_panels = ''.join(
@@ -572,34 +584,41 @@ def render_page():
         ('adapted_cdna', 'Attach the second sequencing arm',
          'After RNA hydrolysis, the selected cDNA receives the 5ILL adapter at its 3′ end.'),
         ('submitted_library', 'Amplify and recover the paired-end library',
-         'The selected duplex keeps the ACA boundary. The standard Read 2 reference first faces the '
-         'variable 3ILL tract. Both native read contacts remain subject to the actual run primers.'),
+         'PCR F adds P5 and the Read 1 site; PCR R adds the Read 2 site, an index interval and P7. '
+         'The selected duplex keeps the ACA boundary.'),
     ):
         state = graph.materials[key].state
         retained.react(title, state if isinstance(state, tuple) else state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head('MAZTER-seq'), '<main class="wrap"><h1>MAZTER-seq</h1>',
-        '<p><a href="01_mazter-seq.html">Research notes</a></p>',
-        '<p>MAZTER-seq measures RNA cleavage at ACA sites to infer methylation context.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        seqprimers.read_spec_table(tuple(
-            seqprimers.read_spec(read, f'{length} stored', plan.read_uses[read], 'include')
-            for read, length in ARCHIVE.reads
-        ), 'The study’s hESC wild-type replicate 3 archive stores 42 bases per mate.'),
-        '<p>The analysis compares fragment ends at each ACA site with coverage across that '
-        'site. Paired alignments define the covered interval. Reduced cleavage can support '
-        'methylation inference, with sequence and structure affecting cleavage.</p>',
-        '<p>The modeled Read 1 reference enters the illustrated ACA boundary. The Read 2 reference '
-        f'first traverses the {len(read2_region)}-base variable 3ILL tract. Actual primer occupancy and '
-        'index acquisition remain open.</p>',
+    return assemble_page(graph, (
+        head('MAZTER-seq'), '<main class="wrap" data-protocol-complete="true"><h1>MAZTER-seq</h1>',
+        '<p>MAZTER-seq measures RNA cleavage at ACA sites to infer methylation context. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info(f'<a href="https://doi.org/10.1016/j.cell.2019.06.013">Garcia-Campos et al. (2019)</a>. '
+             f'Library oligos follow the published <a href="{OLIGO_URL}">mmc7 workbook</a>. '
+             'The sequencing primers are INFERRED standard Illumina TruSeq primers for the NextSeq 500.'),
         '<h2>From the selected RNA cleavage to the paired-end library</h2>',
         workflow_panel(retained),
         '<details><summary>Full retained no-IP preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
-        '<details><summary>Conditional sequencing-primer geometry and matched archive</summary>',
+        '<details><summary>Poly(A) capture contact</summary>', AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        SequencingReadout(
+            'submitted_library',
+            caption='INFERRED — selected MAZTER-seq duplex with standard TruSeq primer contacts',
+            note=('Read 1 starts at the copied ACA boundary of the selected fragment. Read 2 first '
+                  'reads the variable 3ILL tract and then the insert from the opposite end. The '
+                  'analysis compares fragment ends at each ACA site with coverage across that site; '
+                  'reduced cleavage can support methylation inference, with sequence and structure '
+                  'also affecting cleavage. Index 1 acquisition is not reported.'),
+        ),
+        '<details><summary>Primer-site positions and matched archive</summary>',
         read_reference, deposited_read_layouts(plan), '</details>',
         '<details><summary>Independent library quality and sequence-bias controls</summary>',
-        qc_panels, bias_control_panel(), '</details>',
+        qc_panels, bias_control_panel(),
+        info('Published discrepancy: the STAR Methods describe the IVT1 and IVT2 calibration RNAs '
+             'as 103 nt, whereas the Results call them 88 nt and the printed mmc7 orders are each '
+             f'{len(IVT1)} nt. The calibration experiment is not modelled here, so no length is used.'),
+        '</details>',
+        '<p class="research-notes"><a href="01_mazter-seq.html">Research notes</a></p>',
         '</main>',
     ))
 
@@ -637,8 +656,16 @@ def selftest():
         c('Matched hESC WT archive stores fixed 42-base mates',
           [(read.get('average'), read.get('stdev')) for read in reads],
           [(str(length), '0') for _, length in ARCHIVE.reads])
-    c('Native sequencing validation remains required', graph.publication_problems(),
-      ["authoritative source item 'sequencing_geometry' is not accounted for"])
+    workbook = Source(sources_root() / HERE.parent.name / '1-s2.0-S0092867419306762-mmc7.xlsx.txt',
+                      'Publisher mmc7 workbook text')
+    if have(c, workbook):
+        text = workbook.path.read_text()
+        c('Printed IVT1 order is the 88-nt calibration RNA (Methods print 103 nt)',
+          (IVT1 in text, len(IVT1)), (True, 88))
+        c('Printed library PCR primers', (PCR_F in text, PCR_R in text), (True, True))
+    c('Source gate passes after the sequencing-geometry review', graph.publication_problems(), [])
+    plan = graph.sequencing['submitted_library']
+    c('Index 1 primer pairs on the PCR R arm', seqprimers.locate(duplex, plan.primers[2]) is not None, True)
     c.report()
 
 

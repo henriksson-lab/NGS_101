@@ -28,7 +28,7 @@ def render() -> str:
                        if row.read in mates else row for row in M.READ_SPECS)
     layout = sp.read_spec_table(
         read_specs,
-        "HiSeq X Ten, HeLa rRNA-depleted replicate 1 (GSM3629915). Index acquisition remains unassigned.")
+        "HiSeq X Ten, HeLa rRNA-depleted replicate 1 (GSM3629915). The deposited run reports only Read 1 and Read 2.")
     unpaired = tuple(seg.name + "'" for seg in plan.library if seg.is_role_token())
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
@@ -37,7 +37,7 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p><strong>Read 1 and Read 2</strong> map opposite ends of the retained RNA-derived insert. '
         'Split and gapped alignments support contacts after splicing is filtered out. '
-        'Labelled single RNA fragments can also be sequenced. Index acquisition is unassigned.</p>',
+        'Labelled single RNA fragments can also be sequenced. The deposited run reports only Read 1 and Read 2.</p>',
         f'<p>The matched HeLa archive reports {mates["Read 1"]} bases for Read 1 and {mates["Read 2"]} '
         'for Read 2. The workflow below follows the published preparation, whose depletion, USER '
         'and size-selection details differ from the archive description.</p>',

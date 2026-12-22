@@ -3,11 +3,13 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
+import seqprimers as sp
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified', *, kind=K.MOLECULAR, state=None):
@@ -25,6 +27,35 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
     out=g.product(key+'_product',product or label+'; reaction products/remnants/carryover remain unassigned',K.MOLECULAR)
     g.react(key,label,kind,inputs,(out,),reason=reason,changes_molecule=changes_molecule);return out
 PAGE_FILE = 'apex-seq.html'
+PCR_PRIMER_EXCEPTIONS = {
+    'truseq_pcr': 'The Methods and both cytosol sample records name TruSeq Stranded mRNA, whose '
+                  'enrichment uses the supplied PCR Primer Cocktail. Illumina documents that the '
+                  'cocktail anneals to the ligated adapter ends but does not print its ordered '
+                  'oligo sequences.',
+}
+ADAPTER_SEQUENCE_SOURCE = 'Illumina Adapter Sequences 1000000002694, TruSeq single-index (LT) adapters'
+INDEX_FEATURE = feature('apex_seq.i7', 'sample_index', 'unknown')
+
+
+def reference_library(insert_segments, terminal_t, terminal_a):
+    """Standard TruSeq LT library intervals around the retained first-strand insert.
+
+    Standard vendor chemistry drawn as inferred (2026-12-20 rule); the study's index
+    member is not reported, so the six index bases stay a placeholder.
+    """
+    left = TRUSEQ_P5_FULL
+    right = revcomp(TRUSEQ_READ2)
+    if not left.endswith(terminal_t.top) or not right.startswith(terminal_a.top):
+        raise ValueError('The TruSeq library must preserve the two local ligation bases')
+    return [
+        Segment('TruSeq universal adapter arm', left[:-len(terminal_t.top)], inferred=True),
+        terminal_t, *insert_segments, terminal_a,
+        Segment('TruSeq indexed adapter arm before the index', right[len(terminal_a.top):],
+                inferred=True),
+        Segment('Study sample index unassigned', 'N' * 6, placeholder=True,
+                feature=INDEX_FEATURE, inferred=True),
+        Segment('TruSeq P7-complement arm', P7_RC, inferred=True),
+    ]
 TITLE = 'APEX-seq — mammalian poly(A) RNA library'
 PUBLISHED = ('https://static1.squarespace.com/static/5cb63ceb0b77bd52bea84443/t/'
              '6228e7185945fa24ab28fe46/1646847779526/'
@@ -239,34 +270,35 @@ def protocol_graph():
             ((duplex, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,),
             source='Illumina 15031047 Rev. E and 15026495 Rev. A, adenylation sections')
     finishing = 'Illumina TruSeq Stranded mRNA 15031047 Rev. E, pp. 28–40; reference settings within the confirmed kit family'
-    adapter_body = Segment('Unassigned TruSeq adapter region', 'XXXXXXXX', placeholder=True)
-    overhang = Segment('Adapter 3′ dT', 'T', inferred=True)
-    adapter_view = Scene()
-    adapter_view.strand('adapter', [adapter_body, overhang], mod3='OH')
-    adapter_view.ligation_end('adapter', overhang.name, kind='cohesive',
-                              polarity='3-prime', owner='adapter')
-    adapter = g.input('truseq_adapter', 'Reference TruSeq adapter with complementary 3′ dT',
-                      K.ADAPTER, state=adapter_view, inferred=True, source=finishing)
+    terminal_t = Segment('Adapter-derived dT', 'T', inferred=True)
+    terminal_a = tailed_view.strands['top'].segs[-1]
+    insert_segments = tailed_view.strands['top'].segs[:-1]
+    # Local window on the paired stems of the standard TruSeq forked adapter at both
+    # ends (vendor chemistry, inferred). The forked arms lie outside this window.
+    joined = Construct((
+        Segment('TruSeq adapter paired stem', TRUSEQ_P5_FULL[-13:-1], inferred=True),
+        terminal_t, *insert_segments, terminal_a,
+        Segment('TruSeq adapter paired stem (opposite end)', revcomp(TRUSEQ_READ2)[1:13],
+                inferred=True),
+    ))
+    adapted_view = ligation_product_scene(
+        joined, insert_segments[0].name, terminal_a.name,
+        label='INFERRED — TruSeq adapter stems sealed to the dA-tailed cDNA')
+    adapted_view.note('top', 'Window on the paired adapter stems; the forked arms and index lie outside.')
+    geometry = reported_adapter_end(
+        'TruSeq Stranded mRNA indexed adapter', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(tailed_view,), inferred=True,
+        statement='The Stranded mRNA guide describes complementary dA/dT ligating ends. '
+                  'The study index member is unassigned.')
+    adapter = g.input('truseq_adapter', 'TruSeq Stranded mRNA indexed adapter; study member unassigned',
+                      K.ADAPTER, state=geometry.scenes[0], inferred=True, source=finishing)
     ligase = g.input('truseq_ligase', 'Reference TruSeq DNA Ligase Mix', K.CATALYST,
                       inferred=True, source=finishing)
-    joined = Scene()
-    retained_cDNA = tailed.state.strands['top'].segs[:-1]
-    joined.strand('top', (adapter_body, overhang, *retained_cDNA),
-                  label='INFERRED — local ligated adapter and cDNA interval')
-    opposing_strand = tailed.state.strands['bottom'].segs
-    joined.anneal('bottom', opposing_strand,
-                  to='top', pair=(opposing_strand[-2].name, retained_cDNA[0].name))
-    joined.junction('top', overhang.name, retained_cDNA[0].name, 'Local adapter-to-cDNA seal')
-    joined.note('top', 'The adapter body and the opposite end remain unassigned.')
-    joined.note('bottom', 'The same uracil-marked second strand remains in this local interval.')
-    ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA', K.MOLECULAR,
-                        state=joined, inferred=True, source=finishing)
+    ligated = g.product('truseq_ligated', 'Adapter-ligated cDNA', K.MOLECULAR,
+                        state=adapted_view, inferred=True, source=finishing)
     g.react('library_prep', 'INFERRED — ligate adapters to the dA-tailed cDNA',
             S.LIGATION, ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (ligated,), source=finishing, geometry=AdapterLigationGeometry.known(
-                'cohesive', tailed.state, adapter_view,
-                statement='The Stranded mRNA reference establishes a local dA/dT contact. '
-                          'Full study adapter arms and sealed junctions remain open.'))
+            (ligated,), source=finishing, geometry=geometry)
     stop_source = 'Illumina TruSeq Stranded mRNA 15031047 Rev. E, Add STL and Clean Up ALP pp. 35–37'
     stop = g.input('truseq_ligation_stop_buffer', 'Reference TruSeq Stop Ligation Buffer',
                    K.CONDITION, source=stop_source, inferred=True)
@@ -287,40 +319,46 @@ def protocol_graph():
     ), stop_source)
     cocktail = g.input('truseq_primer_cocktail', 'Reference TruSeq PCR Primer Cocktail',
                        K.MOLECULAR, inferred=True, source=finishing)
-    forward = g.product('truseq_forward', 'Forward contribution to the reference cocktail', K.OLIGO)
-    reverse = g.product('truseq_reverse', 'Reverse contribution to the reference cocktail', K.OLIGO)
+    forward = g.product('truseq_forward', 'P5-side adapter-binding role in the cocktail', K.OLIGO)
+    reverse = g.product('truseq_reverse', 'P7-side adapter-binding role in the cocktail', K.OLIGO)
     g.react('truseq_primer_inventory', 'Identify the two primer roles in the cocktail',
             S.GENERIC, ((cocktail, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=finishing)
     pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
                       K.CATALYST, inferred=True, source=finishing)
-    ligated_body, ligated_dt, *recovered_regions = recovered.state.strands['top'].segs
+    pcr_program = g.input('truseq_pcr_program',
+                          'Reference 15 cycles of 98 °C for 10 s, 60 °C for 30 s and 72 °C for 30 s',
+                          K.CONDITION, inferred=True, source=finishing)
     amplified_view = Scene.duplex(
-        [ligated_body, ligated_dt, *recovered_regions],
-        label='INFERRED — representative daughter with the retained ligation boundary',
-    )
-    amplified_view.junction('top', ligated_dt.name, recovered_regions[0].name,
+        reference_library(insert_segments, terminal_t, terminal_a),
+        label='INFERRED — TruSeq library copied from the first-strand cDNA')
+    amplified_view.junction('top', terminal_t.name, insert_segments[0].name,
                             text='Copied adapter-to-insert boundary')
-    amplified_view.note('top', 'The known terminal T from the conditional donor is retained '
-                               'next to the copied cDNA. The neighboring adapter span is symbolic. Full adapter arms and occupied PCR '
-                               'sites remain open.')
-    amplified = g.product('truseq_amplified', 'Reference amplified adapter-bearing cDNA',
-                          K.MOLECULAR, state=amplified_view, inferred=True)
-    g.react('truseq_pcr', 'INFERRED — enrich recovered adapter-bearing cDNA',
+    amplified_view.junction('top', terminal_a.name,
+                            'TruSeq indexed adapter arm before the index',
+                            text='Copied insert-to-adapter boundary')
+    amplified_view.note('bottom', 'PCR copies the dU-free first strand; the dUTP-marked '
+                                  'second strand is not a template, so Read 1 reports the '
+                                  'first-strand (RNA-antisense) sequence.')
+    amplified = g.product('truseq_amplified', 'Indexed cDNA library after enrichment',
+                          K.MOLECULAR, state=amplified_view, inferred=True,
+                          source=ADAPTER_SEQUENCE_SOURCE)
+    g.react('truseq_pcr', 'INFERRED — enrich cDNA carrying adapters on both ends',
             S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
-                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (amplified,),
+                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST), (pcr_program, R.CONDITION)),
+            (amplified,),
             geometry=PCRGeometry.unavailable(
-                recovered.state, reason='The recovered duplex supplies the local dA/dT seal. '
-                'The Stranded mRNA guide identifies the cocktail and enrichment operation, '
-                'but does not assign an ordered primer interval to this precursor. '
-                'The opposite adapter and occupied ends remain unresolved.'),
+                recovered.state, reason='The Stranded mRNA guide identifies a single supplied '
+                'primer cocktail. Its ordered oligo sequences are not printed, so the occupied '
+                'PCR footprints on the ligated adapters are not drawn.'),
             source=finishing)
     library = clean(g, 'truseq_pcr_cleanup', amplified,
                     'INFERRED — recover the amplified library with AMPure XP',
                     kind=K.LIBRARY, state=amplified.state)
     g.declare_reviewed_scope(('truseq_adapter', 'truseq_ligase', 'truseq_primer_cocktail',
-                              'truseq_primer_inventory', 'truseq_pcr_mix', 'truseq_pcr',
-                              'truseq_pcr_cleanup_condition', 'truseq_pcr_cleanup'), finishing)
+                              'truseq_primer_inventory', 'truseq_pcr_mix', 'truseq_pcr_program',
+                              'truseq_pcr', 'truseq_pcr_cleanup_condition', 'truseq_pcr_cleanup'),
+                             finishing + '; ' + ADAPTER_SEQUENCE_SOURCE)
     g.annotate(SourceDiscrepancy(
         'library_prep', 'The published TruSeq kit identifiers differ',
         (SourceClaim('Cell STAR Methods, APEX-seq library preparation',
@@ -355,14 +393,15 @@ def protocol_graph():
             S.GENERIC, ((retained, R.TEMPLATE), (acceptance, R.CONDITION), (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=qc_source)
     g.sequence(loaded, SequencingPlan(
+        library=Construct(loaded.state.strands['top'].segs,
+                          name='Representative TruSeq Stranded mRNA library'),
+        primers=tuple(sp.TRUSEQ[key] for key in ('R1', 'I1', 'R2')),
         acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)',),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         deposited_reads=(CYTOSOL_ARCHIVE,),
-        read_uses={
-            'Read 1': 'Trim barcode and primer sequence, then align jointly to GRCh38 with STAR.',
-            'Read 2': 'Trim barcode and primer sequence, then align jointly to GRCh38 with STAR.',
-        },
-        limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. This preview follows the poly(A)-selected library. The mitochondrial total-RNA arm omits poly(A) selection. Exact library, index and primer geometry remain open.'))
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. This page follows the poly(A)-selected library. The mitochondrial total-RNA arm omits poly(A) selection. Barcode and primer sequence are trimmed before both mates are aligned jointly to GRCh38 with STAR. The study index member and index-read cycles are not reported.'))
     g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture_salt','capture','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
     g.declare_reviewed_scope((instrument.id,), qc_source)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a',
@@ -383,78 +422,89 @@ def protocol_graph():
         'native_library_geometry', 'Native adapter, index and primer placement',
         'Published kit and sample records support the selected library family and run layout. '
         'The physical study adapter/index assembly and primer contacts remain unresolved.'))
+    g.cover_source_item(SourceCoverage(
+        'native_library_geometry', 'modelled', 'loaded_library',
+        reason='Reviewed 2026-12-21 under the 2026-12-20 standard-vendor-chemistry rule: the '
+               'TruSeq Stranded mRNA adapters, PCR cocktail roles and sequencing primers are '
+               'standard Illumina chemistry, drawn as inferred from Illumina adapter documentation '
+               'with the study kit named. The per-sample index member stays a placeholder.'))
     return g
 
 def render_page():
-    import seqprimers as sp
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations
+    from protocol_views import (assemble_page, deposited_read_layouts, SequencingReadout,
+                                SourceRead)
 
     graph = protocol_graph()
+    graph.require_publishable()
     plan = graph.sequencing['loaded_library']
-    retained = Workflow(MolecularState(
-        'Polyadenylated RNA recovered after affinity enrichment',
-        tuple(graph.materials['poly_a_bound'].state.rows())), track_graph=False)
+    start = graph.materials['tailed_cdna']
+    route = Workflow(MolecularState(
+        'dA-tailed cDNA from the poly(A)-selected, APEX-labelled RNA',
+        tuple(start.state.rows())), track_graph=False)
     for key, action, caption in (
-        ('poly_a_eluted', 'Fragment RNA and retain primed fragments',
-         'The oligo(dT) contact selects the parent RNA. The eluted fragment shown here keeps '
-         'the random-primer contact for copying.'),
-        ('stranded_first_cdna', 'Copy the primed RNA into first-strand cDNA',
-         'The priming interval becomes one end of the RNA-complementary DNA.'),
-        ('stranded_second_cdna', 'Replace the RNA with marked second-strand DNA',
-         'The same cDNA supplies the template for the dUTP-marked strand. The kit’s '
-         'amplification favors products derived from first-strand cDNA.'),
-        ('tailed_cdna', 'Add one 3′ dA to each end of the cDNA duplex',
-         'The blunt duplex gains a single-base overhang on each end.'),
-        ('truseq_ligated', 'Join a sequencing adapter to the cDNA',
-         'The adapter dT pairs at a tailed end. Only a local ligation boundary is assigned here.'),
-        ('loaded_library', 'Enrich and recover adapter-bearing cDNA for sequencing',
-         'The modeled daughter retains the same primer-derived region and adapter boundary. '
-         'Both occupied PCR sites and the complete library ends remain open.'),
+        ('truseq_ligated', 'Join the library adapters to the cDNA',
+         'INFERRED — the 3′ dT of each standard TruSeq adapter meets a 3′ dA of the cDNA. '
+         'The window shows the paired adapter stems; the forked arms lie outside.'),
+        ('loaded_library', 'Enrich and recover the indexed library',
+         'INFERRED — PCR copies the full adapter arms, including P5, P7 and the sample index, '
+         'from the dU-free first strand. The study index member is unassigned.'),
     ):
-        state = graph.materials[key].state
-        retained.react(action, state.rows(), name=action, note=caption)
-
-    return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_apex_seq.html">Research notes</a></p>',
-        info(f'Private preview of the poly(A)-selected NES cytosol preparation. '
-             f'<a href="{PUBLISHED}">Published article</a>.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of an RNA-derived cDNA fragment', 'include')
-             for role in plan.acquired_roles),
-            plan.limitation),
-        '<p>The cytosol Target 1 deposit stores 76 bases per mate. The published run '
-        'description specifies 75. The analysis trims primer and barcode sequence before aligning the pair. '
-        'The sample index length, its acquisition and the exact positions of the sequencing '
-        'primers remain open.</p>',
-        '<p>The published Methods and both cytosol deposits name TruSeq Stranded mRNA. '
-        'The article’s Key Resources Table names TruSeq RNA v2. The selected route follows '
-        'the Methods and sample records. The library snapshots use the Stranded mRNA guide as a reference.</p>',
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>From the recovered RNA to the adapter-bearing library</h2>',
-        workflow_panel(retained),
-        '<details><summary>Library preparation and the separate MiSeq quality check</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library',
-                                                    stop_steps={'select_poly_a'})),
+        route.react(action, graph.materials[key].state.rows(), name=action, note=caption)
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p>APEX2 targeted to the cytosol (NES) oxidises biotin-phenol in living HEK293T cells; the '
+        'phenoxyl radicals biotinylate nearby RNA directly. Streptavidin recovers the labelled RNA, '
+        'and its poly(A) fraction becomes a stranded TruSeq library. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        f'<p><a href="{PUBLISHED}">Fazal et al. 2019, Cell</a></p>',
+        info('INFERRED — the library adapters, PCR primer roles and sequencing primers are standard '
+             'Illumina TruSeq Stranded mRNA chemistry (named in the Methods and both cytosol sample '
+             'records), drawn from Illumina adapter documentation. The study index member and '
+             'index-read cycles are unassigned.'),
+        AnnotationSlot.INTRO,
+        '<h2>Adapt and enrich the cDNA</h2>',
+        '<p>After streptavidin enrichment, Proteinase K digestion and column cleanup, oligo(dT) '
+        'beads select the polyadenylated RNA. It is fragmented, randomly primed and copied into '
+        'cDNA whose second strand carries dUTP. The open route follows one dA-tailed cDNA through '
+        'adapter ligation and enrichment.</p>',
+        workflow_panel(route),
+        '<details><summary>Full cell labelling, RNA enrichment and cDNA synthesis</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        '</details>',
+        '<details><summary>Separate MiSeq quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'miseq_result',
                                                     stop_steps={'truseq_pcr_cleanup'}),
                        reference=True),
         '</details>',
+        SequencingReadout(
+            'loaded_library',
+            caption='INFERRED — standard TruSeq Stranded mRNA library with read and index primer contacts.',
+            note='Paired 75-base reads cover both ends of a cDNA fragment; mapped reads measure '
+                 'which transcripts the cytosolic APEX2 labelled. Read 1 reports the RNA-antisense '
+                 'first strand. The six-base index identifies the sample.',
+            reads=(SourceRead('Read 1', 75, 'First-strand (RNA-antisense) end of the cDNA fragment', 'include'),
+                   SourceRead('Read 2', 75, 'Opposite end of the same fragment', 'include'))),
         '<details><summary>Stored mate lengths for the cytosol samples</summary>',
+        info(html_escape(plan.limitation)),
         deposited_read_layouts(plan, label='Target 1'),
-        '<p>The separately submitted Target 2 comparator also stores fixed 76-base mates on '
+        '<p>The cytosol Target 1 deposit stores 76 bases per mate; the published run description '
+        'specifies 75. The separately submitted Target 2 comparator also stores fixed 76-base mates on '
         'HiSeq 4000. <a href="https://www.ncbi.nlm.nih.gov/sra/SRR7367285">SRR7367285</a></p>',
         '</details>',
-        '<details><summary>Historical kit guides</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Kit guides</summary>',
         f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '
         f'<a href="{V2_GUIDE}">TruSeq RNA v2 guide</a></p>',
-        '</details>', '</main>',
+        '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<p class="research-notes"><a href="01_apex_seq.html">Research notes</a></p></main>',
     ))
+
+
+def html_escape(text):
+    import html
+    return html.escape(text)
 
 
 def selftest():
@@ -469,17 +519,15 @@ def selftest():
     c('selected G-adduct relation cannot silently relabel C as G',bad,True)
     c('unlabeled molecule need not be labeled merely because G-rich',SelectedDirectRNA('GGGG').guanine_adducts,frozenset())
     graph = protocol_graph()
-    c('Selected cytosol workflow retains the native library geometry finding',
-      graph.publication_problems(),
-      ["authoritative source item 'native_library_geometry' is not accounted for"])
+    c('Reviewed cytosol workflow is publishable', graph.publication_problems(), [])
     c('MiSeq QA material is separate from main library stock',
       graph.terminals['miseq_result'].disposition, Disposition.QC)
     first_strand = graph.materials['stranded_first_cdna'].state.strands['cDNA'].segs
     c('The amplified library carries forward the priming and copied intervals',
-      graph.materials['loaded_library'].state.strands['top'].segs[2:], first_strand)
-    c('The copied library interval preserves the local adapter region',
-      graph.materials['loaded_library'].state.strands['top'].segs[:2],
-      graph.materials['truseq_ligated'].state.strands['top'].segs[:2])
+      tuple(graph.materials['loaded_library'].state.strands['top'].segs[2:4]), tuple(first_strand))
+    c('The copied library keeps the adapter-derived dT next to the insert',
+      graph.materials['loaded_library'].state.strands['top'].segs[1],
+      graph.materials['truseq_ligated'].state.strands['top'].segs[1])
     c('The reference mix contributes dUTP through the nucleotide supply port',
       tuple(port.material for port in graph.steps['cdna_preparation'].inputs
             if port.role is R.NUCLEOTIDES), ('stranded_second_nucleotides',))

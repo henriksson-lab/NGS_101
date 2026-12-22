@@ -104,3 +104,11 @@ uses the SRA per-read layout for the two named accessions and retains the
 ENA label discrepancy. Neither deposit assigns the study index members,
 native adapter junctions or primer contacts. No reads were sampled.
 [Published article](https://doi.org/10.1038/s41587-022-01652-0)
+
+## Library geometry review (2026-12-21)
+
+🟢 Results (PMC10567558 line 123) and Fig. 1d: hairpins are ligated to both ends, the strands are separated, the 3′ end of each original strand is extended to make an original–hairpin–copy construct, and sequencing adapters are ligated to the open end; Read 1 (P7 primed) reports the original and Read 2 (P5 primed) the copy. Methods (line 193): USER after Adapter 1 ligation, then T4 PNK with Klenow exo- and dNTPs, 95 °C denaturation and slow cooling, then the T-overhang Y adapter. Supplementary Figure 5 (published SI): the final library is the duplicated original strand, the hairpin and the P5/P7 adapters.
+
+🟡 Inferred from those reagents: USER (UDG + Endo VIII) excises both dU of the Adapter 1 3′ arm, so the original strand keeps `{{= chem.HAIRPIN_KEPT }}` at its 3′ end (T4 PNK removes the 3′ phosphate) and the adapter 3′ `{{= chem.REMNANT_T }}` at its 5′ end. The 3′ GCATCG folds onto CGATGC of the 5′ arm and primes Klenow, which copies `{{= chem.COPIED_ARM }}`, the dA tail, the genomic strand and the remnant T, and adds a non-templated 3′ A. The Y forward 3′ T pairs with that A and joins the original 5′ end; the Y reverse strand joins the copy 3′ end. After TET2/BGT protection and A3A deamination the unmethylated copied arm reads `{{= chem.deaminated(chem.COPIED_ARM) }}`, while the 5mC hairpin and Y adapters read as printed. Both reads are therefore expected to begin with the base from the adapter T before the genomic sequence; this was not checked against reads. The i5/i7 primers are the ABclonal RK21624 families (P5–i5–TruSeq Read 1; P7–i7–TruSeq Read 2), drawn as inferred under the 2026-12-20 standard vendor chemistry rule. The final library is {{= len(chem.FINAL_LIBRARY) }} nt with 12-nt original and copy placeholders.
+
+🔴 The study's i5/i7 members are not reported. The six-letter DNMT5 transfer bookkeeping stays a source-qualified bridge in the six-letter graph, which is not the published page.

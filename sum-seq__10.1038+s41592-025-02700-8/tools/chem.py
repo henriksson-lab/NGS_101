@@ -224,8 +224,19 @@ def protocol_graph():
     graph.react("gap_fill_exo","Gap fill and ExoI digestion (37 °C, 15 min), wash and strain",
                 StepKind.EXTENSION,((hybrid,InputRole.TEMPLATE),(gap_rt,InputRole.CATALYST),
                                     (exo,InputRole.CATALYST)),(filled,),source=f"{m}, Gap fill and ExoI")
-    bead=graph.input("droplet_bead_oligo","10x scATAC gel-bead oligo (P5–droplet barcode–Read1N site; not printed)",
-                     MaterialKind.ADAPTER)
+    # 10x CG000209 names the released bead oligo as P5 + 16-nt 10x Barcode + Read 1N
+    # without printing its bases. P5 and the Read 1N 5′ part (the Nextera S5 entry
+    # shared by every Read 1N adapter) are drawn INFERRED; the barcode is a whitelist
+    # member (737K-cratac-v1).
+    bead_state=Construct([
+        seg("P5",il.P5,"p5",inferred=True),
+        _cell_part("droplet barcode",DROPLET_BARCODE_NT,"B"),
+        seg("Read 1N 5′ part",NEXTERA_READ_1[:14],"s5",inferred=True)],
+        name="INFERRED 10x scATAC gel-bead oligo")
+    bead=graph.input("droplet_bead_oligo",
+                     "INFERRED — 10x scATAC gel-bead oligo: P5, 16-nt 10x barcode, Read 1N "
+                     "(10x names these parts but does not print the oligo)",
+                     MaterialKind.ADAPTER,state=bead_state,inferred=True)
     enzyme=graph.input("barcoding_enzyme","10x barcoding reagent B / reducing reagent B / barcoding enzyme",
                        MaterialKind.CATALYST)
     blocker=graph.input("hopping_blocker","Blocking invdT oligo (~500 nM; omitted for macrophages)",
@@ -321,11 +332,13 @@ def protocol_graph():
         ("atac", atac_precursor, ATAC, P7_I7_SPACER, ATAC_SPACER),
     ):
         right = reverse_pattern.replace("[library_index]", "N" * LIBRARY_INDEX_NT)
-        reverse = graph.input(modality + "_pcr_primers", modality.upper() + " reverse PCR primer family",
+        reverse = graph.input(modality + "_pcr_primers",
+                              ("P7-i7-TruSeqR2" if modality == "rna" else "P7-i7-spacer")
+                              + " (Table 1; optional [library_index] bases not printed)",
                               MaterialKind.OLIGO, state=right, inferred=True)
         indexing_catalyst = graph.input(
             modality + "_indexing_polymerase",
-            modality.upper() + " library-PCR catalyst; stock formulation unassigned",
+            "NEBNext HF 2× PCR Master Mix (named for pre-amplification; final-PCR mix not restated)",
             MaterialKind.CATALYST, inferred=True,
             source=f"{m}, Pre- and final library amplification")
         graph.declare_reviewed_scope((indexing_catalyst.id,),

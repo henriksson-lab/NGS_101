@@ -22,7 +22,7 @@ def retained_route(graph):
                 [strand_row(states["tagged"].state)], name="Tagged ultra-high-molecular-weight DNA")
     route.react("Attach the motor-loaded Rapid Adapter",
                 states["adapted"].state.rows(), name="Adapted genomic DNA",
-                note="The regional view shows the later documented adapter strand. The junction stays open.")
+                note="The ONT-printed adapter strand is shown beside the tagged DNA; ONT does not publish the joining chemistry.")
     route.react("Recover and load the ultra-long library",
                 states["loaded_library"].state.rows(), name="PromethION loading fraction",
                 note="Precipitation and elution recover DNA before a separate portion is loaded. "
@@ -46,7 +46,10 @@ def render():
         'The acquired length depends on the individual molecule.</p>',
         '<p>The displayed adapter strand comes from the separately dated '
         '<a href="https://oxfordnanoporedx.com/document/chemistry-technical-document">ONT technical document CHTD_500 v1 rev AV, July 2026</a>. '
-        'The complete motor-bearing assembly, adapter–tag junction and first genomic base remain open.</p>',
+        'INFERRED — the tag bases are the sequence ONT\'s Dorado (v0.7.0) looks for directly after the '
+        'adapter in ULK114 reads; the 3′ 50 bases are the native MuA transposon end. ONT does not publish '
+        'a second Rapid Adapter strand, the motor protein or the attachment chemistry, so the '
+        'adapter–tag junction and first genomic base are not drawn.</p>',
         AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
         retained_route(graph),

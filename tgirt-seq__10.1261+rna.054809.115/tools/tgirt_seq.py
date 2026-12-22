@@ -21,7 +21,9 @@ CAVEAT = ('This page represents the original 2016 method. Its starter and PCR ol
           'from the later 2021 UMI/dual-index protocol. The source prints ordered R1R '
           'with 5′ phosphate but describes the ligating input as 5′ adenylated; preparation '
           'of that activated input is outside the documented reaction sequence. '
-          'No selected barcode, barcode width or loaded instrument-primer reagent is assigned.')
+          'The barcode primer matches Illumina\'s Index PCR Primer design (P7–6-nt index–TruSeq '
+          'Read 2); the page draws Illumina Index 1 as an inferred representative because Qin 2016 '
+          'does not print which index each dataset carried.')
 
 # Source assignment is local; the shared Illumina constants supply only canonical bases.
 R2_RNA = revcomp(il.TRUSEQ_READ2).replace('T', 'U')
@@ -34,9 +36,18 @@ R2_SITE = revcomp(il.TRUSEQ_READ2)
 P5_PRIMER = il.P5 + il.TRUSEQ_SMALL_RNA_RA5
 if il.P5[:23] + R1_SITE != P5_PRIMER:
     raise ValueError('Original R1R does not supply the source P5-primer annealing arm')
-INDEX_FEATURE = feature('sample_index_i7', 'sample_index', 'unknown')
-INDEX = role('sample index; width unassigned', tag='cbc', molecular_feature=INDEX_FEATURE)
-INDEX_RC = role('sample-index reverse complement; width unassigned', tag='cbc', molecular_feature=INDEX_FEATURE)
+# Fig. S1 prints the barcode primer as P7-[BARCODE]-TruSeq Read 2. That full design is
+# Illumina's "Index PCR Primers" family (Illumina Adapter Sequences 1000000002694 v11,
+# TruSeq DNA Methylation section): P7-[6 bases]-TruSeq Read 2. The 6-nt width and the
+# representative Index 1 bases are INFERRED from that vendor family; Qin 2016 does not
+# print which index each dataset used.
+INDEX_FEATURE = feature('sample_index_i7', 'sample_index', 'fixed',
+                        note='representative Illumina Index PCR Primer Index 1; per-dataset index not printed')
+REPRESENTATIVE_INDEX = 'CGTGAT'          # primer strand; i7 read / sample sheet ATCACG
+INDEX = Segment('i7 index (representative Illumina Index 1)', REPRESENTATIVE_INDEX, 'cbc',
+                inferred=True, feature=INDEX_FEATURE)
+INDEX_RC = Segment('i7 index, read orientation (representative)', revcomp(REPRESENTATIVE_INDEX),
+                   'cbc', inferred=True, feature=INDEX_FEATURE)
 P7_PARTS = (Segment('P7 PCR tail', il.P7, 'p7'), INDEX,
             Segment('P7-primer annealing arm', il.TRUSEQ_READ2, 'r2'))
 
@@ -51,25 +62,28 @@ FINAL_LIBRARY = Construct((Segment('P5 PCR tail', il.P5[:23], 'p5'),
     role('RNA-derived insert, including starter-paired terminal base'),
     Segment('R2R reverse complement', R2_SITE, 'r2'), INDEX_RC,
     Segment('P7 reverse complement', il.P7_RC, 'p7')), name='Qin2016 single-index library')
-FINAL_CAPTION = 'PCR-derived strand orientation: P5 — R1R reverse complement — RNA-derived insert — R2R reverse complement — sample-index reverse complement — P7 reverse complement. Selected index and width remain unassigned.'
+FINAL_CAPTION = 'PCR-derived strand orientation: P5 — R1R reverse complement — RNA-derived insert — R2R reverse complement — 6-nt i7 index (inferred representative Illumina Index 1) — P7 reverse complement.'
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 SEQUENCING_ENDING = 'The original plasma libraries were sequenced with paired 100-nt HiSeq2500 reads or paired 75-/150-nt NextSeq500 reads. Table1/FigureS4 distinguish datasets; no single run is silently chosen.'
-SEQUENCING_UNAVAILABLE = 'The loaded sequencing-primer oligos and selected index are not declared in this model. PCR-binding sites are known; this limitation is not a claim that all linked sources omit instrument-primer bases.'
+SEQUENCING_UNAVAILABLE = 'Qin 2016 does not name the loaded sequencing-primer reagents or the index chosen per dataset; the model declares the PCR-binding sites only. This is not a claim that all linked sources omit instrument-primer bases.'
 READ_SPECS = (
     sp.read_spec('Read 1', '100 HiSeq; 75 or 150 NextSeq', 'RNA-derived insert, source paired-end plasma libraries; no UMI is assigned to this original branch', 'include'),
     sp.read_spec('Read 2', '100 HiSeq; 75 or 150 NextSeq', 'opposite end of RNA-derived insert, source paired-end plasma libraries', 'include'),
 )
 READ_SPECS_NOTE = ("Supplemental Figure S1 places a sample index on the P7 side and shows no i5 "
-                   "sample-index window on P5. The selected index sequence and technical "
-                   "index acquisition are unassigned.")
+                   "sample-index window on P5. The 6-nt width follows the matching Illumina "
+                   "Index PCR Primer family (inferred); Qin 2016 does not print the index chosen "
+                   "for each dataset or report the index-read cycles.")
 
 def oligos():
     return ('R2 RNA (Fig. S1; 3′ spacer) — 5′-' + R2_RNA_WRITTEN + '-3′',
             'R2R DNA (equimolar single-base overhang) — 5′-' + R2R_DNA + '-3′',
             'R1R as ordered in Fig. S1 — 5′-' + R1R_WRITTEN + '-3′',
             'Illumina multiplex PCR primer — 5′-' + P5_PRIMER + '-3′',
-            'Illumina barcode PCR primer — 5′-' + il.P7 + '[BARCODE]' + il.TRUSEQ_READ2 + '-3′')
+            'Illumina barcode PCR primer — 5′-' + il.P7 + '[BARCODE]' + il.TRUSEQ_READ2 + '-3′',
+            'Drawn representative (inferred; Illumina Index PCR Primer, Index 1) — 5′-'
+            + il.P7 + REPRESENTATIVE_INDEX + il.TRUSEQ_READ2 + '-3′')
 
 def starter_scene(*, extended=False):
     if len(R2R_DNA) != len(R2_RNA) + 1 or revcomp(R2R_DNA[:-1]) != R2_RNA.replace('U', 'T'):
@@ -174,7 +188,7 @@ def protocol_graph():
     graph.discard(ligation_waste, 'The physically separated column fractions are excluded.')
     p5 = graph.input('p5_primer', 'original unindexed P5 PCR primer', MaterialKind.OLIGO,
                       state=Construct((Segment('P5 PCR primer', P5_PRIMER),), name='original P5 primer'))
-    p7 = graph.input('p7_primer', 'original indexed P7 PCR primer; barcode unassigned', MaterialKind.OLIGO,
+    p7 = graph.input('p7_primer', 'Illumina barcode PCR primer (P7 – 6-nt i7 index – Read 2 arm)', MaterialKind.OLIGO,
                       state=molecule('P7 indexed primer', P7_PARTS), chemical_state=Construct(P7_PARTS))
     polymerase = graph.input('pcr_polymerase', 'Phusion High-Fidelity DNA polymerase', MaterialKind.CATALYST)
     first = PrimerExtension(cleaned.chemical_state,
@@ -222,8 +236,8 @@ def protocol_graph():
                     (PCRStrandContact("P7 daughter", p5_after.id, p5_after.state, len(P5_PRIMER)),
                      PCRStrandContact("P5 daughter", p7_after.id, p7_after.chemical_state,
                                       len(il.TRUSEQ_READ2))),
-                    "Both contacts are checked on the actual founding strands. The selected "
-                    "index sequence and width and the full asymmetric product span remain open."),
+                    "Both contacts are checked on the actual founding strands. The drawn i7 "
+                    "index is an inferred representative of the Illumina Index PCR Primer family."),
                 source=pcr_source)
     beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,

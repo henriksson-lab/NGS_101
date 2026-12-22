@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (AnnotationSlot, SourceClaim, SourceDiscrepancy, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from restriction import DPNII, Digest
 from single_cell_hic import ContactWorkflow
@@ -19,27 +19,31 @@ TITLE = "sci-Hi-C — two-level combinatorial indexing of contacts"
 NOTES = "01_sci-hi-c.html"
 CITATION = 'Defining source: <a href="https://doi.org/10.1038/nmeth.4155">Ramani et al., <i>Nature Methods</i> (2017)</a>.'
 SUMMARY = "A first well barcode enters through indexed bridge adaptors before proximity ligation; a second well barcode enters through indexed library adaptors after redistribution."
-LIBRARY_CAVEAT = ("<b>Published processing-order conflict.</b> Ramani et al. 2017 main-text overview says pooled dual-barcoded material is captured with streptavidin beads and then restriction-digested. Supplementary Methods steps 8–12 instead place MseI + HaeIII digestion, end repair and dA-tailing in the second-round wells <i>before</i> indexed Y-adaptor ligation, pooling and biotin pull-down. This page's workflow follows the detailed Supplementary Methods; the overview order is not silently treated as equivalent.")
-LIBRARY_CAVEAT += (" <b>Published primer-junction difference.</b> The supplementary protocol p.22 "
-    "(Buffers and Materials) prints Barcoded Illumina R with [10 bp barcode]TGACTGG..., "
-    "whereas the workbook SeqShort_BC1_LO end ...TCCAGTCAC corresponds to a "
-    "GTGACTGG... arm. The diagram retains a standard compatible Read-2 arm as INFERRED; "
-    "the printed PCR primer is not silently repaired. The source does not resolve the "
-    "right-arm junction or establish an acquired index-read recipe. The ten-base PCR "
-    "barcode is separate from inline BC2 and internal BC1.")
+LIBRARY_CAVEAT = ("<b>Right-arm PCR junction from the printed oligos.</b> The supplementary "
+    "protocol p.22 (Buffers and Materials) prints Barcoded Illumina R as "
+    "P7–[10 bp barcode]–TGACTGGAGTTCAGACGTGTGCT. Its 23-base 3′ arm pairs with the "
+    "Supplementary Data SeqShort_BC1_LO arm ...AGCACACGTCTGAACTCCAGTCA, one base short "
+    "of the LO 3′-terminal C. The PCR product therefore carries ...CCAGTCA directly before "
+    "the ten-base PCR barcode; a standard TruSeq Read 2 primer anneals with only its "
+    "5′-terminal G unpaired. Whether the authors intended a GTGACTGG... arm is not "
+    "stated; the model follows the printed primer. The ten individual PCR-barcode "
+    "sequences are not printed in the article or supplements, and no index-read "
+    "recipe is reported. The ten-base PCR barcode is separate from inline BC2 and "
+    "internal BC1.")
 LIBRARY_CAVEAT += (" The native bead-bound view checks the 13-base terminal contact "
-                   "of printed Illumina F on the ordered SeqShort_BC1_LO arm. The modeled "
-                   "duplex does not assign a reverse-primer contact.")
+                   "of printed Illumina F and the 23-base arm of printed Barcoded "
+                   "Illumina R on the ordered SeqShort_BC1_LO arm.")
 READ_LENGTHS = {"Read 1": 250, "Read 2": 250}
 PCR_FORWARD = il.P5 + il.TRUSEQ_READ1[4:]
 PCR_REVERSE_WRITTEN = il.P7 + "[10 bp barcode]" + "TGACTGGAGTTCAGACGTGTGCT"
+PCR_REVERSE_ARM = PCR_REVERSE_WRITTEN.partition("[10 bp barcode]")[2]
 STEPS = (("Digest in 96 wells", "Distribute fixed nuclei and digest chromatin with DpnII."),
          ("Barcode round 1", "Ligate biotinylated indexed bridge adaptors to restriction ends in each first-round well."),
          ("Pool, ligate, redistribute", "Pool nuclei, proximity-ligate bridged ends, then sort a small number of nuclei into second-round wells."),
          ("Barcode round 2 and PCR", "Reverse-crosslink, digest with MseI/HaeIII, end-repair and dA-tail in the second wells; add indexed Illumina Y adaptors, enrich biotin-bearing molecules and PCR-amplify."))
 READOUT = "The first eight bases of each genomic read carry BC2; the two BC1 copies flank the internal bridge. The barcode pair assigns the contact to a nucleus."
 JUNCTION_CAPTION = "The contact junction contains the first-round indexed bridge (BC1); ** marks each ligation boundary."
-LIBRARY_CAPTION = "BC1 remains internal. BC2 is an 8-bp inline barcode at both read starts, followed by the source-printed CGT fixed bases; BC2 is not the separate ten-base PCR barcode. INFERRED — the right Read-2 arm is a compatible canonical reconstruction; its junction to the PCR barcode remains unresolved."
+LIBRARY_CAPTION = "BC1 remains internal. BC2 is an 8-bp inline barcode at both read starts, followed by the source-printed CGT fixed bases; BC2 is not the separate ten-base PCR barcode. The right arm is the printed SeqShort LO sequence up to the 3′ end of the printed Barcoded Illumina R arm; the ten PCR-barcode bases are not printed by the source."
 JUNCTIONS = (("locus A", "DpnII end A", "restriction end"),
              ("DpnII end A", "round-1 barcode A", "adapter ligation"),
              ("round-1 barcode B", "DpnII end B", "adapter ligation"))
@@ -210,6 +214,13 @@ def adapter_workflow():
 BC2_EXAMPLE = "TGACCTTG"  # A1 adapter, Supplementary Data oligo table
 Y_HI_A1 = il.TRUSEQ_READ1 + BC2_EXAMPLE + "CGT"
 Y_LO_A1 = "CGCAAGGTCAAG" + il.INDEX1_PRIMER[1:]
+# The printed reverse-primer arm anneals inside the LO 3' arm; the product's Read 2
+# side is the LO sequence from the BC2 junction up to the primer's 3'-paired end.
+_lo_arm = Y_LO_A1[len("CGCAAGGTCA"):]
+_arm_site = _lo_arm.find(revcomp(PCR_REVERSE_ARM))
+if _arm_site < 0:
+    raise ValueError("printed Barcoded Illumina R arm must pair with SeqShort LO")
+R2_ARM_FROM_PRIMER = _lo_arm[:_arm_site + len(PCR_REVERSE_ARM)]
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["R2"])
 REQUIRED_ROLES = ("Read 1", "Read 2")
 def final_library(retained_interval=None):
@@ -219,9 +230,9 @@ def final_library(retained_interval=None):
         Segment("P5", il.P5, "p5"),
         Segment("Read 1 arm", il.TRUSEQ_READ1[4:], "r1"),
         *retained_interval,
-        Segment("Read 2 site", revcomp(il.TRUSEQ_READ2), "r2", inferred=True,
-                note="canonical compatible arm; printed PCR primer junction differs"),
-        Segment("PCR sample barcode", "I" * 10, "cbc", placeholder=True,
+        Segment("Read 2 site (LO arm to primer 3′ end)", R2_ARM_FROM_PRIMER, "r2",
+                note="SeqShort LO bases copied by printed Barcoded Illumina R; LO 3′-terminal C not carried"),
+        Segment("PCR sample barcode (sequences not printed)", "I" * 10, "cbc", placeholder=True,
                 feature=feature("pcr_sample_index", "sample_index", "unknown")),
         Segment("P7 reverse complement", il.P7_RC, "p7"),
     ], name="sci-Hi-C two-barcode library")
@@ -427,7 +438,7 @@ def protocol_graph() -> ProtocolGraph:
                           label="Selected contact strand continuing into the ordered LO arm")
     complement = Scene.duplex(tagged_region.segments).strands["bottom"].segs
     tagged_contact.anneal("bottom", complement, to="top", pair=("DpnII end A'", "DpnII end A"),
-                          label="Represented contact duplex; opposite arm unresolved")
+                          label="Complementary contact strand; its own HI and LO arms mirror the drawn ends and are omitted")
     adapter_ligated = graph.product("adapter_ligated", "BC2-tagged contact DNA",
                                     MaterialKind.MOLECULAR, state=tagged_contact, inferred=True)
     round2_end = indexed_end_geometry(2)
@@ -543,7 +554,7 @@ def protocol_graph() -> ProtocolGraph:
         raise ValueError("The published Illumina R order must retain its 10-base barcode window")
     reverse_order = Construct([
         Segment("P7 sequence in Illumina R", reverse_prefix),
-        Segment("Unassigned 10-base PCR sample barcode", "N" * 10, placeholder=True,
+        Segment("10-base PCR sample barcode (member sequences not printed)", "N" * 10, placeholder=True,
                 feature=feature("pcr_sample_index", "sample_index", "unknown")),
         Segment("Printed Illumina R terminal arm", reverse_arm),
     ], name="Supplementary Protocol barcoded Illumina R")
@@ -589,11 +600,15 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.PCR, ((aliquot, InputRole.TEMPLATE), *tube_inputs[n-1]),
                     (library,), source=pcr_source, geometry=StrandPCRGeometry(
                         aliquot.state,
-                        (PCRStrandContact("top", f"pcr_forward_{n}", forward.state, 13),),
-                        "The terminal 13 bases of the printed Illumina F order pair with "
-                        "the retained SeqShort_BC1_LO arm on the selected bead-bound class. "
-                        "The remaining primer prefix and the opposing native reverse contact "
-                        "remain unassigned. The downstream compatible library view is conditional.",
+                        (PCRStrandContact("top", f"pcr_forward_{n}", forward.state, 13),
+                         PCRStrandContact("top", f"pcr_reverse_{n}", reverse.state,
+                                          len(PCR_REVERSE_ARM))),
+                        "The terminal 13 bases of printed Illumina F pair with the "
+                        "double-stranded stem region of the ordered SeqShort_BC1_LO arm, and "
+                        "the 23-base 3′ arm of printed Barcoded Illumina R pairs with its "
+                        "single-stranded LO tail, leaving the LO 3′-terminal C unpaired. "
+                        "Illumina F reaches its full Read 1 site only on the copy of the "
+                        "SeqShort HI strand, which this bead-bound view does not draw.",
                         template_id=aliquot.id))
         libraries.append(library)
     pooled = graph.product("pooled_pcr_library", "Combined products from the three PCR reactions",
@@ -675,6 +690,20 @@ def protocol_graph() -> ProtocolGraph:
                                  "digest_validation_junctions",gel.id,"compare_validation_profiles"),
                                  validation_source)
     graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
+    graph.annotate(SourceDiscrepancy(
+        "four_cutter_product_a1", "Published processing-order conflict",
+        (SourceClaim("Ramani et al. 2017 main text, sci-Hi-C overview (PMC5330809 text)",
+                     "Pooled dual-barcoded material is captured with streptavidin beads and then "
+                     "restriction-digested."),
+         SourceClaim("Supplementary Methods (MOESM254) steps 8–12",
+                     "MseI + HaeIII digestion, end repair and dA-tailing happen in the second-round "
+                     "wells before indexed Y-adaptor ligation, pooling and biotin pull-down.")),
+        "The workflow follows the detailed Supplementary Methods order.",
+        "The supplement gives the operational step-by-step protocol with volumes and enzymes; "
+        "the overview is a summary sentence.",
+        "Whether the overview compresses or reverses the laboratory order actually used for "
+        "the published libraries is not stated.",
+        slot=AnnotationSlot.INTRO))
     graph.sequence(retained, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=REQUIRED_ROLES,
         read_lengths=READ_LENGTHS, limitation="The published ten-base PCR barcode has no acquired index-read recipe assigned here; the printed reverse-primer junction differs from the canonical Read-2 arm shown."))

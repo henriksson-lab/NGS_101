@@ -21,8 +21,16 @@ SUMMARY=("RNA containing pulse-incorporated 4sU is enriched using reversible HPD
 CAVEAT=("The graph begins with recovered pulse-labelled total RNA and selects the 2026 +bPAP SNU route without intentional sonication. "
         "Labelled molecules may include pre-existing RNA tracts. Optional rRNA-depletion and no-bPAP/no-4sU controls are distinct variants. "
         "INFERRED — displayed Ion Torrent and Illumina FWD endpoints apply dated manufacturer architectures as conditional references; "
-        "actual study guide revisions, ordered kit primers and barcode/index members remain unassigned. Exact RNA and copied poly(A) lengths are unknown. "
+        "actual study guide revisions, ordered kit primers and barcode/index members remain unassigned. Exact RNA lengths are unknown. The copied poly(A) runs directly into the 3′ adapter arm; public Ion reads (GSE179306) show about 15 A there, and the FWD oligo(dT) length is not disclosed. "
         "Reads proceed towards the poly(A) end; reaching the native endpoint depends on insert, read length and processing.")
+PCR_PRIMER_EXCEPTIONS = {
+    "ion_pcr": "Gerlevik et al. 2026 Supplementary Methods reports Lexogen preparation "
+               "and 13 PCR cycles. The June 2018 Ion guide supplies a conditional library "
+               "architecture. The study does not identify its ordered PCR primers.",
+    "fwd_pcr": "Gerlevik et al. 2026 Supplementary Methods reports Lexogen preparation "
+               "and 13 PCR cycles. The August 2021 FWD guide supplies a conditional library "
+               "architecture. The study does not identify its ordered PCR primers.",
+}
 PCR_CYCLES=13
 READ_CYCLES=100
 SEQ_PRIMERS=()
@@ -45,7 +53,10 @@ def ion_library(*,inferred=True):
         Segment("Ion A arm",ION_A,"p5",inferred=inferred),
         role("inline barcode, source family 9–11 nt",tag="cbc",molecular_feature=feature("ion_inline_sample","sample_index","unknown"),inferred=inferred),
         Segment("post-barcode spacer",ION_SPACER,inferred=inferred),
-        role("variable copied RNA near its native 3-prime end"),role("copied poly(A) and primer-derived junction; length unassigned"),
+        role("variable copied RNA near its native 3-prime end"),
+        # GSE179306 SRR15130589 (PL_SNU_WT, Ion Proton): reads that keep P1 show 12-18 A
+        # directly before ATCACCGACTGCCC; P1-trimmed reads end in A runs with mode 15-16.
+        Segment("copied oligo(dT) poly(A); about 15 A in Ion reads (13–18, homopolymer calls imprecise)","A"*15,inferred=True),
         Segment("Ion P1 arm",ION_P1,"p7",inferred=inferred)],name="INFERRED — 2018 Ion Torrent library reference")
 
 
@@ -53,7 +64,8 @@ def fwd_library(*,inferred=True):
     return Construct([
         Segment("P5-side cap",il.P5[:-4],"p5",inferred=inferred),
         Segment("FWD Read 1 site",il.TRUSEQ_READ1,"r1",inferred=inferred),
-        role("variable copied RNA near its native 3-prime end"),role("copied poly(A) and primer-derived junction; length unassigned"),
+        role("variable copied RNA near its native 3-prime end"),
+        Segment("copied oligo(dT) poly(A); FWD primer length not disclosed","AAAA...AAAA",placeholder=True,inferred=True),
         Segment("FWD opposite adapter arm",revcomp(il.TRUSEQ_READ2),"r2",inferred=inferred),
         Segment("reference i7 family",'N'*6,"cbc",placeholder=True,inferred=inferred,
                 feature=feature("fwd_i7_sample","sample_index","unknown",note="dated guide's six-base family, not selected study member")),
@@ -65,10 +77,6 @@ FWD_LIBRARY=fwd_library()
 FWD_R1=sp.custom("Read 1","FWD guide printed Read 1 primer",il.TRUSEQ_READ1,"Lexogen 015UG009V0260 Appendix G; conditional guide assignment")
 EXTRA_MOLECULAR_STATES=(("Ion Torrent reference endpoint",ION_LIBRARY,"INFERRED — source-known 2018 architecture, conditional study assignment; no barcode member or physical sequencing primer selected."),
                         ("Illumina FWD reference endpoint",FWD_LIBRARY,"INFERRED — source-known 2021 single-i7 architecture, conditional study assignment; optional UMI/UDI modules not selected."))
-TOPOLOGY_PANELS=(("INFERRED — FWD guide Read 1 entry reference",
-                  sp.section(FWD_LIBRARY,(FWD_R1,),required_roles=("Read 1",),read_lengths={"Read 1":READ_CYCLES},
-                             intro="Conditional 2021 FWD guide assignment. Read 1 starts from the random second-strand side towards poly(A); variable inserts prevent a fabricated fixed-coordinate endpoint.")),)
-
 
 def quantseq_capture_window(*, extended=False):
     """Illustrative pairing window with the actual tail and primer lengths left open."""
@@ -302,7 +310,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(assayed_library.id, Disposition.QC,
                                  'Source reports assessing library quality before sequencing.'))
         reviewed.append(retained.id)
-        g.sequence(retained,SequencingPlan(library=final,primers=(),acquired_roles=('Read 1',),read_lengths={'Read 1':READ_CYCLES},
+        g.sequence(retained,SequencingPlan(library=final,primers=(FWD_R1,) if prefix == 'fwd' else (),acquired_roles=('Read 1',),read_lengths={'Read 1':READ_CYCLES},
                                         read_uses={'Read 1': 'extract_then_include' if prefix == 'ion' else 'include'},
                                         limitation='SR100 is source-reported; exact study primer/member assignment and native-end reach remain conditional.'))
 
@@ -353,50 +361,27 @@ def walkthrough(graph):
 
 def render_page():
     from page import head,info
-    from protocol_views import assemble_page, WorkflowSection
-    from chemdraw import panel, workflow_from_protocol_graph
+    from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
+    from chemdraw import workflow_from_protocol_graph
     g = protocol_graph()
     ion_plan = g.sequencing['ion_library']
     fwd_plan = g.sequencing['fwd_library']
-    endpoint_panels = []
-    for _, con, caption in EXTRA_MOLECULAR_STATES:
-        scene = Scene.duplex(list(con), unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),
-                             label=con.name)
-        endpoint_panels.append(panel(scene.rows(), caption=caption))
-    ion_endpoint, fwd_endpoint = endpoint_panels
     parts = [
         head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>SNU-Seq</h1>',
         '<p>SNU-Seq enriches pulse-labelled endogenous RNA and adds poly(A) after '
         'the recovered RNA 3′ end. Reads that reach the added tail help locate that end.</p>',
         info(SOURCE),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', ion_plan.read_lengths['Read 1'],
-                         'Ion Torrent guide: TCAG, inline barcode and CGAT within the first 17–19 raw bases before RNA-derived sequence.',
-                         ion_plan.read_uses['Read 1']),
-            sp.read_spec('Read 1', fwd_plan.read_lengths['Read 1'],
-                         'Illumina FWD guide: starts in the copied RNA and reads toward poly(A).',
-                         fwd_plan.read_uses['Read 1']),
-        ), 'The dated Ion guide ordinarily removes the whole prefix during instrument demultiplexing. '
-           'The FWD guide defines a six-base physical i7 family. Study index acquisition and selected members are unassigned.'),
-        '<p>Both platforms acquired single-end 100-base reads. Native-end coverage depends '
-        'on insert length and processing. The historical vendor architectures are conditional.</p>',
-        ion_endpoint,
         '<h2>Recovered RNA to the Ion Torrent library</h2>', workflow_panel(walkthrough(g)),
         '<p>The 2026 supplement prints 1 mM NaCl for the wash, while the predecessor '
         'prints 1 M. The graph leaves the concentration unassigned.</p>',
-        '<details><summary>Independent Illumina FWD library and preparation</summary>',
-        fwd_endpoint,
+        '<h2>Recovered RNA to the Illumina FWD library</h2>',
         workflow_panel(workflow_from_protocol_graph(g, 'fwd_library_before_qc',
                                                   stop_steps={'assign_fwd_platform'})),
-        '</details>',
         '<details><summary>Source bounds, reagent evidence and read processing</summary>',
         info(CAVEAT), '<p>'+SEQUENCING_ENDING+'</p>',
         AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING, AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
     ]
-    for title, markup in TOPOLOGY_PANELS:
-        parts.extend(['<details><summary>'+title+'</summary>', markup, '</details>'])
     parts.extend([
         '<details><summary>Independent analytical checks</summary>',
         workflow_panel(workflow_from_protocol_graph(
@@ -407,6 +392,27 @@ def render_page():
         '</details>',
         '<details><summary>Full source preparation and both conditional platform graphs</summary>',
         WorkflowSection('Source preparation and declared platform alternatives'), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>Both platforms acquired single-end 100-base reads. Native-end coverage depends '
+        'on insert length and processing. The historical vendor architectures are conditional.</p>',
+        '<h3>Ion Torrent library</h3>',
+        SequencingReadout(
+            "ion_library", caption=EXTRA_MOLECULAR_STATES[0][2],
+            note="The dated Ion guide ordinarily removes the full prefix during instrument demultiplexing.",
+            reads=(SourceRead("Read 1", ion_plan.read_lengths["Read 1"],
+                              "TCAG, inline barcode and CGAT before RNA-derived sequence",
+                              ion_plan.read_uses["Read 1"]),),
+        ).render_library(g),
+        '<h3>Illumina FWD library</h3>',
+        SequencingReadout(
+            "fwd_library", caption=EXTRA_MOLECULAR_STATES[1][2],
+            note="The FWD guide defines a six-base physical i7 family. Study index acquisition "
+                 "and the selected index member are unassigned.",
+            reads=(SourceRead("Read 1", fwd_plan.read_lengths["Read 1"],
+                              "Starts in the copied RNA and reads toward poly(A)",
+                              fwd_plan.read_uses["Read 1"]),),
+        ).render_library(g),
+        '</section>',
         '<p><a href="01_snu_seq.html">Source notes, kit versions and wash difference</a></p></div>',
     ])
     return assemble_page(g, parts)

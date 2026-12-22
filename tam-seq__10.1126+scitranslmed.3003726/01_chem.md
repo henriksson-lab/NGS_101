@@ -14,7 +14,7 @@ Sources read: main amplification description extracted421–439; SI Methodspp2�
 
 🟢 AccessArray/Biomark35cycle programme uses the source FastStart mixture; exact staged80°C cycling is described in SIp3, not borrowed from another protocol. Harvest with0.05percentTween20;1ul harvested stock into99ulwater. Two separate1ul aliquots enter20ul barcode-PCR reactions, sharing the same sample barcode while swapping orientation. SourceSI15cycles95°C15s/60°C30s/72°C4min follow95°C10min and end72°C3min. Bioanalyzer analysis precedes physical pooling; pooled products undergo1.8:1AMPureXP cleanup then Bioanalyzer quantification. GAIIx SE100 followed by10base index read uses custom CS1/CS2 read1 primers and reverse complements for the index. This produces both target orientations from a single-end run, not paired-end reads.
 
-Published discrepancies remain explicit. Main text says an additional10cycles for barcode attachment (extracted437), while detailed SIp3 says15cycles (2653–2654). The selected model uses detailedSI15, keeping the main value unresolved. SIp3 places the barcode in PE1-BC-CS1/CS2 (2648–2650), whereas SIp2example,TableS2 and renderedFigS1 put it on PE2-BC-CS2/CS1. The selected inventory follows TableS2/FigS1; actual experiment-level choice remains unresolved. FigS1caption says sequencer adapters are at the3′end, contrary to its diagram and the5′→3′primer arrangements; the model preserves the source5′adapter inventory, without silently repairing the caption. All are publication-original inconsistencies, not inferred sequencing complements. These notices must appear if a public schematic is later built.
+Published discrepancies remain explicit. (Correction 2026-12-20: an earlier pass read the main text's "additional 10 cycles using the barcode sequencing primer" (extracted 437) as ten barcode-PCR cycles. In context it is the 10-cycle index read that follows the 100-base read, matching SI p. 3. It is not a publication discrepancy; the barcode PCR uses the SI p. 3 fifteen cycles.) SIp3 places the barcode in PE1-BC-CS1/CS2 (2648–2650), whereas SIp2example,TableS2 and renderedFigS1 put it on PE2-BC-CS2/CS1. The selected inventory follows TableS2/FigS1; actual experiment-level choice remains unresolved. FigS1caption says sequencer adapters are at the3′end, contrary to its diagram and the5′→3′primer arrangements; the model preserves the source5′adapter inventory, without silently repairing the caption. Both are publication-original inconsistencies, not inferred sequencing complements. Both are declared as source discrepancies on the schematic page and in the central register.
 
 The graph tracks independent orientation reactions, unused stocks/IFC material, separate analytical aliquots and actual pool/cleanup. It does not invent PCR purification between ExoSAP and AccessArray or between final orientation PCR and prepool QC. Full target/pool membership, exact custom primer landing/run geometry, source discrepancy resolution and historical instrument/kit originals remain unassembled/unread. No information is claimed confirmed absent, and no predecessor chemistry is inherited without source scope.
 
@@ -47,3 +47,18 @@ published PE1/PE2 placement discrepancy. No reads were sampled.
 
 Supplementary Table S1 gives both EGFR exon 19 primer footprints. The exact hg19 reference shows a 164-base primer-bounded product. From the two conditional CS priming sites, the 100-base reads cover a 36-base shared portion of the target. The study allele and exact implementation of the conflicting PE1/PE2 orders remain open.
 [egfr exon19 hg19 reference](https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chr7;start=55242371;end=55242538)
+
+## Hold review for publication (2026-12-20)
+
+The remaining hold named historical kit, vendor and predecessor originals and the full
+molecular and read geometry. Rereading the published article and Supplementary Methods
+pp. SI 2–3, the Fig. S1 caption and Tables S1–S2 shows that every reaction is specified
+locally. No predecessor protocol is delegated. The named vendor items (FastStart High
+Fidelity, ExoSAP-IT, Access Array sample loading solution, the IFC-AX controller and Biomark,
+AMPure XP, GAIIx) are used at printed amounts and programmes. The PE1/PE2 bodies are printed
+and are standard Illumina sequences. The custom Read 1 and index primers are specified by
+their CS1/CS2 targets. The hold is discharged as modelled at the sequenced library.
+
+Open questions remain open on the page: the exact custom primer lengths, the experiment-level
+PE1 versus PE2 barcode placement and the sample allele. Reaction programmes were moved from
+step titles into condition inputs. The page now shows the workflow before the sequencing readout.

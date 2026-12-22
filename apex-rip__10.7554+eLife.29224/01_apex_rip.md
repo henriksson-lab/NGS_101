@@ -79,9 +79,10 @@ intervals flanking the TruSeq v2 sample index. Rev F Tables 10–11
 distinguish the six sample-sheet bases from the seventh cycle.
 The private schematic shows the flanking intervals and an unassigned
 six-base index on the representative library. The post-index boundary
-remains open. For example, Rev F Table 10 gives a parenthesized C for
-AR013's seventh cycle while v00 prints A immediately after the six
-index bases in that adapter row. The APEX-RIP Methods report paired
+remains open. (Correction, 2026-12-20: an earlier note said that v00
+prints A after the six index-13 bases. The v00 row for TruSeq Adapter,
+Index 13 reads `…CAC AGTCAA C AATCTCG…`, so its seventh base is C, as in
+Rev F Table 10; there is no vendor discrepancy.) The APEX-RIP Methods report paired
 50-base reads and index acquisition but give no index-cycle count.
 The study-specific adapter member, actual primer contacts, and
 complete historical kit implementation remain unresolved.
@@ -160,3 +161,32 @@ The compact route follows the retained blunt cDNA through conditional
 dA-tailing, complementary adapter ligation, and entry of enriched DNA
 into the indexed pool. The native 5′ phosphorylation state and
 enrichment primer contacts remain open.
+
+## Publication review (2026-12-20)
+
+The `pending_library` hold covered the TruSeq RNA v2 library finishing and
+read geometry. Under the 2026-12-20 rule for standard vendor chemistry it is
+now discharged. The adapters, PCR cocktail roles and read and index primers
+are standard Illumina TruSeq chemistry. They are drawn as 🟡 inferred from
+Illumina Adapter Sequences 1000000002694 v00, with the study kit
+(RS-122-2001, published Methods Part III and Key Resources Table) named.
+The TruSeq Universal Adapter is on p. 16 and the indexed adapters on
+pp. 16–17. The ligation-product view now shows the paired stems of the
+forked adapter on both sides of the insert; the forked arms lie outside
+the window. Illumina does not print the PCR Primer Cocktail oligos, so the
+enrichment PCR carries a scoped primer exception. The per-sample index
+member and the index-cycle count stay unassigned.
+
+Directly cited predecessor: Hendrickson et al. 2016, *Genome Biology*
+17:28 ([10.1186/s13059-016-0878-3](https://doi.org/10.1186/s13059-016-0878-3),
+PMC4756407). APEX-RIP cites it for shearing and for proteolytic release
+(Methods Part II). Its Methods (JATS lines 220 and 224) give the same
+Branson sonifier program (10 % amplitude, 0.7 s on and 1.3 s off,
+90 s total) and the same proteinase K and N-lauroyl sarcosine release at
+42 °C and then 55 °C. APEX-RIP states its own volumes and replaces the
+TRIzol and RNeasy work-up with RNAClean XP. The predecessor adds no
+library-chemistry information, and the APEX-RIP values are modelled.
+
+The page shows one discrepancy between authoritative records. The
+Methods report a HiSeq 2500 rapid run, while the GEO and SRA records list
+HiSeq 2000. It is declared as a `SourceDiscrepancy` on the loaded pool.

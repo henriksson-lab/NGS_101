@@ -39,14 +39,16 @@ def render() -> str:
         panel(rows, cls="long", caption=chem.FINAL_CAPTION),
         sequencing_limitation(plan),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
-        '<h2>From the accessible anchor to the inverse-PCR library</h2>',
-        '<p>Tn5 adds HiCAR7 to the accessible anchor. A splinted proximity '
-        'junction joins it to the CviQI-cut partner. Released DNA is gap-repaired, '
-        'trimmed with NlaIII, and circularized. The PmeI-treated pool enters inverse '
-        'PCR, which produces the linear contact library recovered by gel selection.</p>',
-        info('The 2022 defining implementation uses CviQI. The later Current '
-             'Protocols method uses MseI and provides the compatible reference '
-             'oligo orders drawn here. The exact 2022 Table S1 assignments remain open.'),
+        '<h2>From the accessible anchor to the PCR library</h2>',
+        '<p>Tn5 adds the engineered adapter to the accessible anchor. The TruseqR1 '
+        'splint holds its TA flank against a CviQI-cut partner for proximity '
+        'ligation. Released DNA is gap-repaired, trimmed with NlaIII and '
+        'circularized. PmeI then cuts the adapter, opening each circle between the '
+        'TruseqR1 site and the mosaic end, and PCR from those two sites produces '
+        'the linear contact library recovered by gel selection.</p>',
+        info('The 2022 defining implementation uses CviQI and the oligos printed in '
+             'its published Table S1. The later Current Protocols method uses MseI '
+             'and a different HiCAR7 adapter family; it is not drawn here.'),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("tagged_chromatin", "fixed_nuclei"),
@@ -57,14 +59,14 @@ def render() -> str:
             ("sequencing_library", "pmei_aliquot"),
             ("selected_gel_slice", "sequencing_library"),
         )),
-        '<details><summary>Conditional later-source primer footprints</summary>',
+        '<details><summary>Sequencing-primer sites and source notes</summary>',
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
                    unassigned_roles=plan.unassigned_roles, show_read_content=False),
         info(chem.CAVEAT), handoff_section(graph),
         render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details>',
-        '<details><summary>Later HiCAR7 and indexing oligo orders</summary><seq>',
+        '<details><summary>Table S1 adapter, splint and PCR primer orders</summary><seq>',
         *oligo_rows(chem.oligos()), '</seq></details>',
         '</main>',
     ))

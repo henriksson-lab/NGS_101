@@ -111,3 +111,30 @@ width. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/) ·
 The intact AP site leaves an unpaired base opposite the abasic sugar. The private model follows the same regional genomic flanks from the PreCR-treated soluble duplex back into the preparation recombined with the retained bead fraction, then into KAPA end repair and adapter ligation. The exact base, residual tag and molecule-level outcome at the repaired lesion remain open. The recovered KR0961 v5.16 guide, steps 1–3, supports combined repair and dA tailing followed by ligation and bead recovery as a kit reference. Its standard workup does not identify the study’s adapters or its native choice of amplification versus size selection.
 
 The matched untreated enrichment and tagged input are separately deposited HiSeq 2000 runs. SRR8066553 averages 100.28 and 100.23 bases per mate. SRR8066541 averages 100.32 and 100.33. Both have variable deposited lengths, while the article reports 125-base paired acquisition for the combined data. [Published AP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/) · [Enrichment run](https://www.ncbi.nlm.nih.gov/sra/SRR8066553) · [Input run](https://www.ncbi.nlm.nih.gov/sra/SRR8066541)
+
+## Publication review (2026-12-20)
+
+The `historical_reagent_and_library_assembly` hold is discharged as follows.
+PreCR follows the NEB M0309 standard reaction; the study formulation
+remains unassigned. KAPA KR0961 v5.16 gives the combined end repair and
+dA-tailing step and the ligation of adapters carrying a 3′ dT. The
+published Methods (PMC6284305 line 183) name KK8504 but not its adapters.
+They report standard HiSeq paired-end sequencing with no custom primers.
+Such sequencing requires the Illumina P5/Read 1 and Read 2/P7 interface.
+Under the 2026-12-20 rule for standard vendor chemistry, the library is
+therefore drawn as the 🟡 inferred TruSeq-family interval. The ligation
+view shows the paired adapter stems, and the finished library shows P5,
+the Read 1 arm, insert, the Read 2 arm, a possible sample index and P7.
+The adapter vendor, the presence and member of an index, and whether the
+optional KAPA amplification was used remain open. All of these are
+labelled on the page.
+
+The page declares one discrepancy (`SourceDiscrepancy`). The Methods report
+125-bp paired-end reads on a HiSeq 2000 and name kit FC-401-4002. Illumina
+lists that kit for the HiSeq 2500 high-output v4 chemistry. The matched
+SRA runs SRR8066553 and SRR8066541 are HiSeq 2000 runs whose variable
+mates average about 100 bases.
+
+Because the ARP tagging, capture and PreCR states carry no known bases,
+the open route starts at the end-prepared DNA. The damage chemistry is in
+a closed disclosure above it.

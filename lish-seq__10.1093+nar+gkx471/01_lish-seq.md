@@ -30,7 +30,7 @@ The PCR-copied DNA sequence and original chimeric probe class must be distinguis
 
 ## Source orientation discrepancy and sequencing
 
-🟡 TableS1 prints the right probe3′tail identical to TableS3 OF. These literal strands do not provide opposed outside primers on the expected sealed hRPS19_2 reporter: an opposed primer at that end requires the reverse complement of the printed OF. TableS3 indexed P7 primer does end in that reverse complement. AdditionalFig4 is a schematic, and does not resolve the full effective preamplification ordering. We retain the printed sequences and leave preamp geometry unresolved; no source primer is silently repaired, and no claim is made that the experimental method failed. A future public schematic must display this source comparison. Confirming the effective LISH primer with the authors remains open, not an accepted absence claim.
+🟡 TableS1 prints the right probe3′tail identical to TableS3 OF. These literal strands do not provide opposed outside primers on the expected sealed hRPS19_2 reporter: an opposed primer at that end requires the reverse complement of the printed OF. TableS3 indexed P7 primer does end in that reverse complement. AdditionalFig4 is a schematic, and does not resolve the full effective preamplification ordering. The rendered Additional Fig. 4 (p. 6) draws opposed outside primers, one at each reporter end, with the labels OF and OR swapped relative to the Table S3 sequences. The 2026-12-21 review therefore models the preamplification with OR as printed and the reverse complement `GTGTGCTCTTCCGATCT` of the printed OF as an 🟡 inferred opposed primer, and draws the preamplified DNA copy of the reporter (T and A at the former RNA positions) as inferred. The printed sequences remain recorded, the comparison is shown on the schematic page as a published discrepancy, and the order actually used remains an inference, not a source value.
 
 🟢 SourceHerculaseII preamplification20µl:95°C2min,20cycles95°C20s/59°C30s/72°C30s,72°C3min (30cycles for very small/LCM specimens, not merged into selected routine branch). Select2µl into20µlindexPCR10cycles. Pool actual indexed products, then twoQIAquickpurifications. SourceNextSeq500orHiSeq2500SE50, customRead1 and customi5 forNextSeq500. Source describes40nttarget-derived products; trim3′10readbases and align to possible probe-pair reporters. Mismatched ligation (~5%) is computationally filtered, not physically removed by an invented purification.
 
@@ -48,8 +48,7 @@ preserves the removed fractions for each pass. The April 2015 QIAquick
 Spin Handbook (pp. 10–11, 18–19) supports the named kit family's
 silica binding, wash and elution mechanism. The study-selected revision,
 buffer choices, pool membership and molecular recovery remain open.
-The outside-primer orientation discrepancy still limits the indexed
-product structure.
+The indexed product is drawn on the inferred preamplified DNA copy.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5737328/)
 [QIAquick Spin Handbook](https://manualzilla.com/doc/5682845/qiaquick%C2%AE-spin-handbook)
 
@@ -77,7 +76,7 @@ Custom_Read1_SP primer immediately before both target arms. Its
 first 40 bases therefore reproduce the two probe-derived arms.
 The figure and table also show read-primer contexts for the
 two eight-base index regions. The selected tonsil instrument and
-its exact index acquisition remain open. The OF/right-tail
-orientation discrepancy still prevents assignment of the native
-founding preamplification contact.
+its exact index acquisition remain open. The founding
+preamplification contact uses the inferred reverse complement of the
+printed OF (see the orientation discrepancy above).
 [Defining article and supplements](https://doi.org/10.1093/nar/gkx471)

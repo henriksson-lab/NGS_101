@@ -44,6 +44,15 @@ The full genomic reporter and selected index/barcode lookup require S1 Table and
 
 🟡 New intended PCR-reference views compute reverse complements and custom-read primer binding from the exact S7 orders. The source custom read primer is a complete suffix of its forward PCR primer. Reporter features cover the 20-base barcode role only, with unknown optional flanks separate; they do not absorb a whole unassembled interval. Selected genomic alleles and six-base index members remain unassigned, so no full cycle/landing map is claimed. This bounded presentation pass does not complete molecular/source review.
 
+The open production route now shows the two primer-derived ends on the
+UP and DN PCR products, the equimolar pool, and the gel-selected DNA
+carried into loading. The same two product classes appear in the readout
+with their respective custom sequencing primers. Published S1 Fig. shows
+the opposite orientation of the UP and DN assays on the reporter, so
+each amplicon is drawn from its own forward primer. The 20-base reporter
+and six-base sample index have distinct roles. Input and TAP-ChIP use
+separate index allocations with members left open.
+
 🟡 Each separate UP or DN reaction now shows the corresponding reverse genomic foot paired to a representative barcode-bearing fragment. The forward side remains a regional contact. The six-base sample index is part of the reverse primer tail and is absent from the incoming genomic template. The selected allele, intervening flanks and native forward register remain unresolved.
 
 ### Input and immunoprecipitate workup

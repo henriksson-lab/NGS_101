@@ -5,8 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene,Segment,revcomp,feature
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from seqprimers import TRUSEQ
 from protocol_model import molecule, role
 from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED, NEBNEXT_UNIVERSAL_PRIMER, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 
@@ -47,7 +48,7 @@ class B:
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
     def finish(self, key, label, plan, *, instrument, source):
-        library = self.g.product(key, label, K.LIBRARY)
+        library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
         self.g.react(key + '_load', label, S.GENERIC,
                      ((self.x, R.TEMPLATE), (instrument, R.CONDITION)),
                      (library,), changes_molecule=False, source=source)
@@ -113,6 +114,17 @@ def kit_ligation_views(tailed):
     return contact, joined
 
 
+I7_PRIMER = Construct((
+    Segment("P7", P7, inferred=True),
+    Segment("i7 sample index", "NNNNNN", placeholder=True, inferred=True,
+            feature=feature("hypro.i7_index", "sample_index", "unknown"),
+            note="Barcoded NEBNext primer member unassigned; 6 or 8 bases by oligo set"),
+    Segment("i7 adapter-binding region", TRUSEQ_READ2, inferred=True),
+), name="INFERRED — NEBNext barcoded i7 primer")
+UNIVERSAL_PRIMER = Construct([Segment("E7335 universal PCR primer", NEBNEXT_UNIVERSAL_PRIMER,
+                                      inferred=True)], name="NEBNext Universal PCR primer")
+
+
 def kit_pcr_copy_reference(tailed):
     """Check an i7-side first-copy contact for the conditional E7335 adapter."""
     insert, dA = tailed.strands["top"].segs
@@ -122,8 +134,7 @@ def kit_pcr_copy_reference(tailed):
                     NEBNEXT_USER_OPENED.left_arm, inferred=True)
     precursor = Construct((left, insert, dA, right),
                           name="Conditional USER-opened cDNA strand")
-    primer = Construct((Segment("i7 adapter-binding region", TRUSEQ_READ2, inferred=True),),
-                       name="E7335 i7 reference primer region")
+    primer = I7_PRIMER
     return PrimerExtension(
         precursor, primer, len(dA.top + right.top),
         "The E7335 i7-side primer region pairs across the opened adapter arm "
@@ -161,8 +172,7 @@ def extend_kit_reference(b, tailed):
          source=KIT_REFERENCE)
     b.clean("kit_ligation_cleanup", "INFERRED kit reference — recover ligated cDNA on beads",
             state=opened, source=KIT_REFERENCE)
-    universal = Construct([Segment("E7335 universal PCR primer", NEBNEXT_UNIVERSAL_PRIMER,
-                                   inferred=True)])
+    universal = UNIVERSAL_PRIMER
     second = PrimerExtension(reference.product(), universal, len(TRUSEQ_READ1),
                              "The E7335 universal primer binds the copied opposite arm.")
     daughter = Scene.duplex(tuple(second.product()),
@@ -180,14 +190,19 @@ def extend_kit_reference(b, tailed):
               changes_molecule=False, source=pcr_source)
     b.op("library_construct", "INFERRED kit reference — amplify with barcoded primers",
          S.PCR,
-         (b.stock("kit_pcr_forward", "Separate Index/i7 primer aliquot", K.OLIGO,
-                  source=pcr_source, inferred=True),
-          b.stock("kit_pcr_reverse", "Separate Universal/i5 primer aliquot", K.OLIGO,
-                  source=pcr_source, inferred=True),
+         ((b.g.input("kit_pcr_forward", "NEBNext barcoded i7 primer", K.OLIGO,
+                  source=pcr_source, inferred=True, chemical_state=I7_PRIMER,
+                  state=molecule(I7_PRIMER.name, tuple(I7_PRIMER))), R.STRUCTURAL),
+          (b.g.input("kit_pcr_reverse", "NEBNext Universal PCR primer", K.OLIGO,
+                  source=pcr_source, inferred=True, chemical_state=universal,
+                  state=molecule(universal.name, tuple(universal))), R.STRUCTURAL),
           (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
-         product="Barcoded stranded RNA library; historical oligos and read sites unassigned",
+         product="INFERRED barcoded stranded RNA library and reaction companions",
          state=daughter,
-         geometry=PCRGeometry.unavailable(b.x.state, reason=limit),
+         geometry=StrandPCRGeometry(b.x.state, (PCRStrandContact(
+             "molecule", "kit_pcr_forward", I7_PRIMER, reference.anneal_nt),),
+             "INFERRED — the barcoded i7 primer pairs across the opened adapter arm and the "
+             "insert dA. The Universal primer pairs with the copied opposite arm of the first copy."),
          source=pcr_source)
     b.clean("kit_pcr_cleanup", "INFERRED kit reference — recover amplified library on beads",
             state=daughter, source=KIT_REFERENCE)
@@ -290,7 +305,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Untransferred stock. Amount and fate remain open.'))
     others = g.input('other_libraries', 'Other indexed library aliquots', K.MOLECULAR)
-    pool = g.product('pool', 'Pooled indexed sequencing libraries', K.MOLECULAR)
+    pool = g.product('pool', 'Pooled indexed sequencing libraries', K.MOLECULAR, state=own.state)
     g.react('pool_libraries', 'Pool indexed libraries after quantification', S.POOL,
             ((own, R.TEMPLATE), (others, R.TEMPLATE), (allocation, R.CONDITION)), (pool,))
     g.declare_reviewed_scope(
@@ -303,15 +318,19 @@ def protocol_graph():
     acquisition_source = 'Published Methods, RNA sequencing, PMC8791277 JATS line 632'
     instrument = g.input('nextseq_run', 'NextSeq 500 with NextSeq 500/550 v2.5 75-cycle kit',
                          K.CONDITION, source=acquisition_source)
+    daughter = b.x.state
     b.finish('library', 'HyPro-seq RNA library pool', SequencingPlan(
-        acquired_roles=('Read 1',),
+        library=Construct(daughter.strands['top'].segs, name='HyPro-seq library'),
+        primers=(TRUSEQ['R1'], TRUSEQ['I1']),
+        acquired_roles=('Read 1',), unassigned_roles=('Index 1 (i7)',),
+        read_lengths={'Read 1': 75},
         deposited_reads=PNCTR_DEPOSITS,
-        read_uses={'Read 1': 'Stranded transcript-derived sequence for comparing RNA '
-                             'enrichment around PNCTR with the separate control.'},
+        read_uses={'Read 1': 'include'},
         limitation='The published Methods specify single-read sequencing on NextSeq 500 '
                    'using a 75-cycle kit. The matched HeLa PNCTR replicates A and B have '
-                   'eight runs with one fixed 75-base deposited read each. Exact physical '
-                   'acquisition cycles, index reads and primer contacts remain open.',
+                   'eight runs with one fixed 75-base deposited read each. Samples were '
+                   'demultiplexed, so an i7 index read was acquired; its cycles are not reported. '
+                   'Primer contacts are inferred from standard NEBNext/Illumina chemistry.',
     ), instrument=instrument, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'library_load', 'library'), acquisition_source)
     g.declare_reviewed_scope((
@@ -326,6 +345,12 @@ def protocol_graph():
         'Published Methods name E6350 and E7765. The April 2021 manual supports '
         'the conditional duplex and primer relations. Exact study revisions, index stocks and '
         'native sequencing contacts remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'native_hypro_library_contacts', 'modelled', 'library_construct',
+        'Reviewed 2026-12-21: E6350 depletion and E7765 directional prep with NEBNext barcoded '
+        'primers are standard vendor chemistry (rule 2026-12-20). Adapter, USER opening, i7 and '
+        'Universal primer contacts and the TruSeq Read 1/i7 sites are drawn as inferred; the '
+        'barcode member remains a labelled sample-index placeholder.'))
     return g
 
 
@@ -346,34 +371,39 @@ PAGE_FILE = "hypro-seq.html"
 
 
 def render_page():
-    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import diagram, read_spec, read_spec_table
 
     graph = protocol_graph()
+    graph.require_publishable()
     plan = graph.sequencing['library']
     return "\n".join((
         head("HyPro-seq RNA library preparation"),
-        '<main class="wrap"><h1>HyPro-seq RNA library preparation</h1>',
+        '<main class="wrap" data-protocol-complete="true"><h1>HyPro-seq RNA library preparation</h1>',
         '<p><a href="01_hypro-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', '75 stored', plan.read_uses['Read 1'], 'include'),),
-                        plan.limitation),
-        panel(graph.materials['kit_pcr_cleanup_kept'].state.rows(),
-              caption='INFERRED — representative indexed cDNA duplex before pooling. '
-                      'The reference kit supplies the modeled contacts.'),
+        info("The workflow starts with the biotinylated RNA recovered from HyPro labelling. "
+             "INFERRED — the NEBNext E7765 directional route, adapter and barcoded primers are "
+             "drawn from NEB and Illumina documents; the study names only the kits. "
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
         '<h2>Make stranded cDNA and recover the indexed library</h2>',
-        info("The workflow starts with the recovered RNA. The E7765 kit examples "
-             "show conditional library structures. The study's adapter orders, "
-             "occupied primer contacts and exact read cycles remain open."),
-        protocol_graph_panels(graph, private_preview=True, first_view=(
+        protocol_graph_panels(graph, first_view=(
             ('kit_second_product', 'deplete_product'),
             ('kit_pcr_cleanup_kept', 'kit_ligation_cleanup_kept'),
         )),
         '<details><summary>Independent HyPro infusion control</summary>',
         workflow_panel(workflow_from_protocol_graph(infusion_control_graph(),
                                                     'infusion_control_product'), reference=True),
-        '</details></main>',
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        diagram(plan.library, plan.primers,
+                caption='INFERRED — indexed NEBNext library with TruSeq Read 1 and i7 index sites'),
+        read_spec_table((read_spec('Read 1', 75, 'Stranded transcript-derived sequence for comparing '
+                                   'RNA enrichment around PNCTR with the separate control', 'include'),
+                         read_spec('Index 1 (i7)', None, 'Sample barcode for demultiplexing',
+                                   'demultiplex')),
+                        plan.limitation),
+        '</section></main>',
     ))
 
 
@@ -401,5 +431,5 @@ def selftest():
         c('Wholemodifiedsourceprobeclass','(GA)10' in t and '/3Dig_N/'in t,True)
         c('Sourceequalvolumeaddedsolution','equalvolumeof1×PBScontaining1mMbiotin-phenol' in n,True)
         c('RNAcapturesecondPKdose','0.80μg/μlproteinaseK'in n,True)
-    c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
+    c('Publishable graph',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

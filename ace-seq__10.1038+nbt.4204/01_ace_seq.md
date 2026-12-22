@@ -104,3 +104,19 @@ library oligos remain independently unassigned. No reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116016)
 · [SRR7368848](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7368848&rettype=full&retmode=xml)
 · [SRR7368849](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7368849&rettype=full&retmode=xml)
+
+### Truncated adapter arms (2026-12-20)
+
+🟡 The Swift v2.0 guide prints the full-length adapters in Appendix D
+(p. 18) but not the truncated Adapter 1 and Adapter 2 bodies. The P7
+adapter begins 5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC before its index, and
+the P5 adapter ends with the TruSeq Read 1 arm. The Appendix E tail note
+puts the Adaptase tail at the start of Read 2, so Adapter 1 is on the P7
+side. The model therefore draws truncated Adapter 1 as the printed
+Read 2 arm (`{{= chem.SWIFT_ADAPTER1_ARM }}`) and truncated Adapter 2 as
+the complement of the P5 adapter end (`{{= chem.SWIFT_ADAPTER2_ARM }}`),
+both inferred. These arms are the minimum the indexing primers need in
+the first cycles. The extension primer is drawn as the full complement of
+the Adapter 1 arm. Truncation boundaries, any Adapter 2 partner strand,
+the native ligation ends and the tail composition are not printed. The
+qPCR cycle test names no primers and is recorded as a PCR primer exception.

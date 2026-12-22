@@ -46,4 +46,17 @@ c('Protected 5gmC persists through conversion on the physical original',
 c('5mC oxidizes before its bisulfite-derived uracil is copied as T',
   tuple(M.tab_path('5mC').after(i) for i in range(5)),
   ('5mC', '5mC', '5caC', 'U', 'T'))
+g = M.protocol_graph()
+c('Graph is publishable after the vendor-adapter review', g.publication_problems(), [])
+converted = g.materials['converted'].state.strands['original C'].segs
+c('Methylated adapter arms are unchanged by conversion',
+  (converted[1].top, converted[-3].top), (M.R1_ARM.top, M.R2_ARM.top))
+ext = Source(data_root()/'sources'/H.parent.name/'1-s2.0-S009286741200534X-mmc1.pdf.txt',
+             'https://ars.els-cdn.com/content/image/1-s2.0-S009286741200534X-mmc1.pdf')
+if have(c, ext, label='Published Extended Experimental Procedures'):
+ t = ' '.join(ext.path.read_text().split())
+ c('Published library generation names methylated TruSeq genomic adapters',
+   'ligated to methylated (5mC) adapters (Illumina TruSeq Genomic DNA adapters)' in t, True)
+import build_page
+c('Page carries the completion marker', 'data-protocol-complete="true"' in build_page.render(), True)
 c.report()

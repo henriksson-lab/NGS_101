@@ -61,3 +61,7 @@ identity. These modes report different analytical outputs. The study's
 SRA BioProject is known. No individual run is assigned to the selected
 Figure 1 comparison here. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9352581/),
 [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA757179)
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Open: the graph needs a rebuild (generic index PCR and denaturation steps, a non-library sequencing output, no drawn molecule). The single-cell route follows 10x CG000205 Rev D up to step 2.3, which is not on disk. The `unassembled` hold stays.

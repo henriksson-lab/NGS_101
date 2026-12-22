@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy,DepositedReadLayout,Disposition,Terminal
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceCoverage,SourceClaim,SourceDiscrepancy,DepositedReadLayout,Disposition,Terminal
 from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
@@ -25,19 +25,19 @@ SUMMARY="Solexa adapters precede CXXC enrichment of native genomic DNA. Salt was
 CAVEAT = (
     "Selected human 600 mM wash route. The defining Methods cites Skene 2010 for "
     "MAP-seq input and Solexa library preparation. The cited supplement supports "
-    "end repair, 3′ dA tailing, paired-end adapter stock, and post-capture PCR and "
-    "gel selection. The representative 3′ dA/dT ends follow the cited MAP preparation "
-    "and the vendor’s corresponding legacy PE family. The 2009 Illumina product guide "
-    "lists the PE adapter mix and two separate PCR primer stocks. This is a period reference "
-    "for the cited Skene library preparation. "
-    "The selected blood sample record gives an approximate library band. Exact adapter and primer strands "
-    "remain unassigned."
+    "end repair, 3′ dA tailing, Illumina paired-end adapters, adapter-complementary "
+    "PCR primers, and post-capture PCR and gel selection. Adapter, PCR primer and Read 1 "
+    "primer bases are the standard Illumina paired-end oligos, drawn as inferred for the "
+    "named Illumina PE kit chemistry. The selected blood sample record gives an approximate "
+    "library band."
 )
 CAP_HUMAN_WASH_MM=600
 CAP_MOUSE_WASH_MM=560
-SEQ_PRIMERS=()
-FINAL_LIBRARY=Construct([role('native Solexa endA'),role('native CXXC-enriched genomicDNA; methylation unchanged'),role('native Solexa endB')],name='CAP native library componentreference')
-FINAL_CAPTION="Native adapter roles; complete predecessor strand assembly unassigned."
+PE_READ1_PRIMER = sp.custom(
+    "Read 1", "Illumina PE Read 1 sequencing primer", il.TRUSEQ_READ1,
+    "Illumina paired-end genomic DNA oligo table (standard vendor chemistry, inferred)",
+    "Standard Genome Analyzer Read 1 primer for the PE adapter family named by Skene et al.")
+SEQ_PRIMERS=(PE_READ1_PRIMER,)
 DEPOSITED_RUNS = (
     ('SRR040502', 72),
     ('SRR040503', 36),
@@ -46,16 +46,13 @@ DEPOSITED_RUNS = (
     ('SRR040506', 54),
 )
 SEQUENCING_ENDING = (
-    'Human blood sample GSM535953 was deposited as five single-end Genome Analyzer runs. '
-    'Published Table S1 groups the same sample code, h_Blood_CXXC_M, into three replicates '
-    'sequenced across five lanes. The mapping of individual lanes to archived run accessions '
-    'remains open. Each run has a fixed deposited read length. The loaded primer, '
-    'instrument cycle mask and index acquisition remain open. A mapping score of at least '
-    '30 is a computational filter. A screen of the first 10,000 spots in SRR040502 and '
-    'SRR040506 found '
-    'an exact match to the legacy PE donor body preceded by A in 1,277 reads of SRR040506. '
-    'The same screen found no match in SRR040502. This identifies a sequenced interval '
-    'in the 54-base run. Native adapter stock and occupied primer sites remain open.'
+    'Human blood sample GSM535953 was deposited as five single-end Genome Analyzer runs '
+    'of 36–72 bases. Published Table S1 groups the same sample code, h_Blood_CXXC_M, into '
+    'three replicates sequenced across five lanes; the lane-to-run mapping is not given. '
+    'Read 1 from the standard PE Read 1 primer is inferred. In the first 10,000 spots of '
+    'SRR040506, 1,277 reads contained A followed by the PE adapter 2 donor body, the '
+    'read-through expected when Read 1 crosses a short insert; SRR040502 had none. '
+    'The paper aligned human reads to hg18 with MAQ and kept mapping scores of at least 30.'
 )
 
 PE_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
@@ -110,20 +107,38 @@ def legacy_pe_reference_copies(selected_insert):
     return first, second
 
 
+def pe_adapter_parts(side):
+    """Inferred legacy Illumina PE fork parts for one end (vendor reference bases)."""
+    arm = Segment(f"{side} PE adapter 1 divergent arm", il.TRUSEQ_READ1[:-(len(il.STEM) + 1)],
+                  inferred=True)
+    core = Segment(f"{side} PE adapter 1 paired core", revcomp(PE_DONOR[:len(il.STEM)]),
+                   inferred=True)
+    dt = Segment(f"{side} adapter 3′ dT", il.TRUSEQ_READ1[-1], inferred=True)
+    da = Segment(f"{side} insert dA", "A", inferred=True)
+    donor_core = Segment(f"{side} PE adapter 2 paired core", PE_DONOR[:len(il.STEM)], inferred=True)
+    donor_arm = Segment(f"{side} PE adapter 2 divergent arm", PE_DONOR[len(il.STEM):], inferred=True)
+    return arm, core, dt, da, donor_core, donor_arm
+
+
 def dna_state(genomic=None, *, adapted=False):
     sc = Scene()
     if genomic is None:
         genomic = Segment('Paired genomic interval; CpG methylation retained', 'N' * 24,
                           placeholder=True, inferred=True, note='Schematic span.')
     opposite, = complement_segments((genomic,))
-    left = role('Native Solexa adapter A; exact junction unassigned')
-    right = role('Native Solexa adapter B; exact junction unassigned')
-    top = (left, genomic, right) if adapted else (genomic,)
-    opposite_ends = (role('Opposite end B; continuity open'), role('Opposite end A; continuity open'))
-    bottom = (opposite_ends[0], opposite, opposite_ends[1]) if adapted else (opposite,)
-    sc.strand('DNA', top, label='Selected native DNA class')
-    sc.anneal('opposite', bottom, to='DNA', pair=(opposite.name, genomic.name),
-              unpaired=tuple(part.name for part in opposite_ends) if adapted else ())
+    if adapted:
+        l_arm, l_core, l_dt, l_da, l_dcore, l_darm = pe_adapter_parts("Left")
+        r_arm, r_core, r_dt, r_da, r_dcore, r_darm = pe_adapter_parts("Right")
+        top = (l_arm, l_core, l_dt, genomic, r_da, r_dcore, r_darm)
+        bottom = (r_arm, r_core, r_dt, opposite, l_da, l_dcore, l_darm)
+        sc.strand('DNA', top, label='INFERRED — legacy PE-adapted native DNA')
+        sc.anneal('opposite', bottom, to='DNA', pair=(opposite.name, genomic.name),
+                  unpaired=(r_arm.name, l_darm.name))
+        sc.junction('DNA', l_dt.name, genomic.name)
+        sc.junction('DNA', genomic.name, r_da.name)
+    else:
+        sc.strand('DNA', (genomic,), label='Selected native DNA class')
+        sc.anneal('opposite', (opposite,), to='DNA', pair=(opposite.name, genomic.name))
     sc.strand('residuals', [role('Possible co-carried input polymers and off-affinity DNA')])
     return sc
 
@@ -189,10 +204,9 @@ def protocol_graph():
  end_geometry = AdapterLigationGeometry.known(
      "cohesive", clean_tail.state, adapter_end,
      contact_pairs=((partner_tail, insert_tail),),
-     statement="The cited MAP method names annealed Illumina PE adapters for its dA-tailed DNA. "
-               "The manufacturer's legacy PE fork supports the inferred 3′ dT contact. "
-               "A matching donor interval occurs in one CAP deposit. Exact stock and "
-               "occupied junctions remain open.",
+     statement="The cited MAP method names annealed Illumina paired-end adapters for its "
+               "dA-tailed DNA. The standard Illumina PE fork supplies the inferred 3′ dT "
+               "contact. A matching donor interval occurs in one CAP deposit.",
  )
  adapters = g.input("adapters", "Illumina paired-end adapter family named in the cited MAP preparation",
                     M.ADAPTER, state=adapter_end, inferred=True)
@@ -208,14 +222,13 @@ def protocol_graph():
          geometry=end_geometry)
  g.annotate(DetailView(
      "ligate", "INFERRED — one sealed end using a legacy PE DNA adapter reference",
-     "The cited MAP procedure uses adenylated DNA and annealed Illumina PE adapters. "
-     "The vendor's obsolete PE DNA orders support this selected local junction. "
-     "The exact CAP stock and its native junctions remain open.",
+     "The cited MAP procedure uses dA-tailed DNA and annealed Illumina paired-end adapters. "
+     "The bases follow the standard Illumina PE adapter oligos, drawn as inferred.",
      pe_end_reference(sealed=True),
  ))
  protein_state=Scene();protein_state.strand('protein',[role('purified recombinantCXXC protein')]);protein_state.strand('bacterialDNA',[role('possible contaminatingbacterialDNA targetedbyDNaseI')])
- protein=g.input('cxxc_protein','CXXC reagentpreparation withpossiblebacterialDNA;100mg source amount',M.MOLECULAR,state=protein_state)
- dnase=g.input('dnase','DNaseI700U;roomtemperature90min; acts on CXXC preparation, not sampleDNA',M.CATALYST)
+ protein=g.input('cxxc_protein','CXXC reagent preparation with possible bacterial DNA',M.MOLECULAR,state=protein_state)
+ dnase=g.input('dnase','DNase I (700 U); acts on the CXXC preparation, not sample DNA',M.CATALYST)
  treated_state=Scene();treated_state.strand('protein',[role('originalCXXC protein; not aDNaseIsubstrate')]);treated_state.strand('DNAproducts',[role('bacterialDNA/DNaseIdigestionproducts; hydrolysisnotphysicalremoval')])
  treated=g.product('dnase_treated_cxxc','CXXC preparation after bacterialDNA digestion',M.MOLECULAR,state=treated_state)
  g.react('clean_cxxc','Digest bacterialDNA in CXXC reagent preparation',K.DIGESTION,((protein,I.TEMPLATE),(dnase,I.CATALYST)),(treated,))
@@ -224,17 +237,17 @@ def protocol_graph():
  g.react('immobilize','Immobilize recombinantCXXC on nickelSepharose',K.BINDING,((treated,I.TEMPLATE),(ni,I.SELECTION)),(immobilized,))
  buffer=g.input('binding_buffer','columnbuffer0.1MNaCl',M.CONDITION)
  bound_state = deepcopy(adapted.state)
- bound_state.note('DNA', 'CXXC selection retains the original adapter-bearing DNA. The exact junctions remain open.')
+ bound_state.note('DNA', 'CXXC selection retains the original adapter-bearing DNA. Its CpG bases are not converted.')
  bound_state.strand('reagent residuals', [
      role('Possible CXXC preparation DNA fragments and other reagent remnants'),
  ])
  bound = g.product('bound', 'CXXC-bound adapter-bearing DNA population',
                    M.MOLECULAR, state=bound_state)
  flow = g.product('flowthrough', 'Physically unbound column fraction', M.WASTE)
- g.react('bind','Bind adapterDNA toCXXCmatrix in0.1MNaCl',K.AFFINITY_CAPTURE,((adapted,I.TEMPLATE),(immobilized,I.SELECTION),(buffer,I.CONDITION)),(bound,flow));g.discard(flow,'Columnflowthrough physically separated; no complete methylationclass specificity asserted.')
+ g.react('bind','Bind adapter-bearing DNA to the CXXC matrix',K.AFFINITY_CAPTURE,((adapted,I.TEMPLATE),(immobilized,I.SELECTION),(buffer,I.CONDITION)),(bound,flow));g.discard(flow,'Columnflowthrough physically separated; no complete methylationclass specificity asserted.')
  wash=g.input('wash_buffer','selectedhuman600mMNaCl; mouse560mM is separate',M.CONDITION)
  washed=g.product('washed','salt-washed retainedDNA',M.MOLECULAR,state=bound.state);waste=g.product('wash_waste','physically removed washfractions',M.WASTE)
- g.react('wash','Wash CXXCcolumn with600mMNaCl',K.CLEANUP,((bound,I.TEMPLATE),(wash,I.CONDITION)),(washed,waste));g.discard(waste,'Actual columnwash fractions; no CpGbase is chemically changed.')
+ g.react('wash','Wash weakly bound DNA from the CXXC column',K.CLEANUP,((bound,I.TEMPLATE),(wash,I.CONDITION)),(washed,waste));g.discard(waste,'Actual columnwash fractions; no CpGbase is chemically changed.')
  salt=g.input('elution','1MNaCl elutionbuffer',M.CONDITION)
  fraction = g.product('cap_elution_fraction', 'Representative 1 M NaCl CAP eluate fraction',
                       M.MOLECULAR, state=washed.state)
@@ -242,7 +255,7 @@ def protocol_graph():
                              M.MOLECULAR, state=washed.state)
  spent_matrix = g.product('spent_cxxc_matrix','Used CXXC matrix with possible retained DNA',
                           M.MOLECULAR)
- g.react('elute', 'Collect the CAP eluate fractions with 1 M NaCl',
+ g.react('elute', 'Elute the CXXC-retained DNA fractions',
          K.EXTRACTION, ((washed, I.TEMPLATE), (salt, I.CONDITION)),
          (fraction, other_fractions, spent_matrix))
  g.mark_terminal(Terminal(spent_matrix.id, Disposition.UNRESOLVED,
@@ -279,7 +292,7 @@ def protocol_graph():
          (pcr_template, column_exclusions), changes_molecule=False, source=sample_source)
  g.discard(column_exclusions, "Physical MiniElute workup fractions; molecular recovery remains unassigned.")
  g.declare_reviewed_scope((pre_pcr_column.id, "blood_pre_pcr_cleanup"), sample_source)
- genomic_interval = pcr_template.state.strands["DNA"].segs[1]
+ genomic_interval = pcr_template.state.strands["DNA"].segs[3]
  first_copy, second_copy = legacy_pe_reference_copies(genomic_interval)
  primer_reference = "Illumina paired-end DNA sample preparation oligo table, PCR primers 1.0 and 2.0"
  primer_a = g.input("primer_a", "Reference candidate for the native end-A PCR primer", M.OLIGO,
@@ -313,9 +326,9 @@ def protocol_graph():
           (conditions, I.CONDITION), (cycle_program, I.CONDITION)), (amplified,),
          geometry=PCRGeometry.unavailable(pcr_template.state,
                                           reason="The recovered CAP adapter DNA is the PCR template. "
-                                                 "The legacy PE Primer 2 contact requires the sealed dA-adapter junction. "
-                                                 "Primer 1 is shown on a complementary daughter. "
-                                                 "The study stocks and native occupancy remain open."),
+                                                 "PE PCR Primer 2.0 anneals across the sealed dA-adapter junction "
+                                                 "and PE PCR Primer 1.0 on its complementary copy; both contacts "
+                                                 "are shown in the closed primer views."),
          source=source)
  g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 1.0 on the first copy",
              second_copy.statement, state=second_copy.rows()))
@@ -424,18 +437,15 @@ def protocol_graph():
      state=observed_read_interval,
  ))
  g.sequence(submitted, SequencingPlan(
+     library=amplified_reference,
+     primers=(PE_READ1_PRIMER,),
      acquired_roles=("Read 1",),
+     read_uses={"Read 1": "include"},
      deposited_reads=tuple(
          DepositedReadLayout(run, (("Read 1", length),), f"https://www.ncbi.nlm.nih.gov/sra/{run}")
          for run, length in DEPOSITED_RUNS
      ),
-     read_uses={"Read 1": 'The paper describes human alignment to hg18 with MAQ and a minimum '
-                             'mapping score of 30. The human blood GEO record names the mouse '
-                             'assembly in its processing field, so the assembly actually used '
-                             'for this deposit remains unresolved.'},
-     limitation=SEQUENCING_ENDING + " The cited Skene procedure reports 37-base reads for "
-                "its own reference preparation. The CAP run and read-filter evidence are "
-                "kept separately from those predecessor settings."))
+     limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope((
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "repair_workup", "recover_blunt", "klenow",
      "tail_datp", "tail_buffer", "a_tail", "tail_workup", "recover_tailed",
@@ -446,7 +456,9 @@ def protocol_graph():
      "library_pcr", "gel", "gel_select", "library"), source)
  g.add_source_item(SourceItem(
      "native_library_geometry", "Study-specific CAP library geometry and run configuration",
-     "The cited Skene procedure and vendor oligo table support a conditional product. "
-      "The selected blood sample describes an approximate gel band. Exact adapter stock, "
-      "occupied PCR sites and physical run settings remain unverified."))
+     "The cited Skene procedure names Illumina paired-end adapters, adapter-complementary "
+      "PCR primers and the standard Illumina Genome Analyzer protocol. The selected blood "
+      "sample describes an approximate gel band and five deposited single-end runs."))
+ g.cover_source_item(SourceCoverage(
+     "native_library_geometry", "modelled", "acquired_library"))
  return g

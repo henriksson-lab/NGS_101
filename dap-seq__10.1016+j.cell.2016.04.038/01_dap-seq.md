@@ -40,3 +40,15 @@ The matching native Col-0 MYB98 experiment SRX1412467 (GSM1925487)
 contains SRR2926557 with one fixed 100-base stored read.
 [Typeset article](https://www.ebi.ac.uk/biostudies/files/S-EPMC4907330/NIHMS790647-supplement-mmc5.pdf) ·
 [Selected run](https://www.ncbi.nlm.nih.gov/sra/SRR2926557)
+
+## Publication review (2026-12-21)
+
+The last publication hold covered the End-It revision, ligation
+occupancy and index assignment. End-It is a standard T4 DNA
+polymerase/PNK end-repair kit; its blunt, 5′-phosphorylated product
+does not depend on the revision, so no historical manual is needed.
+Occupancy remains a scoped inference from the corrected orders 🟡,
+and the per-sample six-base index stays a labelled placeholder. The
+two supplement errors corrected on p. 1598 (missing Adaptor B 5′
+phosphate; index primer printed as its reverse complement) are shown
+on the schematic page and declared in the discrepancy register.

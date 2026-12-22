@@ -289,6 +289,12 @@ def graph_for_scope(footprints=False,aha_present=True):
         'The v260220 AHA003-R manual identifies sBlock RM8 and uses a different, '
         'bead-bound click route. Applicability of the formulation to the published '
         'soluble DBCO-PEG4-biotin capture remains open.'))
+    g.cover_source_item(SourceCoverage(
+        'capture_stock_identity', 'not applicable',
+        reason='Reviewed 2026-12-20: the published eLife v2 Results and Key Resources describe sBlock '
+               '(IMMAGINA #SM8) as an anisomycin-based ribosome-stalling drug added at 1× to cells, '
+               'lysis and wash buffers. Its proprietary formulation does not enter the RNA, the '
+               'DBCO-PEG4-biotin click, the library or the reads, so it does not affect the drawing.'))
     if footprints:
         g.add_source_item(SourceItem(
             'footprint_library_assembly', 'Historical RiboLace module 2 library assembly',

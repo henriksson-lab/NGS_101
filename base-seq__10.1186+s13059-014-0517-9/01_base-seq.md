@@ -67,3 +67,15 @@ Inspected original scopes: Published PMC4269956 main XML/PDF: Methods346–356 H
 Remaining bounded physical/model work: Document exact source/model hold, retain pending_geometry without renaming or exclusion. Preserve actual eight PCR2wells and1/3/5/7/9minute nested-deletion aliquots, as well as real45mL dilute ligation/two22.5mL precipitation tubes and combined pellets. Current scalar code labels these arrays but does not allocate actual stock contributions/QC/remainders. Expose physical dNTP/catalyst/PNK components, GlycoBlue in actual precipitation and loaded adapter+catalyst from the same true source transposome supply; do not represent the physical tagmentation adapter solely as a catalyst. Actual1ng input selected from6ul concentrated circle stock; Step8 25ul tagmented template+15ulNPM+5ul each5uM custom PCR primers. Respect separate known-source component supply, unknown historical kit polymer geometry remains explicit. Step8 adds water to100ul/65ulAMPure then25ul eluate; actual1ul Bioanalyzer QC, KAPAqPCR and18pM library loading contributions need stock remainders. No arbitrary sample index/PhiX or canonical Nextera endpoints. Original Tablep3 internal biotin is physical T with five PS bonds; customR2 has two terminal PS bonds, and two-base AT insertion marks internal standard. Main sampleS7.1 combines35000patient/5000internal genomes after separate barcoding; do not generalize every HBV preparation to that specific sample mixture.
 
 The private preview remains private, and the original required source item remains uncovered. No requested scope was excluded, renamed or covered with an opaque library endpoint. Existing runtime source-inventory enumeration is recorded as technical debt, not accepted as an independent source inventory. Source documents deferred in the closed capped pass remain unreviewed; their information is not claimed absent. No new sources or architecture work were undertaken.
+
+## Wave-4 triage (2026-12-21)
+
+The Nextera XT Sample Preparation Guide cited by Additional file 2 Step 8 is
+not needed under the 2026-12-20 standard-vendor-chemistry rule: Step 8 uses
+the standard XT tagmentation and Nextera PCR Master Mix but replaces the kit
+index primers with the study's printed NexteraXT-PE1 and
+Illumina-PE2_HBV-For.RevComp primers. The page stays disabled because the
+model still has no molecular states for the HBV route (barcode assignment,
+SbfI/ExoIII nested deletion, S1 blunting, circularization, tagmentation and
+the custom-primer final library), so it fails the ends, read-content and
+visible-sequence gates.

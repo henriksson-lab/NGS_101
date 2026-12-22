@@ -40,7 +40,7 @@ def render() -> str:
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("tagged", "depleted"),
                                           ("resorted", "tagged"),
-                                          ("library", "resorted"))),
+                                          ("loaded_library", "resorted"))),
         '<details><summary>Sequencing handoff and source conventions</summary>',
         info(M.CAVEAT), handoff_section(graph), '</details>', '</div>',
     ))

@@ -27,7 +27,7 @@ The first published experiments also used distal linker L2. The later L3 carries
 
 ## Open questions
 
-- 🔴 Study-specific adapter index member, complete kit oligo orders and actual use of kit PCR enrichment remain unresolved.
+- 🔴 The paper does not report which six-base TruSeq index each sample received or whether the kit PCR enrichment was run. 🟡 The adapter and PCR primers are drawn from the standard TruSeq Universal Adapter, single-index Indexed Adapter and PCR Primer 1.0/2.0 orders (Illumina Adapter Sequences; 2026-12-20 standard-vendor-chemistry rule), marked inferred.
 - 🔴 Linker 5′ phosphorylation and the exact biotin chemistry (internal biotin-dT vs. another linkage) are not stated.
 - 🔴 Read lengths and index reads for the GAII/HiSeq runs.
 - The L2 initial distal linker and the Roche 454 P4/P5 branch are not drawn.
@@ -60,8 +60,7 @@ construction details remain open.
 🟡 Applying “Repair Ends” to the molecule recovered after XhoI fills the opposing 5′ TCGA overhangs while preserving the original tag strands. The “Adenylate 3′ Ends” section adds one 3′ dA to each strand and describes the complementary adapter 3′ dT. The ligated precursor is distinct from the representative enriched product. BLESS does not identify a kit branch, adapter index member, whether PCR enrichment was used, or index read cycles. Guide defaults are not assigned to BLESS.
 
 The guide-compatible ligation view retains the two tags around the same
-genomic duplex and shows the local dA/dT junctions. Outer adapter
-structure and native PCR footprints remain unassigned. In the illustrated
+genomic duplex and shows the local dA/dT junctions. In the illustrated
 orientation, Read 1 enters through the proximal tag and Read 2 enters
 through the distal tag. The top strand therefore carries the distal
 tag’s reverse complement. The earlier distal-tag orientation was a
@@ -70,3 +69,7 @@ repository modeling error.
 ### Checkpoint 4060 source follow-up
 
 The published Illumina sequencing Methods name two library checks, Bioanalyzer High Sensitivity DNA and KAPA qPCR, followed by cBot clustering. The human sequencing graph now keeps both assay portions separate from the retained paired-end library. The kit enrichment remains conditional and no acquired index cycles are assigned. [Published BLESS Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3651036/)
+
+### 2026-12-20 standard TruSeq adapter round
+
+🟡 The ligation input is now the standard TruSeq LT Y adapter: the universal adapter (P5/Read 1 arm ending in a 3′ dT) annealed through its 12-base core to the 5′-phosphorylated single-index adapter (Read 2 arm, six-base i7 index as N, P7). The ligated product carries both adapters on both strands with the dA/dT junctions marked, and the kit enrichment uses PCR Primer 1.0 (P5 end) and PCR Primer 2.0 (P7) with exact computed footprints. Basis: TruSeq DNA Sample Preparation Kit v2 named in the Methods; standard Illumina sequences (2026-12-20 rule). Still not reported by the paper: the index per sample and whether or how many enrichment cycles were run.

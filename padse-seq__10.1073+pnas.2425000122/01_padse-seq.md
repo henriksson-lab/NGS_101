@@ -49,3 +49,32 @@ The [PRJNA1185922 NCBI run summary](https://trace.ncbi.nlm.nih.gov/Traces/sra-db
 The original fixed-cell Supplementary Fig. S17 on PDF page 22 shows a 51-base analyzed interval for the approximately 30 nm case. Its first 21 bases are the protein field, followed by 30 molecular-ID bases. The HER1 example starts with `ACGTACGAGTCTTTATGTGCC`, matching the printed BPcel-1 order. The independent Sanger comparison in Fig. S15 marks the six-base HER1 barcode `ACGTAC`. The schematic infers that both fields survive in the selected reporter copy and leaves the exact native junction and instrument read placement open.
 
 The experiment XML for the linked project identifies SK-BR-3, BT-474 and MCF-7 groups labelled CRE and DRE. The SK-BR-3 CRE1 and DRE1 examples each store two 150-base reads on NovaSeq 6000. The defining article and supplement leave those group labels unmapped to the specific HER2 proximity range and preparation shown here.
+
+## Publication-hold review and bounded read check (2026-12-20)
+
+The `unassembled` source item stays uncovered. The published article and SI
+were rechecked for delegations. The SI NGS Methods (lines 124–132) end at
+"5 ng converted DNA for each sample were sent to Sangon Biotech ... for
+sequencing library preparation and sequencing" and cite no protocol, kit or
+adapter set. No document discloses the provider's library additions, so the
+sequenced construct's outer ends cannot be taken from a source.
+
+🟡 Bounded raw-read check, kept distinct from any physical assignment. ENA
+run SRR31346286 (SRX26723271, SK-BR-3 CRE1, paired NovaSeq 6000) was
+checked. The first 4,000 Read 1 records were taken from a byte-range download
+and deleted after counting. 3,614 begin at base 2 with FP142s
+(`AACCAAATAAACAACAGTCTTTAA`). 3,534 contain the RPcel complement
+`CTTGAGATGAAACTGAATGTGCTGA` immediately followed by
+`TGGAATTCTCGGGTGCCAAGG`, the TruSeq small-RNA 3′ adapter motif, then
+`AACTCCAGTCAC` and a recurring `GACTTA…` index-like window (3,594 reads).
+768 carry the printed BPcel-1 HER1 field `ACGTACGAGTCTTTATGTGCC`. Read 2 was
+not inspected. This suggests a provider library in which Read 1 starts at
+the FP142s end and the RPcel end is followed by a small-RNA-type 3′ adapter
+with an index. The observation does not yet establish the provider's 5′
+adapter, the physical junctions, or that the CRE/DRE group labels match the
+selected HER2 fixed-cell route.
+
+Next step: map the CRE/DRE groups to the article's experiments. Then decide
+whether the observed read motif supports a scoped, labelled inference of the
+provider adapters at both ends, check Read 2 for the opposite junction, and
+only after that cover the `unassembled` item.

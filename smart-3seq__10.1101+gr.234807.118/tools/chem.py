@@ -68,7 +68,14 @@ FIRST=TRUSEQ_READ2[:-1]+'T'*30+'V'
 SECOND_PREFIX='C'+TRUSEQ_READ1[-21:]
 SECOND=SECOND_PREFIX+'N'*5+'GGG'
 PCR_P5=P5+TRUSEQ_READ1[4:]
-PCR_P7=P7+'N'*6+TRUSEQ_READ2
+# Supplemental File 2 p.10 prints 48 six-base [i7] choices; index 1 (CGT GAT, primer strand)
+# is drawn as the representative printed member.
+REPRESENTATIVE_I7='CGTGAT'
+PCR_P7=P7+REPRESENTATIVE_I7+TRUSEQ_READ2
+# Quail et al. 2008 Supplementary Protocol 11 qPCR oligos (cited delegate).
+QUAIL_F='AATGATACGGCGACCACCGAGATC'
+QUAIL_R='CAAGCAGAAGACGGCATACGAGATC'
+QUAIL_DLP='CCCTACACGACGCTCTTCCGATCT'
 SOURCE_ORDERINGS={'first':'/5Biosg/'+FIRST,'second':'/5Biosg/'+SECOND_PREFIX+'N'*5+'rGrGrG','P5':PCR_P5[:-1]+'*'+PCR_P5[-1],'P7':P7+'[i7]'+TRUSEQ_READ2[:-1]+'*'+TRUSEQ_READ2[-1]}
 AUTHORITY='Published PMC6836736main136–146/154 plus SupplementalFile2 printedJan8,2019 standardintactRNA/option2/actualoligopage10. No FFPE/LCM merge.'
 def first_scene():return oligo(FIRST,mod5='biotin')
@@ -88,7 +95,8 @@ def anchored_first_primer():
 
 
 UMI = feature('smart3seq.umi', 'umi', 'random')
-INDEX = feature('smart3seq.i7', 'sample_index', 'unknown')
+INDEX = feature('smart3seq.i7', 'sample_index', 'fixed',
+                note='representative printed index 1 of 48 (Supplemental File 2 p.10)')
 
 
 def second_scene():
@@ -105,7 +113,7 @@ def p7_scene():
     s = Scene()
     s.strand('primer', [
         Segment('source P7', P7),
-        Segment('source i7 interval', 'N' * 6, placeholder=True, feature=INDEX),
+        Segment('source i7 index 1 (representative of 48 printed)', REPRESENTATIVE_I7, feature=INDEX),
         Segment('source reverse read tail', TRUSEQ_READ2),
     ])
     return s
@@ -130,7 +138,7 @@ def indexed_product(template):
         Segment('retained 1S-side tract outside the PCR footprint',
                 revcomp(FIRST[-31:-2]), inferred=True),
         Segment('copied P7 primer binding region', revcomp(TRUSEQ_READ2), inferred=True),
-        Segment('sample i7 interval', 'N' * 6, placeholder=True, feature=INDEX),
+        Segment('sample i7 index 1, read orientation', revcomp(REPRESENTATIVE_I7), feature=INDEX),
         Segment('copied P7', revcomp(P7), inferred=True),
     ], 'Representative indexed PCR product strand')
 
@@ -158,7 +166,7 @@ def render_page():
             sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'],
                          'Sample index', 'demultiplex'),
         ), "Reference RNA on NextSeq 500 High Output v2 (FC-404-2005). Native primer sites "
-           "and the selected sample index remain open."),
+           "use printed index 1 (read as ATCACG) to represent the 48 printed i7 choices."),
         panel(duplex_rows(library, label="reference-RNA library", unpaired=unpaired),
               caption="INFERRED — representative Smart-3SEQ library with 5-base UMI and 6-base sample-index positions"),
         info('The released parser moves the first five bases to the read name and drops bases '
@@ -261,41 +269,36 @@ def protocol_graph():
     retained = g.product('qpcr_remainder', 'Library stock retained for normalization', K.MOLECULAR, state=b.x.state)
     g.react('qpcr', 'Allocate a separate qPCR aliquot from the purified library', S.SPLIT,
             ((b.x, R.TEMPLATE),), (analytical, retained), changes_molecule=False, source=qpcr_source)
-    probe = g.input('qpcr_probe', 'Dual-labeled library quantification probe; exact stock unassigned',
-                    K.OLIGO, source=qpcr_source)
+    # Quail et al. 2008 Supplementary Protocol 11 (cited by Foley et al. for the
+    # dual-labeled probe qPCR) prints these oligos. Foley et al. print no orders of
+    # their own, so their use here is INFERRED inheritance of the cited assay.
+    qref = 'Quail et al. 2008 (10.1038/nmeth.1270), Supplementary Protocol 11.'
+    probe_state = oligo(QUAIL_DLP, name='Quail DLP', mod5='6-FAM', mod3='TAMRA')
+    probe = g.input('qpcr_probe', 'Quail DLP dual-labeled probe (pairs within the Read 1 arm)',
+                    K.OLIGO, source=qref, state=probe_state, inferred=True)
     assay = g.product('qpcr_assay', 'Used qPCR analytical preparation', K.QC)
     measurement = g.product('qpcr_molarity', 'Amplifiable-library concentration estimate',
                             K.CONDITION, source=qpcr_source)
-    qf = g.input('qpcr_forward', 'Analytical PCR forward primer; study order unassigned',
-                 K.OLIGO, source=qpcr_source)
-    qr = g.input('qpcr_reverse', 'Analytical PCR reverse primer; study order unassigned',
-                 K.OLIGO, source=qpcr_source)
-    qmix = g.input('qpcr_polymerase', 'Analytical PCR enzyme; formulation unassigned',
-                   K.CATALYST, source=qpcr_source)
-    qref = 'Quail et al. 2008 (10.1038/nmeth.1270), Supplementary Protocol 11; reference formulation.'
+    qf = g.input('qpcr_forward', 'Quail c_qPCR_v2.1 P5-side primer', K.OLIGO, source=qref,
+                 state=oligo(QUAIL_F, name='c_qPCR_v2.1'), inferred=True)
+    qr = g.input('qpcr_reverse', 'Quail PE_qPCR_v2.2 P7-side primer', K.OLIGO, source=qref,
+                 state=oligo(QUAIL_R, name='PE_qPCR_v2.2'), inferred=True)
+    qmix = g.input('qpcr_polymerase', 'Platinum Taq in the cited Quail assay', K.CATALYST,
+                   source=qref, inferred=True)
     assay_conditions = g.input(
         'qpcr_reference_additions', 'Reference assay uses buffer, separate magnesium, dNTPs, ROX and water',
         K.CONDITION, inferred=True, source=qref)
     g.declare_reviewed_scope((assay_conditions.id,), qref)
-    g.react('measure_qpcr', 'Measure library concentration by dual-labeled probe qPCR',
+    g.react('measure_qpcr', 'INFERRED — measure library concentration with the cited Quail probe qPCR',
             S.PCR, ((analytical, R.TEMPLATE), (qf, R.STRUCTURAL), (qr, R.STRUCTURAL),
                     (qmix, R.CATALYST), (probe, R.STRUCTURAL), (assay_conditions, R.CONDITION)),
             (assay, measurement), source=qpcr_source,
-            geometry=PCRGeometry.unavailable(
-                analytical.state, reason='The study names the dual-labeled probe assay. Study primer and probe '
-                             'orders, contacts and calibration implementation remain open.'))
-    reference_contact = PCRGeometry.single_contact(
-        analytical.state, PCRPrimer('Quail c_qPCR_v2.1', P5[:23]), strand='bottom',
-        statement='Quail Supplementary Protocol 11 forward primer on the representative library.',
-    )
-    g.annotate(DetailView(
-        'measure_qpcr', 'INFERRED — P5 contact for the cited Quail assay',
-        'Quail et al. Supplementary Protocol 11 gives analytical primers and a 6-FAM/TAMRA probe '
-        'for its paired-end adapter. A matching P5 anchor can be located in the represented '
-        'Smart-3SEQ library. The Quail P7 primer reaches an unassigned Smart-3SEQ index base '
-        'at its 3′ end. The full PCR and exact study stocks remain unresolved.',
-        state=reference_contact.rows(),
-    ))
+            geometry=PCRGeometry.exact(
+                analytical.state, PCRPrimer('Quail c_qPCR_v2.1', QUAIL_F, inferred=True),
+                PCRPrimer('Quail PE_qPCR_v2.2', QUAIL_R, inferred=True),
+                statement='Both Quail primers land on the representative index-1 library. The '
+                          '3′-terminal C of PE_qPCR_v2.2 pairs with the first base of index 1; '
+                          'it mismatches libraries whose printed index does not start with C.'))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is excluded from sequencing.'))
     b.x = retained
     pooling_source = ('Published Smart-3SEQ Methods, Library preparation and '

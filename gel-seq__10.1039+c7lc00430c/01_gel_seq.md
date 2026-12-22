@@ -109,3 +109,44 @@ handles and their own index pairs. The transcript route adds an earlier
 SMART amplification. Its initiating Primer II A contact is still open.
 The transcript library is shown at the readout, and the independent genomic
 DNA library is shown with its own molecular workflow.
+
+## PCR Primer II A and the first copy (2026-12-20)
+
+🟢 SMART-Seq v4 manual 012516, Figure 2, states that the SMART-Seq v4
+Oligonucleotide, the 3′ SMART-Seq CDS Primer II A and PCR Primer II A
+share a stretch of identical sequence. §V.B says PCR Primer II A
+amplifies cDNA from the SMART sequences introduced by the CDS primer and
+the switch oligo. Appendix C says that the amplification primer carries a
+5′ chemical block. The block itself is not identified.
+
+🟡 The manual does not print the primer bases. The Clontech Super SMART
+PCR cDNA Synthesis Kit manual PT3656-1 (PR762285, 2007), §II List of
+Components, prints `5′ PCR Primer II A 5′-AAGCAGTGGTATCAACGCAGAGT-3′`.
+This is the same 23-base tract that opens the Gel-seq SMART-tagged random
+primer printed in the published Experimental section. Gel-seq uses the kit
+primer without modification. Under the 2026-12-20 standard-vendor rule the
+model therefore draws that sequence as inferred and names SMART-Seq v4 as
+the kit. [Clontech PT3656-1](https://www.takara.co.kr/file/manual/pdf/PT3656-1.pdf)
+
+🟡 The representative cDNA is random-primed. It also reaches the RNA 5′ end
+and switches to the SMART-Seq v4 Oligonucleotide, so it ends in a copy of
+the shared tract. Only a cDNA with SMART sequence at both ends amplifies
+exponentially with one primer species. The production PCR therefore draws
+the first Primer II A contact on that 3′ switch-derived tract of the
+recovered first strand. The second contact forms over the copied 5′ handle
+on the new strand. CDS-primed cDNAs carry the same tract at both ends and
+follow the same route. The bases between the transcript and the copied
+tract are left as a placeholder: the non-templated additions and the rest
+of the switch oligo are not printed. Recovery of unamplified hybrids after
+the AMPure cleanup is still not quantified.
+
+## 2026-12-21 publisher PDF and published ESI
+
+The user supplied the RSC publisher PDF and the published Electronic Supplementary Information
+(browser download 2026-12-21, `user_gel-seq_*`). 🟢 The publisher PDF is the same typeset version of
+record as the eScholarship copy already used (word-level comparison differs only in the cover sheet
+and download watermarks), so every Experimental value in these notes stands. 🟢 The ESI
+“Sequencing and De-multiplexing” paragraph reports MiSeq v3 kits with standard sequencing primers,
+27–30 pM loading, at least 50 Read 1 cycles and 8 + 8 index cycles; its positive controls cite the
+SMART-Seq v4 manual and Nextera XT 15031942 Rev. E. The ESI prints no oligo sequences. No
+discrepancy with the model was found.

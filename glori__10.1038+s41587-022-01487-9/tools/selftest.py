@@ -5,6 +5,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
+import illumina as il
+import seqprimers as sp
+from chemdraw import revcomp
 from checks import Check, Source, have
 from storage import sources_root
 graph = chem.protocol_graph()
@@ -16,6 +19,15 @@ check("reference universal primer sees the full first extension",
 check("both identifiers survive on the reference product",
       [part.feature for part in second.product() if part.feature],
       [chem.UMI.feature, first.primer.segments[1].feature])
+plan = graph.sequencing["submitted_library"]
+check("both reference sequencing ends survive cleanup and gel loading",
+      (plan.library.top().startswith(il.P5), plan.library.top().endswith(revcomp(il.P7))),
+      (True, True))
+check("Read 2 reaches the UMI in its first ten cycles",
+      [(span.read, span.cycle_start, span.cycle_end)
+       for span in sp.feature_spans(plan.library, plan.primers, plan.read_lengths)
+       if span.feature == chem.UMI.feature],
+      [("Read 2", 1, 10)])
 source = Source(sources_root() / HERE.parent.name / "s41587-022-01487-9.pdf.txt",
                 "GLORI defining Liu2023 Methods, Library preparation and sequencing")
 if have(check, source):

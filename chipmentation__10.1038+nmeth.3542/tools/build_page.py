@@ -8,11 +8,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chipmentation as M
 import seqprimers as sp
-from chemdraw import (duplex_rows, panel, protocol_graph_panels,
-                      workflow_from_protocol_graph, workflow_panel)
+from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "chipmentation.html"
 
@@ -21,29 +20,30 @@ def render() -> str:
     graph = M.protocol_graph()
     plan, = graph.sequencing.values()
     deposit, = plan.deposited_reads
-    unpaired = tuple(seg.name + "'" for seg in plan.library if seg.is_role_token())
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> maps one end of a fragment from H3K4me1-enriched K562 '
-        f'chromatin. This replicate has one {deposit.reads[0][1]}-base deposited read. '
-        'The sample index is part of the representative PCR product. Its acquisition is unassigned.</p>',
-        panel(duplex_rows(plan.library, label="representative indexed daughter", unpaired=unpaired),
-              cls="long", caption=M.FINAL_CAPTION),
         '<h2>From the ChIP-selected duplex to sequencing</h2>',
         '<p>The H3K4me1 antibody selects chromatin before Tn5 tags the DNA on beads. '
         'The retained duplex passes through crosslink reversal and supernatant recovery. '
         'Nick translation precedes library PCR. A separate analytical qPCR aliquot '
         'supplies the cycle count for the production reaction.</p>',
-        '<p>The native adapter ends and their fill register remain unassigned. The cited '
-        'ATAC-seq primer family supplies the inferred ends in the representative daughter.</p>',
+        '<p>The Nextera kit enzyme transfers the standard S5 and S7 mosaic-end adapters '
+        '(inferred), leaving a 9-nt gap at each end that the first PCR step fills. The cited '
+        'ATAC-seq Ad1_noMX and Ad2.x primers then add P5, the i7 index and P7.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "size_lower_bound", stop_steps=frozenset({"clarify_chromatin"}),
+            graph, "loaded_library", stop_steps=frozenset({"clarify_chromatin"}),
             omit_unchanged=frozenset({"chip_ripa", "chip_ripa_500", "ripa_licl_wash",
                                       "pretag_wash", "posttag_wash", "final_chip_wash", "dna_purification"})),
             caption="From antibody capture to the size-selected library"),
+        SequencingReadout(
+            'loaded_library', caption=M.FINAL_CAPTION,
+            note='The compatible Nextera Read 1 contact enters a fragment from H3K4me1-enriched '
+                 'K562 chromatin. The deposit holds only this read; the paper does not report '
+                 'which Ad2.x index each library carried.',
+            reads=(SourceRead('Read 1', f'{deposit.reads[0][1]} deposited bases',
+                              'Genomic sequence from one end of the selected fragment', 'include'),)),
         '<details><summary>Full ChIP, library preparation and analytical outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '<details><summary>Matched run, alternate read layouts and Tn5 offset</summary>',
@@ -52,9 +52,7 @@ def render() -> str:
         'Supplementary Table 2 lists this preparation as ID 25 and separate paired-end '
         'H3K4me1 runs as IDs 26 and 27.</p>',
         info(M.READ_SPECS_NOTE), '</details>',
-        '<details><summary>Cited ATAC primer orders and conditional library reconstruction</summary>',
-        sp.diagram(plan.library, (sp.NEXTERA["R1"],),
-                   caption="INFERRED — compatible Read 1 entry after the full forward mosaic end"),
+        '<details><summary>Cited ATAC primer orders</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '</div>',
     ), collapse_detail_views=True)

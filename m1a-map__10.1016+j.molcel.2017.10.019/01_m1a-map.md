@@ -142,3 +142,48 @@ The recovered attachment labelled Methods S1 and the publisher
 mmc1 PDF both contain Supplementary Figures S1–S6. Neither carries
 the detailed m1A-MAP procedure. The original methods and directly
 cited 2016 IP preparation remain open.
+
+## Methods S1 recovered and reviewed (2026-12-20)
+
+The detailed protocol is `NIHMS915125-supplement-1.pdf`, titled “m1A-MAP
+protocol”, from the BioStudies mirror of PMC5722686
+([original](https://ftp.ebi.ac.uk/pub/databases/biostudies/S-EPMC/686/S-EPMC5722686/Files/NIHMS915125-supplement-1.pdf)).
+PMC labels supplement-2 as Methods S1, but supplement-2 holds Figures S1–S6;
+the protocol text is supplement-1. Earlier passes checked only supplement-2.
+
+What it confirms or adds 🟢:
+
+- Oligos are verbatim identical to the associated Methods: 3′ RNA linker
+  `5’rAPP-AGATCGGAAGAGCGTCGTG-3SpC3`, RT primer `ACACGACGCTCTTCCGATCT`,
+  5′ adaptor `5PhosNNNNNNNNNNAGATCGGAAGAGCACACGTCTG-3SpC3`.
+- Section 1, IP: 40 µg poly(A) RNA fragmented 5 min at 94 °C, stopped and
+  ethanol-precipitated; 5 µl kept as input; IP with 5 µg anti-m1A in IPP
+  buffer overnight, Protein A/G UltraLink resin, IPP/low-salt/high-salt/TEN
+  washes, two elutions with 3 mg/ml N1-methyladenosine, phenol–chloroform.
+  10 µl of the 30 µl IP RNA is the (−) demethylase sample; 20 µl is treated.
+- Section 2, demethylation: 0.4 pmol AlkB, final concentrations as in the
+  Methods. The mix table's components sum to 20 µl but its printed total
+  is 40 µl (declared discrepancy; see below).
+- Section 3: PNK, linker ligation, deadenylase/RecJf, TGIRT RT and ExoI,
+  N10 adaptor ligation with T4 RNA ligase 1, as already modelled. PCR uses
+  NEB High-Fidelity 2X PCR Master Mix with the NEB Universal primer and an
+  NEB Index primer, 12–15 cycles; 1.8× XP beads; 8% TBE gel, 160–300 bp
+  band, TE elution, ethanol precipitation; HiSeq X10 PE150.
+
+The cited Li et al. 2016 IP description (doi:10.1038/nchembio.2040) is not in
+PMC and its Online Methods were not served on the checked route. Methods S1
+section 1 spells out the IP actually used for m1A-MAP, so the model takes the
+IP from Methods S1 and the 2016 text adds no step to this route.
+
+The NEB Universal and Index primers are standard vendor chemistry (user
+decision 2026-12-20); their sequences match the primers printed in the
+associated Methods. The source item `detailed_source_and_geometry` is now
+covered.
+
+Published discrepancies shown on the page and declared in the graph:
+
+- Demethylation mix volume: Methods S1 §2b components sum to 20 µl, printed
+  total 40 µl; the associated Methods say a 20 µl mixture. Final
+  concentrations fit 20 µl mix + 20 µl RNA.
+- Instrument: Methods and Methods S1 say HiSeq X Ten PE150; SRA
+  SRX3048914–SRX3048916 list HiSeq 2500 with one deposited 150-base mate.

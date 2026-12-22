@@ -104,6 +104,48 @@ published RNA-only Methods (JATS lines 190–191) give the P5, aliquot i5 and
 Read 1 arm. The named v3 reference (CG000183 Rev A Appendix p. 54)
 constrains the 16-base droplet barcode, 12-base UMI and poly(dT)-derived
 tract on that molecule. The final reference library retains the
-poly(dT)-derived tract. The Multiome fragment keeps a bounded insert
-because the cited RNA-only bead documentation does not establish its
-historical bead design.
+poly(dT)-derived tract. The Multiome RNA fragment carries the installed P5,
+aliquot i5, Read 1 arm and identifiers through the same conditioning and
+ligation steps. Its GEM cDNA shows the compatible Rev A Multiome bead handle.
+The precise historical bead revision and Multiome RNA identifier widths stay open.
+
+## Multiome ATAC library and sequencing contacts
+
+The published paired-retina method names the Single Index Kit N, PN 1000212.
+The compatible 10x CG000338 Rev A workflow (steps 8–9 and Appendix p. 80)
+supports a strand running from P5 through the 16-base droplet barcode, the
+eight-base `CGCGTCTG` spacer and the Read 1 arm into the transposed insert.
+The opposite flank carries the Read 2 arm complement, the eight-base Sample
+Index N window and the P7 complement. The diagram marks this full candidate
+as inferred from the named kit. The sample well and exact stock revision
+remain open. [10x CG000338 Rev A](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf)
+
+The route carries the inferred bead interval through GEM barcoding and mixed
+preamplification, then shows the compatible endpoint after the study's ATAC
+index PCR and double-sided selection. It keeps possible cDNA carryover separate.
+Read 1 and Read 2 approach opposite insert ends. The 24-cycle i5 acquisition
+in the reverse-complement workflow starts with `CAGACGCG`, then reads the 16-base
+droplet barcode. i7 reads the eight-base sample index. The Methods report 49
+cycles for Read 2 and the deposited `SRR30902999` mate has 50 bases. The route
+retains both records. No archived reads were sampled.
+
+## Round 2026-12-20 prose review (unresolved-primers queue)
+
+- 🟡 Multiome RNA identifiers are now drawn as a 16-base droplet barcode and 12-base
+  UMI, inferred from the CG000338 Rev A Multiome guide (p. 17: GEX gel-bead oligo with
+  TruSeq Read 1, 16 nt 10x Barcode, 12 nt UMI, 30 nt poly(dT)) and consistent with the
+  28-cycle RNA Read 1 that OAK uses for both RNA routes.
+- 🟡 Both RNA library endpoints now carry the cDNA 3′ dA and the 5′ `GATCGGAAGAGC` of
+  the CG000183 Rev A PN 2000094 Read 2 adapter strand (Appendix p. 54) between the cDNA
+  and the region bound by the published i7 primer, instead of an "unresolved adapter
+  interval".
+- 🟡 cDNA and library PCR polymerase inputs are named as the 10x Amp Mix of the standard
+  Chromium 3′ v3 protocol (CG000183 Rev A, cDNA amplification and Sample Index PCR),
+  which the Methods delegate to; OAK does not report the cycle numbers.
+- 🔴 10x does not print the sequences of the Multiome Pre-Amp Primers (Rev A lists
+  PN 2000271; the OAK article copies print PN 20002714 and PN 2000207), so the
+  preamplification contacts stay undrawn, with that reason stated on the page.
+  The guide does not print complete Sample Index N oligos and the Methods do not name
+  the well used.
+- Visible labels that had been written without spaces or with conditions were rewritten;
+  fixation, Tn5, RT and preamplification settings are now condition inputs.

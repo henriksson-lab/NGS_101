@@ -7,11 +7,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, panel,
                       revcomp, workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 import illumina as il
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
-SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceCoverage, SourceItem, Terminal, Disposition
+SOURCE=('Xiao et al. 2023 doi:10.1038/s41587-022-01587-6, version-of-record Methods '
+        '"Library preparation for eTAM-seq" and "Data preprocessing of eTAM-seq" '
+        '(compared with accepted manuscript PMC10625715 Methods 203–211) and published SI Note 1')
+VOR_METHODS = ('Published Nat. Biotechnol. article, Methods "Library preparation for eTAM-seq" '
+               '(user_etam_s41587-022-01587-6.pdf, text lines 2667–2719)')
 REPORTING_SUMMARY = (
     'https://media.springernature.com/original/springer-static/esm/'
     'art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM2_ESM.pdf'
@@ -25,7 +29,7 @@ CDNA_ADAPTER = '/5Phos/' + 'N' * 6 + CDNA_ADAPTER_BASES + '/3SpC3/'
 
 Q5_SOURCE = 'NEB catalog p. 171, M0544 master mix'
 PAGE_FILE = 'etam-seq.html'
-TITLE = 'eTAM-seq — reverse transcription and cDNA preparation'
+TITLE = 'eTAM-seq — transcriptome-wide m6A by enzymatic adenosine deamination'
 RNA_BODY = role('target RNA fragment')
 RNA_ADAPTER_SITE = Segment('ligated RNA-adapter binding region', RNA_ADAPTER_BASES)
 PRIMER_OVERHANG = Segment('primer 5′ overhang', RT_PRIMER[:1])
@@ -99,24 +103,6 @@ def released_cdna():
     return scene
 
 
-def pcr_arm_references(retained_ligation=None):
-    if retained_ligation is None:
-        parts = (*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS)
-        block = 'C3 block'
-    else:
-        strand = retained_ligation.strands['cDNA']
-        parts, block = strand.segs, strand.mod3
-    template = Construct(parts, name='Selected eTAM-seq adapter-ligated cDNA')
-    r2_arm = Construct([Segment('Standard TruSeq R2 region', il.TRUSEQ_READ2)])
-    first = PrimerExtension(template, r2_arm, len(CDNA_ADAPTER_BASES),
-                            'The standard R2 region pairs to the fixed second-adapter body.',
-                            template_mod3=block)
-    r1_arm = Construct([Segment('Standard TruSeq R1 region', il.TRUSEQ_READ1)])
-    second = PrimerExtension(first.product('Conditional first copy'), r1_arm, len(RT_PRIMER),
-                             'The standard R1 region pairs to the copy of the complete RT primer.')
-    return first, second
-
-
 def deamination_rounds(graph, bound_rna, sample, scope):
     """Track fresh reagent batches and physical drains on the host RNA beads."""
     selected = replace(
@@ -131,13 +117,13 @@ def deamination_rounds(graph, bound_rna, sample, scope):
         catalyst = graph.input(f'tada_{number}', f'TadA contribution for round {number}',
                                MaterialKind.CATALYST)
         conditions = graph.input(f'deamination_conditions_{number}',
-                                 f'Fresh deamination buffer with RNase inhibitor for round {number}',
+                                 f'Fresh deamination buffer with RNase inhibitor, {temperature} °C for 1 h (round {number})',
                                  MaterialKind.CONDITION)
         result = graph.product(f'deamination_mixture_{number}' if number < 3 else 'deaminated',
                                f'Bead-bound RNA and soluble reaction companions after round {number}',
                                MaterialKind.MOLECULAR,
                                chemical_state=selected if number == 3 else None)
-        graph.react(reaction,f'Deaminate bead-bound RNA in round {number} at {temperature} °C for 1 h',
+        graph.react(reaction,f'Deaminate bead-bound RNA (round {number})',
                     StepKind.CHEMICAL_CONVERSION,
                     ((prior,InputRole.TEMPLATE),(catalyst,InputRole.CATALYST),
                      (conditions,InputRole.CONDITION)),(result,))
@@ -161,68 +147,64 @@ def deamination_rounds(graph, bound_rna, sample, scope):
 
 def render_page():
     from page import head, info
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
-    graph = protocol_graph()
+    from chemdraw import protocol_graph_panels
+    from protocol_views import SequencingReadout, SourceRead, assemble_page, deposited_read_layouts
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['submitted_library']
-    states = graph.materials
-    precursor = states['primed_rna']
-    retained = Workflow(MolecularState(precursor.label, tuple(precursor.state.rows())),
-                        track_graph=False)
-    for key, action, note in (
-        ('hybrid', 'Copy the treated RNA into cDNA',
-         'Converted inosine enters the complementary first copy as C. A retained '
-         'adenosine can give the RNA-oriented A call.'),
-        ('purified_cdna', 'Release and recover the first-strand DNA',
-         'The released DNA is separated from the bead-associated template population.'),
-        ('adapted_cdna', 'Attach the cDNA adapter carrying the random identifier',
-         'Its physical 3′ block stays on the donor strand.'),
-        ('submitted_library', 'Copy the adapter-bearing DNA into the sequencing library',
-         'The pictured interval is conditional. The native index contacts and run mask remain open.'),
-    ):
-        material = states[key]
-        retained.react(action, material.state.rows(), name=material.label, note=note)
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p class="research-notes"><a href="01_etam_seq.html">Research notes and remaining source review</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', '60 stored', plan.read_uses['Read 1'], 'not_used'),
-            read_spec('Read 2', '160 stored', plan.read_uses['Read 2'], 'extract_then_include'),
-        ), 'Stored lengths for the selected HeLa FTO-minus sample. Programmed cycles '
-           'and acquired indexes remain open.'),
-        '<p>After adapter trimming, the analysis extracts the first six Read 2 bases '
-        'as a UMI and uses remaining inserts longer than 39 bases. In RNA orientation, '
-        'converted adenosine reads G and retained adenosine reads A.</p>',
-        panel(states['submitted_library'].state.rows(), cls='long',
-              caption='INFERRED — retained cDNA interval with adapter-derived UMI and unresolved ends'),
-        '<h2>From the treated RNA to the retained cDNA library</h2>',
-        workflow_panel(retained, cls='long'),
-        '<details><summary>Dataset extent and acquisition evidence</summary>',
+    readout = SequencingReadout(
+        'submitted_library',
+        caption='INFERRED — HeLa FTO− library with E6440S dual-index arms; index pair unassigned',
+        note='The drawn library is the HeLa FTO− preparation. Its RNA-linked adapter, RT primer and '
+             'cDNA adapter are printed in the Methods; the P5/P7 index arms follow the standard '
+             'E6440S architecture and are inferred. Read 2 starts in the six-base adapter UMI, as '
+             'the Methods state. Read cycles and index reads are not reported.',
+        reads=(
+            SourceRead('Read 1', '60 stored', 'Deposited mate (cDNA orientation); not used by the published analysis.',
+                       'not_used'),
+            SourceRead('Read 2', '160 stored', 'Six-base UMI, then the RNA-sense insert. After adapter trimming '
+                       'the UMI is extracted and inserts longer than 39 bases are mapped; converted '
+                       'adenosine reads G and retained adenosine (including m6A) reads A.',
+                       'extract_then_include'),
+        ),
+        after_html=deposited_read_layouts(plan),
+    )
+    return assemble_page(graph, (
+        head(TITLE),
+        '<main class="wrap" data-protocol-complete="true">'
+        '<h1>' + TITLE + '</h1>',
+        info('<a href="https://doi.org/10.1038/s41587-022-01587-6">Xiao et al. (2023)</a>. '
+             'TadA8.20 deaminates unmethylated adenosine to inosine in bead-bound, adapter-ligated '
+             'RNA; m6A resists. Reverse transcription copies inosine as G in RNA orientation, so a '
+             'retained A marks a candidate m6A. The route shows the HeLa FTO− sample; FTO+ and IVT '
+             'are controls prepared the same way.'),
+        '<p class="research-notes"><a href="01_etam_seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2>From deaminated RNA to the indexed library</h2>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True),
+        readout,
+        '<details><summary>RT primer orders, primer contacts and acquisition evidence</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
         info(plan.limitation),
         info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'),
-        deposited_read_layouts(plan),
-        '</details>',
-        '<details><summary>Full selected preparation and conditional primer contacts</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details></main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def graph_for_control(control):
     if control not in {'FTO-','FTO+','IVT'}:raise ValueError('source controls are FTO-,FTO+,IVT')
     g=ProtocolGraph('eTAM-seq — '+control,authority=SOURCE,representation='published_instance')
     state=SampleState(control,(SitePath('A','A'),) if control=='IVT' else (SitePath('A','A'),SitePath('m6A','m6A')))
-    prior=g.input('bound_rna','RNA3′adapter-ligated/biotin-C1 population; '+control+' target (calibration probes separate)',MaterialKind.MOLECULAR,primary=True,chemical_state=state)
+    prior=g.input('bound_rna','Poly(A)-depleted, fragmented RNA with the biotinylated 3′ adapter, bound to C1 beads ('+control+'; spike-in probes separate)',MaterialKind.MOLECULAR,primary=True,chemical_state=state)
     scope=['bound_rna']
     if control=='FTO+':
-        fto=g.input('fto','FTO in specified demethylation buffer37°C1h',MaterialKind.CATALYST)
+        fto=g.input('fto','FTO in the specified demethylation buffer, 37 °C for 1 h',MaterialKind.CATALYST)
         state=replace(state,selected_site_paths=(*state.selected_site_paths,SitePath('m6A','m6A').erase_selected()))
         treated=g.product('fto_treated','FTO-treated target RNA; residual modification fractions unassigned',MaterialKind.MOLECULAR,chemical_state=state)
-        g.react('demethylate','Source FTO control; no complete demethylation asserted',StepKind.CHEMICAL_CONVERSION,
+        g.react('demethylate','Demethylate m6A with FTO (control arm)',StepKind.CHEMICAL_CONVERSION,
                 ((prior,InputRole.TEMPLATE),(fto,InputRole.CATALYST)),(treated,));prior=treated;scope+=['fto','demethylate']
         washed_fto=g.product('fto_washed','RNA after source FTO bead washing',MaterialKind.MOLECULAR,chemical_state=state)
         fto_waste=g.product('fto_waste','FTO wash fractions',MaterialKind.WASTE)
@@ -230,9 +212,9 @@ def graph_for_control(control):
     changed,state=deamination_rounds(g,prior,state,scope)
     washed=g.product('washed','washed bead-bound RNA after deamination',MaterialKind.MOLECULAR,chemical_state=state)
     reject=g.product('wash_waste','deamination supernatants and washes',MaterialKind.WASTE)
-    g.react('wash','Actual source bead washing; soluble material not automatically waste before separation',StepKind.CLEANUP,
+    g.react('wash','Wash the beads after deamination',StepKind.CLEANUP,
             ((changed,InputRole.TEMPLATE),),(washed,reject));g.discard(reject,'Physical wash fractions');scope+=['wash']
-    primer=g.input('rt_primer','source RT primer',MaterialKind.OLIGO,state=Construct([Segment('RT primer',RT_PRIMER)]))
+    primer=g.input('rt_primer','RT primer (accepted-manuscript order)',MaterialKind.OLIGO,state=Construct([Segment('RT primer',RT_PRIMER)]))
     anneal_heat = g.input('rt_anneal_heat', 'Source annealing at 70 °C for 2 minutes', MaterialKind.CONDITION)
     primed = g.product('primed_rna', 'RNA with annealed RT primer', MaterialKind.MOLECULAR,
                        state=rt_duplex(), chemical_state=state)
@@ -240,10 +222,10 @@ def graph_for_control(control):
             StepKind.HYBRIDIZATION,
             ((washed, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
              (anneal_heat, InputRole.CONDITION)), (primed,))
-    rt = g.input('rt', 'Maxima H− RT50°C1h', MaterialKind.CATALYST)
+    rt = g.input('rt', 'Maxima H− reverse transcriptase', MaterialKind.CATALYST)
     dntp = g.input('rt_dntp', 'Reverse transcription dNTP substrate; source dose unassigned',
                    MaterialKind.MOLECULAR)
-    rt_buffer = g.input('rt_buffer', 'Maxima H− RT buffer with Tris, KCl, MgCl₂ and DTT',
+    rt_buffer = g.input('rt_buffer', 'Maxima H− RT buffer with Tris, KCl, MgCl₂ and DTT; 50 °C for 1 h',
                         MaterialKind.CONDITION)
     rnaseout = g.input('rt_rnaseout', 'RNaseOUT inhibitor', MaterialKind.MOLECULAR)
     copied = replace(state, selected_site_paths=tuple(site.copy() for site in state.selected_site_paths),
@@ -335,23 +317,30 @@ def graph_for_control(control):
     g.react('clean_adapted_cdna_step', 'Purify adapter-ligated cDNA', StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (post_cleanup, InputRole.SELECTION)), (cleaned, post_waste))
     g.discard(post_waste, 'Source physical column cleanup after adapter ligation.')
-    index_source = ('eTAM-seq library preparation names E6440S. NEB instruction manual '
-                    'v11.0_6/26 identifies E6441A as the primer-pair plate in this kit. '
-                    'The historical version and study well assignment remain open.')
-    index_mix = g.input('pcr_index_mix', 'One E6440S premixed dual-index primer pair',
+    index_source = ('Library preparation names NEBNext Unique Dual Index Primer Pairs (E6440S). '
+                    'INFERRED standard NEBNext dual-index architecture (P5–i5–TruSeq Read 1 and '
+                    'P7–i7–TruSeq Read 2; lib/illumina.py, NEB index-primer manuals), drawn under the '
+                    '2026-12-20 standard-vendor-chemistry rule. The study does not report its index pair.')
+    index_mix = g.input('pcr_index_mix', 'One E6440S premixed unique dual-index primer pair',
                         MaterialKind.MOLECULAR, source=index_source)
-    index_views = []
-    for side in ('i5', 'i7'):
-        view = Scene()
-        identifier = feature('etam.' + side, 'sample_index', 'unknown',
-                             note='E6440S dual-index pair; study well unassigned')
-        view.strand(side, [role(side + ' index interval', molecular_feature=identifier)],
-                    label='E6440S ' + side + ' primer; full order unassigned')
-        index_views.append(view)
-    forward = g.product('pcr_forward', 'E6440S i5 primer; study order unassigned',
-                        MaterialKind.OLIGO, state=index_views[0])
-    reverse = g.product('pcr_reverse', 'E6440S i7 primer; study order unassigned',
-                        MaterialKind.OLIGO, state=index_views[1])
+    i5_feature = feature('etam.i5', 'sample_index', 'unknown',
+                         note='E6440S i5 index; the study does not report its pair.')
+    i7_feature = feature('etam.i7', 'sample_index', 'unknown',
+                         note='E6440S i7 index; the study does not report its pair.')
+    i5_primer = Construct([Segment('P5 arm', il.P5, inferred=True),
+                           Segment('i5 index', 'N' * 8, placeholder=True, inferred=True,
+                                   feature=i5_feature),
+                           Segment('TruSeq Read 1 arm', il.TRUSEQ_READ1, inferred=True)],
+                          name='INFERRED E6440S i5 primer')
+    i7_primer = Construct([Segment('P7 arm', il.P7, inferred=True),
+                           Segment('i7 index', 'N' * 8, placeholder=True, inferred=True,
+                                   feature=i7_feature),
+                           Segment('TruSeq Read 2 arm', il.TRUSEQ_READ2, inferred=True)],
+                          name='INFERRED E6440S i7 primer')
+    forward = g.product('pcr_forward', 'INFERRED E6440S i5 primer (P5–i5–Read 1)',
+                        MaterialKind.OLIGO, state=i5_primer, inferred=True)
+    reverse = g.product('pcr_reverse', 'INFERRED E6440S i7 primer (P7–i7–Read 2)',
+                        MaterialKind.OLIGO, state=i7_primer, inferred=True)
     g.react('pcr_index_components', 'Identify the two primers in the same index pair',
             StepKind.GENERIC, ((index_mix, InputRole.TEMPLATE),), (forward, reverse),
             changes_molecule=False, source=index_source)
@@ -366,67 +355,57 @@ def graph_for_control(control):
             StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (q5, nucleotide, buffer),
             changes_molecule=False, source=Q5_SOURCE)
     g.declare_reviewed_scope((premix.id, 'pcr_master_mix_components', buffer.id), Q5_SOURCE)
-    references = pcr_arm_references(cleaned.state)
-    copied = references[-1].product('Conditional copied interval')
-    body = tuple(
-        Segment('Unknown cDNA interval', 'N' * 24, placeholder=True, inferred=True)
-        if segment.placeholder and segment.feature is None else replace(segment, inferred=True)
-        for segment in copied
-    )
-    product = Scene.duplex(body, label='INFERRED — copied reference interval; index ends unassigned')
-    umi_id = supplied_adapter.segs[0].feature.id
-    umi_index = next(i for i, segment in enumerate(body)
-                     if segment.feature and segment.feature.id == umi_id)
-    product.junction('top', body[umi_index - 1].name, body[umi_index].name,
-                     'Copied cDNA–adapter boundary')
-    for side, primer in (('i5', forward), ('i7', reverse)):
-        product.strand(side, primer.state.strands[side].segs,
-                       label='Source ' + side + ' library identifier; exact member and position open')
-    pcr_preparation = deepcopy(product)
     parent = cleaned.state.strands['cDNA']
+    r2_tail = revcomp(il.TRUSEQ_READ2)
+    if not r2_tail.startswith(CDNA_ADAPTER_BASES):
+        raise ValueError('the printed cDNA adapter must be the 5′ part of the Read 2 complement')
+    body = (
+        Segment('P5 arm', il.P5, inferred=True),
+        Segment('i5 index', 'N' * 8, placeholder=True, inferred=True, feature=i5_feature),
+        Segment('TruSeq Read 1 5′ arm', il.TRUSEQ_READ1[:-len(RT_PRIMER)], inferred=True),
+        *(Segment('Copied cDNA interval', 'N' * 24, placeholder=True, inferred=True)
+          if segment.placeholder and segment.feature is None else segment
+          for segment in parent.segs),
+        Segment('TruSeq Read 2 arm completion', r2_tail[len(CDNA_ADAPTER_BASES):], inferred=True),
+        Segment('i7 index', 'N' * 8, placeholder=True, inferred=True, feature=i7_feature),
+        Segment('P7 arm', il.P7_RC, inferred=True),
+    )
+    if Construct(body).top().find(il.TRUSEQ_READ1) < 0:
+        raise ValueError('the RT primer copy must complete the TruSeq Read 1 arm')
+    product = Scene.duplex(body, label='INFERRED — indexed eTAM-seq library (E6440S architecture)')
+    product.junction('top', 'Copied cDNA interval', supplied_adapter.segs[0].name,
+                     'Copied cDNA–adapter boundary')
+    pcr_preparation = deepcopy(product)
     pcr_preparation.strand(
         'retained first strand', parent.segs, mod3=parent.mod3,
-        label='Original cDNA with C3 block, separate from the newly copied duplex',
+        label='Original cDNA with C3 block, separate from the amplified duplex',
     )
-    pcr_preparation.junction('retained first strand', retained_cdna.segs[-1].name,
-                             supplied_adapter.segs[0].name, 'Original cDNA–adapter seal')
-    amplified = g.product('amplified', 'Indexed PCR preparation with one conditional copied interval',
+    amplified = g.product('amplified', 'Indexed PCR preparation',
                           MaterialKind.MOLECULAR, state=pcr_preparation, inferred=True)
-    cycle_program = g.input('library_cycle_program', 'Typically 10–11 cycles in the accepted manuscript',
+    cycle_program = g.input('library_cycle_program', 'Typically 10–11 cycles',
                             MaterialKind.CONDITION)
-    g.react('library_pcr', 'Amplify the cleaned adapter-ligated cDNA',
+    g.react('library_pcr', 'Amplify the adapter-ligated cDNA with the dual-index primers',
             StepKind.PCR, ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (reverse, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
                            (nucleotide, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
                            (cycle_program, InputRole.CONDITION)),
             (amplified,),
-            geometry=PCRGeometry.unavailable(
-                cleaned.state, reason='The cleaned adapter-ligated molecules contain candidate retained arms. '
-                'The first reference uses the recovered strand; the other requires its daughter. '
-                'Historical E6440S primer orders and native occupancy remain open.'),
-            source='eTAM-seq PMC10625715, Methods, library preparation, line 211')
-    first_contact, later_contact = references
-    primer_limit = ' The historical E6440S primer orders and study well assignment remain open.'
-    g.annotate(DetailView(cleaned.id, 'INFERRED — reference contact on the retained first strand',
-                          first_contact.statement + primer_limit, state=first_contact.rows()))
-    g.annotate(DetailView('library_pcr', 'INFERRED — reference contact after the first copy',
-                          later_contact.statement + primer_limit, state=later_contact.rows()))
-    finishing_source = 'eTAM-seq PMC10625715, Methods, library preparation, line 211'
+            geometry=StrandPCRGeometry(cleaned.state, (
+                PCRStrandContact('cDNA', reverse.id, i7_primer, len(CDNA_ADAPTER_BASES)),),
+                statement='INFERRED — the 3′ end of the E6440S i7 primer (TruSeq Read 2) pairs with the '
+                          'printed 22-base cDNA adapter. The i5 primer’s Read 1 3′ end repeats the RT '
+                          'primer and therefore acts on the first copy.'),
+            source=VOR_METHODS)
+    finishing_source = VOR_METHODS
     beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION,
                     source=finishing_source)
     library = g.product('clean_library', 'Purified indexed library preparation',
-                        MaterialKind.LIBRARY, state=product)
+                        MaterialKind.LIBRARY, state=product, inferred=True)
     library_waste = g.product('library_waste', 'Separated AMPure cleanup fractions', MaterialKind.WASTE)
     g.react('library_cleanup', 'Purify library PCR products with AMPure XP', StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste),
             source=finishing_source)
-    g.discard(library_waste, 'Source physical AMPure cleanup.')
-    g.annotate(DetailView(
-        'library_cleanup', 'INFERRED — copied library interval after bead cleanup',
-        'The copied duplex remains the selected library view. Recovery of the old '
-        'C3-blocked strand and other PCR companions is unassigned.',
-        state=product,
-    ))
+    g.discard(library_waste, 'Source physical AMPure cleanup; recovery of the old C3-blocked strand is unassigned.')
     matched_sample = control == 'FTO-'
     paired_layout = ('Read 1', 'Read 2') if matched_sample else ()
     acquisition_source = (
@@ -435,7 +414,7 @@ def graph_for_control(control):
         'The published Reporting Summary identifies Illumina NovaSeq for this route. '
     )
     submitted = g.product('submitted_library', 'Purified eTAM-seq library submitted for sequencing',
-                          MaterialKind.LIBRARY, state=library.state)
+                          MaterialKind.LIBRARY, state=library.state, inferred=True)
     instrument_source = 'Published eTAM-seq Reporting Summary, Data collection (MOESM2)'
     if matched_sample:
         instrument_source += ' and matched SRX17085463 metadata'
@@ -447,27 +426,11 @@ def graph_for_control(control):
             (submitted,), changes_molecule=False, source=instrument_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), instrument_source)
     g.declare_reviewed_scope((beads.id, 'library_cleanup', library.id), finishing_source)
-    from seqprimers import TRUSEQ, feature_spans, locate
-    regional_library = Construct(submitted.state.strands['top'].segs,
-                                 name='Submitted representative eTAM-seq library interval')
-    read1, read2 = TRUSEQ['R1'], TRUSEQ['R2']
-    r1_hit = locate(regional_library, read1)
-    if r1_hit is None or r1_hit.free5 or r1_hit.reads_from != 'Unknown cDNA interval':
-        raise ValueError('The canonical Read 1 reference must face the represented insert')
-    local_hit = locate(regional_library, read2)
-    if local_hit is None or local_hit.free5:
-        raise ValueError('The canonical Read 2 reference should match the retained arm')
-    identifier, = feature_spans(regional_library, (read2,), {read2.role: 6})
+    from seqprimers import TRUSEQ, feature_spans
+    final_library = Construct(body, name='INFERRED eTAM-seq library')
+    identifier, = feature_spans(final_library, (TRUSEQ['R2'],), {'Read 2': 6})
     if (identifier.feature.id, identifier.cycle_start, identifier.cycle_end) != ('etam_random_identifier', 1, 6):
-        raise ValueError('The conditional Read 2 start must match the six-base identifier')
-    g.annotate(DetailView(
-        submitted.id, 'INFERRED — conditional paired-end entry on the retained library interval',
-        'The canonical Read 1 and Read 2 reference primers match the represented library. '
-        'Read 1 faces the copied insert. '
-        'The computed first six bases are the adapter UMI, consistent with the paper’s '
-        'processing. This interval does not assign the actual run primer or cycle mask.',
-        state=regional_library,
-    ))
+        raise ValueError('Read 2 must start in the six-base adapter identifier')
     deposited_reads = tuple(
         DepositedReadLayout(
             run, (('Read 1', 60), ('Read 2', 160)),
@@ -475,16 +438,21 @@ def graph_for_control(control):
         )
         for run in ('SRR21070405', 'SRR21070406')
     ) if matched_sample else ()
-    g.sequence(submitted, SequencingPlan(
-        acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
-        deposited_reads=deposited_reads,
-        read_uses={**({'Read 1': 'Deposited mate. The manuscript analysis uses Read 2.'}
-                      if matched_sample else {}),
-                   'Read 2': 'Trim adapters, extract the first six bases as a UMI, and analyze '
-                             'remaining sequences longer than 39 bases.'},
-        limitation=acquisition_source + 'The Reporting Summary assigns MiSeq to the separate '
-                   'amplicon deep-sequencing assay. The analysis uses the processed insert length. '
-                   'Exact NovaSeq cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
+    primers = (TRUSEQ['R1'], TRUSEQ['I1'], TRUSEQ['I2'], TRUSEQ['R2'])
+    limitation = (acquisition_source + 'The Reporting Summary assigns MiSeq to the separate '
+                  'amplicon deep-sequencing assay. Read cycles, index reads and the run primers are '
+                  'not reported; the standard TruSeq sites are inferred from the E6440S architecture.')
+    if matched_sample:
+        plan = SequencingPlan(
+            library=final_library, primers=primers, acquired_roles=paired_layout,
+            unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+            deposited_reads=deposited_reads,
+            read_uses={'Read 1': 'not_used', 'Read 2': 'extract_then_include'},
+            limitation=limitation)
+    else:
+        plan = SequencingPlan(library=final_library, primers=primers, acquisition='unspecified',
+                              limitation=limitation)
+    g.sequence(submitted, plan)
     if matched_sample:
         footprint = next(n for n in range(len(RNA_ADAPTER_BASES), 0, -1)
                          if RNA_ADAPTER_BASES.startswith(revcomp(DEPOSIT_RT_PRIMER[-n:])))
@@ -498,22 +466,28 @@ def graph_for_control(control):
                                label="Manuscript RNA and ligated DNA adapter", mod3="biotin")
         deposit_contact.anneal("primer", (overhang, binding), to="template",
                                pair=(binding.name, local_adapter.name),
-                               unpaired=(overhang.name,), label="GSM6463599 reported primer")
+                               unpaired=(overhang.name,), label="Published Methods and GSM6463599 printed primer")
         g.annotate(DetailView(
-            'anneal_rt_primer', 'INFERRED — local contact for the GEO RT-primer order',
-            f"The reported alternate primer has a {footprint}-base 3′ match to the printed adapter. "
-            "This is a candidate contact for the matched sample. Its native use and copied junction remain open.",
+            'anneal_rt_primer', 'Local contact of the RT primer printed in the published Methods and GEO record',
+            f"The published-version primer has a {footprint}-base 3′ match to the printed RNA adapter. "
+            "Its 5′ tail is the Read 2 family, so its copy could not supply the Read 1 end of the library.",
             state=deposit_contact,
         ))
         g.annotate(SourceDiscrepancy(
             'rt_primer', 'HeLa RT primer orders in manuscript and deposit',
-            (SourceClaim('Associated manuscript PMC10625715, Methods line 211', RT_PRIMER),
+            (SourceClaim('Accepted manuscript PMC10625715, Methods line 211', RT_PRIMER),
+             SourceClaim('Published article (version of record), Methods "Library preparation for eTAM-seq"',
+                         DEPOSIT_RT_PRIMER),
              SourceClaim('Author deposit GSM6463599 / SRX17085463, Construction protocol',
                          DEPOSIT_RT_PRIMER)),
-            'Keep the manuscript order in the representative RNA-adapter contact.',
-            'The manuscript order provides the modeled 19-base terminal match to the printed ligated adapter.',
-            'The exact ordered primer in the deposited replicate and the applicability of the '
-            'depositor protocol text remain unresolved.',
+            'Use the accepted-manuscript order ' + RT_PRIMER + ' for reverse transcription.',
+            'The published-version order is the 3′ end of TruSeq Read 2, the same arm family as the '
+            'printed cDNA adapter. With it, both library ends would carry Read 2 sequence, the E6440S '
+            'i5 (Read 1) primer would have no site, and the adapter UMI could not be the only Read 2 '
+            'start the Methods describe. The accepted-manuscript order is the 3′ end of TruSeq Read 1 '
+            'and pairs over 19 bases with the printed RNA adapter.',
+            'The physical primer ordered for the deposited libraries is not independently established; '
+            'no reads were analysed for this comparison.',
             slot=AnnotationSlot.AFTER_WORKFLOW,
         ))
     g.add_source_item(SourceItem(
@@ -521,6 +495,7 @@ def graph_for_control(control):
         'The accepted manuscript specifies 10–11 typical cycles using E6440S, separate '
         'M0544 mix and AMPure recovery. The matching GSM6463599 construction record independently names the same stock families and typical cycle range. The version-of-record production text remains '
         'unverified. Published Reporting Summary acquisition context is independently available.'))
+    g.cover_source_item(SourceCoverage('published_library_methods', 'modelled', 'library_pcr'))
     g.add_source_item(SourceItem(
         'historical_index_primer_orders', 'Historical E6440S ordered primers and actual well',
         'Native PCR contacts require version-matched historical primer orders and study well assignment. '
@@ -528,11 +503,24 @@ def graph_for_control(control):
         'v11.0 (June 2026) covers the E6440S family and a plate format transition. '
         'A 2018 certificate (lot 10014398, specification v1.0) identifies the primer '
         'component as E6441AVIAL, with no ordered individual primer bodies or study well.'))
+    g.cover_source_item(SourceCoverage(
+        'historical_index_primer_orders', 'not applicable',
+        reason='Reviewed 2026-12-20 under the standard-vendor-chemistry rule: E6440S primers are '
+               'unmodified NEBNext dual-index primers (P5–i5–TruSeq Read 1, P7–i7–TruSeq Read 2). '
+               'They are drawn as inferred standard architecture with an unassigned 8-base index; '
+               'the published Methods and SI do not report the study index pair.'))
     g.add_source_item(SourceItem(
         'native_acquisition_mask', 'Native sequencing and index acquisition',
         'The selected HeLa FTO-minus replicate matches GSM6463599 and SRX17085463. '
         'Its released 60/160 base mates do not specify the programmed run mask, '
         'index acquisition, loading primer or other sample-specific settings.'))
+    g.cover_source_item(SourceCoverage(
+        'native_acquisition_mask', 'not applicable',
+        reason='Reviewed 2026-12-20: the published Methods (library preparation, data preprocessing), '
+               'SI Notes and Supplementary Tables 2 and 10, and the Reporting Summary give no run '
+               'mask or index-read settings. The page shows the deposited 60/160 base mates, the '
+               'Read 2 UMI start from the Methods, and leaves index reads unassigned; no absence '
+               'claim is made.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligation_incubation', 'postligation_cleanup', 'clean_adapted_cdna_step',

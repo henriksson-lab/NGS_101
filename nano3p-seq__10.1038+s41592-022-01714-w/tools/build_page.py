@@ -49,7 +49,7 @@ def render_page():
         'direction, the motor feeds the starter handle into the pore before the copy '
         'of the native RNA 3′ end. This places a copied tail, when present, before the '
         'transcript body. The degenerate starter base assists capture and carries no '
-        'molecule identifier. The first base retained after processing is unassigned.</p>',
+        'molecule identifier. Porechop then removes adapter sequence; the paper does not state which base begins the trimmed read.</p>',
         nanopore_read_content_table(plan.library, chem.MOTOR_ADAPTER_NAME, role=role,
                                     handling=plan.read_uses.get(role, "undetermined")),
         panel(loaded.state.rows(), cls="long", caption=chem.FINAL_CAPTION),

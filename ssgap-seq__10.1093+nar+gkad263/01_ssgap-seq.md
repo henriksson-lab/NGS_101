@@ -103,3 +103,20 @@ The named xGen kit’s [vendor protocol](https://sfvideo.blob.core.windows.net/s
 The archive’s native log-phase K-12 MG1655 RecA sample, [SRR21953825](https://www.ncbi.nlm.nih.gov/sra/SRR21953825), identifies paired MiniSeq acquisition. The 1,215,362 spots have mean mate lengths of 150.64 and 150.68 bases with nonzero variation. The published Methods report nominal 150-base mates.
 
 In the first 2,000 deposited spots, exact prefixes of the expected vendor read-through intervals were present at 20 or more bases in the second halves of 164 Read 1 records and 124 Read 2 records. Both motifs appeared at the same offset in 104 of those spots. The Read 1 prefix was `AGATCGGAAGAGCACACGTC` and the Read 2 prefix was `AGATCGGAAGAGCGTCGTGT`. This directly supports the proximal adapter intervals in the selected sample. Historical Stubby and primer orders, exact precursor contacts, and index sequences remain open.
+
+## xGen adapters and publication-hold review (2026-12-21)
+
+IDT's xGen Methyl-Seq guide (RUO21-0492_004, Appendix C) prints the completed
+library adapters. They are standard TruSeq-type sequences: P5, the i5 index,
+`ACACTCTTTCCCTACACGACGCTCTTCCGATCT`, the insert,
+`GATCGGAAGAGCACACGTCTGAACTCCAGTCAC`, the i7 index and the P7 complement. Under
+the 2026-12-20 standard-vendor rule, the schematic now draws 🟡 inferred R2 and
+R1 Stubby adapters as the Read 2 and Read 1 sites. The UDI indexing primers are
+drawn as P5/P7 plus an index window plus the read site, and the final library
+carries TruSeq read primers. The Adaptase tail is a low-complexity tail of about
+8 bases at the start of Read 2. IDT does not disclose its bases, so it stays a
+placeholder, and the Read 2 primer's 3′ T is marked as lying opposite an
+undisclosed tail base. The study does not report its Stubby truncation lengths
+or index members. The open workflow starts from the converted IP DNA. The
+non-denaturing bisulfite steps remain in the full-graph disclosure, because a
+schematic genomic interval has no known bases to display.

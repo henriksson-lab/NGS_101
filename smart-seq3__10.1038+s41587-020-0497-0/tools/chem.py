@@ -2,32 +2,28 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 import nextera as nx
 TITLE = 'SMART-seq3 — author protocol V.3'
 NOTES = '01_smart-seq3.html'
-SOURCE = 'Hagemann-Jensen et al. 2020 doi:10.1038/s41587-020-0497-0, published Supplementary Table 1; author protocol V.3 doi:10.17504/protocols.io.bcq4ivyw.'
-SUMMARY = 'Biotinylated asymmetric RT oligos install the eight-base UMI; native tagmented populations enter custom-index PCR.'
-CAVEAT = "Native unassigned oligos and adapter geometry remain role tokens; a later protocol's sequence does not establish the original reagent."
-SEQ_PRIMERS = ()
-ACQUIRED_ROLES = ()
+SOURCE = 'Hagemann-Jensen et al. 2020 doi:10.1038/s41587-020-0497-0, Methods and Supplementary Table 1; author protocol V.3 doi:10.17504/protocols.io.bcq4ivyw.'
+SUMMARY = 'Template switching installs the transcript UMI before Nextera XT tagmentation and index PCR.'
+CAVEAT = ("The illustrated finishing route uses the standard Nextera XT index primers, one of the "
+          "options in the published Methods and author protocol V.3. The index-primer assignment "
+          "for the primary fibroblast libraries remains open.")
+NEXTERA_SOURCE = (
+    "Illumina Adapter Sequences, document 1000000002694 v22, "
+    '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
+    "Nextera transposase adapters and PCR primers</a>."
+)
+SEQ_PRIMERS = tuple(sp.NEXTERA[key] for key in ("R1", "R2", "I1", "I2"))
 SEQUENCING_UNAVAILABLE = (
-    "Author protocol step 16 allows single-end or paired-end acquisition. "
-    "The selected run mask, sequencing primer sites and study index assignments remain unverified."
+    "The calculated primer contacts apply to the illustrated Nextera option. The paper reports "
+    "paired-end sequencing for the primary mouse fibroblast reconstruction libraries. Loaded primer "
+    "and index assignments for those libraries remain open."
 )
-SEQUENCING_INTRO = ""
-SEQUENCING_ENDING = "Illumina-compatible native cDNA library. Exact native sequencing geometry remains unassigned."
-READ_SPECS = (
-    sp.read_spec("Read 1", None, "Transcript sequence; the 5′ class also carries the TSO tag and 8-base UMI",
-                 "include"),
-    sp.read_spec("Read 2", None, "Opposite-end transcript sequence in paired-end runs", "include"),
-)
-READ_SPECS_NOTE = ("The internal and TSO-retaining classes share one physical library stock and run. "
-                   "Author protocol V.3 §16 allows single-end or paired-end acquisition. Its demultiplexing "
-                   "section gives a dual-index 2 × 150 bp example with two 8-cycle index reads. "
-                   "Exact cycles, index settings and primer sites for a selected study run remain unassigned.")
-FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
+FINAL_CAPTION = "Inferred strand arrangement for the published standard Nextera option, illustrated with author protocol V.3."
 DT_HANDLE='ACGAGCATCAGCAGCATACGA'
 DT_SEQUENCE=DT_HANDLE+'T'*30+'VN'
 TSO_HANDLE='AGAGACAGATTGCGCAATG'
@@ -59,12 +55,33 @@ PREAMP_GEOMETRY = PCRGeometry.exact(
     statement='The derived duplex carries both complete inward primer sites and the copied transcript UMI.')
 I5_FEATURE = feature('sample_i5', 'sample_index', 'unknown')
 I7_FEATURE = feature('sample_i7', 'sample_index', 'unknown')
-I5 = role('native custom indexed left end', molecular_feature=I5_FEATURE)
-I7 = role('native opposite custom indexed end', molecular_feature=I7_FEATURE)
-FINAL_LIBRARY = Construct((
-    I5, Segment('TSO tag', FWD[len(nx.S5 + nx.ME):]),
-    *FORWARD_COPY.segments[1:3], role('cDNA fragment'), I7,
-), name='SMART-seq3 retained-TSO class')
+INDEX_FWD = Construct((
+    Segment("P5", nx.P5, "p5"),
+    Segment("i5", "N" * 8, "idx", placeholder=True, feature=I5_FEATURE),
+    Segment("S5", nx.S5, "r1"),
+), "Standard Nextera i5 primer family")
+INDEX_REV = Construct((
+    Segment("P7", nx.P7, "p7"),
+    Segment("i7", "N" * 8, "idx", placeholder=True, feature=I7_FEATURE),
+    Segment("S7", nx.S7, "r2"),
+), "Standard Nextera i7 primer family")
+
+
+def _indexed(template):
+    # The primer's annealed 3′ arm is already in the duplex. Add only its 5′ tail.
+    return Construct((
+        *INDEX_FWD.segments[:-1], *template,
+        *complement_segments(INDEX_REV.segments[:-1]),
+    ), name=template.name)
+
+
+def _fill_duplex(scene, template):
+    scene.strand(template.name, template.segments, label=template.name)
+    complement = complement_segments(template.segments)
+    scene.anneal(template.name + ' complement', complement, to=template.name,
+                 pair=(complement[-1].name, template.segments[0].name),
+                 unpaired=tuple(part.name for part in complement if part.is_role_token()))
+
 
 def oligos(): return ('Smartseq3_OligodT30VN — 5′-/5BiosG/'+DT_SEQUENCE+'-3′','Smartseq3_N8_TSO — 5′-/5Biosg/'+TSO_HANDLE+'NNNNNNNNrGrGrG-3′','Fwd_PCR_primer — 5′-'+FWD[:-3]+FWD[-3]+'*'+FWD[-2]+'*'+FWD[-1]+'-3′','Rev_PCR_primer — 5′-'+REV[:-3]+REV[-3]+'*'+REV[-2]+'*'+REV[-1]+'-3′')
 
@@ -233,7 +250,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
                              'Amount and later use are unassigned.'))
     atm = g.input('atm_stock', 'Nextera XT Amplicon Tagment Mix', M.MOLECULAR)
-    tn = g.product('transposome', 'Native adapter contribution of ATM; exact geometry unvalidated', M.ADAPTER)
+    tn = g.product('transposome', 'Nextera XT S5 and S7 transfer arms', M.ADAPTER)
     tn_enzyme = g.product('tn_enzyme', 'Tn5 activity of the same ATM stock', M.CATALYST)
     g.react('atm_roles', 'Identify the adapter and catalyst roles of ATM', K.GENERIC,
             ((atm, I.TEMPLATE),), (tn, tn_enzyme), changes_molecule=False)
@@ -243,31 +260,45 @@ def protocol_graph():
     tag_prefix = nx.S5 + nx.ME
     if not handle.top.startswith(tag_prefix) or umi.feature != UMI:
         raise ValueError('The selected preamplified strand must retain the s5/ME tag and transcript UMI')
-    tagged_state = Scene()
-    tagged_state.strand('retained_TSO', (
-        Segment('PCR-derived s5', handle.top[:len(nx.S5)]),
-        Segment('PCR-derived ME', handle.top[len(nx.S5):len(tag_prefix)]),
+    tso_core = Construct((
+        Segment('PCR-derived S5', handle.top[:len(nx.S5)], 'r1'),
+        Segment('PCR-derived mosaic end', handle.top[len(nx.S5):len(tag_prefix)], 'me'),
         Segment('TSO tag', handle.top[len(tag_prefix):]), umi, boundary,
-        role('cDNA fragment'), role('native Tn5-transferred opposite boundary'),
-    ))
-    tagged_state.strand('internal', (
-        role('native Tn5-transferred left boundary'),
-        role('internal cDNA fragment without original UMI'),
-        role('native Tn5-transferred right boundary'),
-    ))
-    tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state)
-    other=g.product('other_tagged','other native end combinations and retained terminal fragments',M.MOLECULAR,state=single('other tagged populations',(role('other native tagmented molecules'),)))
-    g.react('tagment','Tagment 100 pg normalized cDNA at 55 C for 10 min',K.TAGMENTATION,((aliquot,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST),(buffer,I.CONDITION)),(tagged,other))
-    sds=g.input('sds','0.2% SDS addition, 5 min',M.CONDITION)
-    released=g.product('released','Tn5-released fragments and other products in the same well',M.MOLECULAR,state=tagged_state)
-    g.react('strip','Strip Tn5 with SDS',K.DEPROTEINIZATION,((tagged,I.TEMPLATE),(other,I.TEMPLATE),(sds,I.CONDITION)),(released,),changes_molecule=False)
-    ip = g.input('index_primers', 'Custom S50X index primer; selected index unassigned', M.OLIGO,
-                 state=single('Custom S50X primer', (
-                     role('native S50X primer including i5', molecular_feature=I5_FEATURE),)))
-    ip_reverse = g.input('index_reverse', 'Custom N70X index primer; selected index unassigned', M.OLIGO,
-                         state=single('Custom N70X primer', (
-                             role('native N70X primer including i7', molecular_feature=I7_FEATURE),)))
-    stock_source = SOURCE + ' Author protocol, tagmentation steps 8–10 (protocols.io bcq4ivyw, pp. 16–18).'
+        role('cDNA fragment'),
+        Segment('Transferred mosaic end complement', nx.ME_RC, 'me', inferred=True),
+        Segment('Transferred S7 complement', nx.S7_RC, 'r2', inferred=True),
+    ), name='TSO-retaining 5′ fragment')
+    internal_core = Construct((
+        Segment('Transferred S5', nx.S5, 'r1', inferred=True),
+        Segment('Transferred mosaic end', nx.ME, 'me', inferred=True),
+        role('Internal cDNA fragment without the original UMI'),
+        *tso_core.segments[-2:],
+    ), name='Internal fragment')
+    tagged_state = Scene()
+    for molecule in (tso_core, internal_core):
+        # Show these as separate strand views until the transferred ends are extended.
+        tagged_state.strand(molecule.name, molecule.segments[:-2],
+                            label=molecule.name + ' — partial 5′ strand')
+        reciprocal = molecule.segments if molecule is tso_core else molecule.segments[2:]
+        tagged_state.strand(molecule.name + ' reciprocal', complement_segments(reciprocal),
+                            label=molecule.name + ' — opposite partial 5′ strand')
+    tagged = g.product('tagged', 'Selected S5/S7 fragment classes', M.MOLECULAR, state=tagged_state)
+    other = g.product('other_tagged', 'Other tagged molecules', M.MOLECULAR,
+                      state=single('Other end classes', (role('other end combinations and terminal fragments'),)))
+    g.react('tagment', 'Tagment cDNA and transfer Nextera arms', K.TAGMENTATION,
+            ((aliquot, I.TEMPLATE), (tn, I.STRUCTURAL), (tn_enzyme, I.CATALYST), (buffer, I.CONDITION)),
+            (tagged, other), source=SOURCE + ' ' + NEXTERA_SOURCE,
+            reason='Partial strand views omit the short mosaic-end partners and the exact stagger at the cuts.')
+    sds = g.input('sds', '0.2% SDS addition, 5 min', M.CONDITION)
+    released = g.product('released', 'Tn5-released fragments in the same well', M.MOLECULAR, state=tagged_state)
+    g.react('strip', 'Strip Tn5 with SDS', K.DEPROTEINIZATION,
+            ((tagged, I.TEMPLATE), (other, I.TEMPLATE), (sds, I.CONDITION)), (released,), changes_molecule=False)
+    stock_source = SOURCE + ' Author protocol, tagmentation steps 7–10 (protocols.io bcq4ivyw, pp. 16–18).'
+    index_source = stock_source + ' ' + NEXTERA_SOURCE
+    ip = g.input('index_primers', INDEX_FWD.name, M.OLIGO, state=INDEX_FWD,
+                 inferred=True, source=index_source)
+    ip_reverse = g.input('index_reverse', INDEX_REV.name, M.OLIGO, state=INDEX_REV,
+                         inferred=True, source=index_source)
     premix = g.input('tagmentation_pcr_mix', 'One 3 µL Phusion HF tagmentation PCR mix',
                      M.MOLECULAR, source=stock_source)
     ipol = g.product('index_polymerase', 'Phusion HF polymerase in the same PCR mix', M.CATALYST)
@@ -277,14 +308,9 @@ def protocol_graph():
             K.GENERIC, ((premix,I.TEMPLATE),), (ipol,dntps,buffer),
             changes_molecule=False, source=stock_source)
     g.declare_reviewed_scope((premix.id, 'index_mix_components'), stock_source)
-    filled_state=Scene()
-    filled_state.strand('retained_TSO',(*tagged_state.strands['retained_TSO'].segs,role('native extended opposite adapter end')))
-    filled_state.strand('internal',(*tagged_state.strands['internal'].segs,role('native extended adapter boundaries')))
-    s5, me = filled_state.strands['retained_TSO'].segs[:2]
-    me_complement, s5_complement = complement_segments((s5, me))
-    filled_state.anneal('retained reciprocal s5', (me_complement, s5_complement), to='retained_TSO',
-                        pair=(s5_complement.name, s5.name),
-                        label='INFERRED — reciprocal window of the retained preamp-derived end')
+    filled_state = Scene()
+    for template in (tso_core, internal_core):
+        _fill_duplex(filled_state, template)
     filled=g.product('filled','native extension products before index amplification',M.MOLECULAR,state=filled_state)
     index_inputs = ((ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL), (ipol, I.CATALYST),
                     (dntps, I.STRUCTURAL), (buffer, I.CONDITION))
@@ -296,23 +322,23 @@ def protocol_graph():
     g.react('gap_fill', 'First 72 °C extension in the assembled indexing PCR mixture',
             K.EXTENSION, ((released, I.TEMPLATE), *index_inputs),
             (filled, *(material for material, _ in carried_index_inputs)), source=stock_source)
-    tso_region = Construct(filled.state.strands['retained_TSO'].segs).slice('TSO tag', 'cDNA fragment')
-    internal_region = filled.state.strands['internal'].segs[1]
-    tso_library = Construct((I5, *tso_region, I7), name=FINAL_LIBRARY.name)
-    internal_library = Construct((I5, internal_region, I7), name='SMART-seq3 internal class without original UMI')
-    lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=tso_library)
-    internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=internal_library)
-    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((filled,I.TEMPLATE),*carried_index_inputs),(lib,internal),geometry=PCRGeometry.unavailable(filled.state,reason='Two retained tagmented classes enter the same indexing mixture after the initial extension. The tag-retaining and internal copies have distinct endpoint roles. Exact occupied native adapter ends and both index-primer contacts remain open.'))
-    reference = PrimerExtension(
-        Construct(filled.state.strands['retained reciprocal s5'].segs,
-                  name='Retained complementary s5 window'),
-        Construct((Segment('Reference Nextera s5 priming suffix', nx.S5, inferred=True),),
-                  name='S50X-compatible suffix'),
-        len(nx.S5), 'A canonical S50X suffix can pair to the retained preamp-derived s5 window. '
-        'The exact custom primer order and the opposite contact remain open.',
+    lib = g.product('indexed', 'Indexed TSO-retaining class', M.LIBRARY, state=_indexed(tso_core))
+    internal = g.product('indexed_internal', 'Indexed internal class', M.LIBRARY, state=_indexed(internal_core))
+    forward_input, reverse_input = (material for material, _ in carried_index_inputs[:2])
+    contacts = tuple(
+        contact
+        for template in (tso_core, internal_core)
+        for contact in (
+            PCRStrandContact(template.name + ' complement', forward_input.id, INDEX_FWD, len(nx.S5)),
+            PCRStrandContact(template.name, reverse_input.id, INDEX_REV, len(nx.S7)),
+        )
     )
-    g.annotate(DetailView('index_pcr', 'INFERRED — conditional primer contact at the retained s5 end',
-                          reference.statement, state=reference.rows()))
+    g.react('index_pcr', 'Amplify and add both flow-cell ends and indexes', K.PCR,
+            ((filled, I.TEMPLATE), *carried_index_inputs), (lib, internal),
+            source=index_source,
+            geometry=StrandPCRGeometry(filled.state, contacts,
+                                       'The 3′ S5 and S7 arms pair to both filled fragment classes. '
+                                       'The 5′ primer tails supply the indexes and flow-cell arms.'))
     pool_state = Scene()
     pool_state.strand('retained_tso', lib.state.segments, label=lib.state.name)
     pool_state.strand('internal', internal.state.segments, label=internal.state.name)
@@ -359,8 +385,8 @@ def protocol_graph():
             changes_molecule=False, source=qc_source)
     g.declare_reviewed_scope((measured_pool.id, 'represent_sequencing_classes'), qc_source)
     g.declare_reviewed_scope(('allocate_library_qc', retained_tso.id, retained_internal.id), qc_source)
-    g.sequence(retained_internal,SequencingPlan(library=retained_internal.state, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
-    g.sequence(retained_tso,SequencingPlan(library=retained_tso.state, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_internal,SequencingPlan(library=retained_internal.state, primers=SEQ_PRIMERS, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_tso,SequencingPlan(library=retained_tso.state, primers=SEQ_PRIMERS, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

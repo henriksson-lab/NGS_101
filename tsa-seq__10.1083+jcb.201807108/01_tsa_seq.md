@@ -164,3 +164,19 @@ primer sites and any index acquisition are separate.
 [Selected pulldown](https://www.ncbi.nlm.nih.gov/sra/SRR3538917) · [Second pulldown](https://www.ncbi.nlm.nih.gov/sra/SRR3538918) · [Shared input](https://www.ncbi.nlm.nih.gov/sra/SRR3538919) · [Illumina Read 1 trimming reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)
 
 [Pulldown and input run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3538917%2CSRR3538918%2CSRR3538919)
+
+## Inferred TruSeq single-index library (2026-12-20)
+
+🟡 Under the 2026-12-20 rule for standard vendor chemistry, the schematic now draws the
+indexed adapters as the Illumina TruSeq single-index Y adapter (universal strand with the
+P5/Read 1 arm and 3′ dT; indexed strand with the Read 2 arm, a six-base index and the P7
+complement) and the KAPA Library Amplification Primer Mix as P5 and P7 outer primers.
+Evidence: the published Methods name KAPA Hyper Prep and six-base indexed adaptors; the
+KAPA KR0961 v2.15 sheet lists TruSeq single-index adapters as compatible and describes its
+primer mix as amplifying libraries flanked by P5 and P7; the archived Read 1 read-through
+`AGATCGGAAGAGCACACGTCTGAACTCCAGTCA` is exactly the insert 3′ dA followed by the TruSeq
+indexed-adapter arm (checked by the self-test). The KAPA sheet does not print its primer
+sequences, so the drawn primers are the standard P5/P7 outer ends. The index member for
+each library, the index-read cycles and lane assignments remain unassigned. The open
+route starts at the dA-tailed pulldown DNA because the earlier capture steps change no
+drawn sequence; they stay in the full preparation.

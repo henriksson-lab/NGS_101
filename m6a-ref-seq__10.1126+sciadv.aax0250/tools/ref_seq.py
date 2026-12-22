@@ -8,16 +8,17 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, oligo, panel,
-                      revcomp, workflow_from_protocol_graph, workflow_panel)
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
+                      feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 import seqprimers as sp
-from illumina import P5, P7_RC, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, P7, P7_RC, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DepositedReadLayout)
+                            StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage,
+                            SequencingPlan, DepositedReadLayout, DetailView, AnnotationSlot)
 
 PAGE_FILE = 'm6a-ref-seq.html'
 SOURCE = ('Zhang et al.2019, DOI10.1126/sciadv.aax0250; published Methods '
@@ -178,15 +179,18 @@ def protocol_graph():
             reviewed.append(name + '_fto')
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem(
-        'nr801_study_revision', 'Study-specific NR801 revision and indexing stock',
-        'The manufacturer overview and v7.1 candidate manual name small-RNA index families N813–N816. '
-        'The study specifies fragmented host mRNA with its own urea PAGE workup, '
-        'leaving the selected historical kit revision, worked branch and index member unresolved.'))
+        'nr801_study_revision', 'Study-named VAHTS Small RNA Library Prep Kit (NR801) chemistry',
+        'The study names NR801 without a revision or index member. Version 7.1 §7, §§8-1–8-5 and '
+        'FAQs 1 and 3 give the adapter order, RT-primer placement and final library; the N813 '
+        'Version 8.1 guide prints the same library map and the 48 six-base indices.'))
+    g.cover_source_item(SourceCoverage('nr801_study_revision', 'modelled', 'minus_rt'))
     g.add_source_item(SourceItem(
-        'native_library_occupancy', 'Actual occupied adapters and primer geometry',
-        'The named vendor family supports the order of local library operations. It does '
-        'not establish native ordered adapter strands, occupied primer sites or read geometry.'))
-    return g
+        'native_library_occupancy', 'Adapter-derived library ends and primer contacts',
+        'Both vendor documents print P5, the 5′ small-RNA adapter interval, the insert, the '
+        'Read 2 interval, a six-base index and P7. Exact RL3/RL5/primer orders and the study '
+        'index member are not printed; the drawn orders are inferred from that library map.'))
+    g.cover_source_item(SourceCoverage('native_library_occupancy', 'modelled', 'minus_loading'))
+    return g.require_publishable()
 
 
 def add_library_boundary(graph, arm, recovered):
@@ -216,139 +220,147 @@ def add_library_boundary(graph, arm, recovered):
     graph.declare_reviewed_scope((arm + '_kit_allocation', kit_rna.id), kit_input_source)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
 
-    guide = 'Vazyme NR801 Version 7.1 §§8-1–8-5; historical comparator'
+    guide = KIT_SOURCE
+    kit_view = selected_fragment_scene()
     current = kit_rna
     inventory = []
-    for end, name in (('3′', 'rl3'), ('5′', 'rl5')):
-        adapter_region = role(name.upper() + ' order unresolved', inferred=True)
-        adapter_view = Scene()
-        adapter_view.strand(name, [adapter_region], mod5='App' if name == 'rl3' else '')
-        adapter = graph.input(arm + '_' + name, 'Guide ' + name.upper() + ' adapter',
-                              K.ADAPTER, state=adapter_view, inferred=True, source=guide)
-        if name == 'rl3':
-            heat = graph.input(arm + '_rl3_heat', 'Guide 70 °C heating and immediate chilling',
-                               K.CONDITION, inferred=True, source=guide)
-            heated = graph.product(arm + '_heated_rl3_rna', 'RNA in the co-heated RL3 preparation',
-                                   K.MOLECULAR, state=current.state, inferred=True)
-            carried = graph.product(arm + '_heated_rl3_adapter', 'Same RL3 donor after co-heating',
-                                    K.ADAPTER, state=adapter.state, inferred=True, source=guide)
-            operation = arm + '_heat_rl3_rna'
-            graph.react(operation, 'INFERRED — heat RL3 with the RNA before adding ligation reagents',
-                        S.THERMAL_TREATMENT,
-                        ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (heat, R.CONDITION)),
-                        (heated, carried), source=guide)
-            inventory.extend((adapter.id, heat.id, operation))
-            current, adapter = heated, carried
-        if name == 'rl5':
-            heat = graph.input(arm + '_rl5_heat', 'Separate RL5 heat and immediate cooling',
-                               K.CONDITION, source=guide)
-            denatured_adapter = graph.product(arm + '_denatured_rl5', 'Guide RL5 after denaturation',
-                                             K.ADAPTER, state=adapter.state, inferred=True)
-            operation = arm + '_denature_rl5'
-            graph.react(operation, 'INFERRED — heat and chill RL5 separately before ligation',
-                        S.THERMAL_TREATMENT, ((adapter, R.TEMPLATE), (heat, R.CONDITION)),
-                        (denatured_adapter,), source=guide)
-            inventory.extend((adapter.id, heat.id, operation))
-            adapter = denatured_adapter
-        ligase = graph.input(arm + '_' + name + '_ligase', 'Guide ' + name.upper() + ' enzyme mix',
-                             K.CATALYST, inferred=True, source=guide)
-        buffer = graph.input(arm + '_' + name + '_buffer', 'Guide ' + name.upper() + ' buffer',
-                             K.CONDITION, inferred=True, source=guide)
-        regions = [role('selected RNA fragment'), role('3′ adapter region', inferred=True)]
-        junctions = [(regions[0].name, regions[1].name, 'inferred 3′ adapter junction')]
-        if name == 'rl5':
-            regions.insert(0, role('5′ adapter region', inferred=True))
-            junctions.insert(0, (regions[0].name, regions[1].name, 'inferred 5′ adapter junction'))
-        product = graph.product(arm + '_' + name + '_joined', end + '-adapted RNA preparation',
-                                K.MOLECULAR, state=molecule(end + '-adapted RNA', regions,
-                                                           junctions=tuple(junctions)),
-                                inferred=True)
-        operation = arm + '_ligate_' + name
-        limitation = 'Exact study adapter chemistry and occupied junction remain open.'
-        if name == 'rl3':
-            limitation += (' Version 7.1 uses preadenylated RL3 at an eligible RNA 3′ hydroxyl. '
-                           'The actual post-PNK population does not establish an eligible terminus.')
-        inputs = ((current, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                  (ligase, R.CATALYST), (buffer, R.CONDITION))
-        outputs = (product,)
-        if name == 'rl5':
-            carried_primer = graph.product(arm + '_carried_rt_primer',
-                                           'RT primer retained through 5′ adapter ligation',
-                                           K.OLIGO, inferred=True, source=guide)
-            inputs += ((retained_primer, R.STRUCTURAL),)
-            outputs += (carried_primer,)
-        graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
-                    inputs, outputs, geometry=AdapterLigationGeometry.unavailable(
-                        limitation, current.state, adapter.state), source=guide)
-        inventory.extend((adapter.id, ligase.id, buffer.id, operation))
-        current = product
-        if name == 'rl3':
-            rt_primer = graph.input(arm + '_rt_primer', 'Guide RT primer',
-                                    K.OLIGO, inferred=True, source=guide)
-            primed = graph.product(arm + '_primed_rna', 'RNA and the retained RT primer',
-                                   K.MOLECULAR, state=current.state, inferred=True)
-            retained_primer = graph.product(arm + '_retained_rt_primer',
-                                            'Previously added RT primer in the same tube',
-                                            K.OLIGO, inferred=True)
-            operation = arm + '_add_rt_primer'
-            graph.react(operation, 'INFERRED — add RT primer before 5′ adapter ligation',
-                        S.GENERIC, ((current, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
-                        (primed, retained_primer), changes_molecule=False, source=guide)
-            inventory.extend((rt_primer.id, operation))
-            current = primed
-    rt = graph.input(arm + '_rt_mix', 'Guide reverse transcription enzyme mix',
-                     K.CATALYST, inferred=True, source=guide)
-    rt_buffer = graph.input(arm + '_rt_buffer', 'Separate guide RT buffer',
-                            K.CONDITION, inferred=True, source=guide)
-    retained_insert = Segment('RNA-derived DNA interval', 'X' * 24, placeholder=True,
-                              inferred=True, note='Representative interval; actual length unassigned.')
-    cdna_view = molecule('Selected first-strand cDNA', (role('RT-derived region'),
-                          retained_insert, role('opposite adapter-derived region')))
-    cdna = graph.product(arm + '_cdna', 'cDNA with companion RNA and reagents',
-                         K.MOLECULAR, state=cdna_view, inferred=True)
-    graph.react(arm + '_rt', 'INFERRED — copy adapter-bearing RNA from its retained primer',
-                S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST),
-                                           (rt_buffer, R.CONDITION)),
-                (cdna,), source=guide)
-    forward = graph.input(arm + '_pcr_forward', 'Guide universal PCR primer', K.OLIGO,
-                          inferred=True, source=guide)
-    reverse = graph.input(arm + '_pcr_index', 'Guide indexed PCR primer', K.OLIGO,
-                          inferred=True, source=guide)
-    mix = graph.input(arm + '_pcr_mix', 'Guide amplification mix', K.CATALYST,
-                      inferred=True, source=guide)
-    left = role('unassigned indexed library end A')
-    right = role('unassigned indexed library end B')
-    amplified_duplex = Scene.duplex(
-        [left, retained_insert, right],
-        label='Selected PCR library duplex with retained RNA-derived interval',
-        unpaired=(left.name + "'", right.name + "'"),
-    )
-    pcr_mixture = MolecularState(
-        'Amplified duplex and possible co-carried first-strand preparation',
-        tuple(amplified_duplex.rows()) + tuple(cdna.state.rows()),
-    )
-    library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY,
-                            state=pcr_mixture)
-    graph.react(arm + '_library_prep', f'Amplify the library for {PCR_CYCLES} cycles', S.PCR,
-                ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                 (mix, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
-                    cdna.state, reason='The library PCR starts from cDNA copied from the adapted RNA by the retained RT primer. '
-                                      'The reviewed guide identifies primer roles, but the study-selected '
-                                      'kit orders and founding contacts remain open.'), source=guide)
-    graph.declare_reviewed_scope(
-        [*inventory, rt.id, rt_buffer.id, arm + '_rt', forward.id, reverse.id, mix.id, arm + '_library_prep'],
-        guide)
 
-    denatured_view = Scene()
-    denatured_view.strand('selected library strand', amplified_duplex.strands['top'].segs,
-                          label='Selected library strand, sequence and pairing after recovery unassigned')
-    retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY,
-                             state=denatured_view)
+    # 3′ adapter: preadenylated RL3 joins the healed RNA 3′ hydroxyl (§7, §8-1).
+    rl3_view = Scene()
+    rl3_view.strand('RL3', [rl3_segment()], mod5='App')
+    rl3_view.ligation_end('RL3', RL3_NAME, kind='single-strand', polarity='5-prime',
+                          owner='adapter', text='Preadenylated RL3 5′ end')
+    rl3 = graph.input(arm + '_rl3', 'Kit RL3 3′ adapter (preadenylated)', K.ADAPTER,
+                      state=rl3_view, inferred=True, source=guide)
+    rl3_heat = graph.input(arm + '_rl3_heat', '70 °C for 2 min, then ice', K.CONDITION,
+                           inferred=True, source=guide)
+    heated = graph.product(arm + '_heated_rl3_rna', 'RNA in the co-heated RL3 preparation',
+                           K.MOLECULAR, state=current.state, inferred=True)
+    carried = graph.product(arm + '_heated_rl3_adapter', 'Same RL3 donor after co-heating',
+                            K.ADAPTER, state=rl3_view, inferred=True, source=guide)
+    graph.react(arm + '_heat_rl3_rna', 'INFERRED — heat RL3 with the RNA before ligation',
+                S.THERMAL_TREATMENT,
+                ((current, R.TEMPLATE), (rl3, R.STRUCTURAL), (rl3_heat, R.CONDITION)),
+                (heated, carried), source=guide)
+    rl3_ligase = graph.input(arm + '_rl3_ligase', 'Kit RL3 enzyme mix', K.CATALYST,
+                             inferred=True, source=guide)
+    rl3_buffer = graph.input(arm + '_rl3_buffer', 'Kit RL3 buffer', K.CONDITION,
+                             inferred=True, source=guide)
+    rl3_joined = graph.product(arm + '_rl3_joined', '3′-adapted RNA fragment', K.MOLECULAR,
+                               state=adapted_scene(rl5=False), inferred=True, source=guide)
+    graph.react(arm + '_ligate_rl3', 'INFERRED — attach RL3 to the RNA 3′ end', S.LIGATION,
+                ((heated, R.TEMPLATE), (carried, R.STRUCTURAL), (rl3_ligase, R.CATALYST),
+                 (rl3_buffer, R.CONDITION)), (rl3_joined,),
+                geometry=AdapterLigationGeometry.known(
+                    'single-strand', rl3_view, kit_view,
+                    statement='Kit §7 draws App on RL3 joining the RNA 3′ end. Only fragments '
+                              'whose 3′ end was healed to a hydroxyl can ligate; the RL3 bases '
+                              'are the vendor library-map interval next to the insert.'),
+                source=guide)
+    inventory += [rl3.id, rl3_heat.id, arm + '_heat_rl3_rna', rl3_ligase.id, rl3_buffer.id,
+                  arm + '_ligate_rl3']
+
+    # RT primer is added before RL5 ligation and pairs with RL3 (FAQ 3).
+    primer_view = Scene()
+    primer_view.strand('RT primer', [rt_primer_segment()])
+    rt_primer = graph.input(arm + '_rt_primer', 'Kit RT primer (pairs with RL3)', K.OLIGO,
+                            state=primer_view, inferred=True, source=guide)
+    primed = graph.product(arm + '_primed_rna', 'RL3-adapted RNA with the RT primer bound',
+                           K.MOLECULAR, state=adapted_scene(rl5=False, primer=True),
+                           inferred=True, source=guide)
+    retained_primer = graph.product(arm + '_retained_rt_primer',
+                                    'RT primer carried in the same tube', K.OLIGO,
+                                    state=primer_view, inferred=True)
+    graph.react(arm + '_add_rt_primer', 'INFERRED — pair the RT primer with RL3', S.HYBRIDIZATION,
+                ((rl3_joined, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
+                (primed, retained_primer), source=guide)
+    inventory += [rt_primer.id, arm + '_add_rt_primer']
+
+    # 5′ adapter: denatured RNA RL5 joins the RNA 5′ phosphate (§8-3).
+    rl5_view = Scene()
+    rl5_view.strand('RL5', [rl5_segment()], mod3='OH')
+    rl5_view.ligation_end('RL5', RL5_NAME, kind='single-strand', polarity='3-prime',
+                          owner='adapter', text='RL5 3′ hydroxyl')
+    rl5 = graph.input(arm + '_rl5', 'Kit RL5 5′ RNA adapter', K.ADAPTER, state=rl5_view,
+                      inferred=True, source=guide)
+    rl5_heat = graph.input(arm + '_rl5_heat', '70 °C for 2 min, then ice', K.CONDITION,
+                           source=guide)
+    denatured_rl5 = graph.product(arm + '_denatured_rl5', 'RL5 after separate denaturation',
+                                  K.ADAPTER, state=rl5_view, inferred=True)
+    graph.react(arm + '_denature_rl5', 'INFERRED — denature RL5 separately before ligation',
+                S.THERMAL_TREATMENT, ((rl5, R.TEMPLATE), (rl5_heat, R.CONDITION)),
+                (denatured_rl5,), source=guide)
+    rl5_ligase = graph.input(arm + '_rl5_ligase', 'Kit RL5 enzyme mix', K.CATALYST,
+                             inferred=True, source=guide)
+    rl5_buffer = graph.input(arm + '_rl5_buffer', 'Kit RL5 buffer', K.CONDITION,
+                             inferred=True, source=guide)
+    rl5_joined = graph.product(arm + '_rl5_joined', 'RNA with both adapters and bound RT primer',
+                               K.MOLECULAR, state=adapted_scene(rl5=True, primer=True),
+                               inferred=True, source=guide)
+    carried_primer = graph.product(arm + '_carried_rt_primer',
+                                   'RT primer retained through 5′ adapter ligation',
+                                   K.OLIGO, state=primer_view, inferred=True, source=guide)
+    substrate_end = adapted_scene(rl5=False)
+    substrate_end.ligation_end('RNA', WINDOW_NAME, kind='single-strand', polarity='5-prime',
+                               owner='substrate', text='Kinase-phosphorylated RNA 5′ end')
+    graph.react(arm + '_ligate_rl5', 'INFERRED — attach RL5 to the RNA 5′ end', S.LIGATION,
+                ((primed, R.TEMPLATE), (denatured_rl5, R.STRUCTURAL), (rl5_ligase, R.CATALYST),
+                 (rl5_buffer, R.CONDITION), (retained_primer, R.STRUCTURAL)),
+                (rl5_joined, carried_primer),
+                geometry=AdapterLigationGeometry.known(
+                    'single-strand', rl5_view, substrate_end,
+                    statement='Kit §7 joins the RNA RL5 adapter to the RNA 5′ end after RL3 '
+                              'ligation. The 5′ phosphate is the T4 PNK product the study '
+                              'treatment supplies; RL5 bases are the library-map interval.'),
+                source=guide)
+    inventory += [rl5.id, rl5_heat.id, arm + '_denature_rl5', rl5_ligase.id, rl5_buffer.id,
+                  arm + '_ligate_rl5']
+
+    rt = graph.input(arm + '_rt_mix', 'Kit reverse transcription enzyme mix',
+                     K.CATALYST, inferred=True, source=guide)
+    rt_buffer = graph.input(arm + '_rt_buffer', 'Kit RT buffer', K.CONDITION,
+                            inferred=True, source=guide)
+    cdna = graph.product(arm + '_cdna', 'First-strand cDNA on the adapted RNA', K.MOLECULAR,
+                         state=cdna_scene(), inferred=True, source=guide)
+    graph.react(arm + '_rt', 'INFERRED — copy the adapted RNA from the RT primer',
+                S.REVERSE_TRANSCRIPTION, ((rl5_joined, R.TEMPLATE), (carried_primer, R.STRUCTURAL),
+                                          (rt, R.CATALYST), (rt_buffer, R.CONDITION)),
+                (cdna,), source=guide)
+
+    first, second = primer_extensions()
+    mix = graph.input(arm + '_pcr_mix', 'Kit amplification mix', K.CATALYST,
+                      inferred=True, source=guide)
+    forward = graph.input(arm + '_pcr_forward', 'N813 universal primer (P5 tail on RL5)',
+                          K.OLIGO, state=first.primer, inferred=True, source=INDEX_SOURCE)
+    reverse = graph.input(arm + '_pcr_index', 'N813–N816 index primer family (P7 tail, six-base index)',
+                          K.OLIGO, state=second.primer, inferred=True, source=INDEX_SOURCE)
+    cycles = graph.input(arm + '_pcr_cycles', f'{PCR_CYCLES} PCR cycles', K.CONDITION, source=SOURCE)
+    library = graph.product(arm + '_amplified', 'Indexed small-RNA library duplex', K.LIBRARY,
+                            state=library_scene(), inferred=True, source=INDEX_SOURCE)
+    graph.react(arm + '_library_prep', 'Amplify the cDNA into the indexed library', S.PCR,
+                ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (mix, R.CATALYST), (cycles, R.CONDITION)), (library,),
+                geometry=StrandPCRGeometry(
+                    cdna.state, (PCRStrandContact('cDNA', forward.id, first.primer,
+                                                  first.anneal_nt),),
+                    'The universal primer pairs with the RL5 complement at the cDNA 3′ end. '
+                    'The index primer pairs with the copied RL3 interval on the universal '
+                    'daughter. Primer orders follow the vendor library map; the study index '
+                    'member is unreported.'),
+                source=INDEX_SOURCE)
+    graph.annotate(DetailView(arm + '_library_prep', 'Index-primer contact on the universal daughter',
+                              second.statement, state=second.rows()))
+    graph.declare_reviewed_scope(
+        [*inventory, rt.id, rt_buffer.id, arm + '_rt', forward.id, reverse.id, mix.id,
+         cycles.id, arm + '_library_prep'], guide)
+
+    retained = graph.product(arm + '_library', 'Gel-purified indexed library', K.LIBRARY,
+                             state=library_scene(), inferred=True, source=INDEX_SOURCE)
     rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
     gel = graph.input(arm + '_gel', '8% urea PAGE in 0.5× TBE', K.SELECTION)
-    band = graph.product(arm + '_selected_gel', 'Selected DNA-bearing region of the urea PAGE gel',
-                         K.MOLECULAR,state=denatured_view)
-    graph.react(arm + '_select_library_gel', 'Separate the retained library band on urea PAGE',
+    band = graph.product(arm + '_selected_gel', 'Selected library band in the urea PAGE gel',
+                         K.MOLECULAR, state=library_scene(), inferred=True)
+    graph.react(arm + '_select_library_gel', 'Select the library band on urea PAGE',
                 S.SELECTION, ((library, R.TEMPLATE), (gel, R.SELECTION)), (band, rejected),
                 changes_molecule=False, source=SOURCE)
     spent_gel = graph.product(arm + '_spent_gel', 'Gel matrix remaining after library recovery', K.WASTE)
@@ -356,9 +368,9 @@ def add_library_boundary(graph, arm, recovered):
                 S.CLEANUP, ((band, R.TEMPLATE),), (retained, spent_gel),
                 source=SOURCE)
     graph.discard(spent_gel, 'Separated gel matrix. The study range and recovery workup remain open.')
-    graph.discard(rejected, 'Excluded by gel purification; recovery and size range unassigned.')
+    graph.discard(rejected, 'Excluded by gel purification, including adapter dimers; size range unassigned.')
     loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY,
-                            state=retained.state)
+                            state=retained.state, inferred=True)
     sample, run = HEK293T_REPLICATE_1[arm]
     run_source = f'Study HEK293T replicate 1 deposit {sample}, run {run}'
     device = graph.input(arm + '_hiseq', 'Illumina HiSeq X Ten', K.CONDITION,
@@ -368,21 +380,147 @@ def add_library_boundary(graph, arm, recovered):
                 changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((device.id, arm + '_submit_library', loading.id), run_source)
     graph.sequence(loading, SequencingPlan(
+        library=library_construct(), primers=sequencing_primers(),
         acquired_roles=('Read 1', 'Read 2'),
         deposited_reads=(DepositedReadLayout(
             run, (('Read 1', 150), ('Read 2', 150)), f'https://www.ncbi.nlm.nih.gov/sra/{run}'
         ),),
-        read_uses={mate: 'Locate cut ends and intact internal ACA sites in the aligned RNA interval.'
-                   for mate in ('Read 1', 'Read 2')},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation=f'HEK293T replicate 1 ({sample}, {run}) has two 150-base deposited mates '
-                   'on HiSeq X Ten. Run-cycle settings, loaded primer contacts and index '
-                   'acquisition remain open.',
+                   'on HiSeq X Ten. Instrument cycles and index-read acquisition are not reported; '
+                   'primer contacts follow the vendor library map.',
     ))
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
             'qubit_allocation', 'gel', 'select_library_gel',
             'purify_library',
         )], SOURCE,
+    )
+
+
+KIT_SOURCE = ('Vazyme NR801 Version 7.1 §7, §§8-1–8-5 and FAQs 1 and 3. The study names the kit; '
+              'standard vendor small-RNA chemistry drawn as inferred without an exact revision.')
+INDEX_SOURCE = ('Vazyme N813–N816 index guide Version 8.1 library map and NR801 Version 7.1 FAQ 1; '
+                'primer orders inferred from the printed library.')
+RL3_REGION = 'AGATCGGAAGAGCACACGTCT'
+RL5_REGION = TRUSEQ_SMALL_RNA_RA5.replace('T', 'U')
+RT_PRIMER = revcomp(RL3_REGION)
+INDEX_SPACER = 'GAACTCCAGTCAC'
+RL3_NAME = 'RL3 adapter region'
+RL5_NAME = 'RL5 RNA adapter region'
+WINDOW_NAME = 'MazF-cut 5′ ACA window'
+FRAGMENT_REST = 'rest of the RNA fragment'
+INDEX_FEATURE = feature('nr801_n813_index', 'sample_index', 'whitelist',
+                        whitelist='Vazyme N813–N816 index table (48 six-base indices)')
+
+
+def rl3_segment():
+    return Segment(RL3_NAME, RL3_REGION, inferred=True,
+                   note='Library-map bases next to the insert; RL3 3′ extent and polymer are not printed.')
+
+
+def rl5_segment():
+    return Segment(RL5_NAME, RL5_REGION, inferred=True,
+                   note='Library-map bases before the insert; the manual stores RL5 as an RNA adapter.')
+
+
+def rt_primer_segment():
+    return Segment('RT primer', RT_PRIMER, inferred=True,
+                   note='Complement of the RL3 interval (FAQ 3); exact primer order not printed.')
+
+
+def fragment_segments():
+    """Representative MazF product: the Figure 2B 18S window begins at the cut ACA."""
+    return [Segment(WINDOW_NAME, DOWNSTREAM_18S,
+                    note='Published Figure 2B 18S window; reads begin with ACA (fig. S3).'),
+            role(FRAGMENT_REST)]
+
+
+def selected_fragment_scene():
+    sc = Scene()
+    sc.strand('RNA', fragment_segments(), mod5='P', mod3='OH',
+              label='INFERRED — ligatable fragment class after T4 PNK')
+    sc.ligation_end('RNA', FRAGMENT_REST, kind='single-strand', polarity='3-prime',
+                    owner='substrate', text='Healed RNA 3′ hydroxyl')
+    return sc
+
+
+def adapted_scene(*, rl5, primer=False):
+    parts = ([rl5_segment()] if rl5 else []) + fragment_segments() + [rl3_segment()]
+    sc = Scene()
+    sc.strand('RNA', parts, mod5='' if rl5 else 'P', label='Adapted RNA fragment')
+    sc.junction('RNA', FRAGMENT_REST, RL3_NAME, 'RNA–RL3 junction')
+    if rl5:
+        sc.junction('RNA', RL5_NAME, WINDOW_NAME, 'RL5–RNA junction')
+    if primer:
+        sc.anneal('RT primer', [rt_primer_segment()], to='RNA', pair=('RT primer', RL3_NAME),
+                  label='INFERRED — RT primer on RL3')
+    return sc
+
+
+def cdna_segments():
+    return [Segment('RT primer', RT_PRIMER, inferred=True),
+            role('copied fragment interior'),
+            Segment('copied ACA window', revcomp(DOWNSTREAM_18S.replace('U', 'T'))),
+            Segment('RL5 complement', revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True)]
+
+
+def cdna_scene():
+    sc = Scene()
+    sc.strand('RNA', [rl5_segment(), *fragment_segments(), rl3_segment()],
+              label='Adapted RNA template')
+    sc.anneal('cDNA', cdna_segments(), to='RNA', pair=('RT primer', RL3_NAME),
+              unpaired=('copied fragment interior',), label='INFERRED — first-strand cDNA')
+    return sc
+
+
+def primer_extensions():
+    """Universal primer on the cDNA, then index primer on the universal daughter."""
+    template = Construct(cdna_segments(), name='First-strand cDNA')
+    universal = Construct((Segment('P5', P5, inferred=True),
+                           Segment('RL5 sequence', TRUSEQ_SMALL_RNA_RA5, inferred=True)),
+                          name='N813 universal primer')
+    first = PrimerExtension(template, universal, len(TRUSEQ_SMALL_RNA_RA5),
+                            'The universal primer pairs with the RL5 complement at the cDNA 3′ end.')
+    index = Construct((Segment('P7', P7, inferred=True),
+                       Segment('N813 index', 'N' * 6, placeholder=True, inferred=True,
+                               feature=INDEX_FEATURE),
+                       Segment('Read 2 arm', TRUSEQ_READ2, inferred=True)),
+                      name='N813–N816 index primer')
+    second = PrimerExtension(first.product('Universal-primer daughter'), index, len(RT_PRIMER),
+                             'The index primer pairs with the copied RL3 interval and adds the '
+                             'index and P7.')
+    return first, second
+
+
+def library_construct():
+    parts = (Segment('P5', P5, inferred=True),
+             Segment('RL5-derived Read 1 site', TRUSEQ_SMALL_RNA_RA5, inferred=True),
+             Segment('copied ACA window', DOWNSTREAM_18S.replace('U', 'T')),
+             role('copied fragment interior'),
+             Segment('RL3-derived Read 2 site', RL3_REGION + INDEX_SPACER, inferred=True),
+             Segment('i7 index', 'N' * 6, placeholder=True, inferred=True, feature=INDEX_FEATURE),
+             Segment('P7 complement', P7_RC, inferred=True))
+    return Construct(parts, name='Inferred NR801 indexed library')
+
+
+def library_scene():
+    parts = tuple(library_construct())
+    sc = Scene()
+    sc.strand('library', parts, label='INFERRED — NR801 indexed library')
+    other = complement_segments(parts)
+    sc.anneal('library complement', other, to='library', pair=(other[-1].name, parts[0].name),
+              unpaired=tuple(part.name for part in other if part.is_role_token()),
+              label='Complementary library strand')
+    return sc
+
+
+def sequencing_primers():
+    r1 = P5[-8:] + TRUSEQ_SMALL_RNA_RA5
+    return (
+        sp.custom('Read 1', 'Small RNA Read 1 primer (RL5 site)', r1,
+                  SMALL_RNA_PRIMER_SOURCE, min_anneal=len(r1)),
+        *(replace(sp.TRUSEQ[role_], min_anneal=len(sp.TRUSEQ[role_].seq)) for role_ in ('I1', 'R2')),
     )
 
 
@@ -406,132 +544,87 @@ def pnk_reference_panel():
                         'supply and exact enzyme stock are unresolved.')
     return workflow_panel(workflow, caption='Conditional T4 PNK reference')
 
-def nr801_rl3_reference_panel():
-    """Local positive end chemistry in the candidate guide's section 7."""
-    insert = role('Guide RNA with an eligible 3′ hydroxyl')
-    adapter = Segment('RL3 pairing region', 'XXXXXXXX', placeholder=True, inferred=True,
-                      note='Schematic span; ordered bases and length remain unassigned.')
-    before = Scene()
-    before.strand('RNA', [insert], mod3='OH')
-    before.strand('RL3', [adapter], mod5='App')
-    before.ligation_end('RNA', insert.name, kind='single-strand', polarity='3-prime',
-                        owner='substrate', text='Eligible RNA 3′ hydroxyl')
-    before.ligation_end('RL3', adapter.name, kind='single-strand', polarity='5-prime',
-                        owner='adapter', text='Preadenylated RL3 5′ end')
-    after = Scene()
-    after.strand('3′ adapted RNA', [insert, adapter])
-    after.junction('3′ adapted RNA', insert.name, adapter.name, 'sealed RNA–RL3 junction')
-    workflow = Workflow(MolecularState('Candidate guide’s ligation-ready strands',
-                                       tuple(before.rows())), track_graph=False)
-    workflow.react('INFERRED — conditional ligation to preadenylated RL3', after.rows(),
-                   name='Candidate guide’s 3′ adapted RNA',
-                   note='Section 7 depicts App on RL3. The study kit revision, actual post-PNK '
-                        'ends, occupied junction and complete RL3 order remain unresolved.')
-    primer_bound = Scene()
-    primer_bound.strand('3′ adapted RNA', [insert, adapter])
-    primer_side = Segment('Guide RT-primer contact', 'XXXXXXXX', placeholder=True, inferred=True)
-    primer_bound.anneal('RT primer', [primer_side], to='3′ adapted RNA',
-                        pair=(primer_side.name, adapter.name),
-                        label='INFERRED — RT primer facing the RNA insert')
-    workflow.react('INFERRED — add the RT primer at the RL3 end', primer_bound.rows(),
-                   name='Candidate guide’s primed RNA',
-                   note='FAQ 3 locates the RT-primer contact on RL3 and places primer '
-                        'addition before RL5 ligation. Pairing span and actual study stock remain open.')
-    return workflow_panel(workflow, caption='NR801 Version 7.1 RL3 ligation and RT-primer reference')
-
-
-def nr801_library_reference(insert=None):
-    """Library reference cross-checked against the NR801 FAQ and N813 guide."""
-    parts = [
-        Segment('P5', P5),
-        Segment('5′ small RNA adapter-derived region', TRUSEQ_SMALL_RNA_RA5),
-        insert or Segment('variable insert', 'N' * 24, placeholder=True,
-                          note='Schematic insert width'),
-        Segment('3′ adapter-derived region', revcomp(TRUSEQ_READ2)),
-        Segment('N813 example index 1', N813_INDEX_1,
-                feature=feature('nr801_n813_example_index', 'sample_index', 'fixed')),
-        Segment('P7 complement', P7_RC),
-    ]
-    return Construct(parts, name='NR801 reference library with N813 example index 1')
+def library_walkthrough(g, arm='minus'):
+    """Compact view of the graph states from the healed RNA to the indexed library."""
+    start = Workflow(MolecularState(g.materials[arm + '_heated'].label,
+                                    g.materials[arm + '_heated'].state), track_graph=False)
+    for key, title, caption in (
+        ('_digested', 'Split RNA at susceptible ACA sites',
+         'MazF cuts 5′ of unmethylated ACA. The Figure 2B 18S window shows one cut; '
+         'uncut and m6A-protected intervals remain.'),
+        ('_repaired', 'Heal the fragment ends for ligation',
+         'T4 PNK treatment precedes the kit. Fragments that reach the library carry a 3′ '
+         'hydroxyl and a 5′ phosphate.'),
+        ('_rl3_joined', 'INFERRED — attach the preadenylated 3′ adapter',
+         'RL3 joins the fragment 3′ end. Its bases are the library-map interval next to the insert.'),
+        ('_primed_rna', 'INFERRED — pair the RT primer with RL3',
+         'The kit adds the RT primer before 5′ ligation; it also blocks free RL3 from forming dimers.'),
+        ('_rl5_joined', 'INFERRED — attach the 5′ RNA adapter',
+         'RL5 joins the phosphorylated 5′ end, so the cut ACA follows the Read 1 site.'),
+        ('_cdna', 'INFERRED — copy the adapted RNA',
+         'The bound RT primer copies through the fragment and the RL5 interval.'),
+        ('_amplified', 'Amplify with the universal and index primers',
+         'The universal primer adds P5; the index primer adds the six-base index and P7.'),
+        ('_library', 'Recover the library band from the urea gel',
+         'Gel selection removes adapter dimers and free primers before sequencing.'),
+    ):
+        output = g.materials[arm + key]
+        state = output.state
+        rows = state.rows() if isinstance(state, Scene) else getattr(state, 'rows', state)
+        start.react(title, rows, name=output.label, note=caption)
+    return start
 
 
 def render_page():
-    from protocol_views import deposited_read_layouts
+    from protocol_views import (assemble_page, deposited_read_layouts, SequencingReadout,
+                                SourceRead, WorkflowSection)
 
     g = protocol_graph()
-    reference = nr801_library_reference()
-    r1 = P5[-8:] + TRUSEQ_SMALL_RNA_RA5
-    primers = (
-        sp.custom('Read 1', 'TruSeq Small RNA Read 1 reference', r1,
-                  SMALL_RNA_PRIMER_SOURCE, min_anneal=len(r1)),
-        *(replace(sp.TRUSEQ[role], min_anneal=len(sp.TRUSEQ[role].seq)) for role in ('I1', 'R2')),
-    )
-    primer_reference = sp.section(
-        reference, primers, heading='INFERRED — candidate NR801 primer contacts',
-        intro='These reference primers pair across their full lengths on the manufacturer’s '
-              'library architecture. The study’s loaded primers and index acquisition remain open.',
-        required_roles=tuple(primer.role for primer in primers), show_read_content=False,
-    )
     minus = g.sequencing['minus_loading']
-    retained = Workflow(MolecularState('Matched minus-FTO RNA',
-                                       g.materials['minus_heated'].state), track_graph=False)
-    for key, title, caption in (
-        ('minus_digested', 'Split RNA at susceptible ACA sites',
-         'Figure 2B gives a reference cleavage window. The selected RNA pool can also contain uncut intervals.'),
-        ('minus_repaired', 'Prepare the recovered RNA ends for ligation',
-         'End treatment precedes the library preparation. The post-treatment termini remain open.'),
-        ('minus_rl5_joined', 'INFERRED — attach RNA library adapters',
-         'The guide supports the order of the adapter additions. Occupied study junctions remain open.'),
-        ('minus_cdna', 'INFERRED — copy the adapter-bearing RNA',
-         'The first strand retains the RNA-derived interval. Its exact adapter-derived ends remain open.'),
-        ('minus_amplified', 'Amplify the cDNA library',
-         'The study reports amplification. Primer binding and complete library ends remain open.'),
-        ('minus_loading', 'Recover the sequencing library from the selected gel band',
-         'The represented strand retains its RNA-derived interval. The study library index remains open.'),
-    ):
-        output = g.materials[key]
-        rows = output.state
-        if isinstance(rows, (Scene, MolecularState)):
-            rows = rows.rows() if isinstance(rows, Scene) else rows.rows
-        retained.react(title, rows, name=output.label, note=caption)
-    return ('<!doctype html><html lang="en">' + head('m6A-REF-seq — source-limited prefixes') +
-            '<main class="wrap"><h1>m6A-REF-seq</h1>' +
-            '<p><a href="01_m6a-ref-seq.html">Research notes</a></p>' +
-            '<h2 id="sequencing-readout">Sequencing readout</h2>' +
-            '<p>MazF cleavage creates RNA fragments that begin at susceptible ACA sites. '
-            'The aligned reads distinguish a terminal ACA from an intact internal ACA. '
-            'The study compares these observations in matched samples with and without FTO. '
-            'A protected internal ACA supplies candidate evidence of m6A.</p>' +
-            sp.read_spec_table(
-                (sp.read_spec(read, f'{length} stored', minus.read_uses[read], 'include')
-                 for read, length in minus.deposited_reads[0].reads),
-                'Both matched HEK293T replicate 1 archives store fixed paired 150-base reads. '
-                'Instrument cycles, primer contacts and index acquisition remain open.') +
-            info('The study starts with purified mRNA. The 18S rRNA sequence in the cleavage '
-                 'view comes from the Figure 2B reference window. The study-selected NR801 '
-                 'revision, oligos and read geometry remain unresolved.') +
-            '<h2>Minus-FTO library preparation</h2>' +
-            workflow_panel(retained) +
-            '<details><summary>Full minus-FTO library preparation</summary>' +
-            workflow_panel(workflow_from_protocol_graph(g, 'minus_loading')) +
-            '</details><details><summary>Matched plus-FTO library preparation</summary>' +
-            workflow_panel(workflow_from_protocol_graph(g, 'plus_loading')) +
-            '</details><details><summary>Matched HEK293T run records</summary>' +
-            deposited_read_layouts(g.sequencing['minus_loading'], 'Minus FTO') +
-            deposited_read_layouts(g.sequencing['plus_loading'], 'Plus FTO') +
-            '</details><details><summary>Historical kit and enzyme references</summary>' +
-            f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
-            f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
-            '<h2>Conditional T4 PNK reference</h2>' + pnk_reference_panel() +
-            f'<p><a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
-            f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +
-            '<h2>NR801 Version 7.1 reference ligation</h2>' + nr801_rl3_reference_panel() +
-            '<h2>NR801 Version 7.1 reference library</h2>' +
-            panel(Scene.duplex(list(reference), label=reference.name).rows(),
-                  caption='Manufacturer FAQ 1 and a representative N813 guide index. The '
-                          'study index and kit revision remain open.') +
-            f'<p><a href="{NR801_INDEX_GUIDE}">Vazyme N813 index guide v8.1</a></p>' +
-            primer_reference + '</details></main></html>')
+    reads = tuple(SourceRead(read, f'{length} stored', content, 'include')
+                  for (read, length), content in zip(
+                      minus.deposited_reads[0].reads,
+                      ('RNA fragment from its 5′ end: a MazF cut leaves ACA at the read start',
+                       'Same fragment from its 3′ end, through the RL3-derived site')))
+    return assemble_page(g, (
+        head('m6A-REF-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>m6A-REF-seq</h1>'
+        '<p>MazF cuts RNA 5′ of unmethylated ACA motifs but not of (m6A)CA. Reads that start '
+        'at ACA mark cuts; an intact internal ACA marks a protected, candidate m6A site. A '
+        'matched sample demethylated by FTO beforehand serves as the negative control. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>'
+        '<p><a href="https://doi.org/10.1126/sciadv.aax0250">Zhang et al. 2019</a></p>',
+        info('The study names the VAHTS Small RNA Library Prep Kit (Vazyme NR801) without its '
+             'revision, oligo orders or index. Adapter, RT-primer and PCR-primer bases are '
+             'INFERRED from the vendor’s printed library map (NR801 Version 7.1 FAQ 1, N813 '
+             'guide Version 8.1). The 18S bases are the published Figure 2B window.'),
+        '<h2>Minus-FTO library preparation</h2>',
+        '<p>The open route follows the minus-FTO sample. The plus-FTO sample receives FTO '
+        'before MazF and otherwise follows the same route.</p>',
+        workflow_panel(library_walkthrough(g)),
+        SequencingReadout(
+            'minus_loading',
+            caption='INFERRED — NR801 library map with the representative 18S fragment.',
+            note='Both matched HEK293T replicate 1 deposits store paired 150-base reads. '
+                 'The study does not report an index read or instrument cycles; the analysis '
+                 'trims adapters and keeps reads of at least 15 nucleotides.',
+            reads=reads),
+        '<details><summary>Matched HEK293T run records</summary>',
+        deposited_read_layouts(g.sequencing['minus_loading'], 'Minus FTO'),
+        deposited_read_layouts(g.sequencing['plus_loading'], 'Plus FTO'),
+        '</details>',
+        '<details><summary>T4 PNK end chemistry</summary>', pnk_reference_panel(),
+        f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
+        f'<a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
+        f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p></details>',
+        '<details><summary>Kit oligos and primer contacts</summary>',
+        f'<p><a href="{NR801_CANDIDATE}">NR801 Version 7.1 manual</a> · '
+        f'<a href="{NR801_INDEX_GUIDE}">N813 index guide Version 8.1</a></p>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Full minus- and plus-FTO preparations and material outcomes</summary>',
+        WorkflowSection('Minus- and plus-FTO preparations'),
+        '</details><p class="research-notes"><a href="01_m6a-ref-seq.html">Research notes</a></p></main>',
+    ))
 
 
 def selftest():
@@ -556,10 +649,32 @@ def selftest():
             rejected = False
         c('represented route rejects ' + label, rejected, True)
     graph = protocol_graph()
-    c('unreviewed historical kit blocks finished publication', graph.publishable, False)
-    c('The example vendor index is absent from both native loading states',
-      tuple(tuple(graph.materials[arm + '_loading'].state.strands) for arm in ('minus', 'plus')),
-      (('selected library strand',), ('selected library strand',)))
+    library = graph.sequencing['minus_loading'].library.top()
+    kit = Source(sources_root() / HERE.parent.name / 'source_pdf_dcde08550ec18cdebdcb.pdf.txt',
+                 'Vazyme NR801 Version 7.1 FAQ 1 library structure')
+    index_guide = Source(sources_root() / HERE.parent.name / 'N813.pdf.txt',
+                         'Vazyme N813 Version 8.1 library structure and index table')
+    for doc in (kit, index_guide):
+        if have(c, doc, label=doc.path.name):
+            text = ''.join(doc.path.read_text().split())
+            c(doc.path.name + ': 5′ library end up to the insert',
+              (P5 + TRUSEQ_SMALL_RNA_RA5) in text, True)
+            c(doc.path.name + ': Read 2 interval before the index',
+              (RL3_REGION + INDEX_SPACER + 'IIIIII' + P7_RC) in text, True)
+    c('drawn library starts with P5 and the RL5 interval, then the cut ACA',
+      library.startswith(P5 + TRUSEQ_SMALL_RNA_RA5 + 'ACA'), True)
+    c('drawn library ends with the RL3 interval, index window and P7 complement',
+      library.endswith(RL3_REGION + INDEX_SPACER + 'NNNNNN' + P7_RC), True)
+    first, second = primer_extensions()
+    final = PrimerExtension(second.product('Index daughter'), first.primer, first.anneal_nt,
+                            'Universal primer on the index daughter.').product()
+    c('two primer extensions rebuild the library ends',
+      (final.top()[:len(P5) + 29], final.top()[-(len(P7_RC) + 6):]),
+      (library[:len(P5) + 29], library[-(len(P7_RC) + 6):]))
+    c('both matched arms reach the same sequenced library',
+      graph.materials['plus_loading'].state.strands['library'].segs[0].top, P5)
+    c('FTO pretreatment only on the plus arm',
+      ('plus_fto' in graph.materials, 'minus_fto' in graph.materials), (True, False))
     c.report()
 
 

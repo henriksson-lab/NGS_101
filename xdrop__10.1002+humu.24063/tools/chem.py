@@ -5,12 +5,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       panel, revcomp, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import SourceCoverage,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
 from protocol_model import closed_circle, role
 from pcr import PCRGeometry, PCRPrimer
-from page import head
+from page import head, info
+from dumbbell import Dumbbell, smrtbell_circuit, smrtbell_sequencing_plan
+import pacbio
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -54,11 +56,10 @@ def finish_sequencing(g, library):
             S.GENERIC, ((complex_, R.TEMPLATE), (run, R.CONDITION)), (loaded,),
             changes_molecule=False, source=SOURCE)
     g.declare_reviewed_scope((run.id, 'load_rsii', loaded.id), SOURCE)
-    g.sequence(loaded, SequencingPlan(
-        acquired_roles=('Polymerase read',),
-        read_uses={'Polymerase read': 'Copy successive insert passes around the hairpin-closed template'},
+    template = library.state
+    g.sequence(loaded, smrtbell_sequencing_plan(template, smrtbell_circuit(template),
         limitation=ACQUISITION + ' The matched archive stores variable-length consensus reads. '
-                   'The exact loading preparation and sequencing primer contact remain open.'))
+                   'The RS II sequencing primer is not printed; it anneals in a hairpin loop.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(('rsii_sequencing_primer', 'rsii_anneal_primer',
                               'rsii_p6_polymerase', 'rsii_bind_polymerase'), binding_reference)
@@ -69,6 +70,14 @@ def finish_sequencing(g, library):
         'a blunt double-hairpin reference. The named 5 kb checklist is separately listed '
         'in the vendor documentation through Customer Portal or SampleNet. Study applicability '
         'and exact contents, native loading-primer contacts and dMDA formulation remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'unassembled_source', 'modelled', 'rsii_loading_contribution',
+        reason='Reviewed 2026-12-20. Methods §2.9 names SMRTbell Template Prep Kit 1.0 and the RS II '
+               'C4/P6 run; the Kit 1.0 insert and 2015 template guide give damage repair, end repair, '
+               'blunt hairpin ligation and exonuclease cleanup. Under the 2026-12-20 vendor-chemistry '
+               'rule the standard SMRTbell hairpin is drawn as inferred with the kit named; no exact '
+               '5 kb checklist revision is needed. The Samplix dMDA mixture is a proprietary '
+               'amplification reagent that adds no sequence to the library; its formulation stays open.'))
     return g
 
 def render_page():
@@ -77,7 +86,7 @@ def render_page():
     g=protocol_graph()
     endpoint = ENDPOINTS[0]
     start = g.materials['dna']
-    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    workflow = Workflow(MolecularState('Long Jurkat genomic DNA in a double-emulsion PCR droplet', tuple(start.state.rows())), track_graph=False)
     for key, action, note in (
         ('detected', 'Make a short TP53 detector amplicon within droplets',
          'The primer-derived duplex provides the fluorescent detection signal. The original long DNA remains a separate species.'),
@@ -97,30 +106,46 @@ def render_page():
         workflow.react(action, output.state.rows(), name=action, note=note)
     reads = read_spec_table((
         ReadContent('Polymerase read', 'Variable',
-                    g.sequencing[endpoint].read_uses['Polymerase read'],
+                    'Copies successive insert passes around the hairpin-closed template',
                     'Used to compute consensus'),
         ReadContent('Circular consensus sequence (CCS)', 'Variable deposited',
                     'Combine repeated insert passes. Retain aligned CCS spanning both TP53 sites for phasing.',
                     READ_USES['include']),
     ), note=ACQUISITION)
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
-        '<p>Droplet sorting enriches long Jurkat DNA near a short TP53 detector target.</p>',
-        '<h2>Sequencing readout</h2>',
-        reads,
-        '<p>The matched <a href="https://www.ncbi.nlm.nih.gov/sra/SRR10744030">SRR10744030</a> '
-        'record names the original file <code>ps_153_4_ccs.fastq</code> and describes one '
-        'variable-length consensus read per spot. Aligned CCS that cover both '
-        'NG_017013.2 positions 16557 and 17606 place the two reported substitutions on '
-        'different alleles. Reads covering only one site cannot establish phase.</p>',
-        '<p>The reported nominal 5 kb library uses SMRTbell Kit 1.0. The inferred kit-family '
-        'topology leaves the exact 5 kb checklist, adapter orders and sequencing-primer contact open.</p>',
+    from protocol_views import sequencing_limitation
+    plan = g.sequencing[endpoint]
+    return '\n'.join([head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+        '<p>Xdrop encapsulates long genomic DNA in double-emulsion droplets, detects a short TP53 '
+        'target by droplet PCR, sorts the fluorescent droplets and amplifies their long DNA by '
+        'droplet MDA before PacBio long-read sequencing. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p><a href="https://doi.org/10.1002/humu.24063">Madsen et al. 2020, Human Mutation</a></p>',
+        info('INFERRED — the study names SMRTbell Template Prep Kit 1.0 but does not print the hairpin '
+             'adapter; both caps are drawn as the standard SMRTbell hairpin. The long Jurkat DNA is '
+             'drawn with the two detector primer sites; its flanks are unassigned.'),
         '<h2>From the detection droplet to the retained long-read library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full Jurkat enrichment and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
         '<details><summary>TP53 detector and reference contacts</summary>', detail(),
         panel(detector_reference().rows(), caption='INFERRED — detector contacts on TP53 RefSeqGene'),
-        '</details><p><a href="'+NOTE+'">Research notes</a></p></main>'])
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>The RS II polymerase circles through both hairpins and copies both strands of the '
+        'enriched insert; repeated passes give circular consensus reads.</p>',
+        panel(g.materials[endpoint].state.rows(), cls='long',
+              caption='INFERRED — closed Kit 1.0 SMRTbell with two standard hairpins. The sequencing '
+                      'primer anneals in a hairpin loop.'),
+        reads,
+        '<p>The matched <a href="https://www.ncbi.nlm.nih.gov/sra/SRR10744030">SRR10744030</a> '
+        'record names the original file <code>ps_153_4_ccs.fastq</code> and describes one '
+        'variable-length consensus read per spot. Aligned CCS that cover both '
+        'NG_017013.2 positions 16557 and 17606 place the two reported substitutions on '
+        'different alleles. Reads covering only one site cannot establish phase.</p>',
+        sequencing_limitation(plan),
+        '</section>',
+        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p></main>'])
 
 def selftest():
     import xml.etree.ElementTree as ET
@@ -128,8 +153,7 @@ def selftest():
     from checks import Check, Source, have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Unassembled source and endpoint remain unpublished',g.publishable,False)
-    c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
+    c('Selected route is publishable',g.publication_problems(),[])
     p=sources_root()/Path(__file__).resolve().parents[1].name/SOURCE_FILE
     if p.exists():
         source=''.join(p.read_text().split()).upper()
@@ -188,6 +212,22 @@ def detector_reference():
                   "The actual Jurkat fragment and its allelic state remain unassigned.")
 
 
+def genomic_insert():
+    """Long Jurkat DNA around the TP53 detector target.
+
+    The detector primers must pair with the template for the positive droplet signal,
+    so their two sites are drawn in the long molecule; flanks and the interval between
+    them remain unassigned.
+    """
+    return (
+        Segment('Upstream long genomic flank', 'XXXX', placeholder=True),
+        Segment('TP53 detector forward site', FORWARD),
+        Segment('TP53 interval between the primer sites', 'NNNN', placeholder=True),
+        Segment('TP53 detector reverse site', revcomp(REVERSE)),
+        Segment('Downstream long genomic flank', 'XXXX', placeholder=True),
+    )
+
+
 @dataclass(frozen=True)
 class DetectionMixture:
     long_genomic_population:bool=True
@@ -205,10 +245,10 @@ class DetectionMixture:
         return replace(self,mda_rounds=self.mda_rounds+1)
     def scene(self):
         sc=Scene()
-        insert = Segment('Long genomic insert interval', 'XXXXXXXX', placeholder=True)
-        sc.strand('genomic', [insert], label='Selected long genomic DNA region')
-        sc.anneal('genomic_complement', complement_segments([insert]), to='genomic',
-                  pair=(insert.name+"'", insert.name), label='Reciprocal long genomic DNA region')
+        insert = genomic_insert()
+        sc.strand('genomic', list(insert), label='Selected long genomic DNA region')
+        sc.anneal('genomic_complement', complement_segments(list(insert)), to='genomic',
+                  pair=(insert[0].name+"'", insert[0].name), label='Reciprocal long genomic DNA region')
         if self.detector_products and not self.mda_rounds:
             # The PCR primer orders determine the ends of the intended copied duplex.
             # The genomic interval between them is still unassigned in the Jurkat sample.
@@ -300,17 +340,15 @@ def prepare_smrtbell(graph, library_input):
                 (repaired,), source=SMRTBELL_END_REPAIR)
     cleaned = cleanup(graph, 'smrtbell_repair_cleanup', repaired,
                       'Retained end-repaired library DNA', 'Kit-family bead cleanup', blunt)
-    hairpin_view = Scene.duplex(
-        [Segment('Representative paired hairpin stem', 'N' * 10, placeholder=True)],
-        label='Blunt proximal end of the hairpin adapter')
-    hairpin_view.ligation_end('top', 'Representative paired hairpin stem', kind='blunt',
-                              polarity='5-prime', owner='adapter')
-    hairpin_view.note('top', 'The distal loop is outside this view. Exact adapter sequence is unresolved.')
+    stem = Segment('SMRTbell hairpin stem', pacbio.SMRTBELL_HAIRPIN[:pacbio.SMRTBELL_STEM], inferred=True)
+    hairpin_view = Scene.duplex([stem], label='INFERRED — blunt end of the standard SMRTbell hairpin')
+    hairpin_view.ligation_end('top', stem.name, kind='blunt', polarity='5-prime', owner='adapter')
+    hairpin_view.note('top', 'The 27-base loop is outside this view.')
     hairpin = graph.input('smrtbell_hairpin', 'Pre-annealed blunt hairpin adapter, PN 100-348-100',
                           K.ADAPTER, state=hairpin_view, inferred=True, source=SMRTBELL_GUIDE)
     ligase = graph.input('smrtbell_ligase', 'Kit 1.0 ligase supply', K.CATALYST,
                          inferred=True, source=SMRTBELL_GUIDE)
-    circle = smrtbell_topology(cleaned.state)
+    circle = smrtbell_template(cleaned.state)
     ligated = graph.product('smrtbell_ligated', 'Selected hairpin-closed template and other ligation products',
                             K.MOLECULAR, state=circle, inferred=True)
     graph.react('smrtbell_ligation', 'INFERRED — ligate blunt hairpins to both insert ends',
@@ -343,14 +381,18 @@ def prepare_smrtbell(graph, library_input):
     return recovered
 
 
-def smrtbell_topology(duplex=None):
-    """Compatible Kit 1.0 architecture, independent of exact oligo identity."""
-    top = duplex.strands['top'].segs if duplex is not None else (role('Jurkat insert strand'),)
-    bottom = duplex.strands['bottom'].segs if duplex is not None else (role('reciprocal insert strand'),)
-    return closed_circle(
-        'Representative Kit 1.0 SMRTbell',
-        (*top, role('first hairpin', inferred=True), *bottom, role('second hairpin', inferred=True)),
-        closure_label='INFERRED — continuous strand through both blunt-ligated hairpins')
+def smrtbell_template(duplex):
+    """Kit 1.0 blunt SMRTbell: the polished insert closed by two standard hairpins.
+
+    Standard SMRTbell hairpin, inferred (2026-12-20 standard-chemistry rule); the study
+    names SMRTbell Template Prep Kit 1.0 but does not print the adapter.
+    """
+    return Dumbbell(
+        Construct(duplex.strands['top'].segs, name='Enriched Jurkat TP53 insert'),
+        pacbio.SMRTBELL_HAIRPIN, pacbio.SMRTBELL_HAIRPIN,
+        name='INFERRED — closed Kit 1.0 SMRTbell with standard hairpins', insert_overhang='',
+        adapter_overhang='', left_stem_length=pacbio.SMRTBELL_STEM,
+        right_stem_length=pacbio.SMRTBELL_STEM)
 
 def detail():return panel(DetectionMixture().detect().scene().rows(),caption='Long genomic molecules and detector-PCR products are separate species')
 def source_checks(c,g):

@@ -25,18 +25,17 @@ Information is accessible in an [author-hosted copy](https://www.lafontainelab.c
   indexing PCR. Its timing, reagent formulations, recommended read lengths
   and index settings describe that later implementation.
 - 🟡 The [May 2018 E7300S/L vendor manual v5.0](https://s3.amazonaws.com/pr-journal/77pfw26.pdf),
-  p. 18 oligo table and pp. 19–20 checklist, identifies the matching
-  library stage order and the 3′ adapter and SR RT-primer pair. This
-  supports drawing 5′-rApp{{= chem.ADAPTER_3.top }}-NH₂-3′ and
-  5′-{{= chem.RT_PRIMER.top }}-3′ as inferred physical assignments for
-  the historical kit route. The dated 2025 manual corroborates that pair
-  across the named product family.
+  pp. 6–9, 18–20, gives the companion kit's library stage order, both adapters,
+  the SR RT and PCR primers, and a six-base index primer family. The 2025 manual's
+  separate E7330 table corroborates the fixed oligo bodies and six-base index architecture.
+  The diagram uses this evidence for the NEBNext branch named in the supplement.
+  The study does not report the kit edition used or the i7 index member per sample.
 - 🟢 The published Supporting Information specifies NEBNext Small RNA
   Library Prep E7330S or an Illumina equivalent and 50-base single-end
   sequencing on HiSeq 1000 or MiSeq. The study trims reads before
-  end-to-end alignment and counts the mapped 5′ ends. The instrument,
-  kit branch, primers and index settings for the depicted yeast
-  preparation remain unassigned.
+  end-to-end alignment and counts the mapped 5′ ends. The supplement does not report, for the depicted yeast preparation, the instrument,
+  the kit branch, the loaded Read 1 sequencing primer or index-read settings; neither it nor the
+  E7300 manual prints a sequencing-primer sequence, so the page shows the 5′ SR adapter contact.
 
 ## Construct logic
 
@@ -45,42 +44,6 @@ The phosphatase step is the selectivity reset: after it, the intended ligatable
 first mapped Read 1 base at N+1. The local model declares that source relation;
 its chemistry checker does not independently prove cleavage selectivity or yield.
 
-## Bounded primary-source check (2026-10-16)
-
-Inspected: Original Marchand2018 author PDF text90–145 and figure1 description658–661.
-
-No source-supported correction identified in inspected scope.
-
-Deferred: Original supporting methods; exact protocol timings, adapter assignment, run and full library states were not re-verified; main PDF confirms alkaline treatment, background dephosphorylation, aniline cleavage and N+1 selective-ligation principle. This is a capped check, not a full source audit or confirmation of missing information.
-
-## Native ownership migration — 2026-10-18
-
-Re-read the original Marchand2018 article, text lines99–109 and 141–188, plus
-rendered Figure 1a on PDF page2. It establishes alkaline hydrolysis in bicarbonate
-pH9.2 at 96 °C, extensive background 5′/3′ dephosphorylation, aniline cleavage,
-adapter ligation and dsDNA amplification. Read 1 begins at N+1. The graph now
-declares those steps locally, including ligation-competent downstream 5′-P/3′-OH
-RNA and distinct upstream/uncleaved outcomes with unresolved physical recovery.
-Both adapter boundaries are marked on the ligated RNA candidate.
-
-The exact adapters and primers in NEB manual v9.0 (July2025), including rApp,
-RNA bases, terminal amine and phosphorothioates, remain a labelled comparator
-inventory. That later formulation does not establish the historical 2018 kit
-implementation and supplies no native graph reagent or run assignment. The
-2018 Supporting Information remains an unresolved source target. Native RT/PCR
-reagents and primer footprints therefore remain unassigned on the actual cDNA
-precursor; the output duplex is not substituted as a PCR input.
-
-The original main paper establishes Read 1 start semantics. The subsequently
-recovered Supporting Information supplies the single-end 50-base setting.
-Similarly, no sample-index width or member is imposed from the 2025 comparator.
-The shared recipe and shared readout constructor no longer choose these source
-decisions. No absence conclusion or historical-kit equivalence is established.
-
-Two originals inspected: the 2018 article (including Figure 1) and the 2025 NEB
-manual's printed version and oligo table, text961–1073. The whole cached-bundle
-primer scraper was run and relevant modified-oligo hits inspected.
-
 ## Selective ligation boundary
 
 The 3′ reaction can ligate RNA that has a 3′ hydroxyl without a newly
@@ -88,9 +51,23 @@ exposed 5′ phosphate. The diagram then shows the SR RT primer bound to
 both ligated and excess free 3′ adapter. The next step selects RNA
 with a new N+1 5′ phosphate, joined to the 5′ adapter’s accepting
 3′ hydroxyl. RNA species lacking the selective attachment may still
-be in the reaction mixture. The retained primer feeds first-strand
-synthesis, and the PCR precursor preserves that region while leaving
-the exact PCR primer landing sites open.
+be in the reaction mixture. The retained primer feeds first-strand synthesis and
+copies the selected RNA interval and the 5′ SR adapter.
+
+## Inferred NEBNext library and readout
+
+The SR PCR primer binds the first strand's 5′ adapter copy over 21 bases. Its daughter
+carries P5 and preserves the complete copy of the 5′ adapter through the N+1 junction.
+The index primer binds the 20-base SR RT-primer interval on that daughter and contributes
+P7 and a six-base i7 member. The inferred final duplex passes through the reported
+multiplexing step. The 2025 E7330 table's example index member supports the arm layout.
+Neither the contemporary companion guide nor the later E7330 table identifies the member
+used for the study sample.
+
+The compatible Read 1 footprint ends at the 5′ adapter copy. The first read base is N+1
+in the selected model, consistent with the paper's description. The physical i7 interval
+in this branch leaves separate index acquisition open. The diagram does not assign the
+Illumina-equivalent preparation the NEBNext sequences.
 
 ## Published supporting methods
 

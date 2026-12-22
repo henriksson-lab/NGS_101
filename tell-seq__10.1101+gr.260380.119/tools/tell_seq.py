@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
+from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow, revcomp,
                       annotation_rows, feature, strand_row)
 import illumina as il
 import seqprimers as sp
@@ -23,6 +23,23 @@ LINKED = feature("tell.linked-molecule", "linked_read_barcode", "random",
 SAMPLE = feature("tell.sample", "sample_index", "combinatorial",
                  note="8-base library multiplex barcode read as Index 2")
 
+# Read-backed intervals (2026-12-20).  Bounded sample: first 4 MB of each FASTQ of
+# SRR10584145 (C. jejuni TELL-seq library, MiniSeq, BioProject PRJNA591637 of this
+# paper; 78,648 Read 1 and 76,656 Read 2 records).  Read 1 read-through after the
+# insert (26,544 reads) gives the Mu-end complement and the constant tract before
+# the 18-nt barcode, then a constant tract before the P7 complement (about 450-800
+# reads reach it).  Read 2 read-through (25,891 reads) gives a constant 33-nt tract,
+# the T503 sample index (TGTTCTCT in top-strand orientation, Tell-Read guide) and
+# the P5 complement.  These are sequenced intervals; UST does not publish the bead
+# adaptor, transposon or primer oligos, so their physical boundaries stay open.
+READ_SAMPLE = ("ENA SRR10584145 (PRJNA591637, C. jejuni, MiniSeq), first 4 MB of each "
+               "FASTQ; consensus of adapter read-through, ≥90% per base")
+READ1_REGION = "ACACTCTTTCCCTACATTAACTGCACCGGCCCA"
+MU_END_COMPLEMENT = "TGAAGCGGCGCACGAAAAACGCGAAAGCGTTTCACGATAAATGCGAAAAC"
+READ2_TRACT = "GGGAACGGATGGAGGTGGAGTAAGTGACCTGTCCCAGCGTCTCCACATGACCA"
+BEAD_P7_TRACT = "ATCACCGACTGCCCATAGAGAGGCTCTGG"
+assert revcomp(MU_END_COMPLEMENT).endswith("CA")  # transferred Mu strand ends CA-3'
+
 LONG_DNA = Construct([seg("high-molecular-weight genomic DNA", "X"*58, placeholder=True,
                           length_bp=50000)], name="long genomic molecule")
 # Figure 1B (published, rendered p. 899): P5 | 8-base Index 2 | Read 1 region | insert
@@ -30,18 +47,25 @@ LONG_DNA = Construct([seg("high-molecular-weight genomic DNA", "X"*58, placehold
 # oligo joined to the first (blue) transposon end, which is therefore the Read 2 region;
 # the second transpososome (red) supplies the Read 1 region.  Bead constructs are drawn
 # from the bead-tethered 5' end, i.e. the strand opposite to the final top strand.
+def bead_side_intervals():
+    """Read-backed bead-side tracts, drawn on the bead strand (reverse complement of the library top strand)."""
+    return [
+        seg("bead-tethered adaptor, 5′ part not published", "[bead adaptor]", "p7", placeholder=True),
+        seg("bead-side tract before P7 (read-backed)", revcomp(BEAD_P7_TRACT), "p7", inferred=True),
+        seg("18-nt linked-read barcode", "N"*18, "cbc", placeholder=True, feature=LINKED),
+        seg("Read 2-side tract (read-backed)", revcomp(READ2_TRACT), "r2", inferred=True),
+        seg("first transposon Mu end (read-backed)", revcomp(MU_END_COMPLEMENT), "r2", inferred=True),
+    ]
+
 CAPTURED = Construct([
-    seg("bead-tethered barcode adaptor", "[bead adaptor]", "p7", placeholder=True),
-    seg("18-nt linked-read barcode", "N"*18, "cbc", placeholder=True, feature=LINKED),
-    seg("first MuA transposon end (Read 2 region)", "[MuA end, Read 2 region]", "r2", placeholder=True),
+    *bead_side_intervals(),
     seg("captured long genomic DNA", "X"*58, placeholder=True, length_bp=50000),
 ], name="bead-captured strand-transfer complex")
 SECOND_TAGGED = Construct([
-    seg("bead-tethered barcode adaptor", "[bead adaptor]", "p7", placeholder=True),
-    seg("18-nt linked-read barcode", "N"*18, "cbc", placeholder=True, feature=LINKED),
-    seg("first MuA transposon end (Read 2 region)", "[MuA end, Read 2 region]", "r2", placeholder=True),
+    *bead_side_intervals(),
     seg("genomic subfragment", "X"*34, placeholder=True),
-    seg("second MuA transposon end (Read 1 region)", "[MuA end, Read 1 region]", "r1", placeholder=True),
+    seg("second end, Read 1-region complement (read-backed; joining chemistry not described)",
+        revcomp(READ1_REGION), "r1", inferred=True),
 ], name="two-ended bead-captured linked fragment")
 RELEASED = Construct(list(SECOND_TAGGED), name="bead-retained barcoded subfragment after STC disruption")
 
@@ -49,6 +73,12 @@ AMPLIFICATION_GUIDE = (
     "UST TELL-Seq WGS Library Prep User Guide, document 100005 v5, pp. 17–19"
 )
 SEQUENCING_GUIDE = "UST TELL-Seq Library Sequencing User Guide, Rev B, pp. 4–7"
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": "UST WGS guide 100005 v5, pp. 17–19, names Primer I and the T5-series Primer II "
+                   "(8-nt sample index) without sequences; the paper and its supplements print no "
+                   "primer bodies. Read-through in SRR10584145 shows the library tracts they create, "
+                   "not the primer boundaries.",
+}
 
 
 def pcr_precursor() -> Scene:
@@ -56,24 +86,29 @@ def pcr_precursor() -> Scene:
     scene = Scene()
     scene.strand("bead strand", RELEASED.segments,
                  label="Bead-associated fragment entering PCR")
-    scene.mark("bead strand", "bead-tethered barcode adaptor",
+    scene.mark("bead strand", "bead-side tract before P7 (read-backed)",
                "Inferred P7-side target region, outside the retained linked barcode")
-    scene.mark("bead strand", "second MuA transposon end (Read 1 region)",
-               "Second transpososome supplies the P5-side target region")
+    scene.mark("bead strand", "second end, Read 1-region complement (read-backed; joining chemistry not described)",
+               "Second end supplies the P5-side target region")
     return scene
 
 FINAL = Construct([
     seg("P5", il.P5, "p5"),
     seg("8-nt sample index", "N"*8, "cbc", placeholder=True, feature=SAMPLE),
-    seg("Read 1 region", "[Read 1 region]", "r1", placeholder=True),
+    seg("Read 1 region (read-backed)", READ1_REGION, "r1", inferred=True),
     seg("genomic insert (100-400 bp)", "X"*34, placeholder=True),
-    seg("Read 2 region", "[Read 2 region]", "r2", placeholder=True),
+    seg("Mu end complement (read-backed)", MU_END_COMPLEMENT, "r2", inferred=True),
+    seg("Read 2-side tract (read-backed)", READ2_TRACT, "r2", inferred=True),
     seg("18-nt linked-read barcode", "N"*18, "cbc", placeholder=True, feature=LINKED),
+    seg("bead-side tract before P7 (read-backed)", BEAD_P7_TRACT, "p7", inferred=True),
     seg("P7 reverse complement", il.P7_RC, "p7"),
 ], name="TELL-seq Illumina library")
 FINAL_LIBRARY = FINAL
 SEQ_PRIMERS = ()
-FINAL_CAPTION = "Figure 1B order: P5, 8-base sample index (Index 2), Read 1 region, 100–400 bp insert, Read 2 region, 18-base molecular barcode (Index 1), P7. Read-region sequences remain represented by their roles."
+FINAL_CAPTION = ("Figure 1B order: P5, 8-base sample index (Index 2), Read 1 region, 100–400 bp insert, Read 2 region, "
+                 "18-base molecular barcode (Index 1), P7. INFERRED — the region bases are read-through consensus from a "
+                 "deposited TELL-seq run of this paper; a 29-base tract between the barcode and P7, absent from Figure 1B, "
+                 "is also observed.")
 FORMATTED_READS = (
     "Index 2 demultiplexing leaves one Index 1 barcode stream and two genomic streams per sample. "
     "For the human Long Ranger analysis, the pipeline maps each corrected 18-base barcode "
@@ -89,8 +124,9 @@ SEQUENCING_ENDING = (
     + FORMATTED_READS)
 
 SEQUENCING_UNAVAILABLE = (
-    "The exact sequencing-primer footprints and the TELL-specific Read 1/Read 2 "
-    "region sequences remain unassigned in this model.")
+    "UST does not publish its custom Read 1, Read 2 and Index 1 primers. The region bases "
+    "beside the insert and barcode are read-through consensus from a deposited run of this "
+    "paper (" + READ_SAMPLE + "), so the primer footprints within them are not assigned.")
 
 READ_SPECS = (
     sp.read_spec("Read 1",146,"genomic insert","include"),
@@ -205,7 +241,7 @@ def protocol_graph():
          *allocated.state.rows()),
     )
     amplified=graph.product("amplified_library",FINAL.name,MaterialKind.MOLECULAR,state=amplification_mix,
-                          inferred=True,source=SOURCE+" (Figure 1B architecture; primer-site sequences unassigned)")
+                          inferred=True,source=SOURCE+" (Figure 1B architecture; region bases from read-through in " + READ_SAMPLE + ")")
     graph.react("library_pcr","Amplify the human library off beads (8 cycles); add P5, sample index and P7",StepKind.PCR,
                 ((allocated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
@@ -213,8 +249,9 @@ def protocol_graph():
                     allocated.state,
                     reason="The wash retains bead-bound DNA after the second transfer shown in Figure 1A. "
                            "Figure 1B constrains the P7-side region to the bead side of "
-                           "the retained barcode. Exact footprints and complete primer "
-                           "bodies remain unassigned."), source=SOURCE + " Fig. 1A–B and Library preparation Methods")
+                           "the retained barcode. UST does not publish Primer I or Primer II; "
+                           "the read-backed library tracts do not show where the primer "
+                           "bodies end."), source=SOURCE + " Fig. 1A–B and Library preparation Methods")
     cleanup_source = "UST WGS Guide 100005 v5, Clean Up Library, pp. 19–20"
     magnet_after_pcr = graph.input("post_pcr_magnet", "Magnet for the reference post-PCR transfer",
                                   MaterialKind.SELECTION, inferred=True, source=cleanup_source)

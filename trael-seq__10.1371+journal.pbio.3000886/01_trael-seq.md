@@ -60,3 +60,37 @@ the dA contact. The study does not assign the historical kit revision,
 the opposite-strand seal, or complete termini. The carrier is drawn
 separately.
 [Published Figure 1A, Methods and S2 protocol](https://doi.org/10.1371/journal.pbio.3000886) · [NEB E7645 version 6.1_5/20, workflow](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)
+
+## Index member: bounded read check (2026-12-20)
+
+A 256 KiB prefix of ENA SRR12279046 (GSE154811, "3xCUP1_TrAEL-seq", single-end
+76-base NextSeq; 6,289 reads; manifest under `$CHEM_DATA/reads/trael-seq_SRR12279046/`)
+has stripped read headers and only two reads containing the adapter start
+`AGATCGGAAGAGC`, so it cannot identify the index member. The page keeps the
+NEBNext Set 1 index primer as a family with a variable six-base window; its
+input label now states that the paper does not report the member. The PCR
+volumes and the test-PCR cycle count moved into condition inputs.
+
+## Full-ended E7335S example
+
+The standard adapter 1 branch uses the unbarcoded capture adapter.
+Both the defining Methods and S2 name the NEBNext universal and index
+primer pair and give E7335S as an example. The exact E7335S primer table
+establishes a representative six-base sample-index window. The
+fully opened target permits a 33-base universal-primer contact on
+the native adapter 1 arm and a 32-base reverse-primer contact on the
+copied strand. The latter comprises the 31-base adapter 2 arm and
+its adjacent inferred dA. PCR extends these strands to give the fixed
+P5 and P7 ends. Both cleanup steps and the sequencing submission
+retain that amplicon. The modeled cleavage and annealing contacts
+are inferred. Exact lot, index choice and index acquisition remain open.
+[Published TrAEL-seq Methods and S2 File](https://doi.org/10.1371/journal.pbio.3000886) ·
+[NEB E7335 multiplex oligo manual, v8.0_6/24 p. 5](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5)
+
+The representative molecule carries three rA residues and their three-T
+copy. The chemistry can produce one through four rA residues. Read 1
+starts at the eight-base UMI, then measures the copied T tract and
+genomic complement. The report describes single-end 50-base MiSeq
+or 75-base NextSeq 500 acquisition. The compatible TruSeq contact is
+shown on the final library. The source does not name its ordered
+sequencing-primer stock.

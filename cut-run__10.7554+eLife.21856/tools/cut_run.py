@@ -8,7 +8,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import PE_READ2_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import P7_RC, PE_READ2_PRIMER, STEM, STEM_COMPLEMENT, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -20,22 +20,23 @@ SOURCE='Defining source: <a href="https://doi.org/10.7554/eLife.21856">Skene &am
 SUMMARY=("An antibody tethers Protein A–MNase to native chromatin. This view selects the "
          "yeast soluble-fragment branch: stop digestion, release fragments, physically separate "
          "the supernatant, then extract DNA and prepare a sequencing library. The pellet has an optional QC route.")
-CAVEAT=("The amplified product shows an inferred Read 1 adapter interval shared by the "
-        "Illumina TruSeq and historical paired-end DNA adapter families named by the cited methods. "
-        "The CUT&RUN source names a KAPA library kit, 8 or more PCR cycles and 25-base paired reads on HiSeq 2500. The period KR0961 guide lists adapters as separately supplied. "
-        "The exact 2017 kit order, adapter junctions, PCR primer sites and index configuration remain open. "
-        "The mammalian, total-DNA and high-salt variants are distinguished in source annotations.")
 PAIRED_READ_CYCLES=25
 LIBRARY_MIN_PCR_CYCLES=8
 READ_LENGTHS={"Read 1":PAIRED_READ_CYCLES,"Read 2":PAIRED_READ_CYCLES}
 ACQUIRED_ROLES=tuple(READ_LENGTHS)
-SEQ_PRIMERS=()
-SEQUENCING_ENDING="The source specifies 25 cycles paired-end on HiSeq 2500. Exact molecular primer sites and index-read acquisition are unassigned; no single-index eight-base shell is supplied by a shared recipe."
-SEQUENCING_UNAVAILABLE="The selected 2017 adapter, physical oligos and complete ordered library are not assigned by this model. This is not accepted publication absence."
-READ_SPECS=(sp.read_spec("Read 1",25,"released DNA from one end; exact primer boundary unassigned","include"),
-            sp.read_spec("Read 2",25,"released DNA from the other end; exact primer boundary unassigned","include"),
-            sp.read_spec("Index 1 (i7)",None,"acquisition, width, location and member unassigned","undetermined"),
-            sp.read_spec("Index 2 (i5)",None,"acquisition, width, location and member unassigned","undetermined"))
+SEQUENCING_ENDING = ("The study reports 25 bases per mate on HiSeq 2500. The inferred DNA shows "
+                     "intervals shared by the two cited adapter families. Study-specific adapter "
+                     "and amplification-primer orders, the remaining Read 2 arm sequence, and "
+                     "index use stay open.")
+
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": (
+        "Published eLife v3 library Methods delegate to KAPA Hyper Prep without specifying adapter "
+        "or primer orders. KR0961 v5.16 section 4 describes an amplification mix without ordered primer "
+        "sequences. The cited Illumina PE and TruSeq families support shared terminal intervals but "
+        "differ in how those arms can be supplied and copied. Exact PCR oligos and contacts remain open."
+    ),
+}
 
 
 def state(name: str, *parts: str) -> Construct:
@@ -45,19 +46,58 @@ def state(name: str, *parts: str) -> Construct:
 FRAGMENT = Segment("released CUT&RUN DNA fragment", "X" * 24, placeholder=True,
                    note="Schematic width; fragment length and sequence vary")
 RELEASED_DNA=state("released CUT&RUN DNA","target-associated fragments, soluble background and optional spike-in DNA")
-LIGATED_LIBRARY=state("adapter-ligated CUT&RUN DNA","unassembled ligation adapter region",
-                      "released CUT&RUN fragment","unassembled opposite ligation adapter region")
-READ1_INTERVAL = Segment("Shared Illumina Read 1 adapter interval", TRUSEQ_READ1, inferred=True)
 READ2_COMMON_SUFFIX = commonprefix((PE_READ2_PRIMER[::-1], TRUSEQ_READ2[::-1]))[::-1]
-READ2_OTHER_STRAND = Segment("Complement of the shared Read 2 primer suffix",
-                             revcomp(READ2_COMMON_SUFFIX), inferred=True)
-FINAL_LIBRARY = Construct([
-    role("unassigned outer arm"), READ1_INTERVAL,
-    role("released CUT&RUN fragment and unassigned junctions"),
-    role("unassigned opposite adapter-to-insert boundary"), READ2_OTHER_STRAND,
-    role("unassigned opposite outer arm"),
-], name="Amplified CUT&RUN library")
-FINAL_CAPTION = "INFERRED — shared comparator intervals on the two read-facing arms. Exact boundaries, primer stocks and indexes remain open."
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "Shared Illumina Read 1 footprint", TRUSEQ_READ1,
+              "Illumina Adapter Sequences v00; PE and TruSeq comparator families"),
+)
+FINAL_CAPTION = "Inferred common P5/P7 termini and read-entry intervals of the cited Illumina adapter families"
+
+
+def library_reference(fragment):
+    return Construct((
+        Segment("Shared P5 prefix", TRUSEQ_P5_FULL[:-len(TRUSEQ_READ1)], "p5", inferred=True),
+        Segment("Shared Read 1 interval", TRUSEQ_READ1, "r1", inferred=True),
+        fragment,
+        Segment("Shared Read 2 interval", revcomp(READ2_COMMON_SUFFIX), "r2", inferred=True),
+        role("Intervening Read 2 arm or index region"),
+        Segment("Shared P7 complement", P7_RC, "p7", inferred=True),
+    ), name="CUT&RUN library, common intervals of the cited adapter families")
+
+
+def adapter_reference():
+    sc = Scene()
+    sc.strand("main", (Segment("shared adapter stem", STEM_COMPLEMENT, inferred=True),
+                       Segment("adapter dT", "T", inferred=True)),
+              label="Inferred shared adapter end")
+    sc.anneal("short", (Segment("complementary adapter stem", STEM, inferred=True),),
+              to="main", pair=("complementary adapter stem", "shared adapter stem"))
+    sc.overhang("main", "adapter dT", polarity="3-prime", owner="adapter")
+    return sc
+
+
+def ligated_reference(tailed):
+    """Show the two mirrored dT–insert seals without assigning the other backbones."""
+    sc = Scene()
+    top, top_a = tailed.strands["top"].segs
+    bottom, bottom_a = tailed.strands["bottom"].segs
+    for strand, insert, da, name in (
+        ("top", top, top_a, "left"),
+        ("bottom", bottom, bottom_a, "right"),
+    ):
+        stem = Segment(f"{name} adapter stem", STEM_COMPLEMENT, inferred=True)
+        dt = Segment(f"{name} adapter dT", "T", inferred=True)
+        parts = (stem, dt, insert, da)
+        if strand == "top":
+            sc.strand(strand, parts, label="Inferred ligated insert strand")
+        else:
+            sc.anneal(strand, parts, to="top", pair=(insert.name, top.name),
+                      label="Inferred ligated opposite strand")
+        sc.junction(strand, dt.name, insert.name, text=f"{name.capitalize()} dT-to-insert seal")
+        partner = Segment(f"{name} unassigned backbone stem", STEM, inferred=True)
+        sc.anneal(f"{name} partner", (partner,), to=strand,
+                  pair=(partner.name, stem.name), label="Paired stem; second seal unassigned")
+    return sc
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -280,32 +320,12 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)), (tailed,))
 
-    adapter_view = Scene()
-    core = Segment("unassigned library adapter duplex window", "X" * 8, placeholder=True)
-    opposite = complement_segments([core])[0]
-    dt = Segment("adapter 3′ dT", "T")
-    adapter_view.strand("adapter strand", (core, dt), label="KAPA-compatible adapter end")
-    adapter_view.anneal("opposite adapter strand", (opposite,), to="adapter strand",
-                        pair=(opposite.name, core.name))
-    adapter_view.overhang("adapter strand", dt.name, polarity="3-prime", owner="adapter")
-    adapters = graph.input("library_adapters", "Library adapter stock with a 3′ dT ligating end",
-                           MaterialKind.ADAPTER, state=adapter_view)
+    adapters = graph.input("library_adapters", "Compatible adapter with a 3′ dT ligating end",
+                           MaterialKind.ADAPTER, state=adapter_reference(), inferred=True)
     ligase = graph.input("dna_ligase", "KAPA Hyper Prep DNA ligase", MaterialKind.CATALYST)
-    # At the selected end the adapter 3′ dT can seal to the insert 5′ P.
-    # The other backbone depends on the unassigned adapter strand chemistry.
-    sealed = Scene()
-    fragment = tailed.state.strands["top"].segs[0]
-    sealed.strand("selected ligated strand", (core, dt, fragment),
-                  label="INFERRED — selected adapter-to-insert seal")
-    sealed.anneal("opposite adapter strand", (opposite,), to="selected ligated strand",
-                  pair=(opposite.name, core.name))
-    fragment_complement, insert_da = tailed.state.strands["bottom"].segs
-    sealed.anneal("opposite insert strand", (fragment_complement, insert_da),
-                  to="selected ligated strand", pair=(insert_da.name, dt.name))
-    sealed.junction("selected ligated strand", dt.name, fragment.name,
-                    text="Selected dT-to-insert junction")
-    ligated = graph.product("adapter_ligated_dna", LIGATED_LIBRARY.name,
-                            MaterialKind.MOLECULAR, state=sealed, inferred=True, source=SOURCE)
+    ligated = graph.product("adapter_ligated_dna", "Adapter-ligated CUT&RUN DNA",
+                            MaterialKind.MOLECULAR, state=ligated_reference(tailed.state),
+                            inferred=True, source=SOURCE)
     graph.react("adapter_ligation", "Ligate adapters to the dA-tailed fragments",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
@@ -314,7 +334,7 @@ def protocol_graph() -> ProtocolGraph:
                     "cohesive", tailed.state, adapters.state,
                     statement="The cited KAPA Hyper Prep protocol specifies a duplex adapter "
                               "with a 3′ dT overhang complementary to the insert 3′ dA. "
-                              "The inferred product shows one seal. The full stock and opposite backbone remain open."))
+                              "The inferred product shows a dT-to-insert seal at each side. The two other backbones and full stock remain open."))
     post_ligation_source = "KAPA Hyper Prep KR0961 v5.16, section 3, conditional kit workup"
     post_ligation = graph.input("post_ligation_workup","Reference KAPA Pure Beads for post-ligation cleanup",
                                 MaterialKind.SELECTION,source=post_ligation_source,inferred=True)
@@ -351,13 +371,9 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((ready_mix, InputRole.TEMPLATE),),
                 (polymerase, nucleotides, pcr_buffer), changes_molecule=False, source=primer_source)
     graph.declare_reviewed_scope((ready_mix.id, "library_ready_mix_components"), primer_source)
-    carried_fragment = retained_precursor.state.strands["selected ligated strand"].segs[-1]
-    final = Construct([
-        role("unassigned outer arm"), READ1_INTERVAL,
-        role("unassigned adapter-to-insert boundary"), carried_fragment,
-        role("unassigned opposite adapter-to-insert boundary"), READ2_OTHER_STRAND,
-        role("unassigned opposite outer arm"),
-    ], name=FINAL_LIBRARY.name)
+    carried_fragment, = (part for part in retained_precursor.state.strands["top"].segs
+                          if part.name == FRAGMENT.name)
+    final = library_reference(carried_fragment)
     library=graph.product("cut_run_library",final.name,MaterialKind.LIBRARY,state=final)
     run_source = "Skene and Henikoff, eLife v3, Library preparation, sequencing and data processing"
     amplification_program = graph.input(
@@ -369,7 +385,7 @@ def protocol_graph() -> ProtocolGraph:
                  (nucleotides,InputRole.NUCLEOTIDES),(pcr_buffer,InputRole.CONDITION),
                  (amplification_program,InputRole.CONDITION)),(library,),
                 geometry=PCRGeometry.unavailable(retained_precursor.state,
-                    reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
+                    reason=PCR_PRIMER_EXCEPTIONS["library_pcr"]))
     cleanup_source = "KAPA Hyper Prep KR0961 v5.16, section 5, conditional workup"
     cleanup = graph.input("kit_pcr_cleanup", "Reference 1× bead cleanup, ethanol washes and aqueous elution",
                           MaterialKind.CONDITION, source=cleanup_source, inferred=True)
@@ -389,11 +405,12 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((purified, InputRole.TEMPLATE),(instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "submit_cut_run_library", submitted.id), run_source)
-    graph.sequence(submitted,SequencingPlan(library=submitted.state,primers=(),acquired_roles=ACQUIRED_ROLES,
-                   read_lengths=READ_LENGTHS,
-                   read_uses={"Read 1": "released DNA from one fragment end",
-                              "Read 2": "released DNA from the opposite fragment end"},
-                   limitation=SEQUENCING_UNAVAILABLE))
+    graph.sequence(submitted,SequencingPlan(library=submitted.state,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,
+                   read_lengths={"Read 1": READ_LENGTHS["Read 1"]},
+                   read_uses={"Read 1": "include"},
+                   unplaced_reads=(sp.read_spec("Read 2", PAIRED_READ_CYCLES,
+                       "DNA from the opposite fragment end; exact priming site unassigned", "include"),),
+                   limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("cut_run_library", "Human acquisition cross-check",
         "GEO GSM2247138 (SRX1963097), the human CTCF sample, records HiSeq 2500 paired 25 bp reads "
         "mapped to hg19 and separately to fly spike-in. Its Bowtie2 fragment-length thresholds are "

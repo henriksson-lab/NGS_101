@@ -5,19 +5,19 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
+import nanopore_library as ont
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
-                      annotation_rows, feature)
+                      annotation_rows, complement_segments, feature, revcomp)
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, ClosedCircle
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_handoff import declare_input_origin
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_model import molecule, role
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 TITLE = "R2C2 — rolling circle to concatemeric consensus"
-CAVEAT = "The illustrated ONT 1D ligation finish is the SIRV E2 branch. The human B-cell branch uses RAD004 instead and is shown separately at the kit handoff. The inferred ISPCR-side sequence follows the primer and its complementary splint overlap in Table S3. Other end and backbone regions remain schematic."
 SOURCE = ('Defining source: <a href="https://doi.org/10.1073/pnas.1806447115">'
           'Volden et al., <i>PNAS</i> (2018)</a>.')
 
@@ -41,28 +41,73 @@ PCR_INDEX = feature("r2c2.pcr-index", "sample_index", "combinatorial",
 ISPCR = "AAGCAGTGGTATCAACGCAGAGT"
 SPLINT_ISPCR_OVERLAP = "ACTCTGCGTTGATACCACTGCTT"
 
-CDNA = Construct([
-    seg("ISPCR end", ISPCR, "p5", inferred=True),
-    seg("7-nt TSO index", "NNNNNNN", "cbc", placeholder=True, feature=TSO_INDEX),
-    seg("full-length cDNA", "X" * 34, placeholder=True),
-    seg("8-nt Nextera A index", "NNNNNNNN", "cbc", placeholder=True, feature=PCR_INDEX),
-    seg("Nextera A end", "[Nextera A site]", "p7", placeholder=True),
-], name="Tn5Prime full-length cDNA")
+# Original Table S3, the study-linked C3POa initial Splint1, and NC_001416.1:25989–26272.
+SPLINT_SOURCE = ("Volden et al. 2018, DNA Splint Amplification and Table S3; C3POa splint.fasta "
+                 "at fe3700369785f62964332483e3533f85916603fb; NC_001416.1 positions 25989–26272")
+LAMBDA_SPLINT = (
+    "TGAGGCTGATGAGTTCCATATTTGAAAAGTTTTCATCACTACTTAGTTTTTTGATAGCTTCAAGCCAGAGTT"
+    "GTCTTTTTCTATCTACTCTCATACAACCAATAAATGCTGAAATGAATTCTAAGCGGAGATCGCCTAGTGATT"
+    "TTAAACTATTGCTGGCAGCATTCTTGAGTCCAATATAAAAGTATTGTGTACCTTTTGCTGGGTCAGGTTGTT"
+    "CTTTAGGAGGAGTAAAAGGATCAAATGCACTAAACGAAACTGAAACAAGCGATCGAAAATATCCCTTT"
+)
+LAMBDA_F_BINDING = "AAAGGGATATTTTCGATCGCTTG"
+LAMBDA_R_BINDING = "TGAGGCTGATGAGTTCCATATTTG"
+SPLINT_NEXTERA_OVERLAP = "ATCTCGGTGGTCGCCGTATCATT"
+NEXTERA_UNIVERSAL = "AATGATACGGCGACCACCGAGATCTACAC"
+TSO_NEXTERA_ARM = "TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
 
-SPLINT = Construct([
-    seg("ISPCR overlap", SPLINT_ISPCR_OVERLAP, "p5"),
-    seg("lambda splint backbone", "[about 200-bp lambda-DNA splint]", placeholder=True,
-        length_bp=200),
-    seg("Nextera A overlap", "[Nextera A overlap]", "p7", placeholder=True),
-], name="Gibson circularisation splint")
+# ISPCR-first orientation is the first-strand cDNA 5′→3′ orientation. Both cell
+# identifiers are on the reverse-complemented TSO/Nextera A side of the insert.
+HUMAN_CDNA = Construct((
+    seg("ISPCR end", ISPCR, "p5"),
+    seg("Oligo-dT tract", "AC" + "T" * 30, inferred=True),
+    role("dT anchor", length_bp=2),
+    role("B-cell cDNA"),
+    role("Switch junction"),
+    seg("Copied TSO flank", revcomp("TGGT"), inferred=True),
+    seg("7-nt TSO index", "N" * 7, "cbc", feature=TSO_INDEX, inferred=True),
+    seg("TSO Nextera arm", revcomp(TSO_NEXTERA_ARM), inferred=True),
+    seg("8-nt Nextera A index", "N" * 8, "cbc", feature=PCR_INDEX, inferred=True),
+    seg("Nextera A end", revcomp(NEXTERA_UNIVERSAL), "p7", inferred=True),
+), name="B-cell indexed cDNA, ISPCR-first orientation")
 
-# R2C2 uses overlap (Gibson) assembly of dsDNA, not ssDNA ligase circularisation. One
-# strand is shown to keep the closed topology readable; every RCA unit is derived from it.
-CIRCLE_TEMPLATE = Construct([
-    *CDNA.segments,
-    seg("splint junction", "[DNA splint]", "r2", placeholder=True, length_bp=200),
-], name="R2C2 circular template strand")
-CIRCLE = ClosedCircle(CIRCLE_TEMPLATE, "splint junction", "ISPCR end")
+# The complete lambda sequence is known. Show the terminal PCR contact windows
+# with an explicitly elided middle, keeping multi-repeat views legible.
+LAMBDA_REGIONAL = (
+    seg("Lambda first primer interval", LAMBDA_SPLINT[:len(LAMBDA_R_BINDING)], "r2"),
+    role("Lambda middle", length_bp=len(LAMBDA_SPLINT) - len(LAMBDA_R_BINDING) - len(LAMBDA_F_BINDING)),
+    seg("Lambda last primer interval", LAMBDA_SPLINT[-len(LAMBDA_F_BINDING):], "r2"),
+)
+HUMAN_SPLINT = Construct((
+    seg("Nextera overlap", SPLINT_NEXTERA_OVERLAP, "p7"),
+    *LAMBDA_REGIONAL,
+    seg("ISPCR overlap", ISPCR, "p5"),
+), name="Inferred lambda splint duplex with both terminal overlaps")
+
+# Show the complementary circular template to make the chosen phi29 daughter
+# an actual reverse-complement copy in the ISPCR-first orientation.
+_human_circle_parts = complement_segments((*HUMAN_CDNA.segments, *LAMBDA_REGIONAL), suffix="")
+HUMAN_CIRCLE = ClosedCircle(
+    Construct(_human_circle_parts, name="Complementary strand of the assembled B-cell circle"),
+    _human_circle_parts[-1].name, _human_circle_parts[0].name,
+)
+
+
+# SIRV E2 aliquots carry the same Tn5Prime ends (Methods lines 145-149 and Table S3);
+# only the insert differs. Both routes use the one lambda splint (Methods line 157).
+CDNA = Construct((
+    *HUMAN_CDNA.segments[:3],
+    role("SIRV E2 cDNA"),
+    *HUMAN_CDNA.segments[4:],
+), name="SIRV E2 indexed cDNA, ISPCR-first orientation")
+SPLINT = HUMAN_SPLINT
+_sirv_circle_parts = complement_segments((*CDNA.segments, *LAMBDA_REGIONAL), suffix="")
+CIRCLE = ClosedCircle(
+    Construct(_sirv_circle_parts, name="Complementary strand of the assembled SIRV circle"),
+    _sirv_circle_parts[-1].name, _sirv_circle_parts[0].name,
+)
+# Page reference repeat unit in the ISPCR-first orientation of the RCA daughter.
+CIRCLE_TEMPLATE = Construct((*CDNA.segments, *LAMBDA_REGIONAL), name="R2C2 SIRV repeat unit")
 
 
 def circle_rows_model():
@@ -81,12 +126,12 @@ def rca_construct(copies=3, *, template=CIRCLE_TEMPLATE):
     return Construct(parts, name=f"{copies}-repeat R2C2 RCA concatemer")
 
 
-def branched_rca_scene(template):
+def branched_rca_scene(template, *, regional=False):
     """Selected strand products from random-primed phi29 copying."""
     sc = Scene()
-    sc.strand("primary RCA product", list(rca_construct(3, template=template)), label="primary RCA strand")
-    sc.strand("displaced branch 1", list(rca_construct(2, template=template)), label="displaced branch")
-    sc.strand("displaced branch 2", list(rca_construct(1, template=template)), label="short displaced branch")
+    sc.strand("primary RCA product", list(rca_construct(3, template=template)), label="primary RCA strand", repeat_template=regional)
+    sc.strand("displaced branch 1", list(rca_construct(2, template=template)), label="displaced branch", repeat_template=regional)
+    sc.strand("displaced branch 2", list(rca_construct(1, template=template)), label="short displaced branch", repeat_template=regional)
     return sc
 
 
@@ -94,11 +139,12 @@ def branched_rca_rows():
     return branched_rca_scene(CIRCLE_TEMPLATE).rows()
 
 
-def debranched_rca_scene(product=None):
+def debranched_rca_scene(product=None, *, regional=False):
     """A selected linear concatemer released from the branched RCA network."""
     product = product or rca_construct()
     sc = Scene()
-    sc.strand("debranched concatemer", list(product), label=product.name)
+    sc.strand("debranched concatemer", list(product), label=product.name,
+              repeat_template=regional)
     sc.labels("debranched concatemer")
     return sc
 
@@ -116,7 +162,8 @@ def lsk108_end_preparation(core=None):
 
 
 def ont_adapter_stock():
-    return molecule("ONT SQK-LSK108 adapter stock", (role("native strands and ends unassigned"),))
+    return ont.ligation_adapter_scene(ont.ligation_adapter("SQK-LSK108"), name="LSK108 AMX",
+                                      declare_end=False)
 
 
 def sections():
@@ -155,10 +202,20 @@ def workflow():
 def final_library(core=None):
     if core is None:
         core = rca_construct()
+    # INFERRED LSK108 AMX: 22-nt arm + dT and the 22-nt partner from ONT's Dorado LSK109
+    # templates (class b).  The AATGT start, leader and motor stay in the bracketed role
+    # because the partner strand beyond the arm is not published.
+    arm = ont.ADAPTER_ARM
     return Construct([
-        seg("motor-loaded ONT leader", "[ONT 1D motor adapter]", "r1", placeholder=True),
+        seg("motor-loaded ONT leader", "[motor + leader + AATGT start; ONT does not publish the motor or leader]",
+            "r1", placeholder=True),
+        seg("AMX arm (inferred)", arm, "r2", inferred=True),
+        seg("AMX dT (inferred)", "T", "r2", inferred=True),
         *core.segments,
-        seg("distal ONT adapter", "[ONT 1D distal adapter]", "r2", placeholder=True),
+        seg("insert dA (inferred)", "A", inferred=True),
+        seg("distal AMX partner (inferred)", revcomp(arm), "r2", inferred=True),
+        seg("distal ONT adapter", "[distal AMX top strand + motor; continuation not published]", "r2",
+            placeholder=True),
     ], name="R2C2 nanopore library")
 
 
@@ -166,12 +223,26 @@ def final_rows():
     lib = final_library()
     unknown = tuple(s.name + "'" for s in lib if s.is_role_token())
     sc = Scene.duplex(list(lib), label="R2C2 concatemer", unpaired=unknown)
-    sc.junction("top", "motor-loaded ONT leader", "copy 1: ISPCR end", "adapter ligation")
-    sc.junction("top", "copy 3: splint junction", "distal ONT adapter", "adapter ligation")
+    sc.junction("top", "AMX dT (inferred)", lib.segments[3].name, "adapter ligation")
+    sc.junction("top", lib.segments[-4].name, "insert dA (inferred)", "adapter ligation")
     return [*sc.rows(), *annotation_rows(lib)]
 
 
 RAD_SOURCE = "Oxford Nanopore SQK-RAD004, RSE_9046_v1_revK_14Aug2019, pp. 3, 5 and 8 (kit reference)"
+RAD_PERIOD_TOPOLOGY = "https://www.timplab.org/wp-content/uploads/2018/05/timp_ontap_180517b.pdf#page=7"
+RAD_REV_B_COMPARISON = "https://academic.oup.com/bib/article/23/4/bbac251/6634223"
+B_CELL_ARCHIVE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=5321053&retmode=xml"
+B_CELL_ARCHIVE_RUN = "SRR6924616"
+B_CELL_ARCHIVE_SPOTS = 2_873_159
+B_CELL_REPORTED_READS = 2_064_911
+
+
+# INFERRED RAD004 tag and RAP start (ref/concepts/ont_adapter_disclosure.md): ONT prints the
+# rapid-barcode flank GCTTGGGTGTTTAACC-bc-MuA end for RBK004 (CHTD rev AV section 14, class a);
+# the unbarcoded RAD004 tag is drawn as the same strand without a barcode (class d).  R9 rapid
+# reads start AATGTACTTCGTTCAGTTACG before the tag (Porechop, read-derived, class d).
+RAD004_TAG = ont.rapid_tag_segments("SQK-RAD004 (RBK004 flank, inferred)", prefix="FRA tag")
+RAP_R9_READ_START = ont.LSK109_FRONT[:21]
 
 
 def _rapid_finish(graph, concatemers):
@@ -184,16 +255,23 @@ def _rapid_finish(graph, concatemers):
     graph.react("rapid_mix_components", "Track the two contributions of the FRA stock",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (transposase, loaded_arms),
                 source=RAD_SOURCE, changes_molecule=False)
-    recipient_region = role("transposase adapter attachment region", inferred=True)
     concatemer = Construct(concatemers.state.strands["debranched concatemer"].segs)
-    retained_window = concatemer.slice("copy 1: splint junction", "copy 2: 7-nt TSO index")
-    tagged_state = molecule(
-        "Representative tagged fragment", (recipient_region,
-                                          role("unresolved distance from cut to the sampled interval", inferred=True),
-                                          *retained_window),
-    )
-    tagged_state.note("molecule", "This example retains one internal repeat junction. "
-                      "Native tagmentation sites and the distance from the tag are unresolved.")
+    retained_window = concatemer.slice("copy 1: Lambda last primer interval",
+                                      "copy 2: Lambda first primer interval")
+    # The drawn strand starts and ends at known splint primer intervals. FRA cuts at
+    # variable positions, so these are view boundaries, not physical termini; the
+    # tag-bearing continuations are separate placeholder rows.
+    tagged_state = molecule("Representative internal interval of a tagged fragment",
+                            tuple(retained_window))
+    tagged_state.strand(
+        "5′ continuation", (*RAD004_TAG,
+                            role("variable distance to the FRA cut", inferred=True)),
+        label="5′ continuation of the same strand; not drawn, so the left view edge is not the physical terminus")
+    tagged_state.strand(
+        "3′ continuation", (role("variable distance to the next FRA cut", inferred=True),),
+        label="3′ continuation of the same strand; not drawn, so the right view edge is not the physical terminus")
+    tagged_state.note("molecule", "The displayed internal interval spans a cDNA copy and its "
+                      "flanking lambda junctions. FRA cut sites and fragment lengths can vary.")
     prepared = graph.product(
         "rapid_tagged_concatemer", "RAD004 transposase-tagged B-cell concatemer fragment",
         MaterialKind.MOLECULAR, inferred=True, source=RAD_SOURCE,
@@ -203,14 +281,18 @@ def _rapid_finish(graph, concatemers):
                 ((concatemers, InputRole.TEMPLATE), (transposase, InputRole.CATALYST),
                  (loaded_arms, InputRole.STRUCTURAL)), (prepared,), source=RAD_SOURCE)
     rap_state = molecule("RAD004 Rapid Adapter stock",
-                         (role("RAP motor-bearing adapter", inferred=True),))
+                         (role("RAP motor, leader and remaining strands (not published by ONT)", inferred=True),
+                          Segment("read-observed RAP start (inferred)", RAP_R9_READ_START, "r2", inferred=True,
+                                  note="R9 rapid read starts (Porechop, read-derived; ref/concepts/ont_adapter_disclosure.md)")))
     rapid_adapter = graph.input("rapid_adapter", "RAD004 Rapid Adapter (RAP) with loaded motor",
                                MaterialKind.ADAPTER, state=rap_state, source=RAD_SOURCE)
     motor_ready = deepcopy(prepared.state)
     motor_ready.strand("motor adapter", rapid_adapter.state.strands["molecule"].segs,
-                       label="Associated RAP; attachment geometry unassigned")
-    motor_ready.note("motor adapter", "RAP acts at the carried FRA adapter region. "
-                     "The exact attachment register is unresolved.")
+                       label="RAP on the FRA tag; ONT does not publish the enzyme-free attachment chemistry",
+                       mod3=ont.RAPID_JOINT_NOT_PUBLISHED)
+    motor_ready.note("motor adapter", "The period RAD004 schematic places motor-bearing adapters "
+                     "at opposite tagged duplex ends. INFERRED tag bases from ONT's printed rapid-barcode "
+                     "flank (RBK004) and R9 read starts; ONT does not publish the RAP strands or motor.")
     library = graph.product(
         "sequencing_library", "RAD004 B-cell R2C2 library", MaterialKind.LIBRARY,
         state=motor_ready, inferred=True, source=RAD_SOURCE)
@@ -221,39 +303,96 @@ def _rapid_finish(graph, concatemers):
                 reason="The kit reference gives rapid attachment after FRA. The study's exact "
                        "revision, installed junction and physical read-start coordinates remain open.")
     acquisition_source = "Volden et al. 2018, Materials and Methods, ONT sequencing"
-    flow_cells = graph.input("human_flow_cells", "R9.5 nanopore flow-cell loading context",
+    loading_source = (
+        RAD_SOURCE + "; Danilevsky et al. 2022, DNA extraction, library preparation "
+        "and MinION sequencing (rev B comparison): " + RAD_REV_B_COMPARISON
+    )
+    loading_medium = graph.input("rapid_loading_medium", "Sequencing buffer, loading beads and water",
+                                 MaterialKind.CONDITION, source=loading_source)
+    loading_mix = graph.product("human_loading_mix", "RAD004 B-cell library in loading medium",
+                                MaterialKind.LIBRARY, state=library.state, inferred=True,
+                                source=loading_source)
+    graph.react("mix_human_loading_library", "INFERRED — suspend the RAP-tagged library for loading",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE),
+                                   (loading_medium, InputRole.CONDITION)),
+                (loading_mix,), changes_molecule=False, source=loading_source,
+                reason="The rev B comparison and rev K guide agree on the loading medium. "
+                       "The R2C2 study leaves the native flow-cell loading details open.")
+    graph.declare_reviewed_scope(("rapid_loading_medium", "mix_human_loading_library", loading_mix.id),
+                                 loading_source)
+    flow_cells = graph.input("human_flow_cells", "Four R9.5 flow cells reported for the B-cell library",
                              MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("human_loaded_library", "B-cell nanopore sequencing material at acquisition",
                            MaterialKind.LIBRARY, state=library.state)
     graph.react("load_human_flow_cells", "Supply the tagged B-cell library to the reported R9.5 runs",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (flow_cells, InputRole.CONDITION)),
+                StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (flow_cells, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope(("human_flow_cells", "load_human_flow_cells", loaded.id),
                                  acquisition_source)
     graph.sequence(loaded, SequencingPlan(
+        library=Construct(tagged_state.strands["molecule"].segs,
+                          name="Internal B-cell RAD004 concatemer interval"),
         acquired_roles=("Sequencing output",),
-        limitation="Human B-cell route, four R9.5 runs. Nanopore entry is motor-mediated. "
-                   "The exact RAP and transposase adapter junction remains unresolved."))
+        read_uses={"Sequencing output": "extract_then_include"},
+        limitation="Motor-mediated passage reads one linear concatemer strand. INFERRED — R9 rapid "
+                   "reads start AATGTACTTCGTTCAGTTACG, then the tag GCTTGGGTGTTTAACC and the MuA "
+                   "transposon end; ONT does not publish the RAP strands, motor or attachment "
+                   "chemistry. FRA cut positions vary per molecule."))
     graph.declare_reviewed_scope(
-        ("rapid_fragment_mix", "rapid_mix_components", "rapid_tag", "rapid_adapter", "rapid_attach", "sequencing_library"),
+        ("rapid_fragment_mix", "rapid_mix_components", "rapid_tag", "rapid_adapter"),
         RAD_SOURCE)
+    graph.declare_reviewed_scope(("rapid_attach", library.id),
+                                 RAD_SOURCE + "; Timp May 2018 genomic comparison, slide 7: " + RAD_PERIOD_TOPOLOGY)
     return library
 
 
-def protocol_graph(*, human=False):
+def human_splint_amplification(graph):
+    template = Construct(LAMBDA_REGIONAL, name="Lambda reference interval, NC_001416.1")
+    lambda_dna = graph.input("lambda_reference", "Lambda DNA template", MaterialKind.MOLECULAR,
+                             state=template, source=SPLINT_SOURCE)
+    forward_order = SPLINT_NEXTERA_OVERLAP + LAMBDA_R_BINDING
+    reverse_order = SPLINT_ISPCR_OVERLAP + LAMBDA_F_BINDING
+    forward = graph.input("lambda_r_nexta", "Lambda_R_NextA", MaterialKind.OLIGO,
+                          state=seg("Lambda_R_NextA", forward_order), source=SPLINT_SOURCE)
+    reverse = graph.input("lambda_f_ispcr", "Lambda_F_ISPCR", MaterialKind.OLIGO,
+                          state=seg("Lambda_F_ISPCR", reverse_order), source=SPLINT_SOURCE)
+    mix = graph.input("lambda_splint_pcr_mix", "KAPA HiFi Readymix", MaterialKind.CATALYST,
+                      source=SPLINT_SOURCE)
+    splint = graph.product("dna_splint", "Lambda splint with two cDNA overlaps",
+                           MaterialKind.ADAPTER, state=HUMAN_SPLINT, inferred=True)
+    graph.react("amplify_lambda_splint", "Copy the lambda interval and add its cDNA overlaps",
+                StepKind.PCR,
+                ((lambda_dna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
+                (splint,), source=SPLINT_SOURCE,
+                geometry=PCRGeometry.exact(
+                    template, PCRPrimer("Lambda_R_NextA", forward_order, len(LAMBDA_R_BINDING)),
+                    PCRPrimer("Lambda_F_ISPCR", reverse_order, len(LAMBDA_F_BINDING)),
+                    statement="Table S3 primer 3′ segments match the opposite sides of "
+                              "Splint1 on the lambda reference. Their 5′ tails supply the overlaps."))
+    graph.declare_reviewed_scope((lambda_dna.id, forward.id, reverse.id, mix.id, splint.id,
+                                  "amplify_lambda_splint"), SPLINT_SOURCE)
+    return splint
+
+
+def protocol_graph(*, human=True):
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     input_label = ("Pooled dual-indexed full-length Tn5Prime human B-cell cDNA, before tagmentation"
                    if human else "One independently amplified and dual-indexed SIRV E2 cDNA aliquot")
     input_cdna = graph.input("indexed_cdna", input_label,
-                             MaterialKind.MOLECULAR, state=CDNA, primary=True)
+                             MaterialKind.MOLECULAR, state=HUMAN_CDNA if human else CDNA, primary=True)
     cdna = input_cdna
     if human:
         input_source = "Volden et al. published R2C2 Materials and Methods, Single B Cell Lysates, PMC6166824 line 153"
         ispcr = graph.input("human_ispcr", "ISPCR reamplification primer",
                             MaterialKind.OLIGO, state=Construct([seg("ISPCR", ISPCR)]),
                             source=input_source)
-        universal = graph.input("human_nextera_a_universal", "Nextera_A_Universal reamplification primer",
-                                MaterialKind.OLIGO, source=input_source)
+        universal_source = (input_source + "; Table S3 indexed Nextera A prefix and corroborating "
+                            "Vollmers/Cole US11319576B2 Table 1, SEQ ID 37")
+        universal = graph.input("human_nextera_a_universal", "Inferred Nextera_A_Universal primer order",
+                                MaterialKind.OLIGO, inferred=True, source=universal_source,
+                                state=Construct([seg("Nextera_A_Universal", NEXTERA_UNIVERSAL,
+                                                     inferred=True)]))
         mix = graph.input("human_reamplification_mix", "KAPA HiFi Readymix for 15-cycle reamplification",
                           MaterialKind.CATALYST, source=input_source)
         cdna = graph.product("human_r2c2_reamplified", "Reamplified full-length indexed cDNA for circle assembly",
@@ -262,28 +401,31 @@ def protocol_graph(*, human=False):
                     StepKind.PCR, ((input_cdna, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
                                    (universal, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
                     (cdna,), source=input_source,
-                    geometry=PCRGeometry.unavailable(
-                        input_cdna.state, reason="ISPCR order and the full-length input stage are established. "
-                        "Complete native terminal geometry and the ordered Nextera_A_Universal sequence remain open."))
+                    geometry=PCRGeometry.exact(
+                        input_cdna.state, PCRPrimer("ISPCR", ISPCR, len(ISPCR)),
+                        PCRPrimer("Nextera_A_Universal", NEXTERA_UNIVERSAL,
+                                  len(NEXTERA_UNIVERSAL), inferred=True),
+                        statement="The inferred universal primer order agrees with the indexed "
+                                  "primer prefix and the Lambda_R_NextA overlap."))
         graph.declare_reviewed_scope((ispcr.id, universal.id, mix.id, "reamplify_human_input"),
                                      input_source)
-    splint = graph.input("dna_splint", "terminally complementary lambda-DNA splint",
-                         MaterialKind.ADAPTER, state=SPLINT)
+    splint = human_splint_amplification(graph)
     assembly = graph.input("hifi_assembly", "NEBuilder HiFi assembly enzyme mix",
                            MaterialKind.CATALYST)
     assembly_conditions = graph.input("circle_assembly_conditions", "NEBuilder HiFi assembly at 55 °C for 60 min",
                                       MaterialKind.CONDITION)
     circle = graph.product("circle", "Gibson-assembled full-length cDNA circle",
-                           MaterialKind.MOLECULAR, state=CIRCLE)
+                           MaterialKind.MOLECULAR, state=HUMAN_CIRCLE if human else CIRCLE)
     linear = graph.product("unclosed_assembly_products", "Non-circularized DNA in the same assembly mixture",
                            MaterialKind.MOLECULAR)
-    graph.react("assemble_circle", "INFERRED — regional ISPCR overlap in splint-mediated circle assembly",
+    graph.react("assemble_circle", "Assemble the cDNA and splint through their matching overlaps",
                 StepKind.CIRCULARIZATION,
                 ((cdna, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
                  (assembly, InputRole.CATALYST), (assembly_conditions, InputRole.CONDITION)), (circle, linear),
                 geometry=CircularizationGeometry.known(
                     "overlap assembly",
-                    statement="The source uses NEBuilder HiFi and a roughly 200-bp DNA splint with terminal overlaps matching both cDNA ends."))
+                    statement="The source uses NEBuilder HiFi to join the matching lambda splint and cDNA ends. "
+                              "Paired overlap bases are retained once at each join."))
     exonucleases = graph.input("exonucleases", "exonuclease I, III and lambda exonuclease",
                                MaterialKind.CATALYST)
     digested = graph.product("digested_assembly", "Surviving circles", MaterialKind.MOLECULAR,
@@ -295,14 +437,16 @@ def protocol_graph(*, human=False):
                  (exonucleases, InputRole.CATALYST)), (digested, digest_products))
     selection = graph.input("circle_spri", "SPRI cleanup for the 500 bp size cutoff",
                             MaterialKind.SELECTION)
-    selected_circle = graph.product("selected_circle", "Size-selected R2C2 circles",
+    circle_elution_water = graph.input("circle_elution_water", "50 µL ultrapure water",
+                                      MaterialKind.CONDITION)
+    selected_circle = graph.product("selected_circle", "Size-selected R2C2 circles in the water eluate",
                                     MaterialKind.MOLECULAR, state=digested.state)
     linear_waste = graph.product("linear_waste", "Physical SPRI flow-through and washes",
                                  MaterialKind.WASTE)
     graph.react("recover_circles", "Recover the selected circles by SPRI cleanup", StepKind.CLEANUP,
                 ((digested, InputRole.TEMPLATE), (digest_products, InputRole.TEMPLATE),
-                 (selection, InputRole.SELECTION)),
-                (selected_circle, linear_waste))
+                 (selection, InputRole.SELECTION), (circle_elution_water, InputRole.CONDITION)),
+                (selected_circle, linear_waste), changes_molecule=False)
     graph.discard(linear_waste, "Excluded during SPRI recovery; precise molecular partition is unassigned.")
     rca_input = graph.product("rca_selected_aliquot", "One aliquot of the recovered circles",
                               MaterialKind.MOLECULAR, state=selected_circle.state)
@@ -315,15 +459,21 @@ def protocol_graph(*, human=False):
                                   MaterialKind.OLIGO)
     phi29 = graph.input("phi29", "phi29 strand-displacing polymerase",
                         MaterialKind.CATALYST)
+    rca_nucleotides = graph.input("rca_nucleotides", "dNTPs for phi29 synthesis",
+                                  MaterialKind.MOLECULAR)
+    template_strand = rca_input.state.linear
+    repeat = Construct(complement_segments(template_strand.segments, suffix=""),
+                       name="Complementary copy of the " + ("B-cell" if human else "SIRV") + " circle")
     rca_sample = graph.product("rca_sample", "Branched product from the representative well",
-                               MaterialKind.MOLECULAR, state=branched_rca_scene(rca_input.state.linear))
+                               MaterialKind.MOLECULAR, state=branched_rca_scene(repeat, regional=True))
     rca_other = graph.product("rca_other_products", "Branched products from the other four wells",
                               MaterialKind.MOLECULAR)
     graph.react("rolling_circle", "Random-prime rolling-circle amplification in separate wells",
                 StepKind.EXTENSION,
                 ((rca_input, InputRole.TEMPLATE), (rca_peers, InputRole.TEMPLATE),
                  (random_hexamers, InputRole.STRUCTURAL),
-                 (phi29, InputRole.CATALYST)), (rca_sample, rca_other))
+                 (phi29, InputRole.CATALYST), (rca_nucleotides, InputRole.NUCLEOTIDES)),
+                (rca_sample, rca_other))
     branched = graph.product("branched_rca", "Pooled branched R2C2 rolling-circle products",
                              MaterialKind.MOLECULAR, state=rca_sample.state)
     graph.react("pool_rca", "Pool the five RCA reactions before size selection", StepKind.POOL,
@@ -342,7 +492,7 @@ def protocol_graph(*, human=False):
     retained_primary = Construct(retained_branched.state.strands["primary RCA product"].segs,
                                   name="Selected debranched R2C2 concatemer")
     debranched = graph.product("debranched", "Debranched concatemers in the bead-containing mixture",
-                               MaterialKind.MOLECULAR, state=debranched_rca_scene(retained_primary))
+                               MaterialKind.MOLECULAR, state=debranched_rca_scene(retained_primary, regional=True))
     graph.react("debranch", "Elute and debranch RCA with T7 endonuclease",
                 StepKind.DIGESTION,
                 ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST),
@@ -370,7 +520,17 @@ def protocol_graph(*, human=False):
                 (long_concatemers, short_waste))
     graph.discard(short_waste, "falls below the retained concatemer size range")
     if human:
-        _rapid_finish(graph, long_concatemers)
+        elution_water = graph.input("final_spri_water", "15 µL ultrapure water", MaterialKind.CONDITION,
+                                    source=release_source)
+        eluted = graph.product("eluted_long_concatemers", "Long debranched concatemers recovered in water",
+                                MaterialKind.MOLECULAR, state=long_concatemers.state)
+        spent_beads = graph.product("final_spri_beads", "Spent final SPRI beads", MaterialKind.WASTE)
+        graph.react("elute_long_concatemers", "Recover the long debranched concatemers in the final eluate",
+                    StepKind.CLEANUP, ((long_concatemers, InputRole.TEMPLATE), (elution_water, InputRole.CONDITION)),
+                    (eluted, spent_beads), changes_molecule=False, source=release_source)
+        graph.discard(spent_beads, "The selected DNA eluate goes to RAD004 preparation.")
+        graph.declare_reviewed_scope((elution_water.id, "elute_long_concatemers", eluted.id), release_source)
+        _rapid_finish(graph, eluted)
     else:
         kit_reference = "ONT SQK-LSK108 CDE_9001_v108_revV, pp. 2–3"
         end_prep = graph.input("lsk108_end_prep", "Historical Ultra II end-preparation mix",
@@ -387,7 +547,7 @@ def protocol_graph(*, human=False):
         ont_adapter = graph.input(
             "ont_adapter", "historical ONT 1D SQK-LSK108 adapter stock",
             MaterialKind.ADAPTER, state=ont_adapter_stock(), inferred=True,
-            source=SOURCE + " (historical adapter bases unassigned)")
+            source=SOURCE + " (LSK108 AMX arm inferred from ONT Dorado LSK109 templates)")
         ligase = graph.input("adapter_ligase", "ONT library-adapter ligase",
                              MaterialKind.CATALYST)
         prepared_core = Construct(prepared.state.strands["top"].segs[:-1],
@@ -396,7 +556,7 @@ def protocol_graph(*, human=False):
         library = graph.product(
             "sequencing_library", library_construct.name, MaterialKind.LIBRARY,
             state=library_construct, inferred=True,
-            source=SOURCE + " (historical ONT adapter bases unassigned)")
+            source=SOURCE + " (LSK108 adapter bases not published by ONT)")
         graph.react("attach_ont_adapters", "Attach ONT 1D sequencing adapters",
                     StepKind.LIGATION,
                     ((prepared, InputRole.TEMPLATE),
@@ -405,8 +565,8 @@ def protocol_graph(*, human=False):
                     geometry=AdapterLigationGeometry.unavailable(
                         "The SIRV source identifies SQK-LSK108. The historical guide supports dA-tailing. "
                         "The Methods omit shearing, so the end-prepared and adapted "
-                        "views carry the same selected concatemer. Donor strands, sealed junctions "
-                        "and exact guide revision remain open.", prepared.state, ont_adapter.state))
+                        "views carry the same selected concatemer. The AMX arm is inferred from ONT's Dorado "
+                        "LSK109 templates; ONT does not publish the LSK108 motor, leader or partner continuation.", prepared.state, ont_adapter.state))
         acquisition_source = "Volden et al. 2018, Materials and Methods, ONT sequencing"
         flow_cell = graph.input("sirv_flow_cell", "Single R9.5 nanopore flow-cell run",
                                 MaterialKind.CONDITION, source=acquisition_source)
@@ -420,11 +580,11 @@ def protocol_graph(*, human=False):
                                      acquisition_source)
         graph.sequence(loaded, SequencingPlan(
             acquired_roles=("Sequencing output",),
-            limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
+            limitation="Nanopore entry is motor-mediated and primer-free; the AMX arm is inferred from ONT Dorado LSK109 templates and ONT does not publish the LSK108 motor or leader."))
     graph.declare_reviewed_scope((
-        "indexed_cdna", "dna_splint", "hifi_assembly", assembly_conditions.id, "assemble_circle",
-        "exonucleases", "digest_linear", "circle_spri", "recover_circles", "allocate_rca",
-        "random_hexamers", "phi29", "rolling_circle", "pool_rca",
+        "indexed_cdna", "hifi_assembly", assembly_conditions.id, "assemble_circle",
+        "exonucleases", "digest_linear", "circle_spri", circle_elution_water.id, "recover_circles", "allocate_rca",
+        "random_hexamers", "phi29", rca_nucleotides.id, "rolling_circle", "pool_rca",
         "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "recover_debranched_supernatant", "size_selection",
         "select_long"), SOURCE)
     if not human:

@@ -43,6 +43,11 @@ def render_page():
         f'<main class="wrap" data-protocol-complete="true"><h1>{chem.TITLE}</h1>',
         '<p>Associate genomic reads from the same long human DNA molecule using a linked bead barcode. '
         '<a href="https://doi.org/10.1101/gr.260380.119">Chen et al. (2020)</a>.</p>',
+        '<p class="note"><strong>Inferred sequence.</strong> Neither the paper nor the UST kit guides print '
+        'the bead adaptor, transposon or primer oligos. The Read 1-region, Mu-end, Read 2-side and '
+        'bead-side tracts are drawn from adapter read-through in a deposited TELL-seq run of this paper '
+        '(SRR10584145, a microbial MiniSeq library from the same kit); they mark observed library '
+        'sequence, not oligo boundaries.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>In the selected human NovaSeq run, both genomic reads used 146 cycles. Index 1 '
         'read the 18-base linked-molecule barcode. Index 2 read the eight-base sample index.</p>',
@@ -50,8 +55,9 @@ def render_page():
         panel(rows, cls="long", caption=chem.FINAL_CAPTION),
         '<p>The Long Ranger analysis places a derived barcode into processed Read 1 records. '
         'The acquired linked-molecule barcode comes from Index 1.</p>',
-        '<p>Custom Read 1, Read 2 and Index 1 primer roles are known from the Rev B guide. '
-        'Their exact occupied sites remain open.</p>',
+        '<p>The Rev B guide requires custom Read 1, Read 2 and Index 1 primers but UST does not '
+        'publish their sequences. Each must lie within the read-backed tract beside the insert or '
+        'barcode that its read starts after.</p>',
         AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
         '<p>The opening molecule acquired its identifier while a strand-transfer complex '

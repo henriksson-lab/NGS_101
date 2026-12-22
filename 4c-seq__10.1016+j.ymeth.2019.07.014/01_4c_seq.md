@@ -34,7 +34,7 @@ Krijger PHL, Geeven G, Bianchi V, Hilvering CRE, de Laat W. *4C-seq from beginni
 
 🟡 The diagram uses the published DpnII/Csp6I combination as an illustrative branch: Table 3 uses it for the Sox2 and Mccc1 examples. Enzyme choice and genomic primer arms are experiment-specific. The optional spacer, locus sequence and sample index remain symbolic; their unknown lengths are not replaced by arbitrary biological sequence lengths.
 
-🟢 Section 5.2 uses two PCR stages: 16 cycles, 0.8× AMPure cleanup, then 20 cycles and QIAquick purification. Section 6 describes single-end 50-base HiSeq or 75-base MiniSeq/NextSeq reads with a six-base index. The model does not assign physically loaded sequencing primers from PCR-arm identity alone.
+🟢 Section 5.2 uses two PCR stages: 16 cycles, 0.8× AMPure cleanup, then 20 cycles and QIAquick purification. Section 6 describes single-end 50-base HiSeq or 75-base MiniSeq/NextSeq reads with a six-base index. The Table 1 caption names the TruSeq Read 1 and TruSeq index sequencing-primer hybridization sites on the second-round primers, so the page draws the standard Illumina TruSeq Read 1 and TruSeq Index 1 primers on those sites (🟡 standard vendor primers, 2026-12-20 rule). Section 6 does not state index cycles; the physical index is six bases.
 
 🟢 The paper describes amplified self-ligation and undigested-fragment products (note 12, extracted lines 1226–1234). These are drawn as separate possible amplicon classes. Their exclusion from analytical metrics does not demonstrate physical removal from the library.
 

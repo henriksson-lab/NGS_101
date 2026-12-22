@@ -14,7 +14,7 @@ from checks import Check, Source, have
 from storage import sources_root
 
 check = Check()
-chem.protocol_graph()
+graph = chem.protocol_graph()
 
 TABLE = Source(sources_root() / HERE.parent.name / "2021.07.08.451691_media-2.xlsx.txt",
                "python3 tools/get_sources.py --slugs " + HERE.parent.name +
@@ -32,4 +32,18 @@ if have(check, TABLE):
                       ("sci_Ad1.1_TAGATCGC", chem.SCI_AD1_1),
                       ("sci_Ad2.1_TAAGGCGA", chem.SCI_AD2_1)):
         check(f"{name} sequence column", seq in rows.get(name, ()), True)
+check.section("Indexed H3K27me3 daughter and readout")
+geometry = graph.steps["pcr"].geometry
+check("both selected PCR contacts pair with the completed source precursor",
+      tuple(binding.anneal_nt for binding in geometry.bindings()), (len(chem.TARGET_PREFIX), len(chem.WELL_PREFIX)))
+library = graph.sequencing["library"].library
+check("PCR output and sequencing use the same daughter",
+      graph.materials["amplified"].chemical_state is library is graph.materials["library"].chemical_state)
+check("the represented strand starts with the published i5 primer and ends with the copied i7 primer",
+      (library.top().startswith(chem.SCI_AD1_1), library.top().endswith(chem.revcomp(chem.SCI_AD2_1))),
+      (True, True))
+check("the adapter tracts and genomic fragment preserve the expected orientation",
+      library.top(), chem.SCI_AD1_1[:-len(chem.TARGET_PREFIX)] + chem.P5_I5_1
+      + library.segments[6].top + chem.revcomp(chem.P7_I7_13)
+      + chem.revcomp(chem.SCI_AD2_1[:-len(chem.WELL_PREFIX)]))
 check.report()

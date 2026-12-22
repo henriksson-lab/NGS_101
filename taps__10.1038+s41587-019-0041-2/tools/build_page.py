@@ -27,7 +27,7 @@ def retained_route(graph):
         ("converted_library", "Reduce 5caC to DHU",
          "DHU is a physical base in the converted input to PCR."),
         ("taps_first_copy", "Copy one converted strand",
-         "The candidate indexed primer geometry uses the published adapter site. The first copy places A opposite DHU."),
+         "The NEBNext index primer anneals across the published adapter site. The first copy places A opposite DHU."),
         ("taps_paired_copy", "Copy the opposite strand",
          "The second copy records T at the original modified cytosine position."),
     ):
@@ -59,8 +59,8 @@ def render() -> str:
             sp.read_spec("Read 2", plan.read_lengths["Read 2"],
                          "Opposite end of the same genomic insert, read in reverse orientation",
                          plan.read_uses["Read 2"]),
-        ), "The accepted manuscript reports paired 80-base reads. The candidate i7 position "
-           "is inferred. Its genomic library sequence and acquisition remain unassigned."),
+        ), "The accepted manuscript reports paired 80-base reads. The i7 position follows the NEB "
+           "index primer (inferred); the study reports neither the index chosen nor an index read."),
         panel(duplex_rows(library, label="whole-genome TAPS library", unpaired=unpaired),
               cls="long", caption=M.FINAL_CAPTION),
         AnnotationSlot.INTRO, AnnotationSlot.SEQUENCING,
@@ -74,7 +74,7 @@ def render() -> str:
         '<details><summary>Full whole-genome preparation, controls and loading</summary>',
         protocol_graph_panels(graph, collapse_precursors=True),
         '</details>',
-        '<details><summary>Candidate primer sites, indexed ends and run settings</summary>',
+        '<details><summary>Primer sites, indexed ends and run settings</summary>',
         info(M.SEQUENCING_INTRO),
         sp.section(library, plan.primers, required_roles=plan.acquired_roles,
                    read_lengths=plan.read_lengths, read_uses=plan.read_uses,

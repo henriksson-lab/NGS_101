@@ -34,8 +34,8 @@ def render():
                            "toward the seven-base UMI and 24-base polony barcode. Read 2 "
                            "enters the transcript from the Nextera end."),
         '<p>The transcript-library barcode is matched to a separately imaged polony map. '
-        'The retained construct has one Nextera i7-side index position. Study index width, '
-        'index acquisition and mate cycle counts remain open.</p>',
+        'The retained construct has one Nextera i7-side index position. The authors do not print '
+        'the index members, index-read acquisition or mate cycle counts.</p>',
         '<h2>How captured RNA acquires location and molecule identifiers</h2>',
         '<p>The exposed poly(dT) probe primes reverse transcription next to the polony barcode. '
         'After second-strand recovery, primer extension introduces the UMI. '

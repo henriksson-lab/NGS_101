@@ -102,3 +102,29 @@ computational extension of the alignments to 120 bases. The archive
 supports the stored length, while the programmed instrument cycles and
 occupied primer remain open. No reads were sampled.
 [SRA experiment record](https://www.ncbi.nlm.nih.gov/sra/SRX012945)
+
+## Standard kit chemistry review (2026-12-21)
+
+🟢 Methods line 48: ten nanograms of MBD-isolated DNA were "processed with the
+ChIP-Seq Sample Prep Kit (Illumina) following manufacturer’s protocol". The study
+does not modify the kit chemistry.
+
+🟡 Under the 2026-12-20 user rule for standard vendor chemistry, the page now draws
+the legacy Illumina genomic adapter, PCR Primers 1.1 and 2.1 and the Genomic DNA
+Sequencing Primer as inferred from the ChIP-Seq guide 11257047 Rev. A and the
+Illumina adapter-sequence document. The final readout shows the P5/P7 library with
+the Read 1 primer facing the genomic insert. The study kit revision, lot and
+occupied ends are not stated; no sample index is reported, and SRA stores one
+36-base read per spot.
+
+Reference 26 (Lee et al. 2005, JBC, PMC1989680) is cited with COMPARE-MS only for
+expressing and purifying the His-tagged MBD2-MBD protein. Its full text could not
+be retrieved (not in the PMC open-access bucket; Europe PMC full text HTTP 500;
+publisher HTTP 403). Protein production does not set any DNA sequence, end or
+product, so it is outside the library-construct scope.
+
+🟡 Published discrepancy: the MBD elution buffer is printed as "20 ml Tris (pH 8),
+10 mM EDTA, 0.5% SDS and 500 µg/ml Proteinase K", whereas the lysis buffer in the
+same Methods is "20 mM Tris (pH 8), 20 mM EDTA, 2% SDS and 0.5 mg/ml Proteinase K".
+20 mM is the likely intended value. No molecular claim uses the Tris amount; the
+page shows the discrepancy and the graph declares it.

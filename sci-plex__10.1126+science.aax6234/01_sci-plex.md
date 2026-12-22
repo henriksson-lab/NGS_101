@@ -1,106 +1,110 @@
 # sci-Plex — source notes
 
-Defining paper: Srivatsan SR, McFaline-Figueroa JL, Ramani V, et al. "Massively
-multiplex chemical transcriptomics at single-cell resolution." *Science* 367:45–51
-(2020), [doi:10.1126/science.aax6234](https://doi.org/10.1126/science.aax6234);
-author manuscript PMC7289078.
+Srivatsan SR, McFaline-Figueroa JL, Ramani V, et al. “Massively multiplex
+chemical transcriptomics at single-cell resolution.” *Science* 367:45–51 (2020).
+The schematic follows an endogenous transcript and a separate hash from the
+human–mouse pilot, GSM4150376. The culture-well and index orders below
+illustrate the reported chemistry. Their assignment to a particular
+nucleus remains open.
+[Defining article](https://doi.org/10.1126/science.aax6234)
+[Published Supplementary Materials](https://www.ebi.ac.uk/biostudies/files/S-EPMC7289078/NIHMS1595611-supplement-Supplemental_Materials.pdf)
+[GSM4150376](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4150376)
 
-> **Evidence marking.** 🟢 read in an original source · 🟡 derived or inferred ·
-> 🔴 not read (source unavailable to this review; not a claim of publication absence).
+## Original evidence
 
-## Sources read
+The published Supplementary Materials pp. 4–5 describe preparation of the
+two-level libraries. Figure S1B independently places the TruSeq Read 1
+handle, UMI, RT index and dT tract on the RT primer opposite the
+polyadenylated hash. The authors’ twelve IDT ordering workbooks carry 1,152
+hash oligos with a shared Nextera Read 2 arm, a 10-base hash, a literal
+`B` (C, G or T in the published Methods) and A32. Plate 1, well A1, gives
+the order below without a printed modification.
 
-| Original | Where | Used for |
-|---|---|---|
-| Author manuscript JATS (`science.aax6234_PMC7289078.xml.txt`) | Introduction line 77, Results lines 83–89, data statement line 159, Fig. 1 legend line 432, Fig. 3 legend line 444 | workflow, sci-RNA-seq versions, transposase provenance |
-| Author IDT order forms (`gh_plate1…12_for_ordering.xlsx.txt`, github.com/cole-trapnell-lab/sci-plex `reagents/IDT_hash_oligo_order_forms`) | all 1,152 rows (plate 1 well A1 transcribed) | hash oligo sequence |
-
-🔴 The Science Supplementary Materials (Materials and Methods, Tables S1–S8;
-PMC NIHMS1595611 supplements and `science.sciencemag.org/content/367/6473/45/suppl/DC1`)
-remain gated (PMC download gate; see `MANIFEST.tsv`). They hold the RT, ligation and
-PCR oligos, enzymes, conditions and sequencing run. The cached GSE139944 family record gives both the recovered-nucleus handoff and the cited sci-RNA-seq workflows.
-
-## What the inspected sources establish
-
-- 🟢 Cells are lysed in the presence of well-specific polyadenylated ssDNA "hash
-  oligos" (unmodified ssDNA) and the nuclear suspensions are fixed with
-  paraformaldehyde; the hashed nuclei are then pooled (Results line 85; Fig. 1B). The sample extraction record reports flash-freezing the pooled nucleus pellet before library preparation.
-- 🟢 The barnyard pilot used a **two-level sci-RNA-seq** experiment; the 188-compound
-  screen used **sci-RNA-seq3** (Results line 85; Fig. 3A legend). Because the hashes
-  are polyadenylated they are combinatorially indexed like endogenous mRNA.
-- 🟢 Transposase complexes are as described in Cao et al. (ref. 25), supplied by
-  Illumina on request (data statement).
-- 🟢 Every one of the 1,152 order-form rows has the form
-  `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG` + 10-base hash + literal `B` + 32 A
-  (checked with a pattern match across all twelve plates). Plate 1, well A1:
-
-```
-sciPlex_0  5′-GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTTCTCGCATGBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-3′   (IDT, no modifications printed)
+```text
+sciPlex_0  5′-GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTTCTCGCATGBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-3′
 ```
 
-  The column header calls the arm "Nextera Read2". `B` is kept as printed; its
-  IUPAC reading (C/G/T) is not stated by the form.
+[Author plate 1 order](https://raw.githubusercontent.com/cole-trapnell-lab/sci-plex/master/reagents/IDT_hash_oligo_order_forms/plate1_for_ordering.xlsx)
 
-## Derived relationships
+The published sci-Plex Methods cite Cao et al. 2017, ref. 25, for its
+unique indexed dT and indexed P5/P7 oligos. The exact Cao Supplementary
+Methods pp. 37–39 give the two-level orders below. Variable widths follow
+the order and native acquisition declaration. The displayed families
+retain variable index members. The 2017 preparation conditions do not
+supply the study-specific sci-Plex settings.
 
-- 🟡 *(computed)* The hash arm equals `nextera.READ2_PRIMER` (s7 + mosaic end); the
-  module raises if the transcription drifts. The oligo-dT-primed copy of a hash
-  therefore ends in the reverse complement of that arm, so the hash-derived molecule
-  carries the Nextera Read 2 site without tagmentation, and Read 2 reads the hash
-  barcode as printed.
-- 🟡 Transcript-derived molecules are sequenced in the same pool; their
-  version-specific ends are not drawn here.
+```text
+RT  5′-ACGACGCTCTTCCGATCT[8N][10-base RT index][dT30]VN-3′
+P5  5′-AATGATACGGCGACCACCGAGATCTACAC[i5]ACACTCTTTCCCTACACGACGCTCTTCCGATCT-3′
+P7  5′-CAAGCAGAAGACGGCATACGAGAT[i7]GTCTCGTGGGCTCGG-3′
+```
 
-## Model scope and correction (2026-10-17)
+[Cao 2017 Supplementary Methods](https://www.ebi.ac.uk/biostudies/files/S-EPMC5894354/NIHMS956226-supplement-supplement_1.pdf)
 
-The earlier model drew a canonical TruSeq dual-index library with a dA junction and
-TruSeq Read 2 arm, plus an unconditional ligation-index step and a physical discard
-of free hash. None is supported by the inspected sources: the hash carries the
-Nextera Read 2 handle, ligation applies to sci-RNA-seq3 only, and the main text does
-not describe removing free hash. The page now draws the hash oligo and the
-hash-derived molecule with the version-specific sci-RNA-seq parts as bracketed role
-tokens, one warned boundary for the sci-RNA-seq indexing steps, and unresolved fates
-for free hash and transcript-derived molecules. Only the Read 2 site is computed.
+## Retained molecular route
 
-## Open questions
+1. A distinct polyadenylated DNA hash accompanies nuclear lysis in each
+   culture well. The nuclei are fixed, pooled, pelleted and stored frozen.
+   The source does not assign a quantitative fate to free hash molecules
+   during the pellet recovery.
+2. Thawed nuclei are permeabilized and washed before indexed oligo(dT)
+   priming. The primer independently copies endogenous RNA and the
+   associated DNA hash and supplies an eight-base UMI and 10-base RT
+   index to both classes. In the illustrated register, dT30 pairs to
+   the hash poly(A), V pairs to B, and the terminal N pairs to the last
+   hash base. RT copies the other nine bases and the complete distal
+   Nextera handle. The exact priming register is inferred.
+3. RT is stopped and the nuclei are pooled and sorted into second-round
+   wells. The written two-level workflow reports 150 nuclei per well,
+   while Figure S1I shows varying loads for the separate doublet test.
+   Second-strand synthesis gives both duplex classes before custom TDE1.
+4. The transcript’s productive distal cut is inferred to acquire an
+   S7–mosaic end with a nine-base stagger because its reported P7 primer
+   uses S7. The exact cut and the complement’s full modification and
+   stock identity remain open. The hash already carries a compatible S7
+   region. The modeled intact hash retains it through exposure to the
+   tagmentation mixture, whose cleavage outcomes remain open.
+5. The native source stops tagmentation with Zymo DNA-binding buffer
+   and transfers AMPure XP-purified material to the PCR plate. The
+   initial 75 °C hold can fill the recessed transcript end. In the
+   following 18 cycles, the P5 primer copies from the RT-derived handle
+   and the P7 primer from the compatible S7 footprint. The two
+   amplicon classes receive the same well-level PCR index pair.
+6. Well libraries are pooled, concentrated with Zymo DNA Clean &
+   Concentrator and recovered by 0.8× AMPure XP. The study measures
+   concentration by Qubit and library size by TapeStation before
+   sequencing on NextSeq 500. The bead procedure cites Beckman’s
+   standard handling and leaves the historical vendor revision open.
 
-- RT primer, sci-RNA-seq3 ligation hairpin, P5/P7 PCR primers, enzymes, cycle
-  numbers and sequencing run for each experiment (Science supplement, unread).
-- Whether free hash oligo is washed away before pooling (supplement, unread).
-- GEO GSE139944 sample protocols (not fetched in this bounded pass).
-- Whether the large screen used one or several hashes per treatment population
-  (an earlier note said pairs; not found in the inspected main text).
-- Meaning of the printed `B` (IDT mixed-base convention presumed, not stated).
+## Sequencing readout
 
-### Two-level pilot transcriptome handoff
+The published pilot Methods report **Read 1 18, Index 1 10, Index 2 10,
+Read 2 52 cycles**. Read 1 carries UMI8 and RT-well barcode10. The two
+indexes encode the PCR well. Read 2 reports cDNA for a transcript
+molecule or the 10-base hash followed by the intervening B and
+poly(A) for a hash-derived molecule. The depicted primer contacts
+are inferred from the inherited orders.
 
-The sci-Plex pilot pools fixed nuclei from multiple wells. The deposited GSM4150376 record describes recovering nucleus pellets before RNA library preparation and points to Cao et al. for two-level indexing. That original places the first barcode and UMI in the poly(dT)-primed cDNA and repools the indexed nuclei for distribution into second-round wells.
+The published analysis checks Read 2 bases 1–10 against the hash
+panel and examines poly(A) at bases 12–16. The released parser checks
+AAAA at bases 12–15. Its two-level Read 1 script extracts bases 1–8
+and 9–18, parses the PCR-well pair from the demultiplexed name and
+moves those annotations onto the Read 2 record. These operations
+follow sequencing. No raw reads were sampled.
 
-The graph depicts endogenous transcript copies and hash copies in the same nuclear preparation. Both classes enter the same sequenced pool. Exact pilot oligo orders, selected barcode members, and the second-index molecular geometry remain unassembled because the defining supplement is still gated.
+[Two-level Read 1 parser](https://github.com/cole-trapnell-lab/sci-plex/blob/079639c50811dd43a206a779ab2f0199a147c98f/process_from_raw/sci-RNA-seq-pipeline-scripts/put-read1-info-in-read2.awk#L46-L72)
+[Released hash parser](https://github.com/cole-trapnell-lab/sci-plex/blob/079639c50811dd43a206a779ab2f0199a147c98f/process_from_raw/sci-RNA-seq-pipeline-scripts/parseHash.awk#L48-L56)
 
-[Published sci-Plex pilot](https://doi.org/10.1126/science.aax6234) · [GSM4150376](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4150376) · [Cao et al., two-level workflow](https://doi.org/10.1126/science.aam8940)
+## Source limits
 
-### Second-round indexing in the two-level pilot
+The selected route relies on the recovered Science Supplementary
+Materials and the exact Cao two-level oligo families. The earlier
+placeholder outer arms and preprint-only P7 comparison were superseded
+once those originals were available. The complete custom TDE1 stock
+composition, selected RT and PCR members, exact transcript cut positions
+and historical AMPure XP guide revision remain unassigned. The cited
+lysis-buffer predecessor and Beckman procedural reference remain for a
+follow-up source pass. The three-level workflow is outside this pilot.
 
-The defining pilot uses two-level sci-RNA-seq, and its deposited sample
-points to the original Cao workflow. The original overview and Figure 1A
-place second-strand synthesis after redistribution, followed by Tn5
-tagmentation, lysis and PCR. That PCR targets the RT-derived handle and
-the inserted adapter, adding the second well index. The schematic now
-follows these operations into the pooled transcript and hash library.
-The Cao et al.’s two-level workflow 2017 preprint prints an S7-terminated P7
-primer. Its 3′ arm pairs to the reverse-complemented handle of the
-representative sci-Plex hash copy in a conditional view. Exact pilot
-primer orders, index assignments and occupied contacts remain open.
-[Defining pilot](https://pmc.ncbi.nlm.nih.gov/articles/PMC7289078/) · [Cao et al., two-level overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5894354/) · [Cao et al., original preprint comparator](https://doi.org/10.1101/104844)
-
-### Two-level pilot read processing
-
-The authors' two-level workflow takes FASTQ Read 1 bases 1–8 as
-the UMI and bases 9–18 as the RT well barcode. It copies those values
-into the corresponding Read 2 record and parses the PCR well combination
-from the demultiplexed file name. The hash parser takes Read 2 bases 1–10
-as a candidate hash and checks for AAAA at bases 12–15. These processing
-positions apply to the released two-level workflow. The total Read 1
-length, physical Read 1 primer and acquired index cycles remain open.
-[Read 1 parser](https://github.com/cole-trapnell-lab/sci-plex/blob/079639c50811dd43a206a779ab2f0199a147c98f/process_from_raw/sci-RNA-seq-pipeline-scripts/put-read1-info-in-read2.awk#L46-L72) · [Hash parser](https://github.com/cole-trapnell-lab/sci-plex/blob/079639c50811dd43a206a779ab2f0199a147c98f/process_from_raw/sci-RNA-seq-pipeline-scripts/parseHash.awk#L48-L56)
+[Lysis-buffer predecessor, ref. 24](https://doi.org/10.1126/science.aab1601)
+[Beckman AMPure XP protocol locator](https://www.beckman.com/reagents/genomic/cleanup-and-size-selection/pcr/ampure-xp-protocol)

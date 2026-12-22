@@ -30,4 +30,10 @@ template = promoter.strands['RNA–DNA template']
 c('duplex promoter complement resides on the original RNA extension',
   next(part.top for part in template.segs if part.name == "T7 promoter'"),
   P.revcomp(P.T7_PROMOTER))
+graph = P.protocol_graph()
+terminal = graph.materials["submitted_library"]
+c("The completed library and its sequencing plan retain the same source-defined ends",
+  (graph.materials["amplified_library"].state, terminal.state,
+   graph.sequencing[terminal.id].library),
+  (P.FINAL_LIBRARY, P.FINAL_LIBRARY, P.FINAL_LIBRARY))
 c.report()

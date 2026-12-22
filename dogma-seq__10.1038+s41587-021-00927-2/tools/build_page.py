@@ -19,7 +19,8 @@ OUT = HERE.parent / "dogma-seq.html"
 
 def render():
     graph = model.protocol_graph().require_publishable()
-    parts = [head(model.TITLE), '<div class="wrap" data-protocol-complete="true">',
+    parts = [head(model.TITLE), '<div class="wrap" data-protocol-complete="true" '
+             'data-check-reaction-output-sequence="true">',
              f'<h1>{model.TITLE}</h1>',
              f'<p class="research-notes"><a href="{model.NOTES}">Research notes</a></p>',
              info(model.SOURCE),
@@ -66,7 +67,7 @@ def render():
                                           read_length_basis=plan.read_length_basis),
                                '</details>'))
     parts.extend((handoff_section(graph),
-                  '<h2>From a shared gel bead to the RNA library</h2>',
+                  '<h2>From a shared gel bead to three libraries</h2>',
                   info("In the GEM, the RNA bead primer copies polyadenylated transcripts and "
                        "TotalSeq-A tags, while transposed DNA receives the bead's ATAC barcode. "
                        "The tag additive enriches tag copies during joint preamplification. "
@@ -78,18 +79,14 @@ def render():
                       omit_unchanged=frozenset({'silane_cleanup', 'purify_preamp', 'recover_rna_ligation',
                                                 'rna_allocate_qc'})),
                       caption='From GEM barcoding through joint preamplification to the indexed cDNA'),
-                  '<details><summary>ATAC library from preamplified material</summary>',
                   workflow_panel(workflow_from_protocol_graph(
                       graph, 'atac_library', stop_steps=frozenset({'purify_preamp'}),
                       omit_unchanged=frozenset({'atac_allocate_qc'})),
                       caption='From the ATAC aliquot to the indexed accessible-DNA library'),
-                  '</details>',
-                  '<details><summary>Antibody-tag library from preamplified material</summary>',
                   workflow_panel(workflow_from_protocol_graph(
                       graph, 'adt_library', stop_steps=frozenset({'purify_preamp'}),
                       omit_unchanged=frozenset({'adt_allocate_qc'})),
                       caption='From the tag aliquot to the indexed antibody-tag library'),
-                  '</details>',
                   '<details><summary>Full assay preparation and material outcomes</summary>',
                   protocol_graph_panels(graph, collapse_precursors=True), '</details>',
                   '<details><summary>Compatible read layouts for the three libraries</summary>',

@@ -150,3 +150,15 @@ are cleared, fluorescence at the same cluster provides the tail
 measurement. The analysis subtracts background and calibrates the signal
 against tail-length standards.
 [February 2014 author protocol](https://bartellab.wi.mit.edu/protocols/PAL-seq%20Protocol.pdf)
+
+## Publication review, 2026-12-21
+
+🟡 Under the 2026-12-20 vendor-chemistry rule the standard Illumina cBot/Genome
+Analyzer cluster chemistry and the Illumina genomic DNA sequencing primer named in
+the author protocol (ACACTCTTTCCCTACACGACGCTCTTCCGATCT) are drawn as inferred,
+with no exact historical cluster-kit stock. The retained cluster strand is computed
+from the printed oligos: copy of the left adapter DNA arm (P7-bearing) and RNA arm,
+the RNA insert, the poly(A) tail, the Read 1 site supplied by the RT primer and
+capture adapter, and the copied P5 end. The sequencing primer extends through the
+tail (dTTP and biotin-dUTP) before the 36-cycle insert read. 🔴 Insert bases and
+individual biotin positions remain unassigned.

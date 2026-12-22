@@ -36,4 +36,6 @@ if have(check, vendor):
     source = " ".join(vendor.path.read_text().split())
     check("named PE1.0 vendor order", f"PE PCR Primer 1.0 5′ {M.PE1_SEQUENCE}" in source)
     check("named PE2.0 vendor order", f"PE PCR Primer 2.0 5′ {M.PE2_SEQUENCE}" in source)
+    check("PE Adapters vendor orders used for the inferred barcoded adapter",
+          f"PE Adapters 5′ P-{M.PE_ADAPTER_B} 5′ {M.PE_ADAPTER_A}" in source)
 run_common(check); check.report()

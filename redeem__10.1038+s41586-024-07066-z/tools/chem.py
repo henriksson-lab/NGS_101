@@ -44,6 +44,12 @@ N70X_INDEX = feature("nextera_n70x", "sample_index", "whitelist",
                      whitelist="Weng 2024 Supplementary Data 1 Nextera_N701-N706")
 GEX_I7 = feature("gex_i7", "sample_index", "unknown")
 GEX_I5 = feature("gex_i5", "sample_index", "unknown")
+SI_PCR_SOURCE = ("10x CG000168 Rev A, Appendix, Protocol Step 4.1, SI-PCR Primer B PN-2000128 "
+                 "(same catalogue part as CG000338 Rev A and the ReDeeM Supplementary Methods)")
+PCR_PRIMER_EXCEPTIONS = {
+    "preamplify": "CG000338 Rev A Step 4 names Pre-Amp Primers PN 2000271 only by part number; "
+                   "neither the guide nor the ReDeeM supplements print their bases.",
+}
 TENX_ATAC_SPACER = "CGCGTCTG"      # CG000338 Rev A Appendix, ATAC gel bead and library
 
 # Supplementary Data 1, Primers sheet.
@@ -151,17 +157,83 @@ def cell_state(label,*,tagged=False,copied=False,amplified=False):
     if amplified:sc.strand("opposite copied strands",[role("complementary preamp strand classes; full native duplex geometry unassigned")],label="independent preamp copies")
     return sc
 
+# 10x Adaptor Oligos PN 2000094, printed (same part number) in CG000315 Rev E Appendix p. 62
+# (Protocol Step 3.3): 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' paired with
+# 3'-TCTAGCCTTCTCG-5'.  CG000338 Rev A names the part (Step 7.3) without printing it, so the
+# strands are catalogue-linked and drawn as inferred.
+ADAPTOR_PN = "PN 2000094"
+ADAPTOR_SOURCE = ("10x CG000315 Rev E, Appendix p. 62, Protocol Step 3.3, Adaptor Oligos PN-2000094 "
+                  "(same catalogue part as CG000338 Rev A Step 7.3)")
+ADAPTOR_LONG = il.INDEX1_PRIMER          # 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3'
+ADAPTOR_STEM = ADAPTOR_LONG[:len(il.STEM_COMPLEMENT)]
+
+
+def adaptor_stock():
+    """INFERRED PN 2000094 stock: the printed long strand and its short 3' dT strand."""
+    long = seg("PN 2000094 long strand (Partial Read 2)", ADAPTOR_LONG, "r2", inferred=True)
+    stem = seg("PN 2000094 short strand stem", il.STEM_COMPLEMENT, "r2", inferred=True)
+    tip = seg("PN 2000094 3′ dT", "T", inferred=True)
+    stock = Scene()
+    stock.strand("long", [long], label="INFERRED PN 2000094 long strand")
+    stock.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
+                 label="INFERRED PN 2000094 short strand")
+    stock.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime")
+    return stock
+
+
+ADAPTOR_STATEMENT = ("INFERRED — CG000338 Rev A and Rev B Steps 7.1–7.3 add PN 2000094 "
+                     "to the end-repaired, dA-tailed cDNA but print no strands. The strands drawn "
+                     "are those printed for the same part number in CG000315 Rev E p. 62 "
+                     "(long strand GATCGGAAGAGCACACGTCTGAACTCCAGTCAC with a 12-base stem to a "
+                     "short 3′ dT strand). 10x does not print terminal modifications "
+                     "such as the 5′ phosphate.")
+
+
+def adaptor_geometry(substrate):
+    """Cohesive T/A contact between the PN 2000094 short-strand 3' dT and a dA-tailed fragment end."""
+    from copy import deepcopy
+    from adapter_ligation import AdapterLigationGeometry
+    stock = adaptor_stock()
+    tip = stock.strands["short"].segs[-1]
+    recipient = next(end for end in substrate.overhangs if end.strand == "RNA target")
+    top = substrate.strands["RNA target"].segs
+    ready = deepcopy(stock)
+    ready.anneal("recipient", [top[-2], top[-1]], to="short", pair=(top[-1].name, tip.name),
+                 above=True, label="Local dA-tailed fragment 3′ end")
+    donor_end, = ready.overhangs
+    return AdapterLigationGeometry.known("cohesive", ready, substrate,
+                                         contact_pairs=((donor_end, recipient),),
+                                         statement=ADAPTOR_STATEMENT)
+
+
 def rna_fragment_state(*,a_tailed=False,adapted=False):
     """One barcode-retaining target class, with other fragments carried separately."""
     body=[Segment("retained source partialR1","CTACACGACGCTCTTCCGATCT"),Segment("retained GEX cell barcode","N"*16,placeholder=True,feature=GEX_BARCODE),Segment("retained GEX UMI","N"*12,placeholder=True,feature=UMI),role("RNA-derived fragment interval; full native extent unassigned")]
     if adapted:
-        body = [
-            role("unresolved 5′ adapter arm", inferred=True),
-            Segment("adapter-derived dT", "T", inferred=True),
-            *body,
-            Segment("insert-derived dA", "A", inferred=True),
-            role("unresolved 3′ adapter arm", inferred=True),
-        ]
+        # Y-shaped adaptor on both ends of the dA-tailed fragment: the short strand
+        # (stem + 3' dT) pairs with the long strand's 5' stem; the other 21 bases of the
+        # long strand stay single-stranded.
+        stem_l = seg("adaptor short-strand stem (5′ end)", il.STEM_COMPLEMENT, "r2", inferred=True)
+        dt = Segment("adapter-derived dT", "T", inferred=True)
+        da = Segment("insert-derived dA", "A", inferred=True)
+        stem_r = seg("adaptor long-strand 5′ stem", ADAPTOR_STEM, "r2", inferred=True)
+        arm_r = seg("adaptor long-strand Partial Read 2 arm", ADAPTOR_LONG[len(ADAPTOR_STEM):], "r2", inferred=True)
+        top = [stem_l, dt, *body, da, stem_r, arm_r]
+        short_stem = seg("adaptor short-strand stem", il.STEM_COMPLEMENT, "r2", inferred=True)
+        short_dt = Segment("adaptor short-strand 3′ dT", "T", inferred=True)
+        long_da = Segment("insert-side dA of bottom strand", "A", inferred=True)
+        long_stem = seg("adaptor long-strand stem (bottom)", ADAPTOR_STEM, "r2", inferred=True)
+        long_arm = seg("adaptor long-strand arm (bottom)", ADAPTOR_LONG[len(ADAPTOR_STEM):], "r2", inferred=True)
+        opposite = complement_segments(body)
+        bottom = [short_stem, short_dt, *opposite, long_da, long_stem, long_arm]
+        sc=Scene();sc.strand("RNA target",top,label="INFERRED — adaptor-ligated barcode-retaining RNA-derived fragment class")
+        sc.anneal("RNA target opposite",bottom,to="RNA target",pair=(opposite[-1].name,body[0].name),unpaired=tuple(x.name for x in opposite if x.is_role_token())+(arm_r.name,long_arm.name),label="opposite strand with the PN 2000094 short strand at the insert end")
+        sc.junction("RNA target", "adapter-derived dT", "retained source partialR1",
+                    "inferred adapter junction")
+        sc.junction("RNA target", "insert-derived dA", stem_r.name,
+                    "inferred adapter junction")
+        sc.strand("carried fragments",[role("other cDNA, nuclearDNA and mtDNA fragment classes; barcode retention/recovery unassigned")],label="independent carried mixed fragments")
+        return sc
     opposite=complement_segments(body)
     top=[*body,Segment("top3′dA","A")] if a_tailed else body
     bottom=[*opposite,Segment("bottom3′dA","A")] if a_tailed else opposite
@@ -170,11 +242,6 @@ def rna_fragment_state(*,a_tailed=False,adapted=False):
     if a_tailed:
         sc.overhang("RNA target","top3′dA",polarity="3-prime",owner="substrate",text="source3′dA")
         sc.overhang("RNA target opposite","bottom3′dA",polarity="3-prime",owner="substrate",text="source opposed3′dA")
-    if adapted:
-        sc.junction("RNA target", "adapter-derived dT", "retained source partialR1",
-                    "inferred adapter junction")
-        sc.junction("RNA target", "insert-derived dA", "unresolved 3′ adapter arm",
-                    "inferred adapter junction")
     sc.strand("carried fragments",[role("other cDNA, nuclearDNA and mtDNA fragment classes; barcode retention/recovery unassigned")],label="independent carried mixed fragments")
     return sc
 
@@ -287,15 +354,15 @@ def protocol_graph():
     primer_source = "10x CG000338 Rev A, Step 4, Pre-Amplification PCR"
     preamp_stock = graph.input("preamp_primer_stock", "One Pre-Amp Primers stock, PN 2000271",
                                MaterialKind.MOLECULAR, source=primer_source)
-    preamp_f = graph.product("preamp_forward", "First binding role in the supplied primer mix",
+    preamp_f = graph.product("preamp_forward", "Pre-Amp Primers PN 2000271: first oligo (sequence not printed by 10x)",
                              MaterialKind.OLIGO)
-    preamp_r = graph.product("preamp_reverse", "Opposite binding role in the same primer mix",
+    preamp_r = graph.product("preamp_reverse", "Pre-Amp Primers PN 2000271: second oligo (sequence not printed by 10x)",
                              MaterialKind.OLIGO)
     graph.react("preamp_primer_roles", "Identify the two roles in the supplied primer mix",
                 StepKind.GENERIC, ((preamp_stock, InputRole.TEMPLATE),), (preamp_f, preamp_r),
                 changes_molecule=False, source=primer_source)
     graph.declare_reviewed_scope((preamp_stock.id, "preamp_primer_roles"), primer_source)
-    preamp_pol=graph.input("preamp_polymerase","sourceRevA pre-amplification PCRmix; exactenzyme/formulation unassigned",MaterialKind.CATALYST)
+    preamp_pol=graph.input("preamp_polymerase","10x Pre-Amp Mix (CG000338 Rev A Step 4; formulation not printed by 10x)",MaterialKind.CATALYST)
     preamp=graph.product("preamp","pre-amplified mixedMultiome product;100µlEB",MaterialKind.MOLECULAR,state=cell_state("preamp products",tagged=True,copied=True,amplified=True))
     graph.react("preamplify","Pre-amplify RNA andATAC products before physicalaliquots",StepKind.PCR,((cleaned,InputRole.TEMPLATE),(preamp_f,InputRole.STRUCTURAL),(preamp_r,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(cleaned.state,reason="Actualss-cDNA beside barcoded nuclear/mitochondrialDNA enters named commercial preampmix; full native first-cycle/primer-to-product geometry unassigned."))
     atac = graph.product("atac_branch", "pre-amp aliquots for ATAC PCR (8 × 5 µl)",
@@ -310,15 +377,17 @@ def protocol_graph():
     reviewed = ["cells", "fix_perm", "fix_permeabilize", "tn5", "tn5_adapters", "tagment",
                 "multiome_droplets", "multiome", "preamp_forward","preamp_reverse","preamp_polymerase", "preamplify", "split_branches"]
 
-    atac_forward = graph.input("atac_forward", "10x SI PCR Primer B PN2000128; exact species unassigned",
-                               MaterialKind.OLIGO)
+    atac_forward = graph.input("atac_forward", "10x SI PCR Primer B PN 2000128 (partial P5)",
+                               MaterialKind.OLIGO, inferred=True, source=SI_PCR_SOURCE,
+                               state=Construct([seg("SI PCR Primer B (partial P5)", il.P5[:22], "p5", inferred=True)],
+                                               name="SI PCR Primer B"))
     atac_reverse = graph.input("atac_reverse", "Nextera N70X primer (Supplementary Data 1)",
                                MaterialKind.OLIGO,
                                state=Construct([seg("P7", il.P7, "p7"),
-                                                seg("N70X index", "I"*8, "cbc", placeholder=True,
+                                                seg("N70X index", "N"*8, "cbc", placeholder=True,
                                                     feature=N70X_INDEX),
                                                 seg("S7", nx.S7, "s7")], name="Nextera N70X"))
-    atac_polymerase = graph.input("atac_polymerase", "NEBNext HF PCR master mix, SYBR-monitored, 6–12 cycles",
+    atac_polymerase = graph.input("atac_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix with SYBR Green",
                                   MaterialKind.CATALYST)
     amplified_atac = graph.product("atac_amplified", "indexed ATAC PCR product",
                                    MaterialKind.MOLECULAR, state=ATAC_LIBRARY)
@@ -327,7 +396,7 @@ def protocol_graph():
                 ((atac, InputRole.TEMPLATE), (atac_forward, InputRole.STRUCTURAL),
                  (atac_reverse, InputRole.STRUCTURAL), (atac_polymerase, InputRole.CATALYST)),
                 (amplified_atac,), geometry=PCRGeometry.unavailable(
-                    atac.state, reason="Actualmixedpreampaliquot retained; SI PCR Primer B is named by part number, so the P5-side primer-to-product geometry is not reconstructed."))
+                    atac.state, reason="Actualmixedpreampaliquot retained; The SI PCR Primer B partial-P5 sequence is printed for the same part number in CG000168 Rev A; the substrate is the mixed pre-amp pool, whose Pre-Amp Primer ends (PN 2000271) are not printed by 10x, so the primer contacts are not drawn on a template."))
     atac_spri = graph.input("atac_spri", "SPRI double-sided size selection 0.4×–1.55×",
                             MaterialKind.SELECTION)
     indexed_atac = graph.product("atac_indexed", "indexed ATAC library including mtDNA fragments",
@@ -353,12 +422,15 @@ def protocol_graph():
                      "split_atac_library"))
 
     cdna_source = 'Weng et al. Supplementary Methods; 10x CG000338 Rev A §6.1, p. 54'
+    CDNA_SOURCE = '10x CG000331 Rev E, Appendix, Protocol Step 2.2, cDNA Primers PN-2000089 (same catalogue part as CG000338 Rev A §6.1)'
     cdna_primers = graph.input('rna_cdna_primer_stock', 'Supplied cDNA Primers PN 2000089',
-                               MaterialKind.MOLECULAR, source=cdna_source)
-    rna_cf = graph.product('rna_cdna_forward', 'cDNA primer stock contribution for one binding role',
-                           MaterialKind.OLIGO)
-    rna_cr = graph.product('rna_cdna_reverse', 'cDNA primer stock contribution for the other binding role',
-                           MaterialKind.OLIGO)
+                               MaterialKind.MOLECULAR, source=cdna_source, inferred=True)
+    rna_cf = graph.product('rna_cdna_forward', 'cDNA Primers PN 2000089: Partial Read 1 forward primer',
+                           MaterialKind.OLIGO, inferred=True, source=CDNA_SOURCE,
+                           state=Construct([seg('cDNA forward primer (Partial Read 1)', 'CTACACGACGCTCTTCCGATCT', inferred=True)], name='cDNA forward primer'))
+    rna_cr = graph.product('rna_cdna_reverse', 'cDNA Primers PN 2000089: non-poly(dT) reverse primer',
+                           MaterialKind.OLIGO, inferred=True, source=CDNA_SOURCE,
+                           state=Construct([seg('cDNA reverse primer (non-poly(dT))', 'AAGCAGTGGTATCAACGCAGAG', inferred=True)], name='cDNA reverse primer'))
     graph.react('rna_cdna_primer_components', 'Identify the binding roles of the supplied cDNA primer stock',
                 StepKind.GENERIC, ((cdna_primers, InputRole.TEMPLATE),), (rna_cf, rna_cr),
                 changes_molecule=False, source=cdna_source)
@@ -366,14 +438,14 @@ def protocol_graph():
     rna_cp = graph.input('rna_cdna_polymerase', 'Amp Mix PN 2000047/2000103 for cDNA amplification',
                           MaterialKind.CATALYST, source=cdna_source)
     rna_amp=graph.product("rna_cdna_amplified","cDNA-amplified RNA-preparation mixture; carried DNA retained",MaterialKind.MOLECULAR,state=cell_state("RNA cDNA-PCR products",tagged=True,copied=True,amplified=True))
-    graph.react("rna_cdna_pcr","Amplify cDNA from actual35µl mixed preamp aliquot",StepKind.PCR,((rna,InputRole.TEMPLATE),(rna_cf,InputRole.STRUCTURAL),(rna_cr,InputRole.STRUCTURAL),(rna_cp,InputRole.CATALYST)),(rna_amp,),geometry=PCRGeometry.unavailable(rna.state,reason="Actual mixed preamp aliquot enters cDNA-PCR. Historical primer species and complete native first-cycle/end geometry remain unassigned."))
-    frag=graph.input("rna_fragmentation_reagents","source RevA library fragmentation reagents; formulation/conditions unassigned in inspected scope",MaterialKind.CATALYST)
+    graph.react("rna_cdna_pcr","Amplify cDNA from actual35µl mixed preamp aliquot",StepKind.PCR,((rna,InputRole.TEMPLATE),(rna_cf,InputRole.STRUCTURAL),(rna_cr,InputRole.STRUCTURAL),(rna_cp,InputRole.CATALYST)),(rna_amp,),geometry=PCRGeometry.unavailable(rna.state,reason="Actual mixed preamp aliquot enters cDNA-PCR with the two PN 2000089 primers (sequences printed for the same part in CG000331 Rev E). The substrate is the mixed single-stranded pre-amplification pool, whose barcode-side copy and template-switch end carry no printed bases for the Multiome beads (the Template Switch Oligo PN 3000228 and Pre-Amp Primers PN 2000271 are named, not printed, by 10x), so the primer contacts are not drawn on a template."))
+    frag=graph.input("rna_fragmentation_reagents","10x Rev A library fragmentation reagents (formulation not printed by 10x)",MaterialKind.CATALYST)
     fragments=graph.product("rna_fragments","native fragmented RNA-library preparation",MaterialKind.MOLECULAR,state=rna_fragment_state())
     graph.react("rna_fragment","Fragment amplified RNA-library preparation",StepKind.FRAGMENTATION,((rna_amp,InputRole.TEMPLATE),(frag,InputRole.CATALYST)),(fragments,))
-    repair=graph.input("rna_end_repair_reagents","source historical end-repair reagents; exact formulation unassigned",MaterialKind.CATALYST)
+    repair=graph.input("rna_end_repair_reagents","10x Rev A end-repair reagents (formulation not printed by 10x)",MaterialKind.CATALYST)
     repaired=graph.product("rna_repaired","end-repaired mixed fragment population",MaterialKind.MOLECULAR,state=rna_fragment_state())
     graph.react("rna_end_repair","End-repair library fragments",StepKind.END_REPAIR,((fragments,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
-    tail=graph.input("rna_a_tail_reagents","source dA-tailing reagents; exact enzyme/conditions unassigned",MaterialKind.CATALYST)
+    tail=graph.input("rna_a_tail_reagents","10x Rev A dA-tailing reagents (formulation not printed by 10x)",MaterialKind.CATALYST)
     tailed=graph.product("rna_a_tailed","source dA-tailed native fragment classes",MaterialKind.MOLECULAR,state=rna_fragment_state(a_tailed=True))
     graph.react("rna_a_tail","dA-tail repaired fragments",StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),(tailed,))
     rna_workup_source = "10x CG000338 Rev A, §§7.2, 7.4 and 7.6; delegated ReDeeM RNA-library route"
@@ -391,24 +463,28 @@ def protocol_graph():
         return retained
 
     tailed = gex_recover("gex_end_prep_workup", "Size-select the dA-tailed fragments before ligation", tailed)
-    adapter=graph.input("rna_adapter","Adaptor Oligos PN 2000094, inferred compatible 3′ dT",MaterialKind.ADAPTER)
-    ligase=graph.input("rna_adapter_ligase","10x DNA Ligase PN 220110/220131; formulation unassigned",MaterialKind.CATALYST)
+    adapter=graph.input("rna_adapter","10x Adaptor Oligos PN 2000094",MaterialKind.ADAPTER,state=adaptor_stock(),inferred=True,source=ADAPTOR_SOURCE)
+    ligase=graph.input("rna_adapter_ligase","10x DNA Ligase PN 220110/220131",MaterialKind.CATALYST)
     ligated=graph.product("rna_ligated","actual pre-index adapter-ligated mixed fragments",MaterialKind.MOLECULAR,state=rna_fragment_state(adapted=True))
-    graph.react("rna_adapter_ligation","INFERRED — ligate the named RNA-library adapters",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=reported_adapter_end(
-        "10x Adaptor Oligos PN 2000094", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-        substrate_scenes=(tailed.state,), inferred=True,
-        statement="INFERRED — CG000338 Rev A and Rev B Steps 7.1–7.3 add PN 2000094 "
-                  "to the end-repaired, dA-tailed cDNA. A complementary terminal "
-                  "3′ dT is inferred; full adapter strands and terminal modifications "
-                  "are unassigned."))
+    graph.react("rna_adapter_ligation","INFERRED — ligate the named RNA-library adapters",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=adaptor_geometry(tailed.state))
     ligated = gex_recover("gex_post_ligation_workup", "Recover adapter-ligated DNA after SPRIselect", ligated)
     index_source = 'Weng et al. Supplementary Methods; 10x CG000338 Rev A §7.5, p. 64'
+    TT_SOURCE = ('INFERRED from the CG000338 Rev A Appendix gene-expression library '
+                 '(P5-N10-Partial Read 1 ... Partial Read 2-N10-P7): 10x does not print the TT Set A '
+                 'primer orders in the Rev A guide; the arm bases are the Illumina TruSeq-type '
+                 'Read 1/Read 2 arms of that printed structure')
     index_stock = graph.input('rna_index_stock', 'One selected Dual Index TT Set A well',
                               MaterialKind.MOLECULAR, source=index_source)
-    index_f = graph.product('rna_index_forward', 'Forward binding role in the selected TT pair',
-                            MaterialKind.OLIGO)
-    index_r = graph.product('rna_index_reverse', 'Reverse binding role in the selected TT pair',
-                            MaterialKind.OLIGO)
+    index_f = graph.product('rna_index_forward', 'Dual Index TT Set A i5 primer (P5, 10-nt index, Partial Read 1 arm)',
+                            MaterialKind.OLIGO, inferred=True, source=TT_SOURCE,
+                            state=Construct([seg('P5', il.P5[:25], 'p5', inferred=True),
+                                             seg('TT i5 index', 'N'*10, 'cbc', placeholder=True, inferred=True, feature=GEX_I5),
+                                             seg('Partial Read 1 arm', 'ACACTCTTTCCCTACACGACGCTC', inferred=True)], name='TT Set A i5 primer'))
+    index_r = graph.product('rna_index_reverse', 'Dual Index TT Set A i7 primer (P7, 10-nt index, Partial Read 2 arm)',
+                            MaterialKind.OLIGO, inferred=True, source=TT_SOURCE,
+                            state=Construct([seg('P7', il.P7, 'p7', inferred=True),
+                                             seg('TT i7 index', 'N'*10, 'cbc', placeholder=True, inferred=True, feature=GEX_I7),
+                                             seg('Partial Read 2 arm', 'GTGACTGGAGTTCAGACGTGTG', inferred=True)], name='TT Set A i7 primer'))
     graph.react('rna_index_components', 'Identify the two primer roles in the selected indexing well',
                 StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (index_f, index_r),
                 changes_molecule=False, source=index_source)

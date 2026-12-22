@@ -10,7 +10,6 @@ import smrtbell as S
 import seqprimers as sp
 from chemdraw import (MolecularState, Workflow, annotation_rows, duplex_rows,
                       panel, strand_row, workflow_panel)
-from dumbbell import dumbbell_rows
 from page import caveat, head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import WorkflowSection, assemble_page
@@ -24,48 +23,30 @@ def retained_route(graph):
                      track_graph=False)
     route.react("Repair fragment ends and add opposing 3′ dA tails",
                 states["tailed"].state.rows(), name="Hairpin ligation substrate")
-    route.react("INFERRED local contacts — close both ends with hairpin adapters",
+    route.react("Close both ends with indexed hairpin adapters",
                 states["closed"].state, name="Closed SMRTbell",
-                note="Each inferred dA/dT contact joins an end of the duplex to a hairpin. "
-                     "Both strands of the insert now belong to one covalent path.")
+                note="The 3′ dT pairs with the insert dA at each joint. Each cap retains the "
+                     "paired bc2002 barcode and pad.")
     route.react("Recover closed molecules through nuclease treatment and size selection",
                 states["library"].state, name="Retained closed SMRTbell library",
                 note="The full route includes ligation cleanup, digestion of susceptible DNA, "
                      "and recovery of the retained size-selected molecules.")
     route.react("Anneal the sequencing primer and bind polymerase",
-                states["revio_library"].state, name="Library retained for Revio loading",
-                note="Binding cleanup removes excess polymerase. The retained library goes to "
-                     "the SMRT Link loading calculation. Primer footprint and polymerase position are unassigned.")
+                states["library_for_plate"].state, name="Library prepared for Revio loading",
+                note="Binding cleanup removes excess polymerase. A separate Qubit aliquot informs "
+                     "the calculated dilution of the retained complex.")
     return workflow_panel(route, cls="long")
 
 
 def render() -> str:
     graph = S.protocol_graph()
-    plan = graph.sequencing["revio_library"]
+    plan = graph.sequencing["library_for_plate"]
     circuit = plan.library
     return assemble_page(graph, [
         head("PacBio SMRTbell prep kit 3.0"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>PacBio SMRTbell prep kit 3.0</h1>',
-        '<p>Convert sheared genomic DNA into a closed template for repeated polymerase passes. '
-        'The example follows the indexed Revio SPRQ route.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.ReadContent(role, "molecule- and movie-dependent",
-                           "Polymerase passes over both strands of the closed insert",
-                           plan.read_uses[role])
-            for role in plan.acquired_roles),
-            "Repeated passes provide the observations for a HiFi consensus. "
-            "The closed library has one covalent path through both hairpins."),
-        panel(dumbbell_rows(S.SMRTBELL), cls="long",
-              caption="INFERRED — the closed topology retains both insert strands and both hairpin joints."),
-        '<p>After entering through the primed adapter region, the polymerase traverses the insert '
-        'in one orientation, passes a hairpin, and traverses the opposite strand in the reverse orientation. '
-        'The adapter barcode is a sample identifier.</p>',
-        caveat(f'INFERRED — the complementary adapter dT is inferred from the dA-tailed insert '
-               f'and the documented overhang design. The <a href="{S.INDEX_SOURCE}">PacBio index table</a> '
-               f'identifies the plate 96A bc2002 core. Its position within the hairpin, the full adapter '
-               f'strands and the primer landing remain unassigned.'),
-        AnnotationSlot.SEQUENCING,
+        '<p>Convert sheared human genomic DNA into a closed template for repeated polymerase '
+        'passes with the plate 96A indexed Revio SPRQ route.</p>',
         '<h2>Retained molecular route</h2>',
         retained_route(graph),
         '<details><summary>Full genomic preparation, Revio binding and separate Qubit aliquot</summary>',
@@ -77,12 +58,37 @@ def render() -> str:
               caption="One circuit in traversal order. The opposite insert strand and the "
                       "two hairpins belong to the same closed molecule."),
         '</details>',
-        '<details><summary>Vendor procedure and source annotations</summary>',
+        '<details><summary>Vendor procedure and indexed adapter stem</summary>',
+        panel(S.barcoded_terminal_view().rows(), cls="long",
+              caption="Plate 96A terminal stem before ligation"),
         info('PacBio procedure <a href="https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf">102-166-600 Rev09</a>. '
              'The example uses plate 96A bc2002 and follows the Revio SPRQ binding route.'),
+        info(f'<a href="{S.TRAINING_SOURCE}">WGS training, p. 24</a> '
+             f'<a href="{S.REVIO_SPRQ_SOURCE}">Revio SPRQ stock insert</a>'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.ReadContent(role, "molecule- and movie-dependent",
+                           "Polymerase passes over both strands of the closed insert",
+                           plan.read_uses[role])
+            for role in plan.acquired_roles),
+            "Repeated passes provide the observations for a HiFi consensus. "
+            "The closed library has one covalent path through both hairpins."),
+        panel(S.closed_template_rows(), cls="long",
+              caption="Closed bc2002 template with the source-supported junctions at both hairpins"),
+        '<p>The polymerase enters through the primed adapter region and reads continuously '
+        'around the closed molecule. Successive insert passes run in opposite orientations. '
+        'The HiFi read is the consensus over the insert after the adapter regions are excluded. '
+        'The adapter barcode identifies the sample.</p>',
+        caveat(f'The reconstructed caps include the published 27-base loop, paired bc2002 barcode '
+               f'and pad, and terminal 3′ dT. The Standard primer {S.STANDARD_PRIMER_STOCK} anneals '
+               f'on the cap. Its ordered bases, occupied contact and first copied base remain open. '
+               f'<a href="{S.PLATE_STRUCTURE_SOURCE}">PacBio plate structure, p. 14</a> '
+               f'<a href="{S.INDEX_SOURCE}">PacBio index FASTA</a>.'),
+        AnnotationSlot.SEQUENCING,
+        '</section>',
         '<p class="research-notes"><a href="01_smrtbell-prep-kit-3-0.html">Research notes</a></p>',
         '</div>',
     ], collapse_detail_views=True)

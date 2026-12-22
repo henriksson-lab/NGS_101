@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 from chemdraw import Scene, Segment, Construct, MolecularState, Workflow, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
@@ -27,6 +27,18 @@ P2_A = 'CTCAGGCATCACTCGATTCCTCCGAGAACAA'
 P2_B = il.P7[:21] + 'CGGAGGAATCGAGTGATGCCTGAGT'
 FORWARD = il.P5[:20]
 REVERSE = il.P7[:21]
+READOUT_REVIEW = (
+    'Reviewed 2026-12-20: published PMC2557064 Methods line 141 (RAD library preparation and '
+    'sequencing), Results line 72 / Figure 1 and Discussion line 127; the cited Y-adapter '
+    'predecessor (Coyne et al. 2004, PMC520878) and the December 2008 Illumina sequence '
+    'information sheet were read in earlier rounds. The Methods state only that "Illumina Solexa '
+    'protocols were followed for sequencing" on a Genome Analyzer; under the 2026-12-20 '
+    'standard-chemistry rule the period genomic Read 1 primer is drawn as inferred without an '
+    'exact historical protocol revision. The cited archive submission SRA001825.1 does not '
+    'resolve in current NCBI SRA (esearch: no items) or ENA (browser API 404; no stickleback '
+    'read runs public before 2010), so no matched run configuration could be checked. The '
+    'acquired cycle count and run assignment are unassigned study values shown as open on the '
+    'page; the barcode-plus-26-base trim is presented only as downstream processing.')
 INDEX = feature('rad.sample', 'sample_index', 'unknown', note='Source designed4/5nt sample barcode;member not assigned,not a random UMI.')
 SOURCE_OLIGO_EXCEPTIONS = {'p1': 'Published PMC2557064 Methods141 prints lowercase xxxx for the SbfI4nt barcode (and xxxxx for EcoRI5nt); complete flanking oligos and5prime phosphate read in the original. Model imports exact canonical58nt body and its computed reverse complement, retaining the source barcode width as a structured unassigned sample index. Existing strict text matcher does not join lowercase x runs; no sequence-absence claim or synthetic source twin. Independent reviewer compared all four original P1 strands and the P2/PCR oligos to model components;whole-source transcription matches. Not an absence audit.'}
 
@@ -189,13 +201,13 @@ def protocol_graph():
             contact_pairs=((adapter.state.overhangs[0], material.state.overhangs[0]),),
             statement='The source P1 and representative SbfI substrate carry opposing 3′ TGCA ends.' if published else
                       'Both P2 oligos pair over a 24-base stem. Its 3′ T pairs with the genomic 3′ dA.')
-        g.react(key,'INFERRED — representative SbfI end and P1 junction. '+label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
+        g.react(key,'INFERRED — representative SbfI end and P1 junction. '+label if published else 'INFERRED — join the P2 Y adapter to the dA-tailed end',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
     dna=g.input('dna','Source threespine stickleback genomic DNA; selected SbfI route',K.MOLECULAR,primary=True)
     dna=op('digest','Source SbfI digest37°C15min;EcoRI is a separate source adapter branch',S.DIGESTION,dna,'Source SbfI;actual genomic fragment sequences not assigned',drawing=p1_genomic_end())
-    dna=op('digest_inactivation','Source65°C20min heat inactivation',S.THERMAL_TREATMENT,dna,'Source heat treatment;not physical enzyme removal',drawing=dna.state)
+    dna=op('digest_inactivation','Heat-inactivate the restriction enzyme',S.THERMAL_TREATMENT,dna,'Source 65 °C, 20 min heat treatment; not physical enzyme removal',drawing=dna.state)
     p1=g.input('p1','Source SbfI P1 adapter,structured4nt sample index and phosphorylated bottom',K.ADAPTER,state=p1_scene())
-    dna=ligate('p1_ligate',dna,p1,'Source P1 ligation20min before pooling/shearing')
-    dna=op('ligation_inactivation','Source65°C20min heat inactivation;free adapters/remnants persist',S.THERMAL_TREATMENT,dna,'Source heat treatment',drawing=dna.state)
+    dna=ligate('p1_ligate',dna,p1,'Source P1 ligation before pooling and shearing')
+    dna=op('ligation_inactivation','Heat-inactivate the ligase; free adapters and remnants persist',S.THERMAL_TREATMENT,dna,'Source 65 °C, 20 min heat treatment',drawing=dna.state)
     peer_state = Scene()
     peer_state.strand('other genomes', [
         Segment('Other sample DNA with independently attached P1 barcodes',
@@ -215,7 +227,7 @@ def protocol_graph():
         Segment('Fragments from the same pool, with or without a retained P1 end',
                 '[other genomic fragments]', placeholder=True)
     ], label='Separate fragment populations after pooled random shearing')
-    dna=op('shear','Random sonication average500bp;includes fragments with and without P1',S.FRAGMENTATION,pooled,'Source Bioruptor or Branson sonicator;cleavage positions/end chemistry unassembled',
+    dna=op('shear','Randomly sonicate the pool; fragments with and without P1',S.FRAGMENTATION,pooled,'Source Bioruptor or Branson sonicator to an average of 500 bp;cleavage positions/end chemistry unassembled',
            drawing=sheared_view)
     dna=cleanup('first_gel',dna,'Source1%agarose300–700bp excision/MinElute extraction',
                 drawing=dna.state)
@@ -324,6 +336,7 @@ def protocol_graph():
         'barcode-plus-26-base length is a downstream processing boundary. A run-level '
         'acquisition configuration or matched run assignment from legacy submission '
         'SRA001825.1 remains unverified.'))
+    g.cover_source_item(SourceCoverage('historical_readout', 'excluded', reason=READOUT_REVIEW))
     return g
 
 
@@ -345,41 +358,25 @@ def render_page():
             or len(barcode_spans) != 1 or barcode_spans[0].cycle_start != 1):
         raise ValueError('The period genomic sequencing primer must read the barcode and SbfI remnant')
     plan = graph.sequencing['solexa_submitted']
-    start = graph.materials['digest_mixture']
-    route = Workflow(MolecularState('SbfI-cut stickleback DNA', tuple(start.state.rows())),
-                     track_graph=False)
-    for key, title, caption in (
-        ('p1_ligate_mixture', 'P1 joins the SbfI end',
-         'This restriction-end adapter carries the four-base sample barcode and the inferred Read 1 entry.'),
-        ('shear_mixture', 'Random shearing creates the other end',
-         'Samples are pooled after tagging. The retained fragment class keeps P1 at one end.'),
-        ('blunt_mixture', 'The distal end is polished',
-         'The selected end class is blunt following Quick Blunting.'),
-        ('a_tail_mixture', 'The distal end gains a 3′ dA',
-         'This creates the end that joins the complementary arm of P2.'),
-        ('p2_ligate_mixture', 'P2 joins the distal end',
-         'The divergent P2 oligos supply the distal adapter. The local joint is inferred.'),
-        ('pcr', 'Copying establishes both library primer sites',
-         'A P1-initiated daughter supplies the complementary P2-reverse primer site.'),
-        ('solexa_submitted', 'Size selection retains the submitted library',
-         'The recovered 300–700 bp library carries the barcode at the P1 end.'),
-    ):
-        state = graph.materials[key].state
-        route.react(title, state.rows(), name=title, note=caption)
+    route = workflow_from_protocol_graph(
+        graph, 'solexa_submitted', stop_steps={'digest'},
+        omit_unchanged={'first_gel_step', 'blunt_cleanup_step', 'tail_cleanup_step',
+                        'p2_cleanup_step', 'pcr_split', 'final_gel_step', 'dilute',
+                        'submit_solexa'})
     return '\n'.join([
-        head('RAD-seq'), '<main class="wrap"><h1>RAD-seq</h1>',
-        '<p><a href="01_rad_seq.html">Research notes</a></p>', info(SOURCE),
-        info('Private incomplete source model for the selected SbfI stickleback library.'),
-        '<h2>Sequencing readout</h2>',
-        sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
-                   caption='INFERRED — period genomic primer landing on the SbfI library reference'),
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', None, f'Inline sample barcode at positions {barcode_spans[0].cycles}, '
-                          f'then the SbfI remnant {remnant} and genomic sequence',
-                          'extract_then_include'),),
-            'The December 2008 Illumina primer supports this inferred register. The study '
-            'cites SRA submission ' + RUN_ARCHIVE + '. The loaded primer and acquired cycles are open.'),
-        info(plan.read_uses['Read 1']),
+        head('RAD-seq'), '<main class="wrap" data-protocol-complete="true"><h1>RAD-seq</h1>',
+        '<p>RAD-seq tags every SbfI cut site in a genome with a barcoded P1 adapter, pools the '
+        'tagged samples, shears them randomly and adds a divergent P2 Y adapter to the sheared '
+        'end. Only fragments carrying P1 can be amplified, so each read starts with the sample '
+        'barcode and the SbfI remnant next to the restriction site. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1371/journal.pone.0003376">Baird et al., PLoS ONE (2008)</a>'
+        ' · <a href="01_rad_seq.html">Research notes and source evidence</a></p>',
+        info('The P1 and P2 adapters and PCR primers are printed in the Methods. The adapter '
+             'joints and PCR contacts are inferred from those orders. Sequencing followed the '
+             'standard Illumina Solexa protocols, so the period genomic Read 1 primer is drawn '
+             'as inferred. The acquired cycle count and run assignment are not reported, and the '
+             'cited archive submission ' + RUN_ARCHIVE + ' does not resolve in current SRA or ENA.'),
         '<h2>From the SbfI cut to the Solexa library</h2>',
         workflow_panel(route),
         '<details><summary>Full selected SbfI preparation</summary>',
@@ -394,8 +391,21 @@ def render_page():
         panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
         info(f'<a href="{QUICK_BLUNTING_GUIDE}">NEB Quick Blunting kit reference</a>.'),
         info('Oligonucleotide sequences © 2006-2008 Illumina, Inc. All rights reserved.'),
-        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
+                   caption='INFERRED — period genomic Read 1 primer on the SbfI library'),
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', None, f'Inline sample barcode at positions {barcode_spans[0].cycles}, '
+                          f'then the SbfI remnant {remnant} and genomic sequence',
+                          'extract_then_include'),),
+            'The December 2008 Illumina genomic primer supports this inferred register. The study '
+            'cites SRA submission ' + RUN_ARCHIVE + '. The loaded primer and acquired cycles are open.'),
+        info(plan.read_uses['Read 1']),
+        '<details><summary>Run and processing details</summary>', info(plan.limitation), '</details>',
+        '</section>',
         '</main>',
     ])
 
@@ -411,8 +421,8 @@ def selftest():
     c('Preparative PCR uses source aliquot not remainder',g.steps['amplify'].inputs[0].material,'pcr_input')
     c('Physical PCR remainder has explicit unresolved fate',g.terminals['pcr_remainder'].disposition,Disposition.UNRESOLVED)
     c('Both PCR primers derive from same actual source mixture',tuple(g.producer_of(k).id for k in ('forward','reverse')),('primer_components','primer_components'))
-    c('Full reaction geometry remains incomplete',bool(g.publication_problems()))
-    c('Private preview has no finished marker','data-protocol-complete=' not in render_page())
+    c('Publication gate accounts for every source item',g.publication_problems(),[])
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     original=Source(sources_root() / 'rad-seq__10.1371+journal.pone.0003376' / 'journal.pone.0003376_PMC2557064.xml.txt','Published PMC2557064 Methods141;standard get_sources.py')
     if have(c,original,label='Whole source P1 transcription with lowercase barcode placeholders'):
         text=original.path.read_text()

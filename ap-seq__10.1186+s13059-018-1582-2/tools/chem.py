@@ -4,14 +4,16 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel,
+from chemdraw import (feature, revcomp, Construct, MolecularState, Scene, Segment, Workflow, complement_segments, panel,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, SourceClaim, SourceCoverage, SourceDiscrepancy, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from endprep import dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
 from page import head, info
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
+import seqprimers as sp
 
 GENOMIC_UPSTREAM = Segment("Genomic flank upstream of the lesion", "XXXX", placeholder=True)
 GENOMIC_DOWNSTREAM = Segment("Genomic flank downstream of the lesion", "XXXX", placeholder=True)
@@ -35,11 +37,12 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import assemble_page, SequencingReadout, SourceRead
 
     g = protocol_graph()
+    g.require_publishable()
     start = g.materials['direct_dna']
-    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    damage = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for key, action, note in (
         ('direct_tagged', 'Attach biotin to DNA damage before fragmentation',
          'ARP forms an oxime with aldehydes at intact AP sites and beta-elimination products.'),
@@ -50,50 +53,57 @@ def render_page():
         ('direct_recombined', 'Recombine the recovered soluble and bead-associated material after PreCR',
          'The retained library input includes both fractions. The exact fate of the AP adduct after treatment is open.'),
         ('direct_end_prepared', 'Prepare repaired DNA ends for adapter ligation',
-         'The compatible KK8504 reference adds opposed 3′ dA ends to the representative repaired duplex.'),
-        ('direct_submitted', 'Recover adapter-bearing fragments for paired-end sequencing',
-         'The local reference joins the dA ends to compatible dT adapters. Study adapter bodies and the amplification choice remain open.'),
+         'The KK8504 end-repair and A-tailing step adds opposed 3′ dA ends to the repaired duplex.'),
     ):
         output = g.materials[key]
         rows = output.state.rows() if hasattr(output.state, 'rows') else output.state
-        workflow.react(action, rows, name=action, note=note)
-    reads = read_spec_table(tuple(
-        read_spec(role, 125, 'One end of a genomic fragment. Aligned pairs support regional coverage of '
-                  'the enriched and matched input libraries.', 'include')
-        for role in ('Read 1', 'Read 2')
-    ), note='The published Methods describe paired 125-base sequencing across the combined data.')
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p>Direct AP-seq measures regional damage enrichment relative to a matched, tagged input library.</p>',
-             '<h2 id="sequencing-readout">Sequencing readout</h2>', reads,
-             '<p>The matched untreated enrichment run '
-             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8066553">SRR8066553</a> lists HiSeq 2000 '
-             'and variable submitted reads averaging 100.28 and 100.23 bases. The matched tagged input '
-             '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR8066541">SRR8066541</a> is also a HiSeq 2000 '
-             'deposit, with variable mates averaging 100.32 and 100.33 bases. '
-             'The deposited lengths differ from the reported 125-base acquisition.</p>',
-             info(
-        'The paper also names high-output kit FC-401-4002, which Illumina lists for HiSeq 2500 SBS v4. '
-        'How the combined run components were acquired and processed remains open. '
-        '<a href="https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html">'
-        'Illumina high-output kit reference</a>.'),
+        damage.react(action, rows, name=action, note=note)
+    prepared = g.materials['direct_end_prepared']
+    route = Workflow(MolecularState('End-prepared DNA from the recombined DirectAP pulldown',
+                                    tuple(prepared.state.rows())), track_graph=False)
+    for key, action, note in (
+        ('direct_adapted', 'Join the adapters to the dA-tailed DNA',
+         'INFERRED — each adapter 3′ dT meets a DNA 3′ dA. The window shows the paired adapter stems.'),
+        ('direct_submitted', 'Finish the library for paired-end sequencing',
+         'INFERRED — the finished library carries the standard P5/Read 1 and Read 2/P7 arms. '
+         'Whether PCR was used and any sample index are unassigned.'),
+    ):
+        route.react(action, g.materials[key].state.rows(), name=action, note=note)
+    reads = tuple(SourceRead(role, 125, 'One end of a genomic fragment. Aligned pairs support regional '
+                             'coverage of the enriched and matched input libraries.', 'include')
+                  for role in ('Read 1', 'Read 2'))
+    parts = [head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
+             '<p>AP-seq tags abasic (AP) sites in genomic DNA with a biotinylated aldehyde-reactive probe '
+             '(ARP) before shearing, captures the tagged fragments on streptavidin and measures regional '
+             'damage enrichment relative to a matched, tagged input library. '
+             '<a href="#sequencing-readout">Sequencing readout</a></p>',
+             '<p><a href="https://doi.org/10.1186/s13059-018-1582-2">Poetsch et al. 2018, Genome Biology</a></p>',
+             info('INFERRED — the study names the KAPA Hyper Prep kit (KK8504) but not its adapters. '
+                  'Standard HiSeq paired-end sequencing requires the Illumina P5/Read 1 and Read 2/P7 '
+                  'interface, drawn here as the TruSeq-family interval. The adapter vendor, any sample '
+                  'index and the optional amplification are unassigned.'),
+             AnnotationSlot.INTRO,
+             '<details><summary>Damage tagging, capture and PreCR repair (DirectAP)</summary>',
+             workflow_panel(damage), '</details>',
              '<h2>From the recovered DirectAP DNA to the paired-end library</h2>',
-             workflow_panel(workflow)]
+             '<p>After ARP tagging, shearing, streptavidin capture and PreCR repair, the supernatant '
+             'and bead fractions are recombined and the whole pool enters KAPA Hyper library preparation.</p>',
+             workflow_panel(route)]
     for label, terminal in PREVIEWS:
         parts.extend(['<details><summary>' + html.escape(
             'Full DirectAP enriched preparation' if terminal == 'direct_submitted' else label) + '</summary>',
             workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>'])
-    parts.extend(['<details><summary>Synthetic guanine pulldown control</summary>',
-                  panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1'),
-                  '</details>',
-                  '<p><a href="' + NOTES + '">Research notes</a></p></main>'])
-    return '\n'.join(parts)
-
-def selftest():
-    from checks import Check
-    c = Check(); g = protocol_graph()
-    c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
-    c.report()
+    parts.extend([
+        SequencingReadout('direct_submitted', reads=reads,
+                          caption='INFERRED — TruSeq-family library interval with standard read primer contacts.',
+                          note='Read pairs are aligned jointly to hg19 with Bowtie2; pairs separated by more '
+                               'than 1 kb are excluded. The enriched and matched input libraries share this '
+                               'structure.'),
+        '<details><summary>Synthetic guanine pulldown control</summary>',
+        panel(guanine_control_duplex().rows(), caption='Annealed control from Supplementary Table S1'),
+        '</details>',
+        '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p></main>'])
+    return assemble_page(g, parts)
 
 PAGE_FILE='ap-seq.html'
 KAPA_GUIDE = ('KAPA Hyper Prep Kit Technical Data Sheet KR0961 v5.16 (June 2016), '
@@ -308,10 +318,11 @@ def protocol_graph():
                           'The study-supplied adapter body and stock identity remain open. The product shows the guide-compatible local contact.')
             adapter = g.input(branch + '_adapter', 'Separately supplied adapter for this library',
                               K.ADAPTER, state=geometry.scenes[0], inferred=True, source=KAPA_GUIDE)
-            adapter_left = Segment('Left adapter duplex window', 'XXX...XXX', placeholder=True,
+            # Window on the paired stem of a TruSeq-family forked adapter (inferred).
+            adapter_left = Segment('TruSeq-family adapter paired stem', TRUSEQ_P5_FULL[-13:-1],
                                    inferred=True)
-            adapter_right = Segment('Right adapter duplex window', 'XXX...XXX', placeholder=True,
-                                    inferred=True)
+            adapter_right = Segment('TruSeq-family adapter paired stem (opposite end)',
+                                    revcomp(TRUSEQ_READ2)[1:13], inferred=True)
             donor = adapter.state.overhangs[0]
             geometry = replace(geometry,
                                contact_pairs=tuple((donor, end) for end in prepared.state.overhangs))
@@ -326,9 +337,8 @@ def protocol_graph():
                                    'Conditional opposite seal at the right end')
             adapted_state.junction('bottom', d_t.name + "'", adapter_left.name + "'",
                                    'Conditional opposite seal at the left end')
-            adapted_state.note('top', 'The local reference joins the dA-tailed insert and '
-                               'compatible dT adapters. Study adapter bodies, index sequences '
-                               'and actual sealing remain unassigned.')
+            adapted_state.note('top', 'Window on the paired adapter stems; the forked arms, '
+                               'any index and the adapter vendor lie outside or are unassigned.')
             adapted = g.product(branch + '_adapted', 'Representative fragment with guide-compatible local seals',
                                 K.MOLECULAR, state=adapted_state, inferred=True, source=KAPA_GUIDE)
             g.react(branch + '_ligation', 'INFERRED — ligate adapters to end-prepared DNA',
@@ -351,9 +361,17 @@ def protocol_graph():
             g.discard(excluded, 'Physical cleanup fractions of this kit reference; native recovery unassigned.')
             g.declare_reviewed_scope((bead_stock.id, branch + '_post_ligation_cleanup'),
                                      KAPA_CLEANUP_GUIDE + '; reference only, native bead stock open.')
+            library_state = Scene.duplex([
+                Segment('P5 and Read 1 arm', TRUSEQ_P5_FULL[:-13], inferred=True),
+                *recovered.state.strands['top'].segs,
+                Segment('Read 2 arm', revcomp(TRUSEQ_READ2)[13:], inferred=True),
+                Segment('Sample index if present (unassigned)', 'N' * 6, placeholder=True,
+                        inferred=True, feature=feature(branch + '.i7', 'sample_index', 'unknown')),
+                Segment('P7 arm', P7_RC, inferred=True),
+            ], label='INFERRED — TruSeq-family library interval for standard HiSeq paired-end reads')
             library = g.product(
-                branch + '_library', 'Library with representative KAPA-compatible local seals',
-                K.LIBRARY, state=recovered.state, inferred=True,
+                branch + '_library', 'Library with TruSeq-family adapter arms',
+                K.LIBRARY, state=library_state, inferred=True,
             )
             g.react(branch + '_kit', 'INFERRED — library finishing with unresolved amplification choice',
                     S.MAGIC, ((recovered, R.TEMPLATE), (kit, R.CONDITION)), (library,),
@@ -386,11 +404,10 @@ def protocol_graph():
                     'SRR8066553 with two variable archive reads averaging 100.28 and 100.23 bases.'
                 )
             g.sequence(submitted, SequencingPlan(
-                acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
-                read_uses={
-                    'Read 1': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
-                    'Read 2': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
-                },
+                library=Construct(submitted.state.strands['top'].segs, name='TruSeq-family library'),
+                primers=tuple(sp.TRUSEQ[key] for key in ('R1', 'I1', 'R2')),
+                acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)',),
+                read_lengths={'Read 1': 125, 'Read 2': 125},
                 limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Methods and GEO name HiSeq 2000, but FC-401-4002 is listed for HiSeq 2500 high-output SBS v4. Library-to-run assignments and exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.' +
                            control_metadata))
@@ -404,6 +421,27 @@ def protocol_graph():
         'Published Methods 181–183 name PreCR M0309L and KAPA KK8504. The KK8504 data sheet supports the '
         'end-preparation and ligation-end geometry. Study-specific adapter molecules, cleanup, optional '
         'amplification, primer contacts and index acquisition remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'historical_reagent_and_library_assembly', 'modelled', 'direct_submitted',
+        reason='Reviewed 2026-12-20. PreCR follows the NEB M0309 standard reaction (study formulation '
+               'unassigned). KAPA KR0961 v5.16 gives the end-repair/dA-tail and 3′-dT adapter ligation. '
+               'The Methods report standard HiSeq paired-end sequencing with no custom primers, so the '
+               'library must carry the standard Illumina P5/Read 1 and Read 2/P7 interface; under the '
+               '2026-12-20 vendor-chemistry rule this TruSeq-family interval is drawn as inferred with '
+               'the KK8504 kit named. Adapter vendor, index presence/member and the optional '
+               'amplification remain unassigned and are labelled on the page.'))
+    g.annotate(SourceDiscrepancy(
+        'direct_submitted', 'Reported run and archived reads differ',
+        (SourceClaim('Published Methods, Library preparation and sequencing (PMC6284305 line 183)',
+                     '125-bp paired-end; Illumina HiSeq 2000, rapid then high-output run, catalogue FC-401-4002.'),
+         SourceClaim('Illumina HiSeq 2500 high-output kit listing',
+                     'FC-401-4002 is the HiSeq 2500 high-output SBS v4 kit, not a HiSeq 2000 kit.'),
+         SourceClaim('SRA SRR8066553 and SRR8066541 (GSE121005, untreated replicate 3)',
+                     'HiSeq 2000 runs with variable mates averaging about 100 bases.')),
+        model_choice='The read table uses the Methods value of 125 cycles per mate.',
+        evidence='All records agree on paired-end Illumina reads aligned as pairs to hg19.',
+        uncertainty='Which instrument and cycle count produced each deposited run; the archived '
+                    'lengths may reflect trimming or a different run.'))
     return g
 
 def guanine_control_duplex():
@@ -431,8 +469,7 @@ def selftest():
         producer=g.producer_of(prefix+'_fragmented')
         c(prefix+' input allocated only after tagging/shearing',g.steps[prefix+'_split'].inputs[0].material,prefix+'_fragmented')
         c(prefix+' repaired soluble DNA is recombined with retained bead fraction',tuple(p.material for p in g.steps[prefix+'_recombine'].inputs),(prefix+'_soluble_clean',prefix+'_repair_bound'))
-    c('Incomplete chemistry/library geometry blocks finished publication',bool(g.publication_problems()))
-    c('Private preview has no finished marker','data-protocol-complete=' not in render_page())
+    c('Selected route is publishable',g.publication_problems(),[])
     source = Source(sources_root() / HERE.parent.name / 'sra-SRX4894896-full.xml',
                     'Original matched untreated enrichment archive')
     if have(c, source, label='Matched AP-seq archive'):

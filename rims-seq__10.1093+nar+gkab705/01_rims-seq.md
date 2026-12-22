@@ -21,7 +21,7 @@ Selected source route:
 
 No source-supported developmental parent is established by this bounded pass. Manufacturer delegation is an unresolved historical component, not permission to inherit the current site's NEB constructor. Read mapping, motif enrichment, downsampling and genome assembly are computational operations. The molecular model has no inferred native-variant repair or perfect unwanted-template removal.
 
-This is a private incomplete graph with an explicit unassembled library/readout boundary. Next review should inspect the exact source-era vendor kit and oligo identities, remaining source sections and relevant linked originals before constructing end geometry. No full source/absence audit or public schematic is claimed. Published main and SI are available; ordinary unfinished review is not a document-access blocker.
+The earlier capped pass left the adapter and readout geometry unassembled; that hold was discharged on 2026-12-21 with standard NEBNext chemistry (see the last section).
 
 ## PCR precursor and reagent identity
 
@@ -103,3 +103,21 @@ NovaSeq records store fixed 100-base mates. The read orientation explains
 the complementary substitution labels without assigning the physical
 sequencing primer contacts.
 [Published RIMS-seq Data Analysis and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)
+
+## Standard NEBNext library geometry (2026-12-21)
+
+🟡 The paper names only standard NEBNext components: the Ultra II E7645
+kit, the regular unmethylated loop-shaped adapter and NEBNext Multiplex
+Oligos for Illumina. Under the 2026-12-20 standard-chemistry rule the
+schematic now draws these from the NEB E7335 component orders, marked
+inferred: the dU hairpin adapter seals to both dA-tailed ends, USER opens
+both loops, and the alkaline treatment acts on the separated opened
+strands. The index primer's 3′ tract pairs across the opened Read 2-side
+arm and the insert dA of the T-bearing strand; the universal primer
+pairs with the copy of the opposite arm. Ultra II Q5 stalls at uracil,
+so the uracil-bearing strand is not drawn as an amplified copy. The
+final library is the single-indexed NEBNext structure (P5, Read 1 arm,
+insert, Read 2/Index 1 arm, 6-nt i7, P7). The index member and the
+native cycle mask stay open. The E7337A component discrepancy is still
+declared on the page. This discharges the earlier historical-kit hold;
+it does not claim that the study used a particular kit revision.

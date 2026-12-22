@@ -38,15 +38,21 @@ if have(check, methods, label="Original CAGEscan Methods"):
           "100 nM" in notice.claims[1].claim and "200 nM" in notice.claims[1].claim, True)
 
 graph = chem.protocol_graph()
-candidate = next(a.state for a in graph.annotations
-                 if a.title == "INFERRED — product of the inward primer pair")
-r1, r2 = (sp.locate(candidate, primer) for primer in chem.CANDIDATE_READ_PRIMERS)
+plan = graph.sequencing["ga2_ready_library"]
+r1, r2 = (sp.locate(plan.library, primer) for primer in plan.primers)
 check("Table 8 primers completely pair to opposite strands of the conditional product",
       [(r1.strand, r1.free5), (r2.strand, r2.free5)], [("bottom", 0), ("top", 0)])
 check("conditional reads start in the barcode and N6 region respectively",
       ("inline barcode" in r1.reads_from, "random N6" in r2.reads_from), (True, True))
-check("the native sequencing plan keeps candidate geometry unassigned",
-      graph.sequencing["ga2_ready_library"].primers, ())
+check("adapter PCR adds both complete printed outer arms",
+      (plan.library.top().startswith(chem.FINAL_FORWARD),
+       plan.library.top().endswith(chem.revcomp(chem.FINAL_REVERSE))), (True, True))
+check("the observed cleanups and pooling carry the selected library",
+      all(graph.materials[material].state is plan.library for material in
+          ("adapter_pcr_product", "ampure_final_kept", "library", "ga2_ready_library")), True)
+check("the inferred production geometry follows opposing 15- and 18-base contacts",
+      (graph.steps["adapter_pcr"].geometry.forward.anneal_nt,
+       graph.steps["adapter_pcr"].geometry.reverse.anneal_nt), (15, 18))
 
 archive = Source(bundle / "sra-DRX000214-full.xml", "I75 experiment DRX000214 and run DRR000409")
 if have(check, archive, label="Matched CAGEscan archive experiment"):

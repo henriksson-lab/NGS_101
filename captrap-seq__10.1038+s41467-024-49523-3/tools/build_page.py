@@ -51,7 +51,7 @@ def render() -> str:
     readout = sp.read_spec_table((
         sp.ReadContent(ont.acquired_roles[0], "not fixed",
                        "Basecalled transcript cDNA from MinION R9.4", sp.READ_USES["include"]),
-        sp.ReadContent(pacbio.acquired_roles[0], "unassigned",
+        sp.ReadContent(pacbio.acquired_roles[0], "not fixed",
                        "SMRTbell cDNA from Sequel I or II", sp.READ_USES["include"]),
     ), "The two platforms use separately prepared aliquots of the shared LA-PCR cDNA.")
     parts = [head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
@@ -60,8 +60,9 @@ def render() -> str:
              '<h2 id="sequencing-readout">Sequencing readout</h2>',
              info("MinION R9.4 reads a strand of transcript cDNA. Sequel I or II polymerase "
                   "reads traverse the same kind of cDNA insert within a SMRTbell. The shared "
-                  "cDNA has an eight-base UMI next to the cap-derived linker. Exact platform "
-                  "entry sites and historical adapter joins remain open."),
+                  "cDNA has an eight-base UMI next to the cap-derived linker. The ONT adapter strands "
+                  "(Dorado LSK109 templates) and SMRTbell hairpin are standard vendor parts drawn as inferred; the article "
+                  "does not describe the ONT kit end preparation."),
              panel(duplex_rows(graph.materials["enriched_cdna"].state),
                    caption="Shared amplified cDNA before the separate ONT and PacBio library preparations"),
              '<h2>From capped RNA to the shared UMI-tagged cDNA</h2>',

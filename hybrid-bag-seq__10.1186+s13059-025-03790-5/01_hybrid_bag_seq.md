@@ -17,10 +17,10 @@
 - 🟢 NlaIII cleavage exposes a sticky end. Round 1 ligation-extension adds barcode 1 plus varietal tag 1; round 2 hybridization-extension adds barcode 2 plus varietal tag 2 and a common adapter; split PCR adds barcode 3.
 - 🟢 The complete BAG barcode is 17 nt (5 + 6 + 6). The 12-nt varietal tag comprises 4 + 4 random bases plus four genomic bases two bases from the CATG cut site.
 - 🟢 Pooled amplicons are tagmented, then amplified with P5-Adapter3 and one Nextera_N70x indexed primer (author protocol step 38). The libraries are sequenced 2 × 150 bp on NovaSeq 6000. Read 1 begins with an 80-base tag/adapter region; Read 2 starts from a random tagmentation end.
-- 🟢 The author-deposited protocol supplies exact barcode-family and primer
-  sequences. Since the 2026-10-17 bounded pass the schematic assembles the
-  tag-bearing end from their common arms; barcodes, varietal tags and the
-  round-3 stagger remain placeholders and the Tn5/N7/P7 end remains a role.
+- 🟡 The terminal-fragment view retains the Adapter3 side of the round-3
+  amplicon and uses the transferred Nextera N7 end at the cut. The graph
+  carries the three-round tag through the pooled amplicons, tagmentation,
+  indexing PCR and final cleanup.
 - 🟢 The original BAG predecessor's linked Supplemental Methods also print
   its earlier Acrydite capture primer and adapter arms. Those differ from the
   hybrid-specific primers and do not fill any hybrid source gap.
@@ -68,9 +68,8 @@ polymerase extension and the full gel-bound product unresolved.
 🟢 The paper's analysis Methods additionally print the Read 1 and Read 2
 trimming motifs `CCAAACACACCCAA` and `GAGCGGACTCTGCG`, respectively.
 These are observed adapter-related read motifs, not separately ordered
-oligos. 🟡 Exact pairing, strand orientation and sequencing-primer landing
-should be computed from the published oligos in a molecular model rather
-than copied from the trimming rules. 🔴 The local protocol model still draws only roles for the final library.
+oligos. The molecular model computes strand orientation and primer landing
+from the printed oligos and the manufacturer’s adapter table.
 
 ## Bench operations added in the 2026-10-17 bounded pass
 
@@ -89,10 +88,31 @@ than copied from the trimming rules. 🔴 The local protocol model still draws o
 
 🟡 Derived from oligo polarity: Adapter3's 3′ arm equals Adapter2's 5′ arm, and Adapter2's 3′ arm (`ACGCAGAGTCCGCTC`) equals Adapter1's 5′ arm. Read 1 from Read1-Adapter3 therefore reads BAG barcode 3, the 2N/3N stagger, Adapter2, barcode 2 and varietal tag 2, Adapter1, barcode 1 and varietal tag 1, then CATG. The article (PMC12476631 Step 2 of data processing) places the four template varietal bases two bases *beyond* CATG. The earlier role-only model put those bases before CATG and omitted both common arms. This was a repository modelling error, now corrected. The Read 1 and Read 2 trimming motifs are consistent with this order: they are the reverse complements of UP1 and Adapter1.
 
+## Nextera XT cut end and indexed product
+
+The author protocol v1 lists Nextera XT kit FC-131-1024 and specifies
+Amplicon Tagment mix, neutralization, and P5-Adapter3/N70x PCR in step 38.
+Illumina prints the transferred N7 arm in document 1000000002694 v22.
+The N70x worksheet in the author attachment gives the matching N7
+primer suffix and the P7 and index tails. [Author protocol v1](https://doi.org/10.17504/protocols.io.rm7vzqr92vx1/v1) · [Illumina Nextera adapter sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
+
+The selected endpoint is inferred. The tag-bearing side retains the
+original amplicon end. The other side has transferred N7–mosaic end on
+the strand that also carries complementary Adapter3, with a nine-base
+recession on the opposite strand beside the short mosaic-end partner.
+The model checks P5-Adapter3 extension on the intact N7-bearing strand
+and N70x binding to the resulting copy. This accounts for both indexed
+ends without adding a separate gap-fill incubation to step 38.4.
+Read 1 uses the printed custom primer. The displayed Read 2 contact uses
+the compatible Nextera R2 sequence inferred from the transferred arm.
+The compatible i7 primer is a candidate with unassigned acquisition.
+
 ## Open questions
 
 - 🟡 For cDNA, a cut at the TSO-encoded CATG would place TSO bases (`AAGGATAG` then the rG-derived Gs) after CATG, not transcript bases. The article's description of the varietal bases as "genomic" was not reconciled with this inside the bounded pass. This is a sequence comparison, not a source statement.
-- The Nextera Tn5 adapter and Read 2/index primers are not printed in the hybrid sources, and the index-read cycle count was not found in the passages inspected.
+- The sample-specific N70x member and index-read cycle count remain
+  unassigned. The model uses N701 as one workbook example. The exact
+  instrument-loaded Read 2 primer is unverified.
 
 ### Column pools and the two cleanup tubes
 

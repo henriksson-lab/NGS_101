@@ -35,3 +35,13 @@
 🟢 (preprint lines 962–968) Every LamPORE read carries an ONT rapid barcode at one end; because not every repeat unit carries the FIP barcode, reads containing a LAMP barcode are selected, typically retaining about 70% of reads. This is computational read selection.
 
 🟡 The physical fate of fragments without a rapid-barcode attachment end is not stated (all reactions are pooled before the 0.8x AMPure cleanup), so the model marks them as an unresolved terminal rather than discarded; the LAMP-barcode read selection above concerns a different population and does not assign this fate.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The rapid-barcode flanks printed by ONT for SQK-RBK004 (`GCTTGGGTGTTTAACC`–barcode–MuA end, CHTD_500 rev AV section 14, class a, printed with ONT's note that these are not the full sequences) replace the `transposase attachment tag` role, drawn inferred (disabled page).
+
+🔴 Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.
+
+## Wave-4 source check (2026-12-21)
+
+Still disabled. The LAMP primer sets are delegated to ref. 10 (Rabe & Cepko, published PNAS version PMC7533677, now fetched but not yet read) and ref. 14 (Zhang et al., published BioTechniques version [doi:10.2144/btn-2020-0078](https://doi.org/10.2144/btn-2020-0078) not obtained; only the bioRxiv preprint is on disk). The Oxford Nanopore LamPORE kit protocol is not on disk. The rapid-adapter library also lacks a known 3′ end for the ends gate. The superseded preprint of the JCM article is not needed.

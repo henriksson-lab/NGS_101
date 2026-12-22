@@ -167,3 +167,9 @@ open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
 · [GridION run](https://www.ncbi.nlm.nih.gov/sra/SRR8552583)
 · [PromethION run](https://www.ncbi.nlm.nih.gov/sra/SRR11919529)
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK108). The leader body placeholder is replaced by AATGT + arm (disabled page).
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

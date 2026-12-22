@@ -84,9 +84,12 @@ Sequencing Kit 3.0" and BluePippin size-selected.
 Fiber-seq samples, whereas the GEO sample titles and characteristics give 500 U
 (GSM4411218, GSM4411222–GSM4411224). The model lists both and does not choose.
 
-🟡 The SM supersedes the earlier current-protocol labels for stop, extraction and
-shearing. The repair, dA-tailing, hairpin-ligation and nuclease steps still follow the
-current bench protocol because the SM names no SMRTbell kit.
+The original supplement supplies the stop, extraction, QC and shearing steps.
+The selected native-library handoff starts with this purified, sheared duplex.
+Its exact preparation stock and junction chemistry remain open.
+The workflow begins with isolated K562 nuclei. The supplement cites Thurman
+et al. for their upstream isolation.
+[Thurman et al., Nature (2012)](https://doi.org/10.1038/nature11232)
 
 ## Current bench protocol (later implementation)
 
@@ -99,10 +102,10 @@ Revio. 🟡 These are current values, not the 2020 conditions.
 
 ## Interpretation boundary
 
-🟡 The schematic shows representative accessible and protected intervals, not a fixed
-nucleosome spacing. 🟡 The defining 2020 experiment predates SMRTbell prep kit 3.0; the
-endpoint shown is the current standard Fiber-seq library workflow, linked as an additional
-protocol source. Hairpin sequences are proprietary.
+The schematic follows endogenous K562 DNA in the 2020 Sequel II System 2.0
+preparation. The visible DNA sequence is a short internal portion of the
+published K562 CTCF inset in Fig. 5A, drawn with open genomic flanks. Individual adenine positions and protection patterns remain
+unassigned. The historical adapter geometry and primer entry also remain open.
 
 ## Review trail
 
@@ -129,29 +132,68 @@ protocol source. Hairpin sequences are proprietary.
 
 ## 2020 sequencing adapter interval
 
-The original supplementary Fiber-seq methods and deposit describe
-PCR-free Sequel II System 2.0 library construction. PacBio identifies
-System 2.0 as its October 2019 sequencing chemistry release. The vendor's
-April 2020 checklist, 101-791-800 v02 p. 13, documents primer v4 for a
-contemporary Sequel II setup. That checklist describes amplicon libraries,
-so it does not identify this study's genomic DNA preparation kit.
+The published supplement sends sheared DNA into a PCR-free library for
+Sequel II System 2.0. PacBio identifies System 2.0 as its October 2019
+Sequel II acquisition release. The April 2020 checklist, 101-791-800 v02
+p. 13, illustrates primer v4 for a contemporary amplicon sequencing setup.
+That comparator leaves the genomic preparation kit and the study's
+sequencing primer unassigned. The source also describes a Sequel II System
+1.0 alternate and names Sequel Sequencing Kit 3.0 separately for the short,
+untreated S2 control.
 
 The inferred regional SMRTbell primer target is supported by PacBio's
-SMRT Link v10.2 technical overview, p. 95. Its published comparison of
-the earlier 8A/8B adapter and the later 3.0 adapter shows the same
-15-base primer-target window in both hairpin loops. PacBio's earlier
-patent shows the same target within its C1 hairpin (SEQ ID NO:8,
-with complementary primer in SEQ ID NO:9). The diagram assigns this
-local common window only. The exact study preparation kit, sequencer
-primer stock, full hairpin and connection to the native insert remain
-open. No public sequencing reads were examined.
-[PacBio Sequel II releases](https://www.pacb.com/technology/hifi-sequencing/sequel-system/previous-system-releases/)
-[PacBio 2020 sequencing setup checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf)
-[PacBio adapter comparison](https://www.pacb.com/wp-content/uploads/HiFi-Microbial-Assembly-HiFiViral-SARS-CoV-2-Kit-SMRT-Link-v10.2-Technical-Overview-for-Sequel-II-System-and-Sequel-IIe-System-Users-01.pdf#page=95)
+101-742-600 Version 04, November 2021, p. 14. The comparison shows the same
+15-base primer-target window in the 8A/8B and 96A hairpins. An earlier PacBio
+patent shows the same target in the C1 hairpin (SEQ ID NO:8, with complementary
+primer in SEQ ID NO:9). This local interval leaves the study's full hairpin,
+native junctions and sequencing-primer entry unresolved.
+[PacBio Sequel II releases](https://www.pacb.com/technology/hifi-sequencing/sequel-system/previous-system-releases/) ·
+[PacBio 2020 sequencing setup checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf) ·
+[PacBio adapter comparison, p. 14](https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14) ·
 [PacBio patent US9290800B2](https://patents.google.com/patent/US9290800B2/en)
 
+### Native acquisition and archive records
 
-The original supplementary sequencing description assigns the selected marked-DNA library to Sequel II. The workflow separates submission for sequencing from library preparation and leaves the historical kit, primer occupancy and native junction unresolved. It does not import the untreated control’s separate preparation.
+The instrument records sequence and polymerase timing across repeated passes
+over the original duplex. Base consensus combines passes over one molecule.
+For methylation, the authors map K562 reads to hg38, group subreads by
+sequencing well and use `ipdSummary -identify m6A`. Their score threshold
+depends on subread coverage, with an analysis minimum of ten subreads per
+reported molecule. This filter supplies no instrument read length.
+
+GSE146941 is the human arm of GSE146942. Official ENA metadata for K562 rep1
+lists 36 subread FASTQ objects in GSM4411222/SRX7909608 and 32 in
+GSM4411223/SRX7909609. The original NCBI experiment packages also list
+36 and 32 original PacBio `subreads.bam` objects, respectively, named
+`DS76915_run1` or `DS76915_run2` and partitioned by ZMW ranges.
+The independent rep2 experiment GSM4411224/SRX7909610 lists 26 original
+`DS76916` insert-subread BAMs. The inventories contain no polymerase
+movies or adapter-scraps files for the three checked groups. One original
+BAM header per group identifies the movies below. All three report
+Sequel II Binding Kit 1.0
+101-717-300 and report the 1.0 sequencing plate 101-644-500 under
+`SEQUENCINGKIT`. These headers establish the 1.0 chemistry for the
+checked movies. They leave the illustrated 2.0 branch and the
+exact SMRTbell preparation stock unassigned.
+[GEO human Fiber-seq series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE146941) ·
+[ENA K562 run 1](https://www.ebi.ac.uk/ena/browser/view/SRX7909608) ·
+[ENA K562 run 2](https://www.ebi.ac.uk/ena/browser/view/SRX7909609) ·
+[NCBI experiment packages](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=10344498,10344497,10344499&retmode=xml&rettype=full)
+
+| Original BAM | Movie | BAM base caller |
+|---|---|---|
+| SRR11304357, `DS76915_run1.ZMW0_4588045.subreads.bam` | `m64049_190803_180659` | 5.0.0 |
+| SRR11304393, `DS76915_run2.ZMW100009546_105513461.subreads.bam` | `m64049_190909_192340` | 5.0.0 |
+| SRR11304425, `DS76916.ZMW103942438_111019436.subreads.bam` | `m64018_190624_145310` | 5.0.0 |
+
+For each anonymous original object, the metadata check requested only
+bytes 0–65,535 and decoded only the 864-byte BAM text header. No sequence
+record was examined. The read-group kit fields do not encode the
+preparative caps or the occupied sequencing-primer register. The listed
+insert subreads omit those cap intervals.
+[PacBio BAM format 5.1.0, read-group description](https://www.umassmed.edu/globalassets/deep-sequencing-core/pbce/bam-format-specification-for-pacbio--pacbiofileformats-5.1.0-documentation.pdf#page=3)
+· [Binding Kit 1.0 stock table](https://www.pacb.com/wp-content/uploads/SDS-Sequel-II-Binding-Kit-1.0.pdf)
+· [Sequencing Plate 1.0 stock table](https://www.pacb.com/wp-content/uploads/SDS-Sequel-II-Sequencing-Kit-1.0-4-reactions.pdf)
 
 ### Retained native duplex and source discrepancy
 
@@ -164,3 +206,75 @@ records GSM4411222–GSM4411224 report 500 U. The schematic follows the
 supplement. Read sequences cannot distinguish these amounts.
 [Published Fiber-seq supplement](https://www.science.org/doi/suppl/10.1126/science.aaz1646/suppl_file/aaz1646_stergachis_sm.pdf) ·
 [GEO series GSE146942](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE146942)
+
+## Closed K562 template and polymerase setup
+
+The published method shears the marked K562 DNA and uses PCR-free native
+library construction for repeated PacBio circular-consensus passes. The
+closed SMRTbell diagram follows that topology and carries both original
+complementary strands into sequencing. The two hairpin caps close the
+molecule, which has no free DNA termini. Their drawn shapes provide no
+adapter length, sequence, or native insert–adapter junction assignment.
+The reference 15-base target window stays separate from the K562 molecule.
+[Published Fiber-seq Supplementary Materials, library preparation pp. 5–6](https://www.science.org/doi/suppl/10.1126/science.aaz1646/suppl_file/aaz1646_stergachis_sm.pdf)
+
+The graph carries the closed complex onto a Sequel II SMRT Cell. The
+reported study groups subreads by sequencing well and applies
+ipdSummary to the interpulse durations. Its methylation score cutoff
+depends on the number of supporting subreads. The acquisition retains
+both native genomic strands.
+
+The original analysis release starts from insert-subread BAM and uses
+the detailed ipdSummary scores to call each base. The code counts mapped
+subreads per well and excludes wells below ten. For score lookup it
+clips coverage to the 12–37 range of the calibration tables. The K562
+tables are specific to DS76915-run1, DS76915-run2 and DS76916. At a
+coverage of 20, their thresholds are 18, 18 and 15, respectively. These
+are computational criteria after adapter separation. The release
+supplies no original polymerase movie or adapter-bearing file, and it
+leaves the native library caps and primer contact unassigned.
+[Stergachis and Haugen, original Fiber-seq analysis archive](https://doi.org/10.5281/zenodo.3743228)
+
+PacBio’s April 2020 checklist depicts primer annealing and subsequent
+polymerase binding for a compatible Sequel II library. The official
+Sequel II Binding Kit 2.0 insert (product 101-789-500, document
+101-811-600 Rev. 03, 2022) lists polymerase 2.0 and associated reagents.
+Its inventory specifies no primer. The graph shows the two setup operations
+as platform-based inferences. The K562 preparation stock, binding stock,
+priming site and primer sequence remain open. The later insert establishes
+its own product contents, while the actual 2020 kit revision remains open.
+[PacBio 2020 checklist, p. 13](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf) ·
+[PacBio Binding Kit 2.0 insert](https://www.pacb.com/wp-content/uploads/Insert-Sequel-II-Binding-Kit-2.0.pdf)
+
+PacBio’s April 2020 multiplexed genomic-DNA training guide for the
+same Sequel II chemistry specifies sequencing primer v2 (101-847-900)
+and Binding Kit 2.0. The separately published long-amplicon protocol
+specifies primer v4 with Binding Kit 2.0. These period comparisons
+leave the K562 primer and prep stock unassigned.
+[PacBio 101-884-000 v02, pp. 13 and 28](https://www.pacb.com/wp-content/uploads/Multiplexed-Library-Preparation-For-SV-Detection-Using-SMRTbell-Express-TPK-2.0-Customer-Training.pdf#page=28)
+
+🟡 Since 2026-12-20 (standard-chemistry rule) the graph draws the
+sequencing primer as the standard 15-base primer v4 3′ contact
+`AACGGAGGAGGAGGA` (lib/pacbio.py), annealed once within the loop of the
+standard SMRTbell hairpin already drawn on both caps. The study names no
+primer; v2 and v4 are both period options for Sequel II 2.0, and the
+diagram does not claim which was loaded. The polymerase binding kit is
+likewise not named.
+
+A separate endogenous bovine genomic benchmark used v4 for its CLR library
+and v2 for its HiFi library while reporting Sequel II Binding Kit 2.0 and
+Sequencing Kit 2.0 for both. This provides a concrete example of primer
+choice varying within the acquisition release. It establishes no K562
+reagent identity. The public K562 archive’s listed insert-subread FASTQs
+leave the cap seams, primer landing and formulation unresolved. No reads
+were sampled in this review.
+[Eché et al., *Scientific Data*, Methods, PacBio Sequel II, p. 4](https://link.springer.com/content/pdf/10.1038/s41597-023-02249-1.pdf)
+
+## Standard SMRTbell hairpin (2026-12-20)
+
+Under the 2026-12-20 standard-chemistry rule, both caps of the closed library are drawn as the
+standard SMRTbell hairpin (`{{= pacbio.SMRTBELL_HAIRPIN }}`, 9-base stem, 27-base loop carrying
+the C2/v4 primer footprint), now in `lib/pacbio.py`. 🟡 The study does not print its cap, so the
+hairpin is inferred. Blunt (Template Prep Kit 1.0) and A/T (Express) caps give the same closed
+sequence in this orientation, so the open kit revision does not change the drawing. The occupied
+sequencing-primer register remains open.

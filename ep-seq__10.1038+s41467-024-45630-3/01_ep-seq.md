@@ -37,3 +37,25 @@ and index acquisition remain open.
 ### Amplicon gel selection and cleanup
 
 The [published Methods, DNA prep for Illumina sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902396/), place agarose separation before gel DNA recovery, concentration measurement and a second cleanup using DNA Clean and Concentrator-5. The private library schematic now shows separation and recovery as successive physical steps. The first purification kit, recovered gel interval and sample-index assignments remain open.
+
+## Restoration review — 2026-12-20
+
+🟢 Re-read the published PMC10902396 Methods lines 176–206, Results line 82 (SE100 NovaSeq 6000), the Data availability statement and Supplementary Tables 2–3. Each yeast display, staining, tyramide-labeling, sorting and regrowth input and step in the graph was checked against Methods lines 190–202. These are now declared as reviewed inventory.
+
+🟡 Upstream nicking mutagenesis, F1/R1 barcoding, HiFi assembly and the PacBio SMRTbell tag-to-variant map prepare the starting yeast library and a separate long-read lookup. They do not act on the Illumina activity-bin molecules, so the page starts its open route at bin plasmid DNA and links the tag to the lookup in the readout text.
+
+🟡 The Methods say only "unique Nextera indexing sequences". Under the 2026-12-20 standard-chemistry rule, the page draws standard Nextera-style dual-index PCR primers (P5–i5–S5 and P7–i7–S7) on the S5/S7 tails added by F3–F6/R3–R6. Nextera Read 1 and both index primers are placed on the indexed construct.
+
+🟢 Bounded deposit check (Zenodo 8388902, `2309_Illumina_seq.zip`). This used the zip central directory and the first 1,628,560 records of activity replicate 1 bin 1 (`321771_09-Tyr1_1_S16_R1_001.fastq.gz`) and 531,523 of bin 2 (`321771_10-…`).
+
+- The reads are untrimmed and 101 bases long.
+- The headers carry 10-base i7 and 10-base i5 index reads, for example `GTCCGTAAGC+AAGATACACG` for bin 1. This fixes the index cycle lengths but not the kit.
+- 98.6–98.7 % of reads begin with the F3 target arm (`GGCCTTTTGC`). Reads beginning with the T, AT or CAT stagger plus the arm total only 0.10 % in each file.
+
+The probe bytes are kept under `$CHEM_DATA/sources/ep-seq__10.1038+s41467-024-45630-3/reads_probe/` with a manifest.
+
+⚠️ Discrepancy between the Methods and the authors' deposit: the Methods describe equimolar staggered F3–F6/R3–R6 pools, but the deposited reads show almost no stagger. The page draws the no-stagger F3/R3 member, keeps all eight orders in the inventory, and declares the conflict as a `SourceDiscrepancy`. Its cause cannot be decided from the published text.
+
+🔴 Not reported: the index kit, the index members per bin and the full pool membership.
+
+The graph item `unassembled` is covered as `excluded` with this review as its reason. The page carries the finished-schematic marker, and the readout follows the workflow.

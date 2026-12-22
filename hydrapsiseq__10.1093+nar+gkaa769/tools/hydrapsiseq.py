@@ -3,13 +3,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, revcomp, workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Marchand et al. 2020 doi:10.1093/nar/gkaa769, published Methods and Supplementary Figure S1'
-BOUNDARY=('The historical NEBNext Small RNA Library kit revision and study-specific adapter, RT, PCR and read geometry remain open. Historical NEB family manuals support a conditional adapter, reverse transcription and amplification route.')
+import illumina as il
+import seqprimers as sp
 PAGE_FILE='hydrapsiseq.html'
 
 # Published Fig. 1C/D x-axis labels 89–105, rendered as RNA.
@@ -63,7 +64,25 @@ def fragment_scene(*,repaired=False,debris='present before physical recovery'):
 
 SR_ADAPTER = 'AGATCGGAAGAGCACACGTCT'
 SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
-SR_OLIGO_REFERENCE = 'NEB E7300 v5.0 (May 2018), oligo table p. 19; kit-family reference only'
+SR_OLIGO_REFERENCE = 'NEB E7300 v5.0 (May 2018), pp. 6–9, 18 and 20; kit-family reference'
+SR_5_DNA = "GTTCAGAGTTCTACAGTCCGACGATC"
+SR_5_ADAPTER = Segment("NEBNext 5′ SR RNA adapter", SR_5_DNA.replace("T", "U"), inferred=True)
+SR_FOOTPRINT = SR_5_DNA[:21]
+SAMPLE_INDEX = Segment("i7 sample-index complement", "N" * 6, "cbc", placeholder=True,
+                       inferred=True, feature=feature("hydrapsi.nebnext.sample_index", "sample_index", "fixed"))
+SR_PCR_PRIMER = Construct((
+    Segment("P5", il.P5, "p5", inferred=True),
+    Segment("SR PCR primer footprint", SR_FOOTPRINT, inferred=True,
+            note="The terminal internucleotide bond is phosphorothioate."),
+), name="NEBNext SR PCR primer")
+INDEX_PCR_PRIMER = Construct((
+    Segment("P7", il.P7, "p7", inferred=True),
+    SAMPLE_INDEX,
+    Segment("Index PCR primer arm", il.TRUSEQ_READ2, "r2", inferred=True,
+            note="The terminal internucleotide bond is phosphorothioate."),
+), name="NEBNext index PCR primer family")
+READ_PRIMER = sp.custom("Read 1", "Inferred insert-adjacent 5′ SR contact", SR_5_DNA, SR_OLIGO_REFERENCE,
+                        "The full loaded sequencing primer order remains open.")
 
 
 def three_prime_ligation_reference(substrate):
@@ -91,15 +110,13 @@ def three_prime_ligation_product(substrate, *, primed=False, five_prime=False):
     sc = Scene()
     adapter = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
     parts = [*substrate.strands['upstream'].segs, adapter]
-    if five_prime:
-        parts.insert(0, role('5′ adapter', inferred=True))
     sc.strand('ligated fragment', parts,
               label='INFERRED 3′-adaptor junction on the selected RNA fragment', mod3='NH₂')
     sc.junction('ligated fragment', UPSTREAM.name, adapter.name, 'RNA 3′ end–adapter junction')
     downstream = substrate.strands['downstream']
     downstream_parts = [*downstream.segs, adapter]
     if five_prime:
-        downstream_parts.insert(0, role('5′ adapter', inferred=True))
+        downstream_parts.insert(0, SR_5_ADAPTER)
     sc.strand('downstream ligated fragment', downstream_parts,
               mod5='' if five_prime else downstream.mod5, mod3='NH₂',
               label='INFERRED — N+1 fragment if its other end also supplies a 3′ hydroxyl')
@@ -126,63 +143,6 @@ def three_prime_ligation_product(substrate, *, primed=False, five_prime=False):
                 'ineligible for subsequent 5′ adapter ligation. No complete depletion is assigned.')
     return sc
 
-
-def dna_library_class():
-    sc=Scene();sc.strand('dna',[role('historical kit DNA library; whole ends/indexes unassembled',inferred=True)],label='Source DNA-library class')
-    return sc
-
-
-def walkthrough(graph):
-    materials = graph.materials
-    w=Workflow(MolecularState('0 · Source50–300ng RNA; selected susceptible U-site reference',tuple(materials['rna'].state.rows())),track_graph=False)
-    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
-    add('1 · Hydrazine attacks susceptible uridine bases',materials['abasic_mixture'].state,
-        'INFERRED — abasic-site class; backbone not yet depicted as cleaved',
-        '50%final hydrazine, on ice30–60min. Base ring opening/abasic-site formation is distinguished from the subsequent aniline-driven backbone scission. The selected U event does not predict every RNA site or quantitative conversion. SourceFigureS1 describes Ψ as no or very low reactivity; structure and other modifications can affect protection, so an uncut site is not automatically Ψ.')
-    add('2 · Precipitate and wash before aniline',materials['hydrazine_pellet'].state,
-        'INFERRED — recovered abasic-RNA class; debris partition unassigned',
-        'Stop with0.3M NaOAc pH5.2/Glycoblue/ethanol,−80°C30min; centrifuge and wash twice80%ethanol. This is actual physical recovery, not chemical restoration of the base. The diagram keeps possible residue-derived carryover because partition/yield are not known; it does not claim perfect removal.')
-    add('3 · Aniline causes β/δ-elimination and backbone scission',materials['cleavage_mixture'].state,
-        'Source selected U-scission class: N−1 RNA3′P and N+1 RNA5′P',
-        'Resuspend in1M aniline pH4.5,60°C15min in dark. Consecutive elimination removes the selected residue from the RNA chain: upstream ends atN−1 with3′phosphate, downstream begins atN+1 with5′phosphate. Released residue-derived products remain molecular material before separation. This is fragmentation, not a cDNA mutation or a forced pseudouridine cleavage.')
-    add('4 · Recover the RNA fragments by a second precipitation',materials['recovered_fragments'].state,
-        'Source fragment-end identities retained through physical recovery',
-        'The source repeats ethanol precipitation after aniline. RNA fragments are recovered and supernatant/washes separated; exact recovery of very short fragments and chemical debris is unassigned. Cleavage-generated molecular products are not labelled physical waste before this separation.')
-    add('5 · ATP-free T4 PNK removes the 3′ phosphate', materials['repaired_fragments'].state,
-        'Source N−1 RNA 3′ OH and downstream N+1 RNA 5′ phosphate',
-        'Supplementary Figure S1 identifies the ATP-free 3′ phosphatase activity. '
-        'The downstream 5′ phosphate is retained.')
-    add('Heat-inactivate T4 PNK', materials['heat_inactivated_fragments'].state,
-        'Repaired RNA after enzyme inactivation', 'The repaired RNA ends carry through the heat treatment.')
-    add('6 · Retain the aqueous RNA after extraction', materials['extracted_fragments'].state,
-        'Repaired RNA in the retained aqueous fraction', 'The source uses phenol/chloroform extraction.')
-    add('Precipitate extracted RNA and resuspend the pellet', materials['kit_input'].state,
-        'Recovered fragment ends ready for the library kit',
-        'The 3′ hydroxyl supplies the acceptor end for 3′ adapter ligation. '
-        'The downstream 5′ phosphate remains available for the 5′ adapter.')
-    add('Prepare the recovered RNA and the 3′ adapter',
-        graph.steps['kit_3prime_ligation'].geometry,
-        'Recovered RNA 3′ hydroxyl and study adapter stock',
-        'The recovered upstream fragment has a free 3′ hydroxyl. '
-        'The historical adapter body and termini remain unassigned.')
-    add('7 · Attach a small-RNA 3′ adapter',materials['kit_3prime_ligated'].state,
-        'INFERRED — representative first ligation',
-        'The dated NEB kit-family workflow puts the 3′ adapter on the recovered RNA hydroxyl. '
-        'The RT primer then anneals to free 3′ adapter before 5′ adapter ligation. '
-        'The exact study kit oligos remain open.')
-    add('8 · Anneal the RT primer to the 3′ adapter', materials['kit_rt_primer_annealed'].state,
-        'INFERRED — kit-family RT primer contact',
-        'NEB E7300 v5.0 prints a complementary adapter and RT-primer pair. This reference shows the bound adapter on one ligated fragment; native kit edition and occupancy remain open.')
-    add('9 · Ligate the 5′ adapter and copy the RNA',materials['kit_first_strand'].state,
-        'INFERRED — pre-PCR first strand in the kit-family reference',
-        'The first strand follows 5′ ligation and extension of the retained adapter-bound RT primer.')
-    add('10 · Amplify cDNA to the source NEBNext DNA library',dna_library_class(),
-        'Conditional historical-kit route; exact adapter and PCR products remain open',
-        'The publication uses NEBNext Small RNA Library kit and manufacturer instructions. The reference route continues through 5′ adapter ligation, reverse transcription and PCR. The study revision, whole oligos, index members, binding sites and workups remain open.')
-    add('11 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
-        'Source physical aliquots/pool; full acquired primer geometry unassembled',
-        'BioAnalyzer High Sensitivity DNA andQubit consume analytical material distinct from retained library stock. Select source library contributions into a multiplex pool with other source libraries; select loading material at10–12pM forHiSeq1000 single-read50bp. Pool members/index mask and exact loaded primers remain unassembled. Read starts atN+1 report adjacentU cleavage; calibrated protection scoring and background normalization are computational, not further physical RNA removal or a proof of Ψ identity.')
-    return w
 
 def protocol_graph():
     g=ProtocolGraph('HydraPsiSeq — hydrazine/aniline cleavage and end repair',authority=SOURCE,
@@ -259,11 +219,14 @@ def protocol_graph():
     g.discard(rejected_ends, 'Physical precipitation reject. Exact recovery remains open.')
     g.declare_reviewed_scope((heat.id, 'inactivate_pnk', 'extract_ends', recovery.id), end_source)
     kit=g.input('kit_supply','ActualsourceNEBNextSmallRNAlibrarykit reagentcollection; historicaledition,individualstocks/oligos unassembled, notapremix',MaterialKind.MOLECULAR)
-    guide = 'NEB NEBNext Small RNA Library Prep Set, 14 April 2020 export, steps 1–3'
+    guide = SR_OLIGO_REFERENCE + '; family procedure, NEB 14 April 2020 export'
     adapter_state = Scene()
-    adapter_state.strand('kit adapter', [role('Study 3′ adapter; exact order and ends unassigned')])
+    adapter3_segment = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
+    adapter_state.strand('kit adapter', [adapter3_segment], mod5='rApp', mod3='NH₂')
+    adapter_state.ligation_end('kit adapter', adapter3_segment.name, kind='single-strand',
+                               polarity='5-prime', owner='adapter')
     adapter = g.product('kit_3prime_adapter','3′ adapter contribution of the reference kit',
-                        MaterialKind.ADAPTER, state=adapter_state)
+                        MaterialKind.ADAPTER, state=adapter_state, inferred=True, source=SR_OLIGO_REFERENCE)
     ligase = g.product('kit_3prime_ligase','3′ ligation enzyme mix contribution',MaterialKind.CATALYST)
     buffer_source = 'NEB E7300/E7330/E7560/E7580 family manual, steps 1.3 and 3.4; conditional kit reference'
     buffer3 = g.product('kit_3prime_buffer', 'Separate reference 3′ ligation reaction buffer',
@@ -284,13 +247,7 @@ def protocol_graph():
             StepKind.LIGATION,((extract,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                               (ligase,InputRole.CATALYST),(buffer3,InputRole.CONDITION)),
             (joined,),source=guide + "; " + SR_OLIGO_REFERENCE,
-            geometry=AdapterLigationGeometry.unavailable(
-                "The recovered RNA fragment has a free 3′ hydroxyl. The study does not "
-                "identify the exact kit edition, donor sequence or occupied junction.",
-                extract.state, adapter.state))
-    ref = three_prime_ligation_reference(extract.state)
-    g.annotate(DetailView("kit_3prime_ligation", "INFERRED — conditional NEB SR donor contact",
-                          ref.statement, state=ref.scenes[0]))
+            geometry=three_prime_ligation_reference(extract.state))
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',
                        MaterialKind.MOLECULAR,state=three_prime_ligation_product(extract.state, primed=True),inferred=True)
     carried_primer = g.product('kit_carried_rt_primer', 'RT primer retained from the annealing addition',
@@ -298,18 +255,21 @@ def protocol_graph():
     g.react('kit_anneal_rt_primer','INFERRED — anneal RT primer before 5′ adapter ligation',
             StepKind.HYBRIDIZATION,((joined,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),
             (primed, carried_primer),source=guide + '; ' + SR_OLIGO_REFERENCE)
-    finishing_guide = ('NEB E7300/E7330 manual v3.0 (November 2015), pp. 6–7. '
-                       'Conditional family reference; exact study revision remains unassigned.')
+    finishing_guide = SR_OLIGO_REFERENCE + ', steps 3–5. Exact study revision remains unassigned.'
     adapter5_view = Scene()
-    adapter5_view.strand('5′ adapter stock', (role('Historical strand order and ligating end unassigned'),))
-    adapter5 = g.product('kit_5prime_adapter', '5′ adapter contribution of the reference kit',
-                         MaterialKind.ADAPTER, state=adapter5_view)
+    adapter5_view.strand('5′ adapter stock', [SR_5_ADAPTER], mod3='OH')
+    adapter5_view.ligation_end('5′ adapter stock', SR_5_ADAPTER.name, kind='single-strand',
+                               polarity='3-prime', owner='adapter')
+    adapter5 = g.product('kit_5prime_adapter', '5′ SR RNA adapter of the reference kit',
+                         MaterialKind.ADAPTER, state=adapter5_view, inferred=True, source=SR_OLIGO_REFERENCE)
     ligase5 = g.product('kit_5prime_ligase', '5′ ligation enzyme mix contribution', MaterialKind.CATALYST)
     buffer5 = g.product('kit_5prime_buffer', 'Separate reference 5′ ligation reaction buffer',
                        MaterialKind.CONDITION, source=buffer_source, inferred=True)
     rt = g.product('kit_reverse_transcriptase', 'Reverse-transcriptase contribution', MaterialKind.CATALYST)
-    forward = g.product('kit_pcr_forward', 'Kit universal PCR primer class', MaterialKind.OLIGO)
-    reverse = g.product('kit_pcr_reverse', 'Kit indexed PCR primer class', MaterialKind.OLIGO)
+    forward = g.product('kit_pcr_forward', 'Reference NEBNext SR PCR primer', MaterialKind.OLIGO,
+                        state=SR_PCR_PRIMER, inferred=True, source=finishing_guide)
+    reverse = g.product('kit_pcr_reverse', 'Reference NEBNext index PCR primer family', MaterialKind.OLIGO,
+                        state=INDEX_PCR_PRIMER, inferred=True, source=finishing_guide)
     pcr_mix = g.product('kit_pcr_mix', 'Kit amplification master mix contribution', MaterialKind.CATALYST)
     g.react('kit_finishing_components', 'Identify the remaining separately packaged kit components',
             StepKind.GENERIC, ((other_kit, InputRole.TEMPLATE),),
@@ -321,39 +281,61 @@ def protocol_graph():
     g.react('kit_5prime_ligation', 'INFERRED — ligate the 5′ adapter to the primed preparation',
             StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
                                 (ligase5, InputRole.CATALYST), (buffer5, InputRole.CONDITION)), (adapted,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The guide specifies a 5′ ligation. The N+1 RNA class carries its source 5′ phosphate into the conditional geometry. Exact adapter orders and study junctions remain open.',
-                primed.state, adapter5.state), source=finishing_guide)
-    conditional_rna = Construct(adapted.state.strands['downstream ligated fragment'].segs,
-                               name='Conditional doubly adapted RNA')
-    reference_copy = PrimerExtension(
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', primed.state, adapter5.state,
+                statement='The selected downstream 5′ phosphate accepts the reference 5′ RNA adapter’s '
+                          '3′ hydroxyl. Upstream fragment 5′ ends remain unassigned.'), source=finishing_guide)
+    adapted_downstream = adapted.state.strands['downstream ligated fragment']
+    conditional_rna = Construct((
+        replace(part, top=part.top.replace('U', 'T')) if not part.is_role_token() else part
+        for part in adapted_downstream.segs
+    ), name='Doubly adapted N+1 RNA in DNA notation')
+    rt_copy = PrimerExtension(
         conditional_rna, carried_primer.state, len(SR_ADAPTER),
-        'The NEB kit-family RT primer pairs to the reference 3′ adapter. '
-        'The native kit revision and full RT extent remain open.').product()
+        'The retained SR RT primer pairs to the reference 3′ adapter. Extension copies the '
+        'selected RNA and the attached 5′ SR adapter.', template_mod3='NH₂')
+    first_strand = rt_copy.product('Inferred first-strand cDNA')
     strand = Scene()
-    strand.strand('cDNA', [replace(part, inferred=True) for part in reference_copy],
-                  label='INFERRED — representative pre-PCR first strand')
+    strand.strand('cDNA', list(first_strand), label=first_strand.name)
     cdna = g.product('kit_first_strand', 'First-strand cDNA reaction preparation',
                      MaterialKind.MOLECULAR, state=strand, inferred=True)
     g.react('kit_reverse_transcription', 'INFERRED — reverse-transcribe the adapter-bearing RNA',
             StepKind.REVERSE_TRANSCRIPTION,
             ((adapted, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
             (cdna,), source=finishing_guide)
-    library_duplex = Scene.duplex(
-        [Segment('Unassigned amplified interval', 'XXXX', placeholder=True, inferred=True)],
-        label='INFERRED — representative amplified library duplex',
-    )
-    library_duplex.note('top', 'The insert sequence, native library arms and sample index remain open.')
+    forward_copy = PrimerExtension(first_strand, SR_PCR_PRIMER, len(SR_FOOTPRINT),
+        'The SR PCR primer binds the copied 5′ adapter and supplies P5. Its daughter carries '
+        'the complete 5′ adapter and the selected N+1 fragment through to the copied RT primer.')
+    index_copy = PrimerExtension(forward_copy.product('SR-primer daughter'), INDEX_PCR_PRIMER,
+        len(SR_RT_PRIMER), 'The index primer binds the copied RT-primer interval. Its extension '
+                          'supplies the opposite P7 arm and i7 sample index.')
+    indexed_strand = index_copy.product('Inferred index-primer daughter')
+    downstream_dna = Segment('Yeast 18S N+1 cDNA (positions 99–105)', DOWNSTREAM.top.replace('U', 'T'),
+                             inferred=True)
+    distal_insert = adapted_downstream.segs[-2]
+    final_library = Construct((
+        SR_PCR_PRIMER.segments[0], Segment('5′ SR adapter copy', SR_5_DNA, 'r1', inferred=True),
+        downstream_dna, distal_insert, *complement_segments(INDEX_PCR_PRIMER.segments),
+    ), name='Inferred NEBNext library from the selected N+1 fragment')
+    if final_library.top().upper() != Construct(complement_segments(indexed_strand.segments)).top().upper():
+        raise ValueError('The two inferred PCR copies must account for the selected library')
+    library_duplex = Scene.duplex(final_library.segments, label=final_library.name,
+                                 unpaired=(distal_insert.name + "'",))
     library = g.product('library', 'Amplified kit-derived DNA library preparation',
                         MaterialKind.LIBRARY, state=library_duplex, inferred=True)
-    g.react('kit_pcr', 'INFERRED — amplify the first-strand preparation',
+    g.react('kit_pcr', 'INFERRED — amplify and index the first-strand preparation',
             StepKind.PCR, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (reverse, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)),
-            (library,), geometry=PCRGeometry.unavailable(
-                cdna.state, reason='Retained first strand includes the conditional SR RT-derived region. '
-                                   'The exact PCR primer orders and occupied sites remain open; '
-                                   'a copied RNA fragment is insufficient to identify either site.'),
+            (library,), geometry=StrandPCRGeometry(
+                cdna.state, (PCRStrandContact('cDNA', forward.id, SR_PCR_PRIMER, len(SR_FOOTPRINT)),),
+                'The SR primer binds first-strand cDNA. Its daughter supplies the index-primer contact.'),
             source=finishing_guide)
+    for target, label, extension in (
+        ('kit_reverse_transcription', 'RT primer contact on the 3′ SR adapter', rt_copy),
+        ('kit_pcr', 'SR PCR primer contact on the first strand', forward_copy),
+        ('kit_pcr', 'Index primer contact on the SR-primer daughter', index_copy),
+    ):
+        g.annotate(DetailView(target, label, extension.statement, state=extension))
     qc_source = "Marchand et al. 2020, Library preparation, PMC7641733 JATS line 97"
     sizing=g.product('library_sizing_aliquot','Analytical library material for sizing',MaterialKind.QC,
                      state=library.state)
@@ -403,12 +385,12 @@ def protocol_graph():
             (loaded,), changes_molecule=False, source=SOURCE)
     g.declare_reviewed_scope(('loading_concentration', hiseq.id, 'load_at_run_concentration', 'loaded_at_run_concentration'), SOURCE)
     g.sequence(loaded, SequencingPlan(
-        acquired_roles=('Read 1',),
-        read_lengths={'Read 1': 50},
-        limitation='The published HiSeq 1000 run loaded the multiplexed library at 10–12 pM. '
-                   'Dilution volumes, flow-cell preparation, historical kit oligos, the index '
-                   'mask, loaded primers and whole-library geometry remain unresolved. '
-                   'Read-end scoring does not validate primer placement.'))
+        library=final_library, primers=(READ_PRIMER,), acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 50}, read_uses={'Read 1': 'include'},
+        limitation='The published multiplexed HiSeq 1000 run reports a 50-base single read. '
+                   'The library diagram uses the contemporary NEBNext E7300 reference. '
+                   'The deployed kit revision, primer stock, sample index and separate index acquisition '
+                   'remain open.'))
     g.declare_reviewed_scope(('rna','hydrazine','hydrazine_program','hydrazinolysis','glycoblue','precipitation_program','precipitate_hydrazine','aniline','aniline_program','aniline_scission','precipitate_aniline','pnk','pnk_buffer','beta_me','dephosphorylate','extraction_supply','recover_ends','kit_supply','kit_components','kit_3prime_ligation','kit_anneal_rt_primer','kit_finishing_components','kit_5prime_ligation','kit_reverse_transcription','kit_pcr','select_qc','library_qc','select_contribution','library_remainder','other_libraries','multiplex','select_loading','pool_remainder','sequencing_input'),SOURCE)
     return g.require_publishable()
 
@@ -425,12 +407,14 @@ def retained_route(graph):
          "ATP-free T4 PNK retains the 5′ phosphate from scission and provides a 3′ hydroxyl."),
         ("kit_3prime_ligated", "Add the RNA 3′ adapter",
          "The named kit family supports ligation to the repaired 3′ hydroxyl."),
-        ("kit_doubly_adapted", "Add the RNA 5′ adapter",
-         "The conditional kit workflow binds the RT primer to the 3′ adapter before this step."),
+        ("kit_rt_primer_annealed", "Anneal the SR RT primer",
+         "The primer binds the attached 3′ adapter. It also masks excess free 3′ adapter before 5′ ligation."),
+        ("kit_doubly_adapted", "Join the 5′ adapter to the N+1 phosphate",
+         "The selected downstream fragment now has both adapters, assuming its distal end supplies a 3′ hydroxyl."),
         ("kit_first_strand", "Copy the adapted RNA",
          "The copied fragment preserves the end later counted in the alignments."),
-        ("library", "Amplify the cDNA library",
-         "The exact historical adapter arms and index acquisition remain open."),
+        ("library", "PCR installs the flow-cell arms and sample index",
+         "The SR primer supplies P5. The indexed primer copies its daughter and supplies P7 and the sample index."),
     ):
         material = graph.materials[endpoint]
         workflow.react(title, material.state.rows(), name=material.label, note=note)
@@ -438,43 +422,31 @@ def retained_route(graph):
 
 
 def render_page():
-    import seqprimers as sp
-    from chemdraw import panel
     from page import head
-    from protocol_views import WorkflowSection, assemble_page
+    from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 
     graph = protocol_graph().require_publishable()
-    plan = graph.sequencing["loaded_at_run_concentration"]
-    library = graph.materials["loaded_at_run_concentration"].state
     return assemble_page(graph, (
         head("HydraPsiSeq — pseudouridine protection from cleavage"),
-        '<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
+        '<div class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true"><h1>HydraPsiSeq</h1>',
         '<p>Map pseudouridine protection from cleavage in native RNA. '
         '<a href="https://doi.org/10.1093/nar/gkaa769">Marchand et al. (2020)</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The mapped 5′ end of a read reports an adjacent RNA cleavage event. In the illustrated '
-        'yeast 18S example, cleavage at U98 produces a downstream fragment starting at the next '
-        'base. Relative protection contributes to the Ψ score. RNA structure and other '
-        'modifications can also affect cleavage.</p>',
-        sp.read_spec_table(
-            [sp.read_spec("Read 1", plan.read_lengths["Read 1"],
-                          "The mapped 5′ end reports a downstream RNA cleavage endpoint", "include")],
-            "Published HiSeq 1000 single-read run. The index mask and occupied sequencing site remain open."),
-        panel(library.rows(), cls="long",
-              caption="Regional multiplexed DNA library carrying the copied RNA fragment. "
-                      "Exact historical library arms remain open."),
-        AnnotationSlot.SEQUENCING,
-        '<h2>Retained molecular route</h2>',
+        '<h2>From the selected RNA cleavage to a sequencing library</h2>',
+        '<p>The yeast 18S U98 example shows how the downstream 5′ phosphate becomes a library '
+        'junction. Library assembly follows the inferred contemporary NEBNext E7300 family path.</p>',
         retained_route(graph),
         '<details><summary>Full RNA preparation, library workup and material outcomes</summary>',
-        WorkflowSection("Complete molecular preparation"),
-        '</details>',
-        '<details><summary>Selected yeast 18S cleavage event and conditional kit contacts</summary>',
-        workflow_panel(walkthrough(graph)),
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-        AnnotationSlot.AFTER_WORKFLOW,
-        '</details>',
+        WorkflowSection("Complete molecular preparation"), '</details>',
+        '<details><summary>RNA adapter and PCR primer contacts</summary>',
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        SequencingReadout(
+            "loaded_at_run_concentration", caption="Inferred NEBNext library for the yeast 18S U98 example",
+            note="Read 1 enters at C99, one base after the selected U98 cleavage site. The study counts mapped "
+                 "5′ starts to estimate protection. RNA structure and other modifications can also affect cleavage.",
+            reads=(SourceRead("Read 1", 50, "The mapped 5′ end reports the downstream RNA cleavage endpoint",
+                              "include"),),
+        ),
+        AnnotationSlot.SEQUENCING,
         '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p></div>',
     ), collapse_detail_views=True)
 
@@ -495,6 +467,20 @@ def selftest():
     c('source carrier is molecular material at precipitation',any(p.material=='glycoblue' and p.role is InputRole.STRUCTURAL for p in g.steps['precipitate_hydrazine'].inputs),True)
     c('analytical material terminates separately',g.terminals['library_qc'].disposition,Disposition.QC)
     c('multiplexpool remainder survives loading',g.terminals['pool_remainder'].disposition,Disposition.UNRESOLVED)
+    downstream = g.materials['kit_doubly_adapted'].state.strands['downstream ligated fragment']
+    plan = g.sequencing['loaded_at_run_concentration']
+    c('the selected N+1 fragment receives the 5′ adapter while the upstream 5′ end remains open',
+      (tuple(downstream.segs[:2]),
+       g.materials['kit_doubly_adapted'].state.strands['ligated fragment'].segs[0].is_role_token()),
+      ((SR_5_ADAPTER, DOWNSTREAM), True))
+    c('P5 and P7 ends persist through pooling and loading',
+      (plan.library.top().startswith(il.P5), plan.library.top().endswith(revcomp(il.P7)),
+       g.materials['library'].state is g.materials['loaded_at_run_concentration'].state), (True, True, True))
+    r1 = sp.locate(plan.library, plan.primers[0])
+    c('Read 1 contact leads directly into the copied N+1 interval',
+      (r1.free5, r1.reads_from), (0, 'Yeast 18S N+1 cDNA (positions 99–105)'))
+    c('the physical six-base index stays separate from the reported read',
+      (len(SAMPLE_INDEX), plan.acquired_roles), (6, ('Read 1',)))
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkaa769_PMC7641733.xml.txt','PublishedHydraPsiSeqMethods')

@@ -162,12 +162,12 @@ def protocol_graph():
                 (preamp, *after_preamp), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling.",
                     amplicon_id=preamp.id), relations=(MolecularRelation.PCR_PRODUCT,))
-    remaining = graph.product("remaining_reaction", "remaining 45 µl pre-amplified reaction",
+    remaining = graph.product("remaining_reaction", "remaining pre-amplified production reaction",
                               MaterialKind.MOLECULAR, state=preamp.state)
     qc_template = graph.product("qpcr_template", "5 µl analytical aliquot",
                                 MaterialKind.MOLECULAR, state=preamp.state)
     after_withdrawal = carried_components("after_withdrawal", after_preamp)
-    graph.react("choose_cycles", "Split the 5 µl analytical aliquot from the production reaction",
+    graph.react("choose_cycles", "Split an analytical aliquot from the production reaction",
                 StepKind.SPLIT, ((preamp, InputRole.TEMPLATE), *zip(after_preamp, roles)),
                 (remaining, qc_template, *after_withdrawal), changes_molecule=False,
                 source=amplification_source)
@@ -197,7 +197,7 @@ def protocol_graph():
                 ((remaining, InputRole.TEMPLATE), *zip(after_withdrawal, roles),
                  (extra_cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.exact(remaining.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."), relations=(MolecularRelation.PCR_PRODUCT,))
+                    statement="Continued PCR uses the actual preamplified remainder with the same v2_Ad1/v2_Ad2 primers. Corces et al. (2016) do not report which eight-base barcode pair each sample received, so the index windows stay N8."), relations=(MolecularRelation.PCR_PRODUCT,))
     final_column = graph.input("final_column", "QIAGEN MinElute PCR purification column (cited 2015 workflow)",
                                MaterialKind.SELECTION)
     bound = graph.product("library_on_column", "Washed and dried MinElute column carrying the indexed library",

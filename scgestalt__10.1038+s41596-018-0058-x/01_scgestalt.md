@@ -26,7 +26,9 @@ Single-cell GESTALT (scGESTALT) writes cumulative CRISPR–Cas9 indels into an i
 - 🟢 Transcriptome libraries: NextSeq 75-cycle high output, standard primers; Read 1 61, Index 1 8 (cell-barcode part 1), Index 2 8 (library index), Read 2 14 cycles.
 - 🟢 The lineage library run (MiSeq 300-cycle kit, 20% PhiX, standard Illumina primers) is: Read 1, 250 cycles (edited barcode array); Index 1, 8 cycles (cell-barcode part 1); Index 2, 8 cycles (library index); Read 2, 14 cycles (8-base cell-barcode part 2 followed by 6-base UMI).
 - 🟢 The two cell-barcode parts form one combinatorial cell identifier. The UMI identifies lineage-transcript molecules; the library index is a sample/library index.
-- 🟡 The upstream inDrops capture oligos and a fully assembled final-library strand remain role-labelled. The scGESTALT-specific amplification primers are transcribed below.
+- 🟡 The two final library views show both primer-derived physical ends for the
+  representative ix1 sample. The upstream capture oligo and unresolved
+  internal read sites remain open.
 
 ## Boundary
 
@@ -61,4 +63,30 @@ Verification: 5 originalprimer tests;19steps/31unresolved0contradictory afteropp
 
 ## Regional round-2 product
 
-The original primer table and Step 93 place GP12 and PE1Sb in the second lineage PCR (PMC6279253 text lines 267–269 and 839–841). The product view retains GP12, including its variable diversity bases, and the copied PE1Sb end. The intervening cassette and original primer footprints remain unresolved.
+The original primer table and Step 93 place GP12 and PE1Sb in the second lineage PCR (PMC6279253 text lines 267–269 and 839–841). The product view retains GP12, including its variable diversity bases, and the copied PE1Sb end. 🔴 The intervening cassette and the primer footprints on the cDNA stay undrawn (2026-12-20 re-check): the protocol prints GP6, PE1Sa, GP12 and PE1Sb but not the hsp70:DsRed–barcode v7 transgene sequence, and neither it nor the cited inDrops protocol (Zilionis et al. 2017, V2 beads; `--find GGGTGTCGGGTGCAG` gives no hit) prints the V3 bead primer that PE1Sa/R2-PCR overlap. 🟡 The GESTALT software example reference in the Supplementary Software zip (`ref.fa`, barcode version not stated) begins `TCGAGCTCAAGCTTCGGAT…`; GP12's 3′ end is `…TCGAGCTCAAGCTTCGGAC`, so the two differ at GP12's 3′-terminal base. Because the reference's identity as barcode v7 is not established, it is not used to place GP12 and is not registered as a published conflict; checking the barcode v7 sequence (e.g. Raj et al. 2018 Nat. Biotechnol. supplement or Addgene record) is the next step.
+
+## Physical library ends and read entry
+
+The primary protocol’s Step 97 uses the same R1-PCRix and R2-PCR pair for
+matched transcriptome and lineage libraries. Supplementary Table 2 prints
+the entire ix1 primer. The displayed strands start with its P5 arm and end
+with the reverse complement of the printed R2-PCR P7 arm. The expression
+product accounts for both final primer contributions. Its full secondary
+RT primer landing geometry remains open. [Primary protocol, Fig. 3 and Step 97](https://pmc.ncbi.nlm.nih.gov/articles/PMC6279253/)
+
+PE1Sb is the 5′ prefix of PE1Sa. In the lineage route, the second reverse copy
+can extend through the rest of the first-round PE1Sa order. Its copied
+15-base suffix provides the R2-PCR site. The opposite round-2 strand carries
+the R1-PCRix contact copied from GP12. The final product therefore retains
+both printed outer arms through bead cleanup, QC sampling and dilution to
+10 nM (Steps 99–102). The computed lineage Read 1 footprint is compatible
+with Nextera and would enter the GP12 diversity tract before the array.
+The exact sequencing primer stocks and occupied index and Read 2 sites
+remain open.
+
+Step 84 delegates transcriptome fragmentation to Zilionis et al. Their
+Steps 146–150 recover the fragmented RNA with AMPure in the STOP workup
+before secondary RT. Their published PE2-N6 and final PCR primers use
+different contacts. The scGESTALT diagram takes the matching final PCR
+orders from its own Step 97 and leaves the version-specific PE2 region
+unassembled. [Cited inDrops original, pp. 51 and 64–65](https://link.springer.com/content/pdf/10.1038/nprot.2016.154.pdf)

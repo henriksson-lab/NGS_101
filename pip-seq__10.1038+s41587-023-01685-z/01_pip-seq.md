@@ -406,3 +406,39 @@ reported NextSeq 2000 instrument and read assignments. Its library
 drawing uses an inferred Read 1 completion and a vendor N701 example.
 The selected barcode boundaries, index member and acquisition cycles
 remain open.
+
+## Unprinted bead oligos and index member (2026-12-20)
+
+- 🔴 The published Methods ("Synthesis of barcoded bead templates", PMC10635830 line 255)
+  print the acrydite seed and the UMI–poly(T) region (`NNNNNNNNNNNNTTTTTTTTTTTTTTTTTTTV`) only.
+  They do not print the four barcode donors, the complementary splints, or the capture-tail
+  donor's 5′ bases. The cited method (ref. 30, Delley and Abate 2021, MOESM4 Supplementary
+  data tables 1–7) prints its own barcodes, splints and end oligo (pBB5
+  `/5Phos/TTCGAG…`), but on a different seed (pBB1 ends `…AAATGCCGATTCCTGCTGAAC`, whereas the
+  PIP-seq seed ends `…CTCTTCC`). So its splints cannot be assigned to the PIP-seq prototype.
+  The page now says this in its labels instead of "unassigned".
+- 🟡 Methods line 267: "standard Nextera P7 indexing primers (N70x)". The P7 primer input is
+  now drawn as the standard Nextera N70x family, P7 + 8-nt index + s7 (inferred, vendor
+  standard). The paper does not report which member each library used.
+- 🟡 Bounded read look (first 20,000 spots of SRR21841190, GSM6620697 `MP20211206_FR_3`, a
+  species-mixing run in GSE202919; reads and manifest under
+  `$CHEM_DATA/reads/pip-seq__10.1038+s41587-023-01685-z/`). The 55-base Read 1 shows
+  8-nt block + `ATG` + 6-nt block + `GAG` + 6-nt block + `TCGAG` + 20 variable bases + poly(T).
+  This run's bead lot (prototype or Fluent commercial) is not stated in its metadata. Reads also
+  cannot tell where a donor ends and a splint begins. The observation is not drawn; it is a lead
+  to check once the bead lot behind each GEO sample has been identified.
+
+## Read evidence on the capture-tail junction (2026-12-22)
+
+Bounded sample: the first 20,000 spots of each run below, Read 1 only. The download script, the reads and the manifest are in `/husky/temp/pip-seq_reads/`, outside the repository. The libraries are matched to runs through Supplementary Table 6 (MOESM7) and the GEO sample titles. Bead identity comes from the Methods: the stopping-point study (heading "Seventy-two-hour hold experiments") names the commercial Fluent beads FB0003067. The other three Methods sections cited here name no catalogue number.
+
+| Run | Library (year) | Read 1 layout from the 5′ end | Bead source |
+|---|---|---|---|
+| SRR19086111 | AO20200302-9XT, gefitinib PC9 (2020) | 7–11 variable bases + constant `GAGTGATTGCTTGTGACGCCTT` + 12–14 variable bases + poly(T) | not stated |
+| SRR19180532 | CD20200916_5XT, CROP-seq (2020) | 8 + `ATGCATC` + 8 + `CCTCGAG` + 8 + 12 + poly(T) | not stated |
+| SRR19180490 | JZ20210405_FR_3, human–mouse mixing (2021) | same as SRR19180532 | not stated |
+| SRR21841190 | MP20211206_FR_3, stopping point (2021) | 8 + `ATG` + 6 + `GAG` + 6 + `TCGAG` + 8 + 12 + poly(T) | commercial FB0003067 |
+
+- 🟢 (read observation) In all three ligated-barcode layouts, the last linker is followed by an 8-nt block drawn from about 96 sequences. In 97–98% of reads the top 96 8-mers cover the block. The block is followed directly by 12 random bases and then poly(T). The modal distance from the end of the linker to the poly(T) is 20 bases. Shorter distances are UMIs that end in T. No constant bases separate the last barcode block from the UMI.
+- 🟡 Consequence for the drawn junction: the sequenced molecule reads `…linker–[8-nt barcode]–N12–T…`. The printed `NNNNNNNNNNNNTTTTTTTTTTTTTTTTTTTV` therefore follows the last barcode block immediately. The only constant sequence available to a splint in that round is the upstream linker. That fits a final donor that carries the last barcode, the UMI and the poly(T) together, but the reads cannot place the ligation point or the splint.
+- 🔴 The 2020 gefitinib run uses a different bead layout. Its 22-nt constant region appears in no published source on disk, only on the upstream drawn page, which is not a source. None of the four layouts shows the Methods' "four barcodes" each separated by linkers, and the Methods do not say which experiments used prototype beads. The reads therefore cannot assign a layout to the drawn prototype route.

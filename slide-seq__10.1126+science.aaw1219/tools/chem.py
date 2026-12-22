@@ -9,7 +9,9 @@ from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_se
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,DetailView
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1
+import nextera as nx
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 
 def add_duplex(sc,key,parts,label):
@@ -56,14 +58,13 @@ NOTES="01_slide_seq.html"
 SOURCE='<a href="https://doi.org/10.1126/science.aaw1219">Rodriques et al., Science2019</a>; PMC6927209 original author-manuscript supplement.'
 SUMMARY = ("Spatially decoded Sequence2 beads capture tissue mRNA. The retained library "
            "pairs bead identity and a molecular tag with transcript sequence.")
-CAVEAT="Selected native branch is source BeadSequence2 (J8+J7,UMI8,T30). Sequence1 is an independently manufactured PC/T7/J6+J7 bead variant, not an aliquot physically split from Sequence2 and not a reason to invent photorelease here. Optical decoding reports14bases whereas Sequence2physicalbarcode has15; exact optical coverage is unassigned. The published author-manuscript supplement is readable; identity with the gated Science-hostedPDF remains unchecked. Printed TSO/SMART and decoderTruseq-1 discrepancies stay public. Native NexteraXT adapter/primer-member geometry and molecular N700index extent remain unassigned;8acquiredindexcycles do not supply those strands."
+CAVEAT="Selected native branch is source BeadSequence2 (J8+J7,UMI8,T30). Sequence1 is an independently manufactured PC/T7/J6+J7 bead variant, not an aliquot physically split from Sequence2 and not a reason to invent photorelease here. Optical decoding reports14bases whereas Sequence2physicalbarcode has15; exact optical coverage is unassigned. The Science-hosted published supplement PDF and the author-manuscript supplement print the same bead, decoding and library methods and Table S1. Printed TSO/SMART and decoderTruseq-1 discrepancies stay public. The shown Nextera XT reference uses the documented N700 family. Its eight index positions are known, while the actual index member and genomic cut positions are unspecified."
 BARCODE=feature("slide.bead","spatial_barcode","whitelist",group="slide.bead",whitelist="decoded Slide-seq beadpool")
 UMI=feature("slide.umi","umi","random")
-INDEX=feature("slide.index","sample_index","unknown",note="N700series member/physical index extent unassigned in capped pass")
+INDEX=feature("slide.index","sample_index","unknown",note="N700-series family carries eight bases; study member unassigned")
 SMART="AAGCAGTGGTATCAACGCAGAGT"
 TSO_DNA="AAGCTGGTATCAACGCAGAGTGAAT"
 TSO_WRITTEN=TSO_DNA+"rG+GrG"
-from illumina import TRUSEQ_P5_FULL
 TRUSEQ5=TRUSEQ_P5_FULL
 def tag_parts():return [Segment("native TruSeq handle",TRUSEQ_PCR_HANDLE,"r1"),Segment("barcode block1","J"*8,"cbc",placeholder=True,feature=BARCODE),Segment("source bead linker",BEAD_LINKER),Segment("barcode block2","J"*7,"cbc",placeholder=True,feature=BARCODE),Segment("UMI","N"*8,"umi",placeholder=True,feature=UMI),Segment("poly(dT)30","T"*30)]
 def bead_parts():return [Segment("source T8prefix","T"*8),*tag_parts()]
@@ -102,48 +103,98 @@ def ligated_decoder_scene(annealed):
   primer_key=name+" decoder"
   bead=annealed.strands[bead_key]
   primer=annealed.strands[primer_key].segs[0]
-  joined_probe=role("Reported probe attachment; occupied sequence unresolved")
+  joined_probe=role("Ligated SOLiD probe; probe sequences not published by Life Technologies")
   sc.strand(bead_key,bead.segs,mod5=bead.mod5,label=bead.label)
   sc.anneal(primer_key,(joined_probe,primer),to=bead_key,pair=(primer.name,anchor),
             unpaired=(joined_probe.name,),label=f"Probe-bearing {name} decoder")
   sc.junction(primer_key,joined_probe.name,primer.name,
-              "Reported probe 3′ to decoder 5′ attachment; local bases unresolved")
+              "Reported probe 3′ to decoder 5′ ligation")
  return sc
 
 
-def preamp_parts():return [*tag_parts(),role("transcript cDNA"),role("native SMART-primer-derived opposite end; printedTSOfootprint unresolved",inferred=True)]
+# The SMART primer's 3' 17 nt equal the printed TSO's TGGTATCAACGCAGAGT, which the
+# first strand copies.  PCR products therefore end in the full printed SMART primer,
+# followed by the TSO's GAAT and the copied 3' G triplet; this holds for both the
+# printed TSO and the Slide-seqV2 TSO, which differ only 5' of that 17-nt contact.
+SMART_CONTACT_NT=17
+TSO_TAIL="GAAT"
+SMART_ORDER=Construct([Segment("SMART PCR primer",SMART)],name="Printed SMART PCR primer")
+def preamp_parts():return [*tag_parts(),role("transcript cDNA"),
+ Segment("copied template-switch G triplet","CCC",inferred=True),
+ Segment("copied TSO GAAT",revcomp(TSO_TAIL),inferred=True),
+ Segment("SMART primer complement",revcomp(SMART),inferred=True)]
 def preamp_scene():
  sc=Scene();add_duplex(sc,"expected preamp",preamp_parts(),"expected two-primer bounded preamplified DNA")
  sc.strand("prior populations",[role("possible bead-linked originals, RNA, TSO/decoder/primer products and other copies; recovery unresolved")],label="independent original/copy populations")
  return sc
-def tagged_scene():
- sc=Scene();sc.strand("barcoded tagged fragment",[*tag_parts(),role("native transcript fragment"),role("native NexteraXTn7-tagged opposite end; gap/strand geometry unassigned")],label="actual tagged precursor; no completed P5/P7shell")
- sc.strand("other populations",[role("possible prior amplicons, bead-linked originals/RNA/oligos, nonamplifying tagged/offtarget fragments; physical partition unresolved")],label="independent possible co-carried species; nonamplification is not discard")
- return sc
-def library_forward_region():
- sc=Scene()
- sc.strand("bead-handle copy",[Segment("copied bead handle",revcomp(TRUSEQ_PCR_HANDLE),inferred=True)],
-           label="INFERRED — representative complementary bead handle")
- footprint=len(TRUSEQ_PCR_HANDLE)
- sc.anneal("Truseq5",[Segment("free Truseq5 5′ tail",TRUSEQ5[:-footprint]),
-                     Segment("Truseq5 3′ arm",TRUSEQ5[-footprint:])],
-           to="bead-handle copy",pair=("Truseq5 3′ arm","copied bead handle"),
-           unpaired=("free Truseq5 5′ tail",),label="published Truseq5")
- return sc
-
-FINAL_LIBRARY=Construct([role("Truseq5-derived native Read1 end"),*tag_parts()[1:],role("native transcript fragment"),role("N700indexed opposite end; native extent unassigned",molecular_feature=INDEX)],name="Slide-seq source-limited native endpoint")
-SEQ_PRIMERS = ()
-FINAL_CAPTION = ("Sequence2 library model. The two barcode blocks contain 8 and 7 bases, "
-                 "with an 18-base linker and an 8-base UMI. The outer and index ends remain open.")
-SEQUENCING_ENDING = ("The published supplement specifies the NovaSeq S2 run. "
-                     "The exact N700 member, molecular index extent and native primer entry remain open.")
-READ_SPECS = (
-    sp.read_spec("Read 1", 42, "Sequence2 barcode blocks, linker and UMI. "
-                 "The represented physical region contains 41 bases before oligo(dT).", "extract"),
-    sp.read_spec("Index 1 (i7)", 8, "N700 sample index", "demultiplex"),
-    sp.read_spec("Read 2", 50, "Transcript-derived sequence", "include"),
-    sp.read_spec("Index 2 (i5)", None, "Unassigned in the inspected run recipe", "undetermined"),
+KIT_SOURCE = (
+    "Rodriques Supplementary Methods, PCR cleanup and Nextera Tagmentation, and Illumina "
+    "Adapter Sequences v01 (February 2016), pp. 12–13, Nextera XT adapter and N700 primer family."
 )
+TRUSEQ5_ORDER = Construct([
+    Segment("TruSeq5 P5 flank", TRUSEQ5[:-len(TRUSEQ_READ1)], "p5"),
+    Segment("TruSeq Read 1 site", TRUSEQ_READ1, "r1"),
+], name="Published TruSeq5 primer")
+N700_ORDER = Construct([
+    Segment("N700 P7 flank", P7, "p7", inferred=True),
+    Segment("N700 index", "N" * 8, "cbc", placeholder=True, inferred=True, feature=INDEX),
+    Segment("N700 annealing arm", nx.S7, "r2", inferred=True),
+], name="Compatible N700 primer family")
+N7_TAG = Segment("Transferred N7–mosaic end", nx.ADAPTOR_S7, "r2", inferred=True)
+STAGGER = Segment("Transcript bases across stagger", "N" * nx.TAGMENTATION_GAP,
+                  placeholder=True, inferred=True)
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.NEXTERA["I1"], sp.NEXTERA["R2"])
+SEQUENCING_ENDING = (
+    "The supplement reports 42 bases in Read 1, eight in Index 1 and 50 in Read 2. "
+    "The represented bead supplies 41 bases before oligo(dT). Cycle 42 therefore "
+    "enters the dT tract. The selected N700 member and loaded sequencing oligo orders remain open."
+)
+
+
+def tag_populations(scene):
+    scene.strand("other populations", [
+        role("Possible prior amplicons, bead-linked originals, RNA, oligos and other tagged fragments"),
+    ], label="Other species may remain in the preparation")
+
+
+def tagged_scene(filled=False):
+    """Selected bead-end fragment with the N7 tag donated to its opposing strand."""
+    head, *bead = tag_parts()
+    strand = [head, *bead, role("Retained transcript cDNA")]
+    opposite = [N7_TAG, *complement_segments([STAGGER]), *complement_segments(strand)]
+    top = [*strand, STAGGER, *complement_segments([N7_TAG])] if filled else strand
+    scene = Scene()
+    scene.strand("bead-side DNA", top, label="Inferred retained bead-side fragment")
+    scene.anneal("N7-bearing opposing strand", opposite, to="bead-side DNA",
+                 pair=(head.name + "'", head.name),
+                 unpaired=tuple(part.name for part in opposite if part.is_role_token()),
+                 label="Inferred product of the compatible N7 transfer")
+    tag_populations(scene)
+    return scene
+
+
+def sequencing_copy(index_contact):
+    """Trace the full bead-side library strand through both primer extensions."""
+    indexed = index_contact.product("N700-primed daughter")
+    forward = PrimerExtension(indexed, TRUSEQ5_ORDER, len(TRUSEQ_PCR_HANDLE),
+                              "TruSeq5 pairs with the bead-handle complement on the indexed daughter.")
+    inferred = forward.product("Inferred hybrid TruSeq5/N700 sequencing duplex")
+    if not inferred.top().endswith(revcomp(N700_ORDER.top())):
+        raise ValueError("The reciprocal copy must retain the N700 family index and P7 tail")
+    labels = [
+        *(part.name for part in TRUSEQ5_ORDER),
+        *(part.name for part in tag_parts()[1:]),
+        "Retained transcript cDNA", "Transcript bases across stagger",
+        "Mosaic end complement", "N7 arm complement", "N700 index", "P7 complement",
+    ]
+    library = Construct([
+        replace(part, name=label)
+        for part, label in zip(inferred.segments, labels, strict=True)
+    ], name=inferred.name)
+    return library, forward
+
+
+
 def oligos():
  yield oligo("Sequence2native bead DNA",bead_parts(),mods="native5′linker")
  yield "Printed TSO:5′-"+TSO_WRITTEN+"-3′ (2RNA G,middleLNA G; no repair)"
@@ -165,18 +216,20 @@ def protocol_graph():
  g.declare_reviewed_scope(("decode_primer_wash_selection","decode_primer_wash"),
                           "Published Supplementary Materials, Puck sequencing")
  probe_view=Scene()
- probe_view.strand("SOLiD probe stock",[role("Fluorescent probe orders and terminal chemistry unassigned")])
+ probe_view.strand("SOLiD probe stock",[role("Fluorescent SOLiD probes; Life Technologies does not publish their sequences")])
  probe_view.note("SOLiD probe stock", "The productive probe 3′ end faces the annealed decoder’s "
-                 "printed 5′ phosphate. The occupied probe register remains unassigned.")
- probe=inp("solid_probes","SOLiDSR75 sequencing probes; exact probe species unassigned",MaterialKind.OLIGO,probe_view);lig=inp("decoding_ligase","T4DNAligase;2ligations/primer for10primers")
+                 "printed 5′ phosphate. The probe sequences and docking register are not published.")
+ probe=inp("solid_probes","SOLiD SR75 ligation probes (sequences not published by Life Technologies)",MaterialKind.OLIGO,probe_view);lig=inp("decoding_ligase","T4 DNA ligase")
+ ligation_cycles=inp("decoding_ligation_cycles","Two ligations per decoding primer for ten primers",MaterialKind.CONDITION)
  geo=AdapterLigationGeometry.unavailable(
      "Two distinct full-length decoder cycles retain the template-paired decoder’s printed 5′ phosphate. "
-     "The SOLiD probe orders, their docking register and the exact chemical bond remain open.",dec.state,probe.state)
+     "Life Technologies does not publish the SOLiD probe sequences, so their docking register and exact bond are not drawn.",dec.state,probe.state)
  retained_puck = ligated_decoder_scene(dec.state)
  ligation_mixture = deepcopy(retained_puck)
  ligation_mixture.strand("Flow-cell solution", [role("Possible unbound probes and ligation reagents")])
  dec=op("decode_ligate","Ligate SOLiD probe onto annealed decoder strand; image",StepKind.LIGATION,
-        ((dec,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),
+        ((dec,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL),(lig,InputRole.CATALYST),
+         (ligation_cycles,InputRole.CONDITION)),
         ligation_mixture,geometry=geo)
  puck_source = "Associated NIHMS1036108 Slide-seq Supplementary Materials, Puck sequencing"
  retained_decoder = out("decode_on_puck", "Probe-bearing decoding strands retained on the puck",
@@ -204,11 +257,14 @@ def protocol_graph():
  proteinase=inp("proteinase","ProteinaseK/SDS tissue digestion37°C40min")
  cdna=op("digest_tissue","Digest tissue before physical bead recovery",StepKind.DEPROTEINIZATION,((cdna,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),cdna.state)
  cdna=clean("recover_beads","Vigorouspipetting;removeglass;pellet/washbeads repeatedly thenwater",cdna)
- f=inp("pre_forward","TruseqhandlePCRprimer",MaterialKind.OLIGO,TRUSEQ_PCR_HANDLE);r=inp("pre_reverse","sourceSMARTPCRprimer",MaterialKind.OLIGO,SMART);p=inp("pre_pol","KAPAHiFiHotStart;4cycles65°C+9cycles67°C")
+ f=inp("pre_forward","TruseqhandlePCRprimer",MaterialKind.OLIGO,TRUSEQ_PCR_HANDLE);r=inp("pre_reverse","sourceSMARTPCRprimer",MaterialKind.OLIGO,SMART_ORDER);p=inp("pre_pol","KAPAHiFiHotStart;4cycles65°C+9cycles67°C")
  water=g.input("pre_pcr_water","Water added to the bead-library PCR mix",MaterialKind.CONDITION)
  g.declare_reviewed_scope((water.id,),SOURCE)
  amp=out("preamp","native preamplified DNA plus possible originals",preamp_scene())
- g.react("pre_pcr","INFERRED SMART junction—amplify actual bead-bound ssDNA",StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST),(water,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason="Actual full-prefix beadssDNA provided; source printedTSO/SMART discrepancy leaves opposite-end/firstcycle geometry unresolved."))
+ g.react("pre_pcr","INFERRED SMART junction—amplify actual bead-bound ssDNA",StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST),(water,InputRole.CONDITION)),(amp,),geometry=StrandPCRGeometry(cdna.state,(PCRStrandContact("native bead DNA",r.id,SMART_ORDER,SMART_CONTACT_NT),),
+   "The printed SMART primer's 3′ 17 nt pair with the first-strand copy of the printed TSO. "
+   "The TruSeq handle primer then copies the SMART-primed strand. The primer's 5′ AG is not "
+   "in the printed TSO (see the TSO discrepancy) but is carried by the product."))
  amp=clean("pre_cleanup","Recover preamplified cDNA by 0.6× AMPure cleanup",amp)
  pre_qc=out("preamp_bioanalyzer_sample","Bioanalyzer aliquot of purified preamplified cDNA",kind=MaterialKind.QC)
  retained=out("measured_preamp","Preamplified cDNA retained after measurement",amp.state)
@@ -221,7 +277,8 @@ def protocol_graph():
          ((retained,InputRole.TEMPLATE),),(tag_aliquot,reserve),changes_molecule=False)
  g.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced tagmentation aliquot."))
  stock=inp("tagment_stock","Nextera XT Amplicon Tagment Mix",MaterialKind.MOLECULAR)
- transposome=out("transposome","Native adapter contribution of the loaded stock",kind=MaterialKind.ADAPTER)
+ transposome=out("transposome","N7 contribution in the represented tagmentation outcome",
+                 Construct([N7_TAG]),kind=MaterialKind.ADAPTER)
  tn5=out("tn5","Catalytic contribution of the same stock",kind=MaterialKind.CATALYST)
  g.react("tagment_stock_roles","Identify adapter and catalyst roles of the Nextera XT stock",
          StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(transposome,tn5),changes_molecule=False)
@@ -237,42 +294,43 @@ def protocol_graph():
          StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(nt_buffer,InputRole.CONDITION)),
          (stopped,),changes_molecule=False,source="Illumina Nextera XT 15031942 Rev. C p. 24; exact study revision unassigned")
  tagged=stopped
- f=inp("library_forward","sourceTruseq5",MaterialKind.OLIGO,TRUSEQ5);r=inp("library_reverse","nativeN700indexprimer; exactmember/fullstrand unassigned",MaterialKind.OLIGO);p=inp("library_pol","Native indexing PCR polymerase")
+ f=inp("library_forward","Published TruSeq5 primer",MaterialKind.OLIGO,TRUSEQ5_ORDER)
+ r=g.input("library_reverse","Compatible N700 index-primer family",MaterialKind.OLIGO,
+           state=N700_ORDER,inferred=True,source=KIT_SOURCE)
+ p=inp("library_pol","Native indexing PCR polymerase")
  indexing_program=inp("index_cycle_program", "95 °C for 30 s, then 12 cycles of 95 °C "
                       "for 10 s, 55 °C for 30 s and 72 °C for 30 s, then 72 °C "
                       "for 5 min and hold at 10 °C", MaterialKind.CONDITION)
  pre_cycle_program=inp("index_fill_program", "72 °C for 3 min", MaterialKind.CONDITION)
  g.declare_reviewed_scope((indexing_program.id, pre_cycle_program.id),
                           "Rodriques Supplementary Methods, PCR cleanup and Nextera Tagmentation, lines 118–128")
- extended_view=tagged_scene()
- candidate=extended_view.strands["barcoded tagged fragment"].segs[0]
- copied_handle=Segment("Copied native bead handle",revcomp(candidate.top),inferred=True)
- extended_view.anneal("reference bead-handle copy",[copied_handle],
-                       to="barcoded tagged fragment",pair=(copied_handle.name,candidate.name),
-                       label="INFERRED — local complement in a successfully extended candidate")
- extended_view.note("reference bead-handle copy","The retained local interval can support the "
-                    "Truseq5 reference contact. The exact founding strand extent and opposite "
-                    "N700 site are unassigned.")
+ extended_view=tagged_scene(filled=True)
  extended=out("initial_extension_out","Tagged preparation after the pre-cycle extension",extended_view)
  carried_f=out("cycling_forward","Truseq5 primer carried in the same well",f.state,MaterialKind.OLIGO)
  carried_r=out("cycling_reverse","N700 primer carried in the same well",r.state,MaterialKind.OLIGO)
  carried_p=out("cycling_enzyme","Indexing polymerase carried in the same well",kind=MaterialKind.CATALYST)
- g.react("initial_extension","Native 72 °C pre-cycle extension; fill geometry unassigned",
+ g.react("initial_extension","INFERRED — fill the stagger and copy the transferred N7 arm",
          StepKind.EXTENSION,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
                               (r,InputRole.STRUCTURAL),(p,InputRole.CATALYST),(pre_cycle_program,InputRole.CONDITION)),
          (extended,carried_f,carried_r,carried_p))
- final=tagged_scene();add_duplex(final,"expected library",list(FINAL_LIBRARY),"expected native daughter; prior populations retained")
- library=out("library","Slide-seq native indexed library",final,MaterialKind.LIBRARY)
- g.react("library_pcr","Amplify the extended preparation in the same well",StepKind.PCR,
+ contacts=StrandPCRGeometry(
+     extended.state,
+     (PCRStrandContact("N7-bearing opposing strand",carried_f.id,TRUSEQ5_ORDER,len(TRUSEQ_PCR_HANDLE)),
+      PCRStrandContact("bead-side DNA",carried_r.id,N700_ORDER,len(nx.S7))),
+     "The compatible filled fragment preserves the bead handle opposite the N7 arm.",
+     template_id=extended.id)
+ _, index_contact=contacts.bindings()
+ library_construct,forward_copy=sequencing_copy(index_contact)
+ final=Scene()
+ add_duplex(final,"expected library",list(library_construct),library_construct.name)
+ tag_populations(final)
+ library=out("library","Slide-seq indexed library with both PCR-derived ends",final,MaterialKind.LIBRARY)
+ g.react("library_pcr","Amplify the retained bead-end fragment with TruSeq5 and N700",StepKind.PCR,
          ((extended,InputRole.TEMPLATE),(carried_f,InputRole.STRUCTURAL),
           (carried_r,InputRole.STRUCTURAL),(carried_p,InputRole.CATALYST),
-          (indexing_program,InputRole.CONDITION)),(library,),
-         geometry=PCRGeometry.unavailable(extended.state,reason="The same well carries the "
-             "extended tagged preparation and its reagents into cycling. The N700 member and "
-             "early-cycle adapter geometry remain unassigned."))
- g.annotate(DetailView("library_pcr","INFERRED — native bead-side Truseq5 binding",
-     "The printed Truseq5 3′ arm pairs with the complement of the printed bead handle. The opposite N700 footprint and native complete paired substrate remain open.",
-     state=library_forward_region()))
+          (indexing_program,InputRole.CONDITION)),(library,),geometry=contacts,source=KIT_SOURCE)
+ g.annotate(DetailView("library_pcr","TruSeq5 contact on the indexed daughter",
+     forward_copy.statement,state=forward_copy))
  library=clean("final_cleanup","Recover indexed library by 0.6× AMPure cleanup",library)
  qc=out("library_bioanalyzer_sample","Bioanalyzer aliquot of purified library",kind=MaterialKind.QC)
  measured=out("measured_library","Purified library retained after measurement",library.state,MaterialKind.LIBRARY)
@@ -307,12 +365,13 @@ def protocol_graph():
          changes_molecule=False, source=run_source)
  g.declare_reviewed_scope(("lane_library_companions", "pool_sequencing_lane", lane_pool.id,
                            instrument.id, "load_sequencing_lane", flowcell.id), run_source)
- g.sequence(flowcell,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},
+ g.sequence(flowcell,SequencingPlan(library=library_construct,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},
                                   read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
                                   limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","final_bioanalyzer","quantify_library","normalization_diluent","normalize_library","normalized_library"),SOURCE)
+ g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decoding_ligation_cycles","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","final_bioanalyzer","quantify_library","normalization_diluent","normalize_library","normalized_library"),SOURCE)
  graph.annotate(SourceDiscrepancy("tso", "Template-switch oligo versus SMART PCR primer",
-     (SourceClaim("Published supplement Table S1 (PMC NIHMS1036108 supplement-1.docx, text line 316)",
+     (SourceClaim("Published Science Supplementary Materials aaw1219_Rodriques_SM.pdf Table S1 (p. 32) "
+                  "and the author-manuscript supplement-1.docx Table S1 (text line 316)",
                   "TSO AAGCTGGTATCAACGCAGAGTGAATrG+GrG"),
       SourceClaim("same published Table S1 (text line 314)",
                   "SMART PCR primer AAGCAGTGGTATCAACGCAGAGT; the printed TSO lacks the primer's "
@@ -320,14 +379,15 @@ def protocol_graph():
       SourceClaim("Stickels et al. 2021 (Slide-seqV2) Supplementary Table 6 and Online Methods "
                   "(same Qiagen order #339414YCO0076714)",
                   "TSO AAGCAGTGGTATCAACGCAGAGTGAATrG+GrG")),
-     "Display the TSO exactly as printed; the cDNA PCR is modelled at role level and no SMART-end "
-     "bases are inferred. The SMART end is lost from the final library by tagmentation.",
+     "Display the TSO exactly as printed. The preamplified end is inferred from the SMART primer, "
+     "whose 3′ 17 nt match the printed TSO; the TSO's GAAT and copied G triplet follow under either "
+     "TSO reading. The SMART end is lost from the final library by tagmentation.",
      "The published author-manuscript supplement is a Word document whose text layer gives the value directly.",
      "Whether the TSO omission is a transcription error is unresolved; the Science-hosted "
-     "supplement PDF was not obtained."))
+     "supplement PDF prints the same value as the author manuscript."))
  for name, printed, expected in DECODING_MISMATCHES:
      graph.annotate(SourceDiscrepancy("decoder", f"Decoding primer {name} versus its recessed series",
-         (SourceClaim("Published supplement Table S1 (supplement-1.docx text lines 317-321)",
+         (SourceClaim("Published Science supplement Table S1 (p. 32) and supplement-1.docx text lines 317-321",
                       f"{name} /5Phos/{printed}"),
           SourceClaim("Computed from the same table: the primer series is the reverse complement "
                       "of the bead TruSeq handle CTACACGACGCTCTTCCGATCT, recessed by n 5′ bases "

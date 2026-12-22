@@ -61,8 +61,10 @@ def render() -> str:
         'Rolling-circle amplification repeats the labelled cDNA, preserving its '
         'identifiers in each repeat. Fragmentation then samples different '
         'intervals from those repeats. Supplementary Fig. 3 supports the '
-        'S5/mosaic-end arm. The full TTE Mix adapter and the opposite ends of '
-        'the selected fragments remain unresolved.</p>',
+        'S5/mosaic-end arm. The paper does not print the TTE Mix adapter oligos; '
+        'the page draws Nextera-type S5–ME and S7–ME arms (inferred), which the printed '
+        'Tn5-i5 and Tn5-i7 primers match. The far Tn5 end of each selected fragment lies '
+        'beyond the tag1 or TSO priming site and is not copied into the library.</p>',
         panel(linker.rows(), cls="long",
               caption="INFERRED — The printed linker pairs with both cDNA ends. "
                       "The windows show sequence compatibility; the strand processing during assembly is unassigned."),

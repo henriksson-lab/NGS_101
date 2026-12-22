@@ -19,8 +19,8 @@ DEFINITION = SimpleNamespace(
     caveat=("Figure S1A and Methods S1 step 10 support the ATAC cell-barcode and index layout. "
             "The 10x CG000168 Rev A guide supports the ATAC library continuation. "
             "The cited CG000209 Rev D original remains open. The SBO RPIX index is six bases "
-            "within an eight-cycle mixed-run Index 1 read, and the Methods leave its primer "
-            "assignment open. Table S1 lists the 18-base sample barcodes represented here "
+            "within an eight-cycle mixed-run Index 1 read. The Methods name no SBO Index 1 or "
+            "Read 2 primer; the page draws the TruSeq Small RNA contacts formed by the RPIX arm as inferred. Table S1 lists the 18-base sample barcodes represented here "
             "as a variable interval."),
     title='SNuBar-ATAC — oligo sample multiplexing for scATAC',
     doi='10.1016/j.molcel.2021.09.026',
@@ -50,6 +50,11 @@ SBO_READ1_PRIMER = "TCGTCGGCAGCGTCTGGTATCAACGCAGAGTAG"
 SBO_I5_INDEX_PRIMER = "CTACTCTGCGTTGATACCAGACGCTGCCGACGA"
 _SRC = ("Wang et al. 2021 STAR Methods (PMC8611914 JATS line 193; key resources line 775-777; "
         "published Document S2 lines 1697-1698); Methods S1 step 10")
+_SMALL_RNA_SRC = ("INFERRED standard-primer contact: Illumina TruSeq Small RNA arm (Illumina Adapter "
+                  "Sequences #1000000002694); 10x CG000477 Rev E p. 72 reads Small RNA Read 2 libraries "
+                  "on NextSeq 500/550 without custom primers. Wang et al. name no SBO Index 1 or Read 2 primer.")
+if RPIX_INNER_ARM + SBO_HANDLE != il.TRUSEQ_SMALL_RNA_PCR_ARM:
+    raise AssertionError("printed RPIX arm no longer equals the TruSeq Small RNA PCR arm")
 if revcomp(SBO_TAIL) != SBO_READ1_PRIMER or SBO_I5_INDEX_PRIMER != SBO_TAIL:
     raise AssertionError("printed SBO tail and spiked sequencing primers no longer interlock")
 if revcomp(SBO_CST) != nx.S5:
@@ -113,6 +118,13 @@ def sbo_library():
                   "Spiked into the NextSeq run; reads the 18-bp sample barcode then 8-bp UMI."),
         sp.custom("Index 2 (i5)", "SNuBar I5 index primer", SBO_I5_INDEX_PRIMER, _SRC,
                   "Spiked into the NextSeq run; reads the 16-bp cell barcode."),
+        sp.custom("Index 1 (i7)", "Candidate Small RNA index contact",
+                  revcomp(il.TRUSEQ_SMALL_RNA_PCR_ARM), _SMALL_RNA_SRC,
+                  "INFERRED: not named by the study. The RPIX arm completes the TruSeq Small RNA "
+                  "index-read site; six index cycles, then two P7 bases."),
+        sp.custom("Read 2", "Candidate Small RNA Read 2 contact", il.TRUSEQ_SMALL_RNA_PCR_ARM,
+                  _SMALL_RNA_SRC,
+                  "INFERRED: not named by the study; reads the UMI, then the sample barcode."),
     )
     problems = sp.verify(lib, primers, required_roles=tuple(p.role for p in primers))
     if problems:
@@ -158,7 +170,8 @@ SPEC = SimpleNamespace(
     SUMMARY=("The ATAC mates map genomic accessibility. Both libraries use Index 2 "
              "for the cell barcode. In the separate SBO library, custom Read 1 supplies "
              "the sample barcode and UMI. The mixed run acquires 50/8/16/50 cycles "
-             "in R1/i7/i5/R2 order. The SBO sites for i7 and Read 2 remain unassigned."),
+             "in R1/i7/i5/R2 order. The study names no SBO Index 1 or Read 2 primer; the SBO "
+             "library carries the TruSeq Small RNA sites for both (inferred contacts)."),
     CAVEAT=DEFINITION.caveat,
     FINAL_LIBRARY=ATAC_FINAL, SEQ_PRIMERS=ATAC_SEQ_PRIMERS,
     FINAL_CAPTION=DEFINITION.sequencing, SEQUENCING_INTRO=DEFINITION.sequencing,
@@ -522,13 +535,12 @@ def _local_graph(d, final, primers):
                    SequencingPlan(library=final, primers=tuple(primers),
                                   acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS))
     graph.sequence(sbo_readout, SequencingPlan(library=barcode_final, primers=tuple(barcode_primers),
-        acquired_roles=("Read 1", "Index 2 (i5)"),
-        read_lengths={"Read 1": 50, "Index 2 (i5)": 16},
-        unplaced_reads=(
-            sp.read_spec("Index 1 (i7)", 8, "RPIX i7 has 6 bases; SBO primer/site unassigned", "undetermined"),
-            sp.read_spec("Read 2", 50, "SBO primer/site unassigned in this mixed run", "undetermined"),
-        ),
-        limitation="Methods S1 step 10 acquires R1/I1/I2/R2 at 50/8/16/50 cycles for the mixed libraries. SBO R1 and I2 sites are source-defined; SBO Index 1 and Read 2 primer assignments remain unresolved. Its RPIX index is six bases. The linked demultiplexing scripts process the resulting reads and do not assign those contacts."))
+        acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS,
+        limitation="Methods S1 step 10 acquires R1/I1/I2/R2 at 50/8/16/50 cycles for the mixed libraries. "
+                   "SBO Read 1 and Index 2 primers are spiked by the study. It names no SBO Index 1 or Read 2 "
+                   "primer; the RPIX arm forms the TruSeq Small RNA sites, drawn as inferred standard-primer "
+                   "contacts (10x CG000477 Rev E reads such libraries on NextSeq 500/550). The six-base RPIX "
+                   "index occupies the first six of eight Index 1 cycles."))
     reviewed.extend(("gem_enzyme", "gem_gap_fill", "cell_barcode_primer", "gem_linear_amplification",
         "atac_template", "barcode_template", "atac_forward", "atac_reverse", "atac_polymerase", "atac_pcr",
         "atac_selection", "atac_cleanup", "atac_library", "sbo_forward", "sbo_reverse", "sbo_polymerase",

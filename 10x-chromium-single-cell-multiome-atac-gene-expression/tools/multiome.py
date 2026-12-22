@@ -26,11 +26,20 @@ SUMMARY = ("The two libraries share a 16-base GEM barcode. In gene expression, R
            "both mates map accessible DNA, Index 1 gives the sample index, and Index 2 "
            "gives the GEM barcode after an 8-base spacer in the standard recipe.")
 CAVEAT = ("CG000338 RevG prints both gel-bead structures and complete final-library layouts. "
-          "Selected barcode/UMI/index values stay variable. Full physical transposon, TSO, "
-          "preamp primer and adaptor structures and the ATAC barcode-joining "
-          "mechanism remain unassigned in this model. The same catalogue number in CG000331 Rev E "
-          "supplies the cDNA primer pair. Inferred regions and source-limited "
-          "reactions remain explicit. SI-PCR PrimerB is catalog-linked to PN-2000128 in CG000168 RevA.")
+          "Selected barcode/UMI/index values stay variable. 10x does not print the ATAC Enzyme B "
+          "transposon strands, the Template Switch Oligo PN-3000228 or the Pre-Amp Primers "
+          "PN-2000271, and does not describe how the ATAC bead oligo joins the tagged fragment. "
+          "The tagged ends are drawn as standard Nextera mosaic-end adapters (inferred from the "
+          "printed final ATAC layout). Same catalogue numbers printed in other 10x guides supply "
+          "the cDNA primer pair (CG000331 Rev E), Adaptor Oligos PN-2000094 (CG000315 Rev E) "
+          "and SI-PCR Primer B PN-2000128 (CG000168 Rev A). Inferred regions and source-limited "
+          "reactions remain explicit.")
+
+PCR_PRIMER_EXCEPTIONS = {
+    "preamp_pcr": "CG000338 Rev G §4.1 names Pre-Amp Primers PN-2000271 only by part number. "
+                  "CG000338 Rev B, F and G print no oligo sequences for it, and the part is "
+                  "specific to the Multiome kit.",
+}
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
                        whitelist="10x-multiome-gem-barcode")
@@ -168,6 +177,70 @@ GEX_BARCODED = Construct([
 ], name="GEX cDNA, inferred distal primer footprint")
 
 
+# CG000338 Rev G §7.3 names Adaptor Oligos PN-2000094 without printing its strands.
+# The same catalogue part is printed in CG000315 Rev E, Appendix p. 62 (Protocol
+# Step 3.3): 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' paired with
+# 3'-TCTAGCCTTCTCG-5'. Catalogue-linked assignment, not a Rev G reprint.
+GEX_ADAPTER_SOURCE = ("10x CG000315 Rev E, Appendix p. 62, Protocol Step 3.3, Adaptor Oligos "
+                      "PN-2000094 (same catalogue part as CG000338 Rev G §7.3)")
+
+
+def gex_adapter_stock() -> Scene:
+    long = seg("PN-2000094 Partial Read 2 strand", il.INDEX1_PRIMER, "r2", inferred=True)
+    stem = seg("PN-2000094 short stem", il.STEM_COMPLEMENT, "r2", inferred=True)
+    tip = seg("adaptor 3′ dT", "T", inferred=True)
+    stock = Scene()
+    stock.strand("long", [long], label="INFERRED PN-2000094 long strand")
+    stock.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
+                 label="INFERRED PN-2000094 short strand")
+    stock.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime")
+    return stock
+
+
+def gex_ligation(substrate: Scene, stock: Scene):
+    """Join the printed same-part adaptor to the dA-tailed barcode-bearing cDNA end."""
+    donor = stock.strands["long"].segs[0]
+    stem, tip = stock.strands["short"].segs
+    top = substrate.strands["top"]
+    bottom = substrate.strands["bottom"]
+    flank, da = top.segs[-2:]
+    ready = deepcopy(stock)
+    ready.anneal("recipient", [flank, da], to="short",
+                 pair=(da.name, tip.name), above=True, label="Local prepared cDNA 3′ end")
+    donor_end, = ready.overhangs
+    recipient = next(end for end in substrate.overhangs if end.strand == "top")
+    reference = Construct([*top.segs, donor], name="Multiome adaptor-ligated GEX precursor")
+    sealed = Scene()
+    sealed.strand("top", reference.segments, label="INFERRED — " + reference.name, mod5=top.mod5)
+    sealed.anneal("bottom", [stem, tip, *bottom.segs], to="top",
+                  pair=(stem.name, donor.name), label="short adaptor strand on the complementary strand")
+    sealed.junction("top", da.name, donor.name)
+    sealed.junction("bottom", tip.name, bottom.segs[0].name)
+    sealed.overhang("bottom", bottom.segs[-1].name, polarity="3-prime", owner="substrate",
+                    text="Opposite 3′ dA in this one-junction view")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", substrate, ready, contact_pairs=((donor_end, recipient),),
+        statement=GEX_ADAPTER_SOURCE + " prints the adaptor strands and the dA/dT ligation "
+        "product. CG000338 Rev G Appendix pp. 80–81 prints the same Read 2 arm in the "
+        "final gene-expression library.")
+    return geometry, sealed, reference
+
+
+def gex_index_geometry(reference: Construct) -> PCRGeometry:
+    forward_site = GEX_BEAD.segments[0].top[:13]
+    if not GEX_TT_I5.segments[-1].top.endswith(forward_site):
+        raise ValueError("TT i5 footprint must be at the printed primer's 3′ end")
+    reverse_arm = GEX_TT_I7.segments[-1].top
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer("TT i5 3′ footprint", forward_site, len(forward_site), inferred=True),
+        PCRPrimer("TT i7 3′ arm", reverse_arm, len(reverse_arm), inferred=True),
+        statement=TT_PRIMER_SOURCE + " prints both TT Set A 3′ arms. The i5 arm overlaps "
+        "13 bases of the printed bead partial Read 1; the i7 arm is the reverse complement "
+        "of the PN-2000094 Partial Read 2 strand. The well, and so its index pair, is a "
+        "per-sample choice.")
+
+
 def atac_intermediate(*, barcoded: bool) -> Scene:
     """Follow a representative S5/S7 fragment and its source-printed bead end."""
     prefix = list(ATAC_BEAD) if barcoded else []
@@ -295,9 +368,9 @@ def protocol_graph():
         source = SOURCE + " " + section
         stock = g.input(stock_id, label, MaterialKind.MOLECULAR, source=source)
         if assigned is None:
-            left = g.product(left_id, "Priming role at one end; individual oligo unassigned",
+            left = g.product(left_id, label + " primer at one end (sequence not printed by 10x)",
                              MaterialKind.OLIGO, inferred=True)
-            right = g.product(right_id, "Opposite priming role from the same stock",
+            right = g.product(right_id, label + " primer at the opposite end (sequence not printed by 10x)",
                               MaterialKind.OLIGO, inferred=True)
         else:
             forward, reverse, primer_source = assigned
@@ -346,8 +419,9 @@ def protocol_graph():
     g.react("preamp_pcr", "Co-amplify barcoded cDNA and tagged ATAC DNA",
             StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining, (preamp_program, InputRole.CONDITION)), (preamp,),
             geometry=PCRGeometry.unavailable(filled.state,
-                reason="The filled ATAC and cDNA molecules share one reaction. Rev G identifies "
-                       "one carried PN-2000271 stock; branch-specific primer identities and sites remain open."),
+                reason="The filled ATAC and cDNA molecules share one reaction. Rev G names one "
+                       "Pre-Amp Primers stock, PN-2000271, but CG000338 Rev B, F and G print no "
+                       "oligo sequences for it, so its primer sites on either branch cannot be drawn."),
             source="CG000338 Rev G §4.1, Pre-amplification PCR")
     atac = g.product("atac_branch", "Mixed preamplification products allocated to the ATAC library",
                      MaterialKind.MOLECULAR, state=preamp.state)
@@ -548,38 +622,22 @@ def protocol_graph():
     g.declare_reviewed_scope((frag_buffer.id, eb.id), fragmentation_source)
     selected_cdna = double_sided_selection("gex_preligation", "end-prepared cDNA", tailed,
                                            "7.2", "0.8×", MaterialKind.MOLECULAR)
-    adapter_view = Scene()
-    adapter_view.strand("Adaptor Oligos PN-2000094", [
-        Segment("adapter reagent", "[stock strands and ends unassigned]", placeholder=True),
-    ])
     adaptor = g.input("adaptor", "Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
-                      state=adapter_view)
+                      state=gex_adapter_stock(), inferred=True, source=GEX_ADAPTER_SOURCE)
     ligase=g.input("ligase","DNA Ligase PN-220110",MaterialKind.CATALYST)
-    adapted_view = Scene()
-    top = selected_cdna.state.strands["top"].segs
-    bottom = selected_cdna.state.strands["bottom"].segs
-    read2_side = seg("inferred Read 2-side contact", revcomp(GEX_TT_I7.segments[-1].top),
-                     "r2", inferred=True)
-    opposite = role("Opposing adapter region; order unassigned", inferred=True)
-    adapted_view.strand("top", (*top, role("adapter junction open"), read2_side),
-                        label="INFERRED — retained cDNA carrying the Read 2-side region")
-    adapted_view.anneal("bottom", (*bottom, opposite), to="top",
-                        pair=(bottom[-2].name, top[0].name),
-                        unpaired=(opposite.name,), label="Selected complementary cDNA")
-    adapted_view.note("top", "Rev G §7 and the library construction figure place the Read 2-side "
-                      "region on the GEX library. The prepared cDNA interval remains visible; "
-                      "the exact pre-PCR adaptor register and sealed bases remain open.")
+    ligation_geometry, sealed, reference = gex_ligation(selected_cdna.state, adaptor.state)
     adapted=g.product("adapted","adaptor-ligated cDNA fragments",MaterialKind.MOLECULAR,
-                      state=adapted_view, inferred=True)
-    g.react("ligate","Adaptor ligation",StepKind.LIGATION,((selected_cdna,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry(
-        "unavailable", "unavailable", (selected_cdna.state, adaptor.state),
-        "CG000338 Rev G §7.1 and §7.3 establish the prepared cDNA and named adapter stock. "
-        "Adapter ends and sealed junctions remain unassigned."))
+                      state=sealed, chemical_state=reference, inferred=True,
+                      source=GEX_ADAPTER_SOURCE)
+    g.react("ligate","Ligate the Read 2 adaptor to the dA-tailed cDNA end",StepKind.LIGATION,
+            ((selected_cdna,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+            (adapted,),geometry=ligation_geometry)
     ligation_cleanup_source = "CG000338 Rev G §7.4, Post Ligation Cleanup"
     ligation_beads = g.input("gex_postligation_beads", "SPRIselect for the ligation cleanup",
                              MaterialKind.SELECTION, source=ligation_cleanup_source)
     cleaned_adapter_dna = g.product("gex_postligation_eluate", "Recovered adapter-ligated cDNA",
-                                    MaterialKind.MOLECULAR, state=adapted.state)
+                                    MaterialKind.MOLECULAR, state=adapted.state,
+                                    chemical_state=reference, inferred=True)
     ligation_waste = g.product("gex_postligation_waste", "Post-ligation supernatant and washes",
                               MaterialKind.WASTE)
     g.react("clean_gex_ligation", "Wash and elute adapter-ligated cDNA before indexing",
@@ -600,8 +658,7 @@ def protocol_graph():
     g.react("gex_pcr","Sample Index PCR with one Dual Index TT Set A pair (§7.5)",StepKind.PCR,
         ((cleaned_adapter_dna,InputRole.TEMPLATE),(gex_f,InputRole.STRUCTURAL),(gex_r,InputRole.STRUCTURAL),
          (gex_pol,InputRole.CATALYST),(gex_cycles,InputRole.CONDITION)),(gex_library,),
-        geometry=PCRGeometry.unavailable(cleaned_adapter_dna.state,
-            reason="The same catalogue plate has printed TT Set A primers. The ligated precursor ends and their occupied sites remain open."))
+        geometry=gex_index_geometry(reference))
     gex_selected = double_sided_selection("gex", "gene-expression library", gex_library, "7.6", "0.8×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("gex", gex_selected, "7.7",
         "1 µL of 1:3 diluted gene-expression library for Bioanalyzer sizing"),SequencingPlan(library=GEX,primers=GEX_PRIMERS,

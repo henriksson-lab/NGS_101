@@ -10,7 +10,7 @@ from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_pane
 from page import head
 from protocol_graph import AnnotationSlot
 from protocol_views import WorkflowSection, assemble_page
-from seqprimers import read_content_table, section, unresolved_read_content_table
+from seqprimers import diagram, read_content_table, section
 
 OUT = HERE.parent / "wellDA-seq.html"
 
@@ -63,15 +63,14 @@ def render_page():
         '<p>The four custom NextSeq 2000 primers read the accessible chromatin insert and '
         'the two ATAC well barcodes. Acquisition lengths remain open.</p>',
         read_content_table(atac.library, atac.primers, acquired_roles=atac.acquired_roles),
-        panel(atac_rows, cls="long", caption=chem.FINAL_CAPTION),
+        diagram(atac.library, atac.primers, caption=chem.FINAL_CAPTION, short_labels=True),
         '<h3>Whole-genome DNA library</h3>',
         '<p>The mapped genomic reads support copy-number analysis. The physical library carries '
-        'the matched DNA well barcode pair and outer DNA_CB3. The exact acquisition register '
-        'and relationship of CB3 to the cell assignment remain open.</p>',
-        unresolved_read_content_table(dna.library, dna.limitation, read_lengths=dna.read_lengths,
-                                      acquired_roles=dna.acquired_roles, declared_only=True,
-                                      read_uses=dna.read_uses, read_length_basis=dna.read_length_basis),
-        panel(dna_rows, cls="long", caption=chem.EXTRA_MOLECULAR_STATES[0][2]),
+        'the matched DNA well barcode pair and outer DNA_CB3. The standard Nextera primers '
+        '(inferred) read the insert and the inner barcodes. The preprint does not say which '
+        'reads were acquired or how DNA_CB3 enters the cell assignment.</p>',
+        read_content_table(dna.library, dna.primers, acquisition_unspecified=True),
+        diagram(dna.library, dna.primers, caption=chem.EXTRA_MOLECULAR_STATES[0][2], short_labels=True),
         AnnotationSlot.SEQUENCING,
         '<p>Extended Data Fig. 1a draws six extra bases on the ATAC P7 side. The Methods and '
         'all printed N7XX primers support the sequence shown here.</p>',
@@ -89,8 +88,10 @@ def render_page():
         '<seq>',
         *oligo_rows(chem.oligos()),
         '</seq>',
-        section(atac.library, atac.primers, required_roles=atac.required_roles,
-                show_read_content=False),
+        section(atac.library, atac.primers, heading="ATAC sequencing primers",
+                required_roles=atac.required_roles, show_read_content=False),
+        section(dna.library, dna.primers, heading="DNA sequencing primers (inferred standard Nextera)",
+                acquisition_unspecified=True, show_read_content=False, show_diagram=False),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,

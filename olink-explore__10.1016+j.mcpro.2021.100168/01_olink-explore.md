@@ -67,6 +67,17 @@ adapter portion `CAAGCAGAAGACGGCATACGAGAT`; each PCR2 reverse primer contains
 it plus a sample-index barcode. These are published portions, not the complete
 primer sequences.
 
+🟡 Common forward primer (2026-12-20 unresolved-primer round): because the patent
+says the forward common primer comprises SEQ ID 1 and the finished library begins
+with P5, SEQ ID 1 is drawn as the primer's 5′ end. Its continuation through Rd1SP is
+inferred as Illumina's standard PE PCR Primer 1.0 (`illumina.TRUSEQ_P5_FULL`), the same
+inferred 58-nt end drawn on the library; Olink prints no longer primer, and a shorter
+Olink primer would leave the library unchanged. The PCR2 reverse primers are drawn as
+the patent's 24-nt P7 portion (SEQ ID 2) followed by two roles. 🔴 Olink does not
+publish the 96 sample-index sequences, the universal PCR1 reverse primer or the
+common reverse probe region (article, mmc1–mmc4 and WO2021191442A1 checked); both PCR
+steps therefore carry a source-scoped `PCR_PRIMER_EXCEPTIONS` entry.
+
 🟡 The rest of the exact standard Illumina P5/Rd1SP end shown on the schematic
 comes from Illumina's adapter documentation. The combined end is 58 nt. Together
 with the patent's 24-nt P7 adapter, the published 148-bp total leaves exactly 66 nt

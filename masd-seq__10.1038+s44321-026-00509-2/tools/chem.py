@@ -3,13 +3,18 @@ TITLE='MASD-seq selected Appendix cfDNA route'
 AUTHORITY='Published PMC13658776 main90/96–100/298–310; Appendix PartI126–502(printed14–20); TableEV1 wholeoriginalXLSX includingred/blue formatting;3originals closed. DetailedAppendix selected where main differs, conflicts explicit in note.'
 INITIAL='Source extracted plasma cfDNA, selected20ng-scale Appendix route; paired tissue MspI-RRS/WGS preparations remain separate'
 CELL_INPUT=False
-READOUT='Source NovaSeqXPlus150bp paired-end; source8bp i5/i7 UDI identifiers plus hairpin randomD4/biotindT/D4 positions. Main310 records4baseUMItag whenavailable; correspondence of parsedtag to full8randompositions unassembled. Chemical U afterdeamination is distinct from DNA T reported afterPCR; no perfect conversion, repair or duplex-error-rate prediction.'
+READOUT=('The published Methods report 150-base paired-end NovaSeq X Plus reads. The UDI primers carry '
+         '8-base i5 and i7 sample indexes; the index cycles are not reported. The hairpin carries two '
+         'four-base random D windows. The analysis records a 4-base UMI tag, and its relation to the '
+         'eight random positions is not stated. Converted cytosines are uracil in the template and are '
+         'read as T after PCR. The model does not predict conversion or duplex error rates.')
 DEFERRED='Source main/Appendix differences: ligase2000UvsAppendix2ul2000Uul(4000U),ligation1hvs30min,formamideelution10ulvs20ul,Mg5uMvsAppendix3.5ul100mMin70ul(5mM); selectedAppendix values explicit. MainFig1caption ordersmethylationafterligation butMethods/Appendix concurrentlydigest/methylatebeforeligation. HistoricalEM-seq kit identities and full end/ligation/copy/read geometry unassembled, no absenceclaim.'
 OLIGOS={}
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceCoverage,SourceDiscrepancy
+import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -21,7 +26,39 @@ def scene(label):
     sc=Scene();sc.strand('oligo',item['segments'](),mod5=item.get('mod5',''),mod3=item.get('mod3',''));return sc
 
 def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
-from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2,P5,P7
+from illumina import TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_ARM_READ2,P5,P7
+READ1_PRIMER = sp.custom('Read 1', 'TruSeq Read 1 (inferred contact)', TRUSEQ_READ1,
+                         'Illumina Adapter Sequences 1000000002694; contact inferred')
+READ2_PRIMER = sp.custom('Read 2', 'TruSeq Read 2 (inferred contact)', TRUSEQ_READ2,
+                         'Illumina Adapter Sequences 1000000002694; contact inferred')
+MAIN = 'Published Methods, MASD-seq library construction (PMC13658776)'
+APPX = 'Published Appendix Part I'
+DISCREPANCIES = (
+    ('methyl_digest', 'Order of CpG methylation and adapter ligation',
+     (('Published Fig. 1B legend', 'M.SssI methylates all CpG sites after hairpin adapter ligation.'),
+      (MAIN + ' and ' + APPX + ' §1', 'M.SssI methylation and MspI digestion run together before ligation.')),
+     'The model methylates and digests in one reaction before ligation.',
+     'The Methods text and the step-by-step Appendix agree with each other.',
+     'The figure legend may simplify the order. Ligated adapters are already C-methylated, so the order does not change the drawn adapter bases.'),
+    ('ligate', 'T4 DNA ligase amount and ligation time',
+     ((MAIN, '2,000 units of T4 ligase; 20 °C for 1 h, then heat inactivation at 65 °C.'),
+      (APPX + ' §2, steps 1–4', '2 µL of 2,000 U/µL ligase (4,000 U); 20 °C for 30 min, then 65 °C for 10 min.')),
+     'The model uses the Appendix values.',
+     'The Appendix is the step-by-step protocol that the Methods cite for detail.',
+     'The sources do not say which values were used for each sequenced sample.'),
+    ('elute_from_capture', 'Formamide elution volume',
+     ((MAIN, 'Beads are eluted in 10 µL of 95% formamide with 10 mM EDTA.'),
+      (APPX + ' §4, step 5', 'Beads are eluted in 20 µL of the same buffer.')),
+     'The model uses the Appendix 20 µL elution.',
+     'The Appendix follows with a 60 µL (3×) bead cleanup, which matches 20 µL.',
+     'The elution volume does not change the drawn molecule.'),
+    ('deam', 'MgCl₂ concentration in the deamination reaction',
+     ((MAIN, 'The 70 µL deamination contains 5 µM MgCl₂.'),
+      (APPX + ' §5 Procedure B', '3.5 µL of 100 mM MgCl₂ in 70 µL, giving 5 mM.')),
+     'The model uses the Appendix amount (5 mM).',
+     'The delegated five-letter seq Methods (PMC10567558) also add 3.5 µL of 100 mM MgCl₂ to a 70 µL deamination.',
+     'The main-text unit is probably a typographical error. The sources do not state it as one.'),
+)
 HAIRPIN_LEFT='CGGCCGCAGTC';HAIRPIN_RIGHT='GACTGCGGC'
 Y_TOP=TRUSEQ_READ1+'G'
 Y_BOTTOM='CGCA'+NEBNEXT_ARM_READ2
@@ -107,49 +144,50 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(),*,condition=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         ins=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
+        if condition:ins.append((g.input(key+'_condition',condition,K.CONDITION),R.CONDITION))
         for i,o in enumerate(oligos):ins.append((stock(key+'_oligo_'+str(i),o),R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
-    def clean(key,label,*,state=None):
+    def clean(key,label,*,state=None,condition=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
+        c=g.input(key+'_condition',condition or label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED,*,state=None,chemical_state=None):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR,state=state,chemical_state=chemical_state);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    m=g.input('msss','Source1ulM.SssI20Uul',K.CATALYST);d=g.input('mspi','Source1ulMspI100Uul',K.CATALYST);sam=g.input('sam','Source1ul8mMSAM methyl donor',K.MOLECULAR);buf=g.input('digest_buffer','Source42ulcfDNA/5ul10xrCutSmart/50ultotal37C1h',K.CONDITION)
+    m=g.input('msss','CpG methyltransferase M.SssI, 20 U',K.CATALYST);d=g.input('mspi','MspI, 100 U',K.CATALYST);sam=g.input('sam','S-adenosylmethionine methyl donor, 1 µL of 8 mM',K.MOLECULAR);buf=g.input('digest_buffer','42 µL cfDNA in 50 µL with 1× rCutSmart; 37 °C for 1 h',K.CONDITION)
     cut=g.product('methyl_digest_product','Source MspI-cut CpG-methylated cfDNA classes with incompletely processed molecules; no quantitative protection/completion assumed',K.MOLECULAR,state=mspi_end_scene())
-    g.react('methyl_digest','Concurrent source M.SssI CpGmethylation and MspI restriction; no invented sequential intermediate',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(m,R.CATALYST),(d,R.CATALYST),(sam,R.STRUCTURAL),(buf,R.CONDITION)),(cut,));x=cut
-    clean('methyl_clean','Source150ulAMPure per50ulreaction;two200ul70percentEtOHwash;elute41ul',state=cut.state)
-    split('ligation_aliquot','Source40.5ulof41uleluate forligation','Untransferred0.5ul eluate; fate unassigned',
+    g.react('methyl_digest','Methylate CpGs and cut MspI sites in one reaction',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(m,R.CATALYST),(d,R.CATALYST),(sam,R.STRUCTURAL),(buf,R.CONDITION)),(cut,));x=cut
+    clean('methyl_clean','Recover the cut DNA on AMPure beads',state=cut.state,condition='150 µL AMPure XP, two 200 µL 70% ethanol washes, 41 µL elution')
+    split('ligation_aliquot','Transfer 40.5 µL of the eluate to ligation','Untransferred 0.5 µL eluate; fate unassigned',
           state=x.state)
     # Ready adapter stocks are inventories; full folded/annealed junction geometry is unassembled.
     h=stock('hairpin','Source Appendix biotin hairpin');ya=stock('y_top','Source methylated Y top');yb=stock('y_bottom','Source methylated Y bottom')
     hc=g.input('hairpin_condition','Source annealed hairpin stock8ngul,1ulselected; fullstock folding geometryunassembled',K.CONDITION);yc=g.input('y_condition','Source annealed Yadapter4ngul,1ulselected; exact duplex/stoichiometryunassembled',K.CONDITION)
     hairpin=g.product('hairpin_ready','Source hairpin stock; computed local9bpstem/5primeCG interface, same stock rather than newaddition',K.ADAPTER,state=hairpin_end_scene(),chemical_state=hairpin_fold());yready=g.product('y_ready','Source preannealed Yadapter with computed terminalstem/5primeCG; same stock rather than newfree-strand addition',K.ADAPTER,state=y_end_scene())
-    g.react('hairpin_prepare','Source intended hairpin; INFERRED local fold from exact9bpstem, no thermodynamic occupancy claim',S.FOLDING,((h,R.TEMPLATE),(hc,R.CONDITION)),(hairpin,))
-    g.react('y_prepare','Source Yadapter stock annealing; exact historical annealing programme unassigned',S.HYBRIDIZATION,((ya,R.TEMPLATE),(yb,R.STRUCTURAL),(yc,R.CONDITION)),(yready,))
-    e=g.input('ligase','Source Appendix2ulT4ligase2000Uul (4000U); main298says2000U',K.CATALYST);cond=g.input('ligation_condition','Source50ulwith5ul10xrCutSmart/0.5ul100mMATP,20C30min65C10min; main1hdiffers',K.CONDITION)
+    g.react('hairpin_prepare','INFERRED — fold the biotin hairpin adapter',S.FOLDING,((h,R.TEMPLATE),(hc,R.CONDITION)),(hairpin,))
+    g.react('y_prepare','Anneal the two Y-adapter strands',S.HYBRIDIZATION,((ya,R.TEMPLATE),(yb,R.STRUCTURAL),(yc,R.CONDITION)),(yready,))
+    e=g.input('ligase','T4 DNA ligase, 2 µL of 2,000 U/µL (Appendix)',K.CATALYST);cond=g.input('ligation_condition','50 µL with 1× rCutSmart and 1 mM ATP; 20 °C for 30 min, then 65 °C for 10 min (Appendix)',K.CONDITION)
     lig=g.product('ligate_product','Source hairpin/Yadapter-ligated original-Watson/Crick cfDNA classes, adapterdimers and unligated molecules; no idealproduct yield',K.MOLECULAR)
     geometry = AdapterLigationGeometry.known(
         'cohesive', x.state, hairpin.state, yready.state,
         statement='The selected MspI 5′ CG end is compatible with the computed hairpin and Y-adapter '
                   '5′ CG ends. Occupied junctions and complete sealed cfDNA products remain open.')
-    g.react('ligate','Source Appendixligation30min with both prepared adapters; main/Appendix differences retained',S.LIGATION,((x,R.TEMPLATE),(hairpin,R.STRUCTURAL),(yready,R.STRUCTURAL),(e,R.CATALYST),(cond,R.CONDITION)),(lig,),geometry=geometry);x=lig
-    op('noti','Source1ulNotI20U added to50ulligation;37C15min',S.DIGESTION,'Source NotIR3189','Source cut/uncut adapter-dimer and intendedproduct classes; digestion is not physical dimer disappearance')
-    clean('noti_clean','Source150ulAMPure perpostNotImix;two200ulEtOHwashes;elute40ul. Literal150ulretained ratherthan recalculated3xof51ul')
-    beads=g.input('streptavidin','Source~10ulMyOneStreptavidinC1,prewashed3times,resuspended40ul2xwashbuffer',K.SELECTION)
+    g.react('ligate','Ligate the hairpin and Y adapters to the MspI ends',S.LIGATION,((x,R.TEMPLATE),(hairpin,R.STRUCTURAL),(yready,R.STRUCTURAL),(e,R.CATALYST),(cond,R.CONDITION)),(lig,),geometry=geometry);x=lig
+    op('noti','Cut adapter dimers at reconstituted NotI sites',S.DIGESTION,'NotI, 20 U (NEB R3189)',condition='Added to the 50 µL ligation; 37 °C for 15 min',product='Source cut/uncut adapter-dimer and intendedproduct classes; digestion is not physical dimer disappearance')
+    clean('noti_clean','Recover the DNA on AMPure beads',condition='150 µL AMPure XP, two 200 µL ethanol washes, 40 µL elution')
+    beads=g.input('streptavidin','MyOne Streptavidin C1 beads, about 10 µL, washed three times and resuspended in 40 µL 2× wash buffer',K.SELECTION)
     bound=g.product('captured','Source bead-associated biotin-bearing DNA/reagents with possible nonspecific/unligated companions',K.MOLECULAR);unbound=g.product('capture_unbound','Physical noncaptured supernatant',K.WASTE)
-    cc=g.input('capture_condition','Source40ulDNA+40ul2xbufferRT15min;magnet2–3min',K.CONDITION)
-    g.react('capture','Source biotin-DNA capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION),(cc,R.CONDITION)),(bound,unbound));g.discard(unbound,'Appendix explicitly removes/discards capture supernatant; specificity not idealized.');x=bound
-    clean('capture_wash','Source three200ul1xwashbuffer magnetic washes; retained beadassociatedpreparation')
+    cc=g.input('capture_condition','40 µL DNA with 40 µL bead suspension; room temperature for 15 min, then magnet for 2–3 min',K.CONDITION)
+    g.react('capture','Capture hairpin-ligated DNA on streptavidin beads',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION),(cc,R.CONDITION)),(bound,unbound));g.discard(unbound,'Appendix explicitly removes/discards capture supernatant; specificity not idealized.');x=bound
+    clean('capture_wash','Wash the beads',condition='Three 200 µL washes with 1× wash buffer')
     release_source = 'Published MASD-seq supplementary protocol, Part I §4, item 5'
     elcond = g.input('formamide', '20 µL Appendix formamide/EDTA elution buffer',
                      K.CONDITION, source=release_source)
@@ -172,22 +210,22 @@ def protocol_graph():
     g.declare_reviewed_scope((elcond.id, elution_hold.id, 'elute_from_capture', magnet.id, 'release'),
                              release_source)
     x = released
-    clean('release_clean','Source60ulAMPure/elute28ulwater')
-    split('oxidation_aliquot','Source27ulof28ulDNA into45uloxidationmix','Untransferred1ul eluate; fate unassigned')
-    op('protect','Source oxidation/protection45ulplus5ulfresh1:1000Feactive reagent;37C1h',S.CHEMICAL_CONVERSION,'Source EM-seqE7125 TET2/βGT protection chemistry; buffer5ul/S1ul/reagent1ul/enzyme1 10ul/enzyme2 1ul; exact kit mappingunreviewed','Source protectedoxidized5mCpG/5hmCpG derivatives and residualunconvertedDNA; no preserved endogenous methylation measurementclaim')
-    op('protect_stop','Source1ulStopReagent37C30min',S.QUENCHING,'Source EM-seq StopReagent','Source stoppedprotectionmixture')
-    clean('protect_clean','Source150ulAMPure/elute54ul')
-    split('deam_aliquot','Source53.55ulof54uleluate to70uldeaminationmix','Untransferred0.45ul eluate; fate unassigned')
-    ap=g.input('apobec','Source1ulDEAenzymemixAPOBEC3A',K.CATALYST);uv=g.input('uvrd','Source2.5ulUvrD20ugml (50ng)',K.CATALYST);dc=g.input('deam_condition','Source Appendix70ul:7ulDEAReactionBuffer(labeled1x),0.7ulBSA,1.75ul100mMATP,3.5ul100mMMgCl2;37C90min; no separate initialdenaturation',K.CONDITION)
+    clean('release_clean','Recover the released DNA on AMPure beads',condition='60 µL AMPure XP, 28 µL water elution')
+    split('oxidation_aliquot','Transfer 27 µL of the eluate to oxidation','Untransferred 1 µL eluate; fate unassigned')
+    op('protect','Oxidize and protect methylated cytosines',S.CHEMICAL_CONVERSION,'NEBNext EM-seq E7125 oxidation reagents: buffer 5 µL, S 1 µL, reagent 1 µL, enzyme 1 10 µL, enzyme 2 1 µL',condition='45 µL mixture plus 5 µL freshly diluted 1:1000 Fe(II) active reagent; 37 °C for 1 h',product='Source protectedoxidized5mCpG/5hmCpG derivatives and residualunconvertedDNA; no preserved endogenous methylation measurementclaim')
+    op('protect_stop','Stop the oxidation reaction',S.QUENCHING,'EM-seq Stop Reagent, 1 µL','Stopped protection mixture',condition='37 °C for 30 min')
+    clean('protect_clean','Recover the protected DNA on AMPure beads',condition='150 µL AMPure XP, 54 µL elution')
+    split('deam_aliquot','Transfer 53.55 µL of the eluate to deamination','Untransferred 0.45 µL eluate; fate unassigned')
+    ap=g.input('apobec','DEA enzyme mix (APOBEC3A), 1 µL',K.CATALYST);uv=g.input('uvrd','UvrD helicase (NEB M1202S), 2.5 µL; 50 ng in the main Methods',K.CATALYST);dc=g.input('deam_condition','70 µL with 7 µL DEA reaction buffer, 0.7 µL BSA, 1.75 µL 100 mM ATP and 3.5 µL 100 mM MgCl₂; 37 °C for 90 min, no separate denaturation (Appendix)',K.CONDITION)
     p7_copy, p5_copy = initiating_copies()
     native = p7_copy.template
     native_scene = molecule(native.name, tuple(native))
     deam=g.product('deam_product','Helicase-separated arms remain hairpin-linked; completed example shown',
                    K.MOLECULAR,state=native_scene,source=PCR_SOURCE)
-    g.react('deam','Concurrent UvrD strand separation and APOBEC deamination; Appendix 5 mM MgCl₂ model',
+    g.react('deam','Separate the strands with UvrD and deaminate unprotected cytosines',
             S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(ap,R.CATALYST),(uv,R.CATALYST),(dc,R.CONDITION)),(deam,));x=deam
-    clean('deam_clean','Source210ulAMPure/elute23.5ul',state=native_scene)
-    split('pcr_aliquot','Source22.5ulof23.5uleluate into50ulPCR','Untransferred1ul eluate; fate unassigned',
+    clean('deam_clean','Recover the converted DNA on AMPure beads',state=native_scene,condition='210 µL AMPure XP, 23.5 µL elution')
+    split('pcr_aliquot','Transfer 22.5 µL of the eluate to PCR','Untransferred 1 µL eluate; fate unassigned',
           state=native_scene,chemical_state=native)
     forward=g.input('pcr_oligo_0','Source Appendix UDI forward',K.OLIGO,
                     state=p5_copy.primer,source=PCR_SOURCE)
@@ -224,7 +262,7 @@ def protocol_graph():
                 statement="Both complete primer cores now face inward on the representative indexed copies.",
                 amplicon_id="pcr_product"),source=PCR_SOURCE)
     x=mature
-    clean('pcr_clean','Source60ulAMPure1.2x/elute25ul',state=mature.state)
+    clean('pcr_clean','Recover the library on AMPure beads',state=mature.state,condition='60 µL AMPure XP (1.2×), 25 µL elution')
     qc_source = 'Published MASD-seq supplementary protocol, Part I §7, items 1–2'
     quant_sample = g.product('qubit_aliquot', 'Library aliquot for concentration measurement', K.QC)
     size_sample = g.product('size_aliquot', 'Library aliquot for fragment-size assessment', K.QC)
@@ -260,14 +298,47 @@ def protocol_graph():
         'Published MASD-seq Methods lines 298–300, Appendix Part I §§ 3–6 and Table EV1 '
         'adapter orders. Native junctions and local initiating-copy occupancy remain open.',
     )
+    appendix = 'Published MASD-seq Appendix Part I'
+    for ids, where in (
+        (('input',), 'Part I, Sample Collection and Plasma Processing, step 3, and §1 Materials'),
+        (('msss', 'mspi', 'sam', 'digest_buffer', 'methyl_digest', 'methyl_clean',
+          'methyl_clean_condition'), '§1, M.SssI Methylation and MspI Digestion, steps 1–4'),
+        (('ligation_aliquot', 'hairpin_prepare', 'hairpin_condition', 'y_prepare', 'y_condition',
+          'ligase', 'ligation_condition'), '§2, Hairpin and Y-adapter Ligation, Materials and steps 1–4'),
+        (('noti', 'noti_stock', 'noti_condition', 'noti_clean', 'noti_clean_condition'),
+         '§3, NotI Digestion to Remove Adapter-Dimer Products, steps 2–4'),
+        (('capture_wash', 'capture_wash_condition', 'release_clean', 'release_clean_condition'),
+         '§4, Streptavidin Magnetic Bead Selection, steps 4 and 6'),
+        (('oxidation_aliquot', 'protect', 'protect_stock', 'protect_condition', 'protect_stop',
+          'protect_stop_stock', 'protect_stop_condition', 'protect_clean', 'protect_clean_condition'),
+         '§5 Procedure A, Oxidation/Protection Step, steps 1–9'),
+        (('deam_aliquot', 'deam_clean', 'deam_clean_condition'),
+         '§5 Procedure B, Cytosines Deamination Step, steps 1 and 5'),
+        (('pcr_aliquot',), '§6, PCR Amplification, step 1'),
+        (('final_qc', 'qubit_instrument', 'qubit_measure', 'fragment_size_instrument',
+          'fragment_size_measure'), '§7, Library Quality Control and Sequencing, items 1–2'),
+    ):
+        g.declare_reviewed_scope(ids, f'{appendix} {where}')
     g.sequence(library,SequencingPlan(
+        library=second, primers=(READ1_PRIMER, sp.TRUSEQ['I1'], sp.TRUSEQ['I2'], READ2_PRIMER),
         acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={'Read 1': 'Sequence one end of the indexed cfDNA library copy.',
-                   'Read 2': 'Sequence the opposite end. The pipeline aligns both reads to resolve the hairpin.'},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation=READOUT,
     ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'library',
+        'Reviewed 2026-12-20: published Methods (main 90–100, 296–312), Appendix Part I '
+        'Sample Collection and §§1–7 and Table EV1. The delegated five-letter seq protocol '
+        '(Füllgrabe et al. 2023, PMC10567558 Methods, five-letter seq library preparation) '
+        'was checked for the UvrD-assisted deamination. Its MgCl₂ and ATP amounts match the '
+        'Appendix. The main/Appendix differences are declared as source discrepancies. '
+        'The EM-seq E7125 module is standard vendor chemistry, named as the study states.'))
+    for target, title, claims, choice, evidence, uncertainty in DISCREPANCIES:
+        g.annotate(SourceDiscrepancy(target, title, tuple(SourceClaim(*c) for c in claims),
+                                     choice, evidence, uncertainty))
     return g
 
 PAGE_FILE = 'masd-seq.html'
@@ -275,11 +346,11 @@ PAGE_FILE = 'masd-seq.html'
 
 def render_page():
     from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
-    from page import head, info
-    from seqprimers import read_spec, read_spec_table
+    from page import head
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, render_annotations
 
-    graph = protocol_graph()
-    plan = graph.sequencing['library']
+    graph = protocol_graph().require_publishable()
     title = 'MASD-seq — hairpin-linked cfDNA library'
     start = graph.materials['deam_product']
     route = Workflow(MolecularState('Deaminated cfDNA arms connected by the biotin hairpin',
@@ -291,35 +362,37 @@ def render_page():
          'on the strand in the original orientation.'),
         ('pcr_second_copy', 'Copy the first daughter and add the other indexed end',
          'The inferred copy carries both P5 and P7 ends. Both arms still belong to one molecular record.'),
-        ('library', 'Recover the indexed duplex library',
-         'Paired-end sequencing samples opposite ends of the recovered copies.'),
+        ('pcr_product', 'Amplify both linked arms between the indexed ends',
+         'Later cycles copy the indexed daughters. Each copy keeps both original arms joined through the hairpin sequence.'),
     ):
         output = graph.materials[key]
         route.react(label, output.state.rows(), name=label, note=caption)
+    readout = SequencingReadout(
+        'library',
+        caption='INFERRED — representative indexed copy of one hairpin-linked cfDNA duplex',
+        note='Both reads enter the cfDNA arms from opposite ends of the same copy. '
+             'Alignment of the read pair reconstructs the original Watson and Crick arms '
+             'joined through the hairpin, so the two strands can correct each other. '
+             'The copy carries two 8-base sample indexes on its UDI primer tails.')
     return '\n'.join((
         head(title),
-        '<main class="wrap"><h1>' + title + '</h1>',
-        '<p><a href="01_masd-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(tuple(
-            read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
-            for role in plan.acquired_roles
-        ), 'NovaSeq X Plus. Read-pair alignment reconstructs the linked original cfDNA arms '
-           'for comparison. The molecule carries two 8-base sample indexes; their actual '
-           'acquisition cycles remain open. The reported 4-base molecular identifier is also '
-           'unassigned within the hairpin’s two random intervals.'),
+        '<main class="wrap" data-protocol-complete="true"><h1>' + title + '</h1>',
+        '<p><a href="01_masd-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>MASD-seq joins the two strands of each plasma cfDNA fragment through a biotin '
+        'hairpin adapter. After enzymatic methyl conversion, each library copy carries both '
+        'original strands, so single-duplex reads can correct errors on either strand.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the hairpin-linked template to the indexed library</h2>',
-        '<p>This view follows the Appendix, where digestion and methylation precede adapter ligation. '
-        'Figure 1 places methylation after ligation. Selection retains library carrying the biotin '
-        'hairpin, which keeps the original arms connected during strand separation and deamination. '
-        'Native ligation registers and sequencing-primer occupancy remain open.</p>',
+        '<p>Digestion and CpG methylation precede adapter ligation. Selection retains '
+        'library carrying the biotin hairpin, which keeps the original arms connected during '
+        'strand separation and deamination.</p>',
         workflow_panel(route),
-        '<details><summary>Full cfDNA preparation and source discrepancies</summary>',
-        info('The detailed Appendix specifies 4,000 U ligase for 30 minutes, a 20 µL '
-             'formamide elution and 5 mM MgCl₂ for deamination. Main Methods report '
-             '2,000 U for 1 hour, 10 µL and 5 µM respectively.'),
+        '<details><summary>Full cfDNA preparation from MspI digestion to loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details></main>',
+        '</details>',
+        readout.render(graph),
+        '</main>',
     ))
 
 
@@ -360,6 +433,9 @@ def selftest():
         normalized=HP_RAW.removeprefix("5'-p-").removesuffix("-3'").replace('/Int Biotin dT/','T')
         c('Whole modifiedhairpin source transcription',''.join(s.top for s in scene('Source Appendix biotin hairpin').strands['oligo'].segs),normalized)
         c('Source biotinposition after D4',chemistry('Source Appendix biotin hairpin')['internal_biotin_dT'],normalized.index('DDDD')+4)
-    c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
+    c('Graph is publishable', g.publication_problems(), [])
+    c('Standard read contacts land on the library',
+      sp.verify(g.sequencing['library'].library, (READ1_PRIMER, READ2_PRIMER),
+                required_roles=('Read 1', 'Read 2')), [])
     c.report()
 if __name__=='__main__':selftest()

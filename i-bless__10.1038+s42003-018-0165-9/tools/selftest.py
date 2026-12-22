@@ -44,8 +44,22 @@ if have(c, manual, label='Contemporaneous kit reference'):
     text = manual.path.read_text()
     c('guide stem-loop mechanism replaces inherited dA/Y-adapter endpoint',
       'stem-loop adaptors with blocked 5’ ends' in text and 'leaving a nick at the 3’ end' in text and
-      all(list(chem.FINAL_LIBRARY)[i].is_role_token() for i in (0, -1)))
+      chem.FINAL_LIBRARY.top().startswith(chem.il.P5) and
+      chem.FINAL_LIBRARY.top().endswith(chem.revcomp(chem.il.P7)))
     c('guide reagent indexes do not silently define study index cycles',
       'only the first 6 bases of the 8nt sequence will be sequenced' in text and
       'dual indexes are 8nt long' in text and not any('Index' in key for key in chem.READ_LENGTHS))
+graph = chem.protocol_graph()
+for key in ("kit_ready", "kit_ligated", "kit_extended"):
+    state = graph.materials[key].state
+    strands = state.strands.values() if hasattr(state, "strands") else (state,)
+    c(key + " carries both full tagged intervals",
+      any(chem.BLESS_PROXIMAL_READ_TAG in ''.join(part.top for part in getattr(strand, 'segs', getattr(strand, 'segments', strand)))
+          and chem.revcomp(chem.BLESS_DISTAL_READ_TAG) in ''.join(part.top for part in getattr(strand, 'segs', getattr(strand, 'segments', strand)))
+          for strand in strands), True)
+c('Final amplified product and retained library share the guide-supported physical ends',
+  graph.materials["kit_indexed"].state.top(), graph.sequencing["library"].library.top())
+c('Guide-derived paired read and candidate i7 contacts land',
+  chem.sp.verify(chem.FINAL_LIBRARY, chem.SEQ_PRIMERS,
+                 required_roles=chem.ACQUIRED_ROLES + ("Index 1 (i7)",)), [])
 c.report()

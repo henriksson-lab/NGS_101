@@ -1,4 +1,4 @@
-"""Protocol-owned source-qualified incomplete graph; no publication marker."""
+"""TCC: protocol-owned graph of the corrected 2012 HindIII route with standard Illumina PE ends."""
 from dataclasses import dataclass, replace
 from copy import deepcopy
 from pathlib import Path
@@ -6,12 +6,13 @@ import sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
-                      workflow_from_protocol_graph, workflow_panel)
+                      protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 import illumina as il
-from protocol_graph import DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+import seqprimers as sp
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from restriction import Digest, RestrictionEnzyme
 
@@ -81,7 +82,9 @@ def qc(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 PE_REFERENCE = "Illumina obsolete Paired End DNA oligos, document 1000000002694 v22"
-PE_LIGATED_ARM = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+# 5'-phosphorylated PE adapter strand: the reverse complement of the PE Read 2 sequencing
+# primer without its terminal A (Illumina document 1000000002694).
+PE_LIGATED_ARM = revcomp(il.PE_READ2_PRIMER)[1:33]
 
 
 def historical_pe_parts(insert_marker):
@@ -111,29 +114,100 @@ def historical_pe_copying():
     return first, second
 
 
-def preparative_pcr(g, template):
-    f = g.input("pcr_f", "Illumina paired-end PCR primer, forward species", K.OLIGO)
-    r = g.input("pcr_r", "Illumina paired-end PCR primer, reverse species", K.OLIGO)
+def pe_parts(insert):
+    """One strand of a TCC fragment between the two standard Illumina PE adapter arms."""
+    return [
+        Segment("PE Read 1 fork", il.TRUSEQ_READ1[:-13], inferred=True),
+        Segment("PE stem complement", il.TRUSEQ_READ1[-13:-1], inferred=True),
+        Segment("adapter dT", il.TRUSEQ_READ1[-1:], inferred=True),
+        *insert,
+        Segment("fragment dA", "A"),
+        Segment("PE stem", PE_LIGATED_ARM[:12], inferred=True),
+        Segment("PE Read 2 fork", PE_LIGATED_ARM[12:], inferred=True),
+    ]
+
+
+def pe_adapter_scene():
+    """INFERRED standard Illumina PE adapter duplex with its single 3' dT overhang."""
+    a = [Segment("PE Read 1 fork", il.TRUSEQ_READ1[:-13], inferred=True),
+         Segment("PE stem complement", il.TRUSEQ_READ1[-13:-1], inferred=True),
+         Segment("adapter dT", il.TRUSEQ_READ1[-1:], inferred=True)]
+    b = [Segment("PE stem", PE_LIGATED_ARM[:12], inferred=True),
+         Segment("PE Read 2 fork", PE_LIGATED_ARM[12:], inferred=True)]
+    sc = Scene()
+    sc.strand("PE adapter 1", a, label="INFERRED — Illumina PE adapter, Read 1 strand")
+    sc.anneal("PE adapter 2", b, to="PE adapter 1", pair=("PE stem", "PE stem complement"),
+              unpaired=("PE Read 2 fork",), mod5="P",
+              label="INFERRED — Illumina PE adapter, 5′-phosphorylated strand")
+    sc.ligation_end("PE adapter 1", "adapter dT", kind="cohesive", polarity="3-prime",
+                    owner="adapter")
+    return sc
+
+
+def pe_ligated_scene(insert, label):
+    """Both strands of the bead-bound fragment after PE adapter ligation; forks stay unpaired."""
+    top = pe_parts(insert)
+    lower = [Segment(s.name + " (lower)", s.top, inferred=s.inferred)
+             for s in top[:3]]
+    lower += complement_segments(insert)
+    lower += [Segment(s.name + " (lower)", s.top, inferred=s.inferred) for s in top[-3:]]
+    sc = Scene()
+    sc.strand("top", top, label=label)
+    sc.anneal("bottom", lower, to="top", pair=("PE stem complement (lower)", "PE stem"),
+              unpaired=("PE Read 1 fork (lower)", "PE Read 2 fork (lower)"), label=label)
+    sc.junction("top", "adapter dT", insert[0].name, "ligation")
+    sc.junction("top", "fragment dA", "PE stem", "ligation")
+    mark_hindiii_junction(sc, copied=True)
+    return sc
+
+
+def pe_library(insert):
+    return Construct([
+        Segment("P5 (PE PCR Primer 1.0 tail)", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5",
+                inferred=True),
+        *pe_parts(insert),
+        Segment("PE PCR Primer 2.0 tail and P7 (rc)",
+                revcomp(il.PE_PCR_PRIMER_2)[1 + len(PE_LIGATED_ARM):], "p7", inferred=True),
+    ], name="INFERRED — TCC library with standard Illumina PE ends")
+
+
+PE_PRIMER_1 = PCRPrimer("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, len(il.TRUSEQ_READ1), inferred=True)
+PE_PRIMER_2 = PCRPrimer("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2, 1 + len(PE_LIGATED_ARM),
+                        inferred=True)
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "PE Read 1 sequencing primer", il.TRUSEQ_READ1, PE_REFERENCE,
+              "Standard Illumina PE chemistry; the study names Illumina PE adapters and primers."),
+    sp.custom("Read 2", "PE Read 2 sequencing primer", il.PE_READ2_PRIMER, PE_REFERENCE,
+              "Standard Illumina PE chemistry; the study names Illumina PE adapters and primers."),
+)
+
+
+def preparative_pcr(g, template, insert):
+    f = g.input("pcr_f", "Illumina PE PCR Primer 1.0 (inferred standard order)", K.OLIGO,
+                inferred=True, source=PE_REFERENCE,
+                state=Construct([Segment("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, "p5", inferred=True)]))
+    r = g.input("pcr_r", "Illumina PE PCR Primer 2.0 (inferred standard order)", K.OLIGO,
+                inferred=True, source=PE_REFERENCE,
+                state=Construct([Segment("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2, "p7", inferred=True)]))
     enzyme = g.input("pcr_enzyme", "Platinum Pfx with dNTPs and MgSO4", K.CATALYST)
-    genomic_parts = template.state.strands["top"].segs[:-1]
-    copy = mark_hindiii_junction(Scene.duplex((
-        Segment("Left terminal interval", "XXXX...XXXX", placeholder=True, inferred=True),
-        *genomic_parts,
-        Segment("Right terminal interval", "XXXX...XXXX", placeholder=True, inferred=True),
-    ), label="Selected PCR copy of the contact region"), copied=True)
+    program = g.input("pcr_program", "94 °C 3 min; 15 cycles of 94 °C 20 s, 65 °C 30 s, "
+                      "72 °C 45 s; 72 °C 10 min", K.CONDITION)
+    library = pe_library(insert)
+    copy = mark_hindiii_junction(Scene.duplex(list(library), label=library.name), copied=True)
     products = deepcopy(copy)
     products.strand("original template", [Segment("Original template carryover",
                     "[possibly bead-associated biotin-labelled input]", placeholder=True)])
     out = g.product("pcr_product", "PCR copies and possible original template carryover",
-                    K.MOLECULAR, state=products)
-    geometry = PCRGeometry.unavailable(
-        template.state,
-        reason="The corrected Methods assign the washed C1 bead suspension and both Illumina PE "
-               "primers but leave the stock revision and occupied sites unassigned. The separate "
-               "candidate models a vendor-reference strand and its daughter, from " + PE_REFERENCE + ".")
-    g.react("pcr", "Platinum Pfx amplification with both Illumina PE primers (printed 15-cycle profile)",
+                    K.MOLECULAR, state=products, inferred=True)
+    ligated = Construct(pe_parts(insert), name="INFERRED — PE-adapter-ligated TCC strand")
+    geometry = PCRGeometry.exact(
+        ligated, PE_PRIMER_1, PE_PRIMER_2,
+        statement="INFERRED — the corrected Methods name Illumina PE adapters and both Illumina "
+                  "PE PCR primers. The standard orders from " + PE_REFERENCE + " pair with the "
+                  "33-base Read 1 arm and with the dA-junction plus 32-base phosphorylated arm.")
+    g.react("pcr", "Amplify the bead-bound adapter-ligated DNA with both Illumina PE primers",
             S.PCR, ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (enzyme, R.CATALYST)), (out,), geometry=geometry)
+                    (enzyme, R.CATALYST), (program, R.CONDITION)), (out,), geometry=geometry)
     return out, copy
 
 
@@ -229,8 +303,8 @@ def protocol_graph():
         g.react(k+'ligate', 'INFERRED contact — blunt ligation of tethered fragments',
                 S.PROXIMITY_LIGATION, ((z,R.TEMPLATE),(lig,R.CATALYST)), (out,))
         z=op(g,k+'stop_lig',out,'SourceEDTAstopsbeforemagnetcollection',S.QUENCHING,reagent='SourceEDTA;preventsnewligationduringcollection',state=out.state);z=cleanup(g,k+'aspirate',z,'Sourceaspiratesupernatantafterligationquench',state=z.state)
-        z = op(g, k+'pk', z, 'Digest with proteinase K overnight at 65 °C',
-               S.DEPROTEINIZATION, reagent='Proteinase K in SDS extraction buffer',
+        z = op(g, k+'pk', z, 'Digest tethering proteins with proteinase K',
+               S.DEPROTEINIZATION, reagent='Proteinase K in SDS extraction buffer, overnight at 65 °C',
                catalyst=True, product='DNA, beads and digestion products after the first incubation', state=z.state)
         z = op(g, k+'pk_second', z, 'Add fresh proteinase K and continue digestion at 65 °C',
                S.DEPROTEINIZATION, reagent='Additional proteinase K', catalyst=True,
@@ -287,33 +361,17 @@ def protocol_graph():
     x = cleanup(g, 'wash_junction', detergent_washed,
                 'Retain the same C1 beads through the Tris wash before ligation',
                 state=detergent_washed.state)
-    adapter_view = scene("Historical Illumina PE adapter stock; native strands unassigned")
-    adapter = g.input("adapter", "Historical Illumina paired-end adapters, 3 µM in the ligation suspension",
-                      K.ADAPTER, state=adapter_view)
-    reference = deepcopy(x.state)
-    donor_tip = Segment("Conditional paired-end adapter tip", "T", inferred=True)
-    reference.anneal("compatible adapter end", [donor_tip], to="top",
-                     pair=(donor_tip.name, "top 3-prime dA"),
-                     label="Conditional 3′ dT donor for the retained bead-bound DNA")
-    reference.ligation_end("compatible adapter end", donor_tip.name, kind="cohesive",
-                           polarity="3-prime", owner="adapter")
+    adapter = g.input("adapter", "Illumina paired-end adapters (inferred standard PE adapter), "
+                      "3 µM in the ligation suspension", K.ADAPTER, state=pe_adapter_scene(),
+                      inferred=True, source=PE_REFERENCE)
     ligation_source = "Kalhor et al. Supplementary Methods, pp. 43–44"
     ligase = g.input("adapter_ligase", "Enzymatics T4 DNA ligase", K.CATALYST,
                       source=ligation_source)
     ligation_buffer = g.input("adapter_ligation_buffer", "Enzymatics 1× rapid ligation buffer",
                                K.CONDITION, source=ligation_source)
-    top = x.state.strands['top'].segs[:-1]
-    opposite = x.state.strands['bottom'].segs[:-1]
-    adapter_region = Segment("Adapter-bearing interval", "[strand and seal unassigned]", placeholder=True)
-    bead_contacts = Scene()
-    bead_contacts.strand('top', [*top, adapter_region],
-                        label='Selected bead-bound adapter-bearing class')
-    bead_contacts.anneal('opposite', opposite, to='top',
-                         pair=(opposite[-1].name, top[0].name),
-                         label='Paired genomic interval; ends unassigned')
-    bead_contacts.junction('top', 'left filled end', 'right filled end', 'Proximity ligation')
-    bead_contacts.junction('opposite', "left filled end'", "right filled end'", 'Proximity ligation')
-    bead_contacts.note('top', 'One adapter region is indicated. Native adapter bodies, occupied ends and sealed junctions remain open.')
+    insert = x.state.strands['top'].segs[:-1]
+    bead_contacts = pe_ligated_scene(
+        insert, 'INFERRED — bead-bound TCC fragment with standard Illumina PE adapter arms')
     original_top = x.state.strands['top']
     original_bottom = x.state.strands['bottom']
     bead_contacts.strand('possible original top', original_top.segs,
@@ -328,28 +386,22 @@ def protocol_graph():
                            polarity='3-prime', owner='substrate', text='3′ dA')
     bead_contacts.overhang('possible original bottom', original_bottom.segs[-1].name,
                            polarity='3-prime', owner='substrate', text='3′ dA')
-    bead_contacts.note('possible original top', 'Both original 3′ dA overhangs remain possible '
-                       'on bead-bound fragments that do not ligate. The source does not assign their recovery.')
-    reaction_mix = deepcopy(bead_contacts)
-    reaction_mix.strand("liquid", [Segment("Liquid fraction",
-                        "[Ligation buffer and possible free adapter]", placeholder=True)])
-    ligated = g.product("adapter_product", "C1-bound contact DNA in the ligation mixture",
-                        K.MOLECULAR, state=reaction_mix)
-    g.react("adapter_ligate", "Ligate adapters on C1 beads", S.LIGATION,
+    bead_contacts.note('possible original top', 'Fragments that do not ligate keep both 3′ dA '
+                       'overhangs on the beads. They lack the adapter arms used by the PCR.')
+    ligated = g.product("adapter_product", "C1-bound contact DNA with PE adapters",
+                        K.MOLECULAR, state=bead_contacts, inferred=True)
+    g.react("adapter_ligate", "Ligate Illumina PE adapters to the bead-bound dA-tailed DNA",
+            S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
              (ligation_buffer, R.CONDITION)), (ligated,), source=ligation_source,
-            geometry=AdapterLigationGeometry.unavailable(
-                "Supplementary Methods pp. 43–44 identify the retained bead-bound fragment "
-                "with 3′ dA ends and name an Illumina paired-end adapter. A 3′ dT candidate "
-                "pairs to that source-defined end. Native adapter stock and occupied seals "
-                "remain unassigned.",
-                x.state, adapter.state))
-    g.annotate(DetailView("adapter_ligate", "INFERRED — conditional donor on the retained TCC fragment",
-                          "The candidate 3′ dT illustrates pairing to a source-defined overhang. "
-                          "The Illumina stock order and any sealed junction remain open.",
-                          state=reference))
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", x.state, adapter.state,
+                statement="INFERRED — Supplementary Methods pp. 43–44 give the bead-bound 3′ dA "
+                          "fragment and name Illumina paired-end adapters. The standard PE "
+                          "adapter carries a single 3′ dT on its Read 1 strand and a "
+                          "5′-phosphorylated partner strand (" + PE_REFERENCE + ")."))
     quenched = op(g, "stop_adapter", ligated, "Quench the same ligation mixture before the bead washes", S.QUENCHING,
-                  reagent="6 µL of 0.5 M EDTA", state=reaction_mix)
+                  reagent="6 µL of 0.5 M EDTA", state=bead_contacts)
     x = quenched
     for key, buffer in (("bw", "1× B&W"), ("te", "TE")):
         for repeat in (1, 2):
@@ -366,11 +418,11 @@ def protocol_graph():
                        K.MOLECULAR, state=bead_contacts)
     rest = g.product("bead_remainder", "Remaining 10 µL bead suspension",
                      K.MOLECULAR, state=bead_contacts)
-    g.react("allocate_pcr", "Allocate 20 µL of the 30 µL bead suspension to PCR", S.SPLIT,
+    g.react("allocate_pcr", "Allocate part of the bead suspension to preparative PCR", S.SPLIT,
             ((x, R.TEMPLATE),), (chosen, rest))
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                              "Optional pilot and later fate are unassigned."))
-    x, selected_copy = preparative_pcr(g, chosen)
+    x, selected_copy = preparative_pcr(g, chosen, insert)
     g.declare_reviewed_scope((
         'c1', 'prepare_c1_condition', 'prepare_c1', 'capture_junction', 'wash_junction_bw_condition',
         'wash_junction_bw', 'wash_junction_condition', 'wash_junction',
@@ -379,7 +431,7 @@ def protocol_graph():
         'wash_adapter_bw_2_condition', 'wash_adapter_bw_2', 'wash_adapter_te_1_condition',
         'wash_adapter_te_1', 'wash_adapter_te_2_condition', 'wash_adapter_te_2',
         'pcr_resuspension_water', 'resuspend_pcr_beads', 'allocate_pcr',
-        'pcr_f', 'pcr_r', 'pcr_enzyme', 'pcr',
+        'pcr_f', 'pcr_r', 'pcr_enzyme', 'pcr_program', 'pcr',
     ), 'Corrected TCC supplementary protocol, pp. 43–44, C1 capture, named ligation stocks '
        'and the preparative PCR. Primer and adapter roles only.')
     run_source = 'Corrected published TCC Supplementary Information, pp. 44–45'
@@ -454,77 +506,65 @@ def protocol_graph():
     g.declare_reviewed_scope(('library_qpcr', sequencer.id, 'library_identity', lib.id), run_source)
     g.declare_reviewed_scope((method.id, 'quantify_library'), measurement_source)
     g.sequence(lib, SequencingPlan(
+        library=pe_library(insert), primers=SEQ_PRIMERS,
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},
-        read_uses={role: 'Trim beyond any detected ligation-junction midpoint and align each '
-                         'mate independently before grouping both positions into a contact.'
-                   for role in ('Read 1', 'Read 2')},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         deposited_reads=(HINDIII_DEPOSIT,),
         limitation='The corrected supplement reports paired-end 40-base acquisition. '
                    'The matched GM12878 HindIII archive also records fixed 40-base mates. '
                    'It labels the instrument Genome Analyzer II, and the supplement names '
-                   'Genome Analyzer IIx. Exact run-primer footprints and any index acquisition remain open.'))
+                   'Genome Analyzer IIx. The PE Read 1 and Read 2 primer sites are inferred from the '
+                   'standard Illumina PE adapter; the non-indexed PE adapter carries no index read.'))
     g.add_source_item(SourceItem('pending','Historical Illumina kit identity, exact HindIII-route TCC primer/adapter selection and sequencing geometry','The version of record confirms GM12878 TCC, the nucleotide-marked HindIII path and paired sequencing. The corrected supplementary recipe governs the selected route. Actual historical library stocks and occupied end configurations remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'library',
+        'Reviewed 2026-12-20: corrected SI pp. 43–45 name unmodified Illumina paired-end '
+        'adapters, Illumina PE primers and a GAIIx paired-end run. Under the 2026-12-20 '
+        'standard-vendor-chemistry rule the PE adapter, PE PCR Primers 1.0/2.0 and PE read '
+        'primers are drawn inferred from ' + PE_REFERENCE + '; no exact kit revision is needed.'))
     return g
 PAGE_FILE = 'tcc.html'
 
 
-def retained_contact_route(graph):
-    start = graph.materials['a0_wash_fill_kept']
-    retained = Workflow(MolecularState('Two representative filled HindIII duplexes on the tether',
-                                       tuple(start.state.rows())), track_graph=False)
-    for key, title, note in (
-        ('a0_ligated', 'Join filled HindIII fragments on the tether',
-         'Blunt ligation connects the selected local ends into AAGCTAGCTT. Protein biotin provides the original tether.'),
-        ('qiaquick_shear_kept', 'Recover and shear the contact DNA',
-         'The selected DNA fragment retains the filled junction after protein removal.'),
-        ('a_tail_product', 'Repair the sheared ends and add dA',
-         'End preparation keeps the genomic contact inside a duplex with opposing 3′ dA ends.'),
-        ('junction_bound', 'Capture the contact through nucleotide biotin',
-         'Biotin on the filled DNA supplies this later capture.'),
-        ('adapter_product', 'Attach paired-end adapters on the beads',
-         'The selected genomic interval is retained. The complete historical adapter junctions remain open.'),
-        ('library', 'Amplify and recover the selected TCC library',
-         'The copy retains the contact junction bases. The original biotin and phosphorothioate marks are not copied.'),
-    ):
-        output = graph.materials[key]
-        retained.react(title, output.state.rows(), name=output.label, note=note)
-    return workflow_panel(retained)
+READ_USE_TEXT = ('Genomic sequence from one side of the TCC contact. Bases after the midpoint '
+                 'of a detected AAGCTAGCTT junction are trimmed; each mate is mapped '
+                 'independently and pairs with two unambiguous positions become contacts.')
 
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    return '\n'.join((
-        head('TCC'), '<main class="wrap"><h1>TCC</h1>',
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    return assemble_page(graph, (
+        head('TCC'), f'<main class="wrap"{complete}><h1>TCC</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The paired reads map the two genomic ends of a TCC molecule. The analysis trims '
-        'bases after the midpoint of a detected AAGCTAGCTT junction, maps mates independently '
-        'and combines pairs whose two positions map unambiguously. The corrected supplement '
-        'reports 40 bases per mate on Genome Analyzer IIx. The matched GM12878 HindIII archive '
-        'also stores 40 bases per mate and labels its platform Genome Analyzer II.</p>',
-        read_spec_table(
-            (read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
-             for role in plan.acquired_roles),
-            'The observed library uses the HindIII route. Exact read-primer footprints '
-            'and index acquisition remain open.',
-        ),
+        info('Tethered conformation capture (Kalhor et al. 2012) biotinylates chromatin proteins, '
+             'tethers HindIII-digested chromatin to streptavidin beads, marks the cut ends with '
+             'biotin-dC during fill-in, and joins nearby ends on the beads. After shearing, '
+             'only junction-marked DNA is captured for an Illumina paired-end library. '
+             'The graph follows the corrected July 2012 GM12878 HindIII recipe.'),
+        info('INFERRED — the supplement names Illumina paired-end adapters and PE PCR primers '
+             'without printing them. The adapter, PCR primer and sequencing primer sequences are '
+             'the standard Illumina PE orders (' + PE_REFERENCE + ').'),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
         '<h2>From the tethered HindIII junction to the sequencing library</h2>',
-        retained_contact_route(graph),
-        '<details><summary>Matched HindIII archive run</summary>',
-        deposited_read_layouts(plan), '</details>',
-        '<details><summary>Full chromatin tethering, contact enrichment and preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
-        '<details><summary>Conditional adapter, copying and analytical references</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '</details>',
+        protocol_graph_panels(graph, private_preview=not graph.publishable,
+                              first_view=(('library', 'a0_wash_fill_kept'),),
+                              collapse_precursors=True),
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            'library',
+            note='INFERRED — selected HindIII TCC library with standard Illumina PE ends. '
+                 'Read 1 and Read 2 each start in the genomic DNA next to an adapter arm.',
+            caption='INFERRED — TCC library and PE sequencing primers',
+            reads=tuple(SourceRead(role, plan.read_lengths[role], READ_USE_TEXT, 'include')
+                        for role in plan.acquired_roles)),
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -546,7 +586,7 @@ def selftest():
       tuple(port.material for port in g.steps['select_library_band'].inputs),
       ('inspected_library_gel', 'library_band_location'))
     library = g.materials['library'].state
-    before_pcr = g.materials['pcr_input'].state.strands['top'].segs[:-1]
+    before_pcr = g.materials['pcr_input'].state.strands['top'].segs
     c('The same selected genomic interval reaches the sequenced PCR copy',
       tuple(library.strands['top'].segs[1:-1]), tuple(before_pcr))
     c('The selected band keeps the filled HindIII junction in the PCR copy',
@@ -577,5 +617,6 @@ def selftest():
       first.template.top()[first.site()[0]:first.site()[1]], "A" + PE_LIGATED_ARM)
     c("historical PE1 copies from the PE2 product",
       second.product().top().startswith(il.TRUSEQ_P5_FULL), True)
-    c('sourcegeometrylimitsremainprivate',bool(g.publication_problems()),True);c.report()
+    c('Standard Illumina PE chemistry discharges the reviewed source hold', g.publication_problems(), [])
+    c.report()
 if __name__=='__main__':selftest()

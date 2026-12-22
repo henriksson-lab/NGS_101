@@ -7,7 +7,7 @@ Defining source: Yan *et al.*, [10.1038/ncomms15058](https://doi.org/10.1038/nco
 - 🟢 Fixed cells or tissue are immobilized, DSB ends are blunted, and a double-stranded adapter is ligated directly to breaks in situ.
 - 🟢 The adapter contains a T7 promoter, RA5 sequence, sample barcode and an 8–12-nt UMI.
 - 🟢 T7 in-vitro transcription linearly amplifies break-adjacent sequence before completion of the Illumina RNA-style library.
-- 🟢 The authors' [Protocol Exchange v2](https://assets-eu.researchsquare.com/files/nprot-5597/v2/17ba35a1-4de4-4f0a-8953-6004ecad1900.pdf?c=1631828212), pp. 3 and 10, specifies custom-synthesized TruSeq Small RNA RA3 ligation to IVT RNA, RTP reverse transcription, then RP1 and a chosen RPI index primer for PCR. The [Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm) prints RA3 `TGGAATTCTCGGGTGCCAAGG`, RTP `GCCTTGGCACCCGAGAATTCCA`, and RP1 `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA`, plus the RPI family. A sample-specific RPI member remains unassigned within the inspected source scope.
+- 🟢 The article-cited [Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018) specifies custom-synthesized TruSeq Small RNA RA3 ligation to IVT RNA, RTP reverse transcription, then RP1 and a chosen RPI index primer for PCR. The [Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm) prints RA3 `TGGAATTCTCGGGTGCCAAGG`, RTP `GCCTTGGCACCCGAGAATTCCA`, and RP1 `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA`, plus the RPI family. A sample-specific RPI member remains unassigned within the inspected source scope.
 - 🟢 Supplementary Data 1 prints both strands of eleven classic BLISS adapters
   and ten longer-UMI adapter variants. The page uses classic adapter A1 as its
   representative exact duplex.
@@ -120,3 +120,34 @@ acquired cycles remain open. No reads were sampled.
 The article-cited Protocol Exchange v1 quantifies the cleaned classic library by Qubit dsDNA HS before storage, with optional Bioanalyzer sizing. The graph allocates the Qubit portion separately from the retained human sequencing stock. It leaves the optional sizing branch and the exact acquisition mask unassigned. [Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018)
 
 The [cited v1 Supplementary Table 2 workbook](https://assets-eu.researchsquare.com/files/nprot-5597/v1/supplement_0.xlsx) lists both classic A1 strands in Sheet1. Those two entries match the publisher’s Supplementary Data 1 and corroborate the A1 adapter used in the diagram. This worksheet details the break adapters. The exact ordered modified RA3 and selected custom RPI remain open.
+
+
+## 2026-12-19 — classic A1 finishing and library ends
+
+The original Protocol Exchange v1 procedure supports the production
+route from in situ blunting and tagging through T7 transcription,
+RNA cleanup, RA3 ligation, RTP annealing, amplification and recovery.
+Its attached `supplement_0.xlsx` identifies itself as Supplementary
+Table 2 and supplies the same two A1 oligos as the journal's
+Supplementary Data 1. The later v2 export is a separate revision.
+[Article-cited Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018) · [v1 Supplementary Table 2](https://assets-eu.researchsquare.com/files/nprot-5597/v1/supplement_0.xlsx)
+
+The compatible Illumina RTP order `GCCTTGGCACCCGAGAATTCCA`
+includes a 5′ G overhanging the 21-base RA3 contact. In the inferred
+first-strand cDNA, that G remains part of RTP. RP1 binds the copied
+RA5 interval and adds P5. The indexed RPI primer then pairs to the
+RA3 sequence in the RP1 daughter. The copied extra RTP base is
+outside the RPI contact. The two reciprocal products give a full
+P5/P7-ended DNA library after AMPure recovery.
+
+- RP1 reference: `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA`.
+- RPI reference family:
+  `CAAGCAGAAGACGGCATACGAGAT[6 bases]GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`.
+  [Illumina TruSeq Small RNA sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+The compatible Read 1 footprint spans the copied RA5 sequence and
+ends next to the eight-base UMI. The eight-base A1 barcode
+(`CATCACGC`) follows the UMI, then the break-adjacent genomic DNA.
+The vendor-family six-base RPI index belongs to the opposite PCR
+end. The specific RPI member, custom RA3 modification order, exact
+loaded sequencing primer and run-specific cycles remain open.

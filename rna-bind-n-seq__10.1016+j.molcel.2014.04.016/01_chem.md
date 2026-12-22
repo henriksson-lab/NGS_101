@@ -136,3 +136,11 @@ length of the reported analyte interval. Exact run cycles, index acquisition
 and primer landing stay open.
 [Selected CELF1 experiment](https://www.ncbi.nlm.nih.gov/sra/SRX516691) ·
 [CELF1 input pool](https://www.ncbi.nlm.nih.gov/sra/SRX516695)
+
+## Published article, primer discrepancy and readout (2026-12-20 review)
+
+🟢 The journal-typeset article is on disk as publisher file mmc3, which also carries the Supplemental Information. Its Experimental Procedures (RBNS) give binding, streptavidin pulldown, washing and elution at 70 °C. They delegate RNA preparation, RT and PCR to Supplemental Experimental Procedures §§1.2–1.3, which match mmc1 and the accepted manuscript. Supplementary Table S1 (mmc2) holds R values. The article cites Table S2 for SKA robustness and Table S3 for the CLIP comparison; neither contains library chemistry.
+
+🟢 Published discrepancy, shown on the schematic and in the central register. §1.2 prints the RNA 3′ flank `UGGAAUUCUCGGGUGUCAAGG` and a matching T7 template. §1.3 prints the RT primer `GCCTTGGCACCCGAGAATTCCA` and RPI arm ending `CCTTGGCACCCGAGAATTCCA`. These read GTGCCAAGG where the flank reads GTGUCAAGG, and the RT primer has one extra 5′ base. The model keeps both as printed. The RT primer pairs over its 15 3′-terminal bases, and the library ends derive from the RT primer.
+
+🟡 Readout. RP1 carries the TruSeq Small RNA RA5 sequence next to the insert, and the RPI arm complement is the small RNA index-read site. The schematic draws the standard Read 1 and index primers as inferred vendor chemistry (user decision of 2026-12-20). The libraries share one HiSeq 2000 lane, so an index read is implied, but its acquisition, the RPI used by each library and the run cycles are not reported. SRA stores one 40-base read per spot.

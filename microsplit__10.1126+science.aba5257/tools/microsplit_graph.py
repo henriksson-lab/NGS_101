@@ -10,9 +10,9 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import splitseq as S
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
 
@@ -140,7 +140,7 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.CATALYST)
     fragmented_view = Scene.duplex(
         amplified.state.segments,
-        label="INFERRED selected barcode-bearing fragment; breakpoints and terminal shape unresolved")
+        label="INFERRED selected barcode-bearing fragment; breakpoint varies, raw end shape not reported")
     fragmented = graph.product("fragmented_cdna", "enzymatically fragmented barcoded cDNA",
                                MaterialKind.MOLECULAR, state=fragmented_view)
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
@@ -164,9 +164,20 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.ADAPTER, state=published_adapter_scene(),
                           source=source + " Table S3 mirror (terminal BC_0243 C*T mark)")
     library_ligase = graph.input("library_ligase", "WGS DNA ligase", MaterialKind.CATALYST)
+    # The dA-tailed fragment accepts the 3′-T duplex adapter at both ends. Drawn in
+    # library orientation (cDNA end left): BC_0243's 3′ T pairs with each fragment dA.
+    ligated_top = [
+        Segment("BC_0243 paired core", BC_0243_CORE),
+        Segment("BC_0243 3′ T : fragment dA", "T", inferred=True),
+        *complement_segments(prepared_end.insert.segments),
+        Segment("fragment dA : BC_0243 3′ T", "A", inferred=True),
+        Segment("BC_0244", BC_0244_BOTTOM),
+    ]
     ligated_view = Scene.duplex(
-        prepared_end.insert.segments,
-        label="INFERRED retained barcode-bearing duplex; adapter junctions unresolved")
+        ligated_top,
+        label="INFERRED barcode-bearing fragment with the BC_0243/BC_0244 adapter at both ends")
+    ligated_view.junction("top", ligated_top[1].name, ligated_top[2].name, "adapter–fragment junction")
+    ligated_view.junction("top", ligated_top[-3].name, ligated_top[-2].name, "fragment–adapter junction")
     template = graph.product("adapter_ligated", "adapter-ligated barcoded cDNA fragments",
                              MaterialKind.MOLECULAR, state=ligated_view)
     graph.react("adapter_ligation", "Ligate the 3-prime-T library adapter", StepKind.LIGATION,
@@ -191,10 +202,14 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Build the indexed sequencing library", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
+                (library,), geometry=StrandPCRGeometry(
                     template.state,
-                    reason="The published primer pair defines the modeled library ends. Its native "
-                           "binding sites on the adapter-ligated precursor remain unresolved."))
+                    (PCRStrandContact("bottom", forward.id, forward.state, len(BC_0243_TOP)),
+                     PCRStrandContact("top", reverse.id, reverse.state, len(S.R3_HEAD))),
+                    "BC_0027 ends in the BC_0243 sequence and pairs to BC_0244 at the adapter "
+                    "end of each strand; BC_0076 ends in the round-3 handle and pairs to its "
+                    "complement on the barcode-bearing strand. Only the barcode end carries the "
+                    "BC_0076 site, so adapter–adapter copies of a fragment lack a reverse site."))
     selection_source = ("2024 detailed microSPLiT protocol, Final Double Sided Size Selection; "
                         "also described in the 2021 study preprint supplement. "
                         "Exact applicability to the original published preparation remains open.")
@@ -223,8 +238,8 @@ def protocol_graph() -> ProtocolGraph:
         library=final, primers=S.MICRO_SEQ_PRIMERS,
         acquisition="unspecified",
         limitation="The 2019 preprint reports 74/86/6 and the 2024 protocol recommends "
-                   "that layout with 74 or more Read 1 bases. Exact 2021 acquisition "
-                   "is unresolved because the published supplementary methods remain gated."))
+                   "that layout with 74 or more Read 1 bases. The 2021 run layout would be in the "
+                   "published supplementary methods, which are gated at the publisher and unread."))
     graph.declare_reviewed_scope((
         "fixed_cells", "poly_a_polymerase", "polyadenylate", "polyadenylated_cells",
         "round1_primer", "round1_hexamer", "reverse_transcriptase", "reverse_transcribe",

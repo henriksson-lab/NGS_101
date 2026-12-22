@@ -94,3 +94,15 @@ Illumina manual attachments returned HTTP 404. Their relation to
 Bentley’s unnamed operating-manual revision remains open.
 [Maize IBM record](https://www.ncbi.nlm.nih.gov/sra/SRR072252) ·
 [Oregon Wolf barley record](https://www.ncbi.nlm.nih.gov/sra/SRR072188)
+
+## Readout hold discharged — 2026-12-20
+
+🟡 The flow-cell surface, cluster-linearization stock and Genome Analyzer
+operating manual are standard Illumina GAII single-read chemistry that the
+study does not modify. Under the 2026-12-20 user rule for standard vendor
+chemistry, the schematic draws them as inferred and names the instrument.
+It does not wait for an exact manual revision, and the 404 manual
+attachments are not queued again. The PE1 contact (Fig. 1b) and the 86-base
+single-read mode (Methods) come from the study. The graph's `readout` source
+item is now covered on the loaded library. The page places the graph-driven
+readout after the open workflow.

@@ -1,350 +1,507 @@
-"""Protocol-owned, source-qualified incomplete preparation graph."""
+"""Rapture (Ali et al. 2016): new RAD well barcoding, plate library and RAD-tag capture."""
+from dataclasses import replace
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature, revcomp
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+
+import illumina as il
+import seqprimers as sp
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
-from adapter_ligation import reported_adapter_end
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem,
+                            StepKind as S, Terminal)
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
- role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=x.state if state is None else state)
- kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
- g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
+TITLE = 'Rapture — RAD capture genotyping'
+ARTICLE = ('Ali et al., Genetics 202(2), pp. 389–400 (2016), published PDF: Fig. 1, '
+           'New RAD Protocol pp. 397–398, Rapture and sequencing pp. 398–399')
+FILE_S1 = 'Ali et al. 2016, published File S1, sheet "New RAD"'
+FILE_S3 = 'Ali et al. 2016, published File S3 (sample, well and plate barcodes)'
+NEB_KIT = ('NEBNext Ultra DNA Library Prep Kit for Illumina (E7370), named by the study '
+           '“with no modifications”; standard NEBNext adaptor and TruSeq-style index primer, '
+           'drawn from the vendor sequences in lib/illumina.py (inferred)')
+SOURCE = ARTICLE + '; ' + FILE_S1 + '; ' + FILE_S3 + '; ' + NEB_KIT
 
-def cleanup(g,key,x,label,*,state=None):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
-
-def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
-
-def assay(g, key, x, label, *, source):
- retained = g.product(key + '_0', 'Retained preparation after analytical sampling',
-                      K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
- analytical = g.product(key + '_1', label, K.QC, state=x.state, chemical_state=x.chemical_state)
- g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (retained, analytical),
-         changes_molecule=False, source=source)
- g.mark_terminal(Terminal(analytical.id, Disposition.QC, 'Separate analytical material.'))
- g.declare_reviewed_scope((key,), source)
- return retained
-
-def pcr(g, key, template, label, primers, *, state, source):
- ps = tuple(g.input(f'{key}_p{i}', name, K.OLIGO, state=view, source=source)
-            for i, (name, view) in enumerate(primers))
- enzyme = g.input(key + '_enzyme', 'Catalyst in the documented final MYbaits PCR; exact enzyme unresolved',
-                  K.CATALYST, source=source, inferred=True)
- product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
-                     K.MOLECULAR, state=state)
- geometry = PCRGeometry.unavailable(
-     template.state, reason='The published primers do not establish the occupied inward sites.',
- )
- g.react(key, label, S.PCR,
-         ((template, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in ps), (enzyme, R.CATALYST)),
-         (product,), geometry=geometry, source=source)
- return product
-
-def oligo_scene(name,seq,mod5='',mod3=''):
- s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
-
-def finish(g,x,limitation):
- acquisition_source = 'Ali et al. 2016, Fall River results p. 392 and Sequencing, alignments, and coverage analysis pp. 398–399'
- platform = g.input('hiseq_2500', 'Illumina HiSeq 2500 for paired-end 100-base sequencing',
-                    K.CONDITION, source=acquisition_source)
- lib = g.product('library', 'Recovered rainbow trout capture-library preparation at sequencing',
-                 K.LIBRARY, state=x.state)
- g.react('library_identity', 'Submit the recovered capture library to HiSeq 2500', S.GENERIC,
-         ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
-         source=acquisition_source)
- g.declare_reviewed_scope((platform.id, 'library_identity', lib.id), acquisition_source)
- g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                               read_lengths={'Read 1': 100, 'Read 2': 100},
-                               read_uses={
-                                   read_role: 'Search for the well barcode and partial restriction site; align accepted pairs.'
-                                   for read_role in ('Read 1', 'Read 2')
-                               },
-                               limitation=limitation, deposited_reads=(CAPTURE_DEPOSIT,)))
- g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
-                             'The institutional copy links File S1 (adapter orders) and File S3 (sample barcodes). '
-                             'Their historical downloads and the relevant original NEB and MYbaits kit records remain to be verified.'))
- return g
-
-from illumina import P5,P7,TRUSEQ_READ1
-SOURCE = ('Ali et al., Genetics 202(2), pp. 389–400, published PDF, Fig. 1 and '
-          'New RAD Protocol, Rapture, and sequencing Methods. File S1 remains inaccessible.')
-POSTCAP_F=P5+TRUSEQ_READ1[4:21]
-POSTCAP_R=P7[:21]
-POSTCAP_F_WRITTEN=POSTCAP_F[:-1]+'*'+POSTCAP_F[-1]
-POSTCAP_R_WRITTEN=POSTCAP_R[:-1]+'*'+POSTCAP_R[-1]
-def ps_oligo(name,written):
- seq=written.replace('*','');s=Scene();s.strand(name,[Segment(name,seq,note='Source terminal phosphorothioate bond marked * in '+written)]);return s
-
-SBFI_SITE = "CCTGCAGG"
-SBFI_CUTS = (6, 2)  # Positions on the displayed top and bottom strands (NEB R3642).
+# File S1, well A01 of the New RAD sheet, verbatim.
+NEWRAD_A01_TOP = '/5Biosg/GTACGTCCTGCAGGACAAGCTATGCA'
+NEWRAD_A01_BOTTOM = '/5Phos/TAGCTTGTCCTGCAGGACGTAC'
+ADAPTER_ARM = 'GTACGT'
+SBFI_SITE = 'CCTGCAGG'
+SBFI_CUTS = (6, 2)  # NEB R3642: CCTGCA^GG, 3' TGCA overhang
 SBFI_OVERHANG = SBFI_SITE[SBFI_CUTS[1]:SBFI_CUTS[0]]
+WELL_A01 = 'ACAAGCTA'
+# File S3, plate 1 "New RAD Plate Barcode (TruSeq)": the index read.
+PLATE1_INDEX = 'AGTCAA'
+# Expected inline read start from File S3 for well A01.
+A01_READ_START = 'GG' + WELL_A01 + 'TGCAGG'
+
+POSTCAP_F_WRITTEN = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGAC*G'
+POSTCAP_R_WRITTEN = 'CAAGCAGAAGACGGCATACG*A'
+POSTCAP_F = POSTCAP_F_WRITTEN.replace('*', '')
+POSTCAP_R = POSTCAP_R_WRITTEN.replace('*', '')
+if POSTCAP_F != il.P5 + il.TRUSEQ_READ1[4:21] or POSTCAP_R != il.P7[:21]:
+    raise ValueError('published universal primers must be P5/TruSeq Read 1 and P7 prefixes')
+# Inferred NEBNext (E7335/E7500 family) single-index primer carrying the plate index.
+INDEX_PRIMER = il.P7 + revcomp(PLATE1_INDEX) + il.TRUSEQ_READ2
+UNIVERSAL_PRIMER = il.NEBNEXT_UNIVERSAL_PRIMER
+
 CAPTURE_DEPOSIT = DepositedReadLayout('SRR2650312', (('Read 1', 100), ('Read 2', 100)),
-                                     'https://www.ncbi.nlm.nih.gov/sra/SRR2650312')
+                                      'https://www.ncbi.nlm.nih.gov/sra/SRR2650312')
+
+WELL_FEATURE = feature('rapture_well', 'sample_index', 'whitelist', whitelist='Ali et al. File S1/S3')
+PLATE_FEATURE = feature('rapture_plate', 'sample_index', 'whitelist', whitelist='Ali et al. File S3')
+HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
 
 
-def well_barcode():
-    return Segment('Eight-base well barcode', 'N' * 8, placeholder=True,
-                   feature=feature('rapture_well', 'sample_index', 'whitelist',
-                                   whitelist='Ali et al. File S3'))
+def _strip(written):
+    return written.split('/')[-1]
 
 
-def sbfi_boundary(*, sealed=False):
-    """Show the genomic junction while leaving the outer adapter and release site open."""
-    insert = Segment("genomic flank", "X" * 24, placeholder=True)
-    genomic_top = Segment("site on genomic top", SBFI_SITE[SBFI_CUTS[0]:])
-    genomic_bottom = Segment("site on genomic bottom", revcomp(genomic_top.top))
-    tail = Segment("genomic 3′ overhang", revcomp(SBFI_OVERHANG))
-    top = [genomic_top, insert]
-    bottom = [insert, genomic_bottom, tail]
-    if sealed:
-        barcode = well_barcode()
-        top = [
-            barcode,
-            Segment("unassigned adaptor flank", 'XX', placeholder=True),
-            Segment("inferred adaptor 3′ overhang", SBFI_OVERHANG, inferred=True),
-            *top,
-        ]
-        bottom.append(Segment("unassigned opposite adaptor flank", 'xx', placeholder=True))
-        bottom.extend(complement_segments([barcode]))
+def adapter_parts():
+    top = _strip(NEWRAD_A01_TOP)
+    if top != ADAPTER_ARM + SBFI_SITE + WELL_A01 + SBFI_OVERHANG:
+        raise ValueError('File S1 A01 top oligo no longer matches its parts')
+    if _strip(NEWRAD_A01_BOTTOM) != revcomp(top[:-len(SBFI_OVERHANG)]):
+        raise ValueError('File S1 A01 bottom oligo must pair with the top oligo body')
+    return (Segment('biotinylated 5′ arm', ADAPTER_ARM),
+            Segment('adapter SbfI release site', SBFI_SITE),
+            Segment('well barcode (A01)', WELL_A01, 'cbc', feature=WELL_FEATURE),
+            Segment('adapter 3′ TGCA overhang', SBFI_OVERHANG))
+
+
+ARM, SITE, WELL, ADAPTER_OH = adapter_parts()
+GENOMIC_GG = Segment('genomic SbfI end GG', SBFI_SITE[SBFI_CUTS[0]:])
+GENOMIC_TAIL = Segment('genomic 3′ TGCA overhang', revcomp(SBFI_OVERHANG))
+GENOMIC = Segment('trout genomic DNA', 'X' * 24, placeholder=True)
+RAD_TAG = Segment('RAD-tag genomic interval', 'X' * 24, placeholder=True)
+SITE_REMNANT = Segment('GG left by SbfI release', SBFI_SITE[SBFI_CUTS[0]:])
+RELEASE_OH = Segment('released 3′ TGCA overhang', revcomp(SBFI_OVERHANG))
+
+
+def adapter_scene():
     sc = Scene()
-    sc.strand("top", top, label="Local barcode-adapter junction" if sealed else "SbfI-cut DNA")
-    sc.anneal("bottom", bottom, to="top", pair=(genomic_bottom.name, genomic_top.name))
-    if sealed:
-        sc.junction("top", "inferred adaptor 3′ overhang", genomic_top.name, "inferred seal")
-        sc.junction("bottom", tail.name, "unassigned opposite adaptor flank", "inferred seal")
-        sc.note("top", "This window shows the genomic junction. The release site's location "
-                       "within the biotinylated adapter remains open.")
-    else:
-        sc.ligation_end("bottom", tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    sc.strand('biotinylated top oligo', [ARM, SITE, WELL, ADAPTER_OH], mod5='biotin',
+              label='File S1 A01 biotinylated new RAD adapter')
+    bottom = complement_segments([ARM, SITE, WELL])
+    sc.anneal('phosphorylated bottom oligo', bottom, to='biotinylated top oligo',
+              pair=(bottom[-1].name, ARM.name), mod5='p')
+    sc.ligation_end('biotinylated top oligo', ADAPTER_OH.name, kind='cohesive',
+                    polarity='3-prime', owner='adapter', text='3′ TGCA')
     return sc
 
 
-def released_rad_parts():
-    return (
-        well_barcode(),
-        Segment('Adapter interval near barcode and restriction remnant', 'XXXX', placeholder=True),
-        Segment('Compatible partial SbfI junction', SBFI_SITE[SBFI_CUTS[1]:], inferred=True),
-        Segment('Retained trout RAD genomic interval', 'XXXXXXXX', placeholder=True),
-    )
+def digested_scene():
+    sc = Scene()
+    sc.strand('genomic top', [GENOMIC_GG, GENOMIC], label='SbfI-cut genomic end', mod5='p')
+    bottom = [*complement_segments([GENOMIC]), Segment('genomic site CC', revcomp(GENOMIC_GG.top)),
+              GENOMIC_TAIL]
+    sc.anneal('genomic bottom', bottom, to='genomic top', pair=('genomic site CC', GENOMIC_GG.name))
+    sc.ligation_end('genomic bottom', GENOMIC_TAIL.name, kind='cohesive', polarity='3-prime',
+                    owner='substrate', text='3′ TGCA')
+    return sc
+
+
+def ligated_scene(insert=GENOMIC, label='Biotinylated adapter sealed to the SbfI end'):
+    sc = Scene()
+    sc.strand('top', [ARM, SITE, WELL, ADAPTER_OH, GENOMIC_GG, insert], mod5='biotin', label=label)
+    bottom = [*complement_segments([insert]), Segment('genomic site CC', revcomp(GENOMIC_GG.top)),
+              GENOMIC_TAIL, *complement_segments([ARM, SITE, WELL])]
+    sc.anneal('bottom', bottom, to='top', pair=(bottom[-1].name, ARM.name))
+    sc.junction('top', ADAPTER_OH.name, GENOMIC_GG.name, 'adapter–genomic seal')
+    sc.junction('bottom', GENOMIC_TAIL.name, WELL.name + "'", 'genomic–adapter seal')
+    return sc
+
+
+def released_scene():
+    sc = Scene()
+    sc.strand('top', [SITE_REMNANT, WELL, ADAPTER_OH, GENOMIC_GG, RAD_TAG],
+              label='Barcoded RAD tag released from the beads')
+    bottom = [*complement_segments([RAD_TAG]), Segment('genomic site CC', revcomp(GENOMIC_GG.top)),
+              GENOMIC_TAIL, *complement_segments([SITE_REMNANT, WELL]), RELEASE_OH]
+    sc.anneal('bottom', bottom, to='top', pair=(SITE_REMNANT.name + "'", SITE_REMNANT.name))
+    sc.note('top', 'The well barcode and the restored partial SbfI site TGCAGG stay on the released DNA.')
+    return sc
+
+
+RELEASED_BODY = Construct([SITE_REMNANT, WELL, ADAPTER_OH, GENOMIC_GG, RAD_TAG],
+                          name='Released barcoded RAD tag')
+END_PREPARED = EndPreparedDuplex(RELEASED_BODY, five_prime_phosphate=True,
+                                 three_prime_overhang='A', overhang_inferred=True)
+
+
+def plate_index_primer():
+    return Construct([Segment('P7', il.P7, 'p7'),
+                      Segment('plate index (reverse complement)', revcomp(PLATE1_INDEX), 'cbc',
+                              feature=PLATE_FEATURE, inferred=True),
+                      Segment('Read 2 arm', il.TRUSEQ_READ2, 'r2')],
+                     name='NEBNext index primer with plate 1 index (inferred)')
+
+
+def universal_primer():
+    return Construct([Segment('NEBNext Universal PCR primer', UNIVERSAL_PRIMER, 'p5', inferred=True)],
+                     name='NEBNext Universal PCR primer (inferred)')
+
+
+def final_library():
+    lib = Construct([
+        Segment('P5 before shared ACAC', il.P5[:-4], 'p5'),
+        Segment('Read 1 site', il.TRUSEQ_READ1, 'r1'),
+        *RELEASED_BODY.segments,
+        Segment('dA junction', 'A'),
+        Segment('Index 1 / Read 2 site', il.INDEX1_PRIMER, 'r2'),
+        Segment('plate index', PLATE1_INDEX, 'cbc', feature=PLATE_FEATURE),
+        Segment('P7 reverse complement', il.P7_RC, 'p7'),
+    ], name='Captured Rapture library, well-barcode end at Read 1')
+    primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
+    problems = sp.verify(lib, primers, required_roles=tuple(p.role for p in primers))
+    if problems:
+        raise ValueError('invalid Rapture library: ' + '; '.join(problems))
+    if not sp.locate(lib, sp.TRUSEQ['R1'], n=len(A01_READ_START)).reads.startswith(A01_READ_START):
+        raise ValueError('Read 1 must start with the File S3 inline well barcode')
+    if not sp.locate(lib, sp.TRUSEQ['I1'], n=6).reads.startswith(PLATE1_INDEX):
+        raise ValueError('Index 1 must report the File S3 plate barcode')
+    return lib, primers
+
+
+FINAL_LIBRARY, SEQ_PRIMERS = final_library()
+
+
+def cleanup(g, key, x, label, beads, *, kind=K.MOLECULAR, source=ARTICLE):
+    bead = g.input(key + '_beads', beads, K.SELECTION, source=source)
+    kept = g.product(key + '_kept', 'Recovered DNA after bead purification', kind, state=x.state)
+    waste = g.product(key + '_waste', 'Supernatant and wash fractions removed on the magnet', K.WASTE)
+    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (bead, R.SELECTION)), (kept, waste),
+            changes_molecule=False, source=source)
+    g.discard(waste, 'Physical bead workup; recovery is not presumed perfect.')
+    return kept
 
 
 def protocol_graph():
- g=ProtocolGraph('Rapture — source newRAD plus capture route',authority=SOURCE,representation='published_instance')
- x=g.input('gdna','Source50ng gDNA of one indexed well; tissue extraction and actual DNA coordinates unassembled',K.MOLECULAR,primary=True)
- sbfi = g.input('sbfi', '2.4 U SbfI-HF in 12 µL 1× NEBuffer 4',
-                K.CATALYST, source='NEB R3642: https://www.neb.com/en/products/r3642-sbfi-hf')
- digested = g.product('sbfi_digest_product', 'cut and uncut genomic DNA',
-                      K.MOLECULAR, state=sbfi_boundary())
- g.react('sbfi_digest', 'Digest with SbfI-HF (37 °C 1 h; 80 °C 20 min)',
-         S.DIGESTION, ((x,R.TEMPLATE),(sbfi,R.CATALYST)),(digested,))
- adapter = g.input('biotin_well_adapter', '2 µL of 50 nM biotinylated SbfI/PstI RAD adaptor with fixed 8-base well barcode',
-                   K.ADAPTER)
- ligase = g.input('t4_ligase', '2 µL mix: 1.28 µL water, 0.4 µL NEBuffer 4, 0.16 µL 100 mM rATP, 0.16 µL T4 DNA Ligase', K.CATALYST)
- y = g.product('ligation_mixture', 'Tagged and untagged genomic fragments plus free adaptor and reagents',
-               K.MOLECULAR, state=sbfi_boundary(sealed=True), inferred=True)
- geometry = reported_adapter_end(
-     'newRAD biotinylated adaptor', kind='cohesive', polarity='3-prime',
-     terminal_sequence=revcomp(SBFI_OVERHANG), inferred=True,
-     substrate_scenes=(digested.state,),
-     statement=('NEB R3642 shows the SbfI-HF cut. Ali et al. New RAD Protocol '
-                'reports direct ligation to the SbfI-cut DNA and later SbfI release. '
-                'The compatible local adaptor end follows the genomic cut; '
-                'the full adapter oligos await File S1.'))
- g.react('ligation', 'INFERRED — Ligate the newRAD cohesive end (20 °C 1 h; 65 °C 15 min)',
-         S.LIGATION, ((digested,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),
-         (y,), geometry=geometry)
- used,rest=split(g,'well_aliquot',y,('Source5ul selected well ligation to plate pool','Untransferred indexed well stock reserved for additional library preparation'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Explicit source reserved well aliquot; not discarded by read filtering.'))
- other=g.input('other_wells','Other95 source indexed well ligation aliquots5ul each; actual sample/barcode assignments unreviewed',K.MOLECULAR,primary=True);pool=g.product('plate_pool','Source96-well physical pool; independent sample DNA/index classes retained',K.MOLECULAR,state=used.state);g.react('plate_pooling','Source equal well aliquots pooled platewise',S.POOL,((used,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- x=cleanup(g,'ampure_pool',pool,'Source1xAMPureXP purification;resuspend210ul lowTE')
- x=op(g,'shear',x,'Source BioruptorNGS9cycles30s on/90s off; additional source-dependent cycles conditional',S.FRAGMENTATION)
- x=assay(g, 'fragment_analyzer', x,
-         'Sample the sheared pool for Fragment Analyzer QC before RAD-tag recovery',
-         source='Ali et al., published Genetics, Rapture library preparation, lines 748–754.')
- x=cleanup(g,'rad_streptavidin',x,'Source30ul M280streptavidin beads washed2x100ul2xBW thenmixed equal2xBW/samplevol;RT20min;2x150ul1xBW,2x56CBW,2xNEBuffer4 washes; retain bound RAD-tag fraction')
- enz = g.input('release_sbfi', 'SbfI-HF in NEBuffer 4', K.CATALYST)
- released_view = Scene.duplex(released_rad_parts(), label='INFERRED — barcode-retaining released RAD fragment')
- released_view.note('top', 'Figure 1B retains the well barcode. The cleavage register and complete adapter are open.')
- release_mix = g.product('release_mix', 'Liberated RAD fragments and bead-associated material',
-                         K.MOLECULAR, state=released_view)
- g.react('release', 'Digest the bead-bound preparation with SbfI-HF', S.DIGESTION,
-         ((x, R.TEMPLATE), (enz, R.CATALYST)), (release_mix,))
- released = g.product('released_rad', 'Liberated RAD DNA in the recovered supernatant',
-                      K.MOLECULAR, state=release_mix.state)
- beads = g.product('release_beads', 'Retained beads and associated material', K.WASTE)
- recovery = g.input('supernatant_recovery', 'Separate the supernatant from the beads', K.CONDITION)
- g.react('recover_release', 'Recover the supernatant after digestion', S.EXTRACTION,
-         ((release_mix, R.TEMPLATE), (recovery, R.CONDITION)), (released, beads), changes_molecule=False)
- g.discard(beads, 'The bead fraction is left behind when the supernatant is collected.')
- x=cleanup(g,'ampure_release',released,'Source1xAMPureXP purification;elute55.5ul lowTE')
- g.declare_reviewed_scope(
-     ('gdna', sbfi.id, 'sbfi_digest', adapter.id, ligase.id, 'ligation', 'well_aliquot',
-      other.id, 'plate_pooling', 'ampure_pool_condition', 'ampure_pool', 'shear_stock',
-      'shear', 'rad_streptavidin_condition', 'rad_streptavidin', enz.id, 'release',
-      recovery.id, 'recover_release', 'ampure_release_condition', 'ampure_release'),
-     'Ali et al., published Genetics, New RAD Protocol pp. 396–397. The operations and reported '
-     'stock roles are scoped here; the adapter sequence and historical ordered primer members remain open.')
- kit_reference = "NEBNext Ultra DNA E7370L manual v9.1_1/23, Figure 1 and §§1–4"
- native_rad = Construct(x.state.strands['top'].segs, name="Conditional released RAD DNA duplex")
- end_prepared = dA_tailed_scene(
-     EndPreparedDuplex(native_rad, five_prime_phosphate=False, overhang_inferred=True),
-     label="INFERRED — NEBNext kit-reference end-prepared RAD fragment")
- repair = g.input("neb_end_prep_mix", "Conditional E7370 End Prep Enzyme Mix",
-                  K.CATALYST, source=kit_reference, inferred=True)
- prepared = g.product("neb_end_prepared", "Conditional opposed dA tails after kit end preparation",
-                      K.MOLECULAR, state=end_prepared, inferred=True)
- g.react("neb_end_prep", "INFERRED — end-prepare recovered RAD DNA", S.END_REPAIR,
-         ((x, R.TEMPLATE), (repair, R.CATALYST)), (prepared,), source=kit_reference)
- donor = g.input("neb_adapter", "Conditional loop adapter from E7370 Figure 1",
-                 K.ADAPTER, inferred=True, source=kit_reference)
- ligase = g.input("neb_ligase", "Conditional Blunt/TA Ligation Master Mix",
-                  K.CATALYST, inferred=True, source=kit_reference)
- plate_region = Segment('Plate barcode and kit end region; actual register open',
-                        'XXXXXXXX', placeholder=True,
-                        feature=feature('rapture_plate', 'sample_index', 'unknown'))
- kit_end = Segment('Unresolved kit adapter end', 'XXXXXXXX', placeholder=True)
- opposite_region = Segment('Opposite unresolved kit end', 'XXXXXXXX', placeholder=True)
- adapted_view = Scene.duplex((kit_end, *native_rad.segments, opposite_region),
-                             label='INFERRED — adapter-bearing fragment with the original well barcode')
- adapted = g.product("neb_adapted", "Conditional adapter-bearing RAD fragments",
-                     K.MOLECULAR, state=adapted_view, inferred=True)
- vendor_end = reported_adapter_end(
-     "E7370 kit-reference adapter end", kind="cohesive", terminal_sequence="T",
-     polarity="3-prime", substrate_scenes=(end_prepared,), inferred=True,
-     statement="The vendor figure shows the optional NEBNext adapter pairing its 3′ dT "
-               "with a 3′ dA tail. The historical Rapture stock and sealed junction remain open.")
- g.react("neb_ligation", "INFERRED — ligate the kit-reference adapter", S.LIGATION,
-         ((prepared, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST)),
-         (adapted,), geometry=vendor_end, source=kit_reference)
- plate_view = Scene.duplex((plate_region, *native_rad.segments, opposite_region),
-                           label='INFERRED — plate-indexed member with the original well barcode')
- x=op(g,'historical_neb_library',adapted,
-      'Source unmodified NEBNext Ultra finish from released RAD DNA; the custom adapter, USER omission and primer replacement pertain to the separate Original RAD procedure',
-      state=plate_view)
- other=g.input('other_plates','Independent source plate-indexed libraries; actual selected pool and pre-capture aliquots unassigned',K.MOLECULAR,primary=True);pool=g.product('plate_library_pool','Source physically combined plate libraries for capture',K.MOLECULAR,state=x.state);g.react('pool_libraries','Source pooled indexed plate libraries before one capture',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- pre,capture=split(g,'pre_post_capture',pool,('Independent source pre-capture comparison aliquot','Source library aliquot entering MYbaits capture'));g.mark_terminal(Terminal(pre.id,Disposition.UNRESOLVED,'Actual separate pre-capture sequencing arm; not returned to captured library.'))
- x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated RNA bait collection complementary to trout RAD tags; File S2 orders unreviewed')
- x=cleanup(g,'mybaits_capture',x,
-           'Recover the enriched DNA library from MYbaits capture; historical wash and bait removal details remain open')
- copied_parts = (
-     Segment('Forward primer-written end', POSTCAP_F, inferred=True),
-     *x.state.strands['top'].segs[:-1],
-     Segment('Opposite primer-written end, top-strand complement', revcomp(POSTCAP_R), inferred=True),
- )
- copied = Scene.duplex(copied_parts, label='INFERRED — fixed primer-written ends of a successful post-capture copy',
-                       unpaired=tuple(part.name + "'" for part in copied_parts if part.is_role_token()))
- copied.note('top', 'The published universal primers bound a successful doubly primed copy. '
-                    'The picture leaves exact primer landing and interior/index geometry open.')
- capture_source = 'Ali et al., Sequence capture of RAD tags for Rapture pp. 398–399'
- x = pcr(g, 'postcapture_pcr', x,
-         'INFERRED — final capture-library amplification with both published universal primers',
-         (('Source universal forward PS primer', ps_oligo('postcapF', POSTCAP_F_WRITTEN)),
-          ('Source universal reverse PS primer', ps_oligo('postcapR', POSTCAP_R_WRITTEN))),
-         state=copied, source=capture_source)
- g.declare_reviewed_scope(
-     ('mybaits_hybridization_stock', 'mybaits_hybridization', 'mybaits_capture',
-      'mybaits_capture_condition', 'historical_neb_library', 'historical_neb_library_stock',
-      'other_plates', 'pool_libraries', 'pre_post_capture', 'postcapture_pcr_p0',
-      'postcapture_pcr_p1', 'postcapture_pcr_enzyme', 'postcapture_pcr'),
-     'Ali et al., Fig. 1, p. 391 and Rapture Methods pp. 398–399')
- g.declare_reviewed_scope(
-     ('neb_adapter', 'neb_end_prep', 'neb_end_prep_mix', 'neb_ligase', 'neb_ligation'),
-     kit_reference + '; conditional current kit reference, exact study order and historical formulation open.')
- return finish(g, x,
-               'The published New RAD demultiplexer checks both mates for an exact well barcode '
-               'and partial restriction site and discards pairs with a match on both mates. '
-               'For the Fall River SNP analysis, the first 16 bases were removed only from '
-               'the cut-site mate, leaving 84 positions on that mate after trimming. '
-               'The Plate 1 RAD Capture deposit SRR2650312 is paired-end on HiSeq 2500 '
-               'with two fixed 100-base mates. The archive identifies the capture '
-               'library separately from New RAD without capture and the diluted capture comparison. '
-               'The separate plate index acquisition, full adapter and occupied primer sites '
-               'remain unassigned. Random shearing endpoints provide positional duplicate detection.')
+    g = ProtocolGraph(TITLE, authority=SOURCE, representation='published_instance')
+    reviewed = []
 
-PAGE_FILE = "rapture.html"
+    # Well-level digestion and biotinylated-adapter ligation (New RAD Protocol p. 397).
+    gdna = g.input('gdna', '50 ng genomic DNA from one rainbow trout sample (well A01)',
+                   K.MOLECULAR, primary=True, source=ARTICLE)
+    sbfi = g.input('sbfi', 'SbfI-HF in NEBuffer 4', K.CATALYST, source=ARTICLE)
+    digest_heat = g.input('sbfi_conditions', '2.4 U in 12 µL; 37 °C 1 h, then 80 °C 20 min',
+                          K.CONDITION, source=ARTICLE)
+    digested = g.product('sbfi_digest_product', 'SbfI-cut genomic DNA with 3′ TGCA ends',
+                         K.MOLECULAR, state=digested_scene())
+    g.react('sbfi_digest', 'SbfI cuts genomic DNA, leaving 3′ TGCA overhangs', S.DIGESTION,
+            ((gdna, R.TEMPLATE), (sbfi, R.CATALYST), (digest_heat, R.CONDITION)), (digested,),
+            source=ARTICLE + '; NEB R3642 cut site')
+    adapter = g.input('biotin_well_adapter', 'Biotinylated new RAD adapter with the A01 well barcode',
+                      K.ADAPTER, state=adapter_scene(), source=FILE_S1)
+    ligase = g.input('t4_ligase', 'T4 DNA ligase mix with rATP in NEBuffer 4', K.CATALYST, source=ARTICLE)
+    lig_conditions = g.input('ligation_conditions', '2 µL 50 nM adapter; 20 °C 1 h, then 65 °C 15 min',
+                             K.CONDITION, source=ARTICLE)
+    adapter_state = adapter.state
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', digested.state, adapter_state,
+        contact_pairs=((adapter_state.overhangs[0], digested.state.overhangs[0]),),
+        statement='File S1 prints the adapter top oligo ending in 3′ TGCA, the overhang SbfI '
+                  'leaves on genomic DNA (NEB R3642). The two 3′ TGCA overhangs pair; the '
+                  'adapter bottom oligo carries the 5′ phosphate for the second seal.')
+    ligated = g.product('ligation_mixture', 'Adapter-tagged genomic fragments with free adapter',
+                        K.MOLECULAR, state=ligated_scene())
+    g.react('ligation', 'The well-barcoded biotinylated adapter seals to the SbfI end', S.LIGATION,
+            ((digested, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+             (lig_conditions, R.CONDITION)), (ligated,), geometry=geometry, source=SOURCE)
+
+    used = g.product('well_aliquot_0', 'Ligated well aliquot taken into the plate pool',
+                     K.MOLECULAR, state=ligated.state)
+    rest = g.product('well_aliquot_1', 'Remaining well ligation reserved for additional library preparation',
+                     K.MOLECULAR, state=ligated.state)
+    share = g.input('well_aliquot_volume', '5 µL of each well ligation', K.CONDITION, source=ARTICLE)
+    g.react('well_aliquot', 'Take an aliquot of the well ligation for pooling', S.SPLIT,
+            ((ligated, R.TEMPLATE), (share, R.CONDITION)), (used, rest), changes_molecule=False,
+            source=ARTICLE)
+    g.mark_terminal(Terminal(rest.id, Disposition.STORED, 'Reserved remainder of the well ligation.'))
+    other = g.input('other_wells', 'Ligations from the other 95 wells, each with its own well barcode',
+                    K.MOLECULAR, primary=True, source=ARTICLE + '; ' + FILE_S1)
+    pool = g.product('plate_pool', 'Plate pool of 96 differently barcoded ligations',
+                     K.MOLECULAR, state=ligated.state)
+    g.react('plate_pooling', 'Pool the 96 well-barcoded ligations', S.POOL,
+            ((used, R.TEMPLATE), (other, R.TEMPLATE)), (pool,), changes_molecule=False, source=ARTICLE)
+    x = cleanup(g, 'ampure_pool', pool, 'Purify the plate pool with 1× AMPure XP',
+                'AMPure XP (1×); resuspend in 210 µL low TE')
+
+    # Shearing and RAD-tag isolation.
+    sonicator = g.input('shear_conditions', 'Bioruptor NGS, 9 cycles of 30 s on / 90 s off; more if needed',
+                        K.CONDITION, source=ARTICLE)
+    sheared = g.product('sheared_pool', 'Sheared plate pool; adapter-tagged ends continue to random shear ends',
+                        K.MOLECULAR, state=ligated_scene(RAD_TAG, 'Sheared adapter-tagged RAD fragment'))
+    g.react('shear', 'Sonication shears the genomic DNA behind the tagged SbfI end', S.FRAGMENTATION,
+            ((x, R.TEMPLATE), (sonicator, R.CONDITION)), (sheared,), source=ARTICLE)
+    kept = g.product('fragment_analyzer_kept', 'Sheared pool retained after analytical sampling',
+                     K.MOLECULAR, state=sheared.state)
+    qc = g.product('fragment_analyzer_sample', 'Fragment analyzer shearing check', K.QC, state=sheared.state)
+    g.react('fragment_analyzer', 'Sample the sheared pool for fragment analysis', S.SPLIT,
+            ((sheared, R.TEMPLATE),), (kept, qc), changes_molecule=False, source=ARTICLE)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Shearing efficiency check.'))
+    streptavidin = g.input('m280_beads', 'Dynabeads M-280 streptavidin; binding, 1× and 56 °C buffer washes',
+                           K.SELECTION, source=ARTICLE)
+    bound = g.product('rad_streptavidin_kept', 'Bead-bound biotinylated RAD-tag fragments',
+                      K.MOLECULAR, state=sheared.state)
+    unbound = g.product('rad_streptavidin_waste', 'Untagged sheared genomic DNA in supernatant and washes',
+                        K.WASTE)
+    g.react('rad_streptavidin', 'Streptavidin beads retain biotin-tagged RAD fragments', S.SELECTION,
+            ((kept, R.TEMPLATE), (streptavidin, R.SELECTION)), (bound, unbound), changes_molecule=False,
+            source=ARTICLE)
+    g.discard(unbound, 'Fragments without the biotinylated adapter are washed away.')
+    release_enzyme = g.input('release_sbfi', 'SbfI-HF (2 µL in 40 µL NEBuffer 4)', K.CATALYST, source=ARTICLE)
+    release_conditions = g.input('release_conditions', '37 °C 1 h', K.CONDITION, source=ARTICLE)
+    released = g.product('release_mix', 'Released barcoded RAD tags in the supernatant',
+                         K.MOLECULAR, state=released_scene())
+    remnant = g.product('release_beads', 'Beads holding the biotinylated adapter stub GTACGTCCTGCA',
+                        K.WASTE)
+    g.react('release', 'SbfI cuts the adapter site and frees the barcoded RAD tag', S.DIGESTION,
+            ((bound, R.TEMPLATE), (release_enzyme, R.CATALYST), (release_conditions, R.CONDITION)),
+            (released, remnant), source=ARTICLE + '; ' + FILE_S1)
+    g.discard(remnant, 'The supernatant with the liberated DNA is removed from the beads.')
+    x = cleanup(g, 'ampure_release', released, 'Purify the released DNA with 1× AMPure XP',
+                'AMPure XP (1×); elute in 55.5 µL low TE')
+
+    # NEBNext Ultra library preparation (standard kit, no modifications).
+    end_mix = g.input('neb_end_prep_mix', 'NEBNext End Prep enzyme mix and buffer', K.CATALYST,
+                      source=NEB_KIT, inferred=True)
+    tailed = g.product('neb_end_prepared', 'Blunted, phosphorylated, dA-tailed RAD fragments',
+                       K.MOLECULAR, inferred=True,
+                       state=dA_tailed_scene(END_PREPARED, label='INFERRED — end-prepared barcoded RAD tag'))
+    g.react('neb_end_prep', 'INFERRED — end prep removes the TGCA overhang and adds 3′ dA',
+            S.END_REPAIR, ((x, R.TEMPLATE), (end_mix, R.CATALYST)), (tailed,), source=NEB_KIT)
+    hairpin = Construct([Segment('NEBNext adaptor', HAIRPIN.sequence)], name='NEBNext Adaptor for Illumina')
+    donor = g.input('neb_adapter', 'NEBNext Adaptor for Illumina (USER-cleavable hairpin)', K.ADAPTER,
+                    state=hairpin, inferred=True, source=NEB_KIT)
+    neb_ligase = g.input('neb_ligase', 'NEBNext Blunt/TA ligase master mix', K.CATALYST,
+                         inferred=True, source=NEB_KIT)
+    *body, tail_a = tailed.state.strands['top'].segs
+    closed_state = Dumbbell(Construct(body, name=RELEASED_BODY.name), HAIRPIN.sequence, HAIRPIN.sequence,
+                            name='INFERRED — hairpin-ligated RAD tag', insert_overhang=tail_a.top,
+                            adapter_overhang=HAIRPIN.sequence[-1],
+                            left_stem_length=HAIRPIN.stem_len, right_stem_length=HAIRPIN.stem_len)
+    closed = g.product('neb_adapted', 'Hairpin adaptor ligated to both dA-tailed ends', K.MOLECULAR,
+                       state=closed_state, inferred=True)
+    g.react('neb_ligation', 'INFERRED — the NEBNext hairpin adaptor seals to each dA tail', S.LIGATION,
+            ((tailed, R.TEMPLATE), (donor, R.STRUCTURAL), (neb_ligase, R.CATALYST)), (closed,),
+            geometry=reported_adapter_end(
+                'NEBNext hairpin adaptor', kind='cohesive', polarity='3-prime',
+                terminal_sequence=HAIRPIN.sequence[-1], body_sequence=HAIRPIN.sequence[:-1],
+                substrate_scenes=(tailed.state,),
+                statement='Standard NEBNext adaptor (vendor oligo sequence) with a 3′ dT that pairs '
+                          'with the end-prepared 3′ dA. The study used the kit unmodified.'),
+            source=NEB_KIT)
+    user = g.input('user_enzyme', 'USER enzyme (UDG and Endo VIII)', K.CATALYST, inferred=True, source=NEB_KIT)
+    opened_state = OpenedDumbbell(closed_state, il.NEBNEXT_USER_OPENED, il.NEBNEXT_USER_OPENED,
+                                  name='INFERRED — USER-opened adaptor-ligated RAD tag')
+    opened = g.product('neb_opened', 'USER-opened adaptor-ligated RAD tags', K.MOLECULAR,
+                       state=opened_state, inferred=True)
+    g.react('user_open', 'INFERRED — USER removes the dU and opens each hairpin loop', S.DIGESTION,
+            ((closed, R.TEMPLATE), (user, R.CATALYST)), (opened,), source=NEB_KIT,
+            reason='The opened molecules and released loop fragments stay together until bead cleanup.')
+    opened = cleanup(g, 'neb_ligation_cleanup', opened, 'Purify the USER-treated ligation',
+                     'AMPure XP or NEBNext sample purification beads', source=NEB_KIT)
+    insert = opened_state.closed.insert
+    strands = Scene()
+    for name, left, payload, right in (
+            ('opened upper strand', opened_state.left, list(insert), opened_state.right),
+            ('opened lower strand', opened_state.right, complement_segments(tuple(insert)), opened_state.left)):
+        strands.strand(name, [Segment('5′ adaptor arm', left.right_arm, 'r1', inferred=True), *payload,
+                              Segment('insert dA', opened_state.closed.insert_overhang, inferred=True),
+                              Segment('3′ adaptor arm', right.left_arm, 'r2', inferred=True)],
+                       label='INFERRED — strand of a USER-opened adaptor molecule')
+    heat = g.input('initial_pcr_heat', 'Initial PCR denaturation', K.CONDITION, source=NEB_KIT, inferred=True)
+    universal = g.input('universal_primer', 'NEBNext Universal PCR primer', K.OLIGO,
+                        state=universal_primer(), inferred=True, source=NEB_KIT)
+    index_primer = g.input('plate_index_primer', 'NEBNext index primer carrying the plate 1 index',
+                           K.OLIGO, state=plate_index_primer(), inferred=True, source=NEB_KIT + '; ' + FILE_S3)
+    polymerase = g.input('neb_pcr_polymerase', 'NEBNext High-Fidelity 2× PCR master mix', K.CATALYST,
+                         inferred=True, source=NEB_KIT)
+    separated = g.product('denatured_opened', 'Single strands of the opened adaptor molecules',
+                          K.MOLECULAR, state=strands, inferred=True)
+    kept_universal = g.product('retained_universal_primer', universal.label, K.OLIGO, state=universal.state)
+    kept_index = g.product('retained_index_primer', index_primer.label, K.OLIGO, state=index_primer.state)
+    kept_polymerase = g.product('retained_pcr_polymerase', polymerase.label, K.CATALYST)
+    g.react('denature_opened', 'INFERRED — the opened strands separate at the first PCR denaturation',
+            S.THERMAL_TREATMENT,
+            ((opened, R.TEMPLATE), (heat, R.CONDITION), (universal, R.STRUCTURAL),
+             (index_primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            (separated, kept_universal, kept_index, kept_polymerase), changes_molecule=False, source=NEB_KIT)
+    plate_library = g.product('plate_library', 'Plate-indexed RAD library', K.MOLECULAR,
+                              state=FINAL_LIBRARY, inferred=True)
+    g.react('plate_index_pcr', 'INFERRED — PCR completes the adaptor arms and adds the plate index',
+            S.PCR,
+            ((separated, R.TEMPLATE), (kept_universal, R.STRUCTURAL), (kept_index, R.STRUCTURAL),
+             (kept_polymerase, R.CATALYST)), (plate_library,),
+            geometry=StrandPCRGeometry(
+                separated.state,
+                (PCRStrandContact('opened upper strand', kept_index.id, kept_index.state,
+                                  len(opened_state.right.left_arm) + len(opened_state.closed.insert_overhang)),),
+                'The index primer 3′ end pairs across the insert dA and the opened adaptor arm; '
+                'the universal primer needs the copied opposite arm.'),
+            source=NEB_KIT + '; ' + FILE_S3)
+    plate_library = cleanup(g, 'neb_pcr_cleanup', plate_library, 'Purify the plate-indexed library',
+                            'AMPure XP or NEBNext sample purification beads', source=NEB_KIT)
+
+    # Rapture capture of selected RAD loci and universal amplification (pp. 398–399).
+    other_plates = g.input('other_plates', 'Other plate libraries, each with its own plate index',
+                           K.MOLECULAR, primary=True, source=ARTICLE + '; ' + FILE_S3)
+    combined = g.product('plate_library_pool', 'Combined plate-indexed libraries', K.MOLECULAR,
+                         state=plate_library.state)
+    g.react('pool_libraries', 'Combine the plate libraries for capture', S.POOL,
+            ((plate_library, R.TEMPLATE), (other_plates, R.TEMPLATE)), (combined,),
+            changes_molecule=False, source=ARTICLE)
+    pre = g.product('pre_post_capture_0', 'Library sequenced without capture (New RAD comparison)',
+                    K.MOLECULAR, state=combined.state)
+    to_capture = g.product('pre_post_capture_1', 'Library aliquot entering capture', K.MOLECULAR,
+                           state=combined.state)
+    g.react('pre_post_capture', 'Keep an uncaptured aliquot and capture the rest', S.SPLIT,
+            ((combined, R.TEMPLATE),), (pre, to_capture), changes_molecule=False, source=ARTICLE)
+    g.mark_terminal(Terminal(pre.id, Disposition.UNRESOLVED,
+                             'Separate pre-capture sequencing comparison; not part of the captured library.'))
+    baits = g.input('mybaits_baits', 'Biotinylated MYbaits RNA baits for 500 RAD loci (File S2)',
+                    K.SELECTION, source=ARTICLE + '; Ali et al. 2016, published File S2')
+    captured = g.product('mybaits_capture_kept', 'Library fragments from the 500 targeted RAD loci',
+                         K.MOLECULAR, state=to_capture.state)
+    off_target = g.product('mybaits_capture_waste', 'Off-target library fragments and washes', K.WASTE)
+    g.react('mybaits_capture', 'Hybridization capture keeps fragments from the targeted RAD loci',
+            S.SELECTION, ((to_capture, R.TEMPLATE), (baits, R.SELECTION)), (captured, off_target),
+            changes_molecule=False, source=ARTICLE + '; MYbaits protocol supplied with the probes')
+    g.discard(off_target, 'Fragments that do not hybridize to a bait are washed away.')
+    post_f = g.input('postcapture_f', 'Published universal forward primer', K.OLIGO, source=ARTICLE,
+                     state=Construct([Segment('universal forward primer', POSTCAP_F)], name=POSTCAP_F_WRITTEN))
+    post_r = g.input('postcapture_r', 'Published universal reverse primer', K.OLIGO, source=ARTICLE,
+                     state=Construct([Segment('universal reverse primer', POSTCAP_R)], name=POSTCAP_R_WRITTEN))
+    capture_polymerase = g.input('postcapture_polymerase', 'Polymerase of the MYbaits post-capture amplification',
+                                 K.CATALYST, source=ARTICLE + '; MYbaits protocol')
+    amplified = g.product('postcapture_product', 'Amplified captured library', K.MOLECULAR,
+                          state=captured.state)
+    g.react('postcapture_pcr', 'Universal primers copy the captured library', S.PCR,
+            ((captured, R.TEMPLATE), (post_f, R.STRUCTURAL), (post_r, R.STRUCTURAL),
+             (capture_polymerase, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.exact(
+                captured.state, PCRPrimer('universal forward', POSTCAP_F),
+                PCRPrimer('universal reverse', POSTCAP_R),
+                statement='Both published universal primers match the P5 and P7 ends that every '
+                          'plate-indexed library already carries, so the combined plates amplify together.'),
+            source=ARTICLE)
+    library = g.product('library', 'Captured rainbow trout Rapture library', K.LIBRARY, state=amplified.state)
+    platform = g.input('hiseq_2500', 'Illumina HiSeq 2500, paired-end 100-base reads', K.CONDITION,
+                       source=ARTICLE)
+    g.react('library_identity', 'Submit the captured library for sequencing', S.GENERIC,
+            ((amplified, R.TEMPLATE), (platform, R.CONDITION)), (library,), changes_molecule=False,
+            source=ARTICLE)
+    g.sequence(library, SequencingPlan(
+        library=library.state, primers=SEQ_PRIMERS,
+        acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)',),
+        read_lengths={'Read 1': 100, 'Read 2': 100},
+        read_uses={'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include'},
+        limitation='The NEBNext adaptor ligates in either orientation, so the well barcode and '
+                   'partial restriction site can be on either read; both reads are searched and '
+                   'pairs with a match on both are discarded. The plate index is a physical '
+                   'TruSeq-style i7 (File S3); the run’s index read is not described. '
+                   'SRR2650312 stores two fixed 100-base mates.',
+        deposited_reads=(CAPTURE_DEPOSIT,)))
+
+    g.declare_reviewed_scope(tuple(m for m in (*g.materials, *g.steps)), SOURCE)
+    g.add_source_item(SourceItem(
+        'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
+        'File S1 adapter orders, File S3 barcodes, NEBNext kit chemistry and MYbaits capture.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'ligation'))
+    return g.require_publishable()
+
+
+PAGE_FILE = 'rapture.html'
 
 
 def render_page():
- from chemdraw import workflow_from_protocol_graph, workflow_panel
- from page import head
- from protocol_views import deposited_read_layouts
- from seqprimers import read_spec, read_spec_table
+    from chemdraw import panel, protocol_graph_panels
+    from page import head, info
+    from protocol_views import SequencingReadout, deposited_read_layouts
 
- title = "Rapture"
- graph = protocol_graph()
- plan = graph.sequencing['library']
- start = graph.materials['sbfi_digest_product']
- workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
- for key, action, note in (
-     ('ligation_mixture', 'Add the biotinylated well barcode adapter',
-      'The selected SbfI overhang can pair to the adapter end. Exact adapter orders are open.'),
-     ('released_rad', 'Recover barcoded RAD DNA after bead selection and SbfI release',
-      'Figure 1B retains the well barcode on the released DNA. The original workbook is needed to place the release cut.'),
-     ('historical_neb_library_product', 'Prepare the independent plate-indexed library',
-      'Plate identity is added during library preparation. The original well barcode and genomic interval remain together.'),
-     ('mybaits_capture_kept', 'Select library fragments containing the targeted RAD loci',
-      'The pooled plate libraries meet complementary RNA baits. The selected DNA carries its existing identifiers through recovery.'),
-     ('library', 'Copy the enriched library with the universal primer pair',
-      'Both printed universal primer orders inform the inferred copy ends. Native primer placement remains open.'),
- ):
-     output = graph.materials[key]
-     workflow.react(action, output.state.rows(), name=action, note=note)
- reads = read_spec_table(tuple(
-     read_spec(role, plan.read_lengths[role],
-               'Genomic RAD sequence. Either mate can carry the well barcode and partial restriction site.',
-               'extract_then_include')
-     for role in plan.acquired_roles
- ), note='The selected rainbow trout capture library uses HiSeq 2500 paired 100-base reads.')
- return "\n".join((
-     head(title), '<main class="wrap">', f"<h1>{title}</h1>",
-     '<p>Capture enriches selected rainbow trout RAD loci after well barcoding and plate indexing.</p>',
-     '<h2>Sequencing readout</h2>',
-     reads,
-     '<p>Both mates are checked for the inline well barcode and partial restriction site. '
-     'The mate without that boundary starts at a sheared end, which supplies the position '
-     'used to identify duplicate fragments. The separate plate index acquisition remains open.</p>',
-     '<h2>From the selected restriction fragment to the captured library</h2>',
-     workflow_panel(workflow),
-     '<details><summary>Plate 1 capture archive and published read processing</summary>',
-     deposited_read_layouts(plan), '<p>' + plan.limitation + '</p>', '</details>',
-     '<details><summary>Full newRAD preparation and capture</summary>',
-     workflow_panel(workflow_from_protocol_graph(graph, "library")),
-     '</details>',
-     '<p><a href="01_chem.html">Research notes</a></p>',
-     "</main>",
- ))
+    graph = protocol_graph()
+    plan = graph.sequencing['library']
+    adapter = graph.materials['biotin_well_adapter'].state
+    return '\n'.join((
+        head(TITLE), '<main class="wrap" data-protocol-complete="true">', f'<h1>{TITLE}</h1>',
+        '<p>Each sample’s SbfI ends receive a biotinylated adapter carrying an eight-base '
+        'well barcode. Pooled plates are sheared, the barcoded RAD tags are pulled down and '
+        'released, and a standard NEBNext library adds a plate index. Hybridization capture '
+        'then keeps chosen RAD loci. '
+        '<a href="https://doi.org/10.1534/genetics.115.183665">Ali et al., <i>Genetics</i> (2016)</a>. '
+        '<a href="#sequencing-readout">Jump to the readout</a>.</p>',
+        info('INFERRED: the NEBNext adaptor, end preparation and index primer are the standard '
+             'vendor chemistry of the named kit, which the study used without modification. '
+             'The plate index AGTCAA is plate 1 of File S3. Well A01 is shown.'),
+        '<h2>From the SbfI end to the captured library</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(('library', 'sbfi_digest_product'),)),
+        '<details><summary>File S1 adapter oligos and published universal primers</summary>',
+        panel(adapter.rows(), caption='Well A01 new RAD adapter, File S1: '
+              f'5′-{NEWRAD_A01_TOP}-3′ and 5′-{NEWRAD_A01_BOTTOM}-3′.'),
+        f'<p>Universal post-capture primers (* phosphorothioate): 5′-{POSTCAP_F_WRITTEN}-3′ and '
+        f'5′-{POSTCAP_R_WRITTEN}-3′.</p>',
+        '</details>',
+        SequencingReadout(
+            'library', caption='Captured Rapture library, well-barcode end toward Read 1',
+            note='Either read can carry the well barcode and partial SbfI site, depending on '
+                 'adaptor orientation. Read 1 here begins GGACAAGCTATGCAGG, as listed for well A01 '
+                 'in File S3; the other read starts at a random shear end, used to mark duplicates.'
+        ).render(graph),
+        '<details><summary>Plate 1 capture archive and read processing</summary>',
+        deposited_read_layouts(plan), '<p>' + plan.limitation + '</p>', '</details>',
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
+        '</main>',
+    ))
 
 
 def selftest():
- import xml.etree.ElementTree as ET
+    import xml.etree.ElementTree as ET
 
- from checks import Check,Source,have
- from storage import sources_root
- c=Check();g=protocol_graph();c('Source reserved well stock remains physical','well_aliquot_1' in g.terminals,True);c('Separate pre-capture sequencing arm retained','pre_post_capture_0' in g.terminals,True);c('Release is recovered from source bound fraction',g.steps['release'].inputs[0].material,'rad_streptavidin_kept');c('Historical library kit remains explicit gap',g.steps['historical_neb_library'].kind,S.MAGIC);c('Full read/end geometry not invented',bool(g.publication_problems()),True)
- c('The released and copied library share the same well identifier segment',
-   tuple(s for s in g.materials['library'].state.strands['top'].segs if s.feature and s.feature.id == 'rapture_well'),
-   (g.materials['released_rad'].state.strands['top'].segs[0],))
- archive = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'sra-SRR2650312-full.xml',
-                  'Matched Plate 1 RAD Capture archive SRR2650312')
- if have(c, archive, label='Matched Rapture archive'):
-  xml = ET.parse(archive.path)
-  run = xml.find(".//RUN[@accession='SRR2650312']")
-  c('The Plate 1 capture has two fixed 100-base mates',
-    [(item.get('average'), item.get('stdev')) for item in run.findall('Statistics/Read')],
-    [('100', '0'), ('100', '0')])
- src = Source(sources_root() / 'rapture__10.1534+genetics.115.183665' / 'source_pdf_bcd20f0e5deac0bb8a97.pdf.txt',
-              'Published Genetics article pp. 398–399, final Rapture amplification')
- if have(c, src, label='Locally cached published article'):
-  _, _, section = src.path.read_text().partition('The universal primers')
-  section, _, _ = section.partition('Sequencing, alignments, and coverage analysis')
-  # Remove the printed page number and author footer inside the reverse order.
-  section = section.replace('398\n\nO. A. Ali et al.', '')
-  orders = ''.join(section.split())
-  c('Whole final capture primers and phosphorothioate marks match publication',
-    all(order in orders for order in (POSTCAP_F_WRITTEN, POSTCAP_R_WRITTEN)), True)
- c.report()
-if __name__=='__main__':selftest()
+    from checks import Check, Source, have
+    from storage import sources_root
+    c = Check()
+    g = protocol_graph()
+    c('Reserved well stock remains physical', 'well_aliquot_1' in g.terminals, True)
+    c('Separate pre-capture sequencing arm retained', 'pre_post_capture_0' in g.terminals, True)
+    c('Release acts on the bead-bound fraction', g.steps['release'].inputs[0].material, 'rad_streptavidin_kept')
+    c('Released and sequenced library share the well barcode segment',
+      [s for s in g.materials['library'].state.segments if s.feature and s.feature.id == 'rapture_well'],
+      [WELL])
+    root = sources_root() / Path(__file__).resolve().parents[1].name
+    archive = Source(root / 'sra-SRR2650312-full.xml', 'Matched Plate 1 RAD Capture archive SRR2650312')
+    if have(c, archive, label='Matched Rapture archive'):
+        run = ET.parse(archive.path).find(".//RUN[@accession='SRR2650312']")
+        c('The Plate 1 capture has two fixed 100-base mates',
+          [(item.get('average'), item.get('stdev')) for item in run.findall('Statistics/Read')],
+          [('100', '0'), ('100', '0')])
+    src = Source(root / 'source_pdf_bcd20f0e5deac0bb8a97.pdf.txt',
+                 'Published Genetics article pp. 398–399, final Rapture amplification')
+    if have(c, src, label='Locally cached published article'):
+        _, _, section = src.path.read_text().partition('The universal primers')
+        section, _, _ = section.partition('Sequencing, alignments, and coverage analysis')
+        section = section.replace('398\n\nO. A. Ali et al.', '')
+        orders = ''.join(section.split())
+        c('Whole final capture primers and phosphorothioate marks match publication',
+          all(order in orders for order in (POSTCAP_F_WRITTEN, POSTCAP_R_WRITTEN)), True)
+    s1 = Source(root / 'oup_genetics.115.183665_files1.xls.txt', 'Published File S1 adapter orders')
+    if have(c, s1, label='Published File S1'):
+        new_rad = s1.path.read_text().split('## sheet Traditional RAD')[0]
+        c('File S1 A01 new RAD adapter transcribed verbatim',
+          f'A01\t{NEWRAD_A01_TOP}\t{NEWRAD_A01_BOTTOM}' in new_rad.splitlines(), True)
+    s3 = Source(root / 'oup_genetics.115.183665_files3.xls.txt', 'Published File S3 barcodes')
+    if have(c, s3, label='Published File S3'):
+        rows = [line.split('\t') for line in s3.path.read_text().splitlines()]
+        a01 = [r for r in rows if r[:2] == ['1', 'A01']]
+        c('File S3 plate 1 A01 plate index and inline read start',
+          [(r[4], r[6]) for r in a01], [(PLATE1_INDEX, A01_READ_START)])
+    c.report()
+
+
+if __name__ == '__main__':
+    selftest()

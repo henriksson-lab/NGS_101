@@ -197,14 +197,15 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.MOLECULAR)
     same_end_b = graph.product("same_end_b", "A/A and B/B fragments co-present in well B",
                                MaterialKind.MOLECULAR)
-    tag_label=("Tagment accessible chromatin in indexed well {} (37 °C 1 h, lid 47 °C; "
-               "5 min on ice, no stop buffer)")
+    tag_label="Tagment accessible chromatin in indexed well {}"
+    tag_program=graph.input("tagmentation_program","37 °C 1 h, lid 47 °C; 5 min on ice, no stop buffer",
+                            MaterialKind.CONDITION)
     graph.react("tagment_a",tag_label.format("A"),StepKind.TAGMENTATION,
                 ((well_a,InputRole.TEMPLATE),(transposome_a,InputRole.STRUCTURAL),
-                 (enzyme_a,InputRole.CATALYST)),(tagged_a,same_end_a))
+                 (enzyme_a,InputRole.CATALYST),(tag_program,InputRole.CONDITION)),(tagged_a,same_end_a))
     graph.react("tagment_b",tag_label.format("B"),StepKind.TAGMENTATION,
                 ((well_b,InputRole.TEMPLATE),(transposome_b,InputRole.STRUCTURAL),
-                 (enzyme_b,InputRole.CATALYST)),(tagged_b,same_end_b))
+                 (enzyme_b,InputRole.CATALYST),(tag_program,InputRole.CONDITION)),(tagged_b,same_end_b))
     pooled=graph.product("pooled_nuclei","pooled Tn5-pre-indexed nuclei",
                          MaterialKind.MOLECULAR)
     graph.react("pool","Pool the indexed-Tn5 wells",StepKind.POOL,
@@ -238,22 +239,24 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((filtered, InputRole.TEMPLATE),),
                 (pellet, filtrate_supernatant), changes_molecule=False, source=bench)
     graph.discard(filtrate_supernatant, "The supernatant is aspirated before pellet resuspension.")
-    loading = graph.input("gem_loading", "Published loading buffer supplemented with 5 µM Short SBS",
+    loading = graph.input("gem_loading", "Published loading buffer supplemented with Short SBS",
                           MaterialKind.CONDITION)
-    suspension = graph.product("loading_suspension", "Nuclei resuspended in 30 µL loading buffer",
+    loading_amounts = graph.input("gem_loading_amounts", "5 µM Short SBS; 30 µL resuspension; 100,000–200,000 nuclei in a 15 µL Chromium input",
+                                  MaterialKind.CONDITION)
+    suspension = graph.product("loading_suspension", "Nuclei resuspended in Short SBS loading buffer",
                                MaterialKind.MOLECULAR)
     graph.react("resuspend_for_loading", "Resuspend the recovered pellet in Short SBS loading buffer",
-                StepKind.GENERIC, ((pellet, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+                StepKind.GENERIC, ((pellet, InputRole.TEMPLATE), (loading, InputRole.CONDITION), (loading_amounts, InputRole.CONDITION)),
                 (suspension,), changes_molecule=False, source=bench)
-    load = graph.product("gem_load", "100,000–200,000 selected nuclei in a 15 µL Chromium input",
+    load = graph.product("gem_load", "Selected nuclei aliquot for the Chromium input",
                          MaterialKind.MOLECULAR)
     remainder = graph.product("loading_remainder", "Remaining suspension outside the selected load",
                               MaterialKind.MOLECULAR)
     graph.react("allocate_gem_load", "Count nuclei and dilute the selected aliquot in loading buffer",
-                StepKind.SPLIT, ((suspension, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+                StepKind.SPLIT, ((suspension, InputRole.TEMPLATE), (loading, InputRole.CONDITION), (loading_amounts, InputRole.CONDITION)),
                 (load, remainder), changes_molecule=False, source=bench)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                                 "The article follows the selected 15 µL load."))
+                                 "The article follows only the selected 15 µL load; it does not state a use for the remaining suspension."))
     gems = graph.product("productive_gems", "GEMs containing the representative pre-indexed nuclei and beads",
                          MaterialKind.MOLECULAR)
     other_gems = graph.product("other_gem_classes", "Other GEM classes co-carried in the emulsion",
@@ -286,11 +289,13 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.PCR,
                 ((gem_filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (short,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(barcoded,),
-                geometry=PCRGeometry.single_contact(
-                    gem_filled.chemical_state, PCRPrimer("Short SBS", SHORT_SBS, len(SHORT_SBS)),
-                    strand="top", statement="The printed Short SBS has a paired 3′ contact at the "
-                                           "B end of the selected filled fragment. Native complete "
-                                           "GEM PCR geometry remains open."),
+                geometry=PCRGeometry.exact(
+                    gem_filled.chemical_state,
+                    PCRPrimer("P5-GEM-barcode-s5 bead oligo", Construct(bead_oligo()).top(), len(nx.S5)),
+                    PCRPrimer("Short SBS", SHORT_SBS, len(SHORT_SBS)),
+                    statement="INFERRED for the representative filled A/B fragment: the Rev D bead oligo "
+                              "pairs through its s5 tract at the A end and the printed Short SBS at the B end. "
+                              "Products of the other GEM fragment classes are not drawn."),
                 source=bench)
     cleaned=graph.product("gem_cleaned","recovered GEM-barcoded products",MaterialKind.MOLECULAR,
                           state=barcoded.state,chemical_state=barcoded.chemical_state,
@@ -314,12 +319,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr","Add the sample index and complete the flow-cell ends",StepKind.PCR,
                 ((cleaned,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.single_contact(
-                    cleaned.chemical_state,
+                geometry=PCRGeometry.exact(
+                    cleaned.chemical_state, PCRPrimer("SI-PCR Primer B", SI_PCR_FORWARD),
                     PCRPrimer("P7.S701", Construct(p7_primer()).top(), len(SHORT_SBS)),
-                    strand="top", statement="P7.S701 pairs through its terminal Short SBS tract. "
-                                            "Exact contact and occupancy of the kit SI-PCR Primer B "
-                                            "remain outside this regional claim."),
+                    statement="INFERRED for the representative GEM-barcoded A/B fragment: the Rev D "
+                              "SI-PCR Primer B pairs within P5 and the published P7.S701 pairs through "
+                              "its terminal Short SBS tract."),
                 source=bench)
     graph.annotate(DetailView("gem_pcr","Short SBS contact in the A/B precursor",
         "The printed Short SBS anneals to its filled B-end complement.",state=b_side_landing(filled,short_sbs(),"Short SBS")))
@@ -327,8 +332,7 @@ def protocol_graph() -> ProtocolGraph:
         gem_reference, PCRPrimer("SI-PCR Primer B", SI_PCR_FORWARD),
         PCRPrimer("P7.S701", Construct(p7_primer()).top(), len(SHORT_SBS)),
         statement="The Rev D forward primer and published P7.S701 fit the inferred "
-                  "A/B duplex. The production precursor's complete structure and "
-                  "its primer occupancy remain unassigned.",
+                  "GEM-barcoded A/B duplex; the same contacts define the library PCR geometry.",
     )
     graph.annotate(DetailView("library_pcr","INFERRED — index PCR contacts on the A/B reference",
         reference_contacts.statement, state=reference_contacts))
@@ -362,8 +366,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_final_qc", "Separate the sequencing library from Qubit and PAGE allocations",
                 StepKind.SPLIT, ((selected,InputRole.TEMPLATE),), (library,quantified,gel),
                 changes_molecule=False,source=bench)
-    graph.mark_terminal(Terminal(quantified.id,Disposition.QC,"Source concentration check. Amount unassigned."))
-    graph.mark_terminal(Terminal(gel.id,Disposition.QC,"Source analytical gel. Amount unassigned."))
+    graph.mark_terminal(Terminal(quantified.id,Disposition.QC,"Source concentration check; the article does not state the aliquot volume."))
+    graph.mark_terminal(Terminal(gel.id,Disposition.QC,"Source analytical gel; the article does not state the loaded amount."))
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":51,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78},
@@ -376,7 +380,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "tn5me_a","tn5me_b","tn5me_rev","anneal_linkers","tn5","load_tn5",
         "nuclei","tn5_split","tagment_a","tagment_b",
-        "pool","tmg_wash","wash_pooled_nuclei","nuclei_strainer","filter_nuclei","pellet_filtered_nuclei","gem_loading",
+        "pool","tagmentation_program","tmg_wash","wash_pooled_nuclei","nuclei_strainer","filter_nuclei","pellet_filtered_nuclei","gem_loading","gem_loading_amounts",
         "resuspend_for_loading","allocate_gem_load","partition","bead_oligo","short_sbs","polymerase",
         "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select_upper","size_select","allocate_final_qc","qubit_qc","page_qc",
         "library"),source)

@@ -107,3 +107,15 @@ has both whole primer bodies at its ends, it would require 40 bases between
 them. The reported size does not locate the difference or identify the loaded
 PSeq register or RT primer. The mapped 27-base window remains a separate
 analysis setting. No reads were sampled. [Published Figure 1, Methods and Table S9](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/) · [Invitrogen kit-family guide, Primers](https://www.patellab.net/wp-content/uploads/2014/02/Invitrogen-SuperScript-III.pdf#page=2)
+
+## Publication review, 2026-12-21
+
+🟡 The study does not name its RT primer. PS and PSeq are the only Table S9 oligos
+whose 3′ ends pair with the AS end of the transcript; PS is drawn as the inferred
+sequence-specific RT primer (the SuperScript III guide allows gene-specific
+priming). Either choice gives the same PE/PS amplicon after PCR. The T7 transcript
+is drawn from the standard class III promoter printed in AE1, starting GGGAGAAGGCU,
+and run-off ends at the AS2 3′ end. The finished library is PE–tag–A–AS2 with the
+P5 complement from PS: 112 bp with a 27-bp tag, against the reported ~125-bp band;
+the gel size does not locate the difference. 🔴 The actual RT primer and the
+end-repair/dA-tailing reagent stocks are not published; neither changes the drawn ends.

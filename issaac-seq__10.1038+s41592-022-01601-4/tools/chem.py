@@ -503,8 +503,12 @@ def protocol_graph():
         evidence="Both sources specify one shared PCR with 15 µl purified pre-library and both modality primers.",
         uncertainty="The article does not identify which final program was applied to each sequenced library."))
     beads = g.input("final_beads", "One 1.0× VAHTS DNA Clean Beads cleanup", MaterialKind.SELECTION)
+    pooled_view = MolecularState(
+        "Both retained library classes in the same eluate",
+        tuple(row for library in (ATAC, RNA) for row in duplex_rows(library, label=library.name)),
+    )
     pooled = g.product("final_common_eluate", "Retained combined library in one bead-cleanup eluate",
-                       MaterialKind.LIBRARY, state=(ATAC, RNA))
+                       MaterialKind.LIBRARY, state=pooled_view, chemical_state=(ATAC, RNA))
     final_waste = g.product("final_bead_washes", "Shared bead-cleanup supernatant and wash fractions",
                             MaterialKind.WASTE)
     g.react("final_cleanup", "Clean both amplified classes together and retain one eluate",
@@ -519,7 +523,7 @@ def protocol_graph():
     platform = g.input("plate_sequencer", "Illumina NextSeq 500 or NovaSeq 6000",
                        MaterialKind.CONDITION, source=acquisition_source)
     acquired = g.product("plate_library_at_acquisition", "Shared plate library presented for sequencing",
-                         MaterialKind.LIBRARY, state=pooled.state)
+                         MaterialKind.LIBRARY, state=pooled.state, chemical_state=pooled.chemical_state)
     g.react("submit_plate_library", "Submit the shared plate eluate for sequencing",
             StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
             (acquired,), changes_molecule=False, source=acquisition_source)

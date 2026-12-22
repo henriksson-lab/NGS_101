@@ -37,8 +37,9 @@ def render() -> str:
         '<h3>SBO sample-barcode library</h3>',
         panel(duplex_rows(sbo.library, label="SBO library"), cls="long",
               caption="Oligo-derived library with a six-base RPIX index and 16-base cell barcode"),
-        '<p>The mixed run acquires eight i7 cycles. The SBO index oligo has six '
-        'bases and its occupied i7 and Read 2 sites remain unassigned. '
+        '<p>The mixed run acquires eight i7 cycles; the six-base RPIX index fills the first six. '
+        'The study names no SBO Index 1 or Read 2 primer. The RPIX arm forms the TruSeq Small RNA '
+        'index and Read 2 sites, drawn as inferred standard-primer contacts. '
         'For the SBO junction, the model uses the printed RPIX primer order. '
         'Figure S1A reverses 12 bases in its final-library drawing.</p>',
         '<h2>From the sample tag to two sequencing libraries</h2>',

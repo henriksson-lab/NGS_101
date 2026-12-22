@@ -4,36 +4,48 @@ Defining source: Zheng et al., 2022, *High-throughput, single-microbe genomics w
 
 ## Sources read
 
-- 🟢 Published *Science* article, [author-lab mirror](https://drive.google.com/uc?export=download&id=1YP9OvFHr0qXfHCGFUQTZCwvKl3sQNU_M), archived as `source_pdf_1c29fef2fbc25eb3129e.pdf`. The current pass checked the published Methods, Sequencing, against the preprint read layout.
-- 🔴 Published Table S8 and the supplement remain unverified. The publisher supplement route returned HTTP 403. The previously indexed OSTI copy is the bioRxiv v1 preprint.
-- 🟡 Linked bioRxiv preprint 10.1101/2020.12.14.422699 v1 (superseded). The molecular model retains the preprint scope of supplementary Methods (`media-1`, lines 40–113) and Table S6 (`media-3`, lines 217–700).
+- 🟢 Published *Science* article, [author-lab mirror](https://drive.google.com/uc?export=download&id=1YP9OvFHr0qXfHCGFUQTZCwvKl3sQNU_M), archived as `source_pdf_1c29fef2fbc25eb3129e.pdf`. Materials and methods were read: isolation and lysis, whole-genome amplification, tagmentation, bead synthesis, barcoding, droplet pooling and library preparation, and Illumina sequencing (text lines 1105–1430).
+- 🟢 Published Tables S1–S8 (`science.abm1483_tables_s1_to_s8.xlsx`, interactive browser download 2026-12-20). Table S8 prints every custom oligo.
+- 🟢 Published Supplementary Materials PDF (`science.abm1483_sm.pdf`). It holds Figs. S1–S13 only; no oligo or protocol text.
+- Superseded: bioRxiv 10.1101/2020.12.14.422699 v1. The model no longer uses it. Its Table S6 barcode oligos are identical to published Table S8 (checked by script, 96 and 384 rows).
 
-## Molecular path (preprint)
+## Molecular path (published Methods)
 
-🟡 Microbes are encapsulated with lysis reagents. Sample droplets are then merged with MDA-reagent droplets and incubated at 30 °C for 6–8 h, then 65 °C for 10 min. A second merger adds commercial Nextera tagmentation reagent (55 °C, 10 min). A third merger adds PCR reagents and one barcoding hydrogel bead. The barcoding program starts at 72 °C for 4 min, which covers gap filling of the tagmented ends. It continues at 98 °C for 30 s, then 10 cycles of 98 °C 7 s / 60 °C 30 s / 72 °C 40 s.
+🟢 Microbes are encapsulated with prepGEM/lysozyme/lysostaphin lysis reagents (37 °C 30 min, 75 °C 15 min, 95 °C 5 min). MDA-reagent droplets are merged in (phi29, random hexamers with the last two 3′ linkages phosphorothioated; 30 °C 6–8 h, 65 °C 10 min). A second merger adds Nextera TD buffer and TDE1 (55 °C 10 min). A third merger adds Phusion PCR reagents with the RNS primer and one barcoding hydrogel bead. UV (365 nm, 10 min) releases the bead primers. The barcoding program is 72 °C 4 min, 98 °C 30 s, then 10 cycles of 98 °C 7 s / 60 °C 30 s / 72 °C 40 s and 72 °C 5 min.
 
-🟡 Droplets that merged during PCR are removed with a droplet size-filter device. The emulsion is broken with 20% PFO, and the aqueous phase is purified with 1.1× AMPure. A bulk Phusion PCR (5–10 cycles) uses `P5PE1` (IDT) and a Nextera i7 primer (Illumina) to add the sequencing adapters and **one** sample index. A 0.8× AMPure cleanup follows.
+🟡 The initial 72 °C hold is taken to fill the 9-base Tn5 gaps before the first denaturation, as in standard Nextera PCR. The Methods do not say this.
 
-🟡 Beads are made by polymerising droplets that contain an acrydite-modified, photocleavable-linker hydrogel oligo. Two split-and-pool Bst 2.0 extension rounds follow, in 96 and then 384 wells, giving 96 × 384 = 36,864 combinations.
+🟢 Merged droplets are removed with a size-filter device. The emulsion is broken with 20% PFO and the aqueous phase is purified with 1.1× AMPure. A bulk Phusion PCR (5–10 cycles) uses `P5PE1` (Table S8) and a “Nextera i7 primer (Illumina)”. A 0.8× AMPure cleanup follows.
 
-## Table S6 oligos (preprint, verbatim)
+🟢 Beads: droplets of acrylamide and the acrydite, photocleavable hydrogel DNA primer polymerise at 65 °C. Two split-and-pool Bst 2.0 extensions follow, in 96 and then 384 wells, giving 96 × 384 = 36,864 barcode pairs.
 
-| Role | 5′→3′ oligo, spaces as printed between constant arms and barcode |
+## Table S8 oligos (published, verbatim)
+
+| Role | 5′→3′ oligo as printed |
 |---|---|
+| RNS primer | `GTCTCGTGGGCTCGGAGATGT` |
+| Hydrogel DNA primer (“Hydropgel” in the table) | `/5ACryd//iSpPC/CGATGACGTAATACGACTCACTATA GGGACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
+| P5PE1 primer | `AATGATACGGCGACCACCGAGATCTACACTCTTTCC CTACACGACGCTCTTCCG*A*T*C*T` (* phosphorothioate) |
+| Custom read 1 primer | `ACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
 | Barcode-1 oligo-1 | `AAGGCGTCACAAGCAATCACTC AAACAAAC AGATCGGAAGAGCGTCGTGTAGGGAAAGAG` |
 | Barcode-2 oligo-1 | `TCTCTTATACACATCTGACGCTGCCGACGA AAACAAAC AAGGCGTCACAAGCAATCACTC` |
 
-🟢 (in the preprint) Barcode 1 has 24 oligos each of length 8, 9, 10 and 11 nt; barcode 2 has 384 oligos of 8 nt. The self-test re-derives these counts from the table text.
+🟢 Barcode 1 has 24 oligos each of 8, 9, 10 and 11 nt. Barcode 2 has 384 oligos of 8 nt. The self-test re-derives these counts and the four primers from the table text.
 
-🟡 Derived interlock (computed in `microbe_seq.py`): the barcode-1 3′ arm anneals to the hydrogel oligo, so the bead strand carries `{{= chemdraw.revcomp(microbe_seq.BC1_OLIGO_3P) }}`. The barcode-1 5′ arm is the 22-nt linker that barcode 2 anneals to. The barcode-2 5′ arm copies into `{{= microbe_seq.BEAD_TN5_ARM }}`, which is the Nextera S5 + mosaic-end adapter strand minus its last {{= len(microbe_seq.TN5_COPIED) }} bases. The bead primer therefore primes on the S5-adapter end of tagmented fragments.
+## How the oligos interlock (computed in `microbe_seq.py`)
+
+- 🟡 The barcode-1 3′ arm pairs with the last {{= len(microbe_seq.BC1_OLIGO_3P) }} bases of the hydrogel oligo. Bst extension copies barcode 1 and the 22-nt linker. Barcode 2 pairs with that linker copy and extension adds `{{= microbe_seq.BEAD_TN5_ARM }}`. This is the Nextera S5 + mosaic-end strand minus its last {{= len(microbe_seq.TN5_COPIED) }} bases, so the released bead primer primes on S5 tagmentation ends.
+- 🟡 RNS is the first {{= len(microbe_seq.RNS_PRIMER) }} bases of the Nextera S7 adapter strand. With the bead primer it amplifies S5/S7 fragments. S7/S7 fragments can amplify with RNS alone but lack the Read 1 site, so P5PE1 cannot extend them.
+- 🟡 The custom Read 1 primer is the last 33 bases of both the hydrogel oligo and P5PE1. It equals the TruSeq Read 1 primer. P5PE1 therefore lands on the copied hydrogel oligo and replaces the T7-promoter stem with P5.
+- 🟡 Nextera i7 primer: named in the Methods ("Nextera i7 primer (Illumina)"), sequence not printed (2026-12-20 recheck of the Methods PCR paragraph). The model uses the Illumina N7xx structure (`P7 + i7 + S7`) from the Illumina adapter document. Its 3′ S7 matches the RNS-derived end, and the eight-base index matches the reported Index 1 length. The selected index is not stated.
 
 ## Final library and reads
 
 {{= ' · '.join(s.name for s in microbe_seq.FINAL_LIBRARY) }}
 
-🟢 Published Methods, Sequencing (`source_pdf_1c29fef2fbc25eb3129e.pdf.txt`, lines 1365–1377). Read 1 carries 45 barcode bases in the 100-base run. In the 300-base run it carries the barcode, an intervening adapter interval and 75 genomic bases. Read 2 carries genomic sequence in both runs and i7 is eight bases. The Methods identify Table S8 as the source for the required custom Read 1 primer. Its sequence and landing site remain unverified.
+🟢 Published Methods, Illumina sequencing (`source_pdf_1c29fef2fbc25eb3129e.pdf.txt`, lines 1365–1377). A custom Read 1 primer (Table S8) is required. In the 100-base run Read 1 is 45 bases of barcode, Index 1 is 8 bases and Read 2 is the remainder, microbial sequence. In the 300-base run Read 1 is 150 bases: 45 barcode bases, an adapter interval and 75 microbial bases.
 
-🔴 Not printed in the inspected preprint sources: the initiating hydrogel oligo, `P5PE1`, the custom Read-1 primer, the commercial MDA primers, and any opposite (S7-side) primer in the barcoding droplet. These are open questions, not confirmed absences.
+🟡 Read 1 covers barcode 1 (8–11), the 22-nt linker and barcode 2 (8): 38–41 bases, then the start of the S5/mosaic-end arm. The Index 1 and Read 2 primers are not named. They are drawn as the standard Nextera sites, which the S7/mosaic-end library carries.
 
 ## Model corrections (2026-10-17 bounded pass)
 
@@ -52,7 +64,11 @@ barcodes. This model leaves the complete bead 5′ end and opposite droplet
 priming unassigned. The bulk indexing PCR now shows this unindexed
 precursor. Its P5PE1 primer is named in the preprint and remains unplaced.
 
+## Published model (2026-12-20 pass)
+
+The model moved from the preprint to the published Methods and Table S8. The bead primer, droplet RNS primer, P5PE1 and custom Read 1 primer are now verbatim. Both PCRs have checked primer sites. The final library has a P5PE1 end and an inferred Nextera i7 end.
+
 ## Open questions
 
-- Compare the preprint molecular model with the published supplement. The read layout is verified in the final article.
-- Hydrogel oligo, P5PE1 and custom Read-1 primer sequences. Klein 2015 and Zilionis 2017 bead methods are cited for bead synthesis and were not followed in this capped pass.
+- The selected Nextera i7 index(es) and the exact Illumina i7 primer stock.
+- Klein 2015 and Zilionis 2017 are cited for the bead-synthesis method. They were not followed. Table S8 and the Methods already give the bead oligos and both extensions.

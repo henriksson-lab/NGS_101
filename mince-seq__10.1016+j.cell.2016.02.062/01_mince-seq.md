@@ -171,3 +171,7 @@ nucleotide supplies and workups. The reference PCR volume is
 10–40 µL. The MINCE-seq model now shows those legacy stocks
 as a conditional reference for both libraries. The opposite
 occupied MINCE adapter and run index geometry remain open.
+
+## Source status, 2026-12-21
+
+The previously gated author-manuscript supplement (NIHMS772603 Supp_Info_and_tables.docx) is now on disk from BioStudies S-EPMC4855302. Its text matches the published Cell supplement (mmc1): 25-cycle paired-end HiSeq 2500, library method delegated to Henikoff et al. 2011. Tables S1 and S2 list qPCR primers only. The defining text read so far is the PMC author manuscript. The Cell version of record (https://doi.org/10.1016/j.cell.2016.02.062) is not on disk and the publisher returned a Cloudflare challenge, so the page stays disabled until it is read. The legacy Illumina PE-930-1001 adapters and primers fall under the standard-vendor rule of 2026-12-20, so the library-geometry hold can then be discharged from `illumina.py`.

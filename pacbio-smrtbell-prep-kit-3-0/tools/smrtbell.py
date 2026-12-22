@@ -1,13 +1,13 @@
 """Topology model for PacBio SMRTbell prep kit 3.0 libraries."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature, strand_row
+from chemdraw import Construct, HairpinCapVisual, Scene, Segment, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
-from dumbbell import (Dumbbell, smrtbell_circuit, smrtbell_hairpin_geometry,
-                      smrtbell_sequencing_plan)
+from dumbbell import Dumbbell, smrtbell_sequencing_plan
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 
@@ -19,20 +19,35 @@ def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 INSERT = Construct([seg("genomic insert", "X" * 48, placeholder=True)],
                    name="genomic insert of unassigned exact length")
 END_PREP = repair_and_dA_tail(INSERT)
-# Full current adapter bases are proprietary. N is molecularly unknown DNA, not a guessed
-# sequence; the terminal T overhang is represented separately by Dumbbell.
-HAIRPIN_PLACEHOLDER = "N" * 18
-SMRTBELL = Dumbbell(INSERT, HAIRPIN_PLACEHOLDER, HAIRPIN_PLACEHOLDER,
-                    name="SMRTbell library", insert_overhang="A", adapter_overhang="T",
-                    # Derived from the dA-tailed insert; neither inspected source prints it.
-                    overhang_inferred=True)
-INDEX_SOURCE = ("https://www.pacb.com/wp-content/uploads/Technical-overview-"
-                "PureTarget-repeat-expansion-panel-library-preparation-using-PureTarget-kit.pdf#page=39")
+INDEX_SOURCE = "https://www.pacb.com/wp-content/uploads/SMRTbell_adapter_indexes.fasta_.zip"
+TRAINING_SOURCE = ("https://www.pacb.com/wp-content/uploads/Whole-genome-and-metagenome-"
+                   "library-preparation-using-SMRTbell-prep-kit-3.0-training.pdf#page=24")
+PLATE_STRUCTURE_SOURCE = (
+    "https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/"
+    "SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14")
+REVIO_SPRQ_SOURCE = "https://www.pacb.com/wp-content/uploads/Insert-Revio-SPRQ-polymerase-kit.pdf"
+STANDARD_PRIMER_STOCK = "102-797-700"
 PLATE_96A_BC2002 = Segment(
-    "bc2002 index core", "TGCATGTCATGAGTAT", "cbc",
+    "bc2002", "TGCATGTCAT", "cbc",
     feature=feature("smrtbell_adapter_index", "sample_index", "fixed",
                     note="Representative choice from SMRTbell adapter plate 96A."),
 )
+PAD = Segment("5-base adapter pad", "GAGTA")
+ADAPTER_DT = Segment("Adapter dT", "T")
+INSERT_DA = Segment("Insert dA", "A")
+# The separate drawing of this exact plate prints C and G beside the 27-base loop.
+LOOP = Segment("27-base 96A loop", "TTTTCCTCCTCCTCCGTTGTTGTTGTT")
+PAIRED_ARM = (Segment("Loop-proximal paired G", "G"), PLATE_96A_BC2002, PAD)
+RETURN_ARM = tuple(complement_segments(PAIRED_ARM))
+CAP_PARTS = (*RETURN_ARM, LOOP, *PAIRED_ARM)
+CAP_STEM = sum(len(part.top) for part in PAIRED_ARM)
+# The opposing insert dA and hairpin dT are now paired. Their source identity is
+# retained in the extended duplex rather than counting either base again in a cap.
+CLOSED_DUPLEX = Construct([ADAPTER_DT, *INSERT, INSERT_DA], name="genomic duplex with paired A/T contacts")
+CAP = "".join(part.top for part in CAP_PARTS)
+SMRTBELL = Dumbbell(CLOSED_DUPLEX, CAP, CAP, name="Indexed SMRTbell library",
+                    insert_overhang="", adapter_overhang="", left_stem_length=CAP_STEM,
+                    right_stem_length=CAP_STEM)
 END_PREP_TIMES = ((37, 30), (65, 5))
 LIGATION = (20, 30)
 NUCLEASE = (37, 15)
@@ -40,16 +55,15 @@ NUCLEASE = (37, 15)
 # ligation; steps 7.1-7.14: 3.1X (155 uL) of 35% v/v AMPure PB after nuclease treatment.
 POST_LIGATION_BEADS_UL = 95
 SIZE_SELECTION_BEADS = (3.1, 35)
-FINAL_LIBRARY = None
-SEQUENCING_UNAVAILABLE = ("The kit guide names the sequencing primer and SMRTbell "
-                          "adapter but does not disclose their current bases.")
-HAIRPIN_END = smrtbell_hairpin_geometry(
-    SMRTBELL,
-    statement="Procedure 102-166-600 Rev09 section 4 (Repair and A-tailing) and training "
-    "102-390-900 Rev03 p. 6 (3-prime A drawn on both insert strands; adapter design "
-    "'Overhang') establish dA-tailed inserts and an overhang adapter. The adapter's "
-    "complementary 3-prime T is inferred from that pairing; neither inspected source "
-    "prints the adapter terminal base or body.")
+SEQUENCING_UNAVAILABLE = ("The two bc2002 caps are reconstructed from the mapped index arm and "
+                          "the vendor’s same-plate loop drawing. The exact Standard primer footprint "
+                          "and first copied base remain unresolved.")
+LIGATION_EVIDENCE = ("PacBio 102-390-900 Rev03 p. 24 draws the 96A adapter with a duplex "
+                     "10-base barcode, then a duplex 5-base pad and a 3′ dT overhang. The linked "
+                     "index FASTA specifies the 16-base bc2002 arm; opposite paired bases follow "
+                     "by reverse complementation. PacBio 101-742-600 Version 04 p. 14 gives the "
+                     "loop and neighboring C/G pair of the identical 102-009-200 adapter plate. "
+                     "Rev09 §§4–5 supplies the insert dA and ligation.")
 
 
 def end_prep_scene():
@@ -59,7 +73,11 @@ def end_prep_scene():
 
 
 def polymerase_cycle() -> Construct:
-    return smrtbell_circuit(SMRTBELL)
+    opposite = [replace(part, top=part.top.upper()) for part in complement_segments(CLOSED_DUPLEX.segments)]
+    right_cap = [replace(part, name="Right " + part.name) for part in CAP_PARTS]
+    left_cap = [replace(part, name="Left " + part.name) for part in CAP_PARTS]
+    return Construct([*CLOSED_DUPLEX, *right_cap, *opposite, *left_cap],
+                     name="one indexed SMRTbell template circuit")
 
 
 FINAL_LIBRARY = polymerase_cycle()
@@ -67,49 +85,63 @@ FINAL_LIBRARY = polymerase_cycle()
 
 def barcoded_terminal_view():
     view = Scene()
-    view.strand("index core", [
-        Segment("Unknown adapter flank", "X" * 5, placeholder=True),
-        PLATE_96A_BC2002,
-        Segment("Unknown opposite flank", "X" * 5, placeholder=True),
-    ], label="Plate 96A bc2002 core in vendor order", mod5="…", mod3="…")
-    view.note("index core", "The selected index occurs in both adapters. Its position and "
-              "traversal direction within each complete hairpin remain unassigned.")
+    view.strand("indexed arm", [*PAIRED_ARM, ADAPTER_DT], label="96A adapter 3′ arm", mod5="…")
+    view.anneal("paired arm", RETURN_ARM, to="indexed arm",
+                pair=(RETURN_ARM[0].name, PAD.name), label="96A adapter 5′ arm", mod3="…")
+    view.overhang("indexed arm", ADAPTER_DT.name, polarity="3-prime", owner="adapter", text="3′ dT")
+    view.labels("indexed arm")
     return view
 
 
-def ligation_product_rows():
-    return (strand_row(FINAL_LIBRARY), *barcoded_terminal_view().rows())
+def closed_template_rows():
+    rows = SMRTBELL.rows()
+    # After ligation the paired overhang bases sit in the extended duplex.
+    # The curved cap carries the remaining paired stem and unknown interior.
+    for row in rows:
+        if isinstance(row.visual, tuple):
+            row.visual = tuple(replace(visual, label="bc2002 hairpin" if visual.side == "left" else "second hairpin",
+                                       title=f"{visual.side} bc2002 hairpin with sealed dA/dT contact")
+                               if isinstance(visual, HairpinCapVisual) else visual for visual in row.visual)
+    return rows
 
 
 def protocol_graph():
     authority = ('Commercial protocol: PacBio WGS/metagenome procedure '
                  '<a href="https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf">102-166-600 Rev09</a>.')
     g = ProtocolGraph("PacBio SMRTbell prep kit 3.0", authority=authority)
-    dna = g.input("dna", "Sheared genomic DNA; guide recommends 15–20 kb", MaterialKind.MOLECULAR,
+    dna = g.input("dna", "Sheared human genomic DNA; guide recommends 15–20 kb", MaterialKind.MOLECULAR,
                   state=INSERT, primary=True)
+    input_beads = g.input("sheared_dna_beads", "1X SMRTbell cleanup beads", MaterialKind.SELECTION)
+    input_dna = g.product("cleaned_sheared_dna", "Purified sheared DNA", MaterialKind.MOLECULAR, state=dna.state)
+    input_waste = g.product("shear_cleanup_waste", "Post-shearing supernatant and washes", MaterialKind.WASTE)
+    g.react("clean_sheared_dna", "Clean up sheared DNA before repairing the ends", StepKind.CLEANUP,
+            ((dna, InputRole.TEMPLATE), (input_beads, InputRole.SELECTION)), (input_dna, input_waste),
+            changes_molecule=False, source=authority + " §3")
+    g.discard(input_waste, "Discarded workup fractions after bead selection.")
+    g.declare_reviewed_scope((input_beads.id, "clean_sheared_dna", input_dna.id), authority + " §3")
     repair = g.input("repair", "damage-repair, end-repair and dA-tailing enzymes",
                      MaterialKind.CATALYST)
     tailed = g.product("tailed", "repaired dA-tailed genomic inserts",
                        MaterialKind.MOLECULAR, state=end_prep_scene(), chemical_state=END_PREP)
     g.react("end_prep", "Repair DNA damage and ends, and dA-tail",
             StepKind.END_REPAIR,
-            ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
+            ((input_dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
     hairpins = g.input("hairpins", "Selected overhang hairpin adapter, plate 96A bc2002",
-                       MaterialKind.ADAPTER, inferred=True, state=barcoded_terminal_view(),
-                       source=authority + " (adapter bases proprietary; 3-prime T inferred)")
+                       MaterialKind.ADAPTER, state=barcoded_terminal_view(), inferred=True,
+                       source=LIGATION_EVIDENCE)
     ligase = g.input("ligase", "SMRTbell ligase", MaterialKind.CATALYST)
     closed = g.product("closed", "closed SMRTbell molecules", MaterialKind.MOLECULAR,
-                       state=ligation_product_rows(), inferred=True,
+                       state=tuple(closed_template_rows()), chemical_state=SMRTBELL, inferred=True,
                        source=authority + " (indexed adapter option: " + INDEX_SOURCE + ")")
-    g.react("ligate", "INFERRED indexed example — ligate one hairpin to each insert end", StepKind.LIGATION,
+    g.react("ligate", "Ligate a plate 96A hairpin to each insert end", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (closed,), geometry=AdapterLigationGeometry.known(
-                 "cohesive", tailed.state, *HAIRPIN_END.scenes, statement=HAIRPIN_END.statement))
+                 "cohesive", tailed.state, hairpins.state, statement=LIGATION_EVIDENCE))
     beads1 = g.input("cleanup_beads", "1X SMRTbell cleanup beads (95 µL)",
                      MaterialKind.CONDITION)
     ligated = g.product("ligated", "bead-purified ligation products",
                         MaterialKind.MOLECULAR, state=closed.state, inferred=True,
-                        source=authority + " (hairpin bases proprietary)")
+                        source=authority + " (full base order reconstructed from the exact 96A figure and FASTA)")
     lig_sup = g.product("ligation_supernatant", "ligation supernatant",
                         MaterialKind.WASTE)
     g.react("ligation_cleanup", "Purify ligation with 1X SMRTbell cleanup beads",
@@ -123,7 +155,7 @@ def protocol_graph():
     g.declare_reviewed_scope((nuclease_buffer.id,), authority + " §6.1")
     treated = g.product("treated", "Nuclease-treated mixture with retained closed SMRTbells",
                         MaterialKind.MOLECULAR, state=closed.state, inferred=True,
-                        source=authority + " (hairpin bases proprietary)")
+                        source=authority + " (full base order reconstructed from the exact 96A figure and FASTA)")
     g.react("remove_linear", "Digest susceptible DNA in the ligation mixture", StepKind.DIGESTION,
             ((ligated, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST),
              (nuclease_buffer, InputRole.CONDITION)),
@@ -133,7 +165,7 @@ def protocol_graph():
                      MaterialKind.SELECTION, source=authority)
     library = g.product("library", "size-selected SMRTbell library",
                         MaterialKind.LIBRARY, state=closed.state, inferred=True,
-                        source=authority + " (hairpin bases proprietary)")
+                        source=authority + " (full base order reconstructed from the exact 96A figure and FASTA)")
     short = g.product("short_fraction",
                       "Supernatant and washes containing excluded species and residual nuclease",
                       MaterialKind.WASTE)
@@ -145,8 +177,8 @@ def protocol_graph():
                    "use a 1X SMRTbell bead cleanup instead (not drawn).")
     g.discard(short, "not retained by the 3.1X 35% AMPure PB beads")
     abc_source = "PacBio 102-166-600 Rev09, section 8, Revio SPRQ branch"
-    seq_primer = g.input("abc_primer", "Standard sequencing primer", MaterialKind.OLIGO,
-                         source=abc_source)
+    seq_primer = g.input("abc_primer", f"Standard sequencing primer {STANDARD_PRIMER_STOCK}", MaterialKind.OLIGO,
+                         source=abc_source + "; Revio SPRQ polymerase kit insert 103-548-900 Rev02")
     annealing = g.input("abc_annealing_buffer", "Annealing buffer", MaterialKind.CONDITION,
                         source=abc_source)
     primed = g.product("primed_smrtbells", "Prepared SMRTbells with annealed primer",
@@ -182,22 +214,26 @@ def protocol_graph():
             ((cleaned,InputRole.TEMPLATE),), (conditioned,qc),changes_molecule=False,source=abc_source)
     assay = g.input("binding_qubit", "Qubit dsDNA HS measurement",
                     MaterialKind.CONDITION, source=abc_source)
-    measured = g.product("binding_concentration", "Measured post-binding concentration",
-                         MaterialKind.QC)
+    measured = g.product("binding_concentration", "Measured post-binding concentration", MaterialKind.CONDITION)
+    qc_result = g.product("assayed_qc", "Separate assayed Qubit aliquot", MaterialKind.QC)
     g.react("measure_binding_qc", "Measure the separate post-binding Qubit sample",
-            StepKind.GENERIC, ((qc,InputRole.TEMPLATE),(assay,InputRole.CONDITION)),
-            (measured,), changes_molecule=False, source=abc_source)
-    g.mark_terminal(Terminal(measured.id,Disposition.QC,
-                             "The concentration informs the external SMRT Link calculation."))
-    g.declare_reviewed_scope(("binding_qubit", "measure_binding_qc"), abc_source)
+            StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+            (qc_result, measured), changes_molecule=False, source=abc_source)
+    g.mark_terminal(Terminal(qc_result.id, Disposition.QC, "Separate analytical aliquot."))
+    calculator = g.input("loading_calculator", "SMRT Link Loading Calculator", MaterialKind.CONDITION)
+    loaded = g.product("library_for_plate", "Diluted library for the sequencing reagent plate",
+                       MaterialKind.LIBRARY, state=conditioned.state, chemical_state=SMRTBELL)
+    g.react("prepare_plate_input", "Dilute the retained complex for sequencing", StepKind.GENERIC,
+            ((conditioned, InputRole.TEMPLATE), (measured, InputRole.CONDITION),
+             (calculator, InputRole.CONDITION)), (loaded,), changes_molecule=False, source=abc_source)
+    g.declare_reviewed_scope(("binding_qubit", "measure_binding_qc", "loading_calculator",
+                              "prepare_plate_input", "library_for_plate"), abc_source)
     g.annotate(Highlight(
         "measure_binding_qc", "Revio measurement and loading calculation",
         "Rev09 steps 8.23–8.24 specify a Qubit dsDNA HS analytical sample and "
         "use SMRT Link for the final dilution calculation. The guide excludes Qubit Flex "
         "for polymerase-bound library measurements in Loading buffer."))
-    g.sequence(conditioned, smrtbell_sequencing_plan(
-        SMRTBELL, FINAL_LIBRARY,
-        limitation=SEQUENCING_UNAVAILABLE + " Revio samples proceed to SMRT Link for the final loading dilution."))
+    g.sequence(loaded, smrtbell_sequencing_plan(SMRTBELL, FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("abc_primer", "abc_annealing_buffer", "anneal_for_sequencing",
                               "sequencing_polymerase", "bind_sequencing_polymerase",
                               "binding_cleanup_beads", "abc_loading_buffer", "binding_cleanup",

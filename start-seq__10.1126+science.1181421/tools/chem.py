@@ -1,12 +1,12 @@
 """Nechaev2010 Start-seq owns two independent end-reading library routes."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
-from illumina import TRUSEQ_SMALL_RNA_RA5
+from chemdraw import Construct, Scene, Segment
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -20,53 +20,80 @@ SOURCE=('Defining source: <a href="https://doi.org/10.1126/science.1181421">Nech
         'Illumina 11251913 Rev. A</a> and '
         '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/">contemporary SRA kit preparation</a> '
         'support the inferred 5′ linker body for the standard branch.')
-SUMMARY = ("Separate Genome Analyzer II libraries report the RNA 5′ and 3′ ends. "
-           "Their analysis trims reads to 26 bases. Native acquisition cycles and "
-           "index reads remain unassigned. The opening cap-enriched RNA owes its "
-           "selection to the earlier polyphosphatase and exonuclease treatment, "
-           "shown for each preparation in the full workflow.")
-CAVEAT = (
-    "The two untreated S2 deposits represent independent library preparations. "
-    "The standard branch's 5′ linker body is inferred from historical "
-    "Illumina reagent continuity and a contemporary preparation. Its exact kit "
-    "revision, 3′ linker, primers, and acquisition masks remain open. The original "
-    "Science supporting methods remain inaccessible. The custom branch retains "
-    "its own linker and primer roles."
+KIT_SOURCE = (
+    "Illumina Adapter Sequences, Oligonucleotide Sequences for the Small RNA v1 and v1.5 Kits"
 )
-# Rev. A and Rev. D both identify the original SRA 5′ stock as part 1000595.
-# The historical RNA body is printed in the contemporary miRNA Methods.
+KIT_URL = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm"
+RNA_RANGE = (25, 100)
+SOM_URL = (
+    "https://www.ebi.ac.uk/biostudies/files/S-EPMC3435875/"
+    "NIHMS401007-supplement-supp_material.pdf"
+)
+SOM = f'<a href="{SOM_URL}">Nechaev et al. original Supporting Online Material</a>, pp. 3–4 and Fig. S1A'
+
 STANDARD_LINKER_5 = Segment(
-    "Standard Illumina 5′ RNA linker", TRUSEQ_SMALL_RNA_RA5.replace("T", "U"), inferred=True
+    "Standard Illumina 5′ RNA linker", "GUUCAGAGUUCUACAGUCCGACGAUC", inferred=True,
 )
-STANDARD_LINKER_5_CDNA = Segment(
-    "cDNA copy of standard 5′ linker", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True
+LINKER_V1 = Segment("Compatible v1 3′ linker", "UCGUAUGCCGUCUUCUGCUUGU", inferred=True)
+LINKER_V15 = Segment("Compatible v1.5 3′ linker", "ATCTCGTATGCCGTCTTCTGCTTG", inferred=True)
+RT_PCR1_SEQ = "CAAGCAGAAGACGGCATACGA"
+STANDARD_RT = Construct((Segment("SRA RT primer", RT_PCR1_SEQ, inferred=True),), "SRA RT primer")
+PCR1 = Construct((Segment("Small RNA PCR Primer 1", RT_PCR1_SEQ, inferred=True),),
+                 "Small RNA PCR Primer 1")
+PCR2 = Construct((Segment("Small RNA PCR Primer 2",
+                         "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA", inferred=True),),
+                 "Small RNA PCR Primer 2")
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "Small RNA Sequencing Primer", "CGACAGGTTCAGAGTTCTACAGTCCGACGATC",
+              KIT_SOURCE),
 )
-RNA_RANGE=(25,100)
-SEQ_PRIMERS=()
-FINAL_LIBRARY=None
-READ_LENGTHS={}
-READ_SPECS=(sp.read_spec("Read 1",None,"Separate 5′-read library: RNA 5′ end; separate 3′-read library: RNA 3′ end. Actual acquisition masks unassigned.","include"),)
-
-SEQUENCING_ENDING=("The deposits report Illumina Genome Analyzer II and separate 5′- and 3′-end libraries. "
-                   "Trimming reads to 26 nt is a processing rule, not an acquisition-cycle declaration. "
-                   "The ordered library ends, sequencing-primer sites and index acquisition are unassembled in this model.")
 
 
-def state(name,*parts):
-    return Construct([role(p) for p in parts],name=name)
+def state(name, *parts):
+    return Construct([role(p) for p in parts], name=name)
 
 
-FIVE_LIBRARY = Construct(
-    [role("standard-library outer primer region"),
-     Segment("Standard 5′ linker-derived DNA", TRUSEQ_SMALL_RNA_RA5, inferred=True),
-     role("variable cDNA encoding the RNA 5′ end"),
-     role("opposite standard-library primer/adapter region")],
-    name="5′-read Start-seq library",
-)
-THREE_LIBRARY=state("3′-read Start-seq library — ordered ends unassembled","custom-library outer primer/adapter region",
-                    "variable cDNA encoding the RNA 3-prime end","opposite custom-library primer/adapter region")
-EXTRA_MOLECULAR_STATES=(("5′-read library",FIVE_LIBRARY,"The standard Illumina 5′ linker body is inferred; opposite adapter and run assignments remain open."),
-                        ("3′-read library",THREE_LIBRARY,"Source-known roles from the custom-linker/custom-RT branch; no standard kit sequence is substituted."))
+def standard_copying(linked_parts):
+    # The base pairing uses DNA equivalents of the RNA letters. The visible
+    # substrate and stocks retain their RNA letters and terminal chemistry.
+    template = Construct(tuple(
+        replace(part, top=part.top.replace("U", "T")) if not part.placeholder else part
+        for part in linked_parts
+    ), name="DNA-equivalent base order of two-linker RNA")
+    rt = PrimerExtension(template, STANDARD_RT, len(STANDARD_RT),
+                         "The historical SRA RT 3′ end anneals to the ligated 3′ linker.")
+    gx2 = PrimerExtension(rt.product("Antisense first strand"), PCR2, 21,
+                          "The GX2 3′ interval anneals to the copied 5′ linker.")
+    sense = gx2.product("Sense strand of compatible 5′-read product")
+    gx1 = PrimerExtension(sense, PCR1, len(PCR1),
+                          "GX1 anneals to the copied RT-primer interval on the GX2 daughter.")
+    return rt, gx2, gx1
+
+
+def reciprocal_linkers(standard_right):
+    """Use reversed complementary arms in the candidate opposite-orientation library."""
+    paired_left = sp.revcomp(standard_right.top.replace("U", "T")).replace("T", "U")
+    paired_right = sp.revcomp(STANDARD_LINKER_5.top.replace("U", "T")).replace("T", "U")
+    return (Segment("Reciprocal 5′ RNA linker window", paired_left, inferred=True),
+            Segment("Reciprocal 3′ RNA linker window", paired_right, inferred=True))
+
+
+def reciprocal_copying(linked_parts):
+    template = Construct(tuple(
+        replace(part, top=part.top.replace("U", "T")) if not part.placeholder else part
+        for part in linked_parts
+    ), name="DNA-equivalent linked RNA in the reciprocal model")
+    right = template.segments[-1]
+    primer = Construct((Segment("Candidate custom RT primer",
+                                sp.revcomp(right.top), inferred=True),),
+                       "Candidate custom RT primer based on the reciprocal linker")
+    rt = PrimerExtension(template, primer, len(primer),
+                         "The inferred reciprocal RNA 3′ linker provides an RT contact.")
+    gx1 = PrimerExtension(rt.product("Custom first cDNA with reciprocal arms"), PCR1, len(PCR1),
+                          "GX1 initiates from the reciprocal 5′ linker copy.")
+    gx2 = PrimerExtension(gx1.product("GX1 daughter of the custom first cDNA"), PCR2, 21,
+                          "GX2 copies the GX1 daughter, preserving the RNA 3′-end-facing read entry.")
+    return rt, gx1, gx2
 
 
 def protocol_graph():
@@ -74,7 +101,7 @@ def protocol_graph():
     polyphosphatase=g.input("polyphosphatase","5-prime polyphosphatase",MaterialKind.CATALYST)
     reviewed=[polyphosphatase.id]
 
-    def branch(prefix,source_sample,condition,kind,final):
+    def branch(prefix,source_sample,condition,kind):
         def mid(name):return prefix+'_'+name
         def reagent(name,label,material_kind, *, scene=None):
             m=g.input(mid(name),label,material_kind,state=scene)
@@ -119,14 +146,17 @@ def protocol_graph():
                          scene=enriched_view)
         react('digest_uncapped','Digest susceptible RNA with Terminator exonuclease',StepKind.DIGESTION,
               ((treated,InputRole.TEMPLATE),(terminator,InputRole.CATALYST)),(enriched,))
-        linker3 = role(kind + " 3′ linker")
+        custom_left, custom_right = reciprocal_linkers(LINKER_V1)
+        linker3 = LINKER_V1 if prefix == "five" else custom_right
+        linker3_block = "inverted dT" if prefix == "five" else ""
         adapter3_view = Scene()
-        adapter3_view.strand("adapter", [linker3], label=kind + " 3′ linker stock")
+        adapter3_view.strand("adapter", [linker3], label=kind + " 3′ linker stock",
+                             mod5="P" if prefix == "five" else "", mod3=linker3_block)
         enriched_view.ligation_end("substrate", "cap-enriched short RNA", kind="single-strand",
                                    polarity="3-prime", owner="substrate", text="RNA 3′ hydroxyl")
         if prefix == "five":
             adapter3_view.ligation_end("adapter", linker3.name, kind="single-strand",
-                                       polarity="5-prime", text="5′ phosphate or 5′ rApp, depending on kit")
+                                       polarity="5-prime", text="Compatible v1 5′ phosphate")
             geometry3 = AdapterLigationGeometry.known(
                 "single-strand", enriched_view, adapter3_view,
                 statement="Both historical Illumina small-RNA 3′ linkers join at their 5′ termini "
@@ -137,14 +167,17 @@ def protocol_graph():
             geometry3 = AdapterLigationGeometry.known(
                 "single-strand", enriched_view, adapter3_view,
                 statement=f"{source_sample} specifies 3′ linker ligation to the capped RNA. The "
-                          "regional view identifies the RNA 3′ and linker 5′ joining polarity. "
-                          "The ordered custom linker and activation chemistry remain open.")
-        adapter3 = reagent('adapter3', kind + ' 3′ small-RNA linker; ordered strand unassigned',
-                           MaterialKind.ADAPTER, scene=adapter3_view)
-        ligase3 = reagent('ligase3', '3′-linker ligase; actual formulation unassigned', MaterialKind.CATALYST)
+                          "reciprocal window follows the original supplement and the v1 arm model. "
+                          "Both end activations and the exact stock order remain open.")
+        linker3_label = ("Illumina small RNA kit 3′ linker (v1 sequence, inferred standard part)" if prefix == "five"
+                         else "Custom 3′ linker (not printed; reciprocal window inferred from the v1 linkers)")
+        adapter3 = reagent('adapter3', linker3_label, MaterialKind.ADAPTER, scene=adapter3_view)
+        ligase3 = reagent('ligase3', 'ssRNA ligase 1 with RNA ligase buffer and RNase inhibitor', MaterialKind.CATALYST)
         insert = enriched.state.strands["substrate"].segs[0]
-        linked3_view = molecule(kind + " 3′-linked RNA", (insert, linker3),
-                                junctions=((insert.name, linker3.name, "RNA 3′–linker 5′ junction"),))
+        linked3_view = Scene()
+        linked3_view.strand("molecule", (insert, linker3), label=kind + " 3′-linked RNA",
+                            mod3=linker3_block)
+        linked3_view.junction("molecule", insert.name, linker3.name, "RNA 3′–linker 5′ junction")
         ligation_mix = deepcopy(linked3_view)
         ligation_mix.strand("Other ligation material", [
             role("Possible unligated RNA, free linker and reaction companions"),
@@ -154,15 +187,18 @@ def protocol_graph():
         react('ligate3', 'Ligate the branch-specific 3′ linker', StepKind.LIGATION,
               ((enriched, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
                (ligase3, InputRole.CATALYST)), (linked3,), geometry=geometry3)
-        cleanup=reagent('post_ligation_gel','gel purification after 3-prime ligation',MaterialKind.SELECTION)
+        interval = "47–145" if prefix == "five" else "51–150"
+        cleanup = reagent('post_ligation_gel',
+                          f"15% urea-TBE gel selects {interval} nt after 3′ ligation",
+                          MaterialKind.SELECTION)
         clean=product('clean_linked3','gel-purified 3-prime-linked RNA',scene=linked3_view)
         gel_waste=product('post_ligation_excluded','gel-excluded material; composition unassigned',MaterialKind.WASTE)
-        react('purify_linked3','Gel-purify the 3′-linker product',StepKind.CLEANUP,
+        react('purify_linked3', f'Gel-purify the {interval}-nt 3′-linker product',StepKind.CLEANUP,
               ((linked3,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(clean,gel_waste))
-        g.discard(gel_waste,'The source explicitly gel-purifies after 3-prime ligation; exact excluded species and complete removal are unassigned.')
+        g.discard(gel_waste,'Gel fractions outside the excised 3′-linker product interval; the supplement does not characterise the excluded species.')
         ap=reagent('alkaline_phosphatase','alkaline phosphatase',MaterialKind.CATALYST)
         cap_view = Scene()
-        cap_view.strand("cap retained", [insert, linker3], mod5="5′ cap",
+        cap_view.strand("cap retained", [insert, linker3], mod5="5′ cap", mod3=linker3_block,
                         label="INFERRED — capped 3′-linked RNA prior to TAP")
         cap_view.junction("cap retained", insert.name, linker3.name, "3′ linker junction")
         cap_view.note("cap retained", "This class retains its cap through phosphatase. "
@@ -173,7 +209,7 @@ def protocol_graph():
         tap=reagent('tap','tobacco acid pyrophosphatase',MaterialKind.CATALYST)
         decapped_view = Scene()
         decapped_view.strand("substrate", [insert, linker3],
-                             label="TAP-treated 3′-linked RNA", mod5="P")
+                             label="TAP-treated 3′-linked RNA", mod5="P", mod3=linker3_block)
         decapped_view.junction("substrate", insert.name, linker3.name, "retained 3′ linker junction")
         decapped_view.ligation_end("substrate", insert.name, kind="single-strand",
                                    polarity="5-prime", owner="substrate", text="5′ phosphate")
@@ -182,7 +218,7 @@ def protocol_graph():
               ((dephos,InputRole.TEMPLATE),(tap,InputRole.CATALYST)),(decapped,))
         if prefix == "five":
             linker5 = STANDARD_LINKER_5
-            linker5_label = "Standard Illumina 5′ linker, historical body inferred"
+            linker5_label = "Illumina small RNA kit 5′ linker (v1 sequence, inferred standard part)"
             adapter5_view = Scene()
             adapter5_view.strand("adapter", [linker5], label="Historical 5′ RNA linker")
             adapter5_view.ligation_end("adapter", linker5.name, kind="single-strand",
@@ -191,16 +227,18 @@ def protocol_graph():
                 "single-strand", decapped.state, adapter5_view,
                 statement="The kit linker 3′ hydroxyl joins the TAP-exposed RNA 5′ phosphate. "
                           "The 5′ linker body is inferred from historical kit evidence.")
-            linked = molecule("Standard two-linker RNA", (linker5, insert, linker3),
-                              junctions=((linker5.name, insert.name, "ligation"),
-                                         (insert.name, linker3.name, "ligation")))
+            linked = Scene()
+            linked.strand("molecule", (linker5, insert, linker3),
+                          label="Two-linker RNA, compatible v1 model", mod3=linker3_block)
+            linked.junction("molecule", linker5.name, insert.name, "5′ linker junction")
+            linked.junction("molecule", insert.name, linker3.name, "retained 3′ linker junction")
             ligation_label = "INFERRED — standard 5′ linker body at ligation"
-            cdna_state = molecule("Standard first-strand cDNA", (
-                role("3′ linker-derived tract"), role("Variable RNA-derived cDNA"),
-                STANDARD_LINKER_5_CDNA))
+            rt_contact, gx2_contact, gx1_contact = standard_copying(linked.strands["molecule"].segs)
+            first_cdna = gx2_contact.template
+            final = gx1_contact.template
         else:
-            linker5_label = "Custom 5′ linker, ordered strand unassigned"
-            linker5 = role("Custom 5′ linker; ordered strand and ends unassigned")
+            linker5_label = "Custom 5′ linker (not printed; reciprocal window inferred from the v1 linkers)"
+            linker5 = custom_left
             adapter5_view = molecule("Custom 5′ linker stock", (linker5,))
             adapter5_view.ligation_end("molecule", linker5.name, kind="single-strand",
                                        polarity="3-prime", owner="adapter", text="3′ joining end")
@@ -208,110 +246,101 @@ def protocol_graph():
                 "single-strand", decapped.state, adapter5_view,
                 statement=f"{source_sample} specifies TAP before the custom 5′ linker. The regional "
                           "view joins the linker 3′ end to the TAP-exposed RNA 5′ phosphate. "
-                          "The ordered custom linker and its other terminus remain open.")
+                          "The drawn window is inferred by reciprocal complementarity. Exact stock termini remain open.")
             linked = molecule("Custom two-linker RNA", (linker5, insert, linker3),
                               junctions=((linker5.name, insert.name, "5′ linker junction"),
                                          (insert.name, linker3.name, "retained 3′ linker junction")))
             ligation_label = "Ligate the custom 5′ linker"
-            cdna_state = molecule("Custom first-strand cDNA", (
-                role("3′ linker-derived tract"), role("Variable RNA-derived cDNA"),
-                role("5′ linker-derived tract")))
+            rt_contact, gx1_contact, gx2_contact = reciprocal_copying(linked.strands["molecule"].segs)
+            first_cdna = gx1_contact.template
+            final = gx2_contact.product("Proposed full-ended reciprocal 3′-read library")
         adapter5 = reagent("adapter5", linker5_label, MaterialKind.ADAPTER, scene=adapter5_view)
-        ligase5 = reagent("ligase5", "5′-linker ligase; actual formulation unassigned",
+        ligase5 = reagent("ligase5", "ssRNA ligase 1, as for the 3′ linker",
                           MaterialKind.CATALYST)
         linked5 = product("linked5", "two-linker RNA", scene=linked)
         react("ligate5", ligation_label, StepKind.LIGATION,
               ((decapped, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
                (ligase5, InputRole.CATALYST)), (linked5,), geometry=geometry5)
-        rt_label='custom 3-prime-read RT primer' if prefix=='three' else 'standard Illumina small-RNA kit RT primer'
-        primer=reagent('rt_primer',rt_label+'; ordered strand unassigned',MaterialKind.OLIGO)
-        rt=reagent('rt_enzyme','source kit reverse transcriptase; actual experimental identity unassigned',MaterialKind.CATALYST)
-        reference_cdna = next(iter(cdna_state.strands.values()))
+        page = reagent("linked5_page", "10% urea-TBE gel and 70–170 nt two-linker RNA recovery",
+                       MaterialKind.SELECTION)
+        gel_rna = product("linked5_recovered", "Recovered 70–170-nt two-linker RNA", scene=linked5.state)
+        gel_remainder = product("linked5_page_waste", "Other gel fractions", MaterialKind.WASTE)
+        react("gel_recover_linked5", "Recover the 70–170-nt two-linker RNA from the gel",
+              StepKind.CLEANUP, ((linked5, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
+              (gel_rna, gel_remainder), source=SOM, changes_molecule=False)
+        g.discard(gel_remainder, "Other gel fractions do not feed the displayed RT reaction.")
+        standard = prefix == "five"
+        primer = reagent(
+            "rt_primer", "Inferred standard Illumina SRA RT primer" if standard
+            else "Candidate custom RT primer", MaterialKind.OLIGO,
+            scene=rt_contact.primer,
+        )
+        rt = reagent("rt_enzyme", "Source kit reverse transcriptase", MaterialKind.CATALYST)
         rt_mixture = deepcopy(linked5.state)
-        rt_mixture.strand("first cDNA", reference_cdna.segs,
-                          label="Antisense first strand; pairing and residual RNA recovery unassigned")
-        cdna = product('cdna', 'branch-specific first-strand cDNA and linked RNA',
-                       scene=rt_mixture)
-        react('reverse_transcribe','Reverse-transcribe with the branch-specific primer',StepKind.REVERSE_TRANSCRIPTION,
-              ((linked5,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
-        forward=reagent('pcr_forward','source kit PCR forward strand; actual ordered oligo unassigned',MaterialKind.OLIGO)
-        reverse=reagent('pcr_reverse','source kit PCR reverse strand; actual ordered oligo unassigned',MaterialKind.OLIGO)
-        polymerase=reagent('pcr_enzyme','source kit PCR reagents; actual formulation unassigned',MaterialKind.CATALYST)
-        library=g.product(mid('library'),final.name,MaterialKind.LIBRARY,state=final)
-        react('library_pcr','Amplify the branch-specific cDNA library',StepKind.PCR,
-              ((cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-              geometry=PCRGeometry.unavailable(cdna.state,reason='The model has not assigned the ordered experimental PCR strands and binding sites. This is not a claim that no source prints a primer.'))
-        if prefix == 'five':
-            retained_cdna = cdna.state.strands["first cDNA"].segs
-            sra_rt = Segment("Contemporary SRA RT primer", "CAAGCAGAAGACGGCATACGA",
-                             inferred=True)
-            reference = PrimerExtension(
-                Construct((sra_rt, *retained_cdna[1:]),
-                          name="Conditional SRA first strand"),
-                Construct([Segment("Historical Small RNA PCR Primer 2",
-                                   "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
-                                   inferred=True)], name="Illumina v1/v1.5 reference primer"),
-                anneal_nt=21,
-                statement="Illumina Small RNA v1/v1.5 oligo reference, conditional on copying the standard 5′ linker.",
-            )
+        rt_mixture.strand("first cDNA", tuple(first_cdna),
+                          label="Antisense first strand; residual RNA recovery unassigned")
+        cdna = product("cdna", "Branch-specific first-strand cDNA and linked RNA", scene=rt_mixture)
+        react("reverse_transcribe", "Reverse-transcribe with the branch-specific primer",
+              StepKind.REVERSE_TRANSCRIPTION,
+              ((gel_rna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+               (rt, InputRole.CATALYST)), (cdna,))
+        forward = reagent("pcr_forward", "Compatible historical Small RNA PCR Primer 2",
+                          MaterialKind.OLIGO, scene=PCR2)
+        reverse = reagent("pcr_reverse", "Compatible historical Small RNA PCR Primer 1",
+                          MaterialKind.OLIGO, scene=PCR1)
+        polymerase = reagent("pcr_enzyme", "Source kit PCR reagents", MaterialKind.CATALYST)
+        library = g.product(mid("library"), final.name, MaterialKind.LIBRARY, state=final,
+                            inferred=True)
+        limitation = (
+            "The calculated founding GX2 contact is on single-stranded cDNA. GX1 copies the GX2 "
+            "daughter, as shown in the separate contact views." if standard else
+            "The original supplement specifies reciprocal linker arms and the historical kit PCR. "
+            "The compatible reciprocal model is shown in separate GX1 and GX2 contact views."
+        )
+        react("library_pcr", "Amplify the branch-specific cDNA library", StepKind.PCR,
+              ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+               (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
+              geometry=PCRGeometry.unavailable(cdna.state, reason=limitation))
+        if standard:
+            for target, label, extension in (
+                ("five_reverse_transcribe", "Compatible v1 RT contact", rt_contact),
+                ("five_library_pcr", "GX2 contact on the copied standard 5′ linker", gx2_contact),
+                ("five_library_pcr", "GX1 contact on the GX2 daughter", gx1_contact),
+            ):
+                g.annotate(DetailView(target, label, extension.statement, extension))
+            _, _, alternate = standard_copying((linker5, insert, LINKER_V15))
             g.annotate(DetailView(
-                'five_library_pcr', 'INFERRED — historical Small RNA PCR Primer 2 contact',
-                'The reference primer pairs to the copied standard 5′ linker. The historical '
-                'study primer assignment remains open.',
-                reference,
+                "five_library_pcr", "Compatible v1.5 library with three additional junction bases",
+                "The v1.5 rApp linker contributes ATC on the displayed strand at the RNA 3′ "
+                "junction. The outer termini and the RNA 5′ Read 1 entry agree with the v1 model.",
+                alternate.template,
             ))
-            gx2_daughter = reference.product("Conditional full-length GX2 daughter")
-            gx1 = Construct((Segment("Contemporary GX1", sra_rt.top, inferred=True),),
-                            name="Contemporary SRA GX1 primer")
-            gx1_contact = PrimerExtension(
-                gx2_daughter, gx1, len(sra_rt.top),
-                "Contemporary SRA preparation, PMC3680220, Illumina miRNA sequencing. "
-                "GX1 pairs to the copied SRA RT-primer interval if the GX2 daughter reaches it.",
-            )
-            g.annotate(DetailView(
-                'five_library_pcr', 'INFERRED — contemporary GX1 contact on the GX2 daughter',
-                gx1_contact.statement + ' The Start-seq study primer assignments remain unconfirmed.',
-                state=gx1_contact.rows(),
-            ))
-        if prefix == 'five':
-            guide_source = 'Illumina Small RNA Sample Prep Guide 1004239 Rev D, pp. 29–31'
-            gel = g.input('five_library_page', 'Reference 6% Novex TBE PAGE gel',
-                          MaterialKind.SELECTION, source=guide_source)
-            band = g.product('five_library_band', 'Excised reference DNA band in gel',
-                             MaterialKind.MOLECULAR, state=library.state, inferred=True)
-            excluded = g.product('five_library_page_waste', 'Gel outside the excised band',
-                                 MaterialKind.WASTE, inferred=True)
-            g.react('five_library_size_selection', 'INFERRED — excise the reference library band',
-                    StepKind.SELECTION, ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
-                    (band, excluded), source=guide_source, changes_molecule=False)
-            g.discard(excluded, 'Gel outside the excision. The study band assignment is open.')
-            elution = g.input('five_library_gel_elution', 'Gel elution buffer and Spin-X filter',
-                              MaterialKind.CONDITION, source=guide_source)
-            eluate = g.product('five_library_band_eluate', 'Filtered library DNA eluate',
-                               MaterialKind.MOLECULAR, state=band.state, inferred=True)
-            debris = g.product('five_library_gel_debris', 'Retained gel debris',
-                               MaterialKind.WASTE, inferred=True)
-            g.react('five_library_elute_band', 'INFERRED — elute from the gel and retain the filtrate',
-                    StepKind.CLEANUP, ((band, InputRole.TEMPLATE), (elution, InputRole.CONDITION)),
-                    (eluate, debris), source=guide_source, changes_molecule=False)
-            g.discard(debris, 'The filter separates residual gel from the eluate.')
-            precipitation = g.input('five_library_precipitation', 'Glycogen, sodium acetate and ethanol',
-                                      MaterialKind.SELECTION, source=guide_source)
-            recovered = g.product('five_library_recovered', 'Reference gel-recovered 5′-read library',
-                                  MaterialKind.LIBRARY, state=eluate.state, inferred=True)
-            supernatant = g.product('five_library_precipitation_waste', 'Removed supernatant and wash',
-                                    MaterialKind.WASTE, inferred=True)
-            g.react('five_library_recover_eluate', 'INFERRED — precipitate and resuspend library DNA',
-                    StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (precipitation, InputRole.SELECTION)),
-                    (recovered, supernatant), source=guide_source, changes_molecule=False)
-            g.discard(supernatant, 'The recovered library is the resuspended pellet.')
-            g.declare_reviewed_scope((
-                gel.id, 'five_library_size_selection', elution.id, 'five_library_elute_band',
-                precipitation.id, 'five_library_recover_eluate',
-            ), guide_source)
-            library = recovered
+        else:
+            for target, label, extension in (
+                ("three_reverse_transcribe", "Inferred reciprocal RT contact", rt_contact),
+                ("three_library_pcr", "GX1 contact on the reciprocal first cDNA", gx1_contact),
+                ("three_library_pcr", "GX2 contact on the GX1 daughter", gx2_contact),
+            ):
+                g.annotate(DetailView(target, label, extension.statement, extension))
+        gel = reagent("library_page", "6% TBE gel and 90–190 bp DNA excision", MaterialKind.SELECTION)
+        band = product("library_band", "Excised 90–190-bp library band",
+                       scene=library.state)
+        excluded = product("library_page_waste", "Gel outside the excised band", MaterialKind.WASTE)
+        react("library_size_selection", "Select the 90–190-bp library band after PCR",
+              StepKind.SELECTION, ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+              (band, excluded), source=SOM, changes_molecule=False)
+        g.discard(excluded, "Gel outside the selected size interval.")
+        elution = reagent("library_gel_elution", "Gel elution, ethanol recovery and MinElute cleanup",
+                           MaterialKind.SELECTION)
+        recovered = product("library_recovered", "Purified library DNA eluted in EB",
+                            MaterialKind.LIBRARY, scene=band.state)
+        debris = product("library_gel_debris", "Separated gel and cleanup liquids", MaterialKind.WASTE)
+        react("library_recover_eluate", "Recover the gel-selected DNA and purify it on MinElute",
+              StepKind.CLEANUP, ((band, InputRole.TEMPLATE), (elution, InputRole.SELECTION)),
+              (recovered, debris), source=SOM, changes_molecule=False)
+        g.discard(debris, "Separated during gel extraction and column purification.")
+        library = recovered
         reviewed.append(library.id)
-        read_use = 'RNA 5′ end' if prefix == 'five' else 'RNA 3′ end'
         instrument_source = f"Original GEO sample {source_sample}, instrument and sequencing strategy"
         platform = g.input(prefix + '_genome_analyzer', 'Illumina Genome Analyzer II',
                            MaterialKind.CONDITION, source=instrument_source)
@@ -323,15 +352,22 @@ def protocol_graph():
         g.declare_reviewed_scope((platform.id, prefix + '_load_library', loaded.id), instrument_source)
         g.sequence(loaded, SequencingPlan(
             library=loaded.state,
-            acquired_roles=('Read 1',),
-            read_uses={'Read 1': read_use},
-            limitation='The original sample-linked submission reports single-end Genome Analyzer II acquisition. '
-                       'Exact cycles, native primer contacts and any index reads remain unassigned.',
+            primers=SEQ_PRIMERS,
+            acquired_roles=("Read 1",),
+            read_uses={"Read 1": "include"},
+            limitation=(
+                "The compatible v1 variant is shown. v1.5 gives the same termini and primer "
+                "entry, with three extra bases at the opposite insert junction. The actual "
+                "kit revision, acquired cycles and index acquisition remain open." if standard
+                else "The original supplement supports reciprocal linker orientation and kit PCR. "
+                "The displayed primer register uses a compatible inferred v1 arm model. Exact custom linker "
+                "orders, termini, RT-primer order, and the acquired cycle count remain open."
+            ),
         ))
         return library
 
-    branch('five','GSM463298','untreated 5-prime-read sample','standard Illumina small-RNA',FIVE_LIBRARY)
-    branch('three','GSM463299','untreated 3-prime-read sample','custom',THREE_LIBRARY)
+    branch("five", "GSM463298", "untreated 5-prime-read sample", "standard Illumina small-RNA")
+    branch("three", "GSM463299", "untreated 3-prime-read sample", "custom")
     g.annotate(Highlight('five_library_pcr','Separate single-end preparations from untreated S2 cells',
         'The article states that its 3′-read libraries were prepared from the same RNA samples as its '
         '5′-read libraries. GSM463298 and GSM463299 identify the untreated condition and separate library '
@@ -339,6 +375,6 @@ def protocol_graph():
     g.annotate(Highlight('three_ligate3','Historical kit and custom branch remain distinct',
         'The August 2010 manufacturer Rev. D guide is later than the original experiment and uses standard 5′-then-3′ ligation. '
         'The original deposits explicitly use 3′-then-5′ ligation with intervening gel, alkaline phosphatase and TAP. '
-        'The custom 3′-read branch retains its own linkers and RT primer; no standard or TruSeq Small RNA bases, enzyme choices or index are substituted.'))
-    g.declare_reviewed_scope(tuple(reviewed),SOURCE)
+        'The supplement distinguishes the custom oligos and specifies reciprocal complementarity. The representative model derives the contacts from compatible reciprocal arms.'))
+    g.declare_reviewed_scope(tuple(reviewed), SOURCE + " " + SOM)
     return g.require_publishable()

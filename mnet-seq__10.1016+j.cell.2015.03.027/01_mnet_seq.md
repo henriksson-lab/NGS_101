@@ -117,3 +117,30 @@ immunoprecipitation, six NET-2 washes, and one PNKT wash before on-bead
 kinase treatment. The schematic separates capture from this sequential
 wash and follows the washed bead fraction into kinase. The PNKT
 concentration discrepancy and component-specific recovery remain open.
+
+## Inferred paired library boundaries
+
+The selected 2015 workflow names the TruSeq Small RNA kit. Its separate
+manufacturer oligo table gives the RA5, RA3, RTP, RP1 and RPI family
+sequences. The open view shows the inferred RA5 branch on the same RNA
+already carrying RA3, then the RTP copy and successive RP1/RPI contacts.
+Both outer flow-cell sequences and a six-base RPI-family window are
+carried through gel recovery to the loaded duplex. The actual primer
+orders, index member and acquisition remain open.
+
+The RA5-side Read 1 footprint and RA3-side Read 2 footprint face into
+opposite ends of the protected RNA-derived interval. Read 2 begins at the
+copied RNA 3′ end that the study retains during analysis.
+[Original methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4410947/) ·
+[Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Standard TruSeq Small RNA components (2026-12-20 unresolved-primer round)
+
+🟡 Under the 2026-12-20 standard-vendor-chemistry rule, the RA3, RA5, RTP, RP1 and RPI
+components are drawn as the standard Illumina TruSeq Small RNA sequences, marked inferred,
+with the study's kit named; no exact 2015 manual revision is required. The page no longer
+labels these components "unassigned". The library PCR now checks the RP1 3′ contact on the
+copied RA5 interval of the first-strand cDNA (`StrandPCRGeometry`); the RPI contact on the
+RP1 daughter stays in the detail view. 🔴 Nojima et al. do not report which RPI index each
+sample used (drawn as N6), the acquisition cycle counts, or the reverse transcriptase and
+PCR mix formulation; Illumina does not print the adapters' terminal modifications.

@@ -18,8 +18,8 @@ def render() -> str:
     reads = (
         sp.read_spec("Read 1", "75 or 150", "Seven-base P5-side extract barcode, then ancient DNA",
                      "extract_then_include"),
-        sp.read_spec("Index 1 (i7)", "unassigned", "P7-side experiment index", "demultiplex"),
-        sp.read_spec("Index 2 (i5)", "unassigned", "P5-side experiment index", "demultiplex"),
+        sp.read_spec("Index 1 (i7)", "not reported", "Seven-base P7-side experiment index", "demultiplex"),
+        sp.read_spec("Index 2 (i5)", "not reported", "Seven-base P5-side experiment index", "demultiplex"),
         sp.read_spec("Read 2", "75 or 150", "Seven-base P7-side extract barcode, then ancient DNA",
                      "extract_then_include"),
     )
@@ -34,8 +34,8 @@ def render() -> str:
                            "experiments. The inline barcode pair identifies the extract."),
         panel(duplex_rows(library, label="library"),
               caption="Inferred full duplex with one representative source-printed extract-barcode pair"),
-        '<p>Overlap merging and inline barcode checks are downstream. The acquired index-cycle '
-        'counts and chosen index members remain unassigned.</p>',
+        '<p>Overlap merging and inline barcode checks are downstream. The paper does not report '
+        'the index-read cycle counts or the index pair used for each library.</p>',
         '<h2>How damage-retaining fragments acquire both kinds of identifiers</h2>',
         '<p>Partial USER preferentially removes internal uracils. UDG inhibition and end repair '
         'precede attachment of the two extract-barcode adapters. Fill-in and PreHyb PCR retain '

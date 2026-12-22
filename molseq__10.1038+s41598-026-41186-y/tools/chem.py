@@ -9,7 +9,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,Construct,revcomp,feature,MolecularState,Workflow,workflow_panel
 from protocol_model import role
-from nextera import ADAPTOR_S5,ADAPTOR_S7
+from nextera import ADAPTOR_S5,ADAPTOR_S7,S5,S7
+from illumina import P5, P7
+from seqprimers import NEXTERA
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,
                             SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition)
 from pcr import PCRGeometry,PCRPrimer
@@ -24,6 +26,14 @@ ENRICH_FORWARD=ADAPTOR_S5+SMART3
 ENRICH_REVERSE=ADAPTOR_S7
 RT_PRIMER='/5Phos/'+HANDLE+'N'*20+'T'*30
 AUTHORITY='Published PMC13136315 main46–70/100–110/124–168, actual MethodsPDFp9; published SI Figs1/2/4 and Table1 actualp6–8. Two originals; preprint and AIP excluded.'
+# Final indexing PCR: the Methods say only that it adds P5, i5, P7 and i7 after the
+# Nextera XT (FC-131-1024) enrichment. The primers are drawn from the Nextera index
+# PCR primer formulas in Illumina Adapter Sequences (1000000002694 v00), 8-base
+# indexes, as standard vendor chemistry (inferred). The index members are not reported.
+INDEX_WIDTH = 8
+INDEX_NOT_REPORTED = 'Venkatramani et al. do not report the i5/i7 index pair used'
+I5_PRIMER = P5 + 'N' * INDEX_WIDTH + S5
+I7_PRIMER = P7 + 'N' * INDEX_WIDTH + S7
 
 @dataclass(frozen=True)
 class PhotoLetter:
@@ -110,19 +120,22 @@ def protocol_graph():
         y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR, state=x.state if state is None else state, inferred=x.inferred)
         w=g.product(key+'_waste','Source removed wash/cleanup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),inp(key+'_condition',label)),(y,w));g.discard(w,'Source physical separation, not perfect molecular specificity.');x=y
-    def pcr(key,label,forward=None,reverse=None,enzyme='Source catalyst component; historical identity unassembled',
-            *, state=None):
-        bulk=g.input(key+'_stock','Aggregate actual source PCR supplies; packaging/stockcount/quantities/internal historical formulation unassigned',K.MOLECULAR)
-        e=g.product(key+'_enzyme',enzyme,K.CATALYST);n=g.product(key+'_nts','Nucleotide component of aggregate actual PCR supplies; packaging unassigned; pool/dose unassigned',K.MOLECULAR)
-        f=g.product(key+'_forward','Forward-primer component of aggregate actual PCR supplies; packaging unassigned',K.OLIGO,state=literal_scene(forward)if forward else None)
-        r=g.product(key+'_reverse','Reverse-primer component of aggregate actual PCR supplies; packaging unassigned',K.OLIGO,state=literal_scene(reverse)if reverse else None)
-        b=g.product(key+'_buffer','Condition component of aggregate actual PCR supplies; packaging unassigned',K.CONDITION)
-        g.react(key+'_components','Expose aggregate actual PCR supplies; packaging/stockcount unassigned, not an asserted prepared premix',S.GENERIC,((bulk,R.TEMPLATE),),(e,n,f,r,b),changes_molecule=False)
-        op(key,label,S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.CONDITION)),
-           state=state,
-           geometry=PCRGeometry.unavailable(
+    def pcr(key,label,forward=None,reverse=None,enzyme='PCR polymerase (not named in the Methods)',
+            *, state=None, geometry=None, primer_labels=('Forward primer','Reverse primer'),
+            primer_states=(None,None)):
+        bulk=g.input(key+'_stock','PCR supplies: polymerase, dNTPs, buffer and the primer pair',K.MOLECULAR)
+        e=g.product(key+'_enzyme',enzyme,K.CATALYST);n=g.product(key+'_nts','dNTPs (amount not stated)',K.MOLECULAR)
+        f=g.product(key+'_forward',primer_labels[0],K.OLIGO,state=primer_states[0] or (literal_scene(forward)if forward else None),inferred=primer_states[0] is not None)
+        r=g.product(key+'_reverse',primer_labels[1],K.OLIGO,state=primer_states[1] or (literal_scene(reverse)if reverse else None),inferred=primer_states[1] is not None)
+        b=g.product(key+'_buffer','PCR buffer',K.CONDITION)
+        g.react(key+'_components','PCR components from the same supplies',S.GENERIC,((bulk,R.TEMPLATE),),(e,n,f,r,b),changes_molecule=False)
+        if geometry is None:
+            geometry=PCRGeometry.unavailable(
                x.state if x.state is not None else unknown_template(x.label),
-               reason='Complete incoming molecules, occupied primer sites and native PCR products remain unresolved.'))
+               reason='The incoming material is a population of cellular cDNA products; primer contacts '
+                      'are shown on the conditional primer-arm reference instead.')
+        op(key,label,S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.CONDITION)),
+           state=state, geometry=geometry)
     op('fix','Source4percentPFAin1xDPBS; duration unassigned',S.CROSS_LINKING,(inp('pfa','SourceDPBS/fixation environment; duration unassigned'),inp('pfa_reagent','Actual source4percentPFA molecular contribution',K.MOLECULAR,R.STRUCTURAL)))
     primer=g.input('rt_primer','Source1uM '+RT_PRIMER,K.OLIGO,state=primer_scene(),chemical_state={'source_ordering':RT_PRIMER,'N20_purpose':'unassigned'})
     op('hybridize','SourcepolyTprimer1uM/2xSSC37Covernight',S.HYBRIDIZATION,((primer,R.STRUCTURAL),inp('hybridization','SourceSSC/temperature')))
@@ -143,10 +156,10 @@ def protocol_graph():
             'splinted', x.state, local_interface(incoming, previous, splint),
             statement='Supplementary Table 1 splint pairs to the incoming 3′ end '
                       'and the retained 5′ end across the nick.')
-        adapter = g.input(key+'_letter', name+' in a separate capped-letter aliquot',
+        adapter = g.input(key+'_letter', 'Capped letter '+name+' (T20/iSpPC/'+name+', Supplementary Table 1)',
                           K.ADAPTER, state=letter_scene(name),
                           chemical_state={'source_ordering': letter(name).ordering})
-        bridge = g.input(key+'_splint', 'Selected source splint for '+name,
+        bridge = g.input(key+'_splint', 'Splint '+next(k for k,v in SPLINTS.items() if v==splint)+' for '+name+' (Supplementary Table 1)',
                          K.OLIGO, state=literal_scene(splint))
         product_view = chain_scene((*chain, name), uncaged=False)
         product_view.strand('independent source splint', [Segment('Source splint', splint)],
@@ -162,10 +175,10 @@ def protocol_graph():
                 (result,), geometry=geometry)
         return result
 
-    supplies = (inp('barcoding_atp','Actual source ATP2mM supplementation; stock-versus-final convention unassigned',K.MOLECULAR,R.STRUCTURAL),
-                inp('barcoding_dtt','Actual source DTT2mM supplementation; stock-versus-final convention unassigned',K.MOLECULAR,R.STRUCTURAL),
+    supplies = (inp('barcoding_atp','ATP: 2 mM added to the 2× ligation stock buffer (Methods)',K.MOLECULAR,R.STRUCTURAL),
+                inp('barcoding_dtt','DTT: 2 mM added to the 2× ligation stock buffer (Methods)',K.MOLECULAR,R.STRUCTURAL),
                 inp('quickligase','SourceQuickLigase40Uul',K.CATALYST,R.CATALYST),
-                inp('barcoding_conditions','Source per-ligation conditions; staged aliquots, literal 132nM Tris stock'))
+                inp('barcoding_conditions','1× ligation buffer (2× stock printed as 132 nM Tris-HCl, 20 mM MgCl2, 15% PEG 8000, pH 7.6), 0.1% Triton X-100, 0.4 µM splint and letter, 1 h at room temperature in the dark'))
     def uncage_letter(chain, prefix, output_key):
         name = chain[-1]
         light = g.input(prefix+'_light', 'Patterned 365 nm light for the selected region', K.CONDITION)
@@ -198,20 +211,20 @@ def protocol_graph():
     tag_product = Scene()
     tag_product.strand('chain', [
         replace(ordered_tag, name='SmartSeq3 region', inferred=True),
-        role('unassigned tag junction', inferred=True),
+        role('SmartSeq3–L4 join (splint not printed)', inferred=True),
         *barcoded_chain.segs,
     ], label='INFERRED — source-ordered SmartSeq3–barcode–cDNA region')
     tag_product.note('chain', 'Supplementary Figure 1 places SmartSeq3 before the barcode. '
-                     'Exact attachment and terminal chemistry remain unresolved.')
+                     'The Methods and Supplementary Table 1 print no splint or modified ends for this join.')
     for left, right in zip(barcoded_chain.segs, barcoded_chain.segs[1:3]):
         tag_product.junction('chain', left.name, right.name, 'retained letter ligation junction')
     op('final_tag', 'Ligate the SmartSeq3 tag to barcoded cDNA', S.LIGATION,
        ((tag, R.STRUCTURAL),
-        inp('final_tag_preparation', 'Final ligation supplies; historical stock and splint unresolved',
+        inp('final_tag_preparation', 'Final ligation supplies (Supplementary Table 1 prints no splint for the SmartSeq3 join)',
             K.MOLECULAR, R.STRUCTURAL)),
        geometry=AdapterLigationGeometry.unavailable(
            'The representative barcoded cDNA carries its previously exposed 5′ phosphate. '
-           'The SmartSeq3 strand ends, splint and exact sealed junction remain unresolved.',
+           'Supplementary Table 1 prints the SmartSeq3 sequence but no splint or end modifications for this join.',
            x.state, tag.state),
        product='SmartSeq3-tagged barcoded cDNA preparation; exact attachment unresolved',
        state=tag_product, source='Published Methods, PMC13136315 line 168; Supplementary Figure 1 and Table 1')
@@ -236,7 +249,7 @@ def protocol_graph():
     clean('ld_clean','Source0.8xAMPureXP')
     xt_stock = g.input('xt_preparation', 'Source Nextera XT tagmentation preparation', K.MOLECULAR)
     xt_enzyme = g.product('xt_transposase', 'Transposase component of the loaded stock', K.CATALYST)
-    xt_adapter = g.product('xt_adapter', 'Loaded adapter DNA component; whole strands unresolved', K.ADAPTER)
+    xt_adapter = g.product('xt_adapter', 'Nextera XT loaded S5–ME and S7–ME adapters (standard Nextera chemistry, inferred)', K.ADAPTER)
     g.react('xt_components', 'Identify the co-present transposase and adapter components',
             S.GENERIC, ((xt_stock, R.TEMPLATE),), (xt_enzyme, xt_adapter), changes_molecule=False)
     tag_parts = x.state.strands['top'].segs
@@ -256,7 +269,20 @@ def protocol_graph():
     pcr('enrich','Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery',ENRICH_FORWARD,ENRICH_REVERSE,
         state=reference_scene('enriched'))
     clean('enrich_clean','Source0.8xAMPureXP')
-    pcr('index_pcr','Source furtherPCR addsP5/i5/P7/i7; actual index identities/wholeprimers unassembled', state=indexed_library_reference())
+    indexed = indexed_library_reference()
+    pcr('index_pcr', 'Add the P5/i5 and P7/i7 sequencing ends in a separate PCR',
+        I5_PRIMER, I7_PRIMER,
+        state=Scene.duplex(list(indexed), label=indexed.name,
+                           unpaired=tuple(seg.name + "'" for seg in indexed if seg.is_role_token())),
+        primer_labels=('INFERRED — Nextera i5 index primer formula (P5–8-base i5–S5); '+INDEX_NOT_REPORTED,
+                       'INFERRED — Nextera i7 index primer formula (P7–8-base i7–S7); '+INDEX_NOT_REPORTED),
+        primer_states=(index_primer_scene('i5'), index_primer_scene('i7')),
+        geometry=PCRGeometry.exact(
+            primer_reference('enriched'),
+            PCRPrimer('Nextera i5 index primer', I5_PRIMER, len(S5), inferred=True),
+            PCRPrimer('Nextera i7 index primer', I7_PRIMER, len(S7), inferred=True),
+            statement='The standard Nextera index primers anneal by their S5 and S7 3′ ends to the '
+                      'enrichment-PCR arms and add P5/i5 and P7/i7. '+INDEX_NOT_REPORTED+'.'))
     clean('index_clean','Source0.8xAMPureXP')
     used=g.product('load_selected','Actual selected libraryloading contribution; amountunassigned',K.MOLECULAR,state=x.state)
     rest=g.product('load_remainder','Untransferred preparedlibrary stock; amountunassigned',K.MOLECULAR,state=x.state)
@@ -265,10 +291,12 @@ def protocol_graph():
     lib=g.product('library','SourceMOLseqsequencingpreparation; full molecules/read cycle mapping unassembled',K.LIBRARY,state=x.state)
     g.react('load','SourceMiSeqloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(
+        library=indexed, primers=(NEXTERA['R1'], NEXTERA['R2']),
         acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': 'Spatial barcode filtering', 'Read 2': 'Transcriptome alignment'},
+        read_uses={'Read 1': 'extract', 'Read 2': 'include'},
         limitation='The published Methods report a MiSeq v3 150-cycle kit and paired-end reads. '
-                   'Exact read and index cycle allocations and native primer contacts remain open.',
+                   'The compatible footprints match the two enrichment arms. '
+                   'Read primers are drawn as the standard Nextera Read 1 and Read 2 primers (inferred from the Nextera XT kit). The read and index cycle split is not reported.',
     ))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Literal132nMTris confirmed in mainXML+originalPDFp9; intended concentration unresolved. Source run-description statements not silently repaired.'))
     return _publication_scope(g)
@@ -366,9 +394,28 @@ def reference_scene(stage):
     return Scene.duplex(list(con),unpaired=tuple(seg.name+"'" for seg in con if seg.is_role_token()),label='INFERRED — '+stage+' primer-arm reference')
 
 
+def index_primer_scene(which):
+    sc = Scene()
+    flow, arm, tag = (P5, S5, 'p5') if which == 'i5' else (P7, S7, 'p7')
+    sc.strand(which + ' primer', [Segment('P5' if which == 'i5' else 'P7', flow, tag, inferred=True),
+                                  Segment(which + ' index (8 nt)', 'N' * INDEX_WIDTH, 'cbc', placeholder=True,
+                                          inferred=True, feature=feature('molseq.reference.' + which, 'sample_index',
+                                                                         'fixed', note=INDEX_NOT_REPORTED)),
+                                  Segment('S5 arm' if which == 'i5' else 'S7 arm', arm, inferred=True)],
+              label='INFERRED — Nextera ' + which + ' index primer formula')
+    return sc
+
+
 def indexed_library_reference():
-    final_parts=[role('P5-side junction',inferred=True),role('unassigned i5 index',inferred=True,molecular_feature=feature('molseq.reference.i5','sample_index','unknown')),*list(primer_reference('enriched')),role('unassigned i7 index',inferred=True,molecular_feature=feature('molseq.reference.i7','sample_index','unknown')),role('P7-side junction',inferred=True)]
-    return Scene.duplex(final_parts,unpaired=tuple(seg.name+"'" for seg in final_parts if seg.is_role_token()),label='INFERRED — indexed DNA-library reference')
+    return Construct((
+        Segment('P5', P5, 'p5', inferred=True),
+        Segment('i5 index (8 nt; not reported)', 'N' * INDEX_WIDTH, 'cbc', placeholder=True, inferred=True,
+                feature=feature('molseq.reference.i5', 'sample_index', 'fixed', note=INDEX_NOT_REPORTED)),
+        *primer_reference('enriched'),
+        Segment('i7 index reverse complement (8 nt; not reported)', 'N' * INDEX_WIDTH, 'cbc', placeholder=True, inferred=True,
+                feature=feature('molseq.reference.i7', 'sample_index', 'fixed', note=INDEX_NOT_REPORTED)),
+        Segment('P7 complement', revcomp(P7), 'p7', inferred=True),
+    ), name='Inferred MOLseq indexed library')
 
 def walkthrough(graph):
     initial = graph.materials['rt_product']
@@ -379,7 +426,8 @@ def walkthrough(graph):
         ('ld_pcr_product', 'Amplify the recovered barcoded cDNA', 'Conditional local references show the two source primer footprints.'),
         ('tagment_product', 'Tagment the amplified cDNA', 'Occupied adapter junctions remain open.'),
         ('enrich_product', 'Select barcode-bearing fragments by 5′ enrichment PCR', 'The custom forward primer places the Nextera Read 1 arm before the existing tag.'),
-        ('library', 'Add outer library arms and recover the sequencing contribution', 'The sample index members and occupied read sites remain unassigned.'),
+        ('index_pcr_product', 'Add flow-cell arms and sample indexes', 'The final PCR places the P5/i5 and P7/i7 arms outside the custom enrichment product.'),
+        ('library', 'Recover and allocate the indexed library for sequencing', 'The retained AMPure fraction goes to the MiSeq. '+INDEX_NOT_REPORTED+'.'),
     ):
         workflow.react(title, graph.materials[material].state.rows(), name=title, note=note)
     return workflow
@@ -416,6 +464,11 @@ def selftest():
         for name,seq in SPLINTS.items():c('Whole source splint '+name,seq in text,True)
         for name,seq in [('SmartSeq3',SMART3),('LDreverse',LD_REVERSE),('enrichForward',ENRICH_FORWARD),('enrichReverse',ENRICH_REVERSE)]:c('Whole sourceprimer '+name,seq in text,True)
     c('Loading uses selected contribution',g.steps['load'].inputs[0].material,'load_selected')
+    from seqprimers import locate
+    plan = g.sequencing['library']
+    c('Sequencing contacts enter opposite regions of the enriched material',
+      tuple(locate(plan.library, primer).reads_from for primer in plan.primers),
+      ('SmartSeq3 tag', 'retained RNA-derived fragment'))
     c('Distinct actual RT inhibitor proteins contribute to RT',all(k in {i.material for i in g.steps['rt'].inputs} for k in ('murine_inhibitor','rnasin_plus')),True)
     c('Source-qualified publication gate',g.publishable,True);c.report()
 
@@ -437,31 +490,15 @@ def _publication_scope(g):
 
 def render_page():
     from page import head, caveat, table
-    import seqprimers as sp
     from chemdraw import panel
-    from protocol_views import assemble_page, WorkflowSection
+    from protocol_views import SequencingReadout, SourceRead, assemble_page, WorkflowSection
 
     g = protocol_graph()
-    plan = g.sequencing['library']
-    readout = sp.read_spec_table((
-        sp.read_spec('Read 1', 'unassigned', 'Spatial letter barcode used to select the corresponding read pair', 'extract'),
-        sp.read_spec('Read 2', 'unassigned', 'cDNA aligned separately to the mouse and human references', 'include'),
-    ), plan.limitation)
     return assemble_page(g, [
         head('MOLseq'),
         '<main class="wrap" data-protocol-complete="true"><h1>MOLseq</h1>'
         '<p>Light-controlled DNA-letter ligation records spatial selections on cDNA before transcriptome library preparation.</p>'
         '<p><a href="https://doi.org/10.1038/s41598-026-41186-y">Defining published article</a> · <a href="01_molseq.html">Research note</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> selects pairs carrying the spatial letter barcode. '
-        '<strong>Read 2</strong> identifies the transcript from each selected pair. '
-        'The study aligns Read 2 separately to the mouse and human references.</p>',
-        panel(g.materials['library'].state.rows(), caption='INFERRED — representative recovered library with unassigned outer index sequences and occupied read contacts'),
-        '<p>The Methods name a 150-cycle MiSeq kit and describe “150 paired-end reads.” '
-        'The cycles acquired for each mate remain unassigned.</p>',
-        '<details><summary>Read settings and interpretation</summary>',
-        readout,
-        '</details>',
         caveat('The Methods give 132 nM Tris-HCl for the 2× ligation buffer. The original PDF gives the same value and the intended concentration remains unresolved.'),
         '<h2>Barcoded cDNA to recovered library</h2>',
         workflow_panel(walkthrough(g)),
@@ -476,7 +513,17 @@ def render_page():
         table(('Source primer', '5′→3′ whole ordering'), [(name, '<code>'+seq+'</code>') for name, seq in [('RT primer', RT_PRIMER), ('TSO', TSO), ('LD forward / SmartSeq3', SMART3), ('LD reverse', LD_REVERSE), ('5′ enrichment forward', ENRICH_FORWARD), ('5′ enrichment reverse', ENRICH_REVERSE)]]),
         '<p>The iSpPC linker is a non-nucleotide boundary. The source cleaved class retains the downstream letter with a 5′ phosphate. The separated cap and incomplete classes remain distinct.</p></details>',
         '<details><summary>Full preparation and unresolved molecular transitions</summary>',
-        WorkflowSection('Source physical workflow'), '</details></main>',
+        WorkflowSection('Source physical workflow'), '</details>',
+        SequencingReadout(
+            'library', caption='INFERRED — indexed MOLseq library from the tag-retaining enrichment',
+            note='Read 1 enters the SmartSeq3 tag and then reaches the spatial letters. Read 2 '
+                 'enters the transcript-derived fragment from the opposite side. '
+                 'The Methods name a 150-cycle MiSeq kit and describe “150 paired-end reads.”',
+            reads=(
+                SourceRead('Read 1', 'unassigned', 'Spatial letter barcode used to select the corresponding read pair', 'extract'),
+                SourceRead('Read 2', 'unassigned', 'cDNA aligned separately to the mouse and human references', 'include'),
+            )),
+        '</main>',
     ])
 
 

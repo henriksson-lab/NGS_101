@@ -3,16 +3,24 @@ from pathlib import Path
 import sys,re
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
-from illumina import P5,P7
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import P5,P7,KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+import nextera as nx
 from nextera import S5,S7,ME
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from seqprimers import NEXTERA
+from tagmentation import compact_gapped_duplex
 from protocol_graph import DetailView,SourceClaim,SourceDiscrepancy,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from protocol_model import role
 from restriction import DPNII
 AUTHORITY='PublishedPMC8979432main143/147/151/153/157; publishedS4Tableactualp1. Closed2originals.'
 PCR_HOLD_SOURCE = ('HiCuT published Library amplification; matching fill-in and extension holds '
                    'in the EpiCypher CUT&Tag Protocol v1.4 (10 June 2020), §VI step 38a–b.')
+PCR_PRIMER_EXCEPTIONS = {}
+# "qPCR against Illumina primers" (published Library amplification, JATS line 157):
+# drawn as the standard Illumina library-quantification primers, i.e. the 5′ parts of
+# the P5 and P7 flow-cell sequences (inferred; 2026-12-20 standard-chemistry rule).
+QPCR_P5, QPCR_P7 = KAPA_LIBRARY_QUANTIFICATION_PRIMERS
 I5='TAGATCGC'
 I7=('TCGCCTTA','CTAGTACG','TTCTGCCT','GCTCAGGA','AGGAGTCC','CATGCCTA','GTAGAGAG','CCTCTCTG','AGCGTAGC','CAGCCTCG','TGCCTCTT','TCCTCTAC')
 SOURCE_OLIGO_EXCEPTIONS={'universal_i5':'ActualpublishedS4p1 universal i5 Sequencecell wraps after55nt; GTGTAT remains same Sequencecell. Whole61nt sourcefixture checked and actualoriginalrender inspected. Generic scraper keeps55nt only; no sourcebody/chemistry waiver, no sharedparser change.'}
@@ -21,26 +29,53 @@ def primer_scene(which='i5',index=None):
     if index is not None and(index not in I7 or which!='i7'):raise ValueError('Select a source-listed i7 index')
     sc=Scene();sc.strand('primer',[Segment('flowcellarm',P5 if which=='i5'else P7),Segment('sampleindex',I5 if which=='i5'else(index or'NNNNNNNN'),placeholder=which=='i7'and index is None,feature=feature('hicut.'+which,'sample_index','fixed'if which=='i5'else'unknown')),Segment('primerentry',S5 if which=='i5'else S7),Segment('MEpartial',ME[:10]if which=='i5'else ME[:7])]);return sc
 def seq(scene):return ''.join(s.top for st in scene.strands.values()for s in st.segs)
-def inferred_pcr_contacts():
-    """Show inferred local template complements for the two S4 primer ends."""
+TRANSFER_SOURCE = (
+    "EpiCypher CUTANA pAG–Tn5 15-1117, lot 20142001-C1 data sheet p. 1, "
+    "and published HiCuT Supplementary Table S4 p. 1."
+)
+READ_PRIMERS = (NEXTERA["R1"], NEXTERA["R2"])
+
+
+def transferred_arms():
+    """Compatible CUTANA product-family example with one adapter of each kind."""
+    me = Segment("Transferred mosaic end", ME, "me", inferred=True)
+    return ((Segment("CUTANA A handle", S5, "s5", inferred=True), me),
+            (Segment("CUTANA B handle", S7, "s7", inferred=True), me))
+
+
+def tagmented_contact():
+    arm_a, arm_b = transferred_arms()
+    # These widths are diagram coordinates for one contact-bearing fragment.
+    insert = (Segment("Illustrative left genomic flank", "N" * 22, placeholder=True),
+              Segment("Contact interval", "N" * 7, placeholder=True),
+              Segment("Illustrative right genomic flank", "N" * 22, placeholder=True))
+    reverse_insert = tuple(complement_segments(insert))
+    stagger = Segment("Stagger window", "N" * nx.TAGMENTATION_GAP, placeholder=True)
     scene = Scene()
-    for arm in ('i5', 'i7'):
-        primer = primer_scene(arm).strands['primer'].segs
-        binding_length = len(primer[-1].top)
-        template = Segment('local template', revcomp(primer[-1].top), inferred=True)
-        scene.strand(arm, [template], label=f'INFERRED {arm} template interval')
-        scene.anneal(
-            arm + '_primer', primer, to=arm, pair=('MEpartial', 'local template'),
-            unpaired=tuple(segment.name for segment in primer[:-1]),
-            label=f'{arm} primer, terminal {binding_length} bases shown paired',
-        )
-    scene.blank('i7')
-    return scene
+    scene.strand("A-bearing DNA", (*arm_a, stagger, *insert), label="INFERRED A-bearing strand")
+    scene.anneal("B-bearing DNA", (*arm_b, stagger, *reverse_insert), to="A-bearing DNA",
+                 pair=(reverse_insert[1].name, insert[1].name), label="INFERRED B-bearing strand")
+    for partner, host in (("A partner", "A-bearing DNA"), ("B partner", "B-bearing DNA")):
+        short = Segment("ME complement", nx.ME_RC, "me", inferred=True)
+        scene.anneal(partner, (short,), to=host, pair=(short.name, arm_a[-1].name),
+                     label="", mod5="P")
+    return compact_gapped_duplex(scene, top="A-bearing DNA", bottom="B-bearing DNA",
+                                 left_short="A partner", right_short="B partner",
+                                 gap_nt=nx.TAGMENTATION_GAP)
+
+
+def fill_contact(fragment):
+    strand_a = fragment.strands["A-bearing DNA"]
+    strand_b = fragment.strands["B-bearing DNA"]
+    # The recessed 3′ end copies the opposite arm and its adjacent nine bases.
+    filled = (*strand_a.segs, *complement_segments(strand_b.segs[:3]))
+    return Scene.duplex(filled, label="INFERRED filled contact fragment")
+
 
 def cutana_adapter_reference():
     """Vendor lot 20142001-C1 (15-1117), not a HiCuT lot assignment."""
     scene = Scene()
-    for arm, prefix in (('A', 'GCTCTTCCGGCAGCGTCA'), ('B', S7)):
+    for arm, prefix in (('A', S5), ('B', S7)):
         strand = f'Tn5ME-{arm}'
         scene.strand(strand, [Segment('vendor arm', prefix, inferred=True),
                               Segment('mosaic end', ME, inferred=True)],
@@ -143,22 +178,18 @@ def protocol_graph():
         ('enzyme',K.CATALYST,R.CATALYST,'ActualpAG-Tn5catalystclassofloadedstock'),('oligos',K.OLIGO,R.STRUCTURAL,'Actualloadedoligoclasses; wholebodies/ends/modsunassembled, no vendorconstructorinheritance')])
     op('target_pag','Source50ulhighsaltdigitonin+2.5ulloadedstockRT1h',loaded,kind=S.BINDING)
     clean('pag_wash','Source2x200ulhighsaltdigitoninwash')
-    tagged_dna = Scene.duplex([Segment('Native genomic interval', 'N' * 24, placeholder=True)],
-                              label='Representative tagged fragment interior')
-    tagged_dna.note('top', 'Tagmentation tags remain on the selected DNA population. '
-                           'The native tag sequence and occupied ends are outside this view.')
     op('tagment', 'Tagment with the retained pAG–Tn5 after the high-salt washes',
        (*loaded, inp('tagment_conditions', 'Source Mg²⁺ tagmentation buffer and incubation')),
-       kind=S.TAGMENTATION, state=tagged_dna,
+       kind=S.TAGMENTATION, state=tagmented_contact(),
        product='Tag-bearing DNA in the retained preparation, with other DNA and reaction material',
-       reason='The bound stock comes from the earlier targeting step. The actual retained adapter '
-              'strand orders and occupied DNA ends remain open.')
+       source='Published HiCuT directed tagmentation and ' + TRANSFER_SOURCE,
+       reason='The inferred contact-bearing class carries one compatible A arm and one B arm. '
+              'The named prestocked reagent and published PCR orders support the arm family. '
+              'The study lot and native occupied ends remain unverified.')
     g.annotate(DetailView(
-        'tagment', 'INFERRED — period CUTANA loaded adapter reference',
-        'The supplier data sheet for catalog 15-1117, lot 20142001-C1, lists both '
-        'long strands and the phosphorylated mosaic-end reverse strand. HiCuT names '
-        'the preloaded 20× product family without a lot. This comparison checks the '
-        'vendor duplexes and leaves the study adapter lot and occupied fragment ends open.',
+        'tagment', 'INFERRED — period CUTANA loaded adapters',
+        'The data sheet gives the long A and B strands and the phosphorylated reverse strand. '
+        'The inferred contact fragment uses this documented arm family.',
         cutana_adapter_reference()))
     clean('tagment_supernatant','SourceREMOVEactualposttagmentationsupernatant; RETAINmaterialforrelease')
     op('release','Release tagged DNA with Proteinase K and Release Buffer at 58 °C for 1 hour, then 68 °C for 2 hours',
@@ -205,14 +236,22 @@ def protocol_graph():
         'The study kit package and lot remain unassigned.',
     ))
     g.declare_reviewed_scope(('bind_release_dna', 'wash_bound_dna', 'dna_clean'), cleanup_source)
-    f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
+    i5_state, i7_state = primer_scene('i5'), primer_scene('i7')
+    forward = Construct(i5_state.strands['primer'].segs, name="Published S4 universal i5")
+    reverse = Construct(i7_state.strands['primer'].segs, name="Published S4 indexed i7 family")
+    f = g.input('universal_i5', 'Table S4 universal i5 primer', K.OLIGO,
+                state=i5_state, chemical_state=forward)
+    i = g.input('indexed_i7', 'Table S4 barcoded i7 primer (per-sample member not reported)', K.OLIGO,
+                state=i7_state, chemical_state=reverse)
+    primer_amounts = g.input('pcr_primer_amounts', '2 µL universal i5; barcoded i7 at 10 µM '
+                             '(volume not reported)', K.CONDITION, source=PCR_HOLD_SOURCE)
+    fill_holds = g.input('pcr_fill_holds', '58 °C 5 min, then 72 °C 5 min', K.CONDITION,
+                         source=PCR_HOLD_SOURCE)
+    cycling = g.input('pcr_cycling', '98 °C 45 s; 18 cycles of 98 °C 15 s, 60 °C 10 s, '
+                      '72 °C 1 min', K.CONDITION, source=PCR_HOLD_SOURCE)
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-componentsinsame25ulstock')])
-    prepared = Scene.duplex(
-        x.state.strands['top'].segs,
-        label='Representative genomic interval retained after the initial fill-in',
-    )
-    prepared.note('top', 'The native tag sequence and post-fill adapter boundaries remain open.')
+    prepared = fill_contact(x.state)
     primers = ((f,R.STRUCTURAL),(i,R.STRUCTURAL))
     for primer in (f, i):
         prepared.strand(primer.id, primer.state.strands['primer'].segs,
@@ -222,37 +261,37 @@ def protocol_graph():
     carried = []
     for supply, port_role in primers + pm:
         component = g.product('after_fill_' + supply.id, supply.label + ' retained in the same PCR mix',
-                              supply.kind, state=supply.state)
+                              supply.kind, state=supply.state, chemical_state=supply.chemical_state)
         carried.append((component, port_role))
-    g.react('pcr_fill', 'Fill in and extend before cycling: 58°C for 5 min, then 72°C for 5 min',
-            S.EXTENSION, ((x, R.TEMPLATE),) + primers + pm,
+    g.react('pcr_fill', 'Fill in and extend the tagmented ends before cycling',
+            S.EXTENSION, ((x, R.TEMPLATE),) + primers + pm
+            + ((primer_amounts, R.CONDITION), (fill_holds, R.CONDITION)),
             (filled, *(component for component, _ in carried)), source=PCR_HOLD_SOURCE)
     x = filled
-    op('pcr', 'Amplify in the same mixture: 98°C 45 s, then 18 cycles at 98°C 15 s, '
-              '60°C 10 s and 72°C 1 min',
-       tuple(carried), kind=S.PCR,
-       state=Scene.duplex(
-           [
-               *f.state.strands['primer'].segs,
-               Segment('Unassigned primer-to-genomic span', 'XXXXXXXX', placeholder=True),
-               *filled.state.strands['top'].segs,
-           ],
-           label='INFERRED — Table S4 universal i5-derived arm and amplified genomic interval',
-       ),
-       geometry=PCRGeometry.unavailable(
-           filled.state, reason='The primer arms and their possible local contacts are shown separately. '
-                            'The actual post-fill strand ends and both occupied contact sites remain unresolved.'))
-    g.annotate(DetailView(
-        'pcr', 'INFERRED — two local mosaic-end primer references',
-        'Table S4 supplies the 3′ primer ends. The reference checks each terminal interval '
-        'separately. Their occurrence on the same HiCuT fragment remains open.',
-        inferred_pcr_contacts()))
-    g.declare_reviewed_scope(('pcr_fill',), PCR_HOLD_SOURCE)
+    contacts = StrandPCRGeometry(
+        filled.state,
+        (PCRStrandContact("bottom", carried[0][0].id, forward, len(S5) + 10),
+         PCRStrandContact("top", carried[1][0].id, reverse, len(S7) + 7)),
+        "Both source S4 3′ intervals pair to the inferred filled CUTANA ends.")
+    first, _ = contacts.bindings()
+    reciprocal = PrimerExtension(
+        first.product("i5 PCR daughter"), reverse, len(S7) + 7,
+        "The indexed i7 primer copies the i5 daughter through to its P5 end.")
+    final_library = Construct(complement_segments(reciprocal.product().segments),
+                              name="INFERRED indexed HiCuT contact library")
+    op('pcr', 'Amplify in the same mixture, adding P5 and the i7 sample index',
+       tuple(carried) + ((cycling, R.CONDITION),), kind=S.PCR, state=final_library,
+       geometry=contacts)
+    g.annotate(DetailView('pcr', 'INFERRED — reciprocal extension on the i5 PCR daughter',
+                          reciprocal.statement, reciprocal.rows()))
+    g.declare_reviewed_scope(('pcr_fill', 'pcr_primer_amounts', 'pcr_fill_holds', 'pcr_cycling'),
+                             PCR_HOLD_SOURCE)
     g.declare_reviewed_scope(
         (f.id, i.id, 'after_fill_' + f.id, 'after_fill_' + i.id),
         'Published HiCuT Library amplification (PMC8979432, line 157) and original S4 Table p. 1. '
-        'Primer stocks persist into cycling; displayed sequences do not establish which '
-        'index was selected or either occupied contact on the actual precursor.')
+        'Primer stocks persist into cycling. The checked contacts represent one '
+        'compatible filled CUTANA product. The study does not report which i7 member each '
+        'sample used.')
     clean('size_select',
           'Size-select the amplified library with source-reported AMPure XP; ratio and cutoff unresolved',
           source='Published HiCuT Library amplification, JATS line 157; Beckman Coulter AMPure XP '
@@ -262,7 +301,7 @@ def protocol_graph():
                        K.MOLECULAR, state=x.state)
     residual = g.product('selection_beads_residual', 'Used AMPure beads with possible retained DNA',
                          K.WASTE)
-    g.react('elute_selected_library', 'Recover the selected DNA in the 15 µL eluate',
+    g.react('elute_selected_library', 'Elute the selected DNA from the beads',
             S.EXTRACTION, ((x, R.TEMPLATE), (elution, R.CONDITION)), (eluate, residual))
     g.discard(residual, 'Excluded bead matrix after library recovery.')
     g.declare_reviewed_scope(('selected_library_elution_buffer','elute_selected_library'),
@@ -281,8 +320,12 @@ def protocol_graph():
     g.mark_terminal(Terminal(qubit_used.id, Disposition.QC, 'Assay volume and reagent formulation unresolved.'))
     assay_primers = g.input('quantification_primers', 'Reported Illumina qPCR primer stock',
                             K.MOLECULAR, source=assay_source)
-    assay_forward = g.product('quantification_forward', 'Analytical forward primer role', K.OLIGO)
-    assay_reverse = g.product('quantification_reverse', 'Analytical reverse primer role', K.OLIGO)
+    assay_forward = g.product('quantification_forward', 'P5 quantification primer (inferred)', K.OLIGO,
+                              state=Construct([Segment('P5 qPCR primer', QPCR_P5, inferred=True)],
+                                              name='P5 quantification primer'))
+    assay_reverse = g.product('quantification_reverse', 'P7 quantification primer (inferred)', K.OLIGO,
+                              state=Construct([Segment('P7 qPCR primer', QPCR_P7, inferred=True)],
+                                              name='P7 quantification primer'))
     g.react('quantification_primer_roles', 'Identify the two analytical primer roles',
             S.GENERIC, ((assay_primers, R.TEMPLATE),), (assay_forward, assay_reverse),
             changes_molecule=False, source=assay_source)
@@ -292,12 +335,16 @@ def protocol_graph():
     g.react('measure_qpcr', 'Quantify the library aliquot by qPCR against Illumina primers',
             S.PCR, ((qpcr, R.TEMPLATE), (assay_forward, R.STRUCTURAL),
                     (assay_reverse, R.STRUCTURAL), (assay_polymerase, R.CATALYST)), (qpcr_used,),
-            geometry=PCRGeometry.unavailable(
-                qpcr.state, reason='The assay consumes a post-amplification aliquot. The report names '
-                                   'Illumina qPCR primers without orders or occupied sites.'),
+            geometry=PCRGeometry.exact(
+                qpcr.state,
+                PCRPrimer('P5 quantification primer', QPCR_P5, len(QPCR_P5), inferred=True),
+                PCRPrimer('P7 quantification primer', QPCR_P7, len(QPCR_P7), inferred=True),
+                statement='INFERRED. The Methods quantify by "qPCR against Illumina primers" without '
+                          'printing them; drawn as the standard Illumina library-quantification '
+                          'primers, the 5′ parts of the P5 and P7 flow-cell sequences.'),
             source=assay_source)
     g.mark_terminal(Terminal(qpcr_used.id, Disposition.QC,
-        'Assay volume, physical primer contacts and detailed reaction remain unresolved.'))
+        'Analytical aliquot. The Methods report no qPCR kit, assay volume or cycling program.'))
     g.declare_reviewed_scope(('allocate_library_qc', 'measure_qubit', 'quantification_primers',
                               'quantification_primer_roles', 'quantification_polymerase',
                               'measure_qpcr', lib.id), assay_source)
@@ -309,13 +356,14 @@ def protocol_graph():
             S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'load', submitted.id), run_source)
-    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(submitted,SequencingPlan(library=submitted.state, primers=READ_PRIMERS,
+        acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         limitation='The published library method uses NextSeq paired-end 75-base reads. '
                    'Matching GM12878 CTCF deposits SRR16356490 and SRR16356489 '
                    'also specify NextSeq 500 paired reads, averaging 149 and 150 deposited bases '
-                   'per spot respectively. Exact loaded Tn5 strands, primer placement, '
-                   'loading allocation and index cycles remain open.'))
+                   'per spot respectively. Read primer contacts are inferred for the depicted '
+                   'CUTANA product family. Exact stock, loaded primer identity and index cycles remain open.'))
     g.add_source_item(SourceItem(
         'release_edta', 'Published Methods and step-by-step Release Buffer recipes',
         'The model follows the single EDTA entry and Proteinase K stock in the step-by-step recipe.'))
@@ -358,37 +406,19 @@ PAGE_FILE = 'hicut.html'
 
 
 def render_page():
-    from chemdraw import panel, protocol_graph_panels
+    from chemdraw import protocol_graph_panels
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    readout = read_spec_table(tuple(
-        read_spec(role, plan.read_lengths[role],
-                  'Genomic mate aligned independently to hg19 for contact calling', 'include')
-        for role in plan.acquired_roles
-    ), plan.limitation)
     return assemble_page(graph, (
         head('HiCuT'),
         '<main class="wrap" data-protocol-complete="true"><h1>HiCuT</h1>',
         '<p class="research-notes"><a href="01_hicut.html">Research notes</a></p>',
         info('Source: <a href="https://doi.org/10.1371/journal.pgen.1010121">published '
              'HiCuT Methods and Supplementary Table S4</a>. Selected CTCF-directed branch.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both 75-base mates are genomic. Their independent alignments identify '
-        'the two contact loci in the CTCF-directed library. Table S4 supplies a '
-        'universal i5 primer and a family of barcoded i7 primers. The selected i7 '
-        'member and index acquisition remain open.</p>',
-        panel(graph.materials["library"].state.rows(),
-              caption="INFERRED regional library view. The printed universal i5 arm is "
-                      "shown beside a retained genomic interval. The joining span, "
-                      "opposing library arm and occupied primer sites remain open."),
-        '<details><summary>Acquisition and deposited read lengths</summary>',
-        readout,
-        '</details>',
         '<h2>From the ligated chromatin contact to the indexed library</h2>',
         '<p>Restriction ends are filled and ligated in nuclei. Antibody-directed '
         'pAG–Tn5 tags the CTCF-associated chromatin. The retained material enters '
@@ -403,7 +433,17 @@ def render_page():
             ("selected_library_eluate", "pcr_product"),
         )),
         '<details><summary>Supporting adapter and primer diagrams</summary>',
-        AnnotationSlot.AFTER_WORKFLOW, '</details></main>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        SequencingReadout(
+            "library", caption="INFERRED HiCuT A/B contact library from the documented CUTANA family",
+            note="Both 75-base mates are genomic. Their independent alignments identify contact "
+                 "loci in the CTCF-directed library. Table S4 fixes the universal i5 oligo. "
+                 "The selected i7 member and index acquisition remain open.",
+            reads=tuple(SourceRead(role, plan.read_lengths[role],
+                                   "Genomic mate aligned independently to hg19 for contact calling",
+                                   "include") for role in plan.acquired_roles),
+        ),
+        '</main>',
     ))
 
 
@@ -436,7 +476,14 @@ def selftest():
     c('LigaseBSAcopresent',g.producer_of('ligation_master_bsa').id,'ligation_master_components')
     c('Qubitnotsequenced',g.terminals['qubit_qc_used'].disposition,Disposition.QC)
     c('qPCRnotsequenced',g.terminals['qpcr_qc_used'].disposition,Disposition.QC)
-    c('Whole library sequence remains unassembled', g.sequencing['library'].library, None)
+    c('Readout uses the same amplified construct as the library',
+      g.sequencing['library'].library is g.materials['pcr_product'].state, True)
+    c('Both primer arms are source-length contacts on the filled template',
+      tuple(binding.anneal_nt for binding in g.steps['pcr'].geometry.bindings()),
+      (len(S5) + 10, len(S7) + 7))
+    c('CUTANA A and B reference arms retain the verified vendor handle orders',
+      tuple(''.join(segment.top for segment in oligo) for oligo in transferred_arms()),
+      ('TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG', 'GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG'))
     c('Production library keeps the recovered eluate state',
       g.materials['library'].state is g.materials['selected_library_eluate'].state, True)
     c('Publication graph requirements', g.publication_problems(), [])

@@ -6,13 +6,13 @@ The selected page models the original Tn5 branch. The paper also prepares PE lib
 
 ## Source facts and molecular scope
 
-🟢 Methods print the CDS primer as `AAGCAGTGGTATCAACGCAGAGTACT(30)VN`. They name SMARTer II A and kit IS PCR reagents. The cited Clontech follow-on guide supports inferred local handles. The exact precommercial stock and the undisclosed TSO terminus remain unassigned.
+🟢 Methods print the CDS primer as `AAGCAGTGGTATCAACGCAGAGTACT(30)VN`. They name SMARTer II A and kit IS PCR reagents. The cited Clontech follow-on guide supports inferred local handles. 🟡 The handle and IS PCR primer are drawn from Clontech PT5163-1 (Boxes 1–2) as inferred. Clontech prints the last five SMARTer II A bases as `XXXXX` ("undisclosed base in the proprietary SMARTer oligo sequence"), so that 3′ end stays a placeholder; the study prints no sequence of its precommercial stock.
 
 🟢 The original Tn5 route uses approximately 5 ng amplified cDNA, 55 C tagmentation for 5 min, PB stripping and SPRI XP purification at sample:beads 1:1.6, followed by nine cycles of standard Nextera PCR. It is the modified Epicentre Nextera preparation, rather than Nextera XT.
 
-🟢 Supplementary Table 1's opening caption explicitly says sequencing was single-end. Its Tn5 rows list 50-nt GAIIx or 40-nt MiSeq reads. The previous model overlooked that caption. Native primer sites, index members and acquired index reads remain unassigned.
+🟢 Supplementary Table 1's opening caption explicitly says sequencing was single-end. Its Tn5 rows list 50-nt GAIIx or 40-nt MiSeq reads. The previous model overlooked that caption. The selected sample is listed by GAIIx lane (s_7_HCT21007) with no sample barcode or index read, so the unbarcoded Lit307 Adaptor 2 is shown.
 
-🟡 Actual first-strand and template-switched cDNA are represented as single strands before amplification. Native tagmented substrates enter index PCR. Alternative end classes have unresolved recovery, because nonamplification does not establish physical removal.
+🟡 Actual first-strand and template-switched cDNA are represented as single strands before amplification. The displayed Epicentre reference tagmented substrate enters initial extension before PCR. Alternative end classes have unresolved recovery, because nonamplification does not establish physical removal.
 
 ## Oligos
 
@@ -34,8 +34,11 @@ PT5163-1 (March 2011), Box 1 and Box 2, gives the SMARTer II A handle with
 five proprietary bases and the shorter IS PCR primer. The first PCR view
 now shows the IS primer paired to its copied site on the single-stranded
 cDNA. The unknown TSO bases and exact modifications are left unassigned.
-The guide supports this local inference. Exact precommercial reagents,
-the complete PCR duplex and the Epicentre indexing primers remain open.
+The guide supports this local inference. Since 2026-12-20 the preamplification
+PCR uses the inferred IS PCR primer at both copied handles (PCRGeometry.symmetric),
+and the Nextera PCR uses exact inferred sites for Epicentre Adaptor 1 and Adaptor 2
+(their 3′ ends match the transferred Read 1 and Read 2 arms, Lit307). The Clontech
+SMARTer II A 3′ bases remain undisclosed by the vendor.
 
 ### Transposase stripping and DNA recovery
 
@@ -63,3 +66,19 @@ The commercial follow-on reference uses the same displayed switched
 strand as the production graph. The reference checks how the commercial
 IS primer would fit that handle. The historical reagent identity and
 native primer occupancy remain open.
+
+
+### The original Epicentre library ends
+
+🟢 The defining Methods (PMC3467340 JATS line 117) name modified Epicentre Nextera and nine cycles of standard Nextera PCR. The contemporary [Epicentre Lit307 guide](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1554159/download-documents?artifactId=FpvkPISs46Kk23Mbf9eK52zOgdd-cCdROHz5-4spQn6JMjT1X3-7xO0) shows the staggered, unlike-ended tagmentation product and four-primer PCR in Figure 1 (p. 2). The kit guide specifies extension at 72 °C before denaturation (p. 7) and identifies the Read 1 site ending at the 19-nt transposon sequence immediately before the sample DNA (pp. 2–3).
+
+| Role | Order (5′→3′) |
+| --- | --- |
+| Primer 1 | `AATGATACGGCGACCACCGA` |
+| Primer 2 | `CAAGCAGAAGACGGCATACGA` |
+| Adaptor 1 | `AATGATACGGCGACCACCGAGATCTACACGCCTCCCTCGCGCCATCAG` |
+| Adaptor 2, supplied unbarcoded variant | `CAAGCAGAAGACGGCATACGAGATCGGTCTGCCTTGCCAGCCCGCTCAG` |
+| Epicentre Read 1 | `GCCTCCCTCGCGCCATCAGAGATGTGTATAAGAGACAG` |
+| Epicentre Read 2 | `GCCTTGCCAGCCCGCTCAGAGATGTGTATAAGAGACAG` |
+
+🟡 The schematic follows the vendor's unbarcoded reference. Adaptor 1 and Adaptor 2 match the two core arms after extension and add the outer cluster-generation regions. The optional GABC0950 six-base barcode family changes an internal Adaptor 2 interval (pp. 4, 7–8). The two outer ends are shared. The original source leaves the selected sample's barcode, loaded sequencing primer and exact native end occupancy open. The staggered edges and central cDNA window depict boundary order; their displayed widths are illustrative.

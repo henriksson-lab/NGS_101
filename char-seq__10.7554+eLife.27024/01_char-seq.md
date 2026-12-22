@@ -21,7 +21,16 @@
 
 🟢 DpnII digestion removes the blocked distal bridge piece and cuts nearby genomic DNA. T4 DNA ligase then joins compatible DpnII cohesive ends. RNase H and DNA polymerase I complete the cDNA-containing duplex, and sonication followed by streptavidin capture enriches only molecules retaining the bridge.
 
-🟢 The protocol describes the NEBNext adaptor as a 65-nt hairpin whose two ~32-bp arms give 130-bp adapter dimers after amplification (step 24 note); the exact bases are still not printed. The defining paper used NEBNext end repair/dA tailing, NEBNext hairpin adapters, USER opening and TruSeq-compatible indexing, then single-end 152-base sequencing (eLife v2 JATS Methods lines 159–161 and extended protocol lines 774–864). The source names NEBNext Multiplex Oligos for Illumina but gives no catalogue number, kit revision or selected index. 🟡 E7335/E7600 vendor manuals document candidate family strands; none establishes which member was used in 2018. The page therefore marks the standard TruSeq-compatible shell inferred and leaves primer landing and exact index assignment unresolved.
+🟢 The published steps 21–25 (eLife v2 JATS lines 770–878) specify a 65-nt NEBNext USER hairpin and use one NEBNext Universal Primer and one Indexing Primer in both PCR rounds. The v8.0_6/24 [NEB single-index manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=5) prints the candidate primer orders and complementary USER-opened hairpin arms. The v6.0_6/24 [E7600 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf) describes pairs of indexed i5 and i7 primers, a different reagent description.
+
+🟡 The candidate single-index architecture is supported by the 65-nt hairpin and named Universal and Indexing pair. It shows the two primer-derived ends on the PCR1 product, their candidate PCR2 contacts and their retention through size selection and submission. At the copied index arm the dA junction is drawn once. The historical adapter kit revision, actual first-cycle contacts and index member remain unassigned.
+
+| Candidate order (5′→3′) | Family sequence |
+| --- | --- |
+| NEBNext Universal | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T` |
+| NEBNext Indexing | `CAAGCAGAAGACGGCATACGAGATNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T` |
+
+The asterisk marks the terminal phosphorothioate bond. The six variable bases represent the candidate family's index window. The defining run's index acquisition remains unassigned.
 
 ## Critical evidence review, 2026-10-17
 
@@ -60,8 +69,8 @@ synthesis; a complete DNA duplex is not drawn prematurely. The original
 App/Sp3 modifications and uncertain internal desthiobiotin-TEG attachment
 remain source-qualified. Detached cut products do not imply physical discard.
 
-Actual USER-opened and first-PCR precursors remain distinct from the conditional
-finished-library reference. The source's post-USER bead wash, first 1:1 AMPure
+The USER-opened intermediate remains distinct from the conditional indexed
+product first shown after PCR1. The source's post-USER bead wash, first 1:1 AMPure
 selection, 5-µL qPCR versus 25-µL production aliquots, second PCR and final
 0.5× then cumulative 1:1 AMPure selection are explicit. Fractions the protocol
 says to save or set aside remain stored rather than discarded; physically removed
@@ -79,7 +88,7 @@ The published v2 extended protocol (text lines 774–782 and 830) identifies
 the NEBNext adapter, USER opening and the hairpin topology. The prepared
 contact ends carry 3′ dA. The model shows an inferred local complementary
 3′ dT and marks the contact-to-adapter bond. The complete hairpin arms,
-selected NEBNext kit member and subsequent primer landings remain unassigned.
+selected NEBNext kit member and first-cycle primer contacts remain unassigned.
 
 ## Final library quality control
 
@@ -107,3 +116,18 @@ adapter junction. The historical hairpin arms and index acquisition remain
 unassigned.
 
 [Defining paper](https://elifesciences.org/articles/27024)
+
+## 2026-12-20: USER-opened adapter ends
+
+🟡 The USER-opened contact now carries both NEBNext forks drawn from the
+standard NEBNext Adaptor for Illumina (65-nt hairpin with dU at position 32,
+`lib/illumina.py`): each strand begins with the opened Read 1 arm
+`ACACTCTTTCCCTACACGACGCTCTTCCGATCT` and ends, after the insert dA, with the
+opened Read 2 arm `GATCGGAAGAGCACACGTCTGAACTCCAGTC`; only the 12-base stems
+and the T/dA junctions pair. Bell et al. (2018) name the NEBNext USER hairpin
+adapter but do not print it, so the arms are inferred standard vendor
+chemistry (2026-12-20 rule). The on-bead index PCR now records the checked
+contact of the candidate NEBNext index-primer family across the insert dA and
+opened Read 2 arm on both strands; the Universal primer acts on the copies.
+The index member used and index-read cycles are not reported by the source.
+

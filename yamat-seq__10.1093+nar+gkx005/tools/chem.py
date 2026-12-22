@@ -1,45 +1,43 @@
 """Published YAMAT native chemistry; unknown kit members remain local roles."""
+from dataclasses import replace
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, DetailView
-from protocol_model import molecule, role
+from protocol_model import role
 import seqprimers as sp
 
 TITLE='YAMAT-seq — Y-shaped adapter mature-tRNA sequencing'
 NOTES='01_yamat_seq.html'
 SOURCE='Shigematsu et al., Nucleic Acids Research (2017); <a href="https://doi.org/10.1093/nar/gkx005">doi:10.1093/nar/gkx005</a>, Methods and Results Y-adapter description.'
-SUMMARY = ("The view starts with recovered tRNA. Earlier deacylation leaves the tRNA "
-           "3′ end available for discriminator-matched Y-adapter ligation. The view ends "
-           "at the retained native-PAGE eluate before clone-check sampling and loading.")
-CAVEAT=('Published discrepancy: Methods, “Y-shaped adapter design”, specifies Y-3′-AD '
-        '5′-/5Phos/GTATCCAGTTGGAATTCTCGGGTGCCAAGG/3ddC/-3′; Results, Y-AD description, '
-        'instead says its 3′ end is OH. The model uses the explicit Methods ordering specification; '
-        'the physical reagent remains uncertain. The annealing view shows both nicks in the '
-        'published synthetic tRNA-Asp/GUC and Y5-C example, with three adjacent acceptor-stem pairs. '
-        'INFERRED — kit primer boundaries and full cDNA extent remain unassigned.')
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
-SEQUENCING_ENDING=('The defining experiment used 100-nt single-read HiSeq2500 sequencing after PhiX clustering. '
-                    'The selected kit members, native index width and library sequencing-primer landing remain unassigned in this source pass.')
-SHOW_READ_CONTENT=False
-READ_SPECS = (sp.read_spec("Read 1", 100, "Mature-tRNA-derived cDNA from the HiSeq 2500 run",
-                          "include"),)
-READ_SPECS_NOTE = ("The reported 100 bases describe single-read acquisition. Conditional TruSeq "
-                   "Small RNA primer contacts shown in the preparation explain compatible copying. "
-                   "They leave sequencing-primer entry, selected index member and index width unassigned.")
-ACQUIRED_ROLES=('Read 1',)
-READ_LENGTHS={'Read 1':100}
+CAVEAT = ('The Methods order gives Y-3′-AD a terminal /3ddC/. The Results describe a 3′ hydroxyl. '
+          'The diagram follows the Methods order. The acceptor-stem contact uses the published '
+          'synthetic tRNA-Asp/GUC example. The main library follows an inferred native G-discriminator class.')
+TRUSEQ_SOURCE = 'Illumina Adapter Sequences #1000000002694 v00 (October 2015), TruSeq Small RNA, p. 18'
+TRUSEQ_URL = 'https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18'
+READ_LENGTHS = {'Read 1': 100}
 Y3_SEQUENCE='GTATCCAGTTGGAATTCTCGGGTGCCAAGG'
 RTP_REFERENCE = 'G' + revcomp(TRUSEQ_SMALL_RNA_RA3)
-RTP_SOURCE = ('Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA RTP; '
-              'conditional contact on the Y-3′-AD Methods order')
 Y5_DNA='GTTCAGAGTTCTACAGTCCGACGATCACTGGATACTG'
 Y3=Segment('Y-3-prime-AD',Y3_SEQUENCE,note='DNA; source ordered 5P')
 DDC=Segment('terminal ddC','C',note='physical additional 3′ dideoxycytidine from /3ddC/')
 Y5_C_RNA='GC'
 SYNTHETIC_TRNA='UCCUCGUUAGUAUAGUGGUGAGUAUCCCCGCCUGUCACGCGGGAGACCGGGGUUCGAUUCCCCGACGGGGAGCCA'
+
+RP1_FOOTPRINT = TRUSEQ_SMALL_RNA_RA5[:21]
+SAMPLE_INDEX = Segment('i7 sample-index family', 'N' * 6, 'cbc', placeholder=True,
+                       inferred=True, feature=feature('yamat.vendor_reference_index', 'sample_index', 'fixed'))
+RTP = Construct((Segment('TruSeq Small RNA RTP', RTP_REFERENCE, inferred=True),), name='Inferred TruSeq RTP')
+RP1 = Construct((Segment('P5', P5, 'p5', inferred=True),
+                 Segment('RP1 3′ footprint', RP1_FOOTPRINT, inferred=True)),
+                name='Inferred TruSeq Small RNA RP1')
+RPI = Construct((Segment('P7', P7, 'p7', inferred=True), SAMPLE_INDEX,
+                 Segment('RPI 3′ arm', TRUSEQ_SMALL_RNA_PCR_ARM, 'r2', inferred=True)),
+                name='Inferred TruSeq Small RNA RPI family')
+READ_PRIMER = sp.custom('Read 1', 'Inferred Y5-adjacent Read 1 footprint', TRUSEQ_SMALL_RNA_RA5,
+                        TRUSEQ_SOURCE, 'The compatible footprint directly precedes the reported 13 Y5 bases.')
 
 def oligos():
     return ('Y-3′-AD — 5′-/5Phos/'+Y3_SEQUENCE+'/3ddC/-3′',)+tuple(
@@ -92,77 +90,39 @@ def annealed_scene():
 
 
 def ligated_scene():
-    sc=Scene();parts=[Segment('Y5 DNA',Y5_DNA),Segment('Y5-C terminal RNA',Y5_C_RNA),
-                       Segment('synthetic tRNA-Asp/GUC',SYNTHETIC_TRNA[:-3]),
-                       Segment('RNA CCA',SYNTHETIC_TRNA[-3:]),Y3,DDC]
-    sc.strand('ligated',parts,label='published representative after both nicks are sealed',mod3='/3ddC/')
-    sc.junction('ligated','Y5-C terminal RNA','synthetic tRNA-Asp/GUC','Rnl2 ligation')
-    sc.junction('ligated','RNA CCA',Y3.name,'Rnl2 ligation')
+    sc = Scene()
+    parts = (
+        Segment('Y5 DNA', Y5_DNA), Segment('Y5-C terminal RNA', Y5_C_RNA, inferred=True),
+        role('Native mature tRNA body', inferred=True),
+        Segment('G discriminator', 'G', inferred=True), Segment('RNA CCA', 'CCA'), Y3, DDC,
+    )
+    sc.strand('ligated', parts, label='Inferred native G-discriminator tRNA after both seals', mod3='/3ddC/')
+    sc.junction('ligated', 'Y5-C terminal RNA', 'Native mature tRNA body', 'Rnl2 ligation')
+    sc.junction('ligated', 'RNA CCA', Y3.name, 'Rnl2 ligation')
     return sc
 
 
-def rtp_contact_scene():
+def rtp_contact_scene(template):
     contact = Segment('Y3 RA3-derived tract and ordered ddC', TRUSEQ_SMALL_RNA_RA3 + DDC.top)
     if not Y3_SEQUENCE.endswith(TRUSEQ_SMALL_RNA_RA3):
         raise ValueError('The Y3 oligo must supply the vendor RA3 interval')
     sc = Scene()
-    sc.strand('ligated Y3 end', [Segment('Y3 stem-proximal sequence', Y3_SEQUENCE[:-len(TRUSEQ_SMALL_RNA_RA3)]),
-                                contact], mod3='/3ddC/')
-    sc.anneal('RTP reference', [Segment('Vendor RTP', RTP_REFERENCE, inferred=True)],
-              to='ligated Y3 end', pair=('Vendor RTP', contact.name),
-              label='INFERRED — vendor RTP reference on the Methods ddC order')
+    sc.strand('ligated RNA', (*template.segs[:-2],
+                            Segment('Y3 stem-proximal sequence', Y3_SEQUENCE[:-len(TRUSEQ_SMALL_RNA_RA3)]),
+                            contact), mod3=template.mod3, label='Native tRNA with the two ligated adapters')
+    sc.anneal('RTP reference', list(RTP), to='ligated RNA', pair=(RTP.segments[0].name, contact.name),
+              label='Inferred RTP contact on the Methods ddC order')
     return sc
 
 
-
-def vendor_pcr_references(first_strand):
-    """Vendor RP1 and RPI contacts if RT copied through Y5."""
-    footprint = TRUSEQ_SMALL_RNA_RA5[:-5]
-    if not Y5_DNA.startswith(footprint):
-        raise ValueError('The Y5 adapter must supply the vendor RP1 interval')
-    template = Construct((
-        Segment('Vendor RTP', RTP_REFERENCE, inferred=True),
-        *first_strand.strands['cdna'].segs[1:-1],
-        Segment('Copied Y5 arm', revcomp(Y5_DNA), inferred=True),
-    ), name='Representative cDNA conditional on copying through Y5')
-    primer = Construct((Segment('Vendor RP1', P5 + footprint, inferred=True),),
-                       name='Illumina RP1 vendor reference')
-    rp1_copy = PrimerExtension(template, primer, len(footprint),
-                               'Vendor RP1 binds the complementary Y5 interval.')
-    indexed_primer = Construct((
-        Segment('Vendor RPI P7 tail', P7, inferred=True),
-        Segment('Vendor RPI index slot', 'N' * 6, placeholder=True, inferred=True,
-                feature=feature('yamat.vendor_reference_index', 'sample_index', 'unknown')),
-        Segment('Vendor RPI common arm', TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
-    ), name='Illumina RPI vendor reference')
-    rpi_copy = PrimerExtension(
-        rp1_copy.product('Conditional RP1 daughter'), indexed_primer,
-        len(TRUSEQ_SMALL_RNA_RA3),
-        'Vendor RPI binds the copied RA3 interval, leaving the terminal ddC-derived base outside the contact.')
-    return rp1_copy, rpi_copy
-
-def cdna_scene(retained_rna=None):
-    sc=Scene()
-    sc.strand('cdna',[role('kit RTP-derived DNA, extent unassigned',inferred=True),
-                       role('Y3-derived DNA copy, RTP boundary unassigned',inferred=True),
-                       role('tRNA DNA copy, RT extent unassigned',inferred=True),
-                       role('Y5-derived DNA copy, extent unassigned',inferred=True)],label='INFERRED — first-strand cDNA')
-    # RT does not consume or hydrolyze the RNA template.
-    template = (ligated_scene() if retained_rna is None else retained_rna).strands['ligated']
-    sc.strand('rna', template.segs, mod3=template.mod3,
-              label='Representative covalently adapted RNA/DNA template after RT')
+def cdna_scene(copy, retained_rna):
+    sc = Scene()
+    sc.strand('cdna', list(copy), label=copy.name)
+    sc.strand('rna', retained_rna.segs, mod3=retained_rna.mod3,
+              label='Retained adapter-bearing RNA template')
     sc.note('rna', 'Both earlier Rnl2 seals and the physical terminal ddC remain on this '
-            'representative template. The location and extent of hybrid pairing are unassigned.')
+                   'representative template. Occupancy of the RNA–cDNA hybrid remains open.')
     return sc
-
-
-def library_scene():
-    parts=[role('kit P5/read-entry DNA',inferred=True),role('Y5/tRNA/Y3-derived cDNA',inferred=True),
-           role('sample index, width unassigned',molecular_feature=feature('yamat_index','sample_index','unknown'),inferred=True),
-           role('kit P7 DNA',inferred=True)]
-    return Scene.duplex(parts,label='INFERRED — selected native kit PCR library',
-                         unpaired=tuple(s.name+"'" for s in parts))
-
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -196,54 +156,69 @@ def protocol_graph():
              ((sealed,R.TEMPLATE),),(rt_aliquot,ligation_remainder),changes_molecule=False)
     g.mark_terminal(Terminal(ligation_remainder.id,Disposition.UNRESOLVED,
                              'Subsequent use of the untransferred mixture is unassigned.'))
-    rtp=g.input('rtp','TruSeq Small RNA kit RTP; study revision unassigned',M.OLIGO,
-                state=molecule('RTP',(role('native RTP primer'),)))
-    anneal_rtp=g.input('rtp_annealing_condition','70 °C for 2 minutes, then cool on ice',M.CONDITION)
-    primed=g.product('rtp_primed_rna','Ligated tRNA and annealed RTP in the RT preparation',
-                     M.MOLECULAR,state=sealed.state)
-    carried_rtp=g.product('carried_rtp','RTP already added to the ligated RNA aliquot',
-                          M.OLIGO,state=rtp.state)
-    g.react('anneal_rtp','Anneal RTP to ligated tRNA before adding the RT mix',K.HYBRIDIZATION,
-             ((rt_aliquot,R.TEMPLATE),(rtp,R.STRUCTURAL),(anneal_rtp,R.CONDITION)),
-             (primed,carried_rtp))
-    g.annotate(DetailView('anneal_rtp', 'INFERRED — RTP contact on the ordered Y3 adapter',
-                          RTP_SOURCE + '. The study kit revision and occupied primer remain open.',
-                          state=rtp_contact_scene()))
-    rt=g.input('ssiii','SuperScript III in the added reverse-transcription mix',M.CATALYST)
-    dntps=g.input('rt_dntps','dNTP component of the same reverse-transcription mix',M.MOLECULAR)
-    first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(primed.state),inferred=True)
-    g.react('rt','Extend the annealed RTP at 55 °C for 60 minutes',K.REVERSE_TRANSCRIPTION,
-             ((primed,R.TEMPLATE),(carried_rtp,R.STRUCTURAL),(rt,R.CATALYST),(dntps,R.STRUCTURAL)),(first,))
-    f=g.input('forward','TruSeq Small RNA forward library primer; kit member unassigned',M.OLIGO)
-    r=g.input('reverse','TruSeq Small RNA indexed reverse library primer; kit member unassigned',M.OLIGO)
-    pol=g.input('pml','TruSeq Small RNA PML PCR enzyme mix;11cycles',M.CATALYST)
-    amplified=g.product('amplified','INFERRED — native indexed PCR product',M.MOLECULAR,state=library_scene(),inferred=True)
-    residual=g.product('residual_templates','original RNA and first-strand templates after PCR; physical recovery unassigned',M.MOLECULAR,state=first.state)
-    g.react('pcr','INFERRED — eleven-cycle library PCR on actual first-strand input',K.PCR,
-             ((first,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,residual),
-             geometry=PCRGeometry.unavailable(first.state,reason='The retained RT-derived single DNA strand would support the reference RP1 '
-                     'contact only if extension copied the complete Y5 end. The RPI example depends '
-                     'on the RP1 daughter. The historical primer pair and occupied sites remain open.'),
-             source=SOURCE)
-    rp1_reference, rpi_reference = vendor_pcr_references(first.state)
-    for title, reference in (
-        ('RP1 contact on a complete Y5 copy', rp1_reference),
-        ('RPI contact on the RP1 daughter', rpi_reference),
+    native_rna = rt_aliquot.state.strands['ligated']
+    rtp = g.input('rtp', 'Inferred TruSeq Small RNA RTP', M.OLIGO,
+                  state=RTP, inferred=True, source=TRUSEQ_SOURCE)
+    anneal_rtp = g.input('rtp_annealing_condition', '70 °C for 2 minutes, then cool on ice', M.CONDITION)
+    primed = g.product('rtp_primed_rna', 'Ligated tRNA and annealed RTP in the RT preparation',
+                       M.MOLECULAR, state=rtp_contact_scene(native_rna), inferred=True)
+    carried_rtp = g.product('carried_rtp', 'RTP already added to the ligated RNA aliquot',
+                            M.OLIGO, state=rtp.state, inferred=True)
+    g.react('anneal_rtp', 'Anneal RTP to the Y3 adapter before adding the RT mix', K.HYBRIDIZATION,
+            ((rt_aliquot,R.TEMPLATE),(rtp,R.STRUCTURAL),(anneal_rtp,R.CONDITION)), (primed,carried_rtp))
+    template = Construct((replace(part, top=part.top.replace('U', 'T')) if not part.is_role_token() else part
+                          for part in native_rna.segs), name='Ligated mature tRNA in DNA notation')
+    rt_copy = PrimerExtension(template, RTP, len(RTP),
+                             'RTP includes the G complementary to the ordered ddC. The productive '
+                             'copy extends through the tRNA and into Y5.', template_mod3=native_rna.mod3)
+    first_strand = rt_copy.product('Inferred first strand extending through the Y5 adapter')
+    rt = g.input('ssiii', 'SuperScript III in the added reverse-transcription mix', M.CATALYST)
+    dntps = g.input('rt_dntps', 'dNTP component of the same reverse-transcription mix', M.MOLECULAR)
+    first = g.product('first_strand', 'Inferred cDNA with retained RNA template', M.MOLECULAR,
+                      state=cdna_scene(first_strand, native_rna), inferred=True)
+    g.react('rt', 'Extend the annealed RTP through the tRNA and Y5 adapter', K.REVERSE_TRANSCRIPTION,
+            ((primed,R.TEMPLATE),(carried_rtp,R.STRUCTURAL),(rt,R.CATALYST),(dntps,R.STRUCTURAL)), (first,))
+    forward = g.input('forward', 'Inferred TruSeq Small RNA RP1', M.OLIGO,
+                      state=RP1, inferred=True, source=TRUSEQ_SOURCE)
+    reverse = g.input('reverse', 'Inferred TruSeq Small RNA RPI family', M.OLIGO,
+                      state=RPI, inferred=True, source=TRUSEQ_SOURCE)
+    pol = g.input('pml', 'TruSeq Small RNA PML PCR enzyme mix', M.CATALYST)
+    rp1_copy = PrimerExtension(first_strand, RP1, len(RP1_FOOTPRINT),
+                              'RP1 binds the copied Y5 arm and adds P5. The daughter retains the tRNA '
+                              'and the copy of Y3, including the terminal C copied from ddC.')
+    rpi_copy = PrimerExtension(rp1_copy.product('RP1 daughter'), RPI, len(TRUSEQ_SMALL_RNA_RA3),
+                              'RPI binds the 20-base RA3 tract and adds P7 and i7. The copied terminal C '
+                              'falls beyond the RPI contact and outside the bounded duplex.')
+    y5_extension = Segment('First 13 bases of Read 1 (Y5 extension)',
+                           Y5_DNA[len(TRUSEQ_SMALL_RNA_RA5):] + Y5_C_RNA, inferred=True)
+    mature_trna_parts = template.segments[2:5]
+    library_construct = Construct((
+        RP1.segments[0], Segment('Y5 RA5 copy', TRUSEQ_SMALL_RNA_RA5, 'r1', inferred=True),
+        y5_extension, *mature_trna_parts,
+        Segment('Y3 read-through before the RA3 tract', Y3_SEQUENCE[:-len(TRUSEQ_SMALL_RNA_RA3)], inferred=True),
+        *complement_segments(RPI.segments),
+    ), name='Inferred TruSeq library from the native G-discriminator class')
+    reciprocal = Construct(complement_segments(rpi_copy.product('RPI daughter').segments))
+    if library_construct.top().upper() != reciprocal.top().upper():
+        raise ValueError('The derived RP1 and RPI copies must account for the final library')
+    library_state = Scene.duplex(library_construct.segments, label=library_construct.name,
+                                 unpaired=tuple(part.name + "'" for part in mature_trna_parts if part.is_role_token()))
+    amplified = g.product('amplified','Inferred indexed PCR product', M.MOLECULAR,
+                          state=library_state, inferred=True)
+    residual = g.product('residual_templates', 'Original RNA and first-strand templates after PCR',
+                         M.MOLECULAR, state=first.state)
+    g.react('pcr', 'Amplify and index the mature-tRNA library in 11 cycles', K.PCR,
+            ((first,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pol,R.CATALYST)),
+            (amplified,residual), geometry=StrandPCRGeometry(
+                first.state, (PCRStrandContact('cdna', forward.id, RP1, len(RP1_FOOTPRINT)),),
+                'RP1 binds first-strand cDNA. Its daughter provides a separate RPI contact.'),
+            source=SOURCE + ' ' + TRUSEQ_SOURCE)
+    for target, label, extension in (
+        ('rt', 'RTP extension across the tRNA', rt_copy),
+        ('pcr', 'RP1 contact on the complete Y5 copy', rp1_copy),
+        ('pcr', 'RPI contact on the RP1 daughter', rpi_copy),
     ):
-        g.annotate(DetailView(
-            'pcr', 'INFERRED — ' + title,
-            'Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA. '
-            'The reference requires copying the Y5 arm and using the vendor orders. '
-            'Native first-strand reach and historical kit revision remain open.',
-            state=reference.rows()))
-    reference_product = tuple(rpi_reference.product())
-    role_names = tuple(part.name + "'" for part in reference_product if part.is_role_token())
-    g.annotate(DetailView(
-        'pcr', 'INFERRED — amplicon derived from the two reference contacts',
-        'The vendor-reference RPI copies the actual representative RP1 daughter in this '
-        'conditional route. The historical primer pair and study index remain unresolved.',
-        state=Scene.duplex(list(reference_product), unpaired=role_names,
-                           label='Conditional RP1 and RPI daughter duplex')))
+        g.annotate(DetailView(target, label, extension.statement, state=extension))
     gel=g.input('gel','8% native PAGE; excise mature-tRNA amplified region',M.SELECTION)
     selected=g.product('selected_gel_slice','Excised native-PAGE slice carrying mature-tRNA amplicons',
                        M.MOLECULAR,state=amplified.state,inferred=True)
@@ -279,10 +254,11 @@ def protocol_graph():
     g.react('transfer_to_hiseq','Hand off gel-purified library for HiSeq sequencing',K.GENERIC,
             ((library,R.TEMPLATE),(run,R.CONDITION)),(loaded,),changes_molecule=False)
     g.sequence(loaded, SequencingPlan(
-        acquired_roles=ACQUIRED_ROLES,
-        read_lengths=READ_LENGTHS,
-        read_uses={'Read 1': 'include'},
-        limitation=SEQUENCING_ENDING,
+        library=library_construct, primers=(READ_PRIMER,), acquired_roles=('Read 1',),
+        read_lengths=READ_LENGTHS, read_uses={'Read 1': 'include'},
+        limitation='The published HiSeq 2500 run reports a 100-base single read. The inferred '
+                   'small-RNA kit route carries a six-base sample index. The selected index, acquired '
+                   'index cycles and full loaded sequencing oligo remain open.',
     ))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
                               'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','extract_page_slice','recover_page_slice','allocate_clone_check','strataclone','confirm_clone','hiseq_context','transfer_to_hiseq','sequencing_handoff'),SOURCE)

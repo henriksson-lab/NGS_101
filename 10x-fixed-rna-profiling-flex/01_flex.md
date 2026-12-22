@@ -68,6 +68,34 @@ CG000674 Rev C, Sample Filtration, specifies a 30 µm filter after post-hybridiz
 
 The RNA and antibody reporters retain their cell-barcode and UMI
 features through the shared GEM recovery, preamplification, and
-SPRI cleanup. The graph supplies both preamplification roles from
-the one Pre-Amp Primers C stock named in §3.2. The copied reporter
-ends and occupied primer sites remain unassigned.
+SPRI cleanup.
+
+## Inferred pre-amplification and sample-index primers (2026-12-20)
+
+🔴 CG000674 Rev C names Pre-Amp Primers C (PN-2000953, §3.2) and the Dual
+Index Plates TS (PN-3000511, §4.1) and TN (PN-3000510, §5.1) but prints no
+primer sequence (Appendix p. 85 prints only the gel-bead primer, the
+antibody oligo and the two finished library shells). 🟡 The graph now draws
+inferred primers fitted to the printed constants:
+
+- Pre-Amp Primers C, three inferred contacts in the one stock: partial
+  Read 1T `CTACACGACGCTCTTCCGATCT` (gel-bead primer 5′ part), the LHS
+  constant `CCTTGGCACCCGAGAATTCCA` (anneals the 3′ end of the barcoded
+  probe reporter) and the partial Nextera Read 2 `CGGAGATGTGTATAAGAGACAG`
+  (CG000529 Rev C antibody-oligo 5′ end; anneals the 3′ end of the barcoded
+  protein reporter). Both reverse contacts are checked on the actual
+  recovered reporter strands. Any 5′ extension of the physical primers is
+  not disclosed and is not drawn.
+- TS and TN i5 primer: P5–N10–`ACACTCTTTCCCTACACGACGCTC` (standard 10x/Illumina
+  i5 index primer architecture; overlaps partial Read 1T by 13 bases).
+- TS i7 primer: P7–N10–`GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`, the reverse
+  complement of the printed Read 2S arm (TruSeq Small RNA RPI architecture);
+  its 3′ 21 bases anneal to the LHS-constant end.
+- TN i7 primer: P7–N10–`GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG` (Nextera Read 2
+  arm, reverse complement of the printed protein-library constant); its 3′
+  22 bases anneal to the partial Nextera Read 2 end. Whether the extra
+  `GTCTCGTGGGCTCGGA`-side bases come from this primer or a longer Pre-Amp
+  primer is not printed; the finished shell is the same either way.
+
+Both index PCRs now have exact (inferred) geometry on the preamplified
+reporter strands. The selected well supplies the ten-base index values.

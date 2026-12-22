@@ -2,11 +2,12 @@
 
 Cozen et al., *Nature Methods* (2015), [doi:10.1038/nmeth.3508](https://doi.org/10.1038/nmeth.3508).
 
-The graph traces matched pretreatments through the named NEBNext small-RNA library workflow, size selection, analytical QC and MiSeq loading. The vendor-family 3′ adapter and RT-primer bodies are inferred study assignments.
+The graph follows bulk RNA from an independently grown S. cerevisiae BY4741 culture through matched pretreatments, the named NEBNext small-RNA library workflow, size selection, library recovery and MiSeq loading. It shows an inferred E7300-family library, including both adapter-derived read sites and the PCR-derived physical ends.
 
 ## Source reading
 
-- Published author-manuscript article `nmeth.3508_PMC4553111.pdf.txt`: abstract 28–35; Introduction 85–108; Discussion 272–297; Methods 315–402 (AlkB purification, biological RNA preparation, AlkB treatment, separate primer-extension assay, library preparation); read processing 403–426 and differential analysis 458–465.
+- [Published version of record](https://link.springer.com/content/pdf/10.1038/nmeth.3508.pdf), archive text `nmeth.3508-springer-vor.pdf.txt`: Online Methods on yeast RNA 1144–1150, matched treatment 1164–1173, library preparation and read processing 1188–1213. These sections confirm the selected yeast preparation and the named kit family from the accepted manuscript.
+- Accepted manuscript `nmeth.3508_PMC4553111.pdf.txt`: abstract 28–35; Introduction 85–108; Discussion 272–297; Methods 315–402; read processing 403–426 and differential analysis 458–465.
 - Published Springer figure supplement `nmeth.3508_41592_2015_BFnmeth3508_MOESM407_ESM.pdf.txt`: Supplementary Figure 1, lines 1–13, AlkB activity and fresh cofactors; Figures 2–5 captions, lines 15–65, fragment/modification interpretation. The author-manuscript DOC counterpart starts with the same figure captions; it is not an independent chemistry method. Remaining figure panels/captions were not fully inspected.
 - Published workbook `nmeth.3508_41592_2015_BFnmeth3508_MOESM408_ESM.xlsx.txt`: first sheet heading and opening rows only; this is an expression/count result table, not an inspected library oligo table. Other sheets and MOESM409/410 workbooks are deferred. Supplementary Table 5, explicitly cited for primer-extension oligos, remains uninspected.
 
@@ -20,7 +21,7 @@ The latest bundle scraper identifies published substrate fragments in the result
 
 ## Source-defined preparation
 
-1. 🟢 The paper prepares bulk yeast or human RNA. Independent cultures or technical replicates remain distinct biological designs; neither creates a different protocol chemistry.
+1. 🟢 The selected route uses bulk RNA from BY4741 budding yeast. The paper processed three independently inoculated cultures separately.
 2. 🟢 Treat 50 µg bulk RNA with 50 µg AlkB in 200 µl containing 50 mM HEPES-KOH pH 8, 75 µM ferrous ammonium sulfate pH 5, 1 mM α-ketoglutarate, 2 mM sodium ascorbate and 50 µg/ml BSA, for 100 min at 37 °C. Prepare the reaction buffer fresh. Matched untreated controls receive AlkB storage buffer.
 3. 🟢 Stop with EDTA/ammonium acetate, extract with phenol, precipitate with ethanol, wash the retained pellet and resuspend it in water. The Methods do not specify the pellet wash formulation.
 4. 🟢 MirVana selects RNA below 200 nt; concentration and DNase I precede column cleanup. The paper gives 1 µg RNA input to NEBNext Small RNA Library Prep Kit for Illumina.
@@ -39,23 +40,42 @@ settings are scoped to that source.
 
 The [NEB E7300S/L vendor manual v1.2, January 2013](https://www.yumpu.com/en/document/view/11511314/manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-)
 pp. 4–6 gives 3′ ligation, annealing of the SR RT primer to excess 3′
-adapter, 5′ ligation, reverse transcription and indexing PCR, in that order.
-The [E7300S/L manual v5.0, May 2018](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
-oligo table gives the 5′-adenylated and 3′-amine-blocked 3′ adapter and its
-SR RT primer. The current [NEB E7300/E7580/E7560/E7330 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2)
-lists both bodies for all four product entries. A
+adapter, 5′ ligation, reverse transcription and indexing PCR in that order.
+The component entries in that 2013 guide and the oligo table on p. 18 of the
+[E7300S/L manual v5.0, May 2018](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
+agree on these orders and common arms. The six variable bases represent
+the index-primer family. The 2015 article and the later protocol leave
+the study's selected index and exact kit edition open.
+
+| E7300 component | Vendor order, 5′ to 3′ |
+|---|---|
+| 3′ SR adapter | `rAppAGATCGGAAGAGCACACGTCT-NH₂` |
+| 5′ SR adapter | `rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC` |
+| SR RT primer | `AGACGTGTGCTCTTCCGATCT` |
+| SR PCR primer | `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG-s-A` |
+| Index PCR primer family | `CAAGCAGAAGACGGCATACGAGAT[6-nt index]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T` |
+
+The vendor's `-s-` denotes a phosphorothioate bond. The current
+[NEB E7300/E7580/E7560/E7330 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2)
+also lists the 3′ adapter and RT-primer bodies for all four product entries. A
 [later author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4154322)
 that cites the 2017 method reports a trimming motif matching the 3′
 adapter through its first 20 bases.
 
-🟡 The schematic uses 5′-rApp{{= arm_seq.ADAPTER_3.top }}-NH₂-3′
-and 5′-{{= arm_seq.RT_PRIMER.top }}-3′ as inferred 2015 assignments
-from those sources. The primer anneals to both ligated and excess
-free adapter. Its retained copy primes RT. The historical 5′ adapter
-body, kit catalogue choice and revision, exact PCR primers, and
-first-copy PCR geometry remain open. No reads were sampled.
+🟡 The inferred 5′ adapter copy gives the first-strand cDNA a landing site
+for the SR PCR primer. Its extension copies the insert and the RT-primer
+interval. The index PCR primer anneals to that daughter, supplying its
+index and P7 arm. The subsequent duplex has both flow-cell ends.
 
-🟢 MiSeq paired-end reads are reported. 🟡 Their analyzed content is overlapping RNA-insert sequence after adapter and barcode removal. Exact cycle counts, index read(s), barcode width, native end requirements and run-primer identities are deferred. No exact molecular library or cut-and-paste sample-sheet index is exposed by this partial model.
+🟢 The published Online Methods identify paired-end MiSeq sequencing at
+the UC Davis DNA Technologies and Expression Analysis Core. Their mapping
+workflow removes barcoding indices and adapter sequence, merges the mates
+with SeqPrep, and selects merged reads corresponding to RNA inserts of
+at least 15 nt for analysis. 🟡 In the E7300-family model, Read 1 enters
+from the 5′ SR adapter-derived interval and Read 2 from the opposite arm.
+The contacts are inferred from the library bases. The actual loaded primer
+orders, index acquisition and cycle counts remain open. FASTQs are deposited
+under SRP056032. No reads were sampled during this pass.
 
 ## Ancestry candidates and follow-up
 
@@ -63,7 +83,7 @@ No direct ancestry relation to DM-tRNA-seq is asserted: shared AlkB use and rela
 
 Candidate `arm-seq__10.1038+nmeth.3508` → `pandora-seq__10.1038+s41556-021-00652-7` is plausible only for demethylation-enabled small-RNA recovery. Existing PANDORA notes support the comparison but the defining PANDORA original's citation and inheritance statement were not re-read here, so this is an inferred candidate awaiting original-source review, with no exact buffer/enzyme/kit inheritance established.
 
-Deferred: identify the specific 2015 kit edition and selected index primers, inspect remaining linked materials and validation-only Table 5, and assign actual sequencing priming when justified. No confirmed-absence claim follows from this capped pass.
+Open source checks include the specific 2015 kit edition and selected index, validation-only Table 5, and actual sequencing primers. Nature's version-of-record PDF requires subscription access. The accepted manuscript supplies the Methods used here. [Publisher PDF](https://www.nature.com/articles/nmeth.3508.pdf)
 
 ## Bounded source-qualified public preparation
 
@@ -84,12 +104,6 @@ described above. Both actual DNA
 library paths then undergo source 2% E-Gel selection, column cleanup, analytical
 BioAnalyzer dilution and separate sequencing-loading/stock allocations.
 
-The normal publication gate passes. Full workflows and unresolved kit/analytical
-chemistry warnings remain visible on the public page. MiSeq paired-end is
-source-positive; exact cycles, index meaning/width and whole read landing stay
-unassigned. No universal demethylation yield, site-specific mutation signature
-or native-end repair is implied.
-
 ### Gel recovery and analytical dilution
 
 The Methods specify 2% SizeSelect E-Gels with a 50 bp ladder.
@@ -100,7 +114,7 @@ the ladder kept in its marker lane. A withdrawn aliquot is then
 diluted for BioAnalyzer. The concentrated stock supplies the
 separate sequencing allocation. The Methods leave the diluent
 and analytical volumes unspecified.
-[ARM-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4553111/)
+[Published ARM-seq Methods](https://link.springer.com/content/pdf/10.1038/nmeth.3508.pdf)
 · [Life Technologies MAN0006812, 2012](https://assets.fishersci.com/TFS-Assets/LSG/manuals/egel_sizeselect_qrc.pdf)
 
 ### BioAnalyzer chip inputs and outputs
@@ -117,15 +131,8 @@ Study-specific dilution and loading quantities remain open.
 ### Reverse-transcription mixture entering PCR
 
 The 2015 ARM-seq Methods name the NEBNext Small RNA Library Prep Kit.
-The January 2013 E7300S/L manual v1.2, steps 14–15, heat-inactivates
-reverse transcriptase and adds the PCR reagents to the same reaction
-mixture. The reference workflow now shows the first-strand cDNA paired
-at the inferred SR RT-primer interval, then follows that cDNA into PCR
-through the heat-inactivation step. The preparation retains the RNA
-and other RT constituents. Their post-heating occupancy, the exact
-2015 kit edition and the PCR primer contacts remain unresolved.
+The January 2013 E7300S/L manual v1.2, steps 14–15, allows immediate
+PCR or heat inactivation at a stopping point. Both routes use the same
+RT mixture for PCR. The diagram follows the retained cDNA and co-present
+RNA. The study's choice of handoff and hybrid occupancy remain open.
 [NEBNext E7300S/L manual v1.2, pp. 5–6](https://www.yumpu.com/en/document/view/11511314/manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-)
-
-The E7300 guide takes the heat-inactivated reverse-transcription mixture
-directly into PCR. The diagram shows the retained cDNA and RNA in that
-mixture. The post-heating RNA–cDNA occupancy remains unassigned.

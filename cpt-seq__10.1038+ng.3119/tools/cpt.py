@@ -10,10 +10,12 @@ import seqprimers as sp
 from chemdraw import (Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, oligo, revcomp,
                       workflow_from_protocol_graph, workflow_panel, panel)
 from page import head,info
+from protocol_views import SequencingReadout, assemble_page
+from protocol_graph import AnnotationSlot
 from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
 from protocol_graph import (DepositedReadLayout,ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,
-    SequencingPlan,SourceItem,Terminal,Disposition,MolecularRelation)
+    SequencingPlan,SourceItem,SourceCoverage,SourceDiscrepancy,SourceClaim,Terminal,Disposition,MolecularRelation)
 
 PAGE_FILE='cpt-seq.html'
 PUBLISHED_PDF = "https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf"
@@ -32,24 +34,32 @@ T5=('TATAGCCT','ATAGAGGC','CCTATCCT','GGCTCTGA','AGGCGAAG','TAATCTTA','CAGGACGT'
 T7=('CGAGTAAT','TCTCCGGA','AATGAGCG','GGAATCTC','TTCTGAAT','ACGAATTC','AGCTTCAG','GCGCATTA','CATAGCCG','TTCGCGGA','GCGCGAGA','CTATCGCT')
 CONNECTOR_A=nx.S5+'TCCACGC'
 CONNECTOR_B=nx.S7+'CTGTCCCTGTCC'
+FIGURE3_CONNECTOR_A='TCGTCGGCAGCGTCTGCACCC'  # corrected Supplementary Figure 3, rendered PDF p. 4
 EXTENDED_A='GCGATCGAGGACGGC'+nx.ME
 EXTENDED_B='CACCGTCTCCGCCTC'+nx.ME
 KNOWN_PRIMERS=(sp.custom('Read 1','Extended ME A',EXTENDED_A,SOURCE),
                sp.custom('Read 2','Extended ME B',EXTENDED_B,SOURCE),
                sp.custom('Index 1 (i7)','Extended ME B reverse complement',revcomp(EXTENDED_B),SOURCE))
+# INFERRED standard vendor chemistry (2026-12-20 rule): the final Online Methods name
+# custom primers only for Read 1, Index 1 and Read 2 on a HiSeq 2000 with TruSeq v3 PE
+# clustering. That forward-strand workflow primes the i5 index read from the grafted
+# flow-cell P5 oligo, which reads PCR i5 before T5 as corrected Figure 4 reports.
+INDEX2_P5 = sp.custom('Index 2 (i5)', 'flow-cell P5 oligo (HiSeq 2000 forward-strand i5 read)', il.P5,
+                      'Illumina "Indexed Sequencing Overview Guide" #15057455; final Online Methods, '
+                      'Cluster generation and sequencing',
+                      'INFERRED: no custom Index 2 primer is listed; the grafted P5 oligo primes this read.')
+RUN_PRIMERS = (*KNOWN_PRIMERS, INDEX2_P5)
 
 
 GENOMIC_READ_LENGTHS = {'Read 1': 51, 'Read 2': 51}
-REPORTED_INDEX_WINDOWS = (
-    sp.read_spec('Index 1 (i7)', 'unassigned', 'T7 and PCR i7 (8 bases each), with intervening dark cycles in the companion description', 'extract'),
-    sp.read_spec('Index 2 (i5)', 'unassigned', 'PCR i5 and T5 (8 bases each), with intervening dark cycles in the companion description', 'extract'),
-)
-RUN_LIMIT = ('Final published Methods specify HiSeq 2000 paired-end 51-base genomic reads. '
-             'Corrected Figure 4 reports two bipartite index segments. The companion study '
-             'that reused the human libraries describes dark cycles between each pair of '
-             'index components. Its description leaves the exact original programmed '
-             'cycle counts and Index 2 primer open. The matched NA12878 archive run '
-             'SRR1554094 stores fixed 51-base forward and reverse reads.')
+RUN_LIMIT = ('Final published Methods specify HiSeq 2000 paired-end 51-base genomic reads, a custom '
+             'recipe and custom primers for Read 1, Index 1 and Read 2. Corrected Figure 4 reports '
+             'two bipartite index segments of 8 + 8 logical cycles. The companion study that reused '
+             'the human libraries places dark cycles between the two components of each index. '
+             'The Index 2 read from the flow-cell P5 oligo is inferred from the standard HiSeq '
+             'forward-strand workflow. The dark spans shown are connector lengths computed on the '
+             'A1/B1 reference; the original programmed cycle counts are not stated. The matched '
+             'NA12878 archive run SRR1554094 stores fixed 51-base forward and reverse reads.')
 
 
 def identity(part):
@@ -394,27 +404,48 @@ def protocol_graph():
             (acquired,), changes_molecule=False, source=clustering_source)
     g.declare_reviewed_scope(('hiseq_2000', 'custom_index1_primer', 'custom_read2_primer', 'load_hiseq'),
                              clustering_source + '; Supplementary Table 4')
-    g.sequence(acquired,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
+    g.sequence(acquired,SequencingPlan(library=final_reference(),primers=RUN_PRIMERS,
         acquired_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)", "Index 2 (i5)"),
         read_lengths=GENOMIC_READ_LENGTHS,
         deposited_reads=(DepositedReadLayout('SRR1554094', (('Read 1', 51), ('Read 2', 51)),
                                              'https://www.ncbi.nlm.nih.gov/sra/SRR1554094'),),
-        read_uses={"Index 1 (i7)": "extract"},limitation=RUN_LIMIT,
-        unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
+        read_uses={"Index 1 (i7)": "extract", "Index 2 (i5)": "extract"},limitation=RUN_LIMIT))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
                               'wash_column','column_elution_buffer','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
     g.add_source_item(SourceItem(
         'physical_well_index_pair', 'Native PCR physical-well index assignment',
-        'The final Methods name FC-121-1012. The 2012 Illumina letter supports the N501/N701 '
-        'reference contacts. The specific pair assigned to a native well remains open.'))
+        'The final Methods name FC-121-1012 and use 8 i5 x 12 i7 PCR primers for 96 unique '
+        'physical-well pairs. The companion supplement lists the PCR A-H and 1-12 index sets '
+        '(N501-N508, N701-N712). Each well carries one pair; N501/N701 is the representative well.'))
     g.add_source_item(SourceItem(
         'index2_priming', 'Native Index 2 primer and occupied interval',
-        'Corrected Figure 4 defines the second bipartite index segment. Table 4 identifies '
-        'other run primers. The original Index 2 primer and landing remain open.'))
+        'Corrected Figure 4 defines the second bipartite index segment (PCR i5 then T5). The final '
+        'Methods list custom primers for Index 1 and Read 2 only, on HiSeq 2000 with TruSeq v3 PE '
+        'clustering; the forward-strand workflow primes Index 2 from the flow-cell P5 oligo (inferred).'))
     g.add_source_item(SourceItem(
         'dark_cycle_program', 'Programmed dark and acquisition cycles',
         'The companion study reuses the human libraries and identifies separated index blocks. '
         'The exact programmed dark-cycle lengths and the original physical mask remain open.'))
+    g.annotate(SourceDiscrepancy(
+        'adapter_stock', 'Universal connector A differs between Figure 3 and Table 4',
+        (SourceClaim('Corrected Supplementary Figure 3 (publisher supplement PDF p. 4)',
+                     'Universal connector A printed as ' + FIGURE3_CONNECTOR_A),
+         SourceClaim('Corrected Supplementary Table 4 workbook, rows P5_i5_1-8_Universal_Connector_A_C15_ME',
+                     'Universal connector A ordered as ' + CONNECTOR_A)),
+        'The model uses the workbook oligo sequence.',
+        'The workbook lists every ordered transposon oligo; the figure is a schematic. Both values are '
+        'printed in the rendered originals. Connector B agrees between the two locations.',
+        'Which string was synthesized, and whether the PCR i5 primer overlaps the differing bases, '
+        'is not stated. The Nextera i5 primer lands on the first 14 connector bases, which agree.'))
+    g.cover_source_item(SourceCoverage('physical_well_index_pair', 'modelled', 'pcr'))
+    g.cover_source_item(SourceCoverage('index2_priming', 'modelled', 'library_for_sequencing'))
+    g.cover_source_item(SourceCoverage(
+        'dark_cycle_program', 'excluded',
+        reason='Final Online Methods, corrected Supplementary Figure 4 and the companion six-read '
+               'supplement were read: they give the logical 8 + 8 index cycles and the position '
+               'of the dark intervals but not the programmed dark-cycle counts. The page shows the '
+               'connector lengths computed on the A1/B1 reference and states that the original '
+               'program is unassigned.'))
     return g
 
 
@@ -457,33 +488,38 @@ def render_page():
         if isinstance(state, Construct):
             state = Scene.duplex(list(state), unpaired=tuple(seg.name+"'" for seg in state if seg.is_role_token()))
         route.react(title, state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head('CPT-seq'), '<main class="wrap"><h1>CPT-seq</h1>',
+    readout = SequencingReadout(
+        'library_for_sequencing',
+        caption='INFERRED — A1/B1 transposons and N501/N701 physical-well example with four compartment codes',
+        after_html=(
+            f'<p>Index 1 reads T7 at extension bases {t7.cycles}, crosses {i7_gap} connector bases, '
+            f'then reads PCR i7 at {p7.cycles}. Index 2 reads PCR i5, crosses {i5_gap} connector bases, '
+            'then reads T5. Corrected Figure 4 reports these as cycles 52–67 and 68–83 (8 + 8 each); '
+            'the companion study places dark cycles between the components. The dark spans are computed '
+            'on this reference; the original programmed counts are not stated.</p>'))
+    return assemble_page(g, (
+        head('CPT-seq'), '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true"><h1>CPT-seq</h1>',
         '<p class="research-notes"><a href="01_cpt-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        sp.diagram(reference, KNOWN_PRIMERS, caption='INFERRED — A1/B1 and N501/N701 reference with four compartment codes'),
-        sp.read_spec_table((
-            sp.read_spec('Read 1', 51, 'Genomic sequence at one end of the tagged fragment.', 'include'),
-            sp.read_spec('Read 2', 51, 'Genomic sequence at the opposite end.', 'include'),
-            *REPORTED_INDEX_WINDOWS,
-        ), RUN_LIMIT),
-        info('The corrected Table 4 workbook supplies connector A ending TCCACGC. '
-             'Figure 3 appears to show TCCACCC. The selected drawing uses the workbook.'),
+        '<p>Indexed Tn5 transposition marks long human DNA while bound transposase keeps the '
+        'fragments associated. Dilution into physical wells and indexed PCR then add a second '
+        'code pair, so four index components identify one of 9,216 virtual partitions. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        info('Amini et al. (2014) final Online Methods and corrected Supplementary Figures 3–4 and Table 4. '
+             'The PCR stage, extension product and Index 2 priming are inferred from the Nextera kit '
+             'and the HiSeq forward-strand workflow. N501/N701 and A1/B1 illustrate one well.'),
+        AnnotationSlot.INTRO,
         '<h2>From the transposition well to the four-code library</h2>', workflow_panel(route),
         '<details><summary>Full transposition, allocation, PCR and cluster preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g,'library_for_sequencing')), '</details>',
-        '<details><summary>Source oligos and compatible sequencing-primer placements</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        readout,
+        '<details><summary>Source oligos</summary>',
         *oligos(),
-        info(f'<a href="{PUBLISHED_PDF}">Final published Online Methods</a> and '
-             f'<a href="{INDEX_SOURCE}">Illumina September 2012 letter, p. 3</a>. {INDEX_NOTICE}'),
-        sp.section(reference,KNOWN_PRIMERS,required_roles=(*GENOMIC_READ_LENGTHS, 'Index 1 (i7)'),
-                   read_lengths=GENOMIC_READ_LENGTHS, show_read_content=False),
-        f'<p>The Index 1 primer puts T7 at extension bases {t7.cycles} and PCR i7 at {p7.cycles}. '
-        f'The intervening connector is {i7_gap} bases for Index 1 and {i5_gap} bases for Index 2. '
-        'The companion study reports dark intervals between the component reads. '
-        f'<a href="{COMPANION_SUPPLEMENT}">Companion six-read supplement</a>.</p></details></main>',
+        info(f'<a href="{PUBLISHED_PDF}">Final published Online Methods</a> · '
+             f'<a href="{INDEX_SOURCE}">Illumina September 2012 letter, p. 3</a> · '
+             f'<a href="{COMPANION_SUPPLEMENT}">Companion six-read supplement</a>. {INDEX_NOTICE}'),
+        '</details>', '</main>',
     ))
-
 
 SOURCE_OLIGO_EXCEPTIONS = {
     material: "Illumina September 2012 p. 3 prints a primer framework and its index in separate "
@@ -531,7 +567,11 @@ def selftest():
     c('Bioanalyzer readout is analytical and outside the sequencing stock',
       (g.terminals['library_qc'].disposition, tuple(g.sequencing)),
       (Disposition.QC, ('library_for_sequencing',)))
-    c('No unvalidated historical primer/cycle recipe becomes a finished graph',bool(g.publication_problems()),True)
+    c('The 2014 dark-cycle program stays an explicit exclusion, not a modelled value',
+      g.source_coverage['dark_cycle_program'].disposition, 'excluded')
+    c('Index 2 starts on PCR i5 from the flow-cell P5 oligo, then reaches T5',
+      [span.feature.part for span in sp.feature_spans(final_reference(), (INDEX2_P5,), {'Index 2 (i5)': 16 + index_connector_spans(final_reference())[1]})],
+      ['P5', 'T5'])
     c('Known source run primers land on the conditional source reference',
       sp.verify(final_reference(),KNOWN_PRIMERS,required_roles=()),[])
     c.report()

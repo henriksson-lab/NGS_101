@@ -12,10 +12,11 @@ NOTES='01_moffat-two-step.html'
 SOURCE='MoffatLab <a href="https://media.addgene.org/cms/filer_public/44/9f/449f22c6-f818-4af6-8af4-2bab1d20f00a/moffat_lab_crispr_screen_protocol_v2.pdf">PooledCRISPRScreenProtocolv2, printedREV.20190723</a>, §3.5.3/Table1/§3.5.4, LCV2::TKOv3 branch.'
 SUMMARY='Parallel genomic-locus enrichment PCRs are pooled, measured on an aliquot and sampled into a nested dual-index PCR. The source200bp gel fraction supplies the final library.'
 CAVEAT='Source LCV2 branch only; the pLCKO2 Table2 primer family and optional one-PCR/stagger variant are separate. D501/D701 is a source representative combination. PCR1 native flank lengths remain unassigned. The PCR2 geometry receives the actual enriched precursor without flowcell arms; only its source-known nested sites are placed.'
-SEQUENCING_ENDING='Source run:21 dark cycles then26 acquired Read1 cycles, Index1=8 andIndex2=8. The compatible primer-binding reference precedes the initial21 dark additions; physical identifiers and acquired-cycle assignments remain distinct. No Read2.'
-READ_LENGTHS={'Index 1 (i7)':8,'Index 2 (i5)':8}
-READ_SPECS_NOTE='Read1 acquisition is26 after21dark additions; exact acquiredstart is not represented by the ordinary primer-site geometry.'
-SEQ_PRIMERS=(sp.TRUSEQ['I1'],sp.TRUSEQ['I2'])
+SEQUENCING_ENDING='Source run: 21 dark cycles, then 26 imaged Read 1 cycles, Index 1 = 8 and Index 2 = 8. No Read 2.'
+DARK_CYCLES=21
+READ_LENGTHS={'Read 1':26,'Index 1 (i7)':8,'Index 2 (i5)':8}
+READ_SPECS_NOTE='Read 1 images 26 cycles after 21 dark base additions through the constant hU6 3′ region.'
+SOURCE_RUN='MoffatLab PooledCRISPRScreenProtocolv2 §3.5.4 (Dark Cycle 21; Read 1 26)'
 GUIDE=feature('guide','guide_barcode','unknown')
 I5=feature('sample_i5','sample_index','whitelist',whitelist='sourceTable1 D50x')
 I7=feature('sample_i7','sample_index','whitelist',whitelist='sourceTable1 D70x')
@@ -27,6 +28,13 @@ D701_R = ("CAAGCAGAAGACGGCATACGAGATCGAGTAATGTGACTGGAGTTCA"
           "GACGTGTGCTCTTCCGATCTACTTGCTATTTCTAGCTCTAAAAC")
 PCR2_F_ANNEAL = D501_F[-22:]   # blue annealing part of every D50x-F primer
 PCR2_R_ANNEAL = D701_R[-24:]   # blue annealing part of every D70x-R primer
+# Computational read-start anchor: TruSeq Read 1 primer plus the 21 bases passed
+# by the source's dark cycles, so the first imaged cycle is the next base.
+READ1_AFTER_DARK = il.TRUSEQ_READ1 + PCR2_F_ANNEAL[:DARK_CYCLES]
+SEQ_PRIMERS=(sp.custom('Read 1','TruSeq Read 1 start after 21 dark cycles',READ1_AFTER_DARK,SOURCE_RUN,
+                       'Computational anchor: the physical primer is TruSeq Read 1; the 21 dark additions pass '
+                       'TTGTGGAAAGGACGAAACACC of the hU6 3′ end before imaging starts.'),
+             sp.TRUSEQ['I1'],sp.TRUSEQ['I2'])
 
 
 def pcr1_product():
@@ -62,10 +70,11 @@ def protocol_graph():
  a=g.product('reaction_class','one representativePCR1 reaction aliquot',M.MOLECULAR,state=state);peers=g.product('parallel_reactions','remaining independently amplifiedPCR1 reaction classes',M.MOLECULAR,state=state)
  g.react('allocate','Allocate parallelPCR1 reaction classes',K.SPLIT,((gdna,I.TEMPLATE),(allocation,I.CONDITION)),(a,peers),changes_molecule=False)
  f=g.input('f1','sourceLCV2 forward',M.OLIGO,state=Construct([Segment('F1',LCV2_PCR1_F)]));r=g.input('r1','sourceLCV2 reverse',M.OLIGO,state=Construct([Segment('R1',LCV2_PCR1_R)]));pol=g.input('polymerase','2×NEBNextUltraIIQ5MasterMix',M.CATALYST)
+ pcr1_program=g.input('pcr1_program','50 µl: 3.5 µg gDNA, 2.5 µl each 10 µM primer, 2× NEBNext Ultra II Q5; 98 °C 30 s; 25 × (98 °C 10 s, 66 °C 30 s, 72 °C 15 s); 72 °C 2 min',M.CONDITION)
  amps=[]
  for key,x in [('one',a),('peers',peers)]:
   out=g.product('pcr1_'+key+'_out','native sourceapprox600bpPCR1 daughters',M.MOLECULAR,state=pcr1_mixture())
-  g.react('pcr1_'+key,'SourcePCR1:98°C30s;25cycles98°C10s/66°C30s/72°C15s;72°C2min',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason='Native genomicDNA is theactual precursor; no finishedPCR1/2 product is substituted for it. Actual genomicflanks remain unassigned.'))
+  g.react('pcr1_'+key,'Enrich the integrated guide cassette by PCR1',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST),(pcr1_program,I.CONDITION)),(out,),geometry=PCRGeometry.unavailable(x.state,reason='Native genomicDNA is theactual precursor; no finishedPCR1/2 product is substituted for it. Actual genomicflanks remain unassigned.'))
   amps.append(out)
  qc_rule=g.input('qc_rule','source2µlPCR1sample to1%analyticalgel',M.CONDITION)
  qc=g.product('qc_aliquot','2µlPCR1QC aliquot',M.MOLECULAR,state=amps[0].state);rem=g.product('qc_remainder','remainingPCR1reaction',M.MOLECULAR,state=amps[0].state)
@@ -79,18 +88,19 @@ def protocol_graph():
  f2=g.input('f2','sourceD501-F',M.OLIGO,state=Construct([Segment('P5',D501_F[:len(il.P5)]),Segment('i5',D501_F[len(il.P5):len(il.P5)+8],feature=I5),Segment('forward arm and site',D501_F[len(il.P5)+8:])]));r2=g.input('r2','sourceD701-R',M.OLIGO,state=Construct([Segment('P7',D701_R[:len(il.P7)]),Segment('i7',D701_R[len(il.P7):len(il.P7)+8],feature=I7),Segment('reverse arm and site',D701_R[len(il.P7)+8:])]))
  amp=g.product('pcr2_daughters','dual-indexPCR2daughters',M.MOLECULAR,state=pcr2_mixture())
  geom=PCRGeometry.unavailable(sample.state,reason='Actual pooled PCR1 mixture includes enriched daughters and possible co-carried genomes, RNA and primers; no physical purification precedes PCR2. The separate target-component panel locates only nested sites on the represented PCR1 daughter, never on a completed PCR2 product.')
- g.react('pcr2','SourcePCR2:98°C30s;10cycles98°C10s/55°C30s/65°C15s;65°C5min',K.PCR,((sample,I.TEMPLATE),(f2,I.STRUCTURAL),(r2,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=geom)
+ pcr2_program=g.input('pcr2_program','50 µl with 5 µl pooled PCR1, 2× NEBNext Ultra II Q5; 98 °C 30 s; 10 × (98 °C 10 s, 55 °C 30 s, 65 °C 15 s); 65 °C 5 min',M.CONDITION)
+ g.react('pcr2','Add dual-index TruSeq arms with nested PCR2',K.PCR,((sample,I.TEMPLATE),(f2,I.STRUCTURAL),(r2,I.STRUCTURAL),(pol,I.CATALYST),(pcr2_program,I.CONDITION)),(amp,),geometry=geom)
  gel=g.input('gel','source2%agarose;DarkReader;gelextractionkit',M.SELECTION)
  library=g.product('library','source200bp excisedPCR2library fraction',M.LIBRARY,state=pcr2_mixture());w=g.product('gel_waste','unexcisedgel fractions',M.WASTE)
  g.react('gel_select','Run source50µlPCR2 andexcise200bp band',K.CLEANUP,((amp,I.TEMPLATE),(gel,I.SELECTION)),(library,w),changes_molecule=False);g.discard(w,'Physicalgel outsideexcisedband; doesnotprove speciespuritywithinband.')
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=('Index 1 (i7)','Index 2 (i5)'),read_lengths=READ_LENGTHS,unplaced_reads=(sp.read_spec('Read 1',26,'Source21dark additions precede26 acquiredcycles; the model doesnotconvertthat offset into an ordinary primer-start cyclemap.','include'),),limitation='SourceRead1 acquisition26 follows21 initialdark additions; the acquiredstart is leftunplaced bythis primer-start geometry. D501/D701 target component of the source gel fraction; possible co-migrating classes remain unresolved. Source index reads8/8; no Read2.'))
- g.declare_reviewed_scope(('genomic_dna','allocation','allocate','f1','r1','polymerase','pcr1_one','pcr1_peers','qc_rule','qc_sample','pool_pcr1','pcr2_allocation','sample_pcr2','f2','r2','pcr2','gel','gel_select','library'),SOURCE)
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=('Read 1','Index 1 (i7)','Index 2 (i5)'),read_lengths=READ_LENGTHS,read_uses={'Read 1':'include','Index 1 (i7)':'demultiplex','Index 2 (i5)':'demultiplex'},limitation='Recommended run (§3.5.4): 21 dark cycles, then 26 imaged Read 1 cycles starting at the final G of the hU6 3′ region, 8/8 index reads, no Read 2. The physical Read 1 primer is TruSeq Read 1; the displayed Read 1 site is that primer extended by the 21 dark additions. D501/D701 is a representative index pair; the 200 bp gel band is not shown to be free of other co-migrating molecules.'))
+ g.declare_reviewed_scope(('genomic_dna','allocation','allocate','f1','r1','polymerase','pcr1_one','pcr1_peers','pcr1_program','pcr2_program','qc_rule','qc_sample','pool_pcr1','pcr2_allocation','sample_pcr2','f2','r2','pcr2','gel','gel_select','library'),SOURCE)
  return g.require_publishable()
 
 FINAL_CAPTION='Source Table1 D501/D701 representative nested-PCR daughter; prior variable-lengthPCR1 flanks are outside the selected molecule.'
 
-SEQUENCING_INTRO='Index sites locate on the final molecule. Read1 acquisition after21darkcycles is declared separately from ordinary primer-start geometry.'
-TOPOLOGY_PANELS=(('Compatible Read1 binding before the source dark additions',sp.section(FINAL_LIBRARY,(sp.TRUSEQ['R1'],),required_roles=(),show_read_content=False,intro='This binding reference starts before21dark additions; it doesnotassign acquiredRead1featurecycles.')), )
+SEQUENCING_INTRO='Index sites and the post-dark-cycle Read 1 start locate on the final molecule.'
+TOPOLOGY_PANELS=(('Physical TruSeq Read 1 primer site before the dark cycles',sp.section(FINAL_LIBRARY,(sp.TRUSEQ['R1'],),required_roles=(),show_read_content=False,intro='The physical TruSeq Read 1 primer binds here; the 21 dark additions then pass the constant hU6 3′ bases before imaging.')), )
 
 from chemdraw import panel
 TOPOLOGY_PANELS += (('Nested primer sites on the PCR1 target component',panel(PCRGeometry.exact(pcr1_product(),PCRPrimer('D501-F',D501_F),PCRPrimer('D701-R',D701_R),statement='Target daughter component only; variable native flanks and co-carried molecular classes are not assigned exact PCR2 mixture geometry.').rows(),caption='Computed sites on the actual enriched PCR1 component; its pool still contains possible original genomes, RNA and primers.')), )

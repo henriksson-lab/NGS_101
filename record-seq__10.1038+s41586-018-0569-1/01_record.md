@@ -48,3 +48,13 @@ does not by itself establish RNA provenance. No specific archive run or
 raw sequencing data was used for this view.
 [Defining paper](https://doi.org/10.1038/s41586-018-0569-1),
 [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA484149)
+
+## SENECA route rebuilt (2026-12-21)
+
+- 🟢 The Fusicatenibacter saccharivorans array 2 repeat GTCGTACTTTACCTAAAAGGAATTGAAAC is read from the three repeats of the SI genomic listing; its 3′ 18 nt are the Table 6 forward-primer arm.
+- 🟡 FS_0964 (Table 5, array 2) carries the 4-nt overhang AAAG. AAAG occurs once in the repeat, after CCTA, so the FaqI cut inside the repeat is drawn there; the paper says only that FaqI cuts within the repeat. The retained 5′ remnant of the last repeat ends in AAAG and joins the adapter core GATCGGAAGAGCACACGTCTGAACTCCAGTCAC.
+- 🟡 FS_0964 is printed without a 5′ phosphate, so the drawn top-strand junction is a nick; the bottom strand is sealed.
+- 🟢 First PCR: forward primer = TruSeq Read 1 tail + 2-8 N stagger + repeat arm (Note 1, Table 6), reverse FS_0911 pairing with the adapter core. The truncated last repeat lacks the arm, so only an expanded array is amplified exponentially.
+- 🟢 Second PCR: Note 2 primers add P5/BC1 and P7/BC2 (8 nt each, Table 4). Final library: P5, BC1, Read 1 site, stagger, repeat arm, spacer, repeat remnant, adapter core, BC2, P7.
+- 🟡 Reads: the analysis uses single-end processing (trimmomatic s.e.); the TruSeq Read 2 primer would meet the G of AAAG at its 3′ end, so only Read 1 is drawn. Cycle numbers, a second read and index reads are not reported.
+- 🔴 Declared discrepancies: ligation 10 µL vs PCR input 10.38 µL; Primer Design Note 3 cited but absent; Note 1 prints the Read 1 tail under both schemes; FS_904 (pFS_0235 construction) contains the reverse complement of the array 1 repeat while the Methods name array 2; the KAPA quantification is called qRT-PCR.

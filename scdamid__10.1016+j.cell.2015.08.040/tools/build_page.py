@@ -20,18 +20,29 @@ OUT = HERE.parent / "scdamid.html"
 
 def oligos() -> str:
     pairs = len(D.ADRB)
-    return ("<details><summary>Conventional DamID oligos and adapter reference</summary>"
-            "<p><info>INFERRED — the paper's own oligo figure (S1E) is unavailable. These "
-            "are the conventional-DamID oligos it says it reuses (AdRt, AdRb and AdR_PCR, "
-            "published with Vogel et al. 2007), plus the NNNN 5' tail the figure legend "
-            "does state.</info></p><seq>"
-            + oligo("DamID AdRt", [D.predecessor("", D.ADRT)])
-            + oligo("DamID AdRb", [D.predecessor("", D.ADRB)])
-            + oligo("pre-amplification primer pool", D.preamp_primer_stock())
+    return ("<details><summary>Printed scDamID oligos and the inferred Y adapter</summary>"
+            "<p>AdRt, AdRb and the pre-amplification primer are drawn in the published Figure S1E "
+            "and printed in the Supplemental Experimental Procedures (the adaptor is the "
+            "double-stranded DamID adapter of Vogel et al. 2007). The P5 primer and Table S2 "
+            f"indexing primers ({D.TABLE_S2_N} members, index 1 shown) are printed in the "
+            "Supplemental Experimental Procedures. <inf>The Illumina Y-shaped adapter is named "
+            "but not printed; its TruSeq-type arms are inferred from the printed primer 3′ ends.</inf>"
+            "</p><seq>"
+            + oligo("DamID AdRt", [D.study("", D.ADRT)])
+            + oligo("DamID AdRb", [D.study("", D.ADRB)])
+            + oligo("pre-amplification primer", D.preamp_primer_stock())
+            + oligo("Illumina P5 primer (as printed)", [D.study("", D.P5_PRIMER_WRITTEN)])
+            + oligo("Table S2 indexing primer 1", [D.study("", D.INDEX_PRIMER_1_WRITTEN)])
+            + oligo("INFERRED Y-adapter Read 1 strand", [D.seg("", D.Y_READ1_STRAND, inferred=True)])
+            + oligo("INFERRED Y-adapter Read 2 strand (5′ phosphate)",
+                    [D.seg("", D.Y_READ2_STRAND, inferred=True)])
             + "</seq>"
             + panel(D.damid_adaptor_scene().rows(), cls="small",
-                    caption="INFERRED — AdRb pairs only the "
+                    caption="AdRb pairs only the "
                             f"{pairs}-nt ligating end of AdRt, leaving a long 5' tail.")
+            + panel(D.y_adapter_scene().rows(), cls="small",
+                    caption="INFERRED — TruSeq-type Y adapter: a 12-base paired stem, the 3′ dT "
+                            "and two unpaired arms.")
             + "</details>")
 
 
@@ -44,15 +55,16 @@ def sequencing(graph) -> str:
             sp.read_spec("Read 1", plan.read_lengths["Read 1"],
                          "The study filters the adaptor prefix and maps genomic GATC-flanked reads.",
                          "include"),
-            sp.ReadContent("Multiplexing index", "unassigned",
-                           "Study indexes assign reads to their original wells.",
+            sp.ReadContent("Multiplexing index", "8 (Table S2)",
+                           "The Table S2 index assigns reads to their original wells.",
                            "Extract for demultiplexing"),
-        ), "The article reports 51-base genomic reads and indexed sample multiplexing. "
-           "The exact index sequence, width and run recipe remain unassigned."),
+        ), "The supplement reports 51-base reads and 8-base Table S2 indexes; index-read "
+           "cycles are not stated."),
         sp.diagram(plan.library, genomic_primers,
-                   "INFERRED — the representative strand has a source-stated N4 primer "
-                   "tail followed by the candidate DamID stub and restored GATC before "
-                   "genomic DNA. The outer arms and illustrated index are conditional."),
+                   "Read 1 starts with the 4 random primer bases, then 15 adaptor bases and "
+                   "the restored GATC before genomic DNA. P5 and the indexed P7 end are the "
+                   "printed primers (index 1 of 53 shown). <inf>INFERRED — the TruSeq-type "
+                   "Y-adapter arms between them.</inf>"),
         '</section>',
     ))
 
@@ -69,20 +81,22 @@ def render() -> str:
         sequencing(graph),
         '<h2>Retained molecular route</h2>',
         '<p>DpnI cleavage selects methylated GATC fragments. The ligated DamID adapter '
-        'provides the contact for N4-tailed preamplification. Indexed adapter ligation '
-        'and PCR produce the library. The adapter and preamplification model uses '
-        'the cited conventional-DamID reference. Study Figure S1E and indexing Table S2 '
-        'remain unresolved.</p>',
+        'provides the contact for N4-tailed preamplification. The amplicon is blunted, '
+        'dA-tailed and ligated to an Illumina Y adapter, and PCR with the printed P5 and '
+        'Table S2 indexing primers produces the library.</p>',
+        info('<inf>INFERRED — the Y-adapter arms: the supplement names an Illumina Y-shaped '
+             'adapter without printing it, so its TruSeq-type arms are inferred from the '
+             'printed primer 3′ ends.</inf> The printed P5 primer lacks the first A of '
+             'Illumina’s P5 sequence; it is drawn as printed (see the discrepancy note).'),
         protocol_graph_panels(graph, cls="long", annotations=True,
                               collapse_precursors=True,
                               first_view=(("preamp_product", "dam_marked_genome"),
                                           ("library", "da_tailed_product"))),
-        '<details><summary>Conditional Illumina geometry and computed reads</summary>',
+        '<details><summary>Primer sites and computed reads</summary>',
         PrimerBindingSection(
-            terminal="sequencing_pool", title="Representative primer geometry",
-            heading="Primer binding on the conditional shell",
-            intro_html="The diagram and computed table are for the modeled single-index shell. "
-                       "The illustrative index allocation and width remain unresolved for the study.",
+            terminal="sequencing_pool", title="Primer geometry",
+            heading="Sequencing-primer binding",
+            intro_html="Computed on the modeled library with Table S2 index 1.",
         ).render(graph),
         '</details>',
         oligos(), '</div>',

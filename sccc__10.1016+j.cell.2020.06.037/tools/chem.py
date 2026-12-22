@@ -1,14 +1,15 @@
 from types import SimpleNamespace
-from chemdraw import Scene, Construct, Segment, complement_segments, feature, revcomp
+from chemdraw import MolecularState, Scene, Construct, Segment, circle_rows, complement_segments, feature, revcomp
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from circular import CircularizationGeometry
 from multimodal_protocols import Definition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import chain, molecule, role
+from protocol_views import SourceRead
 
 # Published Cell Methods assign cell/UMI identity to Read 1; chemistry SC3Pv2.
 # Their individual lengths are not reconstructed here from a vendor model.
@@ -18,6 +19,48 @@ SAMPLE = role("sample index on scCC_P7_adapter (member-specific length)",
               molecular_feature=feature("sample_index", "sample_index", "unknown"))
 EXPRESSION_INDEX = role("10x expression-library sample index (member unassigned)",
                        molecular_feature=feature("expression_index", "sample_index", "unknown"))
+
+PCR_PRIMER_EXCEPTIONS = {
+    "expression_amplification": (
+        "Cell STAR Methods delegate expression cDNA amplification to the Chromium v2 workflow. "
+        "CG00052 Rev D's cDNA Amplification specifies the kit amplification mix and primer stock. "
+        "This expression branch leaves the complete ordered oligos unassigned."
+    ),
+}
+
+# INFERRED 10x Chromium 3′ v2 expression-library oligos (standard vendor chemistry).
+# The Cell Methods delegate this branch to the v2 kit (CG00052 Rev D: Adaptor Mix 220026,
+# SI-PCR Primer 220111, Chromium i7 Sample Index). 10x CG000108 Rev A prints them.
+V2_SOURCE = "10x CG000108 Rev A, Protocols 3.3 and 3.5 (Chromium 3′ v2 assay configuration)"
+V2_PARTIAL_READ1 = "CTACACGACGCTCTTCCGATCT"          # gel-bead primer 5′ handle
+V2_ADAPTOR_LONG = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"  # Adaptor PN-220026
+V2_ADAPTOR_SHORT = "GCTCTTCCGATCT"                     # printed 3′-TCTAGCCTTCTCG-5′
+V2_SI_PCR_PRIMER = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC"  # PN-220111
+V2_I7_PREFIX = "CAAGCAGAAGACGGCATACGAGAT"
+V2_I7_ARM = "GTGACTGGAGTTCAGACGTGT"
+V2_P7_RC = "ATCTCGTATGCCGTCTTCTGCTTG"
+
+
+def v2_adaptor_scene():
+    sc = Scene()
+    sc.strand("long oligo", (Segment("Adaptor 220026 long strand", V2_ADAPTOR_LONG, "r2", inferred=True),),
+              label="INFERRED — v2 Adaptor 220026")
+    sc.anneal("short oligo", (Segment("Adaptor 220026 stem", V2_ADAPTOR_SHORT[:-1], "r2", inferred=True),
+                              Segment("Adaptor 3′ T", "T", "r2", inferred=True)),
+              to="long oligo", pair=("Adaptor 220026 stem", "Adaptor 220026 long strand"),
+              label="INFERRED — short strand")
+    sc.ligation_end("short oligo", "Adaptor 3′ T", kind="cohesive", polarity="3-prime",
+                    owner="adapter", text="inferred 3′-T overhang")
+    return sc
+
+
+def v2_index_primer():
+    return Construct((Segment("P7", V2_I7_PREFIX, "p7", inferred=True),
+                      Segment("i7 sample index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                              feature=EXPRESSION_INDEX.feature),
+                      Segment("partial Read 2", V2_I7_ARM, "r2", inferred=True)),
+                     name="Chromium i7 Sample Index primer family")
+
 
 DEFINITION = Definition("scCC — single-cell calling cards", "10.1016/j.cell.2020.06.037",
         "Moudgil et al., Cell (2020)", "Self-reporting transposons encode their genomic insertion flank in RNA; circularization brings droplet identifiers next to that junction so TF-binding history can be joined to gene expression.",
@@ -36,6 +79,58 @@ def population_state(label, *populations):
 SCCC_P5 = "AATGATACGGCGACCACCGAGATCTTCACTCATTCCACACGACTCCTTGCCAGTCTCT"
 SCCC_P7_PREFIX = "GAGACTGGCAAGTACACGTCGCACTCACCATGA"
 SCCC_P7_SUFFIX = "ATCTCGTATGCCGTCTTCTGCTTG"
+
+ENRICH_FORWARD = "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+ENRICH_REVERSE = "GCGTCAATTTTACGCAGACTATCTTTCTAG"
+CUSTOM_READ2 = "CGTGTAGGGAAAGAGTGTGCGTCAATTTTACGCAGACTATCTTTCTAG"
+READ2_MOTIF = "GGTTAA"
+SEQ_PRIMERS = (
+    sp.SeqPrimer("Read 1", "BP10-compatible enrichment arm", ENRICH_FORWARD),
+    sp.SeqPrimer("Read 2", "scCC_PB_CustomRead2", CUSTOM_READ2),
+    sp.SeqPrimer("Index 1 (i7)", "scCC_CustomIndex1", SCCC_P7_PREFIX),
+)
+
+
+def enrichment_amplicon():
+    return Construct((
+        Segment("Enrichment forward arm / candidate BP10 site", ENRICH_FORWARD, "r1"),
+        CELL, UMI,
+        role("cell-side cDNA flank"),
+        role("intervening cDNA outside the selected sheared fragment"),
+        role("genomic flank on the insertion side"),
+        Segment("Copied Read 2 entry motif", revcomp(READ2_MOTIF), inferred=True),
+        Segment("Copied terminal-repeat arm", revcomp(ENRICH_REVERSE), "r2"),
+    ), name="Inferred enrichment duplex")
+
+
+def selected_circle_fragment(amplicon):
+    # A productive shear fragment crosses the amplicon closure and keeps
+    # both read-entry sites. Its actual two cut coordinates are unassigned.
+    fragment = Construct((
+        *amplicon.slice("genomic flank on the insertion side"),
+        *amplicon.slice(last="cell-side cDNA flank"),
+    ), name="Inferred shear fragment retaining the circle closure")
+    if revcomp(CUSTOM_READ2) not in fragment.top():
+        raise ValueError("The published Read 2 primer must span the circle closure")
+    return fragment
+
+
+def fragment_duplex(fragment):
+    return Scene.duplex(fragment.segments, on="Copied Read 2 entry motif", label=fragment.name,
+                        unpaired=tuple(part.name + "'" for part in fragment if part.is_role_token()))
+
+
+def junction_endpoint(fragment):
+    return Construct((
+        Segment("scCC P5 adapter arm", SCCC_P5, "p5"),
+        *fragment,
+        Segment("Copied ligation dA", "A", inferred=True),
+        Segment("scCC P7 adapter arm / Index 1 site", SCCC_P7_PREFIX),
+        SAMPLE,
+        Segment("P7 outer handle", SCCC_P7_SUFFIX, "p7"),
+    ), name="Inferred scCC insertion-junction library")
+
+
 
 
 def custom_adapter_parts():
@@ -65,27 +160,23 @@ def custom_adapter_scene():
     return scene
 
 
-def tailed_fragment_parts():
-    top = [role("sheared junction fragment")]
-    bottom = [*complement_segments(top), Segment("3′ dA tail", "A", inferred=True)]
-    return top, bottom
-
-
-
-def captured_adapter_end():
+def captured_adapter_end(insert):
     p5, p7 = custom_adapter_parts()
-    top, bottom = tailed_fragment_parts()
+    top = insert.segments
+    bottom = (*complement_segments(top), Segment("3′ dA tail", "A", inferred=True))
     scene = Scene()
     scene.strand("joined", [*bottom, *p7], rev=True, label="INFERRED — local P7-side sealed strand")
     scene.anneal("P5", p5, to="joined", pair=("P5 paired core", "P7 paired core"),
                  label="paired P5 strand", unpaired=("P5 arm",))
-    scene.anneal("fragment top", top, to="joined", pair=(top[0].name, bottom[0].name),
-                 unpaired=(top[0].name,), label="fragment companion strand")
+    anchor = "Copied Read 2 entry motif"
+    scene.anneal("fragment top", top, to="joined", pair=(anchor, anchor + "'"),
+                 unpaired=tuple(part.name for part in top if part.is_role_token()),
+                 label="fragment companion strand")
     scene.junction("joined", "3′ dA tail", "P7 paired core", "fragment dA 3′OH → P7 5′P")
     scene.note("joined", "Reciprocal sealing requires a fragment 5′ phosphate. The inspected kit step leaves that end unassigned.")
     return scene
 
-def _sccc_graph(d, final):
+def _sccc_graph(d):
     source = f"{d.citation}; doi:{d.doi}"
     graph = ProtocolGraph(d.title, authority=source)
     cell = graph.input("cell", "cell carrying an integrated self-reporting transposon",
@@ -224,8 +315,9 @@ def _sccc_graph(d, final):
     fragment_mix = graph.input("expression_fragment_mix", "Chromium 3′ v2 Fragmentation Mix",
                                MaterialKind.CATALYST, source=fragmentation_source, inferred=True)
     segment = Segment("Retained interval of expression cDNA", "XXXX...XXXX", placeholder=True)
+    bead_handle = Segment("Gel-bead Partial Read 1", V2_PARTIAL_READ1, "r1", inferred=True)
     fragments = dA_tailed_scene(
-        EndPreparedDuplex(Construct([CELL, UMI, segment]), five_prime_phosphate=None,
+        EndPreparedDuplex(Construct([bead_handle, CELL, UMI, segment]), five_prime_phosphate=None,
                           overhang_inferred=True),
         label="INFERRED — tag-bearing expression cDNA class after end preparation",
     )
@@ -264,38 +356,45 @@ def _sccc_graph(d, final):
         prepared, StepKind.SELECTION,
     )
     adaptor = graph.input("expression_adaptor", "10x Adaptor Mix (220026)",
-                          MaterialKind.ADAPTER, source=finish_source)
+                          MaterialKind.ADAPTER, state=v2_adaptor_scene(), inferred=True,
+                          source=finish_source + "; oligos from " + V2_SOURCE)
     ligase = graph.input("expression_ligase", "DNA Ligase in the v2 Adaptor Ligation Mix",
                           MaterialKind.CATALYST, source=finish_source)
-    ligated_view = molecule("INFERRED — adapter-ligated expression fragment class",
-                            (role("Unassigned installed adaptor region"), CELL, UMI, segment,
-                             role("Opposite fragment end and adapter junction unassigned")))
+    dA = Segment("insert 3′ dA", "A", inferred=True)
+    adaptor_strand = Segment("Adaptor 220026 long strand", V2_ADAPTOR_LONG, "r2", inferred=True)
+    ligated_view = molecule("INFERRED — adaptor-ligated expression fragment class",
+                            (bead_handle, CELL, UMI, segment, dA, adaptor_strand),
+                            junctions=((dA.name, adaptor_strand.name, "inferred ligation"),))
     ligated = graph.product("expression_adapter_ligated", "Adaptor-ligated expression fragments",
                             MaterialKind.MOLECULAR, state=ligated_view, inferred=True)
     graph.react("expression_ligate", "INFERRED — ligate the v2 Adaptor Mix after size selection",
                 StepKind.LIGATION,
                 ((selected, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), source=finish_source,
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The guide specifies A-tailing and the adaptor stock. Its physical oligo "
-                    "orders, contacting adapter end and sealed junction remain open.",
-                    selected.state,
-                ))
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", selected.state, adaptor.state,
+                    statement="CG00052 Rev D A-tails the fragments before ligating Adaptor Mix 220026. "
+                              "INFERRED: CG000108 Rev A prints that adaptor as the 33-nt Partial Read 2 "
+                              "strand paired over 12 nt with a single 3′-T overhang; 5′ terminal "
+                              "groups are not stated."))
     graph.declare_reviewed_scope((adaptor.id, ligase.id, "expression_ligate"), finish_source)
     purified = recover_expression_library("expression_post_ligation_cleanup", "Recover the ligation eluate",
                                            ligated, StepKind.CLEANUP)
     common = graph.input("expression_si_primer", "v2 SI-PCR Primer (220111)",
-                         MaterialKind.OLIGO, source=finish_source)
-    index = graph.input("expression_i7_primer", "Assigned Chromium i7 Sample Index primer",
-                        MaterialKind.OLIGO, source=finish_source)
+                         MaterialKind.OLIGO, inferred=True, source=V2_SOURCE,
+                         state=Construct((Segment("SI-PCR Primer 220111", V2_SI_PCR_PRIMER, "p5", inferred=True),),
+                                         name="SI-PCR Primer 220111"))
+    index = graph.input("expression_i7_primer", "Chromium i7 Sample Index primer; member not reported",
+                        MaterialKind.OLIGO, inferred=True, source=V2_SOURCE, state=v2_index_primer())
     mix = graph.input("expression_index_mix", "v2 Amplification Master Mix",
                       MaterialKind.CATALYST, source=finish_source)
     expression_final = Construct([
-        role("10x expression P5 end"),
-        *purified.state.strands["molecule"].segs[1:-1],
-        EXPRESSION_INDEX,
-        role("10x expression P7 end"),
-    ], name="scCC expression endpoint roles")
+        Segment("P5 and Read 1 addition", V2_SI_PCR_PRIMER[:-len(V2_PARTIAL_READ1) + 9], "p5", inferred=True),
+        *purified.state.strands["molecule"].segs,
+        Segment("i7 sample index (copy)", "N" * 8, "cbc", placeholder=True, inferred=True,
+                feature=EXPRESSION_INDEX.feature),
+        Segment("P7 (copy)", V2_P7_RC, "p7", inferred=True),
+    ], name="INFERRED scCC 10x v2 expression library")
     indexed = graph.product("expression_indexed", "Indexed expression library before final size selection",
                             MaterialKind.MOLECULAR, state=expression_final, inferred=True)
     graph.react("expression_index_pcr", "INFERRED — index and amplify the recovered expression fragments",
@@ -303,9 +402,14 @@ def _sccc_graph(d, final):
                 ((purified, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL),
                  (index, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
                 (indexed,), source=finish_source,
-                geometry=PCRGeometry.unavailable(
-                    purified.state, reason="Native primer orders and occupied sites remain unresolved. "
-                                           "The guide varies cycle count with amplified cDNA amount."))
+                geometry=PCRGeometry.exact(
+                    expression_final,
+                    PCRPrimer("SI-PCR Primer 220111", V2_SI_PCR_PRIMER, anneal_nt=13, inferred=True),
+                    PCRPrimer("Chromium i7 Sample Index primer", v2_index_primer().top(),
+                              anneal_nt=len(V2_I7_ARM), inferred=True),
+                    statement="INFERRED CG000108 Rev A v2 primers. SI-PCR Primer 220111 pairs with the "
+                              "gel-bead Partial Read 1; the i7 primer arm pairs with the Adaptor 220026 "
+                              "strand. The guide varies cycle count with amplified cDNA amount."))
     graph.declare_reviewed_scope((common.id, index.id, mix.id, "expression_index_pcr"), finish_source)
     expression_library = recover_expression_library(
         "expression_post_index_size_select", "Recover the indexed expression library by two-sided size selection",
@@ -313,15 +417,15 @@ def _sccc_graph(d, final):
     )
     graph.sequence(expression_library, SequencingPlan(limitation=
                    "Expression library sequenced on HiSeq 2500 or NovaSeq; linked to the scCC branch "
-                   "by cell barcode. Run lengths and kit primer geometry remain unassigned."))
+                   "by cell barcode. Run lengths and the i7 member are not reported."))
     junction_forward = graph.input("srt_enrich_forward",
         "Bio_Illumina_Seq1_scCC_10X_3xPT (5′ phosphate, internal biotin-dT, three 3′ phosphorothioates)",
         MaterialKind.OLIGO,
-        state=Construct((Segment("Bio_Illumina_Seq1_scCC_10X_3xPT", "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"),)))
+        state=Construct((Segment("Bio_Illumina_Seq1_scCC_10X_3xPT", ENRICH_FORWARD),)))
     junction_reverse = graph.input("srt_enrich_reverse",
         "Bio_Long_PB_LTR_3xPT (5′ phosphate, internal biotin-dT, three 3′ phosphorothioates)",
         MaterialKind.OLIGO,
-        state=Construct((Segment("Bio_Long_PB_LTR_3xPT", "GCGTCAATTTTACGCAGACTATCTTTCTAG"),)))
+        state=Construct((Segment("Bio_Long_PB_LTR_3xPT", ENRICH_REVERSE),)))
     junction_polymerase = graph.input("srt_enrich_polymerase", "Kapa HiFi HotStart ReadyMix", MaterialKind.CATALYST)
     enrich_source = "Published Cell STAR Methods, single-cell self-reporting transcript amplification, JATS line 230"
     junction_program = graph.input(
@@ -329,8 +433,8 @@ def _sccc_graph(d, final):
         "for 30 s and 72 °C for 5 min, then 72 °C for 10 min and hold at 4 °C",
         MaterialKind.CONDITION, source=enrich_source,
     )
-    junction_view = molecule("Selected junction-library product class",
-                             junction.state.strands["other cDNA"].segs)
+    linear = enrichment_amplicon()
+    junction_view = fragment_duplex(linear)
     amplicon = graph.product("junction_amplicon", "Phosphorylated internally biotinylated SRT amplicons",
                              MaterialKind.MOLECULAR, state=junction_view)
     graph.react("amplify_junction", "Amplify the SRT junction from 9 µl RT product with the two phosphorylated biotinylated primers", StepKind.PCR,
@@ -353,8 +457,12 @@ def _sccc_graph(d, final):
                                  enrich_source)
     circle_ligase = graph.input("circle_ligase", "Nextera Mate Pair Circularization Ligase, 1 nM final in Circularization Buffer (300 fmol DNA in 300 µl, 30 °C for 12–16 h)",
                                 MaterialKind.CATALYST)
+    circle_view = MolecularState(
+        "Closure of the SRT duplex shown on one strand",
+        tuple(circle_rows(linear, "Ligation joins the terminal-repeat arm to the forward arm")),
+    )
     circle = graph.product("circle", "circular SRT amplicon", MaterialKind.MOLECULAR,
-                           state=amplicon.state)
+                           state=circle_view, inferred=True)
     graph.react("circularize", "Circularize the SRT amplicon", StepKind.CIRCULARIZATION,
                 ((purified_amplicon, InputRole.TEMPLATE), (circle_ligase, InputRole.CATALYST)), (circle,),
                 geometry=CircularizationGeometry.known(
@@ -372,8 +480,9 @@ def _sccc_graph(d, final):
         "Exonuclease digests linear DNA, but this graph does not resolve the physical partition "
         "of hydrolysis products at subsequent bead capture and washing."))
     shear = graph.input("shear_condition", "Covaris E220 shearing: peak power 200, duty factor 20%, 200 cycles/burst, 40 s at 6 °C", MaterialKind.CONDITION)
-    fragments = graph.product("junction_fragments", "junction-proximal circle fragments",
-                              MaterialKind.MOLECULAR, state=cleaned.state)
+    insert = selected_circle_fragment(linear)
+    fragments = graph.product("junction_fragments", "Selected shear fragment crossing the circle closure",
+                              MaterialKind.MOLECULAR, state=fragment_duplex(insert), inferred=True)
     graph.react("shear", "Shear the circularized product on a Covaris E220", StepKind.FRAGMENTATION,
                 ((cleaned, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragments,))
     capture = graph.input("capture_probe", "streptavidin-coated magnetic beads binding the internal biotin of the enrichment primers", MaterialKind.SELECTION)
@@ -388,8 +497,7 @@ def _sccc_graph(d, final):
     reviewed.extend(("circle_ligase", "circularize", "exonuclease", "remove_linear",
                      "shear_condition", "shear", "capture_probe", "capture_junction"))
     endrepair = graph.input("end_repair_enzyme", "end-repair enzyme mixture", MaterialKind.CATALYST)
-    insert = Segment("Unassigned junction-fragment interval", "XXXXXXXX", placeholder=True)
-    blunt = Scene.duplex([insert], label="Selected blunt repaired fragment")
+    blunt = fragment_duplex(insert)
     repaired = graph.product("repaired_junction", "End-repaired captured junction fragments",
                              MaterialKind.MOLECULAR, state=blunt, inferred=True)
     graph.react("end_repair", "INFERRED — blunt ends after on-bead repair", StepKind.END_REPAIR,
@@ -408,7 +516,7 @@ def _sccc_graph(d, final):
         reviewed.extend((wash_buffer.id, f"end_repair_{suffix}_wash"))
         repaired = retained
     tailase = graph.input("tailing_enzyme", "A-tailing enzyme mixture", MaterialKind.CATALYST)
-    tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None,
                                                   overhang_inferred=True),
                                   label="Selected A-tailed junction-fragment duplex")
     tailed = graph.product("tailed_junction", "A-tailed captured junction fragments",
@@ -417,7 +525,7 @@ def _sccc_graph(d, final):
                 ((repaired, InputRole.TEMPLATE), (tailase, InputRole.CATALYST)), (tailed,))
     adapters = graph.input("custom_adapters", "1 µl preannealed scCC_P5_adapter + scCC_P7_adapter (95 °C 5 min, 70 °C 15 min, 1% ramp to 25 °C) used in place of the kit DNA Adaptor Index", MaterialKind.ADAPTER, state=custom_adapter_scene())
     ligase = graph.input("adapter_ligase", "Nextera Mate Pair on-bead adapter ligase", MaterialKind.CATALYST)
-    tagged = graph.product("adapter_tagged_junction", "custom-adapter-tagged junction fragments", MaterialKind.MOLECULAR, state=captured_adapter_end())
+    tagged = graph.product("adapter_tagged_junction", "custom-adapter-tagged junction fragments", MaterialKind.MOLECULAR, state=captured_adapter_end(insert), inferred=True)
     graph.react("ligate_custom_adapters", "INFERRED — join the custom scCC adapter to an A-tailed end", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (tagged,),
                 geometry=AdapterLigationGeometry.known(
@@ -431,7 +539,8 @@ def _sccc_graph(d, final):
     reverse = graph.input("junction_reverse", "scCC_P7_primer", MaterialKind.OLIGO,
         state=Construct((Segment("scCC_P7_primer", "CAAGCAGAAGACGGCATACGAGAT", "p7"),)), source=source + " Table S4")
     mix = graph.input("junction_polymerase", "Enhanced PCR Mix", MaterialKind.CATALYST)
-    amp = graph.product("junction_amplicon_final", "scCC junction library PCR product",
+    final = junction_endpoint(insert)
+    amp = graph.product("junction_amplicon_final", "Inferred PCR product with both custom adapter arms",
                          MaterialKind.MOLECULAR, state=final)
     graph.react("junction_pcr", "Amplify bead-bound library with scCC P5/P7 primers, 15 cycles",
                 StepKind.PCR, ((tagged, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
@@ -446,7 +555,13 @@ def _sccc_graph(d, final):
     graph.react("junction_final_cleanup", "Transfer PCR supernatant; 0.7× AMPure; elute 25 µL",
                 StepKind.CLEANUP, ((amp, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (library, waste))
     graph.discard(waste, "removed in the final 0.7× AMPure cleanup")
-    graph.sequence(library, SequencingPlan(acquired_roles=tuple(row.read for row in READ_SPECS), limitation=d.endpoint))
+    graph.sequence(library, SequencingPlan(
+        library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(row.read for row in READ_SPECS),
+        unplaced_reads=(next(row for row in READ_SPECS if row.read == "Index 2 (i5)"),),
+        limitation="Table S4 and the published read directions support the displayed productive "
+        "junction class. Exact shearing endpoints, reciprocal adapter sealing, the BP14 footprint "
+        "and run-cycle counts remain open.",
+    ))
     reviewed.extend(("junction_forward", "junction_reverse", "junction_polymerase", "junction_pcr",
                      "junction_amplicon_final", "junction_final_spri", "junction_final_cleanup", "junction_library"))
     graph.declare_reviewed_scope(reviewed, source)
@@ -454,11 +569,8 @@ def _sccc_graph(d, final):
 
 
 def protocol_graph():
-    d = DEFINITION
-    final = FINAL_LIBRARY
-    primers = SEQ_PRIMERS
-    key = 'sccc'
-    return _sccc_graph(d, final)
+    return _sccc_graph(DEFINITION)
+
 
 def _sccc():
     return chain(population_state('cell carrying self-reporting transposons',(role("TF-directed piggyBac transposase"),),(role("integrated SRT"),)), (
@@ -484,10 +596,7 @@ def _sccc():
     ))
 
 d = DEFINITION
-FINAL_LIBRARY = Construct([role("custom scCC P5 end", inferred=True), CELL, UMI,
-                           role("transposon–genome junction"), SAMPLE,
-                           role("custom scCC P7 end", inferred=True)],
-                          name="scCC endpoint roles (exact junction order not reconstructed)")
+FINAL_LIBRARY = junction_endpoint(selected_circle_fragment(enrichment_amplicon()))
 AUTHOR_PROTOCOL = "https://dx.doi.org/10.17504/protocols.io.xwifpce"
 OLIGOS = (
     "<b>Biotinylated junction primer</b> — 5′-/5Phos/ACACTCTTTCCC/iBiodT/ACACGACGCTCTTCCGA*T*C*T-3′",
@@ -499,12 +608,13 @@ OLIGOS = (
     "<b>scCC custom Read 2 primer</b> — 5′-CGTGTAGGGAAAGAGTGTGCGTCAATTTTACGCAGACTATCTTTCTAG-3′",
     "<b>scCC custom Index 1 primer</b> — 5′-GAGACTGGCAAGTACACGTCGCACTCACCATGA-3′",
 )
-READ_SPECS = (
-    sp.read_spec("Read 1", None, "standard Illumina BP10 primer; 10x cell barcode and UMI of the self-reporting transcript", "extract"),
-    sp.read_spec("Index 1 (i7)", None, "custom scCC_CustomIndex1 primer; sample index carried on the scCC_P7 adapter", "demultiplex"),
-    sp.read_spec("Index 2 (i5)", None, "standard Illumina BP14 primer; reads into the piggyBac terminal repeat (GCGTCAAT) and so reports successful circularization; a fallback demultiplexing read", "technical"),
-    sp.read_spec("Read 2", None, "custom scCC_PB_CustomRead2 primer annealing at the end of the piggyBac 5′ TR; begins GGTTAA (TR end plus TTAA insertion-site tetramer), then genomic sequence", "extract_then_include"),
+SOURCE_READS = (
+    SourceRead("Read 1", None, "standard Illumina BP10 primer; 10x cell barcode and UMI of the self-reporting transcript", "extract"),
+    SourceRead("Index 1 (i7)", None, "custom scCC_CustomIndex1 primer; sample index carried on the scCC_P7 adapter", "demultiplex"),
+    SourceRead("Index 2 (i5)", None, "standard Illumina BP14 primer; reads into the piggyBac terminal repeat (GCGTCAAT) and so reports successful circularization; a fallback demultiplexing read", "technical"),
+    SourceRead("Read 2", None, "custom scCC_PB_CustomRead2 primer annealing at the end of the piggyBac 5′ TR; begins GGTTAA (TR end plus TTAA insertion-site tetramer), then genomic sequence", "extract_then_include"),
 )
+READ_SPECS = tuple(read.spec() for read in SOURCE_READS)
 SPEC = SimpleNamespace(
     READ_SPECS=READ_SPECS,
     TITLE=d.title,
@@ -512,14 +622,14 @@ SPEC = SimpleNamespace(
     SOURCE=(f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>; '
             f'author <a href="{AUTHOR_PROTOCOL}">single-cell calling-cards library protocol</a>.'),
     SUMMARY=d.summary,
-    CAVEAT="INFERRED — Table S4 and the author protocol support the local 3′ T/A adapter join. Full fragment occupancy, reciprocal sealing, and exact whole-library primer sites remain unresolved.",
+    CAVEAT="INFERRED — Table S4 and the author protocol support the local 3′ T/A adapter join. The readout follows one productive fragment retaining both primer sites across circle closure. Reciprocal adapter sealing and native cut positions remain unassigned.",
     FINAL_LIBRARY=FINAL_LIBRARY,
-    SEQ_PRIMERS=(),
+    SEQ_PRIMERS=SEQ_PRIMERS,
     FINAL_CAPTION=d.endpoint,
     SEQUENCING_INTRO=d.endpoint,
     READ_LENGTHS=None,
     SEQUENCING_ENDING=d.endpoint,
-    SEQUENCING_UNAVAILABLE="Article Methods (sequencing and analysis: scCC libraries) and the author protocol give the run layout shown below: NextSeq 500, v2 cartridge, 50% PhiX, standard BP10/BP14 for Read 1 and Index 2 and the two custom Table S4 primers for Read 2 and Index 1. No cycle counts are given, and the source-limited whole-library geometry leaves the full primer landing sites unassigned; the sample index window varies by library.",
+    SEQUENCING_UNAVAILABLE="Article Methods (sequencing and analysis: scCC libraries) and the author protocol give the run layout shown below: NextSeq 500, v2 cartridge, 50% PhiX, standard BP10/BP14 for Read 1 and Index 2 and the two custom Table S4 primers for Read 2 and Index 1. The run-cycle counts and BP14 footprint remain unassigned. The sample index remains variable.",
     workflow=_sccc,
     oligos=lambda: OLIGOS,
 )

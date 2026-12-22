@@ -121,7 +121,18 @@ ADT=adt_library()
 R1_CUSTOM=sp.custom("Read 1","TruSeq R1 Seq Primer (Supplementary file 5, Custom Read 1)",TRUSEQ_R1_SEQ,TABLE5,
     "Spiked in at 0.3 µM to avoid off-target Nextera Read 1 priming on the partial R1N in the Poly-T mosaic end.")
 ATAC_P=(R1_CUSTOM,sp.NEXTERA["I1"],sp.NEXTERA["R2"])
-ADT_P=(R1_CUSTOM,)
+# Figure 3-S1e names the ADT Index 1 / Read 2 site as the "TruSeq small RNA/i7 Read 2 Priming
+# site".  The printed ADT-i7 binding arm is exactly the Illumina TruSeq Small RNA RPIX arm, so the
+# standard Small RNA index and Read 2 contacts are drawn as inferred (2026-12-20 vendor rule).
+if ADT_I7_ARM != il.TRUSEQ_SMALL_RNA_PCR_ARM:
+    raise ValueError("printed ADT-i7 arm no longer equals the TruSeq Small RNA PCR arm")
+SMALL_RNA_SRC=("INFERRED standard-primer contact: Illumina TruSeq Small RNA arm (Illumina Adapter Sequences "
+               "#1000000002694), matched exactly by the printed ADT-i7 arm; site named in "+FIG_S1+" (e)")
+ADT_I1=sp.custom("Index 1 (i7)","TruSeq Small RNA index contact (inferred)",revcomp(ADT_I7_ARM),SMALL_RNA_SRC,
+    "INFERRED: the study names the site, not the loaded primer; reads the 8-base ADT-i7 index.")
+ADT_R2=sp.custom("Read 2","TruSeq Small RNA Read 2 contact (inferred)",ADT_I7_ARM,SMALL_RNA_SRC,
+    "INFERRED: the study names the site, not the loaded primer; reads the antibody barcode.")
+ADT_P=(R1_CUSTOM,ADT_I1,ADT_R2)
 for _lib,_primers in ((ATAC,ATAC_P),(ADT,ADT_P)):
     _problems=sp.verify(_lib,_primers,required_roles=tuple(p.role for p in _primers))
     if _problems:raise ValueError("; ".join(_problems))
@@ -139,20 +150,21 @@ CAVEAT=("<strong>INFERRED regions:</strong> the 10x 3′ v3.1 gel-bead oligo (pa
         "sequence are vendor values not printed here. Figure 3—figure supplement 1a states that only about half of "
         "the tagmented fragments carry one Poly-T and one R2N end; same-end fragments stay in the mixture and are "
         "not drawn as a separated product. The ADT Read 2/Index 1 entry is named only as a "
-        "\"TruSeq small RNA/i7 Read 2 priming site\"; the loaded primer sequence is not asserted.")
+        "\"TruSeq small RNA/i7 Read 2 priming site\"; the drawn contacts are the standard Illumina "
+        "TruSeq Small RNA primers on the printed ADT-i7 arm (inferred).")
 FINAL_LIBRARIES=(("ATAC library",ATAC,ATAC_P,"Read 2 carries the genomic ATAC insert from the R2N end. Read 1 supplies the cell barcode and UMI.",
                   "Custom TruSeq Read 1 reads cell barcode + UMI (28); i7 via the Nextera Read 2 site (8); Read 2 reads gDNA (100)."),
                  ("Antibody-tag library",ADT,ADT_P,"Antibody barcode amplified with SI-P5-22 and ADT-i7.",
-                  "Custom TruSeq Read 1 reads cell barcode + UMI; Read 2 identifies the antibody."))
+                  "Custom TruSeq Read 1 reads cell barcode + UMI (28); i7 via the TruSeq Small RNA site (8, inferred contact); Read 2 identifies the antibody (100)."))
 READ_LENGTHS={"ATAC library":{"Read 1":28,"Index 1 (i7)":8,"Read 2":100},
               "Antibody-tag library":{"Read 1":28,"Index 1 (i7)":8,"Read 2":100}}
 ADT_LIMITATION=("Figure 3—figure supplement 1e names a TruSeq small RNA/i7 Read 2 priming site for ADT Index 1 and Read 2, "
-                "and the Methods give 8 i7 cycles and 100 Read 2 cycles. The loaded primer sequences and physical binding coordinates remain open.")
+                "and the Methods give 8 i7 cycles and 100 Read 2 cycles. The study does not print the loaded primers; "
+                "the drawn Index 1 and Read 2 contacts are the standard TruSeq Small RNA primers on the printed ADT-i7 arm (inferred).")
 READ_SPECS={"Antibody-tag library":(
     sp.read_spec("Read 1",28,"16-base cell barcode and 12-base UMI","extract"),
     sp.read_spec("Index 1 (i7)",8,"ADT-i7 sample index","demultiplex"),
-    sp.read_spec("Read 2",100,"antibody barcode; exact primer entry unresolved","extract"))}
-SEQUENCING_UNAVAILABLE={"Antibody-tag library":ADT_LIMITATION}
+    sp.read_spec("Read 2",100,"antibody barcode from the TruSeq Small RNA site (inferred contact)","extract"))}
 
 
 def oligos():
@@ -395,10 +407,9 @@ def protocol_graph():
      geometry=PCRGeometry.exact(adt_t.chemical_state,p5,i7,statement="Table 5 prints SI-P5-22 and ADT-i7; the precursor uses the inferred bead scaffold."))
  adt_lib_state,ids=_cleanup(g,"adt_spri","1.2× SPRIselect",adt_amp,"1.2× SPRIselect","primers and small products removed",ADT.name,MaterialKind.LIBRARY,ADT)
  reviewed+=["adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_amplified",*ids]
- g.sequence(allocate_library_qc("adt", adt_lib_state),SequencingPlan(library=ADT,primers=ADT_P,acquired_roles=("Read 1",),
-     read_lengths={"Read 1": READ_LENGTHS["Antibody-tag library"]["Read 1"]},
-     read_uses={"Read 1": "extract"},
-     unplaced_reads=tuple(row for row in READ_SPECS["Antibody-tag library"] if row.read != "Read 1"),
+ g.sequence(allocate_library_qc("adt", adt_lib_state),SequencingPlan(library=ADT,primers=ADT_P,acquired_roles=tuple(READ_LENGTHS["Antibody-tag library"]),
+     read_lengths=READ_LENGTHS["Antibody-tag library"],
+     read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "extract"},
      limitation=ADT_LIMITATION))
  g.declare_reviewed_scope([r for r in dict.fromkeys(reviewed) if r in g.materials or r in g.steps],SOURCE)
  return g.require_publishable()

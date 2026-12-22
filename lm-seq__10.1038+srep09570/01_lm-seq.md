@@ -28,7 +28,7 @@
 
 🟢 SI step4 uses10µl cDNA,3µl10×RNA ligase buffer,9.5µl50%PEG8000,3µl10mM ATP,1.5µl20µM HZG885 and3µl T4 RNA ligase1 stock in30µl;22°C12–16h. Add20µl stop solution (10mM Tris-HCl8.0/15mM EDTA), then90µl AMPure for the50µl reaction. Elute22µl/transfer20µl, add36µl AMPure, elute22µl/transfer20µl. Cleanup is a physical workup with uncertain recovery; unreacted primers, adapter, off-products and copied DNA are not assumed perfectly removed.
 
-🟢 SI step4d makes60.1µl PCR:20µl transferred material,8.5µl water,30µl FailSafe PremixE,0.6µl enzyme,0.5µl20µM LC056 and0.5µl20µM sample-index primer. Program95°C1min,18cycles95°C10s/55°C10s/68°C3min, then68°C7min. Original donor ddC chemistry is not copied onto newly synthesized DNA. The model checks an inferred ligated cDNA consistent with the derived junction direction. LC056 pairs to the 33-base donor body, leaving the terminal ddC outside that footprint. The first copy exposes the complement of the HZG883 tail for the index primer. The resulting duplex reference has both inward-facing sites. The PCR entry shows the conditional single-stranded ligation product with its original ddC, carried through quenching, cleanup and transfer. The two verified contacts on the derived duplex are a separate reference. Actual occupied molecules and exact sequencing-primer geometry remain unassigned.
+🟢 SI step4d makes60.1µl PCR:20µl transferred material,8.5µl water,30µl FailSafe PremixE,0.6µl enzyme,0.5µl20µM LC056 and0.5µl20µM sample-index primer. Program95°C1min,18cycles95°C10s/55°C10s/68°C3min, then68°C7min. Original donor ddC chemistry is not copied onto newly synthesized DNA. The model checks an inferred ligated cDNA consistent with the derived junction direction. LC056 pairs to the 33-base donor body, leaving the terminal ddC outside that footprint. The first copy exposes the complement of the HZG883 tail for the index primer. The resulting duplex reference has both inward-facing sites. The PCR entry shows the conditional single-stranded ligation product with its original ddC, carried through quenching, cleanup and transfer. The two verified contacts on the derived duplex are a separate reference. Actual occupied molecules remain unassigned; the sequencing primers are discussed below.
 
 The graph decomposes the one actual30µl PremixE stock into copresent nucleotide and buffer components; these are not independent fresh additions. An N10 index window denotes the unassigned choice of sample-index primer, not a degenerate synthesis pool.
 
@@ -38,7 +38,7 @@ The graph decomposes the one actual30µl PremixE stock into copresent nucleotide
 
 The source-transcription guard has one narrow local formatting exception for HZG885: its parser strips terminal `ddC` entirely and therefore sees only the33nt body. The model preserves the appended physical C. A local check verifies the whole printed `/5phos/...ddC` ordering against main Methods91, and separate checks enforce the34nt donor and blocked acceptor end. Three other whole graph-input oligos remain under strict text matching. This exception does not validate ligation yield, resolve the caption discrepancy or excuse source transcription changes.
 
-🟡 Which wash series is shortened before final poly(A) elution, complete RNA/cDNA molecules and priming occupancy, end heterogeneity, intended ligation junction applicability, adapter/primer off-products, full PCR products, chosen sample indexes/pool membership and exact sequencing-primer landing remain open. The proposed rRNA-depletion and paired-end adaptations, low-input RT/cycle options and short ligation-time comparison stay outside the selected100ng/overnight/single-end branch. Their mention does not create extra method counts. Predecessor and vendor originals remain ordinary unread targets; no absence claim or second absence audit is made.
+🟡 Which wash series is shortened before final poly(A) elution, complete RNA/cDNA molecules and priming occupancy, end heterogeneity, intended ligation junction applicability, adapter/primer off-products, full PCR products and chosen sample indexes/pool membership remain open. The proposed rRNA-depletion and paired-end adaptations, low-input RT/cycle options and short ligation-time comparison stay outside the selected100ng/overnight/single-end branch. Their mention does not create extra method counts. Predecessor and vendor originals remain ordinary unread targets; no absence claim or second absence audit is made.
 
 
 ## Publication readiness
@@ -60,3 +60,21 @@ alternative. Separate pooled aliquots supply Qubit concentration and
 BioAnalyzer size measurements. The pooled stock remaining after those
 allocations supplies sequencing. Assay volumes, chosen individual assay
 and measured values are unassigned.
+
+## Sequencing primers and PCR labels (2026-12-20)
+
+🟢 Results (PMC4381617 JATS line 55) state that the PCR-introduced 3′ adaptor
+"has the index sequencing primer annealing site for Illumina's Small RNA
+sequencing primer"; Methods (line 95) report a single 51-base read and a
+10-base index read on HiSeq 2500. 🟡 The paper prints neither sequencing-primer
+sequence. Under the 2026-12-20 standard-vendor-chemistry rule the readout now
+declares the standard TruSeq Read 1 primer (LC056 builds the TruSeq Read 1
+site) and the TruSeq Small RNA index sequencing primer
+`{{= chem.SMALL_RNA_INDEX_READ_PRIMER }}` from Illumina *Adapter Sequences*,
+both marked inferred. Both land computationally on the representative duplex.
+The PCR step's visible labels now name LC056 and the Table 2 index primer by
+role; volumes and the cycling program are a condition input. Both PCR primer
+contacts are printed: LC056 pairs to the HZG885 body on the ligated strand, and
+the index primer pairs to the complement of the HZG883 tail that exists only on
+the LC056 copy (paired-site view). The sample index remains the Table 2 member
+chosen per sample.

@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
 from protocol_views import assemble_page
@@ -19,16 +19,15 @@ OUT = HERE.parent / "mim-trnaseq.html"
 
 def render() -> str:
     graph = M.protocol_graph().require_publishable()
-    library = graph.sequencing["loaded_library"].library
-    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+    plan = graph.sequencing["loaded_library"]
+    library = plan.library
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(M.READ_SPECS, M.READ_SPECS_NOTE),
-        panel(duplex_rows(library, label="representative I1 library", unpaired=unpaired),
-              caption=M.FINAL_CAPTION),
+        sp.diagram(library, plan.primers, caption=M.FINAL_CAPTION),
         info("The ten-base ligation-adapter segment identifies the sample in read "
              "processing. The six-base PCR index belongs to a separate physical site. "
              "Recovered tRNA sequence and its substitution patterns inform analysis "
@@ -46,6 +45,11 @@ def render() -> str:
             ("amplified", "pcr_aliquot"),
             ("library_gel_band", "post_pcr_eluate"),
         )),
+        '<details><summary>Sequencing-primer sites on the I1 library</summary>',
+        sp.section(library, plan.primers, required_roles=plan.required_roles,
+                   read_lengths=plan.read_lengths, read_uses=plan.read_uses,
+                   unplaced_reads=plan.unplaced_reads, unassigned_roles=plan.unassigned_roles),
+        '</details>',
         '<details><summary>I1 adapter and primer orders, spacer and variant scope</summary><seq>',
         *oligo_rows(M.oligos()), '</seq>', info(M.CAVEAT), '</details>',
         '<details><summary>Conditional PCR contact on the circular cDNA</summary>',

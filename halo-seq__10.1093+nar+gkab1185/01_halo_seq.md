@@ -135,3 +135,24 @@ The input and pulldown paths carry their respective RNA preparations
 through the 100 ng allocation. The later authors' guide is evidence for
 a kit-family example. The exact study depletion formulation, adapter
 and index stocks still need source confirmation.
+
+## Inferred TruSeq-type library and publication review (2026-12-20)
+
+🟡 Under the 2026-12-20 rule for standard vendor chemistry, the separately supplied
+KAPA adapters are drawn as a TruSeq-type dual-index Y adapter (P5, i5 window, Read 1
+arm and 3′ dT; Read 2 arm, i7 window and P7 complement), and the KAPA Library
+Amplification Primer Mix as P5 and P7 outer primers. The guide states that the
+dU-marked second strand is not amplified, so the copied library follows the first cDNA
+strand. Supporting evidence: the authors' later protocol (PMC9097300, cutadapt example)
+trims `AGATCGGAAGAGCACACGTCTGAACTCCAGTCA` and `AGATCGGAAGAGCGTCGTGTAGGGAAAGA`, the
+TruSeq Read 1 and Read 2 adapter read-through. The KAPA sheets do not print primer
+sequences. The index configuration, index members and index-read cycles stay
+unassigned; they are declared as unassigned sequencing roles.
+
+The photochemistry predecessors were checked for procedural scope: the Methods state
+"Halo-DBF was synthesized as previously described (20)" (Li et al. 2017, ACS Chem Biol,
+[doi:10.1021/acschembio.7b00519](https://doi.org/10.1021/acschembio.7b00519); no open
+full text found) and cite refs 20–21 for the oxidation mechanism. The schematic uses
+the ligand as a supplied reagent and draws no adduct, so neither reference supplies a
+step of the depicted route. The open route starts at the dA-tailed cDNA because the
+fragmentation and cDNA steps carry no assigned sequence.

@@ -13,11 +13,12 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 import illumina as il
 from nanoseq_chem import (oligo_scene, a_tailed_fragment, ddbtp_blocked_nick, duplex_adapter_end,
-                          hpych4v_fragment, umi,
+                          hpych4v_fragment, umi, R1_FORK, R1_STEM, R2_STEM, R2_FORK,
                           NANOQPCR1, NANOQPCR2, NANOQPCR2_PROTOCOL)
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from pcr import PCRGeometry
+from chemdraw import complement_segments
 from protocol_model import molecule, role
 
 AM = "Abascal et al. 2021 author manuscript"
@@ -38,7 +39,7 @@ SUMMARY = ("The view starts with 3′ dA-tailed genomic fragments. Earlier HpyCH
            "provides the genomic CA at the start of the selected read, and Klenow tailing "
            "provides the ligation end. Duplex-adapter ligation adds the random three-base "
            "barcode used for consensus analysis.")
-CAVEAT="Selected HpyCH4V plus ddBTP route, without the optional diversity spacer. Complete historical xGen1080799 adapter strands, primer footprints and UDI index widths remain unassigned. The expected product shows primer-derived ends from the cited dried UDI families. Proposed nick-termination chemistry remains a candidate mechanism (SI Note4)."
+CAVEAT="Selected HpyCH4V plus ddBTP route, without the optional diversity spacer. IDT does not print the xGen 1080799 adapter strands; the TruSeq-type Read 1 and Read 2 arms are inferred from the published NanoPCR primers, the cited UDI primer arms and reads that start with the barcode. UDI index widths remain unassigned. The expected product shows primer-derived ends from the cited dried UDI families. Proposed nick-termination chemistry remains a candidate mechanism (SI Note4)."
 SEQUENCING="The instrument acquires 150 bases per mate on HiSeq 2500, HiSeq X or NovaSeq. Barcode extraction and adapter clipping happen after acquisition. Source read starts NNNTCA or NNNXTCA: 3 random barcode bases, optional spacer, adapter T and HpyCH4V CA. The no-spacer representative is drawn; index acquisition and cycles remain unassigned."
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
 READ_SPECS = (
@@ -56,17 +57,28 @@ def core_parts():
 
 
 def adapted_precursor():
-    left = role("Native xGen left arm", inferred=True)
-    right = role("Native xGen right arm", inferred=True)
+    """Each ligated strand carries the Read 1 arm 5′ and the Read 2-complement arm 3′."""
     core = core_parts()
-    scene = Scene.duplex(
-        [left, *core, right], on=core[2].name,
-        label="INFERRED — paired ligated genomic core retaining the adapter barcodes",
-        unpaired=tuple(part.name + "'" for part in (left, *core, right) if part.is_role_token()),
-    )
-    scene.note("top", "The paired core is shown locally. Native xGen arms and "
-               "separate qPCR and UDI primer contacts remain unassigned.")
+    bottom_core = complement_segments(core)
+    scene = Scene()
+    scene.strand("top", (R1_FORK, R1_STEM, *core, R2_STEM, R2_FORK),
+                 label="INFERRED — ligated strand with TruSeq-type adapter arms")
+    scene.anneal("bottom", (R1_FORK, R1_STEM, *bottom_core, R2_STEM, R2_FORK), to="top",
+                 pair=(bottom_core[3].name, core[3].name),
+                 unpaired=(R1_FORK.name, R2_FORK.name, bottom_core[3].name),
+                 label="INFERRED — complementary ligated strand")
+    scene.note("top", "Adapter stems pair; the Read 1 and Read 2 forks stay single-stranded.")
     return scene
+
+
+QPCR_AMPLICON = Construct((
+    Segment("NanoPCR1", NANOQPCR1.top(), "r1"),
+    Segment("Read 1 arm beyond NanoPCR1", il.TRUSEQ_READ1[len(NANOQPCR1.top()):], "r1", inferred=True),
+    *core_parts(),
+    Segment("Read 2 arm complement inside NanoPCR2", revcomp(il.TRUSEQ_READ2)[:-len(NANOQPCR2.top())], "r2", inferred=True),
+    Segment("NanoPCR2 complement", revcomp(NANOQPCR2.top()), "r2"),
+), name="INFERRED — NanoPCR1/NanoPCR2 qPCR amplicon")
+assert il.TRUSEQ_READ1.startswith(NANOQPCR1.top()) and il.TRUSEQ_READ2.startswith(NANOQPCR2.top())
 
 
 def udi_parts(platform, arm, index_feature):
@@ -94,9 +106,7 @@ def final_library():
         Segment("i5-derived P5", il.P5, inferred=True),
         role("unassigned i5", molecular_feature=I5),
         Segment("i5-derived constant arm", il.TRUSEQ_READ1, inferred=True),
-        role("left unresolved span"),
         *core_parts(),
-        role("right unresolved span"),
         Segment("i7-derived constant arm complement", revcomp(il.TRUSEQ_READ2), inferred=True),
         role("unassigned i7", molecular_feature=I7),
         Segment("i7-derived P7 complement", il.P7_RC, inferred=True),
@@ -226,10 +236,11 @@ def protocol_graph():
     graph.react("sample_qpcr","Sample and dilute aliquot; retain main stock",StepKind.SAMPLING,((ligated,InputRole.TEMPLATE),(dilution_500,InputRole.CONDITION)),(aliquot,quantified),changes_molecule=False)
     readout = graph.product("qpcr_readout", "qPCR concentration (fmol/µl, 1:500 dilution)",
                             MaterialKind.CONDITION)
-    qpcr_products=graph.product("qpcr_products","quantification PCR amplicons in assay aliquot",MaterialKind.MOLECULAR,state=molecule("qPCR amplicons; native complete ends unassigned",(
-                                Segment("possible NanoPCR1-derived end", NANOQPCR1.top(), inferred=True),
-                                role("analytical amplicon interior; assay primer occupancy unassigned"),
-                                Segment("possible NanoPCR2-derived end", revcomp(NANOQPCR2.top()), inferred=True))))
+    qpcr_products=graph.product("qpcr_products","quantification PCR amplicons in assay aliquot",MaterialKind.MOLECULAR,
+                                state=Scene.duplex(list(QPCR_AMPLICON), on=QPCR_AMPLICON.segments[0].name,
+                                                   label=QPCR_AMPLICON.name,
+                                                   unpaired=tuple(p.name + "'" for p in QPCR_AMPLICON if p.is_role_token())),
+                                inferred=True)
     graph.react("qpcr", "qPCR-quantify a 1:500 aliquot", StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE),
                  *((primer, InputRole.STRUCTURAL) for primer in sample_primers),
@@ -238,8 +249,9 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     aliquot.state, reason="Only the diluted analytical aliquot enters this reaction. "
                                           "Its measured concentration sets the bottleneck for the retained "
-                                          "ligated stock. Historical adapter strands and the native qPCR "
-                                          "landing sites remain open."))
+                                          "ligated stock. NanoPCR2 can prime on the inferred Read 2-complement "
+                                          "arm of each ligated strand; NanoPCR1 primes on the copied Read 1 "
+                                          "arm. The KAPA P5/P7 primers have no site before UDI PCR."))
     graph.annotate(SourceDiscrepancy(
         "nanoqpcr2", "NanoPCR2 sequence differs across sources",
         (SourceClaim(VOR, NANOQPCR2.top()),
@@ -284,8 +296,8 @@ def protocol_graph():
     programme = graph.input("production_pcr_programme", "98/65 °C cycling, 14 cycles at the modeled 0.3 fmol input",
                              MaterialKind.CONDITION, source=production_source)
     graph.declare_reviewed_scope((udi_well.id, "identify_udi_well", programme.id), production_source)
-    retained_core = ligation_view.strands["top"].segs[1:-1]
-    copied_library = Construct((*FINAL.segments[:4], *retained_core, *FINAL.segments[-4:]),
+    retained_core = ligation_view.strands["top"].segs[2:-2]
+    copied_library = Construct((*FINAL.segments[:3], *retained_core, *FINAL.segments[-3:]),
                                name=FINAL.name)
     amplified = graph.product("amplified", "UDI-indexed NanoSeq library", MaterialKind.LIBRARY,
                               state=copied_library)
@@ -296,8 +308,8 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     diluted.state, reason="Production uses the bottlenecked ligated stock. Quantification PCR "
                     "products are separate and do not supply sites for the UDI primers. The cited arms "
-                    "define product ends. Historical 1080799 adapter specifications "
-                    "identify duplex barcodes but leave native PCR contacts open."),
+                    "define product ends. The i7 primer's Read 2 end can prime on the inferred adapter "
+                    "arm; the i5 primer's Read 1 end primes on the copied Read 1 arm."),
                 source=PE)
     first_recovery = _cleanup(graph, "post_pcr_first", "first 0.7x AMPure cleanup",
                               amplified, beads, amplified.state, kind=MaterialKind.LIBRARY)

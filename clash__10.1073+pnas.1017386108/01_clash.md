@@ -4,7 +4,59 @@ Defining original: https://doi.org/10.1073/pnas.1017386108
 
 Kudla et al.(2011), *Cross-linking, ligation, and sequencing of hybrids reveals RNA–RNA interactions in yeast*.
 
-## Originals read
+## Originals read (current, 2026-12-22)
+
+🟢 Published article `pnas.1017386108_PMC3116431.html.txt`: abstract1121, rationale1127–1129, Fig1 caption1137, Results1142–1151 and Methods1218–1220.
+
+🟢 Published CLASH SI (`user_pnas.201017386si.pdf`, user browser download 2026-12-22, MANIFEST "moredocs6"), read in full: SI Materials and Methods (Plasmids and Strains; Cross-Linking, Library Preparation, and Sequencing; Reference Sequences; Bioinformatic Analyses; 3′ Mapping of Truncated U2), Figs. S1–S7 legends, Table S1.
+
+🟢 Dataset S1 (`user_clash_sd01.xls`): scoring table of the 253 snoRNA–rRNA clusters and chimera listings. It contains no oligos. The snR55 cluster supports the Figure 2A example used on the page.
+
+🟢 Cited CRAC SI (`user_crac_0901997106si.pdf`, also in this directory). The CLASH SI names it as "the detailed protocol in the supporting information for the article by Granneman et al.". Read in full; see `crac__10.1073+pnas.0901997106/01_crac.md`.
+
+`tools/scrape_primers.py` was run on the directory; the Solexa oligo hits were verified in the SI text.
+
+## Library oligonucleotides (CLASH SI, verbatim)
+
+- Solexa 5′: 5′-/InvddT/GTTCAGAGUUCUACAGUCCGACGAUC-3′ (IDT)
+- Solexa 3′: 5′-rAppTCGTATGCCGTCTTCTGCTTGT/ddC/-3′ (IDT)
+- Solexa RT oligo: 5′-CAAGCAGAAGACGGCATAC-3′
+- Solexa PCR Forw: 5′-AATGATACTGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA-3′
+- Solexa PCR Rev: 5′-CAAGCAGAAGACGGCATACGA-3′
+
+These are identical to the Solexa entries of CRAC Table S5. The CLASH SI does not mark the RNA part of the 5′ linker. The model takes the boundary GTT | CAGAG… from the italics in CRAC Table S5, the detailed protocol the CLASH SI cites. The two papers come from the same laboratory, and the CLASH Nop1/Nop56/Nop58 data are the 2009 CRAC datasets. The oligos are defined locally in `tools/clash.py` from the CLASH SI; no CRAC constructor is imported. The interlock is computed there, and the module raises if it fails: RT primer = reverse complement of 3′ linker bases 3–21; PCR Rev = reverse complement of bases 1–21; the 3′ 21 bases of PCR Forw equal the 5′ linker read as DNA.
+
+The miRCat33 linker in the SI belongs only to the separate total-RNA U2 3′-end mapping assay (TA cloning), not to the CLASH library.
+
+## Chemistry and model
+
+🟢 HTP-tagged Nop1/Nop56/Nop58 yeast, in vivo UV, IgG Sepharose, TEV, RNace-IT 1 U for 5 min at 37 °C (CLASH SI), 6 M guanidine and nickel. On-bead TSAP, 3′ linker ligation (no ATP, 25 °C), PNK/[γ-32P]ATP and 5′ linker ligation (1 mM ATP, 16 °C) follow the cited CRAC SI. Then imidazole elution, TCA, NuPAGE/nitrocellulose selection, proteinase K, RT with the Solexa RT oligo, PCR with Solexa PCR Forw/Rev and gel purification. Sequencing was single-end 50 nt on the Illumina–Solexa platform. The CLASH SI says: "Because linker ligation reactions were performed at either 16 °C or 25 °C, RNA stem structures were apparently largely preserved, allowing formation of chimeras."
+
+🟡 Timing of the RNA–RNA join: RNase A/T1 leaves 5′ hydroxyls, and T4 RNA ligase needs a 5′-phosphate donor. The 3′ linker reaction contains no ATP, so only the preadenylated linker can be joined there. The page therefore places the arm-to-arm join in the ATP-containing 5′ linker reaction, after PNK. This is an end-chemistry inference, labelled INFERRED on the page. Neither SI states which reaction formed the chimeras.
+
+🟡 Read 1 primer: Illumina Small RNA Sequencing Primer, inferred standard vendor chemistry (2026-12-20 rule). It ends at the copied 5′ linker, so Read 1 starts at the 5′ arm of the chimera.
+
+Representative molecule: the RDN18–snR55 chimera of Figure 2A. The printed paired intervals are RDN18 1266–1277 and snR55 80–91, with a G–U wobble. The flanks are placeholders. The two arms are drawn paired until they are joined.
+
+## Published discrepancies
+
+- UV dose for the same Nop1/Nop56/Nop58 experiments: CLASH SI "1.6 mJ/cm2"; CRAC SI "1.6 J/cm2". Neither source resolves it, and the model does not compute with it. Declared as a `SourceDiscrepancy` on the crosslinking step.
+- Solexa PCR Forw position 9 is T, whereas the Illumina P5 / small RNA PCR primer 1 has G. Both supplements print the same sequence. Declared on `pcr_fwd`, as on the CRAC page.
+
+## Linked sources and disposition
+
+- CRAC 2009 main article and SI: read (procedural delegate).
+- Granneman CRAC SI references (Pak and Fire 2007; Ule 2003) cover Sanger-route oligos only and are not relevant here.
+- Brr2-HTP variant (culture-medium irradiation, polysome spins): described in the SI and not drawn separately; it uses the same library chemistry.
+- SuperScript III and Illumina procedures: standard vendor chemistry.
+
+No missing-information claim is made. No public reads were sampled.
+
+## History (superseded passes)
+
+The sections below record earlier capped passes made while both supplements were unavailable. Their open items are resolved by the SI reading above.
+
+### Earlier originals-read record
 
 🟢 Published article `pnas.1017386108_PMC3116431.html.txt`: abstract1121, rationale1127–1129, Fig1 caption1137, Results1142–1151 and Methods1218–1220. Article identity/title and exact SI/predecessor links checked. Original SI PDF and datasetXLS remain gated; the failed EuropePMC XML route does not make the article unavailable because its published PMC HTML is readable. Mandatory full-bundle scraper run after resumed retrieval: one non-library Northern-probe hit, checked against its source context and not used as a library primer. Preliminary2026-10-28 reading is history, not an independent second pass.
 

@@ -17,7 +17,7 @@ import seqprimers as sp
 TITLE = "DMS-MaPseq — mutations report RNA structure"
 NOTES = "01_dms-mapseq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.4057">Zubradt et al., <i>Nature Methods</i> (2017)</a>.'
-SUMMARY = "The walkthrough starts with size-selected, DMS-modified RNA carrying the ligated 3′ linker. TGIRT records lesions as cDNA substitutions. A custom oNTI202 primer reads the mutation-bearing cDNA in 50 cycles of Read 1. The indexing PCR primer adds a six-base sample index; its native acquisition is unassigned."
+SUMMARY = "The walkthrough starts with size-selected, DMS-modified RNA carrying the ligated 3′ linker. TGIRT records lesions as cDNA substitutions. A custom oNTI202 primer reads the mutation-bearing cDNA in 50 cycles of Read 1. The indexing PCR primer adds a six-base TruSeq sample index; the Methods report only the 50-nt Read 1 and do not state the index-read cycles."
 CAVEAT = ("This page follows the genome-wide TGIRT branch. Targeted and UMI-targeted branches have different conversion. "
           "The 3′ dideoxy-C of linker-2 is a nucleotide, while the RT primer's internal iSp18 is a non-nucleotide spacer. "
           "Physical circles retain that spacer; the displayed PCR product is the primer-derived candidate excluding it. "
@@ -165,8 +165,10 @@ def protocol_graph():
     recj=graph.input("recj","RecJ exonuclease",MaterialKind.CATALYST)
     cleaned=graph.product("linker_depleted","RNA after excess-linker digestion",MaterialKind.MOLECULAR,state=linked.state)
     linker_fragments=graph.product("linker_fragments","digested excess linker",MaterialKind.MOLECULAR)
-    graph.react("digest_linker","Digest excess linker with deadenylase/RecJ (30°C, 1 h)",StepKind.DIGESTION,
-                ((linked,InputRole.TEMPLATE),(deadenylase,InputRole.CATALYST),(recj,InputRole.CATALYST)),(cleaned,linker_fragments))
+    digest_condition=graph.input("digest_linker_condition","30 °C for 1 h",MaterialKind.CONDITION)
+    graph.react("digest_linker","Digest excess linker with deadenylase/RecJ",StepKind.DIGESTION,
+                ((linked,InputRole.TEMPLATE),(deadenylase,InputRole.CATALYST),(recj,InputRole.CATALYST),
+                 (digest_condition,InputRole.CONDITION)),(cleaned,linker_fragments))
     graph.mark_terminal(Terminal(linker_fragments.id,Disposition.UNRESOLVED,reason="Recovery of each digested linker fragment is not represented."))
     ribozero=graph.input("ribozero","RiboZero rRNA-depletion reagent",MaterialKind.SELECTION)
     depleted=graph.product("rrna_depleted","rRNA-depleted linker-ligated RNA",MaterialKind.MOLECULAR,state=cleaned.state)
@@ -180,21 +182,30 @@ def protocol_graph():
     cdna=graph.product("cdna","RNA–cDNA hybrid with the mutation-bearing copy",
                        MaterialKind.MOLECULAR,
                        state=reverse_transcription_product(depleted.state))
-    graph.react("reverse_transcribe","Read through DMS lesions with TGIRT (57°C, 1.5 h)",
+    rt_condition=graph.input("rt_condition","57 °C for 1.5 h",MaterialKind.CONDITION)
+    graph.react("reverse_transcribe","Read through DMS lesions with TGIRT",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((depleted,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
-                 (tgirt,InputRole.CATALYST)),(cdna,))
+                 (tgirt,InputRole.CATALYST),(rt_condition,InputRole.CONDITION)),(cdna,))
     rnase=graph.input("rnase","NaOH RNA hydrolysis condition",MaterialKind.CONDITION)
     clean_cdna=graph.product("clean_cdna","Phosphorylated cDNA after RNA hydrolysis",
                              MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P", mod3="OH"), chemical_state=CDNA)
-    rna_waste=graph.product("rna_waste","Hydrolyzed RNA and linker-bearing material",
+    rna_waste=graph.product("rna_waste","Hydrolyzed RNA fragments",
                             MaterialKind.MOLECULAR)
-    graph.react("remove_rna","Hydrolyze RNA with NaOH (95°C, 3 min)",StepKind.CHEMICAL_CONVERSION,
-                ((cdna,InputRole.TEMPLATE),(rnase,InputRole.CONDITION)),
-                (clean_cdna,rna_waste))
+    # Alkaline hydrolysis cuts the RNA backbone, so the DNA linker is released from the
+    # former RNA 3' end with a 5'-hydroxyl and its 3' ddC; it cannot circularize.
+    released_linker=graph.product("released_linker","Released 18-nt linker-2 DNA",
+                                  MaterialKind.WASTE, inferred=True,
+                                  state=_single(linker_parts(), "released linker-2 DNA", mod5="OH", mod3="ddC"))
+    hydrolysis_condition=graph.input("hydrolysis_condition","95 °C for 3 min",MaterialKind.CONDITION)
+    graph.react("remove_rna","Hydrolyze RNA with NaOH",StepKind.CHEMICAL_CONVERSION,
+                ((cdna,InputRole.TEMPLATE),(rnase,InputRole.CONDITION),(hydrolysis_condition,InputRole.CONDITION)),
+                (clean_cdna,rna_waste,released_linker))
     graph.mark_terminal(Terminal(
         rna_waste.id, Disposition.UNRESOLVED,
-        reason="The source leaves the recovery of the RNA fragments and DNA linker unassigned."))
+        reason="NaOH degrades the RNA template; the Methods then precipitate and gel-purify the cDNA and do not say how much RNA hydrolysate is carried along."))
+    graph.discard(released_linker,
+        "INFERRED — the released 18-nt linker DNA is shorter than the excess RT primer that the Methods remove by gel purification after precipitation.")
     precipitated=graph.product("precipitated_cdna","Ethanol-precipitated cDNA fraction",
                                MaterialKind.MOLECULAR,state=clean_cdna.state,chemical_state=CDNA)
     ethanol=graph.input("cdna_precipitation_ethanol","Ethanol precipitation condition",MaterialKind.CONDITION)
@@ -288,10 +299,12 @@ def protocol_graph():
                 (pcr_template,), geometry=complementary)
     library=graph.product("library","PCR-completed DMS-MaPseq library",
                           MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    graph.react("library_pcr","Complete indexing within the 9–13-cycle Phusion program",
+    pcr_program=graph.input("pcr_program","9–13 cycles of Phusion PCR",MaterialKind.CONDITION)
+    graph.react("library_pcr","Complete indexing in the remaining PCR cycles",
                 StepKind.PCR,
                 ((pcr_template,InputRole.TEMPLATE),(later_forward,InputRole.STRUCTURAL),
-                 (later_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                 (later_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                 (pcr_program,InputRole.CONDITION)),
                 (library,),geometry=StrandPCRGeometry(
                     duplex,
                     (PCRStrandContact("indexed_copy", later_forward.id, forward_primer, len(PCR_FORWARD)),
@@ -303,14 +316,14 @@ def protocol_graph():
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
         read_uses=READ_USES, unassigned_roles=("Index 1 (i7)",),
         limitation="Published genome-wide Methods assign 50-base single-end Read 1 to oNTI202 "
-                   "on HiSeq 4000 and specify a six-base TruSeq PCR index. Technical index "
-                   "acquisition and cycle counts remain open."))
+                   "on HiSeq 4000 and specify a six-base TruSeq PCR index. They do not state "
+                   "the index-read primer or its cycle count."))
     graph.declare_reviewed_scope((
-        "deadenylase","recj","digest_linker","ribozero","deplete_rrna",
+        "deadenylase","recj","digest_linker_condition","digest_linker","ribozero","deplete_rrna",
         "rna","dms","modify","zinc","fragment","size_rule","size_select",
         "phosphatase","dephosphorylate","linker","ligase","ligate_linker",
-        "rt_primer","tgirt","reverse_transcribe","rnase","remove_rna",
+        "rt_primer","tgirt","rt_condition","reverse_transcribe","rnase","hydrolysis_condition","remove_rna","released_linker",
         "cdna_precipitation_ethanol","precipitate_cdna","cdna_gel","gel_purify_cdna","circligase","circularize","pcr_forward","pcr_reverse","pcr_polymerase",
         "allocate_index_primer","copy_indexed","allocate_forward_primer","copy_complement",
-        "library_pcr","library"),SOURCE)
+        "pcr_program","library_pcr","library"),SOURCE)
     return graph.require_publishable()

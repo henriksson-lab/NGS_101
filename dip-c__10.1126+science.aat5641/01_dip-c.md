@@ -1,43 +1,57 @@
 # Dip-C
 
-## 1. What it is
+## What it is
 
-A single-cell chromatin-conformation method that combines proximity ligation with multiplex end-tagging amplification (META) to obtain dense diploid contact maps.
+Dip-C uses proximity ligation and multiplex end-tagging amplification
+(META) to reconstruct single-cell diploid chromatin contacts. The open
+diagram follows a representative linear product from the MboI branch.
+The defining Figure 1A also shows circular ligation products.
+[Published article](https://doi.org/10.1126/science.aat5641)
 
-## 2. Sources and evidence
+## From a ligated cell to the META library
 
-- 🟢 Tan et al., *Science* 2018, DOI [10.1126/science.aat5641](https://doi.org/10.1126/science.aat5641), defining paper.
-- 🟢 Tan et al., *Nature Protocols* 2021, [PMC8225968](https://pmc.ncbi.nlm.nih.gov/articles/PMC8225968/), detailed Dip-C/META procedure.
-- 🟢 The workflow omits biotin fill-in and streptavidin enrichment.
-- 🟢 The detailed protocol permits MboI, DpnII, NlaIII, or combinations; the schematic draws its default MboI example rather than claiming one universal Dip-C cut site.
-- 🟡 Canonical outer sequencing arms are a kit-level reconstruction.
+The original Supplementary Methods describe two MboI variants. The
+diagram follows the human GM12878 replicate 1 scope. The 2018 procedure
+ligates compatible ends without biotin enrichment, then sorts intact
+ligated single cells and releases the contact DNA. Reference 10
+describes the precursor used to design the replicate 1 branch.
+[Original Supplementary Materials, pp. 19–22](https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-All.pdf)
+[Stevens et al. 2017, cited reference 10](https://doi.org/10.1038/nature23001)
 
-## 3. Distinguishing chemistry
+The original twenty-member META pool has a twenty-base tag upstream of
+the nineteen-base mosaic end and a phosphorylated short complement.
+The diagram selects two different members and shows their transfer to
+opposite strands with the inferred Tn5 stagger. The template proceeds
+through transposase removal and the initial copy-completion hold.
+The first PCR uses the corresponding tag-plus-mosaic primers. The
+second PCR uses a new forty-primer pool to add the two read-primer
+handles. The third PCR uses the named NEB universal and index primer
+family to add the outer P5 and P7 ends. The diagram shows the E7335 Set 1
+register, with one six-base i7 interval. The study also names Sets 2–4.
+Exonuclease I digests unused primers between rounds. The depicted
+orientation is a representative full-ended library within the
+amplification mixture.
+[Original META oligo orders and PCR sequence, pp. 20–22](https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-All.pdf)
+[NEB period E7335 oligo manual, pp. 7–9](https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs)
 
-After contact ligation and single-nucleus isolation, META introduces transposon end tags and amplifies genomic material. That branch is neither PCR-only classical scHi-C nor phi29 MDA-based snHi-C.
+The indexed preparation proceeds through column cleanup and bead size
+selection. The source quantifies sequenceable molecules by qPCR because
+partial and incompatible adapter products can remain. The original
+library table reports cell-specific bead ratios and paired 250-base
+acquisition.
+[Original Table S2](https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-S2.xlsx)
 
-🟢 The detailed protocol notes that each read begins with 39 bases of META transposon sequence before usable genomic sequence; this read boundary does not assign the width or sequence of the physical META ends in the PCR inputs.
+## Sequencing readout
 
-## 4. Oligo evidence still needed
+HiSeq 2500 reads run inward from the two compatible read sites. Each
+mate contains its twenty-base META tag and nineteen-base mosaic end
+before genomic DNA in the selected molecule. The pinned analysis
+searches the motif in both mates and recognizes read-through in reverse
+complement. The original sample index member and any index-read
+acquisition remain open. The public deposit SRP149125 remains unsampled.
+[Original trimming patch](https://github.com/tanlongzhi/dip-c/blob/418051ab7206cc790afacdb8d3fdff099014be67/patch/trim.c#L310)
+[Original study deposit](https://www.ncbi.nlm.nih.gov/sra?term=SRP149125)
 
-🔴 The accessible defining-paper text and 2021 protocol identify the META read-prefix
-length, but do not print the complete transposon oligos, their modifications, or the
-outer sequencing shell. The defining paper points to Materials and Methods and Tables
-S1–S2 in its supplemental package; those files are listed by PMC but require manual
-retrieval in this source workflow. The same paper deposits raw reads as **SRP149125**
-and processed data as **GSE117876**. A consensus of read prefixes from the raw reads
-could support a labelled inference about sequenced bases, after verifying sample and
-run provenance; it cannot establish the ordered oligos or chemical modifications.
-An inventor-associated [META patent](https://patents.google.com/patent/WO2018217912A1/en)
-(Example VII and Example XI) publishes a twenty-member family of transposon priming-site
-sequences and explicitly discusses Dip-C. 🟡 These are candidate source sequences, not
-proof of which members or complete transposomes were used for the 2018 libraries; no
-patent sequence is promoted into the schematic without that cross-check.
-
-## Bounded primary-source checkpoint, 2026-10-16
-
-Original PMC6360088 text39–45 confirms META and omission of biotin pulldown. Figure1A (text409–411) explicitly permits both linear and circular ligation products. The diagram now qualifies its representative molecule and keeps candidate META off-products unresolved rather than claiming physical removal. Exact digestion/sorting implementation, the earlier39-base prefix illustration, complete library strands and acquired run remain deferred to original supplementary/detailed methods. The source search stops here for this layer; it establishes no publication-wide absence.
-
-The original META route has three PCR rounds. Tan et al. (2019), Methods, explicitly contrasts the original second and third PCRs with a later Nextera alternative. Tan et al. (2021), Before you begin, identifies the two additional primer-removal and PCR stages and the 39-base META prefix in both reads. The schematic uses that stage order and keeps the individual primer orders, native molecular registers and original supplement open.
-
-The 61 records in NCBI RunInfo for the published SRP149125 deposit are paired HiSeq 2500 runs averaging 500 bases per spot. This confirms paired acquisition for the original series. The exact individual mate cycles, index acquisition and historical META primer contacts remain open. [Published data-availability statement](https://pmc.ncbi.nlm.nih.gov/articles/PMC6360088/) · [SRP149125](https://www.ncbi.nlm.nih.gov/sra?term=SRP149125)
+The later Dip-C methods describe additional enzyme and library options.
+The diagram uses the original 2018 source for the selected preparation.
+[Later detailed method](https://pmc.ncbi.nlm.nih.gov/articles/PMC8225968/)

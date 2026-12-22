@@ -97,3 +97,17 @@ same-cell transcript branch. The early readout separately shows the
 representative rPVL reporter library and the physically distinct i5/i7
 well indexes. Historical primer contacts and physical index cycles
 remain open. [A03 run](https://www.ncbi.nlm.nih.gov/sra/SRR11907647) · [A04 run](https://www.ncbi.nlm.nih.gov/sra/SRR11907648)
+
+## Nextera XT RNA library (2026-12-20)
+
+The remaining `unassembled` hold concerned the RNA branch's kit revision
+and occupied primer sites. The RMD-101 manual continues the RamDA cDNA
+through the standard Nextera XT route. Under the 2026-12-20
+standard-chemistry rule the page now draws it 🟡 inferred: Tn5 joins
+s5/s7 mosaic-end adapters with nine-base gaps, the gaps are filled at the
+start of the index PCR, and Nextera XT i5/i7 primers add P5/i5 and P7/i7.
+The NovaSeq readout uses the Nextera Read 1 and Read 2 primer sites.
+Index members and index acquisition remain unreported, and so do the
+library-quantification qPCR primers, which are recorded as a PCR primer
+exception. The photocleavable linker remnant stays on the released tag
+template and does not enter the indexed lectin library.

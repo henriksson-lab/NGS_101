@@ -1,5 +1,69 @@
 # scTEM-seq
 
+## Selected single-cell routes reviewed 2026-12-19
+
+This schematic follows endogenous genomic DNA and polyadenylated RNA from
+one cell. The genomic branch uses the second-generation Alu well A1
+example with zero stagger. The matched RNA follows the independently
+cited G&T and Smart-seq2 route. The two libraries remain separate through
+physical pooling and sequencing.
+[Defining article](https://doi.org/10.1038/s41598-022-09765-x)
+[Original Supplementary Information](https://www.ebi.ac.uk/biostudies/files/S-EPMC8986802/41598_2022_9765_MOESM1_ESM.docx)
+
+### Genomic Alu library
+
+1. The described G&T separation sends genomic DNA into magnetic-bead
+   bisulfite conversion. Hunt elutes it directly into uracil-tolerant
+   Alu PCR and leaves the MagBeads in the well. 🟡 The page draws one
+   representative converted Alu strand whose primer sites follow from the
+   published AluYa5-designed primers (the C-free forward region has the
+   converted-strand sense; the C-rich reverse region anneals to that strand).
+   Only the reverse primer can initiate on the native converted strand; the
+   forward primer anneals to the first-cycle copy. Individual loci can
+   mismatch these consensus sites (2026-12-20 unresolved-primer round).
+2. Published Tables S1/S2 select i501_F and i701_R for the A1
+   example. The forward and reverse reads start with the respective
+   internal 8-base indexes `TAGATCGC` and `TCGCCTTA` on the compatible
+   product. The common partial adapters face outward before pooling.
+3. Recovered Supplementary Figure S2C shows both second-generation
+   orientations. Each carries internal 8-base well indexes before a
+   pooled PCR adds two separate 8-base outer adapter indexes. In the
+   A1 orientation the published E7780-compatible primer families
+   extend across the two partial adapters. The protocol selects the
+   named NEBNext family and leaves the kit revision and native
+   outer index members open.
+4. The study purifies the first PCR, measures and normalizes it,
+   then pools the wells for the five-cycle indexing PCR. It purifies
+   and normalizes indexed pools again before MiSeq. The protocol
+   reports paired reads and demultiplexing by outer indexes, followed
+   by the internal indexes. Neither the 10-base analysis trims nor the
+   physical 8-base index widths establish exact instrument cycle counts.
+
+### Matched RNA library
+
+The cited Macaulay G&T procedure uses a biotin-TEG
+`AAGCAGTGGTATCAACGCAGAGTAC`–dT30VN capture primer on streptavidin beads.
+It switches templates with `AAGCAGTGGTATCAACGCAGAGTACrGrG+G` and amplifies
+with `AAGCAGTGGTATCAACGCAGAGT` (ISPCR). The diagram shows one compatible
+on-bead RT and template-switch product. These orders come from the
+G&T procedure, with exact study-specific oligo stock and copy registers
+unassigned.
+[Macaulay et al. G&T-seq](https://doi.org/10.1038/nmeth.3370)
+
+The other directly cited RNA method, Angermueller et al., uses Nextera XT
+on the G&T cDNA. The compatible RNA library shows an S5/S7-tagged
+fragment, its staggered ends filled during the initial PCR hold, and
+reciprocal index-PCR copies with both terminal arms. The study reports
+paired NextSeq processing and a separate PhiX spike-in. The selected RNA
+index members, their acquisition and exact mate lengths remain open.
+The study’s separate reference to Guo et al. needs follow-up for its
+procedural applicability. No raw reads were sampled.
+[Angermueller et al. original](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/)
+[Guo et al., additional cited source](https://doi.org/10.1038/nature13544)
+
+## Earlier source passes
+
+
 **Defining source:** doi:10.1038/s41598-022-09765-x.
 
 ## Molecular boundary

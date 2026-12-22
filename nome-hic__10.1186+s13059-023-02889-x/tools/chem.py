@@ -4,17 +4,28 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp, feature, panel,
+                      workflow_from_protocol_graph, workflow_panel)
+import illumina as il
 from page import head, info
 import seqprimers as sp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition
-from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,
+                            DepositedReadLayout,Terminal,Disposition,SourceCoverage,SourceDiscrepancy,SourceClaim,
+                            AnnotationSlot)
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from restriction import DPNII, Digest
 
 PAGE_FILE = 'nome-hic.html'
+PCR_PRIMER_EXCEPTIONS = {
+    'rna_pcr1': 'Takara manual (050619) Protocol B names the 5′ and 3′ PCR Primer HT and prints only the Illumina '
+                'D501-D508 and D701-D712 index bases; the kit-specific 3′ portions that bind the Pico v2 SMART Adapter '
+                'and the random-primer end are not printed in the manual or the study.',
+    'rna_pcr2': 'Takara manual (050619) Protocol E amplifies with the kit universal PCR primers, which are not printed '
+                'in the manual or the study.',
+}
 DNA_IMR90_DEPOSIT = DepositedReadLayout(
     'SRR16978250', (('Read 1', 150), ('Read 2', 150)),
     'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR16978250&rettype=full&retmode=xml',
@@ -59,8 +70,66 @@ def qc_split(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Fu et al.2023 DOI10.1186/s13059-023-02889-x publishedPMC10018866 mainMethods153/analysis155–163; publishedAdditionalfile1 SupplementaryMethodspp2–6, p3 allocationoriginalrendered.'
 ALLOCATION='PublishedSIp3 specifies300ulRNA/1200ulDNA; main153 saysone-thirdofnucleiRNA. Different allocation statements retained, volume homogeneity/nuclei-number relation unverified; selectedgraphusesSI volumes.'
-SMARTER_GUIDE = ('Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian user manual '
-                 '040822, kit 634413, Fig. 2 and sections V.A–F.')
+SMARTER_GUIDE = ('Takara SMARTer Stranded Total RNA-Seq Kit v2 - Pico Input Mammalian user manual, '
+                 'revision (050619), Cat. Nos. 634411-634419 (the study names 634413): Figs. 2-3 and '
+                 'Protocols A-F. Standard kit chemistry (user decision 2026-12-20); the study does not modify it.')
+STEM = il.STEM                                      # GATCGGAAGAGC
+R2_ARM = il.INDEX1_PRIMER[len(STEM):]               # ACACGTCTGAACTCCAGTCAC
+R1_STEM = revcomp(STEM)                             # GCTCTTCCGATC
+R1_ARM = il.TRUSEQ_READ1[:-len(R1_STEM) - 1]        # ACACTCTTTCCCTACACGAC
+assert il.TRUSEQ_READ1 == R1_ARM + R1_STEM + 'T'
+assert 'A' + STEM + R2_ARM == revcomp(il.TRUSEQ_READ2)
+STUBBY = ('INFERRED — the study names the truncated, cytosine-methylated IDT xGen Stubby adapter and prints no '
+          'strand orders. It is drawn as the canonical truncated TruSeq Y adapter: Read 1 arm and stem with a '
+          '3′ T, paired with the Read 2 stem and arm carrying a 5′ phosphate. Methylcytosines are not marked.')
+I5_DNA = feature('nomehic.dna_i5', 'sample_index', 'unknown',
+                 note='Truncated indexing primer i5 window; the study does not report index values. Not a UMI.')
+I7_DNA = feature('nomehic.dna_i7', 'sample_index', 'unknown',
+                 note='Truncated indexing primer i7 window; the study does not report index values. Not a UMI.')
+I5_RNA = feature('nomehic.rna_i5', 'sample_index', 'unknown',
+                 note='3′ PCR Primer HT index, one of Illumina TruSeq HT D501-D508; the study does not report which.')
+I7_RNA = feature('nomehic.rna_i7', 'sample_index', 'unknown',
+                 note='5′ PCR Primer HT index, one of Illumina TruSeq HT D701-D712; the study does not report which.')
+
+
+def iseg(name, text, tag=None, **kw):
+    return Segment(name, text, tag, inferred=kw.pop('inferred', True), **kw)
+
+
+def dna_forward_primer():
+    return Construct((iseg('P5', il.P5, 'p5'),
+                      Segment('i5 index N8', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5_DNA),
+                      iseg('TruSeq Read 1 site', il.TRUSEQ_READ1, 'r1')), name='P5-i5-TruSeq Read 1 primer')
+
+
+def dna_reverse_primer():
+    return Construct((iseg('P7', revcomp(il.P7_RC), 'p7'),
+                      Segment('i7 index N8', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_DNA),
+                      iseg('TruSeq Read 2 site', il.TRUSEQ_READ2, 'r2')), name='P7-i7-TruSeq Read 2 primer')
+
+
+def dna_library_construct():
+    return Construct((iseg('P5', il.P5, 'p5'),
+                      Segment('i5 index N8', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5_DNA),
+                      iseg('TruSeq Read 1 site', il.TRUSEQ_READ1, 'r1'),
+                      Segment('Converted contact DNA copy', 'N' * 24, placeholder=True,
+                              note='Bisulfite-converted contact fragment; sequence and length unknown'),
+                      iseg('Read 2 site', revcomp(il.TRUSEQ_READ2), 'r2'),
+                      Segment('i7 index N8', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_DNA),
+                      iseg('P7', il.P7_RC, 'p7')), name='INFERRED NOMe-HiC DNA library')
+
+
+def rna_library_construct():
+    return Construct((iseg('P5', il.P5, 'p5'),
+                      Segment('i5 index N8', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5_RNA),
+                      iseg('TruSeq Read 1 site', il.TRUSEQ_READ1, 'r1'),
+                      Segment('Random-primed antisense cDNA', 'N' * 24, placeholder=True,
+                              note='Transcript-derived insert; the first bases come from the random N6 primer'),
+                      Segment('Pico v2 SMART Adapter bases', 'XXX', placeholder=True,
+                              note='Three bases of Read 2 derived from the SMART Adapter; trimmed before mapping'),
+                      iseg('Read 2 site', revcomp(il.TRUSEQ_READ2), 'r2'),
+                      Segment('i7 index N8', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_RNA),
+                      iseg('P7', il.P7_RC, 'p7')), name='INFERRED NOMe-HiC RNA library')
 
 
 def smarter_rna_library(g, rna):
@@ -76,7 +145,7 @@ def smarter_rna_library(g, rna):
             (first,), source=SMARTER_GUIDE)
     tso = g.input('rna_smart_tso', 'Pico v2 SMART template-switching adapter',
                   K.OLIGO, source=SMARTER_GUIDE)
-    switched_view = scene('SMART cDNA', '[random-primed cDNA and template-switch end]')
+    switched_view = scene('SMART cDNA', '[random-primed cDNA and template-switch end; kit oligos not printed]')
     switched = g.product('rna_switched_cdna', 'cDNA with a template-switch-derived end',
                          K.MOLECULAR, state=switched_view)
     g.react('rna_template_switch', 'Extend through the Pico v2 SMART template-switching adapter',
@@ -92,15 +161,14 @@ def smarter_rna_library(g, rna):
         g.react(key, label, S.PCR,
                 ((template,R.TEMPLATE), *((primer,R.STRUCTURAL) for primer in primers),
                  (enzyme,R.CATALYST)), (copied,), source=SMARTER_GUIDE,
-                geometry=PCRGeometry.unavailable(template.state, reason='The guide supplies PCR order and primer roles. '
-                                                 'Study-specific primer orders and binding sites remain open.'))
+                geometry=PCRGeometry.unavailable(template.state, reason='The manual (050619) names the 5′ and 3′ PCR Primer HT and universal PCR 2 primers and prints '
+                                                 'only the D501-D508 and D701-D712 index bases. The kit-specific primer '
+                                                 'footprints on the SMART Adapter and random-primer ends are not printed.'))
         g.declare_reviewed_scope((key, *(primer.id for primer in primers), enzyme.id), SMARTER_GUIDE)
         return copied
 
-    indexed_segments = [Segment('First indexing end', 'XXXX', placeholder=True),
-                        Segment('Transcript-derived cDNA', 'XXXXXX', placeholder=True),
-                        Segment('Opposite indexing end', 'XXXX', placeholder=True)]
-    pcr1_view = Scene.duplex(indexed_segments, label='Representative indexed DNA duplex after PCR 1')
+    indexed_segments = list(rna_library_construct())
+    pcr1_view = Scene.duplex(indexed_segments, label='INFERRED — representative indexed DNA duplex after PCR 1')
     indexed = amplify('rna_pcr1', switched, 'Install indexed Illumina ends in PCR 1', 'Indexing', pcr1_view)
     pcr1_eluate = clean(g, 'rna_pcr1_cleanup', indexed, 'Purify the PCR 1 products on AMPure beads and elute them',
                         state=indexed.state)
@@ -119,7 +187,7 @@ def smarter_rna_library(g, rna):
     g.react('rna_deplete_cdna', 'Use R-Probes v2 and ZapR v2 to cleave rRNA-derived cDNA',
             S.DIGESTION, ((cleaned,R.TEMPLATE),(probes,R.STRUCTURAL),(zapr,R.CATALYST)),
             (depleted,), source=SMARTER_GUIDE, reason='Cleavage changes amplifiability. Physical removal is a separate workup.')
-    pcr2_view = Scene.duplex(indexed_segments, label='Representative indexed DNA duplex after PCR 2')
+    pcr2_view = Scene.duplex(indexed_segments, label='INFERRED — representative indexed DNA duplex after PCR 2')
     pcr2_view.note('top', 'Representative descendants of the intact indexed molecule after PCR 2.')
     amplified = amplify('rna_pcr2', depleted, 'Enrich intact indexed DNA in PCR 2',
                         'Final amplification', pcr2_view)
@@ -133,8 +201,7 @@ def smarter_rna_library(g, rna):
     ), SMARTER_GUIDE)
     return library
 
-def dpnii_contact_scene():
-    """Local reference for a selected fully filled and sealed contact."""
+def _contact():
     filled = Digest(DPNII, 'X', 'X').fill_in(biotin_base='A')
     junction = filled.junction
     top_a, = filled.junction_biotin_top
@@ -151,10 +218,73 @@ def dpnii_contact_scene():
     if hi + 1 < len(junction):
         parts.append(Segment('Junction suffix', junction[hi + 1:], inferred=True))
     parts.append(Segment('Second chromatin fragment', 'N' * 8, placeholder=True))
+    return parts, names, top_a, bottom_a
+
+
+def contact_segments():
+    """Top-strand segments of a fragment carrying the sealed, fill-derived contact."""
+    return _contact()[0]
+
+
+def dpnii_contact_scene():
+    """Local reference for a selected fully filled and sealed contact."""
+    parts, names, top_a, bottom_a = _contact()
     view = Scene.duplex(parts, label='Selected sealed contact with biotin from fill-in')
     view.mark('top', names[top_a], 'Fill-derived biotin-dA')
     view.mark('bottom', names[bottom_a] + "'", 'Fill-derived biotin-dA')
     return view
+
+
+def filled_end_scene():
+    """One filled DpnII end: the recessed 3′ end is extended by GATC with a biotin-dA."""
+    return Scene.duplex([Segment('Chromatin fragment', 'N' * 8, placeholder=True),
+                         Segment('Filled DpnII end', 'GATC', inferred=True,
+                                 note='Fill-in copies the 5′ GATC overhang; the second base is biotin-dA')],
+                        label='INFERRED — one Klenow-filled DpnII end')
+
+
+def stubby_adapter():
+    """Canonical truncated TruSeq Y adapter, left-end orientation (inferred)."""
+    top = [iseg('Stubby Read 1 arm', R1_ARM), iseg('Stubby Read 1 stem', R1_STEM), iseg('Stubby 3′ T', 'T')]
+    sc = Scene()
+    sc.strand('stubby_read1', top, label='Methylated Stubby adapter (INFERRED canonical truncated TruSeq Y)')
+    sc.anneal('stubby_read2', [iseg('Stubby Read 2 stem', STEM), iseg('Stubby Read 2 arm', R2_ARM)],
+              to='stubby_read1', pair=('Stubby Read 2 stem', 'Stubby Read 1 stem'),
+              unpaired=('Stubby Read 2 arm',), mod5='P',
+              label='Methylated Stubby adapter (INFERRED canonical truncated TruSeq Y)')
+    sc.ligation_end('stubby_read1', 'Stubby 3′ T', kind='cohesive', polarity='3-prime',
+                    owner='adapter', text='3′ T')
+    return sc
+
+
+def stubby_ligated_segments(core):
+    """Top and 5'->3' bottom segments of the core with a Stubby adapter at each end."""
+    top = [iseg('Left Read 1 arm', R1_ARM), iseg('Left Read 1 stem', R1_STEM), iseg('Left adapter 3′ T', 'T'),
+           *core, Segment('Insert 3′ dA', 'A'), iseg('Right Read 2 stem', STEM), iseg('Right Read 2 arm', R2_ARM)]
+    bottom = [iseg('Right Read 1 arm', R1_ARM), iseg('Right Read 1 stem', R1_STEM), iseg('Right adapter 3′ T', 'T'),
+              *complement_segments(core), Segment('Insert 3′ dA (bottom)', 'A'),
+              iseg('Left Read 2 stem', STEM), iseg('Left Read 2 arm', R2_ARM)]
+    return top, bottom
+
+
+def stubby_ligated_scene(core, label):
+    top, bottom = stubby_ligated_segments(core)
+    sc = Scene()
+    sc.strand('top', top, label=label)
+    sc.anneal('bottom', bottom, to='top', pair=(core[0].name + "'", core[0].name),
+              unpaired=('Right Read 1 arm', 'Left Read 2 arm'), label=label)
+    sc.junction('top', 'Left adapter 3′ T', core[0].name, 'ligation')
+    sc.junction('top', 'Insert 3′ dA', 'Right Read 2 stem', 'ligation')
+    return sc
+
+
+def converted_strand_scene(label, note):
+    """One converted strand: methylated adapters keep their C; unmarked insert C became U."""
+    sc = Scene()
+    sc.strand('parent', [iseg('Left Read 1 arm', R1_ARM), iseg('Left Read 1 stem', R1_STEM),
+                         iseg('Left adapter 3′ T', 'T'), role(note), Segment('Insert 3′ dA', 'A'),
+                         iseg('Right Read 2 stem', STEM), iseg('Right Read 2 arm', R2_ARM)], label=label)
+    return sc
 
 @dataclass(frozen=True)
 class FootprintedDNA:
@@ -227,29 +357,29 @@ def protocol_graph():
     x=op(g,'dpnii',x,'Source100UDpnII37Covernight withRNaseinhibitors',S.DIGESTION,reagent='SourceDpnII andbuffer3.1/RNaseinhibitors')
     x=op(g,'heat_inactivate',x,'Source65C10minDpnIIinactivation andcool',S.THERMAL_TREATMENT,reagent='Source65Cincubation thenRTcool10min')
     biotin=g.input('biotin_datp','SourceprintedBiotin-1,4-dATP (notation retained), together with dGTP/dCTP/dTTP; exact adductstructure unassembled',K.MOLECULAR)
-    filled_ends = Scene.duplex(
-        [Segment('Source DpnII fragment interior', 'XXXXXXXX', placeholder=True)],
-        label='Selected blunt duplex from the filled DpnII preparation; end occupancy open',
-    )
+    filled_ends = filled_end_scene()
     enzyme=g.input('klenow','SourceKlenowM0210L',K.CATALYST);y=g.product('filled','KlenowfilledDNA ends containing sourcebiotin nucleotide, otherDNA andreactioncompanions retained; fullendgeometry unassembled',K.MOLECULAR,state=filled_ends)
-    g.react('fill','Sourcebiotinfill37C90min withRNaseinhibitors',S.EXTENSION,((x,R.TEMPLATE),(biotin,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
+    g.react('fill','Fill the DpnII overhangs with Klenow and biotin-dATP',S.EXTENSION,((x,R.TEMPLATE),(biotin,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
+    CONTACT = dpnii_contact_scene()
+    FOOTPRINT = dpnii_contact_scene()
+    FOOTPRINT.note('top', 'Accessible GpC cytosines in the flanks are methylated by M.CviPI; their positions are not drawn.')
     x=op(g,'contact_ligation',y,'INFERRED — selected fully filled DpnII contact after T4 DNA ligation',
          S.PROXIMITY_LIGATION, reagent='Source T4 ligase M0202L with buffer, Triton and BSA',
-         state=dpnii_contact_scene(),
+         state=CONTACT,
          product='Crosslinked nuclei with ligated contact DNA, unligated ends, RNA, proteins and reaction companions')
-    x=clean(g,'pellet_ligated',x,'Source2500g5min4C nuclei pellet/resuspendGpCbuffer')
+    x=clean(g,'pellet_ligated',x,'Pellet the nuclei and resuspend them in GpC buffer',state=CONTACT)
     donor=g.input('sam','Actual initial1.5ul32mM SAM methyl-donor contribution, distinct fromDNA',K.MOLECULAR);enzyme=g.input('mcvi','Actual initial50ul4U/ul M.CviPIM0227L',K.CATALYST)
     condition=g.input('footprint_buffer','SourceGpCbuffer/sucrose/RNaseinhibitors',K.CONDITION)
-    first=g.product('footprint_first_product','Nuclei after first source M.CviPI incubation; selected marks, RNA/protein, donor/enzyme remnants retained',K.MOLECULAR)
-    g.react('footprint_first','Source initial200U M.CviPI/SAM7.5min37C',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST),(condition,R.CONDITION)),(first,))
+    first=g.product('footprint_first_product','Nuclei after first source M.CviPI incubation; selected marks, RNA/protein, donor/enzyme remnants retained',K.MOLECULAR,state=FOOTPRINT)
+    g.react('footprint_first','Methylate accessible GpC cytosines with M.CviPI and SAM, first incubation',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST),(condition,R.CONDITION)),(first,))
     second_donor=g.input('sam_second','Actual fresh second1.5ul32mM SAM contribution',K.MOLECULAR)
     second_enzyme=g.input('mcvi_second','Actual fresh second25ul4U/ul M.CviPI; first enzyme remains in preparation',K.CATALYST)
     second_condition=g.input('footprint_second_conditions','Source second7.5min37C incubation',K.CONDITION)
-    y=g.product('footprinted','Nuclei with selectedGpC5mC andendogenousDNAmarks, contactDNA/RNA/protein and reaction companions retained until physical cleanup',K.MOLECULAR)
-    g.react('footprint','Source additional100U M.CviPI and fresh SAM7.5min37C',S.CHEMICAL_CONVERSION,((first,R.TEMPLATE),(second_donor,R.STRUCTURAL),(second_enzyme,R.CATALYST),(second_condition,R.CONDITION)),(y,))
-    x=op(g,'stop_footprint',y,'Source973.5ulicecoldPBS stop withRNaseinhibitors',S.QUENCHING,reagent='Actual source PBS/RNaseinhibitor/DTT molecular supplies',molecular=True)
-    rna=g.product('rna_nuclei','SourceSI300ul nuclei-suspension RNA branch; containsDNA/protein too',K.MOLECULAR);dna=g.product('dna_nuclei','SourceSI1200ul nuclei-suspension DNA branch; containsRNA/protein too',K.MOLECULAR)
-    g.react('split_branches',ALLOCATION,S.SPLIT,((x,R.TEMPLATE),),(rna,dna))
+    y=g.product('footprinted','Nuclei with selectedGpC5mC andendogenousDNAmarks, contactDNA/RNA/protein and reaction companions retained until physical cleanup',K.MOLECULAR,state=FOOTPRINT)
+    g.react('footprint','Methylate further GpC cytosines with fresh M.CviPI and SAM, second incubation',S.CHEMICAL_CONVERSION,((first,R.TEMPLATE),(second_donor,R.STRUCTURAL),(second_enzyme,R.CATALYST),(second_condition,R.CONDITION)),(y,))
+    x=op(g,'stop_footprint',y,'Stop the methylation with ice-cold PBS and RNase inhibitor',S.QUENCHING,state=FOOTPRINT,reagent='Actual source PBS/RNaseinhibitor/DTT molecular supplies',molecular=True)
+    rna=g.product('rna_nuclei','SourceSI300ul nuclei-suspension RNA branch; containsDNA/protein too',K.MOLECULAR);dna=g.product('dna_nuclei','SourceSI1200ul nuclei-suspension DNA branch; containsRNA/protein too',K.MOLECULAR,state=FOOTPRINT)
+    g.react('split_branches','Split the footprinted nuclei into RNA and DNA fractions',S.SPLIT,((x,R.TEMPLATE),),(rna,dna),source=ALLOCATION)
     digestion_buffer=g.input('rna_digestion_buffer','Actual300ul MagMAX protease digestion-buffer contribution',K.MOLECULAR)
     rna=op(g,'rna_decrosslink',rna,'SourceMagMAX protease55Covernight90C1h thenRT15min',S.DEPROTEINIZATION,reagent='Actual10ul MagMAXA31881 protease contribution',catalyst=True,additional=((digestion_buffer,R.STRUCTURAL),),product='RNAbranch nucleicacids plusproteolysis/crosslinkreactionproducts retained')
     rna=capture(g,'rna_capture',rna,'SourceMyOneSilane binding/isopropanolRT10min','SourceMyOneSilane37002D/bindingbuffer/isopropanol')
@@ -271,17 +401,22 @@ def protocol_graph():
     g.react('rna_library_allocation','Source10ng RNA contribution to SMARTerv2 preparation',S.SPLIT,((rna,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No RNA concentration or leftover amount inferred from30ul elution.'))
     rna = smarter_rna_library(g, selected)
     rna = reserve_miseq_qc(g, rna, 'rna')
-    g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),
+    g.sequence(rna,SequencingPlan(library=rna_library_construct(),
+                                primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
+                                acquired_roles=('Read 1','Read 2'),
+                                read_uses={'Read 1': 'include', 'Read 2': 'include'},
                                 deposited_reads=(RNA_IMR90_DEPOSIT,),
                                 limitation='The published RNA analysis uses paired-end reads. IMR90 replicate 1 '
                                            '(GSM5695532, SRR16978255) stores two fixed 150-base mates '
                                            'from a paired HiSeq X Ten run. '
                                            'RNA acquisition cycles, primer contacts and sample indexes remain open. '
                                            +ALLOCATION))
-    dna=op(g,'dna_decrosslink',dna,'SourcePK/SDS55C30min thenNaCl68C4h',S.DEPROTEINIZATION,reagent='SourceproteinaseK/SDS/NaCl',product='DNAbranchDNA plusRNA/protein/crosslinkreactionproducts untilprecipitation')
-    dna=clean(g,'dna_precipitate',dna,'SourceEtOH/NaAc minus20Covernight precipitation and80%EtOHwashes')
-    dna=op(g,'sonicate',dna,'SourceCovarisM220 mean400bp sonication',S.FRAGMENTATION,reagent='SourceCovaris physicalsonication')
-    dna=clean(g,'size_cleanup',dna,'Source1xAMPure sizeselection')
+    dna=op(g,'dna_decrosslink',dna,'Reverse the crosslinks with proteinase K, SDS and heat',S.DEPROTEINIZATION,state=FOOTPRINT,reagent='SourceproteinaseK/SDS/NaCl',product='DNAbranchDNA plusRNA/protein/crosslinkreactionproducts untilprecipitation')
+    dna=clean(g,'dna_precipitate',dna,'Recover the DNA by ethanol precipitation and washes',state=FOOTPRINT)
+    FRAGMENT = dpnii_contact_scene()
+    FRAGMENT.note('top', 'Representative sonicated fragment: the contact sits inside flanks of unknown length.')
+    dna=op(g,'sonicate',dna,'Fragment the DNA by sonication',S.FRAGMENTATION,state=FRAGMENT,reagent='SourceCovaris physicalsonication')
+    dna=clean(g,'size_cleanup',dna,'Clean up and size-select the fragments with AMPure beads',state=FRAGMENT)
     endprep_source = 'Additional file 1, Supplementary Methods, pp. 4–5'
     raw_beads = g.input('biotin_capture_beads', 'Dynabeads MyOne T1 streptavidin',
                         K.MOLECULAR)
@@ -298,7 +433,7 @@ def protocol_graph():
     g.react('resuspend_capture_beads', 'Suspend washed beads in binding buffer', S.GENERIC,
             ((prewashed, R.TEMPLATE), (binding, R.CONDITION)), (prepared_beads,),
             source=endprep_source, changes_molecule=False)
-    captured_contact = dpnii_contact_scene()
+    captured_contact = FRAGMENT
     bound = g.product('biotin_capture_bound', 'Beads carrying biotinylated DNA including selected contact fragments',
                       K.MOLECULAR, state=captured_contact, inferred=True)
     unbound = g.product('biotin_capture_unbound', 'Material outside the captured fraction',
@@ -322,9 +457,9 @@ def protocol_graph():
         'biotin_capture_beads', 'capture_tween', 'capture_binding_buffer', 'capture_bead_prewash',
         'resuspend_capture_beads', 'biotin_capture', 'capture_wash_1', 'capture_wash_2',
     ), endprep_source)
-    insert = Construct([Segment('Selected contact DNA', 'NNNNNNNN', placeholder=True,
-                                note='Unknown insert sequence and length')])
-    repaired = blunt_duplex_scene(insert, label='Selected end-repaired blunt DNA duplex',
+    core = contact_segments()
+    insert = Construct(core)
+    repaired = blunt_duplex_scene(insert, label='INFERRED — selected end-repaired blunt DNA duplex carrying the contact',
                                   five_prime_phosphates=(True, True))
     dna = op(g, 'repair', dna, 'Repair the ends of DNA retained on the beads', S.END_REPAIR,
              reagent='T4 PNK, T4 DNA polymerase, Klenow and dNTPs', state=repaired,
@@ -332,7 +467,7 @@ def protocol_graph():
     dna = clean(g, 'repair_wash', dna, 'Wash the bead-associated, end-repaired DNA twice',
                 state=repaired)
     tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=True),
-                             label='Selected duplex with opposing 3′ dA overhangs')
+                             label='INFERRED — selected duplex with opposing 3′ dA overhangs')
     d_atp = g.input('tail_datp', 'dATP for the two 3′ additions', K.MOLECULAR)
     dna = op(g, 'a_tail', dna, 'Add 3′ dA overhangs to the bead-associated DNA', S.TAILING,
              reagent='Klenow exo-minus in NEBuffer 2', catalyst=True,
@@ -340,31 +475,19 @@ def protocol_graph():
              product='Bead-associated preparation after dA tailing; selected duplex shown')
     dna = clean(g, 'tail_wash', dna, 'Wash the bead-associated, dA-tailed DNA twice',
                 state=tailed)
-    adapter_geometry = reported_adapter_end(
-        'Methylated Stubby adapter', kind='cohesive', polarity='3-prime',
-        terminal_sequence='T', substrate_scenes=(dna.state,), inferred=True,
-        statement='The period xGen Stubby guide specifies TA ligation. This supports a '
-                  'candidate terminal dT opposite the shown dA. Exact ordered strands '
-                  'and seals on the study molecules remain open.')
+    adapter_view = stubby_adapter()
+    adapter_geometry = AdapterLigationGeometry.known(
+        'cohesive', tailed, adapter_view,
+        statement='The period xGen Stubby guide specifies TA ligation to a dA-tailed insert. The adapter is the '
+                  'canonical truncated TruSeq Y; its strand orders are not printed by the study.')
     adapter = g.input('stubby_ligate_adapter',
                       'Truncated cytosine-methylated IDT X-gene Universal Stubby adapter',
-                      K.ADAPTER, state=adapter_geometry.scenes[0])
+                      K.ADAPTER, state=adapter_view, inferred=True)
     ligase = g.input('stubby_ligate_ligase', 'Quick Ligase', K.CATALYST)
     buffer = g.input('stubby_ligate_buffer', 'Quick Ligase buffer', K.CONDITION)
-    known_core, top_tail = dna.state.strands['top'].segs
-    opposite_core, opposite_tail = dna.state.strands['bottom'].segs
-    stubby_arm = role('Methylated Stubby adapter arm; ordered sequence unassigned', inferred=True)
-    adapted_state = Scene()
-    adapted_state.strand('top', [known_core, top_tail, stubby_arm],
-                         label='INFERRED — one adapter-bearing contact strand')
-    adapted_state.anneal('opposite', [opposite_core, opposite_tail], to='top',
-                          pair=(opposite_core.name, known_core.name),
-                          unpaired=(opposite_tail.name,), label='Opposite genomic strand in the local view')
-    adapted_state.junction('top', top_tail.name, stubby_arm.name,
-                            'Conditional seal to the compatible Stubby adapter')
-    adapted_state.note('opposite', 'Opposing adapter arm and actual seal occupancy are unassigned.')
+    ligated_view = stubby_ligated_scene(core, 'INFERRED — contact fragment with a Stubby adapter at each end')
     ligated = g.product('stubby_ligate_product', 'Stubby-ligated DNA and retained reaction companions',
-                        K.MOLECULAR, state=adapted_state, inferred=True, source=endprep_source)
+                        K.MOLECULAR, state=ligated_view, inferred=True, source=endprep_source)
     g.react('stubby_ligate', 'INFERRED — ligate the methylated Stubby adapter to the prepared DNA',
             S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
                          (buffer, R.CONDITION)), (ligated,), geometry=adapter_geometry,
@@ -392,21 +515,11 @@ def protocol_graph():
         'adapter_tris_wash_2', 'adapter_tris_wash_2_condition',
         'adapter_resuspension_buffer', 'resuspend_adapter_beads',
     ), 'Published Additional file 1, DNA library preparation, lines 127–130')
-    spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR);g.react('spike','Sourcecontrolspikebeforeconversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
-    opposite_end = role('methylated adapter-derived end; exact sequence unassigned')
-    _, retained_da, retained_adapter = ligated.state.strands['top'].segs
-    sulfonated = Scene()
-    sulfonated.strand('parent', [
-        opposite_end,
-        role('treated contact DNA; sulfonated uracil at converted sites'),
-        retained_da, retained_adapter,
-    ], label='Representative strand before desulfonation')
-    converted = Scene()
-    converted.strand('parent', [
-        opposite_end,
-        role('converted contact DNA; U at converted cytosines, 5mC at retained sites'),
-        retained_da, retained_adapter,
-    ], label='Representative strand after column desulfonation')
+    spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR,state=dna.state);g.react('spike','Add the unmethylated adapter-ligated lambda control before conversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
+    sulfonated = converted_strand_scene('Representative strand before desulfonation',
+                                        'treated contact DNA; sulfonated uracil at converted sites')
+    converted = converted_strand_scene('Representative strand after column desulfonation',
+                                       'converted contact DNA; U at converted cytosines, 5mC at retained sites')
     dna=op(g,'bisulfite',mix,'Source EZ DNA Methylation-Gold D5006 conversion',
            S.CHEMICAL_CONVERSION,reagent='Historical Zymo D5006',
            product='Converted DNA and reaction companions before separation from beads',state=sulfonated)
@@ -468,10 +581,11 @@ def protocol_graph():
                               'bisulfite_column_elute'), zymo_reference)
     g.declare_reviewed_scope(('allocate_index_pcr',), pcr_source)
     dna = selected
-    forward=g.input('index_pcr_primer_f','Truncated TruSeq-compatible primer family, first end',
-                    K.OLIGO,state=scene('first family','[exact primer/index geometry unassigned]'))
-    reverse=g.input('index_pcr_primer_r','Truncated TruSeq-compatible primer family, opposite end',
-                    K.OLIGO,state=scene('opposite family','[exact primer/index geometry unassigned]'))
+    fwd_construct, rev_construct = dna_forward_primer(), dna_reverse_primer()
+    forward=g.input('index_pcr_primer_f','P5-i5-TruSeq Read 1 indexing primer (truncated TruSeq family)',
+                    K.OLIGO,state=fwd_construct,inferred=True)
+    reverse=g.input('index_pcr_primer_r','P7-i7-TruSeq Read 2 indexing primer (truncated TruSeq family)',
+                    K.OLIGO,state=rev_construct,inferred=True)
     primer_concentration = g.input(
         'index_pcr_primer_concentration',
         'Reported 0.5 µM truncated indexing primer; allocation between primer roles unassigned',
@@ -494,21 +608,9 @@ def protocol_graph():
                       'Study reports 2.5 mM MgCl₂; independent supplement unassigned',
                       K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope(('index_pcr_components',), kapa_source)
-    parent = dna.state.strands['parent']
-    copied_tail = Segment('DNA copy of the retained dA junction base',
-                           revcomp(parent.segs[-2].top), inferred=True)
-    copied = Scene.duplex(
-        [Segment('First primer-defined end', 'N' * 8, placeholder=True,
-                 note='Representative width. Primer and index positions remain unassigned.'),
-         Segment('Contact-derived DNA copy', 'N' * 24, placeholder=True,
-                 note='The converted-parent signal is encoded in DNA. Native interval length is unassigned.'),
-         copied_tail,
-         Segment('Opposite primer-defined end', 'N' * 8, placeholder=True)],
-        label='Representative amplified DNA duplex',
-    )
-    copied.strand('possible retained parent',list(parent.segs),
-                  label='Possible co-carried converted template; recovery unassigned')
-    amplified=g.product('index_pcr_product','DNA library and reaction companions, including possible converted parents',
+    copied = Scene.duplex(list(dna_library_construct()),
+                          label='INFERRED — representative amplified DNA duplex (PCR copy of the converted strand)')
+    amplified=g.product('index_pcr_product','DNA library and reaction companions; any carried-over converted parent strands are unquantified',
                         K.LIBRARY,state=copied)
     program = g.input('index_pcr_program', '45 s at 98 °C, 10–15 cycles of 15 s at 98 °C, 30 s at 60 °C and 30 s at 72 °C, '
                       'then 1 min at 72 °C',
@@ -519,11 +621,12 @@ def protocol_graph():
                    (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),
                    (buffer,R.CONDITION),(magnesium,R.CONDITION),
                    (primer_concentration,R.CONDITION),(program,R.CONDITION)),(amplified,),
-            geometry=PCRGeometry.unavailable(
-                dna.state, reason='The size-selected, stubby-ligated DNA remains the template after '
-                                  'streptavidin recovery and bisulfite conversion. The study names the '
-                                  'truncated TruSeq-compatible primer family. The actual methylated stubby '
-                                  'strand orders and truncation boundaries are needed to check either 3′ footprint.'))
+            geometry=StrandPCRGeometry(
+                dna.state,
+                (PCRStrandContact('parent', reverse.id, rev_construct, len(il.TRUSEQ_READ2)),),
+                'The P7-i7-Read 2 primer anneals at the dA and Stubby Read 2 arm that end every converted strand. '
+                'Its copy carries the Read 1 site that the P5-i5-Read 1 primer then uses. The study names a '
+                'truncated TruSeq-compatible family; the canonical truncated TruSeq adapter is inferred.'))
     qc_source = 'Fu et al. published main Methods, library preparation and quality determination'
     qpcr_aliquot = g.product('dna_qpcr_aliquot','DNA library qPCR aliquot',K.QC,state=amplified.state)
     analyzer_aliquot = g.product('dna_bioanalyzer_aliquot','DNA library BioAnalyzer aliquot',K.QC,state=amplified.state)
@@ -561,7 +664,10 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'submit_dna_pool'), acquisition_source)
     g.sequence(load, SequencingPlan(
+        library=dna_library_construct(),
+        primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         read_lengths={'Read 1': 150, 'Read 2': 150},
         deposited_reads=(DNA_IMR90_DEPOSIT,),
         limitation='HiSeq X Ten or NovaSeq S6000. The sample-specific balancing library choice, '
@@ -594,57 +700,60 @@ def protocol_graph():
         'index_pcr_magnesium', 'index_pcr', 'dna_qc',
     ), 'Published Additional file 1, Bisulfite conversion, library amplification and sequencing')
     g.add_source_item(SourceItem(
-        'pending', 'Outstanding DNA and RNA library assemblies and study stock assignments',
-        'Additional file 1 supplies distinct DNA and RNA preparation routes. The reviewed IDT '
-        'NGS-10178-QR 11/2019 supports the Stubby ligation family. Zymo D5006 v2.1.5 '
-        'supports the conversion cleanup context, with bead release governed by the study. '
-        'The exact methylated Stubby and truncated TruSeq-compatible primer orders, native '
-        'DNA/RNA contacts and acquisition geometry remain open. The original MagMAX '
-        'kit guide corroborates the component roles. The applied study revision remains open.'))
+        'pending', 'DNA and RNA library assemblies and study stock assignments',
+        'Additional file 1 supplies distinct DNA and RNA preparation routes. IDT NGS-10178-QR 11/2019 supports the '
+        'Stubby TA ligation, Zymo D5006 v2.1.5 the conversion cleanup context and Takara manual (050619) the RNA kit '
+        'structure. The strand orders of the methylated Stubby and the truncated indexing primers are not printed.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', target='dna_sequencing_pool',
+        reason='Rebuilt 2026-12-21 under the 2026-12-20 standard-chemistry rule: the Stubby adapter is the inferred '
+               'canonical truncated TruSeq Y adapter and the indexing primers are P5-i5-Read 1 and P7-i7-Read 2; the '
+               'RNA branch follows Takara manual (050619) Figs. 2-3 with unprinted kit oligos left as placeholders.'))
+    g.annotate(SourceDiscrepancy(
+        'split_branches', 'RNA fraction of the nuclei suspension',
+        (SourceClaim('Main Methods, PMC10018866 JATS line 153', 'One third of the nuclei suspension is used for RNA.'),
+         SourceClaim('Additional file 1, p. 3 (rendered original)',
+                     '300 µL of the suspension for RNA-seq and 1200 µL for whole-genome bisulfite sequencing.')),
+        'The graph uses the explicit Additional file 1 volumes.',
+        'The two statements are not shown to agree; the nuclei-number relation of the two fractions is not reported.',
+        'Neither statement is treated as a correction of the other.'))
     return g
 
 def render_page():
-    graph = protocol_graph()
-    dna = graph.sequencing['dna_sequencing_pool']
-    rna_id = next(material_id for material_id in graph.sequencing
-                  if material_id != 'dna_sequencing_pool')
-    rna = graph.sequencing[rna_id]
-    return "\n".join((
-        head("NOMe-HiC"), '<main class="wrap"><h1>NOMe-HiC</h1>',
-        '<p><a href="01_nome_hic.html">Research notes</a></p>',
-        info('Private preview. NOMe-HiC pairs a bisulfite-treated DNA contact library with a '
-             'separate RNA library from the same preparation.'),
-        '<h2>Sequencing readout</h2>',
-        '<h3>DNA library</h3>',
-        sp.read_spec_table(
-            (sp.read_spec(role, dna.read_lengths[role],
-                          'One end of a bisulfite-treated contact fragment', 'include')
-             for role in dna.acquired_roles), dna.limitation),
-        info('Use the two mapped positions to infer chromatin contacts. Use the same library’s '
-             'base calls to estimate HCG methylation and GCH accessibility. The analysis excludes '
-             'GCG from these two assignments because either methylation source could contribute.'),
-        panel(graph.materials['dna_sequencing_pool'].state.rows(),
-              caption='INFERRED — selected DNA library. PCR encodes converted-parent sequence '
-                      'and adds indexed ends whose occupied primer and index positions remain open.'),
-        '<h3>RNA library</h3>',
-        sp.read_spec_table(
-            (sp.read_spec(role, f'{length} deposited',
-                          'One end of a transcript-derived cDNA fragment', 'include')
-             for role, length in RNA_IMR90_DEPOSIT.reads), rna.limitation),
-        panel(graph.materials[rna_id].state.rows(),
-              caption='INFERRED — separate RNA-derived library duplex. The read pair supports '
-                      'transcript abundance estimates. Oligo sequences and exact contacts remain open.'),
-        '<h2>Join biotin-filled DNA ends</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'contact_ligation_product',
-                                                    stop_steps={'heat_inactivate'})),
-        '<h2>Add the methylated adapter to captured DNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'stubby_ligate_product',
-                                                    stop_steps={'repair_wash'})),
-        '<h2>Convert the template and copy it by indexing PCR</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'bisulfite_product',
-                                                    stop_steps={'resuspend_adapter_beads'})),
-        workflow_panel(workflow_from_protocol_graph(graph, 'index_pcr_product',
-                                                    stop_steps={'allocate_index_pcr'})),
+    from protocol_views import SequencingReadout, assemble_page
+    graph = protocol_graph().require_publishable()
+    rna_id = next(m for m in graph.sequencing if m != 'dna_sequencing_pool')
+    dna_readout = SequencingReadout(
+        'dna_sequencing_pool',
+        caption='INFERRED — NOMe-HiC DNA library (adapter arms drawn paired for the read geometry)',
+        note='Read 1 and Read 2 each start at one end of a bisulfite-converted contact fragment. Map the two reads '
+             'to infer the chromatin contact. Use the same bases to estimate HCG methylation and GCH accessibility; '
+             'the analysis excludes GCG from these two assignments because either methylation source could contribute.')
+    rna_readout = SequencingReadout(
+        rna_id,
+        caption='INFERRED — NOMe-HiC RNA library from the SMARTer Stranded Total RNA-Seq v2 Pico kit',
+        note='Read 1 reads antisense to the RNA from the random-primer end. Read 2 reads sense to the RNA and its first '
+             'three bases come from the Pico v2 SMART Adapter; trim them before mapping.')
+    contact = route(graph, 'index_pcr_product', {'heat_inactivate'})
+    return assemble_page(graph, [
+        head('NOMe-HiC'), '<main class="wrap" data-protocol-complete="true"><h1>NOMe-HiC</h1>',
+        '<p>NOMe-HiC footprints crosslinked, DpnII-digested and proximity-ligated nuclei with M.CviPI, then splits the '
+        'nuclei into two physical fractions. One fraction gives a bisulfite-converted contact DNA library whose reads '
+        'report chromatin contacts, HCG methylation and GCH accessibility. The other gives a separate RNA library. '
+        '<a href="#sequencing-readout">Jump to the sequencing readouts</a> · '
+        '<a href="01_nome_hic.html">Research notes</a></p>',
+        info('INFERRED — the methylated xGen Stubby adapter is drawn as the canonical truncated TruSeq Y adapter and '
+             'the indexing primers as P5-i5-Read 1 and P7-i7-Read 2; the study prints none of these orders. The RNA '
+             'kit follows the Takara manual (050619). Index values, insert bases and kit-specific oligos are '
+             'placeholders.'),
+        AnnotationSlot.INTRO,
+        '<h2>From filled DpnII ends to the indexed bisulfite library</h2>', contact,
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>The two libraries come from separate nuclei fractions and are sequenced separately; each readout '
+        'reports 150-base paired-end reads.</p>',
+        '<h3>DNA library</h3>', dna_readout.render_library(graph),
+        '<h3>RNA library</h3>', rna_readout.render_library(graph),
+        '</section>',
         '<details><summary>Full DNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'dna_sequencing_pool')),
         '</details>',
@@ -660,8 +769,16 @@ def render_page():
              'MAN0015877_MagMAX_FFPE_DNA_RNA_Ultra_UG.pdf">MagMAX guide, Rev. D.0</a>.'),
         workflow_panel(workflow_from_protocol_graph(graph, rna_id, stop_steps={'split_branches'})),
         '</details>',
+        '<details><summary>Source limits</summary>', AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '</main>',
-    ))
+    ])
+
+
+def route(graph, terminal, stop=()):
+    from chemdraw import _can_omit_handling, _display_path
+    _, path = _display_path(graph, terminal, frozenset(stop))
+    omit = {step.id for step, output, spine in path if _can_omit_handling(graph, step, output, spine)}
+    return workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps=set(stop), omit_unchanged=omit))
 
 
 def selftest():
@@ -687,6 +804,14 @@ def selftest():
       (g.sequencing['dna_sequencing_pool'].deposited_reads[0].reads,
        g.sequencing[rna_id].deposited_reads[0].reads, g.sequencing[rna_id].read_lengths),
       ((('Read 1', 150), ('Read 2', 150)), (('Read 1', 150), ('Read 2', 150)), {}))
+    c('Publication gate accounts for every source item',g.publication_problems(),[])
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
+    c('Stubby Read 1 strand is the canonical TruSeq Read 1 site',stubby_adapter().strands['stubby_read1'].text().replace(' ',''),il.TRUSEQ_READ1)
+    c('Stubby ligation geometry pairs T with dA',g.steps['stubby_ligate'].geometry.cohesive_end_compatibility(),True)
+    c('Indexing PCR primer 3′ ends are the TruSeq Read 1 and Read 2 sites',
+      (dna_forward_primer().top()[-len(il.TRUSEQ_READ1):],dna_reverse_primer().top()[-len(il.TRUSEQ_READ2):]),(il.TRUSEQ_READ1,il.TRUSEQ_READ2))
+    c('Converted strand keeps the methylated adapter cytosines',converted_strand_scene('x','y').strands['parent'].text().replace(' ','').count('CTCTTCC')>=1,True)
+    c('Both libraries declare the TruSeq Read 1 and Read 2 primers',tuple(tuple(p.role for p in g.sequencing[m].primers) for m in g.sequencing),(('Read 1','Read 2'),('Read 1','Read 2')))
     p=Source(sources_root()/'nome-hic__10.1186+s13059-023-02889-x'/'s13059-023-02889-x_supp_13059_2023_2889_MOESM1_ESM.pdf.txt','get_sources --slugs nome-hic__10.1186+s13059-023-02889-x; originalSIp3rendered')
     if have(c,p,label='publishedallocation'):
         t=p.path.read_text();c('literalSIallocationretained','300µL for RNA-seq library preparation, 1200µL for whole-genome bisulfite' in t,True)

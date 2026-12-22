@@ -9,10 +9,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import (duplex_rows, panel, protocol_graph_panels,
+from chemdraw import (protocol_graph_panels,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
-from protocol_views import PrimerBindingSection, assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "char-seq.html"
 METRICS = "https://cdn.elifesciences.org/articles/27024/elife-27024-supp1-v2.xlsx"
@@ -20,20 +20,10 @@ METRICS = "https://cdn.elifesciences.org/articles/27024/elife-27024-supp1-v2.xls
 
 def render() -> str:
     graph = M.protocol_graph()
-    plan = graph.sequencing["submitted_library"]
-    unpaired = tuple(part.name + "'" for part in plan.library if part.is_role_token())
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> crosses from RNA-derived cDNA through the bridge into '
-        'nearby genomic DNA when it reaches the other flank. The study selected single reads '
-        'with both flanks. Index acquisition is unassigned.</p>',
-        panel(duplex_rows(plan.library, label="one compatible contact library", unpaired=unpaired),
-              cls="long", caption=M.FINAL_CAPTION),
-        '<p>The defining fly contact libraries used single-end sequencing. The diagram shows '
-        'one compatible read orientation. The 2018 bridge carries no UMI.</p>',
         '<h2>From a captured contact to the selected library</h2>',
         '<p>The opened bridge joins one chromatin-associated RNA to nearby genomic DNA. '
         'After second-strand synthesis and crosslink reversal, the original lower bridge strand '
@@ -54,10 +44,14 @@ def render() -> str:
         '<details><summary>2018 bridge strands and the later UMI-bearing design</summary>',
         info(M.CAVEAT), '<seq>', *oligo_rows(M.oligos()), '</seq>',
         '</details>',
-        '<details><summary>Compatible Read 1 landing and kit limits</summary>',
-        PrimerBindingSection("submitted_library", "Read 1 primer landing",
-                             "Compatible Illumina sites", show_read_content=False),
-        '</details></div>',
+        SequencingReadout(
+            "submitted_library", caption=M.FINAL_CAPTION,
+            note="Read 1 crosses the bridge between RNA-derived cDNA and nearby genomic DNA "
+                 "when it reaches the other flank. The study selected single reads with both flanks.",
+            reads=(SourceRead("Read 1", 152, "RNA-derived cDNA, bridge and nearby genomic DNA",
+                              "include"),),
+        ),
+        '</div>',
     ))
 
 

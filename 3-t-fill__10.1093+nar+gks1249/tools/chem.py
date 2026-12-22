@@ -91,10 +91,22 @@ def pe1_contact(rt_primer):
     return scene
 
 def conditional_fill_template(amplified):
-    """Represent the copied P5 end before the compatible primer is added."""
-    arm, poly_t, anchor, transcript = amplified.strands["top"].segs[:4]
-    target = Segment('Copied P5-side primer site', revcomp(arm.top[-len(il.TRUSEQ_READ1):]),
+    """Represent the full copied cluster strand before the compatible primer is added.
+
+    The strand is the complement of the amplified library's RT-primer strand: it
+    begins at the P7 adapter arm and ends at the copied P5 arm, where the Read 1
+    (Genomic DNA) primer site lies upstream of the poly(A) copy.
+    """
+    arm, poly_t, anchor, transcript, tail, barcode_rc, p7_rc = amplified.strands["top"].segs
+    p7_end = Segment('P7 adapter arm', revcomp(p7_rc.top), inferred=True)
+    barcode = Segment('Mpx 06 barcode', revcomp(barcode_rc.top), feature=MPX_FEATURE,
+                      inferred=True)
+    adapter_t = Segment('Adapter-derived T', revcomp(tail.top), inferred=True)
+    read1 = len(il.TRUSEQ_READ1)
+    target = Segment('Copied P5-side primer site', revcomp(arm.top[-read1:]),
                      inferred=True)
+    flow_cell_end = Segment('Copied P5 flow-cell arm', revcomp(arm.top[:-read1]),
+                            inferred=True)
     added_tail = Segment('Representative copied poly(A) tract', revcomp(poly_t.top), inferred=True)
     downstream = Segment('Poly(A)-proximal cDNA', transcript.bottom_text()[::-1],
                          placeholder=True, inferred=True)
@@ -105,14 +117,15 @@ def conditional_fill_template(amplified):
                    placeholder=True, inferred=True,
                    note='This complement excludes A, so the dT-only extension has no next complementary substrate.')
     view = Scene()
-    view.strand('cluster template', [downstream, n_anchor, stop, added_tail, target],
+    view.strand('cluster template', [p7_end, barcode, adapter_t, downstream, n_anchor, stop,
+                                     added_tail, target, flow_cell_end],
                 label='INFERRED — representative strand on the flow cell')
     return view
 
 
 def anneal_fill_reference(template):
     view = deepcopy(template)
-    site = view.strands['cluster template'].segs[-1]
+    site = view.strands['cluster template'].segs[-2]
     primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
                      inferred=True)
     view.anneal('priming strand', [primer], to='cluster template',
@@ -123,7 +136,7 @@ def anneal_fill_reference(template):
 
 def extend_fill_contact(primed):
     template = primed.strands['cluster template']
-    tail, target = template.segs[-2:]
+    tail, target = template.segs[-3:-1]
     primer, = primed.strands['priming strand'].segs
     extension = Segment('Unlabeled dT fill', revcomp(tail.top), inferred=True)
     result = Scene()
@@ -138,6 +151,20 @@ def extend_fill_contact(primed):
                 'unlabelled dT. Figure 1B starts sequencing after this fill. Native V2 order, '
                 'precise register and any residual fill products remain open.')
     return result
+
+
+def polyadenylated_rna(*, fragment=True):
+    """Representative polyadenylated RNA; the selected fragment keeps its 3′ tail."""
+    segs = [Segment("RNA insert", "XXXXXX", placeholder=True),
+            Segment("RNA bases before poly(A)", iupac_complement(RT_TAIL[-2:])[::-1],
+                    placeholder=True),
+            Segment("RNA poly(A) binding window", "A" * len(RT_TAIL[:-2]), inferred=True)]
+    if not fragment:
+        segs.insert(0, Segment("Upstream mRNA", "XXXXXXXX", placeholder=True))
+    sc = Scene()
+    sc.strand("RNA", segs, label=("INFERRED — selected polyadenylated RNA fragment" if fragment
+                                 else "INFERRED — representative polyadenylated mRNA"))
+    return sc
 
 
 def anchored_rt_contact(rt_primer, *, copied=False):
@@ -203,12 +230,27 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
+CLEAN_STEPS = {
+    'rna_clean': 'Purify the fragmented RNA on beads',
+    'rt_clean': 'Purify the first-strand product on beads',
+    'second_clean': 'Purify the double-stranded cDNA on beads',
+    'capture_wash': 'Wash the captured cDNA on the streptavidin beads',
+    'end_wash': 'Wash the end-repaired cDNA on beads',
+    'tail_wash': 'Wash the dA-tailed cDNA on beads',
+    'ligation_wash': 'Wash away unligated adapter',
+    'pcr_clean': 'Purify the amplified library on beads',
+    'library_recovery': 'Recover the selected library',
+}
+
+
 def clean(g, key, x, label, *, retain_state=False):
+    # The bench detail is a condition input; the visible step names the change.
     condition = g.input(key + '_condition', label, K.CONDITION)
+    step_label = CLEAN_STEPS.get(key, label)
     kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified',
                      K.MOLECULAR, state=x.state if retain_state else None)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
-    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
+    g.react(key, step_label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
 def qc(g, key, x, label):
@@ -226,11 +268,17 @@ SOURCE='PublishedPMC3597643 Methods46–59/Fig1; correctionPMC3695521 changescul
 def protocol_graph():
     g=ProtocolGraph('3primeT-fill — selected published main path',authority=SOURCE,representation='published_instance')
     x=g.input('rna','Prepared RNA for the YPGal yeast replicate GSM985061, with reported spike controls',
-              K.MOLECULAR,primary=True)
-    x=op(g,'fragment',x,'RNA80C5minMg-acetatefragmentation',S.FRAGMENTATION,reagent='Tris-acetate/KOAc/MgOAcsourcebuffer')
-    x=clean(g,'rna_clean',x,'1.5xAMPure;12.8ulelution')
-    rtin=g.product('rt_input','11.2ulof12.8uleluate',K.MOLECULAR);rem=g.product('rna_remainder','Remaining1.6uleluate;fateunassigned',K.MOLECULAR)
-    g.react('rna_aliquot','ActualRTinputfraction',S.SPLIT,((x,R.TEMPLATE),),(rtin,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Unassignedremainder'))
+              K.MOLECULAR,primary=True,state=polyadenylated_rna(fragment=False),inferred=True)
+    x=op(g,'fragment',x,'Fragment the RNA; the 3′ fragment keeps the poly(A) tail',S.FRAGMENTATION,
+         reagent='80 °C for 5 min in Tris-acetate, KOAc and MgOAc fragmentation buffer',
+         product='Fragmented RNA; the selected 3′ fragment carries the poly(A) tail',
+         state=polyadenylated_rna())
+    x=clean(g,'rna_clean',x,'1.5× AMPure XP; elute in 12.8 µL EB',retain_state=True)
+    rtin=g.product('rt_input','11.2 µL of the 12.8 µL eluate',K.MOLECULAR,state=x.state)
+    rem=g.product('rna_remainder','Remaining 1.6 µL eluate; fate unassigned',K.MOLECULAR,state=x.state)
+    g.react('rna_aliquot','Take the RT input from the purified RNA',S.SPLIT,((x,R.TEMPLATE),),(rtin,rem),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Unassigned remainder'))
     rt_state = Scene()
     rt_state.strand("BioP5_dT16VN", [Segment("P5 PE arm", il.TRUSEQ_P5_FULL),
                                     Segment("literal Table 3 poly(dT)", RT_TAIL[:-2]),
@@ -279,11 +327,11 @@ def protocol_graph():
          product='Biotinylated cDNA duplex plus other reaction material',
          state=retained_second_strand(x.state))
     x=clean(g,'second_clean',x,'0.8× AMPure, elute in 20 µL',retain_state=True)
-    beads=g.input('beads','SourceM280streptavidin20ul',K.SELECTION)
+    beads=g.input('beads','20 µL Dynabeads M-280 streptavidin',K.SELECTION)
     b=g.product('bound','Biotin-associated cDNA on beads with possible carryover',K.MOLECULAR,state=x.state)
-    w=g.product('unbound','Actualphysicalunboundfraction',K.WASTE)
+    w=g.product('unbound','Unbound fraction',K.WASTE)
     g.react('capture','Capture biotinylated cDNA on M-280 beads',S.AFFINITY_CAPTURE,
-            ((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Actualunboundseparation')
+            ((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Unbound material removed from the beads')
     x=clean(g,'capture_wash',b,'Two B&W washes and an EB wash',retain_state=True)
     x = op(g, 'end_repair', x, 'INFERRED — End repair yields a selected blunt cDNA duplex',
            S.END_REPAIR, reagent='Historical NEBNext DNA Sample Prep Master Mix Set 1',
@@ -314,7 +362,7 @@ def protocol_graph():
     left = g.product('bead_remainder', '26 µL beads; fate unassigned',
                      K.MOLECULAR, state=x.state)
     pcr_source = 'Wilkening et al. published Library preparation, PMC3597643 line 52'
-    g.react('pcr_aliquot', 'Transfer 24 µL of the 50 µL bead resuspension to PCR',
+    g.react('pcr_aliquot', 'Take part of the bead-bound library into PCR',
             S.SPLIT, ((x, R.TEMPLATE),), (prod, left), changes_molecule=False, source=pcr_source)
     g.mark_terminal(Terminal(left.id, Disposition.UNRESOLVED,
                              'Bead resuspension outside the source PCR aliquot.'))
@@ -337,8 +385,10 @@ def protocol_graph():
     amplified.mark('top', 'opposite Mpx 06', 'Complement of the sample barcode on the copied strand')
     x = g.product('pcr_product', 'Physical PCR mixture before recovery',
                   K.MOLECULAR, state=amplified)
-    g.react('pcr', '18 cycles with Phusion and PE PCR Primers 1.0 and 2.0', S.PCR,
-            ((prod, R.TEMPLATE), (phusion, R.CATALYST),
+    pcr_program = g.input('pcr_program', '30 s at 96 °C; 18 cycles of 10 s at 96 °C, 10 s at 65 °C '
+                          'and 10 s at 72 °C; 5 min at 72 °C', K.CONDITION, source=pcr_source)
+    g.react('pcr', 'Amplify the library with PE PCR Primers 1.0 and 2.0', S.PCR,
+            ((prod, R.TEMPLATE), (phusion, R.CATALYST), (pcr_program, R.CONDITION),
              (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
             geometry=StrandPCRGeometry(
                 prod.state,
@@ -447,7 +497,7 @@ def protocol_graph():
         'capture_wash_condition', 'end_repair', 'end_repair_reagent', 'end_wash',
         'end_wash_condition', 'a_tail', 'a_tail_reagent', 'tail_wash', 'tail_wash_condition',
         'ligase', 'ligate', 'ligation_buffer', 'ligation_wash', 'ligation_wash_condition',
-        'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition',
+        'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_program', 'pcr_clean', 'pcr_clean_condition',
         'library_size_selection', 'library_size_selection_condition', 'library_recovery', 'library_recovery_condition',
         'cluster_loading', 'load_cbot', 'cluster', 'cluster_reagent',
     ), 'Published Main Methods, 3′T-fill library construction and The 3′T-fill reaction')
@@ -465,40 +515,60 @@ def protocol_graph():
         'GCCTAA(T) barcode and SRR539265 run statistics give two fixed 101-base stored '
         'mates. The programmed cycle mask and exact native primer landings remain open.'))
     g.cover_source_item(SourceCoverage('selected_hiseq_acquisition', 'modelled', 'transfer_hiseq'))
+    # 2026-12-21 wave-4 review: Genomic DNA Sequencing Primer V2 is a standard
+    # Illumina sequencing primer. Under the 2026-12-20 standard-chemistry rule it is
+    # drawn, marked inferred, from Illumina document 1000000002694 (Read 1 /
+    # Genomic DNA primer sequence) without an exact historical kit revision.
+    g.cover_source_item(SourceCoverage('cbot_v2_stock', 'modelled', 'fill_anneal'))
     return g
+
+
+OPEN_ROUTE_OMITS = frozenset({
+    'rna_clean', 'rna_aliquot', 'rt_clean', 'second_clean',
+    'capture_wash', 'end_wash', 'tail_wash', 'ligation_wash', 'pcr_aliquot', 'pcr_clean',
+    'library_recovery', 'load_cbot', 'exchange_fill_buffer', 'transfer_hiseq',
+})
 
 
 def render_page():
     from chemdraw import panel
+    from model_completeness import markup
     from page import head, info
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
     title = '3′T-fill'
+    publishable = graph.publishable
+    completion = ' data-protocol-complete="true"' if publishable else ''
     return '\n'.join((
-        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        head(title), f'<main class="wrap"{completion}><h1>{title}</h1>',
+        markup(graph) if publishable else '',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private preview. The selected P7 junction and primer contacts are inferred. '
-             'The fill drawing uses the compatible legacy Genomic DNA primer from Illumina’s '
-             'sequence guide. The study names V2, and its exact reagent identity, native '
-             'template occupancy and cycle coordinates remain open.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Unlabeled dT fill carries the primer through the poly(A) tract. Read 1 starts '
-        'at the transcript’s 3′ boundary after that fill. Read 2 identifies the inline '
-        'Mpx 06 sample barcode from the opposite end. The matched HiSeq 2000 deposit '
-        'stores 101 bases for each mate.</p>',
-        panel(graph.materials['pcr_product'].state.rows(),
-              caption='INFERRED — representative amplified library before cluster fill. '
-                      'The GEO sample reports GCCTAA(T). The six-base barcode and '
-                      'adjacent adapter dT are distinct segments.'),
+        info('Yeast poly(A) RNA fragments, YPGal replicate 2 with the Mpx 06 barcode '
+             '(GEO GSM985061). A biotinylated anchored oligo(dT) primer carrying the P5 arm '
+             'copies the 3′ end; a barcoded P7 adapter is ligated to the other end. On the '
+             'cBot, unlabelled dTTP fills the poly(A) stretch before sequencing starts. '
+             'The P7 junction, PCR contacts and the fill primer contact are inferred; the '
+             'study names Illumina Genomic DNA Sequencing Primer V2, drawn here from '
+             'Illumina’s published Read 1 sequence. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
+        '<h2>From polyadenylated RNA to T-filled clusters</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', omit_unchanged=OPEN_ROUTE_OMITS)),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        info('Unlabeled dT fill carries the primer through the poly(A) tract. Read 1 starts '
+             'at the transcript’s 3′ boundary after that fill. Read 2 identifies the inline '
+             'Mpx 06 sample barcode from the opposite end. The matched HiSeq 2000 deposit '
+             'stores 101 bases for each mate.'),
+        panel(graph.materials['library'].state.rows(),
+              caption='INFERRED — T-filled cluster strand entering Read 1. The GEO sample '
+                      'reports the GCCTAA(T) barcode, read from the P7 end by Read 2.'),
         read_spec_table(READS, plan.limitation),
-        '<h2>From clustered library to sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'filled_clusters',
-                       stop_steps={'cluster'}, omit_unchanged={'exchange_fill_buffer'})),
+        '</section>',
         '<details><summary>Deposited read lengths and sample record</summary>',
         deposited_read_layouts(plan),
         '</details>',
-        '<details><summary>Full library preparation and on-cluster fill</summary>',
+        '<details><summary>Every cleanup and transfer in the library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>Conditional adapter and primer references</summary>',
@@ -528,7 +598,7 @@ def selftest():
       g.steps['t_fill'].inputs[0].material, 'fill_primed')
     fill = g.materials['filled_clusters'].state
     c('The copied anchor excludes A immediately beyond the unlabeled dT fill',
-      (fill.strands['cluster template'].segs[2].top,
+      (fill.strands['cluster template'].segs[5].top,
        fill.strands['priming strand'].segs[-1].top),
       ('B', RT_TAIL[:-2]))
     ligated = g.materials['ligate_product'].state
@@ -536,7 +606,7 @@ def selftest():
       (ligated.strands['opposite cDNA'].partner, ligated.strands['P7 top'].partner),
       ('joined', 'joined'))
     c('Actualcaptureunboundseparated',g.terminals['unbound'].disposition,Disposition.DISCARD)
-    c('Incompleteendpointnotpublishable',bool(g.publication_problems()),True)
+    c('Reviewed endpoint is publishable',g.publication_problems(),[])
     src=Source(sources_root()/'3-t-fill__10.1093+nar+gks1249'/'PMC3695521_PMC3695521.xml.txt','get_sources --slugs 3-t-fill__10.1093+nar+gks1249')
     if have(c,src,label='formalcorrection'):c('Correctionaffectsculturesugar','2% glucose and galactose' in src.path.read_text(),True)
     table = Source(src.path.parent /

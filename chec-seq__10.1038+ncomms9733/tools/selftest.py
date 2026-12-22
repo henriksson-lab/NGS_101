@@ -25,4 +25,26 @@ if have(check, source, label='Original Orsi adapter and PCR oligos'):
           (universal.replace('*', ''), indexed.replace('*', ''), p5, p7))
     check('displayed adapters retain original terminal phosphorothioate notation',
           universal in chem.oligos()[0] and indexed in chem.oligos()[1])
+graph = chem.protocol_graph()
+check("end repair and A-tailing are each followed by recovery of the same DNA",
+      (graph.steps["native_a_tail"].inputs[0].material,
+       graph.steps["native_ligate"].inputs[0].material,
+       graph.materials["native_repaired_recovered"].state is graph.materials["native_repaired"].state,
+       graph.materials["native_tailed_recovered"].state is graph.materials["native_ready"].state),
+      ("native_repaired_recovered", "native_tailed_recovered", True, True))
+plan = graph.sequencing["native_sequenced"]
+library = plan.library
+ligation = graph.materials["native_ligated"].state
+check("the candidate keeps the selected covalent ligation strand through PCR and cleanup",
+      (ligation.strands["ligated top"].segs, graph.materials["native_library"].state),
+      (list(library.segments), library))
+check("candidate adapter tails match the Illumina single-index reference",
+      (library.top().startswith("AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"),
+       library.top().endswith("AGATCGGAAGAGCACACGTCTGAACTCCAGTCACNNNNNNATCTCGTATGCCGTCTTCTGCTTG")),
+      (True, True))
+read1, read2 = (chem.sp.locate(library, primer) for primer in plan.primers)
+check("the candidate paired-end primers face into both MNase fragment boundaries",
+      (read1.end, read2.start), library.span("short ChEC DNA interior"))
+check("encoded six-base index does not establish a separate acquisition",
+      plan.acquired_roles, ("Read 1", "Read 2"))
 check.report()

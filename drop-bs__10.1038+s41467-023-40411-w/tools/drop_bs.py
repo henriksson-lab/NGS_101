@@ -73,20 +73,30 @@ def pre_pcr_scene():
  return sc
 
 
-# Source FigS1 explicitly prints N5XX=P5+[i5]+S5 and Ad2.XX=P7+[i7]+S7.
-# The physical primer members and index widths are not assigned by these names.
+# Source FigS1 explicitly prints N5XX=P5+[i5]+S5 and Ad2.XX=P7+[i7]+S7-AGATGT.
+# The names and 3' ends match the Illumina Nextera N5xx i5 primers and the
+# Buenrostro et al. (2013) Ad2.x i7 primers, both with 8-base indexes; the
+# 8-base windows are inferred from those standard sets.  The article does not
+# report which member each library used.
+INDEX_LEN = 8
+INDEX_NOTE = ("INFERRED 8-base width from the standard Nextera N5xx / Buenrostro et al. (2013) "
+              "Ad2.x primer sets named in Supplementary Fig. 1; the member used is not reported")
+I5_FEATURE = feature("dropbs_i5","sample_index","unknown")
+I7_FEATURE = feature("dropbs_i7","sample_index","unknown")
+def index_window(name, feat):
+ return seg(name,"N"*INDEX_LEN,"cbc",placeholder=True,inferred=True,feature=feat,note=INDEX_NOTE)
 FINAL_LIBRARY=Construct([
  seg("source N5XX P5",il.P5,"p5"),
- role("N5XX i5 index; width/member unassigned",tag="cbc",molecular_feature=feature("dropbs_i5","sample_index","unknown")),
+ index_window("N5XX i5 index",I5_FEATURE),
  *pre_pcr_scene().strands["prePCR"].segs,
- role("Ad2.XX i7 reverse complement; width/member unassigned",tag="cbc",molecular_feature=feature("dropbs_i7","sample_index","unknown")),
+ index_window("Ad2.XX i7 index (reverse complement)",I7_FEATURE),
  seg("source Ad2.XX P7 reverse complement",il.P7_RC,"p7")],name="Drop-BS source-primer-derived library")
 SEQ_PRIMERS=tuple(sp.NEXTERA[k] for k in ("R1","R2"))
 if sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Read 2")):
  raise ValueError("Source Drop-BS primer-derived ends do not support the declared compatible references")
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
 READ_USES = {"Read 1": "include", "Read 2": "extract_then_include"}
-CAVEAT="The source-primer-derived endpoint retains unknown index widths and variable genomic extent. The first P7 BS extension is checked on the actual random-primed single strand; the Figure S1 indexing footprints are checked on the representative recovered duplex, while exact index members remain unresolved. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
+CAVEAT="The source-primer-derived endpoint has variable genomic extent. INFERRED: the 8-base i5 and i7 windows follow the standard Nextera N5xx and Buenrostro et al. (2013) Ad2.x primer sets named in Supplementary Fig. 1; the article does not report which index members were used. The first P7 BS extension is checked on the actual random-primed single strand; the Figure S1 indexing footprints are checked on the representative recovered duplex. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
 TITLE="Drop-BS — droplet barcoding before bisulfite conversion"
 NOTES="01_drop-bs.html"
 SOURCE='<a href="https://doi.org/10.1038/s41467-023-40411-w">Zhang et al., <i>Nature Communications</i> (2023)</a>.'
@@ -96,7 +106,8 @@ SEQUENCING_INTRO = (
     "NovaSeq 6000 S4 acquires 150 bases in each mate. Read 2 carries the cell barcode at raw "
     "cycles 25–39. After barcode extraction, the article reports 15-base R1 and 40-base R2 "
     "clipping settings. It aligns the processed R1 reads separately in PBAT mode and uses "
-    "default Bismark orientation for R2. The index acquisition and exact index lengths remain unassigned."
+    "default Bismark orientation for R2. The article does not report index-read cycles; the "
+    "8-base index windows are inferred from the standard N5xx/Ad2.x primer sets."
 )
 
 def bead_ligation_geometry(substrate):
@@ -347,25 +358,30 @@ def protocol_graph():
  # Figure S1 shows these 3′ footprints independently of variable index members.
  i5_site = "TCGTCGGCAGCGTC"
  i7_site = "TGTAGAGGCTCGGGTGCTCTG"[::-1]
- i5=graph.input("i5_primer","N5XX primer family (i5 member not printed)",MaterialKind.OLIGO,
+ i5=graph.input("i5_primer","N5XX i5 index primer (Supplementary Fig. 1)",MaterialKind.OLIGO,
                 state=Construct([FINAL_LIBRARY.segments[0], FINAL_LIBRARY.segments[1],
                                  seg("Figure S1 N5XX 3′ footprint", i5_site)]))
- i7=graph.input("i7_primer","Ad2.XX primer family (i7 member not printed)",MaterialKind.OLIGO,
+ i7=graph.input("i7_primer","Ad2.XX i7 index primer (Supplementary Fig. 1)",MaterialKind.OLIGO,
                 state=Construct([seg("source Ad2.XX P7", il.P7),
-                                 role("Ad2.XX i7 index; width/member unassigned"),
+                                 index_window("Ad2.XX i7 index", I7_FEATURE),
                                  seg("Figure S1 Ad2.XX 3′ footprint", i7_site)]))
  index_geometry = StrandPCRGeometry(
   pre_recovered.state,
   (PCRStrandContact("bottom", i5.id, i5.state, len(i5_site)),
    PCRStrandContact("top", i7.id, i7.state, len(i7_site))),
   "Figure S1 gives both local 3′ footprints on the representative recovered pre-PCR duplex. "
-  "The ordered index members and contacts on other retained classes remain unassigned.",
+  "The article does not report the index members; contacts on other retained classes are not modelled.",
  )
- kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix with EvaGreen for qPCR monitoring",MaterialKind.CATALYST)
+ kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix (KK2801)",MaterialKind.CATALYST)
+ index_program=graph.input("index_pcr_program","EvaGreen-monitored indexing PCR: 25 µL 2× ReadyMix, "
+                           "1.5 µL each 25 µM primer, 2.5 µL 20× EvaGreen; 98 °C 30 s, three cycles of "
+                           "98 °C 10 s, 62 °C 30 s, 72 °C 30 s (for a >200 RFU rise), 72 °C 1 min",
+                           MaterialKind.CONDITION,source=primer_source)
+ graph.declare_reviewed_scope((index_program.id,),primer_source)
  amplified=graph.product("indexed_library","indexed Drop-BS library before cleanup",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  graph.react("library_pcr","Add library indexes with N5XX and Ad2.XX primers",StepKind.PCR,
              ((pre_recovered,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-              (i7,InputRole.STRUCTURAL),(kapa2,InputRole.CATALYST)),(amplified,),
+              (i7,InputRole.STRUCTURAL),(kapa2,InputRole.CATALYST),(index_program,InputRole.CONDITION)),(amplified,),
              geometry=index_geometry,source=primer_source)
  final_clean=graph.input("final_spri","0.85× SPRIselect",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
@@ -446,8 +462,8 @@ def protocol_graph():
      unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
      limitation="Published Methods report paired 150-base reads on NovaSeq 6000 S4. "
                 "GEO GSE204691 identifies Mouse_brain GSM6185943 as a corresponding mouse PFC "
-                "library, distinct from the controlled-access human brain raw data. Exact sample "
-                "index cycles remain unassigned.",
+                "library, distinct from the controlled-access human brain raw data. The article does "
+                "not report index-read cycles.",
      read_uses=READ_USES))
  graph.declare_reviewed_scope((
      "nucleus","mnase","mnase_fragmentation","barcode_bead","blocked_complement","ligation_ready_bead",

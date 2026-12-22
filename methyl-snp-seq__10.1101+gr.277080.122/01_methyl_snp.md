@@ -149,3 +149,39 @@ preparation and ligation, exonuclease treatment, and steps 5–6
 against the published supplement (pp. 7–8). Coverage describes the
 reported additions and handoffs. The exact kit internals, occupied
 adapter junction and indexing primer orders remain open.
+
+## Wave-4 review: standard adapter and index chemistry (2026-12-21)
+
+🟢 The PMC Cloud listing of PMC9808626.1 shows that the DC1 html is only a
+landing index; its attachments are the Supplemental Materials PDF, the
+Supplemental Tables workbook and the Supplementary Code archive, all on disk.
+The archive's `Read_Processing/README.pdf` and `TrimRead.py` were read:
+Trim Galore first removes the standard Illumina adapter (`--illumina`,
+AGATCGGAAGAGC) and then the two hairpin motifs.
+
+🟢 NEB PS-E7140S v1.0 lists the kit components as EM-seq Index Primers 1–24
+(E7141–E7164) and the NEBNext EM-seq Adaptor (E7165).
+
+🟡 Under the 2026-12-20 user rule for standard vendor chemistry, the page draws the
+methylated adapter with standard TruSeq-type NEBNext arms, and the indexing PCR
+primers as the standard P5–i5–Read 1 and P7–i7–Read 2 family. The final library
+reads 5′-P5–i5–Read 1 arm–converted original–hairpin junction–protected copy–Read 2
+arm–i7–P7-3′. Read 1 therefore starts in the converted original strand and Read 2
+in the protected copy, which matches the main text's statement of the two reads.
+NEB does not print the E7165 oligos, the loop or fork joining the arms, or their
+cytosine modification state, so the first PCR contacts on the converted strand
+are not drawn. The study names neither index primer and does not report index
+read lengths.
+
+🟡 The lane identifier ATTACTCGCCTATCCT printed in the supplement for SRR19719032
+splits into ATTACTCG and CCTATCCT, the index reads of the NEBNext i701 and i503
+primers (computed from `lib/illumina.py`). This supports standard 8-base dual
+indexes; it does not name the primer product used.
+
+Published discrepancies, now declared in the graph and shown on the page:
+
+| Item | Main Methods (line 156) | Supplemental Protocol | Model |
+|---|---|---|---|
+| Methylated adapter | E7536 | E7165 from E7140 (Step 5) | Step 5; standard arms |
+| Uracil-site endonuclease | EndoVI (M0304) | Endonuclease IV (M0304) (Step 4) | Endonuclease IV |
+| Bisulfite kit | ab117127 | ab11727 (Step 6) | ab117127 |

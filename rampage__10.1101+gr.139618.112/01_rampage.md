@@ -97,7 +97,12 @@ qPCR quantification. The schematic allocates separate analytical
 aliquots and applies the qPCR concentration result to the retained
 production library. The 10 nM adjustment is a reference target from
 the detailed protocol. The defining study does not report its exact
-production dilution or qPCR oligo orders.
+production dilution or the primers of its final-library qPCR. 🟡 The
+model infers the one qPCR assay the detailed protocol prints
+(CAGEscan-erF/erR, identical to rampage_F/R, with Power SYBR Green;
+thesis reproduction PDF p. 124 materials list, Basic Protocol steps 12–15),
+because those primers match both final-library ends. The calibration
+standard is not reported (round 2026-12-20 prose review).
 [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3530677/)
 · [Detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372803/)
 

@@ -62,3 +62,10 @@ remain open. The two adapted library arms are drawn with unknown sequence
 and length. The publisher CDN candidate returned HTTP 404 and the exact
 chemistry supplement remains unverified.
 [Associated manuscript, Results and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC3375920/)
+
+## Supplement retrieval, 2026-12-21
+
+The Supplemental Information (Table S1 oligos) is still behind the PMC
+download gate. Europe PMC refuses it as not open access. Only the author
+manuscript is on disk. The published Cell Reports version and its supplement
+(DOI 10.1016/j.celrep.2012.04.003) are needed before any oligo can be drawn.

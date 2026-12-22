@@ -41,7 +41,10 @@ def render() -> str:
         'adds the inline sample index and P7 end.</p>',
         '<p>The article calls the common PCR1 primer complementary to P5, while '
         'the worked patent example places P5 in that primer. The displayed route '
-        'uses the patent’s P5 orientation; the full primer remains unassigned.</p>',
+        'uses the patent’s P5 orientation: the primer starts with the patent’s '
+        '20-nt P5 portion, and its continuation through the Read 1 site is inferred '
+        'from Illumina’s standard P5 PCR primer. Olink does not publish the reverse '
+        'primers beyond the 24-nt P7 portion.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("bound_pair", "bound_forward"),
                                           ("preamp", "bound_pair"),

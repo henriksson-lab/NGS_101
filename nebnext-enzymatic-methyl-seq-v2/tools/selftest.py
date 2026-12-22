@@ -5,6 +5,8 @@ H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/'lib')]
 from checks import Check,Source,have
 from storage import sources_root
 import emseq as M
+from build_page import render
+from readout_order import early_output_views
 c=Check()
 s=Source(sources_root()/H.parent.name/'manuale8015.pdf.txt','Source original manual printed E8015v2.0_7/26; see local ref/MANIFEST.md')
 if have(c,s):
@@ -39,8 +41,14 @@ for name, tailed in zip(M.NAMES, M.dA_scenes(fragmented), strict=True):
    [(end.strand, end.polarity, tailed.strands[end.strand].segs[-1].top)
     for end in tailed.overhangs], [('top', '3-prime', 'A'), ('bottom', '3-prime', 'A')])
 amplicon = graph.materials['pcr_product'].chemical_state
-library = graph.sequencing['library'].library
+plan = graph.sequencing['library']
+library = plan.library
 c('the retained sequencing diagram follows one converted PCR insert',
-  (library is amplicon, [s.name for s in library if not s.is_role_token()]),
+  (library is amplicon,
+   [s.name for s in library if s.placeholder and not s.feature and not s.is_role_token()]),
   (True, ['converted sample insert']))
+c('Both candidate sequencing contacts enter the converted sample',
+  tuple(M.sp.locate(library, primer).reads_from for primer in plan.primers),
+  ('converted sample insert', 'converted sample insert'))
+c('The readout follows production', early_output_views(render()), ())
 c.report()

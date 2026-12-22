@@ -39,7 +39,7 @@ def render() -> str:
         '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR2057611">mouse ES cell deposit</a> '
         'is single-end on HiSeq 2000 and averages 50 deposited bases per read. '
         'The general Methods report HiSeq 2500. The kit library shown here encodes a six-base i7 '
-        'cell index. The original acquisition cycles and index read remain unassigned.</p>',
+        'cell index. The study does not report its cycle counts or whether the i7 index was read.</p>',
         read_content_table(
             plan.library, plan.primers, plan.read_lengths, plan.read_uses,
             plan.required_roles, unassigned_roles=plan.unassigned_roles,
@@ -63,8 +63,9 @@ def render() -> str:
         ),
         '<details><summary>Kit oligo orders and PCR contacts</summary>',
         '<p>The <a href="https://manualzz.com/doc/10606272/illumina-pe-930-1002--pe-102-1001--pe-102-1002-dna-sequen...">'
-        'Illumina kit 1005709 guide</a> lists two InPE primers and a distinct six-base index primer. '
-        'The modified first PCR in this study leaves the exact stock mixture unresolved.</p>',
+        'Illumina kit 1005709 guide</a> lists two InPE primers and a distinct six-base index primer '
+        'for one PCR. The page draws the study\u2019s first PCR with all three, as inferred kit chemistry; '
+        'the Methods name only the index primers and do not print which index each cell received.</p>',
         '<seq>',
         oligo("Y-adapter, 3'-T strand", S.adapter_bottom()),
         oligo("Y-adapter, phosphorylated strand", S.adapter_top(), mods="/5Phos/"),

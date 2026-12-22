@@ -2,11 +2,17 @@
 
 Detection of rare mutations, copy number alterations, and methylation in the same template DNA molecules. PNAS (2023), [doi:10.1073/pnas.2220704120](https://doi.org/10.1073/pnas.2220704120).
 
-🟢 Sources: published PMC10104560 main244/250–274/398–410; publishedSI TableS1 text and originalp4. TWO originals counted before opening. Mandatory scraper reviewed18hits/1SIfile; modifications/line wrapping were checked in the original table. This selected graph follows paired LA/LM WGS, not the48-target or hemi-nested validation branches. Main250/400 explicitly adapts SaferSeqS(10.1038/s41587-021-00900-z) with methylated adapters and strand copying/separation; unreviewed base-kit/end chemistry is not blindly imported.
+The schematic follows the whole-genome route. Both strands of each cfDNA duplex receive a shared 14-base UID, and every original strand is copied with a biotinylated primer. The original strands (native methylation) go to the bisulfite-converted **LM** library. The copies go to the unconverted **LA** library. The 48-amplicon and hemi-nested targeted branches are separate validations and are not drawn.
 
-🟢 The same original DNA duplex yields physically separate libraries: copied strands (LA) carry genetic sequence, while native strands (LM) retain original methylation until bisulfite conversion. There is no physical concatenation of the libraries. Single-primer copying is not exponential PCR. Recovery, carryover and conversion need not be perfect; computational UID matching does not physically join or discard DNA.
+## Sources read
 
-🟢 Modified adapter/primer examples, all5′→3′, fromTableS1:
+- 🟢 Published article [PMC10104560](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/): Results and Fig. 1 (lines 244–274), Library Preparation and Sequencing and Analysis (lines 398–410).
+- 🟢 SI Appendix Table S1 (p. 4). The text layer splits some `/iMe-dC/` marks (as `/iMedC/`) and interleaves the purpose column into wrapped WGS rows. The self-test normalizes the text and matches the whole orders.
+- 🟢 Delegated method: SaferSeqS, Cohen et al., Nat Biotechnol 2021 ([PMC8627329](https://pmc.ncbi.nlm.nih.gov/articles/PMC8627329/)). The MethylSaferSeqS Methods (line 400) say libraries were “prepared as previously described (1)”, using methylated adapters with “sequences otherwise … identical”. Read: Methods “Library preparation” (line 125), the Fig. 1a legend and Supplementary Note “Library construction” (pp. 9–10). Supplementary Table 7 supplies the blocking oligo #2, which is absent from Table S1.
+- The Accel-NGS 2S kit reagents (End Repair 1/2, Ligation 1/2) are proprietary and named as catalysts. Their molecular effects come from the SaferSeqS Supplementary Note.
+- Mandatory scraper run on the bundle. The hits were checked in the original table.
+
+## Oligos (SI Table S1, verbatim)
 
 ```
 3' adapter: /5Phos/ATAAAA/iMe-dC/GA/iMe-dC/GG/iMe-dC/NNNNNNNNNNNNNNAGAT/iMe-dC/GGAAGAG/iMe-dC/A/iMe-dC/A/iMe-dC/GT/iMe-dC/TGAA/iMe-dC/T/iMe-dC//iMe-dC/AG*T*/iMe-dC//3SpC3/
@@ -16,108 +22,29 @@ LA1: ACACTCTTTCCCTACACGACGCTCTTCCGATCT
 LA2: /52-Bio/GACTGGAGTTCAGACGTGTGCTCTTCCGATCT
 LM1: ACACTCTTTCCCTACACGACGC
 LM2: /52-Bio/GACTGGAGTTCAGACGTGTGC
+WGS1: AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGAT*C*T
+WGS2: CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T
 ```
 
-`/52-Bio/` is dual biotin, `/iSp18/` an18-atomhexaethyleneglycol spacer, U is DNAdeoxyuridine, `*` marks bonds and `/3SpC3/` blocks the3′end. The14N UID is not a sample index and its bases are not chemically declared methylated. AdapterCs outside theUID are source5mC. WGSprimers add8N well/sample indexes and two terminal phosphorothioate bonds; full raw modified fixtures and structured chemical states are in the module.
+🟢 SaferSeqS Supplementary Table 7 3′ adapter oligo #2: `GCCGUCGUUUUA/33dT/`. The 3′ adapter is a 13-base constant, the N14 UID, then the TruSeq Read 2 arm (`AGATCGGA` landing site plus distal arm). The 5′ adapter is the full TruSeq Read 1 sequence. The N14 UID is not declared methylated, and the Methods treat all UID C as converted (line 408).
 
-🟢 After the source-delegated SaferSeqS preparation reaches ligation with the modifiedYadapters, use one5µMdualbiotin/dUprimer for three denaturation/copying rounds with KAPAHiFiHotStartUracilPlus7959052001. Original methylation is not copied; hybridized original/copied strands and two earlier copied strands coexist in the source description. StreptavidinMyOneDynabeadsT1 captures copied strands. Heat beads in22.5µlwater75°C2min, retain original-enriched supernatant, repeat with22.5µlwater and combine45µl. Remaining beads/copies follow the separateLA path. Unbound/carryover classes remain unquantified.
+## How the molecule is built
 
-🟢 LM: after denaturation add100µlD5004CTconversionreagent,50°C3h dark/4°C10min. SiliconAbindingplate/600µlMbinding/2800g5min;500µlMwash.200µlMdesulphonationRT15min,2800g5min;wash600µl then400µlMwash;elute2×21µl(~42µl). DNAU is the chemical conversion product; PCR later reportsT. LM100µlPCR uses5µMshortGC-endingprimers and KAPAHiFiHotStartUracilPlus. Short primers favor original methylated-adapter DNA after conversion; contaminating copied species are not asserted perfectly absent.
+1. 🟢 (SaferSeqS) USER pretreatment, then Accel-NGS 2S End Repair 1 and 2 leave blunt, dephosphorylated ends. SPRI ratios are 2.0×, 1.8×, 1.2× and 1.05× after the four reactions.
+2. 🟢 Ligation 1: the 5′-phosphorylated, 3′-C3-blocked methylated oligo #1, paired at its constant end with the dU/3′-ddT oligo #2, ligates to each genomic 3′-OH. Each strand now carries its own UID: a on the top strand, b on the bottom strand.
+3. 🟢 Ligation 2 (polymerase, cohesive-end ligase, UDG): the methylated 5′ adapter pairs its last 8 bases with the landing site. It is extended across the UID and constant, copying them with unmodified dNTPs, and is sealed to the genomic 5′ end while UDG removes oligo #2. 🟡 Activation of the dephosphorylated 5′ end within the kit reaction is not described. Each original strand is now 5′ adapter · copied UID of the other end · copied constant · genomic · constant · UID · Read 2 arm.
+4. 🟢 Three cycles with the single dual-biotin dU primer (5 µM, KAPA HiFi Uracil+). The primer pairs with the Read 2 arm. The last-cycle copy stays hybridized to its original; first- and second-cycle copies are single-stranded. Copies carry no native methylation.
+5. 🟢 Streptavidin T1 capture. Two 75 °C water releases (22.5 µL each, 45 µL combined) put the originals in the supernatant, and the copies stay on the beads.
+6. 🟢 LM: EZ DNA Methylation CT conversion (50 °C 3 h), binding-plate cleanup and on-column desulphonation, two 21 µL elutions. 🟡 Unmethylated genomic C, the N14 UIDs and the polymerase-copied UID/constant become U. The 5mC adapter arms stay C, so the LM primers still bind. PCR with LM1/LM2 (KAPA HiFi Uracil+) copies U as T. LM2 pairs with the methylated 3′ end, and LM1 with the copy of the 5′ adapter.
+7. 🟢 LA: USER (3 µL in 40 µL, 37 °C 60 min) cuts the copy primer at its dU and releases the copy. LA PCR with LA1/LA2 (KAPA HiFi, K2601). LA1 pairs with the copied 5′ adapter at the 3′ end of the released copy.
+8. 🟢 Each library: 8 cycles, 180 µL SPRISelect, 100 ng into a 7-cycle Ultra Q5 WGS PCR with WGS1/WGS2. These add P5, P7 and two 8-N well barcodes. WGS1 anneals across the 33-nt Read 1 adapter, and WGS2 across the 32-nt Read 2 arm.
 
-🟢 LA: USER3µl+EB37µl at37°C60min cleaves primerdU on bead-associated copies. Magnetic separation retains40µlsupernatant, removing bead/primer remnants only at this physical step. LA100µlPCR uses5µMfullprimers and KAPAHiFiHotStartK2601, distinct fromLMuracil-tolerant mix. Both branch PCR programs:98°C45s,8cycles98°C15s/60°C30s/72°C30s.180µlSPRISelect/elute100µlEB.100ng of each branch is allocated to WGS while remainder is unresolved;50µlUltraQ5/primers2µM,98°C30s then7cycles98°C10s/65°C75s. NovaSeq6000PE100 sequences the two separately indexed libraries; source index cycle counts remain unassigned.
+## Final libraries and read layout
 
-Five narrowly documented whole-text exceptions cover one modified adapter and the same two wrapped WGS primer rows in each separate branch. Whole modified fixtures retain every fixed base; the local3adapter test normalizes the complete actual source ordering, and the original page is independently reviewable. Remaining exact reaction/primer landing/strand geometry and base/vendor originals are unresolved; no full molecular validation, final source audit or accepted missing-information claim.
+🟡 Both libraries: P5 · i5 well barcode · Read 1 adapter · copied UID (other end) · copied constant · genomic · constant · UID (this end) · Read 2 arm · AC · i7 well barcode · P7 complement. 🟢 NovaSeq 6000, 2 × 100 (line 408), standard TruSeq primers (🟡 inferred). Read 1 gives a UID (14) and the constant complement `GCCGTCGTTTTAT` (13), then the fragment. Read 2 gives the other UID and the same constant. Index-read cycles are not reported, though demultiplexing is.
 
-## Local capture-primer landing
+LA reads are grouped into duplex families for mutations. LM reads are aligned with BSMAP to converted hg19 for methylation. Conversion efficiency is estimated from the 14 UID bases. The UIDs and fragment ends link the two libraries.
 
-The published copying description (PMC10104560 Methods line 400) and
-Supplementary Table S1 support a checked terminal footprint for the
-dual-biotin, dU-containing copy primer on the methylated 3′ adapter.
-The model shows the source spacer, dT block and dU on the unpaired
-primer side. This establishes local pairing while leaving complete
-ligation products, native ends and downstream indexing sites open.
+## Remaining uncertainty
 
-The initial LM PCR receives converted original strands, while the initial
-LA PCR receives the copy strands released by USER. In each branch, the WGS
-PCR receives an aliquot of the purified amplified duplex preparation. The
-diagram shows representative primer-derived intervals in successful copies.
-Exact occupied sites and complete product boundaries remain unresolved.
-
-## First methylated adapter junction
-
-The published MethylSaferSeqS Methods delegate the library construction to SaferSeqS and change the custom donor and 5′ adapter to methylated orders. In the [SaferSeqS original](https://pmc.ncbi.nlm.nih.gov/articles/PMC8627329/), Figure 1a and “Primary library preparation” describe dephosphorylated, blunt cfDNA and the sequential 3′ and 5′ adapter steps. Its Supplementary Table 7 gives the blocked oligo that pairs across the donor’s 13-base constant region.
-
-The graph uses that register with the methylated donor printed in MethylSaferSeqS Table S1. It shows a selected genomic 3′-OH joining the donor 5′ phosphate and marks the new covalent bond. The UID stays on the adapter beyond that blunt junction. The cited SPRI cleanup follows first ligation before the coupled UID-copying and 5′-adapter reaction. The exact MethylSaferSeqS blocker modifications, full second-ligation geometry, and downstream occupied PCR sites remain open. No reads were sampled.
-
-The cited SaferSeqS Supplementary Note, p. 10, describes a coupled
-polymerase, cohesive-end ligase and uracil glycosylase reaction. It copies
-the UID, processes the blocker and joins the extended adapter to the
-fragment. The selected MethylSaferSeqS view now shows the original
-UID paired with its synthesized complement. The full second-ligation
-register and sealed genomic junction remain open.
-
-## WGS primer contacts after branch amplification
-
-The published Methods allocate 100 ng of each independently purified
-LA and LM library to a seven-cycle WGS indexing PCR. Table S1 prints
-both indexed primer families. The private LA panel checks the inward
-33-base and 32-base contacts on a representative product bracketed by
-the first LA primer pair. The displayed barcode windows carry no
-well assignment. Building an LM reference from its shorter initial
-primers leaves the full WGS primer contacts open. The remaining
-adapter and initial PCR transitions still need structural evidence
-before the model can be published. No reads were sampled.
-[Defining Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
-
-### WGS library handoff
-
-The LM and LA branches each produce a barcoded WGS library in their own
-seven-cycle Ultra Q5 PCR. Each PCR output feeds its own paired-end NovaSeq
-acquisition in the model. The Methods leave any handling between the
-barcoding PCR and sequencing unspecified.
-[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
-
-### Checkpoint 4040 source follow-up
-
-The published LA workup identifies the glycosylase and Endonuclease VIII contributions of USER on the same captured copy mixture. The graph exposes their shared supplied stock and follows the cleaved product into magnetic recovery. Complete bead-side junctions and native downstream primer geometry remain open. [Published Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
-
-### Paired-cycle allocation in the separate LA and LM libraries
-
-Published Sequencing and Analysis reports 100 bases per mate on NovaSeq 6000 for the barcoded WGS libraries. The plan records this length independently for the LA and LM material. LA mutation analysis groups demultiplexed reads into duplex families. LM methylation analysis aligns both mates to bisulfite-converted hg19. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
-
-## LA whole-genome PCR daughter
-
-🟡 Both Table S1 WGS primer orders support the displayed LA amplicon.
-The WGS primer 2 daughter provides a matching 3′ footprint for WGS primer 1.
-The next copy adds the P5-side arm and the study-variable index window.
-The selected duplex in the ensuing NovaSeq submission carries both
-primer-derived ends around a schematic insert. The LM precursor retains
-its separate, unresolved PCR contact.
-
-## Separate WGS readouts and archive record
-
-The article specifies paired 100-base NovaSeq 6000 acquisition. LA
-alignments are grouped into duplex families and LM alignments are mapped
-to the bisulfite-converted hg19 reference. The shared molecule identifier
-relates the separate LA and LM libraries. The EGA study metadata describe
-the same separation of original and copied strands. The study page exposes
-no sample-level run records or acquisition masks for these two library
-preparations. No reads were accessed.
-[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
-[Official EGA study record](https://ega-archive.org/studies/EGAS00001006839)
-
-
-## Physical separation and shared identity
-
-The defining Library Preparation and Fig. 1 track the original strands
-to the LM supernatant and the bead-captured complementary copies to
-LA. The schematic leads with the two paired 100-base readouts and
-makes the molecule identifier the link between the two libraries.
-Both mates carry sequence from their own library material. LM calls
-come from alignment to the converted reference; LA calls use
-duplex families. The displayed indexing arms are the representative
-LA WGS product. Actual LM primer occupancy and index acquisition
-remain open. The new source coverage records the specified physical
-separations and input roles; it leaves the inherited first-ligation
-details and complete junction geometry open.
-[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
+The well-barcode members and index-read cycles are not reported. The proprietary Accel-NGS 2S reagents are named without composition. The 5′-end activation in ligation 2 follows the SaferSeqS description without a chemical mechanism. No published discrepancy was found in the selected route.

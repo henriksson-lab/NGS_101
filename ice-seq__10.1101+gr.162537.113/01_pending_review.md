@@ -88,3 +88,19 @@ native contacts remain open. No reads were sampled.
 
 [Original archive](https://www.ebi.ac.uk/ena/browser/view/DRR001622) ·
 [SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR001622&rettype=full&retmode=xml)
+
+## Standard PE chemistry and the archived runs (2026-12-20)
+
+The two remaining holds concerned the native adapter and PCR primer
+orders and the Genome Analyzer II read template. The study names the
+standard Illumina PE adapter mix and PCR Primers 1.0 and 2.0 and changes
+only the cycle number. Under the 2026-12-20 rule for standard vendor
+chemistry, the page draws those components and the PE Read 1 and Read 2
+sequencing primers from Illumina's legacy PE oligo table, marked
+inferred, with the kit named. The ENA run report for DRA000478 lists 21
+paired Genome Analyzer IIx runs (6 CE−, 7 CE+, 8 CE++), each with two
+76-base mates. The published 75-nt read length and the 76-base archive
+are shown as a source discrepancy. The cycle program and the crosswalk
+between six CE− runs and eleven reported lanes remain open. No reads
+were sampled.
+[ENA DRA000478 run report](https://www.ebi.ac.uk/ena/browser/view/DRA000478)

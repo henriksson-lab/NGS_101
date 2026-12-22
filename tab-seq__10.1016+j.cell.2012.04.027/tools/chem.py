@@ -1,12 +1,14 @@
 """Yu2012 TAB-seq: source-owned protection/oxidation and native WGBS boundary."""
+from dataclasses import replace
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+import illumina as il
 from endprep import ligation_product_scene
 from protocol_model import role
 from base_conversion import BasePath
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import DepositedReadLayout, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import DepositedReadLayout, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind
 import seqprimers as sp
 
 def tab_path(base):
@@ -21,14 +23,51 @@ H1_DEPOSIT = 'GSE36173 GSM882246, H1 human ES cells (paired-end), Extraction pro
 H1_LIBRARY_SOURCE = 'Yu et al., Cell 2012 Extended Experimental Procedures, Library Generation, p. S3'
 H1_CPG_WINDOW = 'AAGCGAT'
 H1_REFERENCE_SOURCE = 'UCSC hg18 chr6:31,244,091–31,244,097 within the published H1 Fig. 2A region'
+
+# INFERRED standard vendor chemistry (user rule 2026-12-20). The published Extended
+# Experimental Procedures (Library Generation, p. S3) ligate methylated (5mC)
+# "Illumina TruSeq Genomic DNA adapters" by standard Illumina protocols and amplify
+# with PfuTurbo Cx. Illumina Adapter Sequences #1000000002694 prints the TruSeq
+# universal adapter and single-index adapter body; the H1 index member is not
+# reported, so its six-base window stays a whitelist feature. Every adapter C is
+# 5mC in the methylated adapters, so adapter cytosines survive bisulfite unchanged.
+TRUSEQ_OLIGOS = ('Illumina Adapter Sequences #1000000002694, TruSeq Single Indexes: '
+                 'TruSeq Universal Adapter and TruSeq Adapter, Index 1–12')
+P5_ARM = Segment('P5 extension', il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], 'p5', inferred=True)
+R1_ARM = Segment('TruSeq Read 1 arm', il.TRUSEQ_READ1[:-1], 'r1', inferred=True,
+                 note='Methylated adapter: each C is 5mC and is retained through bisulfite.')
+ADAPTER_DT = Segment('Adapter terminal dT', 'T', inferred=True)
+INSERT_DA = Segment('Insert terminal dA', 'A', inferred=True)
+R2_ARM = Segment('TruSeq Read 2 arm', revcomp(il.TRUSEQ_READ2)[1:], 'r2', inferred=True,
+                 note='Methylated adapter: each C is 5mC and is retained through bisulfite.')
+I7 = Segment('i7 sample index', 'N' * 6, 'cbc', inferred=True, feature=feature(
+    'tab_seq.truseq.i7', 'sample_index', 'whitelist', whitelist=TRUSEQ_OLIGOS))
+P7_ARM = Segment('P7 complement', revcomp(il.P7), 'p7', inferred=True)
+# Illumina does not print the TruSeq PCR Primer Cocktail orders. Full-length
+# products need the outer P5 and P7 ends; the drawn primers use the P5/P7 windows
+# of the printed KAPA library-quantification primers named by the study.
+PPC_P5 = PCRPrimer('Inferred P5-end library primer', il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS[0], inferred=True)
+PPC_P7 = PCRPrimer('Inferred P7-end library primer', il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS[1], inferred=True)
+LEFT_ADAPTER = (P5_ARM, R1_ARM, ADAPTER_DT)
+RIGHT_ADAPTER = (INSERT_DA, R2_ARM, I7, P7_ARM)
 TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
-SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
+SOURCE=('<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell 2012</a>, Experimental '
+        'Procedures and published Extended Experimental Procedures; the authors\' 2012 Nature Protocols '
+        'method (PMC3641661) is a separately scoped companion reference.')
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native adapter, index and primer geometry and the H1 matched-run cycle setting remain unassigned. The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example specifies MethylCode conversion and an analytical qPCR aliquot to set cycle count before PfuTurbo Cx Hotstart production PCR; the published Cell Extended Experimental Procedures support the library preparation scope.'
-FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
-FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
-SEQ_PRIMERS=()
+CAVEAT=('Physical 5gmC-bearing originals are distinct from the ordinary C copied into daughter DNA. '
+        'Conversion is not assumed complete. INFERRED TruSeq arms: the published Extended '
+        'Experimental Procedures name methylated Illumina TruSeq Genomic DNA adapters ligated by '
+        'standard Illumina protocols; the drawn universal and single-index adapter strands are the '
+        'vendor-printed TruSeq sequences (Illumina Adapter Sequences #1000000002694). The H1 index '
+        'member is not reported. Illumina does not print the PCR Primer Cocktail orders, so the '
+        'drawn outer primers cover the P5 and P7 ends that full-length products require. '
+        'The authors’ later whole-genome protocol cites Illumina guide 15021861 Rev A; the '
+        'standard methylated TruSeq geometry is drawn from Rev B under the standard-vendor rule.')
+FINAL_LIBRARY=Construct([*LEFT_ADAPTER,role('daughter DNA: original 5hmC reads C; original C and 5mC read T'),*RIGHT_ADAPTER],name='INFERRED — TruSeq single-index TAB-seq library')
+FINAL_CAPTION='INFERRED TruSeq arms — the glucose group is not copied onto daughter DNA.'
+SEQ_PRIMERS=(sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
 SEQUENCING_INTRO='The study deposit GSM882246 identifies its H1 sample as paired-end on HiSeq 2000.'
 ENA_RUNS = ('SRR449066', 'SRR449067')
 ENA_RUN_XML = 'https://www.ebi.ac.uk/ena/browser/api/xml/'
@@ -38,8 +77,8 @@ SEQUENCING_UNAVAILABLE=(
  'The two HiSeq 2000 runs in SRX131673 each deposit fixed 50-base forward and reverse reads. '
  'ENA places the application read starts at bases 1 and 51. NCBI SRA independently reports '
  '50 bases for both reads with zero length standard deviation. The published Extended '
- 'Experimental Procedures describe 2 × 101 sequencing for the study. Its relation to the '
- 'stored H1 reads, index acquisition and native primer contacts remain open.'
+ 'Experimental Procedures describe 2 × 101 sequencing for the study. The stored H1 reads '
+ 'may be trimmed; the index acquisition for the H1 lanes is not reported.'
 )
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
@@ -94,50 +133,81 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
                         scene.overhang(strand, "3′ dA", polarity="3-prime", owner="substrate")
     return scene
 
-def wgbs_rev_b_contact(*, sealed=False):
-    """Regional guide view with no study adapter or methylation-site assignment."""
-    insert = Segment("genomic duplex window", "X" * 12, placeholder=True)
-    genomic_opp = complement_segments([insert])[0]
-    da = Segment("Rev B genomic 3′ dA", "A", inferred=True)
-    opposite_da = Segment("Rev B opposite genomic 3′ dA", "A", inferred=True)
-    dt = Segment("Rev B methylated adapter 3′ dT", "T", inferred=True)
-    adapter = Segment("methylated adapter duplex window", "X" * 8, placeholder=True)
-    if sealed:
-        left = Segment("left methylated adapter duplex window", adapter.top, placeholder=True)
-        construct = Construct((left, dt, insert, da, adapter))
-        return ligation_product_scene(construct, insert.name, da.name,
-                                      label="Rev B reference sealed junctions")
-    adapter_opp = complement_segments([adapter])[0]
+def truseq_methylated_adapter():
+    """INFERRED TruSeq Y adapter: universal and indexed strands paired over 12 bases."""
+    core_bases = il.TRUSEQ_READ1[-13:-1]
+    core = Segment('Paired adapter core', core_bases, inferred=True)
+    universal = Segment('Universal fork arm', il.TRUSEQ_P5_FULL[:-13], 'r1', inferred=True)
+    indexed_core = Segment('Indexed paired core', R2_ARM.top[:len(core_bases)], inferred=True)
+    indexed_fork = Segment('Indexed fork arm', R2_ARM.top[len(core_bases):], 'r2', inferred=True)
     scene = Scene()
-    scene.strand("genomic strand", (insert, da), mod5="P",
-                 label="INFERRED — Rev B genomic end geometry")
-    scene.anneal("opposite genomic strand", (genomic_opp, opposite_da), to="genomic strand",
-                 pair=(genomic_opp.name, insert.name), mod5="P")
-    scene.anneal("methylated adapter strand", (adapter, dt), to="genomic strand",
-                 pair=(dt.name, da.name), label="INFERRED — Rev B methylated adapter end")
-    scene.anneal("opposite adapter strand", (adapter_opp,), to="methylated adapter strand",
-                 pair=(adapter_opp.name, adapter.name))
-    scene.overhang("methylated adapter strand", dt.name, polarity="3-prime", owner="adapter",
-                   text="Rev B adapter dT paired to fragment dA")
+    scene.strand('universal', [universal, core, ADAPTER_DT],
+                 label='INFERRED — methylated TruSeq universal adapter strand')
+    scene.anneal('indexed', [indexed_core, indexed_fork, I7, P7_ARM], to='universal',
+                 pair=(indexed_core.name, core.name), mod5='P',
+                 label='INFERRED — methylated TruSeq indexed adapter strand',
+                 unpaired=(indexed_fork.name, I7.name, P7_ARM.name))
+    scene.ligation_end('universal', ADAPTER_DT.name, kind='cohesive',
+                       polarity='3-prime', owner='adapter')
+    scene.note('universal', 'Every adapter C is 5mC, so the adapter sequence survives bisulfite.')
     return scene
 
 
+def _opposite_adapted(insert_parts):
+    """Opposite strand of a forked-adapter product, written 5′ to 3′."""
+    k = 12
+    rename = lambda seg, name, top=None: replace(seg, name=name, top=seg.top if top is None else top)
+    return [rename(P5_ARM, 'P5 extension, opposite strand'),
+            rename(R1_ARM, 'Read 1 fork, opposite strand', R1_ARM.top[:-k]),
+            rename(R1_ARM, 'Read 1 paired core, opposite strand', R1_ARM.top[-k:]),
+            rename(ADAPTER_DT, 'Adapter terminal dT, opposite strand'),
+            *complement_segments(insert_parts),
+            rename(INSERT_DA, 'Insert terminal dA, opposite strand'),
+            rename(R2_ARM, 'Read 2 paired core, opposite strand', R2_ARM.top[:k]),
+            rename(R2_ARM, 'Read 2 fork, opposite strand', R2_ARM.top[k:]),
+            Segment('i7 sample index, opposite strand', I7.top, 'cbc', inferred=True,
+                    feature=feature('tab_seq.truseq.i7', 'sample_index', 'whitelist',
+                                    whitelist=TRUSEQ_OLIGOS)),
+            rename(P7_ARM, 'P7 complement, opposite strand')]
 
-def wgbs_rev_b_primer_contacts():
-    """Two symbolic first-cycle contacts in separately denatured reference strands."""
-    contact = Segment("Adapter-end priming window", "XXXXXXXX", placeholder=True)
-    paired_primer, = complement_segments((contact,))
+
+FORKS = ('P5 extension, opposite strand', 'Read 1 fork, opposite strand',
+         'Read 2 fork, opposite strand', 'i7 sample index, opposite strand',
+         'P7 complement, opposite strand')
+
+
+def adapted(stage, *, duplex=False):
+    """Adapter-bearing H1 strands carrying each conditional CpG state."""
+    reaction = ("initial", "protected", "oxidized", "converted", "copied").index(stage)
     scene = Scene()
-    for side in ("first", "opposite"):
-        template_name = f"{side} reference strand"
-        scene.strand(template_name,
-                     (role("Other adapter end"), role("Bisulfite-treated insert"), contact),
-                     label=f"{side.capitalize()} reference strand, written 5′ to 3′")
-        scene.anneal(f"{side} primer function", (paired_primer,), to=template_name,
-                     pair=(paired_primer.name, contact.name),
-                     label=f"{side.capitalize()} primer function from the same cocktail")
-        scene.note(template_name, "The contact window and primer lengths are symbolic.")
+    for origin in ("C", "5mC", "5hmC"):
+        state = tab_path(origin).after(reaction)
+        symbol = state if state in ("C", "U", "T") else "C"
+        window = Segment(f"CpG site originally {origin}", H1_CPG_WINDOW[:3] + symbol + H1_CPG_WINDOW[4:],
+                         inferred=True, note=f"Selected CpG base state: {state}")
+        insert = [Segment("upstream flank", "X" * 8, placeholder=True), window,
+                  Segment("downstream flank", "X" * 8, placeholder=True)]
+        name = f"original {origin}"
+        scene.strand(name, [*LEFT_ADAPTER, *insert, *RIGHT_ADAPTER],
+                     label=f"H1 strand, original {origin} → {state}")
+        if duplex and stage == "copied":
+            opposite = complement_segments([*LEFT_ADAPTER, *insert, *RIGHT_ADAPTER])
+            partner = next(seg for seg in opposite if seg.name == window.name + "'")
+            scene.anneal(name + ", copied strand", opposite, to=name,
+                         pair=(partner.name, window.name), label="Fully copied complementary strand")
+        elif duplex:
+            opposite = _opposite_adapted(insert)
+            scene.anneal(name + ", opposite strand", opposite, to=name,
+                         pair=(opposite[5].name, window.name), unpaired=FORKS,
+                         label="Opposite strand with its own forked adapter ends")
+    if not duplex and stage == "converted":
+        scene.strand('opposite', [role('converted opposite strands, separate single-stranded molecules')],
+                     label='Opposite strands after denaturation')
+    if stage != "copied":
+        scene.strand('controls', [role('independent spike-in control DNA with the same adapters')],
+                     label='Spike-in controls (separate molecules)')
     return scene
+
 
 def clean(g,key,template,label):
  reagent=g.input(key+'_reagent',label,MaterialKind.SELECTION)
@@ -165,15 +235,18 @@ def protocol_graph():
                          'Yu et al. (2012), Results, Generation of Base-Resolution Maps of 5hmC in Embryonic Stem Cells, and '
                          'Experimental Procedures, Glucosylation and Oxidation of Genomic DNA. '
                          'Selected human H1 genomic DNA is sonicated before the modification reactions.')
- bgt=g.input('beta_gt',f'wild-type βGT;2012 source1µM,37°C{GLUCOSYLATION_MIN}min',MaterialKind.CATALYST)
+ bgt=g.input('beta_gt','Wild-type βGT',MaterialKind.CATALYST)
+ glucosylation_time=g.input('glucosylation_conditions',f'1 µM βGT at 37 °C for {GLUCOSYLATION_MIN} min',MaterialKind.CONDITION)
  udp=g.input('udp_glucose','UDP-glucose, source glucose donor',MaterialKind.MOLECULAR)
  glucosylation_buffer=g.input('glucosylation_buffer','Source HEPES/MgCl2 reaction buffer',MaterialKind.CONDITION)
  protected=g.product('protected','glucosylated genomic/control DNA',MaterialKind.MOLECULAR,state=sites('protected'))
  g.react('glucosylate','Protect original 5hmC as 5gmC',StepKind.CHEMICAL_CONVERSION,
          ((fragmented,InputRole.TEMPLATE),(bgt,InputRole.CATALYST),
-          (udp,InputRole.STRUCTURAL),(glucosylation_buffer,InputRole.CONDITION)),(protected,))
- protected=clean(g,'glucose_cleanup',protected,'2012 QIAquick Nucleotide Removal Kit')
- tet=g.input('mtet1',f'recombinant mTet1;2012 source3µM,37°C{OXIDATION_2012_MIN}min',MaterialKind.CATALYST)
+          (udp,InputRole.STRUCTURAL),(glucosylation_buffer,InputRole.CONDITION),
+          (glucosylation_time,InputRole.CONDITION)),(protected,))
+ protected=clean(g,'glucose_cleanup',protected,'Remove nucleotides with the QIAquick Nucleotide Removal Kit')
+ tet=g.input('mtet1','Recombinant mTet1',MaterialKind.CATALYST)
+ oxidation_time=g.input('oxidation_conditions',f'3 µM mTet1 at 37 °C for {OXIDATION_2012_MIN} min',MaterialKind.CONDITION)
  oxidation_source = "Yu et al. (2012), Experimental Procedures, Glucosylation and Oxidation of Genomic DNA"
  iron = g.input('tet_iron', 'Ammonium iron(II) sulfate, Fe(II) cofactor', MaterialKind.MOLECULAR,
                 source=oxidation_source)
@@ -185,13 +258,13 @@ def protocol_graph():
  g.react('oxidize','Oxidize 5mC while protected 5gmC remains',StepKind.CHEMICAL_CONVERSION,
          ((protected,InputRole.TEMPLATE),(tet,InputRole.CATALYST),
           (iron,InputRole.STRUCTURAL),(ketoglutarate,InputRole.STRUCTURAL),
-          (cofactors,InputRole.CONDITION)),(oxidized,),source=oxidation_source)
+          (cofactors,InputRole.CONDITION),(oxidation_time,InputRole.CONDITION)),(oxidized,),source=oxidation_source)
  g.declare_reviewed_scope(('tet_iron', 'tet_ketoglutarate'), oxidation_source)
  protease=g.input('proteinase','source proteinaseK treatment; exact2012 conditions unassigned',MaterialKind.CATALYST)
  deprot=g.product('deproteinized','deproteinized oxidized DNA',MaterialKind.MOLECULAR,state=oxidized.state)
- g.react('proteolyse','ProteinaseK treatment after oxidation',StepKind.DEPROTEINIZATION,((oxidized,InputRole.TEMPLATE),(protease,InputRole.CATALYST)),(deprot,))
- purified=clean(g,'biospin',deprot,'MicroBioSpin30 columns')
- purified=clean(g,'qiagen',purified,'2012 QIAquick PCRPurification;2012 companion specifies NucleotideRemoval instead')
+ g.react('proteolyse','Digest mTet1 with proteinase K after oxidation',StepKind.DEPROTEINIZATION,((oxidized,InputRole.TEMPLATE),(protease,InputRole.CATALYST)),(deprot,))
+ purified=clean(g,'biospin',deprot,'Desalt the DNA through Micro Bio-Spin 30 columns')
+ purified=clean(g,'qiagen',purified,'Purify the DNA with the QIAquick PCR Purification Kit')
  repair=g.input('wgbs_repair_mix','End repair supply for the H1 library reference',MaterialKind.CATALYST,
                 inferred=True,source=H1_LIBRARY_SOURCE)
  repaired=g.product('wgbs_repaired','End-repaired genomic and spike-in DNA',
@@ -208,45 +281,30 @@ def protocol_graph():
  g.react('wgbs_tail','INFERRED — adenylate the ends of the repaired DNA',
          StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),
          (tailed,),source=H1_LIBRARY_SOURCE)
- methylated_adapter=Scene()
- methylated_adapter.strand(
-     'adapter stock',
-     [Segment('unassigned adapter structure', '[5mC-containing TruSeq genomic adapter stock]',
-              placeholder=True)],
-     label='H1 library example adapter stock',
- )
- adapter=g.input('wgbs_adapter','Methylated TruSeq genomic adapter class; strand orders unresolved',
-                 MaterialKind.ADAPTER,state=methylated_adapter,inferred=True,source=H1_LIBRARY_SOURCE)
+ adapter=g.input('wgbs_adapter','Methylated TruSeq adapter; H1 index member unassigned',
+                 MaterialKind.ADAPTER,state=truseq_methylated_adapter(),inferred=True,
+                 source=H1_LIBRARY_SOURCE+'; '+TRUSEQ_OLIGOS)
  ligase=g.input('wgbs_ligase','Ligation supply for the H1 library reference',
                 MaterialKind.CATALYST,inferred=True,source=H1_LIBRARY_SOURCE)
- ligated=g.product('wgbs_ligated','Adapter-bearing pre-conversion fragment classes',
-                   MaterialKind.MOLECULAR,state=sites('oxidized',True),inferred=True)
+ ligated=g.product('wgbs_ligated','Adapter-bearing pre-conversion fragments',
+                   MaterialKind.MOLECULAR,state=adapted('oxidized',duplex=True),inferred=True)
  g.react('wgbs_ligate','INFERRED — attach methylated sequencing adapters',
          StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                             (ligase,InputRole.CATALYST)),(ligated,),
-         geometry=AdapterLigationGeometry.unavailable(
-             'The H1 library example names the methylated adapter class. Exact adapter '
-             'strands, mating ends and protected methylcytosine positions remain open.',
-             tailed.state, adapter.state),
+         geometry=AdapterLigationGeometry.known(
+             'cohesive', tailed.state, adapter.state,
+             statement='Standard Illumina genomic library construction pairs the adapter 3′ dT '
+                       'with each fragment 3′ dA. The adapter strands are the vendor-printed '
+                       'TruSeq universal and indexed strands, synthesized with 5mC.'),
          source=H1_LIBRARY_SOURCE)
- g.annotate(DetailView(
-     'wgbs_ligate', 'INFERRED — Illumina WGBS Rev B reference contact',
-     'Rev B describes the paired 3′ dA and 3′ dT for a methylated adapter. '
-     'The companion study protocol cites Rev A, and the original H1 stock is unassigned.',
-     wgbs_rev_b_contact()))
- g.annotate(DetailView(
-     'wgbs_ligate', 'INFERRED — Illumina WGBS Rev B reference sealed junctions',
-     'The ligation product retains both paired dA/dT contacts. The adapter bodies and the '
-     'placement of methylated bases remain symbolic in this reference.',
-     wgbs_rev_b_contact(sealed=True)))
  prepared=clean(g,'wgbs_gel',ligated,
-                'H1 reference — recover ligated fragments with 200–600 bp inserts by 2% agarose gel before bisulfite')
+                'Gel-select ligated fragments with 200–600 bp inserts before bisulfite')
  g.declare_reviewed_scope(('wgbs_repair_mix','wgbs_repair','wgbs_tail_mix','wgbs_tail',
                            'wgbs_adapter','wgbs_ligase','wgbs_ligate','wgbs_gel_reagent','wgbs_gel'),
                           H1_LIBRARY_SOURCE)
  bisulfite=g.input('bisulfite','Invitrogen MethylCode kit in the H1 library reference',
                    MaterialKind.CONDITION,inferred=True,source=H1_LIBRARY_SOURCE)
- converted=g.product('converted','physicalU/U/5gmC converted template strands',MaterialKind.MOLECULAR,state=sites('converted',True))
+ converted=g.product('converted','Converted single-stranded library strands: U/U/5gmC at the CpG site',MaterialKind.MOLECULAR,state=adapted('converted'))
  g.react('bisulfite_convert','INFERRED — Bisulfite-convert treated DNA in the H1 reference',
          StepKind.CHEMICAL_CONVERSION,((prepared,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),
          (converted,),source=H1_LIBRARY_SOURCE)
@@ -272,28 +330,25 @@ def protocol_graph():
                          'on converted H1 DNA and the assigned cycles remain open.'))
  g.declare_reviewed_scope(('allocate_qpcr', 'library_qpcr_stock', 'measure_library_qpcr'),
                           H1_LIBRARY_SOURCE)
- f=g.input('forward','native whole-genome library primerA; strand unassigned',MaterialKind.OLIGO)
- r=g.input('reverse','native whole-genome library primerB; index member/width unassigned',MaterialKind.OLIGO)
+ f=g.input('forward','INFERRED P5-end primer of the TruSeq PCR Primer Cocktail',MaterialKind.OLIGO,inferred=True,
+           state=Construct([Segment(PPC_P5.name,PPC_P5.sequence,'p5',inferred=True)],name=PPC_P5.name))
+ r=g.input('reverse','INFERRED P7-end primer of the TruSeq PCR Primer Cocktail',MaterialKind.OLIGO,inferred=True,
+           state=Construct([Segment(PPC_P7.name,PPC_P7.sequence,'p7',inferred=True)],name=PPC_P7.name))
  pol=g.input('polymerase','PfuTurbo Cx Hotstart DNA polymerase in the H1 whole-genome library reference',
              MaterialKind.CATALYST, inferred=True, source=H1_LIBRARY_SOURCE)
- library=g.product('library','Amplified H1 library before gel purification',MaterialKind.LIBRARY,state=sites('copied',True))
+ library=g.product('library','Amplified H1 library before gel purification',MaterialKind.LIBRARY,state=adapted('copied',duplex=True),inferred=True)
  originals=g.product('originals','Modified original DNA and spike-in templates from the production aliquot',
                      MaterialKind.MOLECULAR,state=retained.state)
  g.react('library_pcr','INFERRED — Amplify converted adapter-bearing templates in the H1 reference',
          StepKind.PCR,((retained,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
                        (pol,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(library,originals),
-         geometry=PCRGeometry.unavailable(
-             retained.state, reason='The source-author H1 library example names PfuTurbo Cx Hotstart '
-             'but leaves the two PCR footprints open. Rev B describes two primer functions at adapter '
-             'ends in a single cocktail; the cited Rev A and original study primer orders remain open.'),
+         geometry=PCRGeometry.exact(
+             Construct([*LEFT_ADAPTER, role('converted insert'), *RIGHT_ADAPTER],
+                       name='Converted TruSeq library strand pair'),
+             PPC_P5, PPC_P7,
+             statement='INFERRED — outer P5/P7 primers on the methylated TruSeq adapter ends. '
+                       'Illumina does not print the PCR Primer Cocktail orders.'),
          source=H1_LIBRARY_SOURCE)
- g.annotate(DetailView(
-     'library_pcr', 'INFERRED — Illumina WGBS Rev B reference primer contacts',
-     'Rev B places the two primer functions of the TruSeq v2 PCR Primer Cocktail at the adapter '
-     'ends. These are symbolic local contacts after template denaturation. The cited Rev A '
-     'and the two H1 assay primer bodies and footprints remain open.',
-     wgbs_rev_b_primer_contacts(),
- ))
  g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCR readout doesnot establish destruction/removal of modified original strands or spike controls.'))
  gel = g.input('post_pcr_gel_stock', '2% agarose gel purification',
                 MaterialKind.SELECTION, source=H1_DEPOSIT)
@@ -338,7 +393,10 @@ def protocol_graph():
          (submitted,), changes_molecule=False, source=H1_DEPOSIT)
  g.declare_reviewed_scope((instrument.id, 'submit_h1_library', submitted.id), H1_DEPOSIT)
  g.sequence(submitted, SequencingPlan(
-     library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+     library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=('Read 1', 'Read 2'),
+     unassigned_roles=('Index 1 (i7)',),
+     read_lengths={'Read 1': 101, 'Read 2': 101},
+     read_uses={'Read 1': 'include', 'Read 2': 'include'},
      deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', 50), ('Read 2', 50)), H1_SRA_XML)
                            for run in ENA_RUNS),
      limitation=SEQUENCING_UNAVAILABLE,
@@ -346,10 +404,15 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  g.add_source_item(SourceItem(
      'original_supplements_and_wgbs_oligos', 'Original spike-in and WGBS library orders',
-     'The original Extended Experimental Procedures establish the H1 library preparation '
-     'and control timing. The later TAB-seq protocol and the Rev. B guide provide scoped '
-     'comparisons. Exact study adapter and primer orders and occupied contacts remain open.'))
+     'The published Cell Extended Experimental Procedures (mmc1) establish the H1 library '
+     'preparation and control timing. Exact study adapter and primer orders are not printed.'))
+ g.cover_source_item(SourceCoverage(
+     'original_supplements_and_wgbs_oligos', 'modelled', 'wgbs_ligate',
+     'Reviewed 2026-12-21: the published Extended Experimental Procedures (Library Generation) '
+     'name methylated Illumina TruSeq Genomic DNA adapters and standard Illumina protocols. '
+     'Under the standard-vendor-chemistry rule the vendor-printed TruSeq adapter strands and '
+     'outer P5/P7 primer ends are drawn as inferred; the H1 index member stays a whitelist window.'))
  return g
 
-REVIEWED=('controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
+REVIEWED=('controls','beta_gt','glucosylation_conditions','oxidation_conditions','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

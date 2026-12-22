@@ -34,8 +34,8 @@ def retained_route(graph, library_rows):
         workflow.react(title, material.state.rows(), name=material.label, note=note)
     workflow.react("Amplify the selected cDNA circle", library_rows,
                    name=graph.materials["library_library"].label,
-                   note="The primer-bounded product is expected. Exact first-copy extent and "
-                        "retained internal geometry remain open.")
+                   note="INFERRED — P5-Solexa copies the circle away from both spacers; "
+                        "P3-Solexa then anneals across the copied adapter core.")
     return workflow_panel(workflow, cls="long")
 
 
@@ -52,8 +52,8 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The selected HEK293/mES adapter route yields a multiplexed NextSeq library. '
         'The sample barcode and duplicate tags guide preprocessing. Aligning the retained '
-        'cDNA can identify the two joined RNA regions. The acquired read and index cycles '
-        'and exact native sequencing entry remain open.</p>',
+        'cDNA can identify the two joined RNA regions. The supplement does not print the '
+        'NextSeq read lengths or index-read settings.</p>',
         read_spec_table(chem.READ_SPECS),
         panel(library_rows, cls="long", caption=chem.FINAL_CAPTION),
         AnnotationSlot.SEQUENCING,

@@ -4,6 +4,7 @@ import sys,re
 from xml.etree import ElementTree
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chipmentation as M
+import seqprimers as sp
 from checks import Check,Source,have
 from storage import sources_root
 c=Check();s=Source(sources_root()/"chipmentation__10.1038+nmeth.3542"/"nmeth.3542_PMC4589892.xml.txt","Published main ChIPmentation and amplification Methods")
@@ -27,19 +28,14 @@ c('Immunoprecipitation uses the clarified chromatin supernatant',
   graph.steps['chip'].inputs[0].material, 'sonicated_supernatant')
 for key in ('q_nick', 'main_nick'):
  incoming = graph.materials[graph.steps[key].inputs[0].material].state
- product = graph.materials[key + '_out'].state
- c(key + ' retains both source tagged strand regions',
-   [product.strands[name].segs for name in ('A', 'B')],
-   [incoming.strands[name].segs for name in ('A', 'B')])
- c(key + ' retains the paired genomic register',
-   (product.strands['B'].partner, product.strands['B'].rev, product.strands['B'].col),
-   ('A', True, incoming.strands['B'].col))
+ product = graph.materials[key + '_out'].chemical_state
+ c(key + ' fills both gaps of the incoming tagged duplex',
+   product.top(), M.filled_fragment(incoming).top())
 tagged = graph.materials['tagment_out'].state
 recovered = graph.materials['tagged_eluate'].state
 c('Transferred DNA preserves the tagged strand segments through crosslink reversal',
-  all(before is after for name in ('A', 'B')
-      for before, after in zip(tagged.strands[name].segs, recovered.strands[name].segs, strict=True)),
-  True)
+  [[x.top for x in tagged.strands[n].segs] for n in ('top', 'bottom')],
+  [[x.top for x in recovered.strands[n].segs] for n in ('top', 'bottom')])
 cycling_dye = graph.materials['q_nick_dye']
 c('Analytical cycling uses SYBR carried from the nick-translation tube',
   (graph.producer_of(cycling_dye.id).id,
@@ -51,10 +47,14 @@ c('Production PCR receives the cycle count without analytical dye',
 daughter = graph.materials['amp'].state
 loaded = graph.materials['loaded_library'].state
 top, bottom = daughter.strands['top'], daughter.strands['bottom']
-insert_name = 'ChIP-selected DNA copy'
+insert_name = M.INSERT
 insert = next(part for part in top.segs if part.name == insert_name)
 c('The loaded daughter retains a paired, unknown genomic interval',
   (loaded is daughter, insert.placeholder and not insert.is_role_token(),
    bottom.span(insert_name + "'")),
   (True, True, top.span(insert_name)))
+plan = graph.sequencing['loaded_library']
+read1 = sp.locate(plan.library, plan.primers[0])
+c('The compatible Read 1 contact enters the ChIP-selected DNA',
+  read1.reads_from if read1 else None, insert_name)
 c.report()

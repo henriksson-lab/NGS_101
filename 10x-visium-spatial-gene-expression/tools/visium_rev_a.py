@@ -3,11 +3,11 @@
 Separate from the Rev F sequencing route. Printed amplified duplex is a source
 output, not proof of native first-cycle PCR geometry or the slide release strand.
 """
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,feature,revcomp,complement_segments
 from protocol_model import molecule,role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Disposition,Terminal
 from protocol_handoff import export_material
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRStrandContact,StrandPCRGeometry
 import illumina
 import rt
 
@@ -32,6 +32,15 @@ def full_cdna():
         Segment('RT-added CCC','CCC'),Segment('copied TSO DNA',revcomp(TSO_DNA),'tso')],name='CG000239 Rev A full-length amplified spatial cDNA before fragmentation')
 
 
+def released_strand_scene():
+    """INFERRED second strand transferred from the slide (complement of the capture-strand cDNA)."""
+    sc=Scene()
+    parts=[Segment(seg.name,seg.top,seg.tag,seg.placeholder,True,feature=seg.feature,length_bp=seg.length_bp)
+           for seg in complement_segments(list(full_cdna()))]
+    sc.strand('released second strand',parts,label='INFERRED transferred second-strand cDNA')
+    return sc
+
+
 def cdna_primer_scene():
     sc=Scene();sc.strand('PN2000089_forward',[Segment('Partial Read 1',FORWARD,'r1')]);sc.strand('PN2000089_reverse',[Segment('Partial TSO',REVERSE,'tso')]);return sc
 
@@ -39,15 +48,18 @@ def cdna_primer_scene():
 def intermediate_graph():
     g=ProtocolGraph('Visium CG000239 Rev A full-length cDNA handoff',authority=SOURCE,required_output=Disposition.STORED)
     recovered=g.input('recovered_cdna','Rev A Step3.2 recovered cDNA, before qPCR-guided bulk amplification',K.MOLECULAR,primary=True,
-        state=molecule('Recovered cDNA strand identity unresolved',(role('actual released spatial cDNA; strand identity not assigned'),)),
-        chemical_state={'stage':'recovered_cdna','release_strand':'unassigned'},source=SOURCE+' Earlier slide prefix is outside this exported preparation boundary.')
+        state=released_strand_scene(),inferred=True,
+        chemical_state={'stage':'recovered_cdna','release_strand':'inferred_second_strand'},source=SOURCE+' Earlier slide prefix is outside this exported preparation boundary.')
     f=g.input('cdna_forward','cDNA Primers PN-2000089 forward',K.OLIGO,state=Construct([Segment('Partial Read 1',FORWARD)]),source=SOURCE)
     r=g.input('cdna_reverse','cDNA Primers PN-2000089 reverse',K.OLIGO,state=Construct([Segment('Partial TSO',REVERSE)]),source=SOURCE)
     pol=g.input('amp_mix','Rev A Amp Mix PN-2000047/2000103',K.CATALYST,source=SOURCE)
     programme=g.input('programme','Step4.2 Cq-guided cycles;98C3min,98C15s/63C20s/72C1min;72C1min final',K.CONDITION,source=SOURCE)
     amplified=g.product('amplified_cdna','Source-printed full-length spatial cDNA duplex',K.MOLECULAR,state=Scene.duplex(list(full_cdna())),source=SOURCE)
     g.react('cdna_amplification','Amplify full-length spatial cDNA before fragmentation',S.PCR,((recovered,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(programme,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(recovered.state,reason='Exact source primer orders and amplified duplex are printed. Native released strand identity and its first-cycle primer geometry remain unassigned; the output is not substituted for that incoming substrate.'))
+        geometry=StrandPCRGeometry(recovered.state,(PCRStrandContact('released second strand',f.id,f.state,len(FORWARD)),),
+            'INFERRED: the guide overview draws the capture strand on the slide, so the transferred cDNA is the second strand '
+            '(10x does not disclose the attachment chemistry). The forward PN-2000089 primer pairs with its 3′ partial Read 1 '
+            'complement; the reverse primer then pairs with the copy of the TSO end, giving the printed duplex.',template_id=recovered.id))
     beads=g.input('beads','Step4.3 SPRIselect0.6X, two80%ethanol washes; transfer40ulEB',K.SELECTION,source=SOURCE)
     product=g.product('full_length_cdna','Purified full-length spatially barcoded cDNA before fragmentation',K.MOLECULAR,state=amplified.state,
         chemical_state={'stage':'amplified_full_length_cdna','prepared_stock_uL':40,'polymer':'DNA','strandedness':'duplex_pattern','fragmented':False,'spatial_barcode_nt':16,'umi_nt':12,'sample_index_present':False,'cdna_primers_part_number':'PN-2000089','validation_scope':LIMIT},source=SOURCE)

@@ -1,12 +1,16 @@
 # TARGET-seq — research notes
 
-## Sequencing readout reviewed 2026-12-08
+## Sequencing readout reviewed 2026-12-20
 
 The selected full-length HSPC transcriptome library uses a 75-cycle single-end NextSeq read. A separate MiSeq run reads the genotype library with 151 bases from each end and a 10-base cell index. The published Methods specify CS1 and CS2 for the mates and a mixture of CS1rc and CS2rc for the index.
 
-🟡 The CS2-side cell index shown on the genotype duplex is inferred for the 2019 library. Its Key Resources identify Access Array 100-4876. A later related protocol names the same single-direction kit in its Key Resources (PDF p. 15) and places the 10-base cell index on its CS2-binding primer (Part 5, PDF p. 37). Only the shared kit position is transferred. The original PE1 and PE2 sequences, individual index bases, and the occupied index primer in the 2019 run remain open. No public sequencing reads were sampled. [Later kit evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC10641301/pdf/#page=37)
+🟡 The transcriptome diagram shows the fixed arms shared by the named Nextera XT families. Tagmentation attaches S5–ME and S7–ME on opposite strands of the represented fragment. The initial extension copies the transferred ends in the assembled index-PCR mix. The polymerase then extends through both contacts from the S5 and S7 portions of the PCR primers. Their 5′ tails supply P5 and P7 and the two 8-base index intervals. The published Key Resources list Nextera XT v2 A/C (FC-131-2001/2003). Supplemental step 25 lists FC-131-1001. The executed stock, index members and index-read cycle program remain open. [TARGET-seq Methods and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436961/) · [Illumina Adapter Sequences #1000000002694 v11, pp. 3–4 and Nextera DNA Indexes](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf)
 
-The material below retains the original scope of the graph migration. The newer kit evidence above supersedes its unassigned barcode-side description.
+Giustacchini et al. (2017), Online Methods, confirms the predecessor used quarter-volume Nextera XT according to the manufacturer's instructions. The predecessor used 1:1 beads and a 17.5 µL elution. The selected TARGET-seq graph takes the cleanup and pooling from its own supplement. [Giustacchini et al., publisher PDF](https://link.springer.com/content/pdf/10.1038/nm.4336.pdf)
+
+🟡 The 2019 genotype endpoint combines the inferred PE1 and PE2 arms from a published Access Array comparison with the CS2-side index placement of a later protocol using the same single-direction 100-4876 kit. The original 2019 Key Resources give the full LNA-modified custom sequencing orders. CS1-seq and CS2-seq match the opposite inward contacts on the representative duplex. The paper reports a 10-cycle index run with a CS1rc/CS2rc mixture. Its exact engaged primer and actual well-index members remain open. [2019 TARGET-seq Key Resources](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436961/) · [Same-kit index placement, p. 37](https://pmc.ncbi.nlm.nih.gov/articles/PMC10641301/pdf/#page=37) · [Access Array arm comparison, p. 3](https://doi.org/10.1038/sdata.2017.120)
+
+The manufacturer’s Access Array System for Illumina Sequencing Systems User Guide 100-3770 remains inaccessible. The indexed official support link resolves to a Salesforce access page, and the older Japanese Fluidigm document locator fails TLS certificate validation. No public sequence reads were sampled. [Official support catalogue](https://standardbio.com/support/instrument-support/access-array-system-support/) · [Historical manufacturer document link](https://jp.fluidigm.com/binaries/content/documents/fluidigm/resources/aa-illumina-100-3770/aa-illumina-100-3770/fluidigm%3Afile)
 
 The detailed supplement steps 30–35 specify 1:1 dilution, 16 µL of beads labelled 0.6×, two ethanol washes, 21 µL elution and 20 µL transfer for the post-PCR transcriptome cleanup.
 
@@ -44,6 +48,7 @@ TARGET-seq combines targeted, biallelic mutation detection from genomic DNA and 
 
 - 🟢 Full-length transcriptome cDNA uses the paper's oligo(dT)-ISPCR primer, an LNA-ended template-switch oligo 5′-`AAGCAGTGGTATCAACGCAGAGTACATrGrG+G`-3′, and ISPCR 5′-`AAGCAGTGGTATCAACGCAGAGT`-3′. The template-switch oligo's terminal `rG` bases and `+G` LNA are retained in the ordering form.
 - 🟢 Targeted pre-amplification primers for gDNA and optionally cDNA are added during RT/PCR. gDNA-specific pairs include intronic sequence; cDNA-specific pairs target coding sequence.
+- 🟢 The representative genotype amplicon is the genomic JAK2 target shared by patient and normal-donor samples. Table S2a gives the preamplification orders `CCAAAGCACATTGTATCCTCATCT` and `CACTGACACCTAGCTGTGATCCT`. Table S2b gives the nested orders `ACACTGACGACATGGTTCTACATTATGGACAACAGTCAAACAACAA` and `TACGGTAGCAGAGACTTGGTCTAAAGGCATTAGAAAGCCTGTAGT`. The open diagram labels the printed nested primer-derived target ends and leaves the internal genomic interval symbolic. [Published Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6436961/#suppl-material)
 - 🟢 Genotyping PCR1 adds universal CS1 `ACACTGACGACATGGTTCTACA` and CS2 `TACGGTAGCAGAGACTTGGTCT` tails.
 - 🟢 PCR2 attaches Illumina-compatible PE1/PE2 arms and a 10-base cell index through CS1/CS2.
 - 🟢 Published CS1-seq 5′-`A+CA+CTG+ACGACATGGTTCTACA`-3′ and CS2-seq 5′-`T+AC+GGT+AGCAGAGACTTGGTCT`-3′ custom sequencing primers use those binding regions. `+` denotes an LNA base in the ordered primer; the unmodified A/C/G/T strings in the construct model are their binding sequences. The same Key Resources list also gives CS1rc-seq and CS2rc-seq alternatives.
@@ -64,14 +69,12 @@ TARGET-seq combines targeted, biallelic mutation detection from genomic DNA and 
 ## Final libraries and read layout
 
 - 🟢 The targeted genotype library used 151-cycle Read 1, a 10-cycle index read and 151-cycle Read 2 on a MiSeq. Read 1 and Read 2 use CS1-seq and CS2-seq. The index read uses a mix of CS1rc-seq and CS2rc-seq, 500 nM each (Methods line 603).
-- 🔴 The inspected sources do not say which PE arm carries the 10-nt Access Array barcode, so the CS1rc/CS2rc primer that reads it is also unstated. They do not print the PE1/PE2 primer sequences either. Before a 2026-10-17 correction, the model drew the cell index on the P5 side. Both arms are now neutral tokens, and the index read is not declared as a primer site.
-- 🟢 The full-length transcriptome branch used Nextera XT and 75-base single-end NextSeq 500/550 High Output v2 reads (Methods line 607). The model declares Read 1 = 75. It also lists both index reads as acquired, but their cycle counts are not stated.
-- ⚠️ The published sources disagree on the index kit. The Key Resources (lines 443–445) list Nextera XT Index Kit v2 Sets A/C, while supplemental step 25 (mmc1 line 7150) gives the Nextera XT Index Kit FC-131-1001. The page shows both and the model assigns no index set.
-- The public final-library panel focuses on the distinctive CS1/CS2 genotype branch; the matched Nextera branch remains visible in the workflow.
+- 🟡 The open genotype readout shows the source-printed CS1/CS2 mate contacts and the inferred CS2-side cell index. Index primer occupancy is left unassigned.
+- 🟢 The full-length transcriptome branch used Nextera XT and 75-base single-end NextSeq 500/550 High Output v2 reads (Methods line 607). Read 1 enters from the Nextera S5–ME end. The transcriptome index-acquisition program remains open.
 
 ## Open questions
 
-- Which arm carries the Access Array barcode, and what the PE1/PE2 primer sequences are. This needs the Fluidigm Access Array Barcode Library original (deferred).
+- Confirm the historical ordered PE1 and PE2 families and any index-member assignment for the selected libraries from period kit documentation or depositor records.
 - Which Nextera XT index kit was used for each plate.
 - Table S2A/S2B target primers were not re-transcribed in this pass, and the STAR Protocols (2020) detailed method was not re-read.
 
@@ -81,7 +84,7 @@ TARGET-seq+ is a later named optimization incorporating Smart-seq3 features. It 
 
 ## Genotyping PCR2 precursor
 
-The PCR1 product supplied to PCR2 includes a duplex with a CS1 tag from the forward primer and a CS2 tag from the reverse primer. The model derives the opposite strand and marks the complementary binding region for each corresponding PCR2 primer. The target segment remains unresolved for an unselected cell or amplicon. The exact ordered Access Array barcoding primer molecules and index placement remain open. [Published paper and supplement](https://doi.org/10.1016/j.molcel.2019.01.009)
+The PCR1 product supplied to PCR2 includes a duplex with a CS1 tag from the forward primer and a CS2 tag from the reverse primer. The model derives the opposite strand and marks the complementary binding region for each corresponding PCR2 primer. The target segment depends on the selected cell and amplicon. [Published paper and supplement](https://doi.org/10.1016/j.molcel.2019.01.009)
 
 ### Contacts in the genotyping index PCR
 

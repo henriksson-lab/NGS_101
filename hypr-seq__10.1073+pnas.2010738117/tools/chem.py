@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene,Segment,revcomp,feature
 from pcr import PrimerExtension
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import (DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,
+                            SourceCoverage, SourceClaim, SourceDiscrepancy, AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
 def unknown(label):
@@ -16,11 +17,11 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+def cleanup(g,key,x,label,condition=''):
+ st=g.input(key+'_condition',condition or label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def split(g,key,x,labels,*,state=None):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+def split(g,key,x,labels,*,state=None,label=''):
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=state) for i,lab in enumerate(labels)];g.react(key,label or key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g, key, x, label, *, source):
  retained = g.product(key + '_0', 'Retained preparation after analytical sampling',
@@ -51,18 +52,46 @@ def finish(g,x,limitation):
      read_lengths={'Read 1': 35, 'Index 1 (i7)': 12, 'Index 2 (i5)': 8},
      read_uses={'Read 1': 'extract', 'Index 1 (i7)': 'extract', 'Index 2 (i5)': 'demultiplex'},
      limitation=limitation + ' GSM4783936 links the high-expression K562 example to NextSeq 550 '
-                'run SRR12646008. Two variable stored fields average 41.84 and 11.77 bases. '
-                'The archive does not assign their read roles.'))
- g.add_source_item(SourceItem(
-     'pending', 'Native droplet products, sample index assignment and platform acquisition',
-     'Published Dataset S3 identifies the Ad1 primer family and supports one conditional reporter copy. '
-     'Published Figure S2 establishes the schematic readout. The cited protocols.io v1 body, '
-     'the exact occupied products, selected index member and native instrument layout stay open.'))
+                'run SRR12646008. Its two stored fields average 41.84 and 11.77 bases. In a 2,000-spot '
+                'sample the first field starts with 10 random bases followed by recurring probe sequence; '
+                'the second is a random identifier of up to 12 bases, consistent with the bead barcode.'))
+ for key, label, source, target in (
+     ('protocol_v1', 'Cited protocols.io v1 reporter, emulsion PCR and read-structure procedure',
+      PROTOCOL_V1, 'droplet_uv_pcr'),
+     ('well_index_member', 'Soluble well-index primer family and representative member',
+      INDEXING_SOURCE + '; ' + PROTOCOL_V1 + ' (EM PCR uses ad1.3–1.10)', 'indexing_primer'),
+     ('acquisition_layout', 'Read and index acquisition lengths for the reporter library',
+      'Published PNAS Sequencing p. 33410; SI Appendix Figure S2 p. 14; ' + PROTOCOL_V1
+      + '; SRR12646008 SRA XML and bounded 2,000-spot read sample', 'library'),
+     ('droplet_products', 'Occupied droplet PCR products',
+      'Published PNAS Generation of emulsions p. 33410; ' + PROTOCOL_V1, 'droplet_uv_pcr_product'),
+ ):
+  g.add_source_item(SourceItem(key, label, source))
+  g.cover_source_item(SourceCoverage(key, 'modelled', target))
+ g.annotate(SourceDiscrepancy(
+     'library', 'Published read and index cycle counts disagree',
+     (SourceClaim('Published PNAS Materials and Methods, Sequencing, p. 33410',
+                  'Read 1 35 cycles, Index 1 8 cycles and Index 2 12 cycles.'),
+      SourceClaim('Published SI Appendix Figure S2, p. 14',
+                  'Custom Read 1 35 bases (UMI plus probe), Index 1 the 12-base bead barcode, '
+                  'Index 2 the eight-base well index; Read 2 optional.'),
+      SourceClaim('Cited protocols.io HyPR Protocol v1, Illumina Read Structure',
+                  'Read 1 42, Read 2 0, Index 1 14, Index 2 8.')),
+     'Figure S2 windows: Read 1 35, Index 1 12 (bead barcode), Index 2 8 (well index).',
+     'The printed bead oligo has 12 J positions and the Dataset S3 Ad1 indexes have 8 bases, '
+     'as do the computational pipeline assignments. Deposit SRR12646008 stores a 42-base field '
+     '(10 random bases, then recurring probe sequence) and a field of up to 12 random bases, '
+     'consistent with the protocols.io run and a 12-base bead barcode in Index 1.',
+     'The Methods index lengths look transposed. Exact cycle settings for each deposited run '
+     'are not reported; bases after position 35 of the deposited Read 1 are not drawn.',
+     slot=AnnotationSlot.INTRO))
  return g
 
 from dataclasses import dataclass
 from illumina import P5, P7
-SOURCE='Published PNAS2020 article primaryHTML Design of probes250–283/ExperimentalProtocol285–304/Computational310–320. Local generic/Cloud acquisition unavailable; primarybrowseroriginal read. Published SI Appendix Figure S2 and Dataset S3 justify the bead and soluble-index copy reference.'
+SOURCE=('Published PNAS 2020 article (local publisher PDF, read 2026-12-20): Design of HyPR-Seq Probes, '
+        'Custom Barcoded Bead Design, HyPR-Seq Experimental Protocol and Sequencing, pp. 33409–33410. '
+        'Published SI Appendix Figure S2 and Dataset S3 justify the bead and soluble-index copy reference.')
 INIT5='GGAGGGCAGCAAACGG'
 INIT3='GAAGAGTCTTCCTTTACG'
 PBS='CTCGACCGTTAGCAAAGCTC'
@@ -77,22 +106,26 @@ INDEXING_NOTICE = ('The sequencing paragraph prints Index 1 = 8 and Index 2 = 12
                    'index. The computational pipeline assigns the bead to Index 1 and well to '
                    'Index 2. Figure S2 agrees with the pipeline and primer structures. '
                    'The deposited instrument mask remains open.')
-INDEXING_SOURCE = 'Published HyPR-seq Dataset S3, Table S3 - Indexing primers, Ad1.1'
+INDEXING_SOURCE = 'Published HyPR-seq Dataset S3, Table S3 - Indexing primers, Ad1.3'
+PROTOCOL_V1 = ('Cited HyPR Protocol, protocols.io hypr-protocol-59rg956 = hypr-protocol-3byl42pq2vo5/v1, '
+               'document integer ID 26641, PDF export last modified 6 Nov 2020, PCR and Illumina Read Structure sections')
 INDEXING_EXAMPLE = Construct((
     Segment('P5', P5),
-    Segment('Ad1.1 well index in the oligo orientation', 'TCGCCTTA',
+    Segment('Ad1.3 well index in the oligo orientation', 'TTCTGCCT',
             feature=feature('hypr_well_index', 'sample_index', 'whitelist',
                             whitelist='Published HyPR-seq Dataset S3 Ad1 family')),
     Segment('Source Read 1 handle', READ1),
-), name='Published Ad1.1 indexing primer example')
+), name='Published Ad1.3 indexing primer example')
 SOURCE_OLIGO_EXCEPTIONS = {
-    'b1h1_probe': 'Published PNAS Materials and Methods, Design of HyPR-Seq Probes, prints the whole '
-                  'B1H1 order. The original was read on the publisher site and the binary is unavailable locally.',
-    'readout_probe': 'Published PNAS Materials and Methods, Design of HyPR-Seq Probes, prints the whole '
-                     'readout order. The original was read on the publisher site and the binary is unavailable locally.',
+    'b1h1_probe': 'Published PNAS Materials and Methods, Design of HyPR-Seq Probes, prints the whole B1H1 order; '
+                  'matched verbatim in the local published PDF text (user_marshall-et-al-2020-...pdf.txt, line 1169) '
+                  'on 2026-12-20. The guard DOI filter does not recognise that user-supplied filename.',
+    'readout_probe': 'Published PNAS Materials and Methods, Design of HyPR-Seq Probes, prints the whole readout order; '
+                     'matched verbatim in the local published PDF text on 2026-12-20. The guard DOI filter does not '
+                     'recognise that user-supplied filename.',
     'beads': 'Published PNAS Materials and Methods, Custom Barcoded Bead Design, prints the whole order '
-             'with twelve J positions, shown as variable DNA bases. The original was read on the publisher site '
-             'and the binary is unavailable locally.',
+             'with twelve J positions, shown as variable DNA bases. The fixed flanks were matched in the '
+             'local published PDF text (user_marshall-et-al-2020-...pdf.txt) on 2026-12-20.',
 }
 
 
@@ -167,56 +200,62 @@ def bead_primer_reference(released):
     reporter = Construct(released.strands["reporter"].segs,
                          name="Representative ligated reporter")
     indexing_primer = Construct(released.strands["soluble indexing primer"].segs,
-                               name="Published Ad1.1 indexing primer example")
+                               name="Published Ad1.3 indexing primer example")
     initial_copy = PrimerExtension(
         reporter, indexing_primer, len(PBS),
-        "The printed Ad1.1 3′ arm matches the reported primer-binding site. "
-        "Ad1.1 is an example of the disclosed family; the actual selected member is unassigned.")
+        "The printed Ad1.3 3′ arm matches the reported primer-binding site. "
+        "Ad1.3 represents the Ad1.3–Ad1.10 emulsion family in the cited protocol; "
+        "the member used for a given deposit is not reported.")
     bead = Construct(released.strands["released bead primer"].segs,
                      name="Photoreleased bead oligo")
     return PrimerExtension(
         initial_copy.product("Conditional first reporter copy"), bead, 20,
         "The last 20 bases of the source bead oligo pair to the copied readout. "
-        "This example also retains the copied Ad1.1 well index. The selected "
-        "index member and actual occupied reporter population remain open.")
+        "This example also retains the copied Ad1.3 well index. The member used "
+        "for a given deposit and the occupied reporter population are not reported.")
 
 
-def hybrid(g,key,x,name,state,label,product_state=None):
- pr=g.input(key+'_probe',name,K.OLIGO,state=state);y=g.product(key+'_product','Source target/probe complexes plus unbound/free reagent and all biological companion classes',K.MOLECULAR,state=product_state);g.react(key,label,S.HYBRIDIZATION,((x,R.TEMPLATE),(pr,R.STRUCTURAL)),(y,));return y
+def hybrid(g,key,x,name,state,label,product_state=None,condition=''):
+ pr=g.input(key+'_probe',name,K.OLIGO,state=state);y=g.product(key+'_product','Source target/probe complexes plus unbound/free reagent and all biological companion classes',K.MOLECULAR,state=product_state)
+ ports=((x,R.TEMPLATE),(pr,R.STRUCTURAL))
+ if condition:
+  ports+=((g.input(key+'_condition',condition,K.CONDITION),R.CONDITION),)
+ g.react(key,label,S.HYBRIDIZATION,ports,(y,));return y
 
 def protocol_graph():
  g=ProtocolGraph('HyPR-seq — source reporter ligation and droplet readout',authority=SOURCE,representation='published_instance')
  x=g.input('cells','Source dissociated cells containing chosen RNA targets; actual target probe panel/biologicalspecimen unassigned',K.BIOLOGICAL,primary=True)
- x=op(g,'fix',x,'Source5Mcells example:4%formaldehyde/PBS0.1%Tween20,1Mcells/ml,1hRT rocking')
- x=cleanup(g,'pbstrinse',x,'Source2x5mlPBS0.2%Tween wash;postfixation850g5minRT')
- x=op(g,'ethanol',x,'Source70%icecoldEtOH5ml,4C10min permeabilization')
- x=cleanup(g,'post_ethanol',x,'Source2x5mlPBST wash and transfer to2ml round-bottom tubes')
- x=op(g,'prehybridize',x,'Source500ul5xSSC/30%formamide/0.1%Tween37C5min')
- x=hybrid(g,'initiators',x,'Source two25nt RNA-homology initiators20nM each;5prime5Phos/10ntUMI/PBS; actual wholeDatasetS1 target probes unassembled',unknown('Actual whole source target-specific two-probe panel'), 'Source500ul pooled initiator probes37C overnight')
- x=cleanup(g,'probe_washes',x,'Source4x500ulhybridizationbuffer washes10min37C;500ul5xSSCT equilibration5minRT')
- x=hybrid(g,'b1h1',x,'Source MolecularInstrumentsB1H1 hairpin; separate95C90s then30minRT stock cooling',oligo_scene('B1H1',B1H1),'Source200ul75nM cooledB1H1,37C1h')
- x=cleanup(g,'b1h1_wash',x,'Source2x200ul5xSSCT washes after first hairpin; no HCR-chain primer default')
+ x=op(g,'fix',x,'Crosslink cells with formaldehyde',reagent='4% formaldehyde in PBS with 0.1% Tween-20 at 1 million cells/ml; 1 h at room temperature, rocking (5 million cell example)')
+ x=cleanup(g,'pbstrinse',x,'Wash the fixed cells','Two 5 ml PBS 0.2% Tween-20 washes; 850 g, 5 min, room temperature')
+ x=op(g,'ethanol',x,'Permeabilize the fixed cells with ethanol',reagent='5 ml ice-cold 70% ethanol; 4 °C, 10 min')
+ x=cleanup(g,'post_ethanol',x,'Wash the permeabilized cells','Two 5 ml PBST washes, then transfer to 2 ml round-bottom tubes')
+ x=op(g,'prehybridize',x,'Equilibrate cells in hybridization buffer',reagent='500 µl 5× SSC, 30% formamide, 0.1% Tween-20; 37 °C, 5 min')
+ x=hybrid(g,'initiators',x,'Target-specific initiator probe pairs (5′-phosphorylated UMI probe and 3′ initiator probe); panel sequences in Dataset S1, not drawn',unknown('Target-specific two-probe panel'), 'Hybridize initiator probe pairs to the cellular RNA',condition='20 nM each probe in 500 µl hybridization buffer; 37 °C overnight')
+ x=cleanup(g,'probe_washes',x,'Wash away unbound probes','Four 500 µl hybridization-buffer washes, 10 min at 37 °C; 500 µl 5× SSCT, 5 min at room temperature')
+ x=hybrid(g,'b1h1',x,'Molecular Instruments B1H1 hairpin, snap-cooled separately',oligo_scene('B1H1',B1H1),'Open B1H1 on the adjacent initiators',condition='200 µl, 75 nM snap-cooled B1H1 (95 °C 90 s, 30 min room temperature); 37 °C, 1 h')
+ x=cleanup(g,'b1h1_wash',x,'Wash away unbound B1H1','Two 200 µl 5× SSCT washes')
  geometry=reporter_ligation_geometry()
- x=hybrid(g,'readout',x,'Source adapted B1H2 readout oligo, separately cooled at 95 °C for 90 s, then 30 min at room temperature',
-          oligo_scene('readout',READOUT),'INFERRED — position the readout at the B1H1 nick (200 µl, 75 nM; 37 °C, 1 h)',
-          product_state=geometry.scenes[0])
- x=cleanup(g,'readout_wash',x,'Source3x500ul5xSSCT wash and200ul1xT4ligasebuffer equilibration')
- ligase=g.input('reporter_ligase','T4 DNA ligase, 1:100 in 200 µl 1× ligase buffer; 1 h at room temperature',K.CATALYST)
+ x=hybrid(g,'readout',x,'Readout oligo adapted from B1H2, snap-cooled separately',
+          oligo_scene('readout',READOUT),'INFERRED — position the readout at the B1H1 nick',
+          product_state=geometry.scenes[0],condition='200 µl, 75 nM snap-cooled readout (95 °C 90 s, 30 min room temperature); 37 °C, 1 h')
+ x=cleanup(g,'readout_wash',x,'Wash away unbound readout oligo','Three 500 µl 5× SSCT washes; 200 µl 1× T4 ligase buffer equilibration')
+ ligase=g.input('reporter_ligase','T4 DNA ligase',K.CATALYST)
+ ligation_condition=g.input('reporter_ligation_condition','T4 ligase 1:100 in 200 µl 1× ligase buffer; 1 h at room temperature',K.CONDITION)
  reporter=g.product('ligate_reporter_product','Covalently ligated single-stranded DNA reporter',K.MOLECULAR,state=ligated_reporter())
  g.react('ligate_reporter','Ligate the readout 3′ end to the phosphorylated 5′ initiator',S.NICK_SEALING,
-         ((x,R.TEMPLATE),(ligase,R.CATALYST)),(reporter,),geometry=geometry)
+         ((x,R.TEMPLATE),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(reporter,),geometry=geometry)
  x=reporter
- x=cleanup(g,'ligated_cell_wash',x,'Source3x500ulPBST washes and20um filtration; retained cells carry ligatedDNA reporters, actualcellloss not predicted')
+ x=cleanup(g,'ligated_cell_wash',x,'Wash and filter the reporter-bearing cells','Three 500 µl PBST washes; 20 µm filtration')
  x=assay(g, 'count_cells', x, 'Sample the ligated cells for counting and suspension QC',
          source='Published HyPR-seq, Experimental Protocol, p. 33410, before Generation of emulsions.')
- used,rest=split(g,'cell_allocation',x,('Source2000cells for25ul emulsionPCR premix','Unused source ligated-cell stock; amount/fate unassigned'),state=x.state);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No implicit whole-cell-stock consumption.'))
- beads=g.input('beads','Source20000custom68mer photocleavable primer beads per25ul premix',K.OLIGO,state=bead_stock())
+ used,rest=split(g,'cell_allocation',x,('2,000 reporter-bearing cells for one 25 µl emulsion PCR premix','Unused reporter-bearing cells; fate not reported'),state=x.state,label='Take an aliquot of the reporter-bearing cells');g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No implicit whole-cell-stock consumption.'))
+ beads=g.input('beads','Photocleavable bead primers (20,000 custom beads per 25 µl premix)',K.OLIGO,state=bead_stock())
  emulsion_source = 'Published HyPR-seq, Generation of emulsions, p. 33410'
- idx = g.input('indexing_primer', 'Soluble indexing primer family; published Ad1.1 member shown',
+ idx = g.input('indexing_primer', 'Soluble well-indexing primer family; published Ad1.3 member shown',
                K.OLIGO, state=INDEXING_EXAMPLE, source=INDEXING_SOURCE)
  g.declare_reviewed_scope((idx.id,), INDEXING_SOURCE + '; representative order and role reviewed')
- mix=g.input('evagreen','Source12.5ul2xEvaGreenSupermix plus buffers/water to25ul premix; catalyst and droplets oil components not fully assembled',K.CONDITION);premix=g.product('pcr_premix','Source25ul cells+beads+indexingprimer+PCRreagents physical mixture',K.MOLECULAR,state=used.state);g.react('premix' ,'Source co-loaded cell/bead/PCR mixture before emulsification',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
- used,rest=split(g,'cartridge_load',premix,('Source20ul25ul premix loaded to cartridge','Source untransferred5ul premix; subsequentfate unassigned'),state=premix.state);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Loaded aliquot, not entire25ul source reaction.'))
+ mix=g.input('evagreen','12.5 µl 2× EvaGreen Supermix with water to 25 µl',K.CONDITION);premix=g.product('pcr_premix','Cells, bead primers, indexing primer and PCR mix before emulsification',K.MOLECULAR,state=used.state);g.react('premix' ,'Combine cells, bead primers, indexing primer and PCR mix',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
+ used,rest=split(g,'cartridge_load',premix,('20 µl of the premix loaded into the droplet cartridge','Remaining 5 µl premix; fate not reported'),state=premix.state,label='Load part of the premix into the droplet cartridge');g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Loaded aliquot, not entire25ul source reaction.'))
  oil = g.input('droplet_oil', 'QX200 droplet generation oil', K.MOLECULAR, source=emulsion_source)
  droplets = g.product('generated_droplets', 'Emulsion containing the co-loaded reporters and bead primers',
                       K.MOLECULAR,state=used.state)
@@ -231,7 +270,7 @@ def protocol_graph():
  released_view.strand("released bead primer", beads.state.strands["source custom68mer bead oligo"].segs,
                       label="Reporter PCR primer after photocleavage; occupancy unresolved")
  released_view.strand("soluble indexing primer", idx.state.segments,
-                      label="Co-loaded soluble indexing primer; published Ad1.1 example")
+                      label="Co-loaded soluble indexing primer; published Ad1.3 example")
  released = g.product('primer_released_droplets', 'Emulsion after photocleavable primer release',
                       K.MOLECULAR,state=released_view)
  g.react('release_bead_primers', 'Photocleave the bead-bound primers in the existing emulsion',
@@ -254,7 +293,17 @@ def protocol_graph():
                        K.CONDITION, source=emulsion_source)
  reference = bead_primer_reference(released.state)
  copied = reference.product()
- selected_library = Scene.duplex(copied.segments,
+ from dataclasses import replace as _replace
+ clean_names = {'source P7': 'P7', '12position bead identifier': 'bead barcode',
+                'source bead primer tail': 'bead primer arm', 'readout': 'readout',
+                '5′ initiator': '5′ initiator', '5′ spacer': 'spacer',
+                'target-specific probe arm': 'target-specific probe arm',
+                '10-nt event UMI': 'reporter UMI', 'Source Read 1 handle': 'Read 1 primer site',
+                'Ad1.3 well index in the oligo orientation': 'well index', 'P5': 'P5'}
+ def tidy(name):
+  core = name.replace('5′ / ', '').rstrip("'")
+  return clean_names.get(core, core)
+ selected_library = Scene.duplex([_replace(part, name=tidy(part.name)) for part in copied.segments],
                                  label='INFERRED — bead-indexed reporter interval')
  x = g.product('droplet_uv_pcr_product', 'Amplified reporters in emulsion', K.MOLECULAR,
                state=selected_library, inferred=True)
@@ -271,8 +320,8 @@ def protocol_graph():
  # adding the external stocks again merely to satisfy PCR ports would duplicate material.
  # Selected source-allowed one-well breakage case; two-to-four well pools are a separate option.
  pool=x
- x=cleanup(g,'break_emulsions',pool,'Source40ul97%PFO,vortex5s/1000g1min; recover TOPaqueous layer, separate oil/otherphase waste')
- x=cleanup(g,'spri',x,'Source1.8xSPRI cleanup of aqueous amplicons')
+ x=cleanup(g,'break_emulsions',pool,'Break the emulsion and recover the aqueous amplicons','40 µl 97% perfluorooctanol, vortex 5 s, 1000 g 1 min; keep the top aqueous layer')
+ x=cleanup(g,'spri',x,'Purify the amplicons on SPRI beads','1.8× SPRI')
  qc_source = 'Published HyPR-seq, Experimental Protocol, p. 33410, Generation of emulsions.'
  x=assay(g, 'gel_qc', x, 'Check the library aliquot for the reported 206 bp band and primer dimers', source=qc_source)
  x=assay(g, 'qubit_qc', x, 'Sample the library for Qubit quantification', source=qc_source)
@@ -284,13 +333,17 @@ def protocol_graph():
      ('initiators', 'initiators_probe', 'probe_washes', 'probe_washes_condition', 'b1h1',
       'b1h1_probe', 'b1h1_wash', 'b1h1_wash_condition', 'readout', 'readout_probe',
       'readout_wash', 'readout_wash_condition', 'reporter_ligase', 'ligate_reporter',
+      'initiators_condition', 'b1h1_condition', 'readout_condition', 'reporter_ligation_condition',
       'ligated_cell_wash', 'ligated_cell_wash_condition'),
      'Published HyPR-seq, Design of probes and Experimental Protocol, pp. 33409–33410.')
  g.declare_reviewed_scope(
      ('cell_allocation', 'beads', 'evagreen', 'premix', 'cartridge_load', 'droplet_pcr_program',
       'droplet_uv_pcr', 'break_emulsions', 'break_emulsions_condition', 'spri', 'spri_condition'),
      'Published HyPR-seq, Custom Barcoded Bead Design and Generation of emulsions, pp. 33409–33410.')
- return finish(g,x,'SourceMiSeq6pMorNextSeq5501.8pM;Read1=35bp customREAD1,customINDEX1,both;NextSeq also customINDEX2. '+INDEXING_NOTICE+' ReporterUMIs label hybridization/ligation events; many probes can bind sameRNA, not oneUMI-per-nativeRNA guarantee. Bead merging is computational, not chemical barcode fusion. UnselectedactualRNAvariant/modification is not directly sequenced.')
+ return finish(g,x,'The study sequenced on MiSeq or NextSeq 550 with custom Read 1 and Index 1 primers, and a '
+               'custom Index 2 primer on NextSeq. The windows shown follow SI Figure S2; see the cycle-count '
+               'discrepancy above. Each reporter UMI labels one hybridization and ligation event, and several '
+               'probes can bind one RNA. Bead barcodes from one droplet are merged computationally.')
 
 PAGE_FILE = 'hypr-seq.html'
 
@@ -299,10 +352,9 @@ def render_page():
     from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import diagram, read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
     retained = Workflow(MolecularState(
         'Reporter ends held at a ligatable nick on the DNA scaffold',
@@ -315,50 +367,44 @@ def render_page():
          'The released oligo supplies a 12-base bead barcode. It remains separate from the '
          'reporter until copying.'),
         ('library', 'Copy the reporter and retain the bead barcode',
-         'The inferred copy keeps the reporter UMI, the bead barcode and an example well index from Dataset S3. '
-         'The selected well-index member and instrument cycles remain open.'),
+         'The inferred copy keeps the reporter UMI, the bead barcode and a representative '
+         'Ad1.3 well index from Dataset S3.'),
     ):
         state = graph.materials[key].state
         retained.react(action, state.rows(), name=action, note=caption)
 
+    title = 'HyPR-seq native transcript reporter readout'
+    readout = SequencingReadout(
+        'library',
+        caption='INFERRED — Figure S2-compatible final reporter copy with the representative Ad1.3 well index',
+        note='Figure S2 draws this readout for a NextSeq 500 reference and labels Read 2 optional; '
+             'no Read 2 is assigned here.')
     return "\n".join((
-        head('HyPR-seq native transcript reporter readout'), '<main class="wrap"><h1>HyPR-seq native transcript reporter readout</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<p>HyPR-seq counts DNA reporters that bind selected cellular RNAs. The UMI '
-        'marks a probe hybridization and ligation event.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(tuple(
-            read_spec(role, plan.read_lengths[role], content, handling)
-            for role, content, handling in (
-                ('Read 1', 'Probe identity and ten-base reporter UMI', 'extract'),
-                ('Index 1 (i7)', 'Bead barcode used to group reads by cell compartment', 'extract'),
-                ('Index 2 (i5)', 'Well barcode used to demultiplex samples', 'demultiplex'),
-            )
-        ), 'Published Figure S2 shows this readout for a NextSeq 500 reference. The figure '
-           'labels Read 2 optional. Its use in the selected deposit is unassigned.'),
-        '<p>The sequencing paragraph lists Index 1 at 8 bases and Index 2 at 12. '
-        'The printed bead oligo has 12 variable bases and Dataset S3 lists 8-base Ad1 well indexes. '
-        'Figure S2 and the computational pipeline assign the 12-base bead barcode to Index 1 and the '
-        '8-base well index to Index 2. '
-        'The matched K562 NextSeq 550 run stores two variable fields averaging 41.84 and 11.77 bases. '
-        'The archive does not resolve the index assignments.</p>',
-        diagram(plan.library, plan.primers,
-                caption='INFERRED — Figure S2-compatible final reporter copy with the representative Ad1.1 well index'),
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p>HyPR-seq counts DNA reporters that bind selected cellular RNAs in fixed cells. '
+        'The UMI marks a probe hybridization and ligation event. '
+        '<a href="https://doi.org/10.1073/pnas.2010738117">Marshall et al. (2020)</a>. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the DNA probe complex to the bead-indexed reporter</h2>',
         workflow_panel(retained),
-        '<details><summary>Reporter processing and quality checks</summary>',
+        '<details><summary>Fixation, probe hybridization and scaffold assembly in cells</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'readout_wash_kept')), '</details>',
+        '<details><summary>Reporter processing, emulsion PCR and quality checks</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'library', stop_steps={'readout_wash'})), '</details>',
         '<details><summary>Conditional copied-reporter contact</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>', '</main>',
+        '</details>',
+        readout.render(graph),
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
+        '</main>',
     ))
-
 
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();g=protocol_graph();p=SelectedProbePair('ACGT'*13);five,three=p.probes();c('Caller-selected reference defaults inferred',p.inferred,True);c('Selected 5prime probe uses downstream target25',five.strands['selected 5prime initiator'].segs[2].top,revcomp(p.target_reference[27:]));c('Cell and PCR stock remainders retained',all(k in g.terminals for k in ('cell_allocation_1','cartridge_load_1')),True);c('Gel is separate QC, not invented preparative selection','gel_qc_1' in g.terminals,True);c('Exact index/read layout remains unassembled',bool(g.publication_problems()),True)
+ c=Check();g=protocol_graph();p=SelectedProbePair('ACGT'*13);five,three=p.probes();c('Caller-selected reference defaults inferred',p.inferred,True);c('Selected 5prime probe uses downstream target25',five.strands['selected 5prime initiator'].segs[2].top,revcomp(p.target_reference[27:]));c('Cell and PCR stock remainders retained',all(k in g.terminals for k in ('cell_allocation_1','cartridge_load_1')),True);c('Gel is separate QC, not invented preparative selection','gel_qc_1' in g.terminals,True);c('Reviewed source items are accounted for',g.publication_problems(),[])
  c('PCR follows primer release in the originally loaded emulsion',
    tuple(tuple(port.material for port in g.steps[step].inputs) for step in
          ('generate_droplets', 'release_bead_primers', 'transfer_droplets', 'droplet_uv_pcr')),
@@ -382,13 +428,13 @@ def selftest():
  c('The Figure S2 primer positions identify the reporter, bead and representative well windows',
    tuple((role, locate(plan.library, primer, plan.read_lengths[role]).reads.upper())
          for role, primer in zip(plan.acquired_roles, plan.primers, strict=True)),
-   (('Read 1', 'N' * 35), ('Index 1 (i7)', 'N' * 12), ('Index 2 (i5)', 'TAAGGCGA')))
+   (('Read 1', 'N' * 35), ('Index 1 (i7)', 'N' * 12), ('Index 2 (i5)', 'AGGCAGAA')))
  table = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'pnas.2010738117.sd03.xlsx.txt',
                 'Published Dataset S3, Table S3 - Indexing primers')
  if have(c, table, label='Dataset S3 representative indexing primer'):
-  expected = next(row for row in table.path.read_text().splitlines() if row.startswith('Ad1.1\t'))
+  expected = next(row for row in table.path.read_text().splitlines() if row.startswith('Ad1.3\t'))
   _, index, order = expected.split('\t')
-  c('Ad1.1 exact order and its linked index match Dataset S3',
+  c('Ad1.3 exact order and its linked index match Dataset S3',
     (INDEXING_EXAMPLE.top(), revcomp(INDEXING_EXAMPLE.segments[1].top)),
     (''.join(order.split()), index))
  src=Source(sources_root()/'hypr-seq__10.1073+pnas.2010738117'/'pnas.2010738117_PMC7776864.xml.txt','Publishedmainwholehairpin/readout/customsequencingprimers')

@@ -13,7 +13,7 @@ from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, Mol
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina
 import rt
 
@@ -92,11 +92,13 @@ CDNA_PRIMERS = (PCRPrimer("cDNA Forward", illumina.TRUSEQ_READ1[11:], anneal_nt=
 def first_strand_state():
     """RT product before the barcoded gel-bead TSO has been copied.
 
-    Primer B is a named, unassigned molecular end; the predecessor's exact
-    PN-2000007 sequence is not silently installed in PN-2001110.
+    Primer B (PN-2001110) is not printed by CG000734. Its 5′ end must carry
+    the site of the unchanged cDNA reverse primer PN-2000089 (SMART handle
+    5′ 22 nt, CG000331 Rev E p.72), so the predecessor PN-2000007 architecture
+    is drawn as an inferred region (see RT_PRIMER_CAVEAT).
     """
     return molecule("first-strand cDNA before template switching", (
-        role("Poly-dT RT Primer B end (sequence unassigned)"),
+        *CHEM.polydt_segments(),
         role("antisense transcript cDNA"),
         role("RT-added terminal bases (not reconstructed)"),
     ))
@@ -107,23 +109,28 @@ def switched_first_strand_state():
 
     CG000734 Rev A p.17 names the bead oligo as the TSO; Appendix p.111
     prints its sequence and the final library. Copy its known sequence while
-    preserving barcode/UMI identity. The original RT-primer end remains unknown.
+    preserving barcode/UMI identity. The RT-primer end is the inferred
+    PN-2000007-architecture Primer B region.
     """
     copied = [replace(s, name="copied " + s.name,
                       top=s.top if s.placeholder else revcomp(s.top), bottom=None)
               for s in reversed(CHEM.gel_bead_segments())]
     return molecule("template-switched first-strand cDNA (not amplified)", (
-        role("Poly-dT RT Primer B end (sequence unassigned)"),
+        *CHEM.polydt_segments(),
         role("antisense transcript cDNA"), *copied,
     ))
 
 
 def cdna_pcr_geometry(template):
-    return PCRGeometry.unavailable(template,
-        reason="Both PN-2000089 PCR primers (CG000331 Rev E Appendix p.72) are identified by the cited original, but "
-               "the Poly-dT RT Primer B-derived end of this incoming first strand is "
-               "unassigned. Its reverse-primer site cannot be established by inserting "
-               "the expected amplified product as the pre-PCR substrate.")
+    forward = CDNA_PRIMERS[0]
+    return StrandPCRGeometry(template, (PCRStrandContact(
+        "molecule", "cdna_pcr_forward", Construct([Segment(forward.name, forward.sequence)]),
+        forward.anneal_nt),),
+        "PN-2000089 forward primer (CG000331 Rev E Appendix p.72) pairs to the copied "
+        "gel-bead TSO at the 3′ end of the switched first strand. The PN-2000089 reverse "
+        "primer has the sequence of the 5′ SMART-handle region of the inferred Primer B "
+        "end, so it can only anneal to the first copy; that second contact is not "
+        "present on this single-stranded input.")
 
 
 def _source_pcr(g, prefix, template, product_state, reviewed, *, label, geometry,
@@ -142,7 +149,7 @@ def _source_pcr(g, prefix, template, product_state, reviewed, *, label, geometry
                        source=geometry.statement)
     forward_primer, reverse_primer = primers or (geometry.forward, geometry.reverse)
     forward=primer_input("_forward",forward_primer, "forward primer")
-    reverse=primer_input("_reverse",reverse_primer,geometry.reverse_pool)
+    reverse=primer_input("_reverse",reverse_primer,getattr(geometry, "reverse_pool", "reverse primer"))
     polymerase=g.input(prefix+"_polymerase",label+" polymerase",MaterialKind.CATALYST)
     product=g.product(prefix+"_product",label+" product",
                       MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR,
@@ -187,7 +194,10 @@ def protocol_graph() -> ProtocolGraph:
         "GEM contents are pooled. Cell-barcode resolution is an analysis criterion, "
         "not evidence of physical removal of empty or multiplet GEM products."))
     reviewed.extend(("gems","partition"))
-    rt_primer=g.input("rt_primer","Poly-dT RT Primer B (PN-2001110; sequence not printed in CG000734)",MaterialKind.OLIGO)
+    rt_primer=g.input("rt_primer","Poly-dT RT Primer B (PN-2001110; inferred PN-2000007 architecture)",
+                      MaterialKind.OLIGO, inferred=True,
+                      state=Construct(CHEM.polydt_segments(), name="Poly-dT RT Primer B (inferred)"),
+                      source=RT_PRIMER_CAVEAT)
     rt_enzyme=g.input("rt","template-switching reverse transcriptase",MaterialKind.CATALYST)
     first=g.product("first","first-strand full-length cDNA",MaterialKind.MOLECULAR,
                     state=first_strand_state())
@@ -208,16 +218,6 @@ def protocol_graph() -> ProtocolGraph:
     amplified=_source_pcr(g,"cdna_pcr",switched,CHEM.cdna_template(),reviewed,
                            label="Amplify full-length cDNA", geometry=cdna_pcr_geometry(switched.state),
                            primers=CDNA_PRIMERS)
-    forward = CDNA_PRIMERS[0]
-    reference = PrimerExtension(
-        Construct(switched.state.strands["molecule"].segs, name="Template-switched first strand"),
-        Construct([Segment(forward.name, forward.sequence, inferred=True)]),
-        len(forward.sequence),
-        "The catalog-linked PN-2000089 forward primer pairs to the copied gel-bead TSO end. "
-        "The opposite RT-primer-derived contact remains unassigned.",
-    )
-    g.annotate(DetailView("cdna_pcr", "INFERRED — first PCR copy at the bead-derived end",
-                          reference.statement, state=reference.rows()))
     outer=_source_pcr(g,"outer_vdj_pcr",amplified,CHEM.vdj_template(inner=True),reviewed,
                        label="Outer V(D)J PCR with Mix 1",geometry=CHEM.vdj_pcr(inner=False))
     inner=_source_pcr(g,"inner_vdj_pcr",outer,CHEM.vdj_amplicon(),reviewed,

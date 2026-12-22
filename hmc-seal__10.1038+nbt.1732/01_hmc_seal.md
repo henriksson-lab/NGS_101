@@ -132,3 +132,7 @@ fixed 38-base stored read per spot. This comparison belongs to the
 separate input library. The enriched library has its own acquisition
 record and the two records leave native primer geometry open.
 [Input archive run](https://www.ncbi.nlm.nih.gov/sra/SRR072920)
+
+## Disabled-protocol review (2026-12-21)
+
+The `pending` hold on historical kit workups and library oligos is discharged. The title-matching Illumina guide 11257047 Rev. A (pp. 7–13) was already read and supplies end repair, dA-tailing, ligation and PCR; the published Online Methods override the input amount and gel interval. Under the 2026-12-20 standard-vendor-chemistry rule the ChIP adapter oligo 1 (`GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG`), PCR primers 1.1/2.1 and the genomic DNA Read 1 sequencing primer are drawn from Illumina 1000000002694 p. 29 and marked 🟡 inferred; the study does not print them. The adapter arm is now concrete in the ligation product and the Read 1 primer is placed on the final library. The Pierce monomeric avidin guide revision would not change the drawn molecules. The two NIHMS295550 supplement files in PMC are the author-manuscript copies of the published Online Methods and Supplementary Information, both read in published form, so they are not needed. Occupied PCR contacts remain conditional. The enrichment states before adapter ligation carry only unassigned genomic sequence.

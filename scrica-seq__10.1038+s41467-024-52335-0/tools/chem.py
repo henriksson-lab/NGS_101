@@ -1,6 +1,7 @@
 """scRICA-seq circular cDNA isoform reconstruction plus ATAC."""
 import illumina as il
 import nextera as nx
+from tagmentation import loaded_tn5_adapter
 import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, duplex_rows, feature, oligo, revcomp
 from circular import CircularizationGeometry, ClosedCircle, rolling_circle
@@ -12,7 +13,7 @@ TITLE="scRICA-seq — RNA isoforms and chromatin accessibility"
 NOTES="01_scrica-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-024-52335-0">Jiang et al., <i>Nature Communications</i> (2024)</a>.'
 SUMMARY="Full-length cDNA receives end UMIs, is circularized and amplified so short Tn5 fragments can be grouped back into isoforms; a matched ATAC branch reports chromatin accessibility from the same cell."
-CAVEAT="Supplementary Data 2 prints the low-throughput N6 cell barcode, end-label, linker, RCA, TSS/TES enrichment and terminal index-primer oligos, and Supplementary Fig. 3 draws their products; this page models that branch. INFERRED: the TTE Mix Tn5 adapters are not printed (only their S5/ME end is drawn), and reference 11 supplies the nuclear-cytoplasmic separation, and low-throughput ATAC library assembly remains unassigned; a generic Nextera shell is not substituted. Index-read cycles are not stated (PE150). The separate high-throughput 10x Multiome variant uses a 16-base cell barcode and different downstream primers and is not substituted here."
+CAVEAT="Supplementary Data 2 prints the low-throughput N6 cell barcode, end-label, linker, RCA, TSS/TES enrichment and terminal index-primer oligos, and Supplementary Fig. 3 draws their products; this page models that branch. INFERRED: the paper does not print the TTE Mix Tn5 adapter oligos; the page draws the Nextera-type S5–ME adapter (with its ME bottom strand) because the printed Tn5-i5 (S5+ME) and Tn5-i7 (S7+ME) primers and the Nextera XT N5/N7 index primers prime from those arms, as in the Vazyme TruePrep V2 TTE Mix library structure. Reference 11 supplies the nuclear-cytoplasmic separation, and low-throughput ATAC library assembly remains unassigned; a generic Nextera shell is not substituted. Index-read cycles are not stated (PE150). The separate high-throughput 10x Multiome variant uses a 16-base cell barcode and different downstream primers and is not substituted here."
 ATAC=Construct([Segment("low-throughput ATAC endpoint; native assembly unassigned","[accessibility library]",placeholder=True)],name="scRICA low-throughput ATAC boundary")
 AP=()
 
@@ -147,8 +148,8 @@ def _single(parts,label):
 
 def _fragments():
  sc=Scene()
- sc.strand("tss",TSS_PCR1.segments,label="INFERRED — TSS-eligible native fragment arm; opposite end/gap unassigned")
- sc.strand("tes",TES_PCR1.segments,label="INFERRED — TES-eligible native fragment arm; opposite end/gap unassigned")
+ sc.strand("tss",TSS_PCR1.segments,label="INFERRED — TSS-eligible fragment from the S5–ME end; its far Tn5 end lies beyond tag1 and is not copied by anti-tag1")
+ sc.strand("tes",TES_PCR1.segments,label="INFERRED — TES-eligible fragment from the S5–ME end; its far Tn5 end lies beyond the TSO and is not copied by anti-TSO")
  sc.strand("other",[Segment("other RCA fragments","[other fragment classes]",placeholder=True)],label="independent off-target fragments; amplification/recovery unassigned")
  return sc
 
@@ -162,8 +163,8 @@ SHOW_READ_CONTENT=False
 READ_SPECS={name: (
  sp.read_spec("Read 1",150,"TSS/TES cDNA-derived insert; conditional source-primer endpoint","include"),
  sp.read_spec("Read 2",150,"Tag/UMI/N6 barcode and cDNA-derived sequence","extract_then_include"),
- sp.read_spec("Index 1 (i7)","unassigned","Printed N8 physical sample index; acquisition cycles unassigned","undetermined"),
- sp.read_spec("Index 2 (i5)","unassigned","Printed N8 physical sample index; acquisition cycles unassigned","undetermined")) if name!="Accessibility library" else tuple(
+ sp.read_spec("Index 1 (i7)","unassigned","Eight-base N5/N7 index; members and index-read cycles not reported (PE150 only)","undetermined"),
+ sp.read_spec("Index 2 (i5)","unassigned","Eight-base N5/N7 index; members and index-read cycles not reported (PE150 only)","undetermined")) if name!="Accessibility library" else tuple(
  sp.read_spec(role,"unassigned","Low-throughput accessibility run and primer geometry unassigned in this scoped reference","undetermined") for role in ("Read 1","Read 2","Index 1 (i7)","Index 2 (i5)")) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS_NOTE = (
     "Published low-throughput isoform library sequencing is NovaSeq 6000 paired-end 150. "
@@ -291,15 +292,18 @@ def protocol_graph():
 
     concatemer=_cleanup(g,"purify_rca",concatemer,"0.6x AMPure XP after phi29 RCA",concatemer.state)
 
-    rna_transposome=g.input("rna_transposome","TTE Mix loaded Tn5 adapters (S5/ME end as drawn in Supplementary Fig. 3; adapter oligos not printed)",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (TTE Mix adapter oligos not printed; Supplementary Data 3 lists Vazyme Hyperactive pG-Tn5 S602-01)")
-    rna_tn5=g.input("rna_tn5","Tn5 in 5x Tagment Buffer L (55 °C 10 min, 50 ng)",MaterialKind.CATALYST)
+    rna_transposome=g.input("rna_transposome","TTE Mix Tn5 adapters: Nextera-type S5–ME (shown) and S7–ME, inferred from the printed Tn5-i5/Tn5-i7 primers",MaterialKind.ADAPTER,
+                            state=loaded_tn5_adapter([Segment("S5",nx.S5,"s5",inferred=True),Segment("mosaic end",nx.ME,"me",inferred=True)],mosaic_end="mosaic end",label="INFERRED — S5–ME transferred strand"),
+                            inferred=True,source=SOURCE+" (TTE Mix adapter oligos not printed; arms inferred from printed Tn5-i5/Tn5-i7 primers and the Vazyme TruePrep V2 library structure)")
+    rna_tn5=g.input("rna_tn5","Tn5 transposase in 5x Tagment Buffer L",MaterialKind.CATALYST)
+    rna_tagment_condition=g.input("rna_tagment_condition","50 ng cDNA, 55 °C for 10 min",MaterialKind.CONDITION)
     rna_template=g.product("rna_template","tagmented rolling-circle cDNA fragments",MaterialKind.MOLECULAR,state=_fragments())
     rna_waste=g.product("rna_tagment_waste","non-library rolling-circle tagmentation products",MaterialKind.MOLECULAR)
-    g.react("tagment_rna","Tagment the rolling-circle cDNA copies",StepKind.TAGMENTATION,((concatemer,InputRole.TEMPLATE),(rna_transposome,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(rna_template,rna_waste));g.mark_terminal(Terminal(rna_waste.id,Disposition.UNRESOLVED,"Non-library end combinations do not establish physical removal or zero amplification; subsequent bead-class recovery unresolved."))
+    g.react("tagment_rna","Tagment the rolling-circle cDNA copies",StepKind.TAGMENTATION,((concatemer,InputRole.TEMPLATE),(rna_transposome,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST),(rna_tagment_condition,InputRole.CONDITION)),(rna_template,rna_waste));g.mark_terminal(Terminal(rna_waste.id,Disposition.UNRESOLVED,"Non-library end combinations do not establish physical removal or zero amplification; subsequent bead-class recovery unresolved."))
     rna_template=_cleanup(g,"purify_fragments",rna_template,"1x AMPure XP after TTE fragmentation",rna_template.state)
     tss_fragments=g.product("tss_fragments","10 µL mixed RCA fragments for TSS-directed PCR",MaterialKind.MOLECULAR,state=rna_template.state)
     tes_fragments=g.product("tes_fragments","10 µL mixed RCA fragments for TES-directed PCR",MaterialKind.MOLECULAR,state=rna_template.state)
-    g.react("split_ends", "Split the recovered fragments into two 10 µL allocations",
+    g.react("split_ends", "Split the recovered fragments into TSS and TES allocations",
             StepKind.SPLIT, ((rna_template, InputRole.TEMPLATE),),
             (tss_fragments, tes_fragments), changes_molecule=False,
             source=SOURCE + " (low-throughput TSS and TES library construction)")
@@ -406,4 +410,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-REVIEWED_TARGETS=("cell","separate","rt_primer","tso","reverse_transcriptase","reverse_transcribe","exo1","rt_beads","purify_rt","exo1_rt","purify_exo_rt","oligo_primer","ispcr_primer","cdna_polymerase","amplify_cdna","linker","assembly_mix","circularize","linear_exo","circle_beads","digest_linear","purify_circle","rca_primer","rca_polymerase","rolling_circle","rna_transposome","rna_tn5","tagment_rna","split_ends","tn5_i5","anti_tag1","anti_tso","i7_anti_tag1","i7_anti_tso","enrich_polymerase","tss_pcr1","tes_pcr1","tss_pcr2","tes_pcr2","n5_index","n7_index","index_polymerase","tss_index_pcr","tes_index_pcr","size_beads","select_tss_sizes","select_tes_sizes","tss_long","tss_short","tes_long","tes_short","atac_method","atac_prepare","atac_library","purify_rca_beads","purify_rca","purify_fragments_beads","purify_fragments","purify_tss_pcr1_beads","purify_tss_pcr1","purify_tes_pcr1_beads","purify_tes_pcr1","purify_tss_pcr2_beads","purify_tss_pcr2","purify_tes_pcr2_beads","purify_tes_pcr2")
+REVIEWED_TARGETS=("cell","separate","rt_primer","tso","reverse_transcriptase","reverse_transcribe","exo1","rt_beads","purify_rt","exo1_rt","purify_exo_rt","oligo_primer","ispcr_primer","cdna_polymerase","amplify_cdna","linker","assembly_mix","circularize","linear_exo","circle_beads","digest_linear","purify_circle","rca_primer","rca_polymerase","rolling_circle","rna_transposome","rna_tn5","rna_tagment_condition","tagment_rna","split_ends","tn5_i5","anti_tag1","anti_tso","i7_anti_tag1","i7_anti_tso","enrich_polymerase","tss_pcr1","tes_pcr1","tss_pcr2","tes_pcr2","n5_index","n7_index","index_polymerase","tss_index_pcr","tes_index_pcr","size_beads","select_tss_sizes","select_tes_sizes","tss_long","tss_short","tes_long","tes_short","atac_method","atac_prepare","atac_library","purify_rca_beads","purify_rca","purify_fragments_beads","purify_fragments","purify_tss_pcr1_beads","purify_tss_pcr1","purify_tes_pcr1_beads","purify_tes_pcr1","purify_tss_pcr2_beads","purify_tss_pcr2","purify_tes_pcr2_beads","purify_tes_pcr2")

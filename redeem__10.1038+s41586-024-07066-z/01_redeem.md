@@ -80,3 +80,18 @@ into four aliquots for mitoV1–V4 capture. Each bead-retained route goes to its
 own monitored PCR. The four outputs are then pooled for SPRI purification.
 Probe-specific captured molecules and their relative recovery remain open.
 [Published article and supplementary protocol](https://doi.org/10.1038/s41586-024-07066-z)
+
+## Primer and adaptor identities (2026-12-20)
+
+🟡 CG000338 Rev A names, but does not print, 10x Adaptor Oligos PN 2000094, cDNA Primers
+PN 2000089 and SI PCR Primer B PN 2000128. The same part numbers are printed in other
+10x guides read on this date: CG000315 Rev E Appendix p. 62 (PN 2000094: long strand
+`GATCGGAAGAGCACACGTCTGAACTCCAGTCAC` with 3′-`TCTAGCCTTCTCG`-5′), CG000331 Rev E
+Appendix Step 2.2 (PN 2000089: forward `CTACACGACGCTCTTCCGATCT`, reverse
+`AAGCAGTGGTATCAACGCAGAG`) and CG000168 Rev A Step 4.1 (PN 2000128:
+`AATGATACGGCGACCACCGAGA`). The page draws them as catalogue-linked, inferred strands; the
+adaptor appears as a Y-shaped end on both sides of the dA-tailed RNA-derived fragment.
+10x does not print the 5′ phosphate or other terminal modifications. Dual Index TT Set A
+primers are drawn as inferred P5/P7 + 10-nt index + TruSeq-type arms from the Rev A
+appendix library. 🔴 Pre-Amp Primers PN 2000271 are printed in none of the documents read.
+Primer contacts on the mixed pre-amplification pool are not drawn.

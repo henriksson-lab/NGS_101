@@ -49,3 +49,13 @@ Krishnaswami et al. 2016, reference 36. The paper states local
 exceptions in its isolation paragraph. The cited protocol's detailed
 nuclei preparation remains unread in this pass.
 [Krishnaswami et al. 2016](https://doi.org/10.1038/nprot.2016.015)
+
+## Wave-3 review of the pending hold (2026-12-21)
+
+🟢 The delegated transposon preparation (Tan et al. 2018 Science, Supplementary Materials, "Preparation of META reagents") anneals each `[META tag]-AGATGTGTATAAGAGACAG` strand with a 5′-phosphorylated `CTGTCTCTTATACACATCT` strand at 5 µM and pools the transposons. LIANTI is cited only for the carrier, whose sequence META-CS prints. Tn5 purification (ref. 37) and nuclei isolation (Krishnaswami 2016) precede the drawn route and change no drawn molecule.
+
+🟡 The PCR uses the NEBNext Multiplex Oligos universal primer and a six-base index primer (E7335S/E7500S/E7710S/E7730S). Under the 2026-12-20 standard-chemistry rule the final library is drawn, inferred, as P7 – six-base index – Adp2 Read 2 arm – META tag – mosaic end – genomic insert – mosaic end – META tag – Adp1 Read 1 arm – P5, with exact PCR geometry on the Adp2 and copied Adp1 arms. The index member per cell and the index-read program are not reported.
+
+🟢 Published discrepancy shown on the page: the META-CS stop buffer prints "300 nM NaCl"; the Dip-C stop mix adds 0.5 M NaCl stock, so "nM" probably stands for "mM". The value does not affect any drawn molecule.
+
+The `pending` hold is covered as reviewed-and-excluded; `require_publishable()` passes and the page carries `data-protocol-complete="true"`.

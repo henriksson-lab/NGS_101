@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_views import render_annotations
@@ -39,7 +39,7 @@ def render_page():
         ('cdna_gel', 'Separate the hybrids from genomic DNA',
          'Collect the RNA/cDNA fraction at the high-density interface. The genomic fraction has a separate library route.'),
         ('cdna_purified_kept', 'Amplify and recover cDNA',
-         'The selected duplex retains the SMART-tagged interval. The first PCR contacts on the recovered hybrid remain open.'),
+         'INFERRED — PCR Primer II A pairs with the switch-derived SMART tract, then with the copied random-primer handle.'),
         ('transcript_xt_tagged', 'Tag both ends of a cDNA fragment',
          'A selected Nextera XT pair contributes distinct S5 and S7 handles at opposite ends.'),
         ('transcript_xt_extended', 'Fill the tagged DNA ends',
@@ -50,19 +50,23 @@ def render_page():
         output = g.materials[key]
         route.react(title, output.state.rows(), name=title, note=caption)
     plan = g.sequencing['transcript_loaded']
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        '<p>The gel separates genomic DNA from RNA/cDNA hybrids. Each fraction yields a separate Nextera XT library.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+    readout = '\n'.join([
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        panel(g.materials['transcript_loaded'].state.rows(),
+              caption='INFERRED — transcript-derived Nextera XT library submitted for sequencing'),
         read_spec_table((
             read_spec('Read 1', 'At least 50', 'Read the genomic or cDNA insert in the corresponding library.', 'include'),
             read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'], 'N7XX sample index.', 'demultiplex'),
             read_spec('Index 2 (i5)', plan.read_lengths['Index 2 (i5)'], 'S5XX sample index.', 'demultiplex'),
         ), 'The supplement reports MiSeq v3 and both index reads. Exact cycles beyond the Read 1 minimum, '
-           'any additional read, and selected members remain open. The Nextera XT terminal pair is '
-           'inferred, and the initiating SMART PCR contact on the recovered hybrid remains open.'),
-        panel(g.materials['transcript_loaded'].state.rows(),
-              caption='INFERRED — transcript-derived Nextera XT library submitted for sequencing'),
+           'any additional read, and selected index members remain open. The Nextera XT terminal pair '
+           'and the PCR Primer II A sequence are inferred from vendor documents.'),
+        '</section>'])
+    return '\n'.join([head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+        '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
+        '<p>The gel separates genomic DNA from RNA/cDNA hybrids. Each fraction yields a separate '
+        'Nextera XT library. <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
         '<h2>From the RNA/cDNA fraction to the transcript library</h2>',
         workflow_panel(route),
         '<details><summary>Independent genomic DNA library</summary>',
@@ -70,6 +74,7 @@ def render_page():
               caption='INFERRED — retained genomic DNA library with its own index pair'),
         workflow_panel(workflow_from_protocol_graph(g, 'genomic_loaded')),
         '</details>',
+        readout,
         '<details><summary>Full transcript-derived library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'transcript_loaded')),
         '</details>',
@@ -82,9 +87,8 @@ def selftest():
     from checks import Check
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Native SMART amplification source remains required', g.publication_problems(),
-      ["authoritative source item 'native_smart_amplification' is not accounted for"])
-    c('Private preview has no completion marker','data-protocol-complete=' in render_page(),False)
+    c('The protocol graph is publishable', g.publication_problems(), [])
+    c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c('The random-primed copy continues from reverse transcription into the hybrid gel fraction',
       g.materials['cdna_gel'].state.strands['population'].segs,
       g.materials['mixed'].state.strands['local cDNA'].segs)
@@ -104,10 +108,12 @@ TITLE='Gel-seq — pre-separation RT and independent genomic/cDNA branches'
 NOTE='01_gel_seq.html'
 SOURCE='Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620–2624'
 LIMIT = ('The two fractions generate independent libraries. The RT diagram shows an '
-         'inferred primer-derived cDNA interval. Exact SMART-Seq reagent members, '
-         'founding SMART PCR contacts and selected indexes remain open. '
+         'inferred random-primed, template-switched cDNA. The PCR Primer II A sequence is the '
+         'standard Clontech order (manual PT3656-1); SMART-Seq v4 Figure 2 places the same tract in '
+         'the CDS primer and switch oligo. The switch oligo beyond that tract, the primer 5′ block '
+         'and the selected indexes remain unprinted. '
          'The selected Nextera XT adapter pair and indexing contacts are inferred from the named kit and Illumina adapter table. '
-         'The primer companion view shows a conditional copied SMART duplex.')
+         'CDS-primed cDNAs share the same SMART ends and the same amplification route.')
 ESI = 'https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf'
 XT_URL = 'https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support'
 XT_SOURCE = 'Illumina Nextera XT DNA Library Preparation Guide 15031942 Rev. E, January 2015, pp. 8–16'
@@ -126,22 +132,22 @@ def random_primer_segments():
     return [Segment('Source SMART priming handle', RANDOM_PRIMER[:-6]),
             Segment('Random priming hexamer', 'N' * 6, placeholder=True)]
 
-def primer_iia_reference():
-    """Compute local matches for the published substitute on a copied SMART duplex."""
-    template = Construct([
-        *random_primer_segments(),
-        Segment('Transcript and switch junction', 'X' * 24, placeholder=True),
-        Segment('Assumed copied SMART switch window', revcomp(rt.SMART_HANDLE), inferred=True),
-    ], name='Conditional duplex of a random-primed switched cDNA')
-    primer = PCRPrimer('Published custom Primer II A reference', rt.SMART_HANDLE,
-                       len(rt.SMART_HANDLE))
-    return PCRGeometry.symmetric(
-        template, primer,
-        statement='The custom PCR Primer II A order reported in eLife 101918 is the shared '
-                  'SMART tract. It binds the two ends of this copied duplex reference. '
-                  'The 2017 kit order and the first copying events in the gel-recovered '
-                  'hybrid remain unresolved.')
+PRIMER_IIA_SOURCE = ('Clontech Super SMART PCR cDNA Synthesis Kit manual PT3656-1 (PR762285), '
+                     '§II List of Components, 5′ PCR Primer II A; SMART-Seq v4 manual 012516, Figure 2')
 
+
+def switched_cdna_end():
+    """3′ end added by template switching; only the shared SMART tract is printed."""
+    return (Segment('Non-templated bases and switch-oligo-specific junction', 'XXX',
+                    placeholder=True, inferred=True),
+            Segment('Copied SMART tract of the switch oligo', revcomp(rt.SMART_HANDLE),
+                    inferred=True))
+
+
+def primer_iia():
+    """Standard Clontech PCR Primer II A, drawn from the vendor's printed order."""
+    return Construct([Segment('PCR Primer II A', rt.SMART_HANDLE, inferred=True)],
+                     name='Inferred SMART-Seq v4 PCR Primer II A')
 
 
 def nextera_xt_library(g, branch, material):
@@ -235,16 +241,16 @@ class GelFraction:
         top = Segment('Selected paired interval', 'X' * 12, placeholder=True,
                       note='Schematic span; actual sequence and length are unassigned.')
         if self.population == 'RNA/cDNA hybrids':
-            handle, random_hexamer, copied = primed_cdna
+            handle, random_hexamer, copied, *switched_end = primed_cdna
             partner = complement_segments((random_hexamer, copied))
-            sc.strand('population', [handle, random_hexamer, copied],
+            sc.strand('population', [handle, random_hexamer, copied, *switched_end],
                       label='INFERRED — random-primed cDNA in the recovered hybrid fraction')
             sc.anneal('paired strand', partner, to='population',
                       pair=(partner[0].name, copied.name),
                       label='RNA paired to the representative first-strand cDNA')
             sc.note('population', 'The source SMART-tagged hexamer contributes the 5′ DNA handle. '
-                    'This representative retains its pairing to RNA; copying and primer occupancy '
-                    'at the opposite end remain open.')
+                    'This representative retains its pairing to RNA. Its 3′ end carries the '
+                    'inferred template-switch copy of the shared SMART tract.')
         else:
             sc.strand('population', [top], label='Genomic DNA at the ' + self.position)
             partner, = complement_segments([top])
@@ -273,13 +279,16 @@ def protocol_graph():
     rt_scene = Scene()
     primed_cdna = (*random_primer_segments(),
                    Segment('Unknown copied transcript', 'N' * 12, placeholder=True,
-                           inferred=True))
+                           inferred=True),
+                   *switched_cdna_end())
     rt_scene.strand('local cDNA', primed_cdna,
                     label='INFERRED — cDNA from the random-primed subpopulation')
-    rna_partner = complement_segments(primed_cdna[1:])
+    rna_partner = complement_segments(primed_cdna[1:3])
     rt_scene.anneal('template RNA', rna_partner, to='local cDNA',
-                    pair=(rna_partner[0].name, primed_cdna[-1].name),
+                    pair=(rna_partner[0].name, primed_cdna[2].name),
                     label='RNA paired to the representative first-strand cDNA')
+    rt_scene.note('local cDNA', 'INFERRED — a cDNA that reaches the RNA 5′ end switches to the '
+                  'SMART-Seq v4 Oligonucleotide and copies its shared SMART tract.')
     rt_scene.strand('genomic DNA', (genomic_pair,), label='Genomic DNA retained in the same lysate')
     rt_scene.anneal('genomic DNA partner', (genomic_partner,), to='genomic DNA',
                     pair=(genomic_partner.name, genomic_pair.name))
@@ -359,10 +368,11 @@ def protocol_graph():
         adjusted[branch] = ready
     g.declare_reviewed_scope((adjustment_water.id,), SOURCE)
     gcon, tcon = adjusted['genomic'], adjusted['transcript']
-    single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A; 0.5 µL of 12 µM stock',
-                   K.OLIGO, source='Gel-seq Experimental section and period SMART-Seq v4 manual Fig. 2 and §V.B',
-                   chemical_state={'study_input':'PCR primer stock added after gel recovery',
-                                   'scope':'Shared-site architecture is source-positive; complete ordering and actual occupancy are unassigned.'})
+    single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A, 5′-blocked; 0.5 µL of 12 µM stock',
+                   K.OLIGO, state=primer_iia(), inferred=True,
+                   source='Gel-seq Experimental section; ' + PRIMER_IIA_SOURCE)
+    # Standard Clontech Primer II A sequence drawn from a vendor manual; the SMART-Seq v4
+    # lot and its 5′ block chemistry (manual 012516, Appendix) are not printed.
     stock = g.input('pcr_mix', '12.5 µL of prepared 2× KAPA SYBR Fast qPCR master mix',
                     K.MOLECULAR, source=SOURCE)
     poly = g.product('pcr_polymerase', 'Polymerase supplied by the KAPA master mix', K.CATALYST)
@@ -377,8 +387,8 @@ def protocol_graph():
     amplified_view = Scene.duplex(
         list(represented_original.segs),
         label='INFERRED — productive daughter retaining the SMART-tagged random-primer interval')
-    amplified_view.note('top', 'The copied region includes the source-known SMART handle. '
-                               'The opposite end and complete primer-bounded length remain open.')
+    amplified_view.note('top', 'INFERRED — the copied duplex is flanked by the shared SMART tract: '
+                               'the printed random-primer handle at one end and the switch-oligo copy at the other.')
     amplified_view.strand("possible carried original cDNA", represented_original.segs,
                           label="Possible original first strand; pairing and recovery remain open")
     amplified_view.strand("possible carried RNA", tcon.state.strands['paired strand'].segs,
@@ -409,14 +419,18 @@ def protocol_graph():
             (qpcr_mix, *(reagent for reagent, _ in carried_components)),
             changes_molecule=False, source=qpcr_source)
     g.declare_reviewed_scope(('assemble_cdna_qpcr',), qpcr_source)
-    g.react('cdna_pcr', 'Amplify cDNA for 20–30 cycles with SYBR monitoring', S.PCR,
+    g.react('cdna_pcr', 'Amplify the switched cDNA with PCR Primer II A', S.PCR,
             ((qpcr_mix,R.TEMPLATE), *carried_components, (monitor,R.CONDITION),
              (cdna_program,R.CONDITION)), (amplified,),
-        geometry=PCRGeometry.unavailable(qpcr_mix.state,symmetric_species=True,reason='The SMART-Seq v4 manual identifies shared primer-binding sequence from '
-                        'the CDS and switch oligos. Gel-seq also adds a random primer with a '
-                        'SMART handle and amplifies a recovered hybrid preparation. The exact '
-                        'Primer II A order and first-copy contact on that preparation remain '
-                        'unresolved. The companion view checks a conditional copied duplex.'))
+        geometry=StrandPCRGeometry(
+            qpcr_mix.state,
+            (PCRStrandContact('population', carried_components[0][0].id, primer_iia(),
+                              len(rt.SMART_HANDLE)),),
+            'INFERRED — PCR Primer II A pairs with the SMART tract copied from the switch oligo '
+            'at the 3′ end of the representative first-strand cDNA. SMART-Seq v4 Figure 2 '
+            'shows this shared tract in the CDS primer, the switch oligo and the PCR primer. '
+            'The second contact forms on the complementary copy of the 5′ SMART handle.',
+            symmetric_species=True))
     g.annotate(DetailView(
         'cdna_pcr', 'SYBR cycle selection on the production reaction',
         'The Experimental section selects the cycle endpoint from starting input and curve shape. '
@@ -425,17 +439,13 @@ def protocol_graph():
         state=amplified.state))
     copied = Construct(amplified.state.strands['top'].segs,
                        name='Represented SMART-tagged PCR daughter interval')
-    local_contact = PCRGeometry.single_contact(
-        copied, PCRPrimer('Shared SMART reference tract', rt.SMART_HANDLE),
-        strand='bottom',
-        statement='The reference tract pairs over the complementary copy of the printed '
-                  'random-primer handle. This daughter contact only applies after copying; '
-                  'the physical Primer II A order and initiating site remain open.')
-    g.annotate(DetailView(amplified.id, 'INFERRED — shared SMART tract on the copied daughter',
-                          local_contact.statement, state=local_contact.rows()))
-    reference = primer_iia_reference()
-    g.annotate(DetailView('cdna_pcr', 'INFERRED — Primer II A contacts on a copied SMART reference',
-                          reference.statement, state=reference.rows()))
+    daughter_contacts = PCRGeometry.symmetric(
+        copied, PCRPrimer('PCR Primer II A', rt.SMART_HANDLE, len(rt.SMART_HANDLE)),
+        statement='INFERRED — after the first copy, PCR Primer II A pairs at both ends of the '
+                  'SMART-flanked daughter duplex: over the switch-derived tract on one strand '
+                  'and over the copied random-primer handle on the other.')
+    g.annotate(DetailView(amplified.id, 'INFERRED — PCR Primer II A at both ends of the copied cDNA',
+                          daughter_contacts.statement, state=daughter_contacts.rows()))
     retained_copy = amplified.state.strands['top']
     recovered_cdna = Scene.duplex(
         retained_copy.segs,
@@ -495,7 +505,13 @@ def protocol_graph():
         'published ESI sequencing section and Table S1 support the MiSeq plan. The exact cited '
         'Nextera XT 15031942 Rev. E applies after SMART cDNA amplification and cleanup, '
         'and leaves the earlier Primer II A contact unresolved.'))
-    return g
+    g.cover_source_item(SourceCoverage(
+        'native_smart_amplification', 'modelled', 'cdna_pcr',
+        'The Clontech vendor manual PT3656-1 prints PCR Primer II A; SMART-Seq v4 Figure 2 '
+        'places its shared tract in the CDS primer and switch oligo. Under the standard '
+        'vendor-chemistry rule the unmodified kit primer is drawn as inferred, and its '
+        'first contact is on the switched 3′ end of the representative cDNA.'))
+    return g.require_publishable()
 
 
 def source_checks(c,g):

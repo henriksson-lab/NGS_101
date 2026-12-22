@@ -26,7 +26,7 @@ The graph now covers actual shared RNA preparation, the UV-aliquot array and bot
 
 🟢 The protected RNA 5′end provides a read-start signal, distinct from miCLIP mutation/truncation mapping. Quantitative recovery requires calibration/input normalization, not a universal site-detection probability. The source also maps m6Am; intact-cap/XRN1 geometry is outside this ordinary5′p event model.
 
-🟡 Local constructor paths are conditional mechanistic relations, not sequenced library reconstruction. Both physical adapter ligations, RT and source PE75 are represented; exact occupied RNA/cDNA molecules, historical PCR/index primer bodies and full read landing remain unassembled. The public page is a source-qualified partial published instance; no absence claim is accepted.
+🟡 The modeled libraries show the inferred TruSeq Small RNA primer family on the published adapters. Occupancy, the actual ordered index and the full loaded sequencing primers remain open.
 
 Ancestry suggestion: source Results39 explicitly cites the earlier DNA6mA antibody/crosslink/exonuclease strategy (ref31, DOI10.1093/nar/gky1104). Scope is the protection strategy; transferring DNA chemistry or adapters is not justified. The predecessor has not been independently read in this capped pass. Similar small-RNA adapter motifs do not establish derivation from any catalogue protocol.
 
@@ -51,8 +51,7 @@ wash fractions and soluble digestion products retain physical provenance. Both
 branches continue through proteinase recovery, ethanol precipitation, RNA5
 ligation, SSIII and source RT stop. RT supply components and Phusion master-mix
 components come from their own actual supplies without duplicate doses or
-invented stock packaging. Historical whole TruSeq primer bodies remain
-unassembled. Fourteen-cycle PCR, AMPure purification, PE75 loading and stock
+invented stock packaging. The earlier model left the TruSeq primer bodies open. Fourteen-cycle PCR, AMPure purification, PE75 loading and stock
 remainders complete the source-qualified DNA producer paths. No extra library
 QC aliquot or pool between controls is invented.
 
@@ -105,9 +104,9 @@ control pool, perfect purification or extra QC allocation is invented.
 
 🟡 The RNA5 ligation now shows the selected reactive 3′ end of the source adapter and the sealed adapter-to-RNA junction in each physical producer path. The adapter's N7B remains the same structured UMI. Cap geometry, the separately supplied spike's starting 5′ end and the distribution of ligation products remain unresolved.
 
-The published 3′-ligation Methods cite Goh et al. (2014, ref. 47) and Goh et al. (2015, ref. 48). The 2015 paper's “Small RNA cloning” section delegates cloning to the 2014 paper after its own size selection. The 2014 “sRNA cloning and csRNA cloning” section in turn delegates standard small-RNA library cloning to Malone et al. (2012). The CIP and TAP additions belong to the 2014 csRNA branch. m6ACE-seq locally specifies its own activated adapter, ligase, buffer, incubation and cleanup. The predecessor chain supplies neither an inferred CIP or TAP step nor a TruSeq primer assignment. [Goh et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4015493/), [Goh et al. 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4441051/)
+The published 3′-ligation Methods cite Goh et al. (2014, ref. 47) and Goh et al. (2015, ref. 48). The 2015 paper's “Small RNA cloning” section delegates cloning to the 2014 paper after its own size selection. The 2014 “sRNA cloning and csRNA cloning” section in turn delegates standard small-RNA library cloning to Malone et al. (2012). The CIP and TAP additions belong to the 2014 csRNA branch. m6ACE-seq locally specifies its own activated adapter, ligase, buffer, incubation and cleanup. The selected source governs the activated-adapter ligation. The TruSeq PCR family is inferred from the source-named primers and their compatibility with the printed oligos. [Goh et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4015493/), [Goh et al. 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4441051/)
 
-Review the linked Malone protocol for any applicable residual preparation detail in a later pass. The Poly(A)Purist Mag kit instructions explicitly invoked in the defining Methods and the historical TruSeq PCR primer orders also remain open. [Malone et al. 2012](https://doi.org/10.1101/pdb.prot071431)
+Review the linked Malone protocol for any applicable residual preparation detail in a later pass. The Poly(A)Purist Mag kit instructions explicitly invoked in the defining Methods need a separate focused review. [Malone et al. 2012](https://doi.org/10.1101/pdb.prot071431)
 
 ## Post-RT material carried into library PCR
 
@@ -119,7 +118,7 @@ and enriched preparations. The two strands are shown separately because
 their association after the heat step was not assigned. The original
 terminal ddC is retained on its source strand; the cDNA carries the
 corresponding primer base. The conditional view preserves the N7B UMI.
-The historical TruSeq PCR primer orders and occupied contacts remain open.
+The compatible RP1 and RPI contacts are described below. The actual primer stocks and occupancies remain open.
 
 ### Primer annealing before reverse transcription
 
@@ -128,3 +127,24 @@ adapter-bearing RNA before adding SuperScript III. The input and enriched
 branches now show this contact separately, then carry each annealed
 preparation into reverse transcription.
 [Published library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6904561/)
+
+## Inferred TruSeq Small RNA finishing and paired readout
+
+The published Methods specify TruSeq PCR primers. Supplementary Data 1 gives the
+matching RA5 and DNA3 bodies and the exact RT primer. Illumina's 2015 TruSeq
+Small RNA table prints RP1 and the RPI family. The selected model follows the
+20-base DNA3 body and the 21-base RP1 binding site across both the enriched and
+input reactions. RP1 adds P5 and copies the N7B, the RNA-derived insert and
+DNA3-derived region to its daughter. The copied terminal C is present on that
+first daughter. RPI anneals on the DNA3 body upstream of the copied C, adds P7
+and an index, and defines the final duplex without the copied terminal C. The
+original ddC block stays on the adapter template.
+
+The compatible Read 1 footprint ends immediately before N7B. In the illustrated
+protected class, the next biological base after N7B is the retained A. The
+compatible RPI-side Read 2 footprint enters the opposite insert end. The analysis
+trims a complementary UMI in Read 2 if the read extends that far. The displayed
+six-base i7 family is a physical feature of this inferred architecture. The study
+leaves the selected index sequence, index acquisition and full loaded primer
+orders open.
+[Illumina Adapter Sequences #1000000002694 v00, p. 18](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18)

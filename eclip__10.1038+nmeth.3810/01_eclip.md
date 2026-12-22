@@ -33,6 +33,7 @@ Read: paper Online Methods (PMC4887338 JATS text line 123) and Figure 1a legend 
 - 🟢 AR17 is annealed (65 °C) and AffinityScript reverse-transcribes at 55 °C for 45 min. ExoSAP-IT removes excess oligonucleotide, NaOH at 70 °C hydrolyses RNA (HCl neutralises), and MyONE Silane beads clean the cDNA.
 - 🟢 rand103Tr3 (`/5Phos/N10…/3SpC3/`) is ligated by its 5′ phosphate to the cDNA 3′ end (Methods) with T4 RNA ligase 1 high concentration, PEG 8000 and DMSO overnight. The model previously drew the adapter at the cDNA 5′ end; this was a repository drawing error and is corrected.
 - 🟢 qPCR on a 1:10 dilution sets the cycle number; Q5 PCR uses 6 cycles at 68 °C annealing plus a Ct-derived number of two-step cycles, followed by agarose gel size selection (Methods). Supplementary Protocol 1 gives the 175–350 bp interval and separate MinElute gel recovery.
+- 🟡 The analytical qPCR uses a “qPCR-grade D5x/D7x mix” (Supplementary Protocol 1, Day 4) without naming its index pair. The printed D501/D502 and D701/D702 orders share constant P5/Read 1 and P7/binding arms, so the model draws the qPCR primers as that family with the 8-base index window variable. Unincorporated RNA adapter is washed off the beads after on-bead ligation (Methods: “to allow washing away unincorporated adapter”); no residual amount is reported.
 - 🟢 Sequencing was HiSeq 2500 or 4000 paired-end, 50 nt with the N5 cDNA adapter or 55 nt with the N10 adapter (Methods). The model draws rand103Tr3 N10 and therefore records 2 × 55; index-read cycle counts are not stated.
 
 ## 5. Published discrepancies

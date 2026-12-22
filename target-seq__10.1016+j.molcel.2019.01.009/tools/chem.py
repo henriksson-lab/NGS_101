@@ -1,6 +1,8 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from illumina import P5, P7
+import nextera as nx
+from seqprimers import NEXTERA, custom, read_spec
 from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
@@ -56,6 +58,10 @@ TSO_BASES='AAGCAGTGGTATCAACGCAGAGTACATGGG'
 ISPCR='AAGCAGTGGTATCAACGCAGAGT'
 CS1='ACACTGACGACATGGTTCTACA'
 CS2='TACGGTAGCAGAGACTTGGTCT'
+JAK2_PREAMP_FWD = 'CCAAAGCACATTGTATCCTCATCT'
+JAK2_PREAMP_REV = 'CACTGACACCTAGCTGTGATCCT'
+JAK2_NESTED_FWD = 'TTATGGACAACAGTCAAACAACAA'
+JAK2_NESTED_REV = 'AAAGGCATTAGAAAGCCTGTAGT'
 CELL=feature('target_cell_barcode','cell_barcode','unknown',
              note='10-base Access Array cell index; CS2 side inferred from the same kit')
 SAMPLE=feature('transcriptome_i5','sample_index','unknown')
@@ -64,6 +70,20 @@ PE_REFERENCE_SOURCE = (
     'Rodriguez-Meira et al., 2019, Targeted NGS Single-Cell Genotyping and Key Resources. '
     'STAR Protocols PMC10641301 Part 5 confirms the same single-direction kit placement. '
     'The compatible PE arms are printed in Scientific Data 2017, DOI 10.1038/sdata.2017.120, p. 3.'
+)
+XT_REFERENCE = (
+    '2019 TARGET-seq, STAR Methods and Supplemental Experimental Procedures steps 25–35; '
+    'Illumina Adapter Sequences #1000000002694 v11, Nextera transfer arms and index primers.'
+)
+XT_I5 = Construct((Segment('P5', P5, 'p5', inferred=True),
+                   Segment('i5', 'N' * 8, 'idx', placeholder=True, feature=SAMPLE),
+                   Segment('S5', nx.S5, 'r1', inferred=True)), name='Nextera i5 primer family')
+XT_I7 = Construct((Segment('P7', P7, 'p7', inferred=True),
+                   Segment('i7', 'N' * 8, 'idx', placeholder=True, feature=SAMPLE7),
+                   Segment('S7', nx.S7, 'r2', inferred=True)), name='Nextera i7 primer family')
+GENOTYPE_PRIMERS = (
+    custom('Read 1', 'CS1-seq', CS1, SOURCE, 'Key Resources prints the LNA modifications.'),
+    custom('Read 2', 'CS2-seq', CS2, SOURCE, 'Key Resources prints the LNA modifications.'),
 )
 
 
@@ -91,12 +111,45 @@ def preamp_state():
  sc=mixed('switched original remains; amplified copies present')
  sc.strand('amplicons',(role('paired genomic/cDNA target amplicons and transcriptome daughters; exact strand inventory source-target-dependent'),),label='independent source preamp daughter classes')
  return sc
-def native_xt(stage):
- return population(('xtDNA',(role('native '+stage+' endA; exact strand/ends unassigned',molecular_feature=SAMPLE),role('transcriptome and co-aliquoted targetDNA daughter population'),role('native opposite endB',molecular_feature=SAMPLE7)),'actual native '+stage),('residual',(role('possible originalRNA/gDNA, ss cDNA/primers/nonproductive products; partition unassigned'),),'independent possible carried classes'))
+def xt_fragment():
+    return (
+        Segment('S5', nx.S5, 'r1', inferred=True),
+        Segment('S5 mosaic end', nx.ME, 'me', inferred=True),
+        role('cDNA fragment'),
+        Segment('S7 mosaic end reverse complement', revcomp(nx.ME), 'me', inferred=True),
+        Segment('S7 reverse complement', revcomp(nx.S7), 'r2', inferred=True),
+    )
+
+
+def xt_tagged():
+    left = (*xt_fragment()[:2], role('fragment strand before fill'))
+    right = (XT_I7.segments[-1], Segment('S7 mosaic end', nx.ME, 'me', inferred=True),
+             role('opposite fragment strand before fill'))
+    return population(('s5', left, '5′ S5 transfer strand'),
+                      ('s7', right, '5′ S7 transfer strand on the opposite side'))
+
+
+def xt_filled():
+    top = xt_fragment()
+    bottom = complement_segments(top)
+    scene = Scene()
+    scene.strand('fragment', top, label='Filled Nextera fragment')
+    scene.anneal('fragment_complement', bottom, to='fragment', pair=(bottom[-1].name, top[0].name),
+                 unpaired=tuple(segment.name for segment in bottom if segment.is_role_token()),
+                 label='Complementary strand')
+    return scene
+
+
+def xt_indexed():
+    return Construct((*XT_I5.segments[:-1], *xt_fragment(),
+                      *complement_segments(XT_I7.segments[:-1])),
+                     name='Representative Nextera XT transcriptome fragment')
 def genotype_amplicon(indexed=False):
     parts = (
         Segment("CS1 tag", CS1),
-        role("one genomic or cDNA target"),
+        Segment("JAK2 nested forward arm", JAK2_NESTED_FWD),
+        role("JAK2 genomic insert"),
+        Segment("JAK2 nested reverse arm reverse complement", revcomp(JAK2_NESTED_REV)),
         Segment("CS2 tag reverse complement", revcomp(CS2)),
     )
     if indexed:
@@ -158,7 +211,10 @@ def protocol_graph():
  switched=g.product('switched','actual switchedssDNA and independently targeted material',M.MOLECULAR,state=mixed('switched'))
  g.react('switch','Native template switching during RTprogram',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
  isp=g.input('ispcr','Source ISPCR',M.OLIGO,state=Construct([Segment('ISPCR', ISPCR)]))
- targets=g.input('targets','sample-specificgDNA/cDNA PCRprimerpairs TableS2a; components explicitly separate fromISPCR',M.OLIGO)
+ targets=g.input('targets','Sample-specific target primers, shown with the shared JAK2 genomic pair',M.OLIGO,
+                 state=population(('jak2_fwd',(Segment('JAK2 preamp forward',JAK2_PREAMP_FWD),),'JAK2 forward'),
+                                  ('jak2_rev',(Segment('JAK2 preamp reverse',JAK2_PREAMP_REV),),'JAK2 reverse')),
+                 source=SOURCE+' Table S2a, JAK2, all patient samples and normal donors.')
  seqamp=g.input('seqamp','SeqAmp DNA polymerase',M.CATALYST)
  pcr_program=g.input('preamp_program','Selected full-length HSPC program: 22 cycles',
                      M.CONDITION, source='Rodriguez-Meira et al., cDNA Synthesis (RT-PCR), Table S1B')
@@ -178,24 +234,41 @@ def protocol_graph():
  remain=g.product('remaining','remaining unallocated preamp mixture',M.MOLECULAR,state=pre.state)
  g.react('allocate','Physically take mixed aliquots; no molecular-type purification',K.SPLIT,((pre,I.TEMPLATE),),(tx,geno,remain));unresolved(g,remain,'Remaining mix may be stored; no physical destruction assigned.')
  tx=recover(g,'tx_cleanup',tx,'DetailedStep17–23:14µl+11µlwater+16µlbeads labelled0.6X;twoEtOH;elute8µlEB transfer7.5µl')
- adapters=g.input('xt_adapters','nativeATM-loaded adapters; ordered strands unassigned',M.ADAPTER)
+ adapters=g.input('xt_adapters','Nextera XT S5 and S7 transfer arms in ATM',M.ADAPTER,
+                  inferred=True,source=XT_REFERENCE)
  tn5=g.input('xt_tn5','source700pg DNA/ATM;55C6min;quartervolume',M.CATALYST)
- tagged=g.product('tagged','actualpartial native taggedDNA',M.MOLECULAR,state=native_xt('partially tagged strands'))
+ tagged=g.product('tagged','One product with opposite S5 and S7 transfer arms',M.MOLECULAR,state=xt_tagged())
  other=g.product('nonproductive','otherTn5 molecular products',M.MOLECULAR)
  g.react('tagment','Tn5 fragments transcriptome DNA and adds partial adapter ends',K.TAGMENTATION,((tx,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,other));unresolved(g,other,'Nonproductive ends do not physically remove molecules; bead recovery unassigned.')
  nt=g.input('nt','1.25µlNT neutralization',M.CONDITION)
  tagged=op(g,'neutralize','SourceNT treatment',K.GENERIC,tagged,tagged.state,condition=nt)
  npm=g.input('npm','NPM;sourceinitial72C3min',M.CATALYST)
- extended=op(g,'initial_extension','Initial extension of the tagmented ends',K.EXTENSION,tagged,native_xt('initialextension material'),catalyst=npm)
- i5=g.input('i5','nativeNextera i5primer;kitstatement discrepancy/member/widthunassigned',M.OLIGO);i7=g.input('i7','nativeNextera i7primer;member/widthunassigned',M.OLIGO)
- tx=pcr(g,'tx_pcr',extended,native_xt('indexed daughterDNA'),'Index PCR adds the full sequencing arms',i5,i7,npm)
+ i5=g.input('i5',XT_I5.name,M.OLIGO,state=XT_I5,inferred=True,source=XT_REFERENCE)
+ i7=g.input('i7',XT_I7.name,M.OLIGO,state=XT_I7,inferred=True,source=XT_REFERENCE)
+ extended=g.product('initial_extension_out','Filled fragment in the Nextera indexing mix',M.MOLECULAR,state=xt_filled())
+ g.react('initial_extension','Initial extension copies both transferred ends in the assembled PCR mix',
+         K.EXTENSION,((tagged,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,))
+ xt_contacts = StrandPCRGeometry(
+     extended.state,
+     (PCRStrandContact('fragment_complement', i5.id, XT_I5, len(nx.S5)),
+      PCRStrandContact('fragment', i7.id, XT_I7, len(nx.S7))),
+     'Both listed kit families prime through S5 and S7. The 5′ primer tails supply P5, P7 and both indexes.',
+ )
+ tx=pcr(g,'tx_pcr',extended,xt_indexed(),'Index PCR adds the full sequencing arms',i5,i7,npm,geometry=xt_contacts)
  tx=recover(g,'tx_final_cleanup',tx,'Bead cleanup retains the indexed transcriptome library')
  peers=g.input('tx_peers','independently prepared othercell transcriptome libraries;equalmolarpooling',M.MOLECULAR,state=tx.state)
  pooled=g.product('tx_pooled','physical transcriptome library pool',M.MOLECULAR,state=tx.state)
  g.react('tx_pool','Equimolarpool independently prepared celllibraries',K.POOL,((tx,I.TEMPLATE),(peers,I.TEMPLATE)),(pooled,))
- finish(g,pooled,'transcriptome_library','native full-length transcriptome library',dict(acquired_roles=('Read 1',), read_lengths={'Read 1': 75},
-             limitation='Original NextSeq index acquisition and exact kit primer sites remain open.'))
- p1f=g.input('pcr1f','sourceCS1-tailed target-specificforwardpool TableS2b',M.OLIGO);p1r=g.input('pcr1r','sourceCS2-tailed target-specificreversepool TableS2b',M.OLIGO);kapa=g.input('kapa','KAPA2GRobustHS;20cycles60Cannealing',M.CATALYST)
+ finish(g,pooled,'transcriptome_library','native full-length transcriptome library',
+        dict(library=pooled.state, primers=(NEXTERA['R1'],), acquired_roles=('Read 1',),
+             read_lengths={'Read 1': 75}, read_uses={'Read 1': 'include'},
+             limitation='The fixed arms are inferred from the Nextera XT families named in the paper. '
+                        'The historical index members and NextSeq index-read cycle program remain open.'))
+ p1f=g.input('pcr1f','CS1-tailed nested forward pool, represented by JAK2',M.OLIGO,
+              state=CS1+JAK2_NESTED_FWD,source=SOURCE+' Table S2b, JAK2.')
+ p1r=g.input('pcr1r','CS2-tailed nested reverse pool, represented by JAK2',M.OLIGO,
+              state=CS2+JAK2_NESTED_REV,source=SOURCE+' Table S2b, JAK2.')
+ kapa=g.input('kapa','KAPA2GRobustHS;20cycles60Cannealing',M.CATALYST)
  nested=pcr(g,'pcr1',geno,genotype_state(),'Nested PCR adds CS1 and CS2 to the target duplex',p1f,p1r,kapa)
  pe1, pe2 = access_array_primers()
  p2f = g.input('pcr2f', 'INFERRED — Access Array CS1-facing primer', M.OLIGO,
@@ -222,8 +295,12 @@ def protocol_graph():
  pool=g.product('genotype_pool','pooled independently barcoded cellamplicons',M.MOLECULAR,state=nested.state)
  g.react('pool_genotype','Pool the independently barcoded amplicons',K.POOL,((nested,I.TEMPLATE),(peers,I.TEMPLATE)),(pool,))
  pool=recover(g,'geno_cleanup',pool,'Bead cleanup retains the pooled genotype library')
- finish(g,pool,'genotype_library','native TARGETgenotype library',dict(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
-             read_lengths={'Read 1': 151, 'Index 1 (i7)': 10, 'Read 2': 151},
+ genotype_library = Construct(pool.state.strands['amplicon'].segs, name='Representative JAK2 genotype amplicon')
+ finish(g,pool,'genotype_library','native TARGETgenotype library',dict(library=genotype_library, primers=GENOTYPE_PRIMERS,
+             acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
+             read_lengths={'Read 1': 151, 'Read 2': 151},
+             read_uses={'Read 1': 'include', 'Read 2': 'include'},
+             unplaced_reads=(read_spec('Index 1 (i7)', 10, 'Well-specific cell barcode', 'demultiplex'),),
              limitation='The inferred PE arms and checked CS1/CS2 contacts describe a representative amplicon. '
                         'The historical barcode member and engagement of the index sequencing primer mix remain open.'))
  return manual_scope(g)

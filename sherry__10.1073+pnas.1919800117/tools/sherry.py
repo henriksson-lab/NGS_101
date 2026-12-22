@@ -4,7 +4,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[2]; sys.path[:0]=[str(ROOT/'lib')]
 from chemdraw import Construct, Scene, Segment, oligo, feature, revcomp
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 import nextera as nx
@@ -25,6 +25,20 @@ FINAL_LIBRARY = Construct((
     Segment("P7 reference arm reverse complement", il.P7_RC, "p7", inferred=True),
 ), name="Representative SHERRY sequencing duplex from Figure S2")
 SEQ_PRIMERS = tuple(sp.NEXTERA[key] for key in ("R1", "R2", "I1", "I2"))
+INDEX_KIT = ("Vazyme TruePrep Index Kit V2 for Illumina (TD202), named in the published SI p.3 for "
+             "the scSHERRY index PCR; the bulk route uses the same ‘indexed common primers’")
+# INFERRED standard Nextera-type index primers (P5–i5–S5 and P7–i7–S7) of the named kit;
+# the 8-base index windows follow Figure S2, the members are not printed.
+N5_PRIMER = Construct((
+    Segment("P5 arm", il.P5, "p5", inferred=True),
+    Segment("i5 window", "N" * 8, "cbc", placeholder=True, feature=INDEX2),
+    Segment("Adaptor A prefix (S5)", nx.S5, "r1", inferred=True),
+), name="INFERRED Nextera-type N5xx indexed common primer")
+N7_PRIMER = Construct((
+    Segment("P7 arm", il.P7, "p7", inferred=True),
+    Segment("i7 window", "N" * 8, "cbc", placeholder=True, feature=INDEX1),
+    Segment("Adaptor B prefix (S7)", nx.S7, "r2", inferred=True),
+), name="INFERRED Nextera-type N7xx indexed common primer")
 RUN = "https://ngdc.cncb.ac.cn/gsa/browse/CRA002081/CRX071830"
 
 
@@ -89,11 +103,12 @@ def loaded_scene():
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- rna=g.input('rna','200 ng purified total RNA',MaterialKind.MOLECULAR,state=rna_scene(),primary=True)
+ rna=g.input('rna','Purified total RNA',MaterialKind.MOLECULAR,state=rna_scene(),primary=True)
  primer=g.input('oligo_dt','poly(T)30VN; no ISPCR or TSO',MaterialKind.OLIGO,state=Construct([Segment('T30','T'*30),Segment('VN','VN',placeholder=True)]))
  rt=g.input('reverse_transcriptase','SuperScript II',MaterialKind.CATALYST)
+ amount=g.input('rna_amount','200 ng total RNA input (selected bulk branch)',MaterialKind.CONDITION)
  hybrid=g.product('hybrid','RNA/cDNA reaction mixture',MaterialKind.MOLECULAR,state=hybrid_scene())
- g.react('reverse_transcribe','Oligo(dT)-primed copying forms an RNA/DNA hybrid',StepKind.REVERSE_TRANSCRIPTION,((rna,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(hybrid,))
+ g.react('reverse_transcribe','Oligo(dT)-primed copying forms an RNA/DNA hybrid',StepKind.REVERSE_TRANSCRIPTION,((rna,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(amount,InputRole.CONDITION)),(hybrid,))
  loaded=g.input('loaded_transposome','0.05 µl mixed Tn5 loaded separately with ME+A or ME+B',MaterialKind.ADAPTER,state=loaded_scene())
  tagged=g.product('tagged','tagmented RNA/cDNA mixture',MaterialKind.MOLECULAR,state=tagged_scene())
  tn5=g.input('tn5','loaded Tn5 catalytic protein',MaterialKind.CATALYST)
@@ -109,11 +124,11 @@ def protocol_graph():
          ((extended, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (stopped,),
          changes_molecule=False, source=SOURCE)
  g.declare_reviewed_scope((heat.id, 'stop_extension'), 'Published SHERRY SI, pp. 3–4, purified total RNA branch')
- primers=g.input('indexed_primers','P5-side indexed common primer; exact order unassigned',MaterialKind.OLIGO)
- opposite=g.input('opposite_primer','P7-side indexed common primer; exact order unassigned',MaterialKind.OLIGO)
+ primers=g.input('indexed_primers','P5-side indexed common primer (inferred N5xx type)',MaterialKind.OLIGO,state=N5_PRIMER,inferred=True,source=INDEX_KIT)
+ opposite=g.input('opposite_primer','P7-side indexed common primer (inferred N7xx type)',MaterialKind.OLIGO,state=N7_PRIMER,inferred=True,source=INDEX_KIT)
  amp=g.product('amplified','PCR library before purification',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  residual=g.product('residual','RNA and non-amplified molecular products; physical partition unassigned',MaterialKind.MOLECULAR)
- g.react('index_pcr','INFERRED — PCR adds the sample indexes and flow-cell arms',StepKind.PCR,((stopped,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(opposite,InputRole.STRUCTURAL),(carried_q5,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(stopped.state,reason='PCR takes the gap-extension mixture with its retained Q5 and both regional adaptor-derived cDNA ends. Fig. S2 identifies the opposing Read 2–ME arm copied onto the selected original cDNA before indexing. Exact bulk primer orders and occupied contact bases remain unassigned.'),source=SOURCE)
+ g.react('index_pcr','INFERRED — PCR adds the sample indexes and flow-cell arms',StepKind.PCR,((stopped,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(opposite,InputRole.STRUCTURAL),(carried_q5,InputRole.CATALYST)),(amp,residual),geometry=StrandPCRGeometry(stopped.state,(PCRStrandContact('DNA',opposite.id,N7_PRIMER,len(nx.S7)),),'INFERRED — the N7xx-type primer S7 3′ end pairs with the Read 2–ME region copied onto the selected cDNA (Fig. S2). The N5xx-type primer S5 end is identical to the transferred adaptor A prefix and primes the first copied strand. The published SI names the kit (TD202) for scSHERRY and ‘indexed common primers’ for this bulk route but prints neither the primer sequences nor the sample index members.'),source=SOURCE)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,reason='Non-amplification does not demonstrate physical removal.'))
  beads=g.input('clean_beads','VAHTS DNA Clean Beads',MaterialKind.CONDITION)
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
@@ -132,8 +147,8 @@ def protocol_graph():
      library=retained.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
      unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
      limitation="CRX071830 records paired NextSeq 500 acquisition. Figure S2 establishes "
-                "the physical index widths. Exact bulk primer orders, tag identities and "
-                "instrument index cycles remain open.",
+                "the physical index widths. The source prints neither the index members used "
+                "per sample nor the index read cycles; the GSA metadata list only the two mates.",
  ))
- g.declare_reviewed_scope(('tn5','opposite_primer','rna','oligo_dt','reverse_transcriptase','reverse_transcribe','hybrid','loaded_transposome','tagged','tagment','q5','extended','gap_extend','indexed_primers','amplified','index_pcr','clean_beads','purify','library','allocate_final_qc',retained.id),SOURCE)
+ g.declare_reviewed_scope(('rna_amount','tn5','opposite_primer','rna','oligo_dt','reverse_transcriptase','reverse_transcribe','hybrid','loaded_transposome','tagged','tagment','q5','extended','gap_extend','indexed_primers','amplified','index_pcr','clean_beads','purify','library','allocate_final_qc',retained.id),SOURCE)
  return g.require_publishable()

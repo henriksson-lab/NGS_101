@@ -1,8 +1,8 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Segment, Scene, feature
+from chemdraw import Construct, Segment, Scene, feature, revcomp
 import illumina as il
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import InputRole as I, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition, DetailView
 from protocol_model import role
 import seqprimers as sp
@@ -14,6 +14,18 @@ SHAPE_A_T = il.P5 + il.TRUSEQ_READ1[4:]
 
 SHAPE_A_B = "AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAGACCGATCTCGTATGCCGTCTTCTGCTTG"
 SHAPE_PE_READ2 = il.PE_READ2_PRIMER
+
+# SI Table S1: every bar-coded RNA ends 5'-...GGAUCC-[4-nt bar code]-AAAUCGGGCUUCGGUCCGGUUC-3';
+# Fig. S1 calls this 3'-terminal hairpin the RT primer binding site, and the RT primer
+# extends straight into the bar code.  INFERRED: the target-specific RT-primer 3' region is
+# the full complement of that 22-nt site (the RT primer itself is not printed).
+RNA_RT_SITE = "AAAUCGGGCUUCGGUCCGGUUC"
+SHAPE_RT_PRIMER = revcomp(RNA_RT_SITE.replace("U", "T"))
+
+# INFERRED PCR primers (2026-12-20 standard-chemistry rule): A_adapter_t is Illumina
+# PE PCR Primer 1.0 and A_adapter_b is the reverse complement of PE PCR Primer 2.0.
+assert SHAPE_A_T == il.TRUSEQ_P5_FULL
+assert revcomp(il.PE_PCR_PRIMER_2) == SHAPE_A_B
 
 # SI p.1: RT primers carry a 5' handle RRRY for (+) and YYYR for (-) reactions; an inline
 # degenerate condition tag read first in Read 1, not a designed whitelist barcode.
@@ -33,7 +45,7 @@ SHAPE_FINAL_LIBRARY = Construct((
     # the bar code, so the bar code sits next to the RT primer (Read 1 end), and the
     # SHAPE stop lies at the opposite, A_adapter_b-ligated end (main text: the two
     # pieces of information "are on opposite ends of the cDNA molecules").
-    role("target-specific RT primer (cassette RT-primer binding site)"),
+    Segment("INFERRED RT-primer 3′ region (complement of the cassette RT site)", SHAPE_RT_PRIMER, inferred=True),
     role("cDNA of RNA identity barcode", tag="cbc", length_bp=4,
          molecular_feature=SHAPE_RNA_FEATURE),
     role("cDNA of 3-prime linker hairpin"),
@@ -49,9 +61,9 @@ SOURCE = 'Lucks et al., PNAS (2011), <a href="https://doi.org/10.1073/pnas.11065
 SUMMARY = ('In the selected treated channel, Read 1 identifies the treatment and RNA, '
            'and Read 2 locates the reverse-transcription stop. The opening RNA already '
            'carries the transcribed identity barcode and the adducts from earlier SHAPE treatment.')
-CAVEAT = 'Selected 1M7-treated channel of the barcoded wild-type B. subtilis RNase P specificity-domain experiment. The study also included an unbarcoded wild-type transcript in this pool. The physical solvent-control allocation is shown, with its downstream processing and eventual pooling timing outside this selected branch. The RT enzyme, target-specific primer and PCR-primer identities remain unassigned. The adapter 5′ phosphate is inferred from the ligase substrate requirement. Native original RNA/adducts, RNA hydrolysates, blocked adapter and DNA daughters remain distinct populations.'
+CAVEAT = 'Selected 1M7-treated channel of the barcoded wild-type B. subtilis RNase P specificity-domain experiment. The study also included an unbarcoded wild-type transcript in this pool. The physical solvent-control allocation is shown, with its downstream processing and eventual pooling timing outside this selected branch. The RT enzyme remains unassigned. The target-specific RT-primer region is inferred as the complement of the Table S1 cassette 3′ end, and the PCR primers as the Illumina PE 1.0/2.0 primers that match the printed adapters. The adapter 5′ phosphate is inferred from the ligase substrate requirement. Native original RNA/adducts, RNA hydrolysates, blocked adapter and DNA daughters remain distinct populations.'
 FINAL_LIBRARY = SHAPE_FINAL_LIBRARY
-FINAL_CAPTION = 'Source-exact v1 adapter arms flank a target-specific RT product. Read 1 begins with the four-base treatment handle, then the RT primer and the cDNA copy of the 3′-cassette RNA bar code; Read 2 starts at the A_adapter_b ligation junction and locates the SHAPE-dependent RT stop. Model correction (2026-10-17): an earlier version drew the RNA bar code beside A_adapter_b; SI Fig. S1/Table S1 place it between the 3′ linker and the RT-primer binding site. Target-specific RT-primer bases remain unassigned pending the cited Mortimer procedure. The final duplex is a component/read-site reference; first-cycle PCR assembly remains unresolved. Original adapter C3 is not copied into daughter DNA. The cited Kozarewa method prints its own adapter_b beginning GATC and a phosphorothioate-marked adapter_t; the defining SHAPE SI instead prints AGATC and leaves that RT-tail modification unmarked. This page uses SHAPE-specific oligos and does not transfer predecessor modifications.'
+FINAL_CAPTION = 'Source-exact v1 adapter arms flank a target-specific RT product. Read 1 begins with the four-base treatment handle, then the RT primer and the cDNA copy of the 3′-cassette RNA bar code; Read 2 starts at the A_adapter_b ligation junction and locates the SHAPE-dependent RT stop. Model correction (2026-10-17): an earlier version drew the RNA bar code beside A_adapter_b; SI Fig. S1/Table S1 place it between the 3′ linker and the RT-primer binding site. The RT-primer region is inferred as the complement of the Table S1 cassette RT site. Original adapter C3 is not copied into daughter DNA. The cited Kozarewa method prints its own adapter_b beginning GATC and a phosphorothioate-marked adapter_t; the defining SHAPE SI instead prints AGATC and leaves that RT-tail modification unmarked. This page uses SHAPE-specific oligos and does not transfer predecessor modifications.'
 SEQ_PRIMERS = (
     sp.TRUSEQ['R1'],
     sp.custom('Read 2', 'Illumina PE Read 2', SHAPE_PE_READ2,
@@ -63,12 +75,12 @@ SEQUENCING_ENDING = 'The defining method amplified the library for 9 or 12 PCR c
 SEQUENCING_UNAVAILABLE = ''
 
 def oligos():
-    return (f'A_adapter_t / PE_forward — 5′-{SHAPE_A_T}-3′', f'A_adapter_b — 5′-{SHAPE_A_B}/3SpC3/-3′ (5′ phosphorylation is inferred for ligation, not printed in the SHAPE-Seq SI)', 'treated RT primer pattern — 5′-[A_adapter_t]-RRRY-[target-specific RT primer]-3′', 'control RT primer pattern — 5′-[A_adapter_t]-YYYR-[target-specific RT primer]-3′')
+    return (f'A_adapter_t / PE_forward — 5′-{SHAPE_A_T}-3′', f'INFERRED RT-primer 3′ region — 5′-{SHAPE_RT_PRIMER}-3′ (complement of the Table S1 cassette 3′ end)', f'A_adapter_b — 5′-{SHAPE_A_B}/3SpC3/-3′ (5′ phosphorylation is inferred for ligation, not printed in the SHAPE-Seq SI)', 'treated RT primer pattern — 5′-[A_adapter_t]-RRRY-[target-specific RT primer]-3′', 'control RT primer pattern — 5′-[A_adapter_t]-YYYR-[target-specific RT primer]-3′')
 
 def rt_parts():
     return [Segment('A_adapter_t tail',SHAPE_A_T),
             Segment('treated handle','RRRY',placeholder=True,feature=SHAPE_HANDLE_FEATURE),
-            role('target-specific RT-primer DNA; sequence/length unassigned')]
+            Segment('INFERRED RT-primer 3′ region (complement of Table S1 cassette 3′ end)',SHAPE_RT_PRIMER,inferred=True)]
 
 
 def cdna_parts():
@@ -84,10 +96,10 @@ def adapter_state():
     return sc
 
 
-def native(stage):
+def native(stage, daughter=None):
     sc=Scene()
     if stage in ('rna','modified','rt'):
-        sc.strand('original_RNA',[role('RNA target; physical ribonucleotides'),role('RNA 3-prime linker hairpin'),role('transcribed RNA identity barcode',length_bp=4,molecular_feature=SHAPE_RNA_FEATURE),role('RNA RT-primer binding site')],label='original RNA; 1M7 2′-O-adducts are substituents, not extra nucleotides' if stage!='rna' else 'folded wild-type RNase P RNA with assay cassette')
+        sc.strand('original_RNA',[role('RNA target; physical ribonucleotides'),role('RNA 3-prime linker hairpin'),role('transcribed RNA identity barcode',length_bp=4,molecular_feature=SHAPE_RNA_FEATURE),Segment('RNA RT-primer binding site (Table S1)',RNA_RT_SITE)],label='original RNA; 1M7 2′-O-adducts are substituents, not extra nucleotides' if stage!='rna' else 'folded wild-type RNase P RNA with assay cassette')
     else:
         sc.strand('RNA_hydrolysates',[role('original RNA alkaline hydrolysis products; adduct chemical fate and physical recovery unresolved')],label='RNA chemical degradation does not itself discard material')
     if stage not in ('rna','modified'):
@@ -103,7 +115,7 @@ def native(stage):
             sc.strand('residual_adapter',[Segment('possible free native A_adapter_b',SHAPE_A_B)],mod3='C3 spacer',label='possible free blocked adapter and off-products; cleanup not class-pure')
         sc.strand('residual_RT_primer',rt_parts(),label='possible original unextended primer; recovery unresolved')
         if stage=='library':
-            sc.strand('PCR_daughters',[role('new amplified DNA with source adapter-derived ends; exact primer-bounded assembly unassigned')],label='DNA daughters; native adapter C3 is not copied into DNA')
+            sc.strand('PCR_daughters',list(daughter),label='INFERRED — PE 1.0/2.0 DNA daughter; native adapter C3 is not copied into DNA')
             sc.strand('PCR_residuals',[role('possible original PCR primers and off-target DNA; class-specific recovery unresolved')])
     return sc
 
@@ -164,7 +176,7 @@ def protocol_graph():
                      M.MOLECULAR,state=resuspended.state)
     g.react('heat_before_rt','Heat before RT primer annealing',K.THERMAL_TREATMENT,
             ((resuspended,I.TEMPLATE),(heat,I.CONDITION)),(heated,),changes_molecule=False)
-    prim=Scene();prim.strand('primer',rt_parts(),label='native treated RT primer; exact target-specific 3′ sequence unassigned')
+    prim=Scene();prim.strand('primer',rt_parts(),label='INFERRED — treated RT primer: A_adapter_t, RRRY handle and cassette-complementary 3′ region')
     rp=inp('rt_primer','A_adapter_t–RRRY–target-specific DNA RT primer',M.OLIGO,prim)
     rt=inp('rt_enzyme','RT catalyst from cited Mortimer procedure; identity unassigned in inspected SHAPE SI',M.CATALYST)
     cond=inp('rt_condition','Source primer-extension condition; cited procedure remains deferred')
@@ -185,12 +197,15 @@ def protocol_graph():
     g.react('stop_ligation','Stop ligation by heat',K.THERMAL_TREATMENT,((adapted,I.TEMPLATE),(heat,I.CONDITION)),(stopped,),changes_molecule=False)
     x=clean('ligation_precipitation','Ethanol precipitation after ligation',stopped)
     x=clean('adapter_cleanup','AMPure XP removal of excess adapter',x)
-    f=inp('pcr_forward','adapter-binding PCR forward primer; bases unassigned',M.OLIGO)
-    r=inp('pcr_reverse','adapter-binding PCR reverse primer; bases unassigned',M.OLIGO)
+    f=g.input('pcr_forward','INFERRED Illumina PE PCR Primer 1.0 (= A_adapter_t)',M.OLIGO,inferred=True,
+              state=Construct([Segment('PE PCR Primer 1.0', il.TRUSEQ_P5_FULL, inferred=True)]))
+    r=g.input('pcr_reverse','INFERRED Illumina PE PCR Primer 2.0 (complement of A_adapter_b)',M.OLIGO,inferred=True,
+              state=Construct([Segment('PE PCR Primer 2.0', il.PE_PCR_PRIMER_2, inferred=True)]))
     pol=inp('pcr_catalyst','PCR catalyst; identity deferred to cited procedure',M.CATALYST)
     first_copy, second_copy = compatible_pe_copies(x.state)
-    library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,state=native('library'))
-    g.react('library_pcr','Amplify ligated ssDNA in the reported 9- or 12-cycle preparations',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
+    library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,
+                      state=native('library', second_copy.product('Candidate SHAPE paired-end daughter')))
+    g.react('library_pcr','Amplify ligated ssDNA in the reported 9- or 12-cycle preparations',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=StrandPCRGeometry(x.state,(PCRStrandContact('native_cDNA','pcr_reverse',r.state,len(il.PE_PCR_PRIMER_2)),),'INFERRED — PE PCR Primer 2.0 pairs along A_adapter_b on the ligated ssDNA; PE PCR Primer 1.0 (identical to A_adapter_t) pairs on that copy. The SI does not print the PCR primers.'))
     g.annotate(DetailView('library_pcr', 'INFERRED — candidate PE 2.0 contact',
                           first_copy.statement, state=first_copy))
     g.annotate(DetailView('library_pcr', 'INFERRED — candidate PE 1.0 contact on the selected daughter',
@@ -200,7 +215,7 @@ def protocol_graph():
         'library_pcr', 'INFERRED — candidate copied library duplex',
         'The verified candidate contacts act successively on the source adapter-bearing cDNA. '
         'The resulting representative product retains the RRRY handle and the symbolic stop '
-        'interval. The source does not identify this primer pair.',
+        'interval. The source does not print this primer pair; the standard PE primers match its adapters.',
         state=Scene.duplex(list(candidate),
                            unpaired=tuple(part.name + "'" for part in candidate if part.is_role_token()),
                            label='Conditional paired-end library product'),
@@ -234,7 +249,7 @@ def protocol_graph():
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LENGTHS,
         limitation='Component/read-site reference from published adapter arms. '
-                   'Exact PCR-primer-bounded assembly and treated/control pooling remain unresolved. '
+                   'PCR primers are inferred Illumina PE 1.0/2.0; treated/control pooling remains unresolved. '
                    + SEQUENCING_ENDING,
     ))
     g.declare_reviewed_scope(REVIEWED,SOURCE)

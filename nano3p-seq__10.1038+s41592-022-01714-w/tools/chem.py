@@ -2,7 +2,8 @@
 
 from copy import deepcopy
 from dataclasses import replace
-from chemdraw import Construct,Scene,Segment
+from chemdraw import Construct,Scene,Segment,revcomp
+import nanopore_library as ont_lib
 from adapter_ligation import reported_adapter_end
 from protocol_graph import Disposition,Terminal,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight,AnnotationSlot
 from protocol_model import molecule,role
@@ -13,7 +14,10 @@ SOURCE='Begik et al., Nature Methods(2023), <a href="https://doi.org/10.1038/s41
 SUMMARY=('TGIRT copies native RNA starting at its 3′ end. CompA forms a short duplex '
          'at the cDNA handle for PCR-free motor-adapter ligation.')
 CAVEAT=('The AMX 3′ dT is inferred from the published CompA 3′ dA and the historical '
-        'SQK-DCS109 protocol. The motor-adapter body and opposite-strand junction remain unresolved.')
+        'SQK-DCS109 protocol. The drawn AMX top strand (AATGT start, 22-nt arm, dT) and its 22-nt partner follow ONT\'s '
+        'Dorado SQK-LSK109 adapter templates, marked inferred for the R9-era DCS109 AMX. ONT does not '
+        'publish the AMX leader, spacers, motor protein, the partner strand\'s 3′ continuation or its '
+        '5′-end chemistry, so whether that strand is sealed to CompA is not known.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 FINAL_CAPTION='PCR-free cDNA contains the actual D_DNA handle and RNA-derived copy. The inferred AMX 3′ dT forms the sequenced-strand junction to the D_DNA handle.'
@@ -23,9 +27,17 @@ READ_LENGTHS=None
 SEQUENCING_INTRO=("The article Methods report Flongle or MinION R9.4.1 flow cells "
                   "with MinKNOW 3.5.5. In the proposed physical read direction, "
                   "the motor feeds cDNA from the starter handle into the copy of the "
-                  "native RNA’s 3′ end. The first base retained after processing is unassigned.")
+                  "native RNA’s 3′ end. Porechop then removes adapter sequence; the paper does not state which base begins the trimmed read.")
 SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE='The exact AMX motor-adapter body and opposite strand junction remain unresolved.'
+SEQUENCING_UNAVAILABLE=('ONT does not publish the AMX leader, spacers and motor protein, or the 5′-end '
+                        'chemistry of the AMX partner strand that meets CompA; the drawn 28-base AMX top '
+                        'strand is inferred from ONT\'s Dorado SQK-LSK109 adapter templates.')
+# INFERRED standard vendor part (2026-12-20 rule): ONT's Dorado SQK-LSK109 front/rear
+# templates give the AMX top strand AATGT + 22-nt arm + dT and the 22-nt partner
+# (ref/concepts/ont_adapter_disclosure.md, class b).
+AMX = ont_lib.ligation_adapter('SQK-DCS109')
+ONT_ARM = ont_lib.ADAPTER_ARM
+AMX_BOTTOM = revcomp(ONT_ARM)
 
 def dna_parts(*,copied=False):
     p=[Segment('D_DNA core',D_DNA[:-1]),Segment('starter3′N','N',placeholder=True,length_bp=1,note='overhang/capture base; not UMI')]
@@ -52,18 +64,22 @@ def amx_ligation_geometry(prepared_cdna):
         substrate_scenes=(prepared_cdna,), inferred=True,
         statement='INFERRED — the source CompA 3′ dA supplies the local duplex end. '
                   'ONT SQK-DCS109 revL pp. 4–5 ligates Adapter Mix to dA-tailed cDNA, '
-                  'supporting the inferred complementary 3′ dT. AMX body and opposite '
-                  'strand chemistry remain unresolved.',
+                  'supporting the inferred complementary 3′ dT. ONT does not publish the '
+                  'AMX leader, motor or partner-strand 5′ chemistry.',
     )
 
 
 def amx_ligated_scene(prepared):
     cdna = prepared.strands["cDNA"]
     compa = prepared.strands["CompA"]
-    parts = [Segment('unknown AMX body', '[AMX body]', placeholder=True, inferred=True),
+    parts = [role('AMX motor protein, leader and spacers; ONT does not publish them'),
+             *ont_lib.adapter_top_segments(AMX, prefix='AMX', tag=None, dT=False),
              Segment('AMX-derived dT', 'T', inferred=True), *cdna.segs]
     scene = Scene()
     scene.strand('cDNA', parts, label='Inferred AMX ligation to the sequenced strand', mod3=cdna.mod3)
+    scene.anneal('AMX bottom', ont_lib.adapter_bottom_segments(AMX, prefix='AMX', tag=None),
+                 to='cDNA', pair=ont_lib.adapter_pair_names('AMX'),
+                 label='AMX partner strand (5′ chemistry and 3′ continuation not published)')
     scene.anneal('CompA', [*compa.segs[:-1], replace(compa.segs[-1], name='CompA terminal dA')],
                  to='cDNA', pair=('CompA paired core', 'D_DNA core'), label='CompA complement')
     scene.junction('cDNA', 'AMX-derived dT', 'D_DNA core', 'inferred sealed cDNA junction')
@@ -73,12 +89,13 @@ def amx_ligated_scene(prepared):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     rna=g.input('rna','native50ngRNA; selected source baseline',MaterialKind.BIOLOGICAL,state=molecule('nativeRNA',(role('RNA with native3′end; tail status variable'),)),primary=True)
-    starter=g.input('rt_starter','preannealed3′C3-blocked R_RNA and5′P D_DNA;94°C1min→25°C',MaterialKind.OLIGO,state=starter_scene(),source='Published Methods243/SuppProtocol oligo table')
-    rt=g.input('reverse_transcriptase','TGIRT; reverse transcription after the source preincubation',MaterialKind.CATALYST)
+    starter=g.input('rt_starter','Preannealed 3′ C3-blocked R_RNA and 5′-phosphorylated D_DNA starter',MaterialKind.OLIGO,state=starter_scene(),source='Published Methods243/SuppProtocol oligo table')
+    rt=g.input('reverse_transcriptase','TGIRT reverse transcriptase',MaterialKind.CATALYST)
+    starter_anneal=g.input('starter_annealing','Starter preannealing at 94 °C for 1 min, then 25 °C',MaterialKind.CONDITION,source='Published Methods243')
     cdna=g.product('full_cdna','single-strand template-switched cDNA target',MaterialKind.MOLECULAR,state=cdna_scene())
     templates=Scene();templates.strand('nativeRNA',[role('nativeRNA templates')],label='independent nativeRNA');templates.strand('starterRNA',[Segment('R_RNA starter',R_RNA)],label='independent starterRNA',mod3='3SpC3')
     residual=g.product('rt_product_rna','Native and starter RNAs retained after copying',MaterialKind.MOLECULAR,state=templates)
-    g.react('template_switch_rt','TGIRT switches from starter duplex to nativeRNA3′end',StepKind.TEMPLATE_SWITCHING,((rna,InputRole.TEMPLATE),(starter,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual))
+    g.react('template_switch_rt','TGIRT switches from starter duplex to nativeRNA3′end',StepKind.TEMPLATE_SWITCHING,((rna,InputRole.TEMPLATE),(starter,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(starter_anneal,InputRole.CONDITION)),(cdna,residual))
     stop_source = 'Published Nano3P-seq Methods, Nano3P-Seq library preparation, line 243'
     program = g.input('tgirt_stop_program', '75 °C hold followed by ice', MaterialKind.CONDITION,
                       source=stop_source)
@@ -90,17 +107,18 @@ def protocol_graph():
             ((cdna, InputRole.TEMPLATE), (residual, InputRole.TEMPLATE), (program, InputRole.CONDITION)),
             (stopped_cdna, stopped_rna), changes_molecule=False, source=stop_source)
     g.declare_reviewed_scope((program.id, 'stop_rt'), stop_source)
-    rnase=g.input('rnase_cocktail','RNaseCocktail AM2286;37°C10min',MaterialKind.CATALYST)
+    rnase=g.input('rnase_cocktail','RNase Cocktail (AM2286)',MaterialKind.CATALYST)
+    rnase_cond=g.input('rnase_condition','37 °C for 10 min',MaterialKind.CONDITION,source='Published Methods243')
     digested=g.product('digested_cdna','cDNA target after RNase',MaterialKind.MOLECULAR,state=cdna.state)
     fragments=g.product('rna_fragments','hydrolysed native/starter RNA products',MaterialKind.MOLECULAR)
-    g.react('digest_rna','Digest native and starterRNA',StepKind.DIGESTION,((stopped_cdna,InputRole.TEMPLATE),(stopped_rna,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(digested,fragments))
+    g.react('digest_rna','Digest native and starterRNA',StepKind.DIGESTION,((stopped_cdna,InputRole.TEMPLATE),(stopped_rna,InputRole.TEMPLATE),(rnase,InputRole.CATALYST),(rnase_cond,InputRole.CONDITION)),(digested,fragments))
     beads=g.input('first_cleanup','0.8×AMPureXP;physical supernatant/70%ethanol removal;16µLwater elution',MaterialKind.SELECTION)
     purified=g.product('purified_cdna','purified cDNA target component',MaterialKind.MOLECULAR,state=digested.state)
     wash=g.product('first_cleanup_wash','excluded small molecules/adapters and ethanol washes',MaterialKind.WASTE)
     g.react('purify_cdna','Purify cDNA targets on0.8×AMPureXP',StepKind.CLEANUP,((digested,InputRole.TEMPLATE),(fragments,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,wash),changes_molecule=False);g.discard(wash,'physical magnet/supernatant and ethanol removals in source')
-    comp=g.input('compa','CompA_DNA1µL10µM;Methods94°C1min→25°C',MaterialKind.OLIGO,state=COMPA_DNA,source='Published Methods243/SuppProtocol')
+    comp=g.input('compa','CompA_DNA complement oligo',MaterialKind.OLIGO,state=COMPA_DNA,source='Published Methods243/SuppProtocol')
     ready=g.product('ligation_ready','partially duplex CompA-bound cDNA;3′A on CompA',MaterialKind.MOLECULAR,state=ready_scene(purified.state, comp.state))
-    compa_buffer = g.input('compa_annealing_buffer', 'Tris, NaCl and water for the reported CompA anneal',
+    compa_buffer = g.input('compa_annealing_buffer', '1 µL 10 µM CompA with Tris, NaCl and water; 94 °C for 1 min, then 25 °C',
                           MaterialKind.CONDITION, source=stop_source)
     g.react('anneal_compa','Anneal CompA to actual cDNA handle',StepKind.HYBRIDIZATION,
             ((purified,InputRole.TEMPLATE),(comp,InputRole.STRUCTURAL),
@@ -148,7 +166,7 @@ def protocol_graph():
           'the bound CompA strand is drawn separately.',
     ))
     g.annotate(Highlight('ligate_motor','Published condition alternatives','This graph selects article Methods100µLligation. SupplementaryProtocol lists22.5µLcDNA+2.5µLAMX+25µLligasemix and90°CCompA anneal; article lists100µLligation and94°Canneal. These are retained as separate stated recipes, not silently merged.',slot=AnnotationSlot.AFTER_WORKFLOW))
-    g.declare_reviewed_scope(('rna','rt_starter','reverse_transcriptase','template_switch_rt','rnase_cocktail','digest_rna','first_cleanup','purify_cdna','compa','anneal_compa','motor_adapter','adapter_ligase','ligate_motor','motor_cleanup','motor_cleanup_step','library'),SOURCE)
+    g.declare_reviewed_scope(('rna','rt_starter','reverse_transcriptase','starter_annealing','template_switch_rt','rnase_cocktail','rnase_condition','digest_rna','first_cleanup','purify_cdna','compa','anneal_compa','motor_adapter','adapter_ligase','ligate_motor','motor_cleanup','motor_cleanup_step','library'),SOURCE)
     return g.require_publishable()
 
 

@@ -24,8 +24,8 @@ SOURCE = (f'Defining source: <a href="{DOI}">Niu, Luo &amp; Zong, <i>Nature Comm
 SUMMARY = ("The drawn standard-primer alternative reads transcript-derived sequence "
            "in Read 1. Read 2 carries the cell barcode at bases 1–8 and the UMI at "
            "bases 44–48. The original NextSeq 500 analysis instead extracted the "
-           "UMI from the first five bases of custom Read 2. That primer placement "
-           "remains unresolved.")
+           "UMI from the first five bases of custom Read 2. The paper does not "
+           "state where that custom primer lands; as printed it matches the template only over GAT27.")
 
 # Supplementary Data 12 (MOESM15), transcribed verbatim (spaces removed).
 GAT27 = "GTGAGTGATGGTTGAGGATGTGTGGAG"
@@ -91,6 +91,30 @@ Y_ADAPTER = ThreePrimeOverhangAdapter("snapTotal-seq Y-adapter ligating stem",
                                       TRUSEQ_P5_INDEX[-13:], Y_COMPLEMENT[:12])
 
 
+def p5_index_arm():
+    """Truseq-P5-index strand 5′ of its 12-base ligating stem."""
+    body = TRUSEQ_P5_INDEX[:-len(Y_ADAPTER.core) - 1]
+    if body + Y_ADAPTER.core + Y_ADAPTER.overhang_3 != TRUSEQ_P5_INDEX:
+        raise AssertionError("the Y-adapter stem must end the printed Truseq-P5-index strand")
+    p5_part, rest = body[:len(il.P5)], body[len(il.P5):]
+    return [seg("Y-adapter P5", p5_part, "p5"),
+            seg("Y-adapter i5 library barcode", "J" * 8, "cbc", placeholder=True,
+                feature=feature("library_barcode_i5", "sample_index", "unknown",
+                                note="Supplementary Data 12 'cell barcode 2 (library barcode)' NNNNNNNN")),
+            seg("Y-adapter Read 1 arm", rest[8:], "r1")]
+
+
+def tagged_fragment():
+    """Handle-bearing cDNA fragment, sheared end first, as in the final library."""
+    return [seg("captured RNA sequence (with RT-primer 3′ anchor)", "X" * 42, placeholder=True),
+            seg("UMI", "U" * 5, "umi", placeholder=True, feature=UMI_FEATURE),
+            seg("GAT27/AGGAG spacer", revcomp(_SPACER)),
+            seg("cell barcode", "B" * 8, "cbc", placeholder=True,
+                feature=feature("cell_barcode", "cell_barcode", "unknown",
+                                note="printed only as NNNNNNNN in Supplementary Data 12")),
+            seg("Adapter-DSC handle", revcomp(ADAPTER_DSC))]
+
+
 def oligos():
     rows = [f"<b>{name}</b> — 5′-{seq}-3′ (NNNNN: UMI)" for name, seq in RT_PRIMERS.items()]
     rows += [f"<b>GAT27</b> (cDNA PCR) — 5′-{GAT27}-3′",
@@ -108,18 +132,20 @@ def oligos():
 def protocol_graph():
     src = f"Niu et al. 2024 ({DOI}) Methods"
     graph = ProtocolGraph("snapTotal-seq", authority=f"Defining source: {DOI}")
-    rna = graph.input("total_rna", "single-cell lysate total RNA (42 °C, 3.5 min lysis)",
+    rna = graph.input("total_rna", "single-cell lysate total RNA",
                       MaterialKind.BIOLOGICAL, primary=True)
+    lysis = graph.input("lysis_condition", "Lysis at 42 °C for 3.5 min", MaterialKind.CONDITION)
     malbac = graph.input("malbac_primer", "GAT27-5N-3G / -3T / -dT primer mix (in lysis buffer)",
                          MaterialKind.OLIGO, state=tuple(RT_PRIMERS.values()))
     rt = graph.input("reverse_transcriptase", "Maxima H Minus reverse transcriptase",
                      MaterialKind.CATALYST)
     cdna = graph.product("first_strand_cdna", "multiply primed total-RNA cDNA", MaterialKind.MOLECULAR)
     graph.react("reverse_transcription",
-                "10 cycles 8→15→20→30→42→50 °C multiple annealing and extension",
+                "Prime total RNA at multiple sites and copy it",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (malbac, InputRole.STRUCTURAL),
-                 (rt, InputRole.CATALYST)), (cdna,))
+                 (rt, InputRole.CATALYST), (lysis, InputRole.CONDITION),
+                 (graph.input("rt_cycles", "10 cycles 8→15→20→30→42→50 °C multiple annealing and extension", MaterialKind.CONDITION), InputRole.CONDITION)), (cdna,))
     native = Construct([
         Segment("RT-primer GAT27",GAT27),
         Segment("RT-primer UMI","N"*5,placeholder=True,feature=UMI_FEATURE),
@@ -131,10 +157,11 @@ def protocol_graph():
     switched = graph.product("switched_cdna", "template-switched cDNA with both GAT27 sites",
                              MaterialKind.MOLECULAR,state=native_view,chemical_state=native)
     graph.react("template_switch",
-                "Template-switch onto the same MALBAC primers (no separate TSO); 74 °C inactivation",
+                "Template-switch onto the same MALBAC primers (no separate TSO)",
                 StepKind.TEMPLATE_SWITCHING,
                 ((cdna, InputRole.TEMPLATE), (malbac, InputRole.STRUCTURAL),
-                 (rt, InputRole.CATALYST)), (switched,))
+                 (rt, InputRole.CATALYST),
+                 (graph.input("switch_inactivation", "74 °C inactivation", MaterialKind.CONDITION), InputRole.CONDITION)), (switched,))
     gat27_body=Construct([Segment("GAT27 cDNA amplification primer",GAT27)],name="GAT27")
     gat27 = graph.input("gat27_primer", "GAT27 primer stock", MaterialKind.OLIGO,state=gat27_body)
     first_primer=graph.product("first_gat27","GAT27 primer contribution to the first copy",
@@ -156,7 +183,8 @@ def protocol_graph():
                 (gotaq,InputRole.CATALYST)),(paired,),geometry=extension)
     geometry=PCRGeometry.symmetric(native,PCRPrimer("GAT27",GAT27,anneal_nt=len(GAT27)),
          statement="The source GAT27 primer binds opposite sites after the first copy. "
-                   "The transcript and template-switch register are unresolved.")
+                   "The copied transcript varies by molecule; the paper does not report the "
+                   "bases at the template-switch junction.")
     product=pcr_product(geometry,gat27_body,gat27_body,
                         name="Representative paired GAT27 cDNA",whole_placeholders=True)
     amplified = graph.product("amplified_cdna", "GAT27-amplified cDNA", MaterialKind.MOLECULAR,
@@ -170,10 +198,11 @@ def protocol_graph():
     deep_vent = graph.input("polymerase", "Deep Vent (exo-) DNA polymerase", MaterialKind.CATALYST)
     barcoded = graph.product("barcoded_cdna", "one-end cell-barcoded cDNA", MaterialKind.MOLECULAR)
     graph.react("barcode_conversion",
-                "Double-strand conversion: 15 cycles 63/72 °C, EDTA stop",
+                "Add the cell barcode by double-strand conversion",
                 StepKind.EXTENSION,
                 ((amplified, InputRole.TEMPLATE), (barcode_primer, InputRole.STRUCTURAL),
-                 (deep_vent, InputRole.CATALYST)), (barcoded,))
+                 (deep_vent, InputRole.CATALYST),
+                 (graph.input("barcode_conversion_program", "15 cycles 63/72 °C, EDTA stop", MaterialKind.CONDITION), InputRole.CONDITION)), (barcoded,))
     shear = graph.input("shearing_condition", "pool 4 µL/cell, 1.1X AMPure, Covaris S220 to "
                         "150–250 bp, 1.8X AMPure", MaterialKind.CONDITION)
     sheared = graph.product("sheared_fragments", "pooled sheared cDNA fragments",
@@ -185,19 +214,19 @@ def protocol_graph():
     handled = graph.product("handle_fragments",
                             "fragments; tagged ones gain the Adapter-DSC handle (untagged carried along)",
                             MaterialKind.MOLECULAR)
-    graph.react("enrich", "Second double-strand conversion: 6 cycles 56/72 °C, 1.4X AMPure",
+    graph.react("enrich", "Add the Adapter-DSC handle by a second double-strand conversion",
                 StepKind.EXTENSION,
                 ((sheared, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),
-                 (deep_vent, InputRole.CATALYST)), (handled,))
+                 (deep_vent, InputRole.CATALYST),
+                 (graph.input("second_conversion_program", "6 cycles 56/72 °C, then 1.4X AMPure", MaterialKind.CONDITION), InputRole.CONDITION)), (handled,))
     klenow = graph.input("tailing_polymerase", "Klenow fragment (3′→5′ exo-), dATP",
                          MaterialKind.CATALYST)
-    tailed_construct = repair_and_dA_tail(Construct([seg("tagged cDNA fragment", "X" * 36,
-                                                         placeholder=True)]))
+    tailed_construct = repair_and_dA_tail(Construct(tagged_fragment()), inferred=True)
     tailed = graph.product("tailed_fragments", "dA-tailed fragments", MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(tailed_construct))
-    graph.react("da_tail", "Add 3′ dA (room temperature, 30 min; no separate end repair is "
-                "described), 1.4X AMPure", StepKind.TAILING,
-                ((handled, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
+    graph.react("da_tail", "Add a 3′ dA (no separate end repair is described)", StepKind.TAILING,
+                ((handled, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
+                 (graph.input("tailing_condition", "Room temperature, 30 min, then 1.4X AMPure", MaterialKind.CONDITION), InputRole.CONDITION)), (tailed,))
     adapter = graph.input("y_adapter", "Y-shape adapter (Truseq-P5-index primer + P*-complement)",
                           MaterialKind.ADAPTER, state=(TRUSEQ_P5_INDEX, Y_COMPLEMENT))
     ligase = graph.input("ligase", "Quick Ligase", MaterialKind.CATALYST)
@@ -207,29 +236,36 @@ def protocol_graph():
     adapter_arm = Segment("Y-adapter complement stem", Y_ADAPTER.bottom)
     adapter_flank = Segment("Y-adapter complement beyond the paired stem",
                             Y_COMPLEMENT[len(Y_ADAPTER.bottom):])
-    adapter_view.strand("adapter top", [donor_stem, donor_tip])
+    adapter_view.strand("adapter top", [*p5_index_arm(), donor_stem, donor_tip])
     adapter_view.anneal("adapter bottom", [adapter_arm, adapter_flank], to="adapter top",
-                       pair=(adapter_arm.name, donor_stem.name), unpaired=(adapter_flank.name,),
+                       pair=(adapter_arm.name, donor_stem.name),
+                       unpaired=(adapter_flank.name, *(part.name for part in p5_index_arm())),
                        mod5="phosphate")
     donor_end = adapter_view.overhang("adapter top", donor_tip.name, polarity="3-prime")
     recipient_end = next(end for end in tailed.state.overhangs if end.strand == "top")
     insert_end = tailed.state.strands[recipient_end.strand].segs
     ligated_view = Scene()
-    ligated_view.strand("ligation precursor", [*insert_end, adapter_arm, adapter_flank],
-                       label="INFERRED — selected adapter-bearing cDNA strand")
+    ligated_view.strand("ligation precursor",
+                        [*p5_index_arm(), donor_stem, donor_tip, *insert_end, adapter_arm, adapter_flank],
+                        label="INFERRED — productive handle-bearing ligated strand")
+    ligated_view.junction("ligation precursor", donor_tip.name, insert_end[0].name,
+                          "Y-adapter 3′ dT to the sheared 5′ end")
     ligated_view.junction("ligation precursor", recipient_end.first, adapter_arm.name,
-                          "Selected cDNA-to-Y-adapter bond")
+                          "Handle-end 3′ dA to the Y-adapter complement")
     precursor = graph.product("adapter_ligated", "Y-adapter-ligated fragments",
                               MaterialKind.MOLECULAR, state=ligated_view)
-    graph.react("adapter_ligation", "Ligate the Y adapter (RT, 20 min)",
+    graph.react("adapter_ligation", "Ligate the Y adapter",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (precursor,),
+                 (ligase, InputRole.CATALYST),
+                 (graph.input("ligation_condition", "Room temperature, 20 min", MaterialKind.CONDITION), InputRole.CONDITION)), (precursor,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", tailed.state, adapter_view,
                     contact_pairs=((donor_end, recipient_end),),
                     statement="Supplementary Data 12 prints both Y-adapter strands; the "
-                    "Truseq-P5-index strand ends in 3′-T and the complement carries P*."))
+                    "Truseq-P5-index strand ends in 3′-T and the complement carries P*. "
+                    "INFERRED — the drawn productive strand carries the P5-index strand at the "
+                    "sheared end and the P* complement after the 3′ dA at the handle end."))
     ligation_workup_source = (
         "Published snapTotal-seq Methods, Single-cell RNA expression library construction, "
         "ligation quench and first library PCR"
@@ -253,38 +289,56 @@ def protocol_graph():
     graph.discard(removed, "Excluded by the published post-ligation AMPure cleanup.")
     pcr_source = "Published snapTotal-seq Methods, Sequencing library construction"
     def pcr_aliquot(template, key, volume):
-        sample = graph.product(key, f"{volume} µL PCR template", MaterialKind.MOLECULAR,
+        sample = graph.product(key, "PCR template aliquot", MaterialKind.MOLECULAR,
                                state=template.state)
+        amount = graph.input(key + "_amount", f"{volume} µL template", MaterialKind.CONDITION,
+                             source=pcr_source)
         remainder = graph.product(key + "_remainder", "Remaining template stock",
                                   MaterialKind.MOLECULAR, state=template.state)
-        graph.react(key + "_allocate", f"Withdraw {volume} µL for PCR", StepKind.SPLIT,
-                    ((template, InputRole.TEMPLATE),), (sample, remainder),
+        graph.react(key + "_allocate", "Take a PCR template aliquot", StepKind.SPLIT,
+                    ((template, InputRole.TEMPLATE), (amount, InputRole.CONDITION)), (sample, remainder),
                     changes_molecule=False, source=pcr_source)
         graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                      "The source does not assign the remaining stock."))
-        graph.declare_reviewed_scope((key + "_allocate",), pcr_source)
+        graph.declare_reviewed_scope((key + "_allocate", amount.id), pcr_source)
         return sample
 
     ligation_template = pcr_aliquot(recovered, "ligation_pcr_template", 6)
+    adapter_pcr_body = Construct([Segment("Adapter-PCR primer", ADAPTER_PCR)], name="Adapter-PCR")
+    p5_body = Construct([Segment("Illumina-P5 primer", ILLUMINA_P5, "p5")], name="Illumina-P5")
     adapter_pcr = graph.input("adapter_pcr_primer", "Adapter-PCR primer", MaterialKind.OLIGO,
-                              state=ADAPTER_PCR)
+                              state=ADAPTER_PCR, chemical_state=adapter_pcr_body)
     p5 = graph.input("p5_primer", "Illumina-P5 primer", MaterialKind.OLIGO,
-                     state=ILLUMINA_P5)
+                     state=ILLUMINA_P5, chemical_state=p5_body)
     pcr_buffer = graph.input("library_pcr_buffer", "ThermoPol Buffer",
                              MaterialKind.CONDITION, source=pcr_source)
     pcr_dntps = graph.input("library_pcr_dntps", "dNTP mix for library amplification",
                             MaterialKind.MOLECULAR, source=pcr_source)
     pcr_supplies = ((pcr_buffer, InputRole.CONDITION), (pcr_dntps, InputRole.STRUCTURAL))
     graph.declare_reviewed_scope((pcr_buffer.id, pcr_dntps.id), pcr_source)
+    ligation_geometry = StrandPCRGeometry(
+        ligation_template.state,
+        (PCRStrandContact("ligation precursor", adapter_pcr.id, adapter_pcr_body, len(ADAPTER_PCR)),),
+        "Adapter-PCR is the 5′ 23 bases of Adapter-DSC and pairs with the copied handle on the "
+        "ligated strand. Its copy runs through the P5-index arm and creates the Illumina-P5 site.",
+        template_id=ligation_template.id)
+    first_handle_copy, = ligation_geometry.bindings()
+    p5_copy = PrimerExtension(first_handle_copy.product(name="Adapter-PCR copy"), p5_body,
+                              len(ILLUMINA_P5), "Illumina-P5 pairs with the copied P5-index arm.")
+    handle_amplicon = p5_copy.product(name="Handle-to-P5 amplicon")
     amplified_lib = graph.product("ligation_pcr_product", "handle-to-P5 amplified fragments",
-                                  MaterialKind.MOLECULAR)
-    graph.react("ligation_pcr", "Amplify ligation products: Adapter-PCR + Illumina-P5, 10 cycles",
+                                  MaterialKind.MOLECULAR,
+                                  state=Scene.duplex(list(handle_amplicon),
+                                                     label="INFERRED — handle-to-P5 amplicon"),
+                                  inferred=True)
+    ligation_cycles = graph.input("ligation_pcr_cycles", "Ten-cycle library PCR program",
+                                  MaterialKind.CONDITION, source=pcr_source)
+    graph.react("ligation_pcr", "Amplify the handle-to-P5 fragments",
                 StepKind.PCR,
                 ((ligation_template, InputRole.TEMPLATE), (adapter_pcr, InputRole.STRUCTURAL),
-                 (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST), *pcr_supplies), (amplified_lib,),
-                geometry=PCRGeometry.unavailable(
-                    ligation_template.state, reason="The first PCR product ends remain unresolved; "
-                    "Adapter-PCR anneals inside the Adapter-DSC handle."))
+                 (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST),
+                 (ligation_cycles, InputRole.CONDITION), *pcr_supplies), (amplified_lib,),
+                geometry=ligation_geometry)
     beads = graph.input("pre_dsn_ampure", "1.2× AMPure XP for post-PCR purification",
                         MaterialKind.SELECTION)
     dsn_stock = graph.product("purified_dsn_stock", "Purified amplified library stock",
@@ -295,27 +349,30 @@ def protocol_graph():
                 StepKind.CLEANUP, ((amplified_lib, InputRole.TEMPLATE),
                                    (beads, InputRole.SELECTION)), (dsn_stock, excluded))
     graph.discard(excluded, "Excluded by the published post-PCR AMPure cleanup.")
-    dsn_draw = graph.product("dsn_input", "100 ng purified amplified product",
+    dsn_draw = graph.product("dsn_input", "DSN input aliquot of purified amplified product",
                              MaterialKind.MOLECULAR, state=dsn_stock.state)
+    dsn_amount = graph.input("dsn_input_amount", "100 ng purified amplified product",
+                             MaterialKind.CONDITION, source=pcr_source)
+    graph.declare_reviewed_scope((dsn_amount.id,), pcr_source)
     reserve = graph.product("dsn_reserve", "Any remaining amplified library stock",
                             MaterialKind.MOLECULAR, state=dsn_stock.state)
-    graph.react("allocate_dsn", "Withdraw the documented 100 ng DSN input",
-                StepKind.SPLIT, ((dsn_stock, InputRole.TEMPLATE),),
+    graph.react("allocate_dsn", "Take the DSN input aliquot",
+                StepKind.SPLIT, ((dsn_stock, InputRole.TEMPLATE), (dsn_amount, InputRole.CONDITION)),
                 (dsn_draw, reserve), changes_molecule=False)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "Residual quantity and fate are unassigned."))
     dsn = graph.input("dsn", "Duplex-specific nuclease (Evrogen)", MaterialKind.CATALYST)
-    dsn_buffer = graph.input("dsn_buffer", "Evrogen DSN buffer and water for DNA denaturation and re-annealing",
+    dsn_buffer = graph.input("dsn_buffer", "Evrogen DSN buffer and water for DNA denaturation and re-annealing; "
+                             "95 °C 30 s, 80 °C 3 h re-annealing, then 15 min DSN treatment",
                              MaterialKind.CONDITION, source=pcr_source)
     normalized_view = Scene()
-    normalized_view.strand("normalized PCR precursor", [
-        Segment("Handle-to-P5 fragments after DSN", "[complete strands unresolved]", placeholder=True),
-    ])
+    normalized_view.strand("normalized PCR precursor", list(handle_amplicon),
+                           label="Representative strand left single-stranded by DSN")
     normalized = graph.product("dsn_treated", "DSN-treated DNA and its reaction companions",
                                MaterialKind.MOLECULAR, state=normalized_view)
     digested = graph.product("dsn_digested", "Possible short products from digested re-annealed duplexes",
                              MaterialKind.MOLECULAR)
-    graph.react("dsn_treatment", "Denature at 95 °C for 30 s, re-anneal at 80 °C for 3 h, then treat with DSN for 15 min",
+    graph.react("dsn_treatment", "Digest re-annealed abundant duplexes with DSN",
                 StepKind.DIGESTION,
                 ((dsn_draw, InputRole.TEMPLATE), (dsn_buffer, InputRole.CONDITION),
                  (dsn, InputRole.CATALYST)), (normalized, digested), source=pcr_source)
@@ -339,22 +396,35 @@ def protocol_graph():
     graph.discard(dsn_waste, "Excluded by the published post-DSN AMPure cleanup.")
     graph.declare_reviewed_scope((dsn_buffer.id, edta.id, "quench_dsn",
                                   dsn_beads.id, "purify_after_dsn"), pcr_source)
-    enriched_state = Scene.duplex(
-        [Segment("Adapter-DSC-derived primer interval", ADAPTER_DSC),
-         Segment("Retained cDNA region", "XXXXXXXX", placeholder=True)],
-        label="Representative productive post-DSN PCR duplex, regional view",
-    )
-    enriched_state.note("top", "The enrichment primer supplies this end. Its copied "
-                               "complement faces the final TruSeq-P7 primer. The P5-side register remains open.")
-    enriched = graph.product("enriched_fragments", "undigested fragments re-amplified",
-                             MaterialKind.MOLECULAR, state=enriched_state)
     enrichment_template = pcr_aliquot(recovered_dsn, "enrichment_pcr_template", 8)
-    graph.react("enrichment_pcr", "Enrichment PCR: Adapter-DSC + Illumina-P5, 5 cycles",
+    adapter_dsc_body = Construct([Segment("Adapter-DSC primer", ADAPTER_DSC)], name="Adapter-DSC")
+    enrichment_dsc = graph.input("adapter_dsc_enrichment", "Adapter-DSC primer (enrichment PCR)",
+                                 MaterialKind.OLIGO, state=ADAPTER_DSC,
+                                 chemical_state=adapter_dsc_body, source=pcr_source)
+    enrichment_geometry = StrandPCRGeometry(
+        enrichment_template.state,
+        (PCRStrandContact("normalized PCR precursor", enrichment_dsc.id, adapter_dsc_body,
+                          len(ADAPTER_DSC)),),
+        "The full Adapter-DSC order pairs with the handle end of the surviving strand. Its copy "
+        "restores the Illumina-P5 site for the reciprocal primer.",
+        template_id=enrichment_template.id)
+    dsc_copy, = enrichment_geometry.bindings()
+    enriched_amplicon = PrimerExtension(dsc_copy.product(name="Adapter-DSC copy"), p5_body,
+                                        len(ILLUMINA_P5),
+                                        "Illumina-P5 pairs with the copied P5-index arm.").product(
+        name="Enriched handle-to-P5 amplicon")
+    enriched_state = Scene.duplex(list(enriched_amplicon),
+                                  label="INFERRED — enriched handle-to-P5 amplicon")
+    enriched = graph.product("enriched_fragments", "undigested fragments re-amplified",
+                             MaterialKind.MOLECULAR, state=enriched_state, inferred=True)
+    enrichment_cycles = graph.input("enrichment_pcr_cycles", "Five-cycle enrichment PCR program",
+                                    MaterialKind.CONDITION, source=pcr_source)
+    graph.react("enrichment_pcr", "Re-amplify the surviving fragments",
                 StepKind.PCR,
-                ((enrichment_template, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),
-                 (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST), *pcr_supplies), (enriched,),
-                geometry=PCRGeometry.unavailable(
-                    enrichment_template.state, reason="Exact Adapter-DSC and P5 footprints on the normalized population remain open."))
+                ((enrichment_template, InputRole.TEMPLATE), (enrichment_dsc, InputRole.STRUCTURAL),
+                 (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST),
+                 (enrichment_cycles, InputRole.CONDITION), *pcr_supplies), (enriched,),
+                geometry=enrichment_geometry)
     enrichment_beads = graph.input("enrichment_beads", "1.2× AMPure XP for enrichment PCR cleanup",
                                    MaterialKind.SELECTION, source=pcr_source)
     purified_enriched = graph.product("purified_enriched_fragments", "Recovered enriched PCR product",
@@ -378,14 +448,15 @@ def protocol_graph():
                              state=p7_primer)
     local_contact = StrandPCRGeometry(
         index_template.state,
-        (PCRStrandContact("bottom", truseq_p7.id, p7_primer, len(ADAPTER_DSC) - len(ADAPTER_PCR)),),
-        "The post-DSN enrichment PCR installs the printed Adapter-DSC primer. On the "
-        "representative productive duplex its copied complement supplies the final P7 "
-        "primer’s 3′ contact. The P5 contact, both complete strands and other products remain open.")
+        (PCRStrandContact("top", truseq_p7.id, p7_primer, len(ADAPTER_DSC) - len(ADAPTER_PCR)),),
+        "The post-DSN enrichment PCR installs the printed Adapter-DSC primer. Its copied "
+        "complement supplies the final P7 primer’s 17-base 3′ contact. Illumina-P5 reuses the "
+        "P5-index arm at the other end.")
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "Final PCR, standard option: Truseq-P7 + Illumina-P5, 5 cycles",
+    graph.react("library_pcr", "Add the i7 index and P7 end (standard-primer option)",
                 StepKind.PCR,
                 ((index_template, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (graph.input("library_pcr_cycles", "Five-cycle final PCR program", MaterialKind.CONDITION), InputRole.CONDITION),
                  (truseq_p7, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST), *pcr_supplies), (library,),
                 geometry=local_contact, source=pcr_source)
     graph.sequence(library, SequencingPlan(
@@ -425,5 +496,7 @@ def protocol_graph():
         "adapter_dsc", "enrich", "tailing_polymerase", "da_tail", "y_adapter", "ligase",
         "adapter_ligation", "ligation_edta", "quench_ligation", "ligation_cleanup_beads",
         "clean_ligation", "adapter_pcr_primer", "p5_primer", "ligation_pcr", "pre_dsn_ampure", "purify_before_dsn", "allocate_dsn", "dsn",
-        "dsn_treatment", "enrichment_pcr", "p7_primer", "library_pcr", "library"), src)
+        "dsn_treatment", "enrichment_pcr", "p7_primer", "library_pcr", "library",
+        "adapter_dsc_enrichment", "enrichment_pcr_cycles", "ligation_pcr_cycles",
+        "lysis_condition", "rt_cycles", "switch_inactivation", "barcode_conversion_program", "second_conversion_program", "tailing_condition", "ligation_condition", "library_pcr_cycles"), src)
     return graph.require_publishable()

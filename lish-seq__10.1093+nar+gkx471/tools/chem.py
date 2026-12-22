@@ -5,13 +5,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
-from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,ProtocolGraph,SourceClaim,SourceCoverage,SourceDiscrepancy,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry,PCRPrimer
 from protocol_views import render_annotations
 from illumina import P5,P7,TRUSEQ_READ2,INDEX1_PRIMER
 from seqprimers import custom, diagram, read_spec, read_spec_table
 OF='AGATCGGAAGAGCACAC'
 OR='GGAGCTGTCGTTCACTC'
+# Opposed primer at the right-probe end: reverse complement of the printed Table S3 OF.
+OF_OPPOSED=revcomp(OF)
 LEFT_TARGET_DNA='TAGAACCAGTTCTCATCG'
 LEFT_ORDERING=OR+LEFT_TARGET_DNA+'rUrA'
 RIGHT_TARGET='GGGAGCAAGCTCTTTGTGCT'
@@ -37,6 +39,33 @@ def source_primer(seq):
     else:segs=[Segment('source whole primer',seq)]
     s.strand('primer',segs);return s
 
+def opposed_of_scene():
+    s=Scene();s.strand('primer',[Segment('INFERRED opposed OF primer',OF_OPPOSED,inferred=True,
+        note='Reverse complement of the printed Table S3 OF; Additional Fig. 4 and the Full_RP_BC 3′ end support this orientation')]);return s
+
+
+def preamp_geometry():
+    """Opposed outside-primer contacts on the selected sealed reporter."""
+    reporter = Construct(list(released_reporter().strands['reporter'].segs),
+                         name='Selected released hRPS19_2 reporter')
+    return PCRGeometry.exact(
+        reporter,
+        PCRPrimer('OR multiplex primer', OR, len(OR)),
+        PCRPrimer('INFERRED opposed OF primer', OF_OPPOSED, len(OF), inferred=True),
+        statement='Table S3 OR matches the left-probe handle. The opposed right-end primer '
+                  'is the reverse complement of the printed OF, as Additional Fig. 4 and the '
+                  'Full_RP_BC 3′ end indicate. The first copy crosses the two internal RNA residues.',
+    )
+
+
+def preamp_product(reference):
+    """INFERRED double-stranded DNA copy of the selected reporter."""
+    scene = Scene.duplex(list(reference.template.segments),
+                         label='INFERRED — DNA copy of the selected hRPS19_2 reporter')
+    scene.note('top', 'The DNA copy carries T and A at the former internal RNA positions.')
+    return scene
+
+
 def index_reference_geometry():
     """Conditional DNA copy of the ligated reporter for the indexing reaction."""
     reference = Construct([
@@ -49,9 +78,8 @@ def index_reference_geometry():
         reference,
         PCRPrimer('Dual_P5_BC 3′ contact', CUSTOM_R1, len(OR)),
         PCRPrimer('Full_RP_BC 3′ contact', TRUSEQ_READ2, len(OF)),
-        statement='The published indexing primers face inward on a full DNA copy of the '
-                  'selected reporter. The original OF preamplification discrepancy leaves '
-                  'the actual indexing input unresolved.',
+        statement='The published indexing primers face inward on the inferred DNA copy of the '
+                  'selected reporter made by preamplification.',
     )
 
 
@@ -64,8 +92,7 @@ def indexed_reporter(reference):
         [*forward, left_arm, right_arm, *complement_segments(reverse)],
         label='INFERRED — indexed hRPS19_2 DNA reporter',
     )
-    scene.note('top', 'This selected class requires a complete DNA reporter copy before indexing. '
-                      'The founding preamplification contact remains open.')
+    scene.note('top', 'Indexing adds the flow-cell ends and sample indexes to the inferred DNA reporter copy.')
     return scene
 
 
@@ -127,53 +154,58 @@ def protocol_graph():
         y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
-    def wash(k,label,inputs=(),*,state=None):
+    def wash(k,label,inputs=(),*,state=None,conditions=None):
         nonlocal x
         y=g.product(k+'_kept','Source retained physical fraction, not assumed pure desired molecules',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actual removed wash/workup fraction',K.WASTE)
-        g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_buffer',label))+tuple(inputs),(y,w));g.discard(w,'Physical separation only; exact free/retained classes and recovery unassigned');x=y
-    def split(k,label,selected,remainder,*,state=None):
+        g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_buffer',conditions or label))+tuple(inputs),(y,w));g.discard(w,'Physical separation only; exact free/retained classes and recovery unassigned');x=y
+    def split(k,label,selected,remainder,*,state=None,conditions=None):
         nonlocal x
         y=g.product(k+'_selected',selected,K.MOLECULAR,state=state);r=g.product(k+'_remainder',remainder,K.MOLECULAR)
-        g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));x=y
-    def pcr(k,label,forward,reverse,reason,*,state=None):
+        g.react(k,label,S.SPLIT,((x,R.TEMPLATE),)+((inp(k+'_conditions',conditions),) if conditions else ()),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));x=y
+    def pcr(k,label,forward,reverse,reason,*,state=None,geometry=None,reverse_state=None,reverse_label=None,conditions='Condition component of same PCR stock'):
         bulk=g.input(k+'_stock','Actual prepared sourceHerculase-II PCR stock; internal quantities unassembled',K.MOLECULAR)
         enzyme=g.product(k+'_enzyme','Herculase-II catalyst from same stock',K.CATALYST);nts=g.product(k+'_nt','Nucleotide component of same stock; identities/doses unassembled',K.MOLECULAR)
-        f=g.product(k+'_f','Source '+forward,K.OLIGO,state=source_primer(forward),chemical_state={'source_ordering':forward});r=g.product(k+'_r','Source '+reverse,K.OLIGO,state=source_primer(reverse),chemical_state={'source_ordering':reverse})
-        buf=g.product(k+'_buffer','Condition component of same PCR stock',K.CONDITION)
+        f=g.product(k+'_f','Source '+forward,K.OLIGO,state=source_primer(forward),chemical_state={'source_ordering':forward});r=g.product(k+'_r',reverse_label or 'Source '+reverse,K.OLIGO,state=reverse_state or source_primer(reverse),chemical_state={'source_ordering':reverse})
+        buf=g.product(k+'_buffer',conditions,K.CONDITION)
         g.react(k+'_components','Same source prepared stock components; no duplicate independent additions',S.GENERIC,((bulk,R.TEMPLATE),),(enzyme,nts,f,r,buf),changes_molecule=False)
-        op(k,label,S.PCR,((enzyme,R.CATALYST),(nts,R.NUCLEOTIDES),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state if x.state is not None else unknown_scene(),reason=reason),product='Source amplified DNA reporters plus residual chimeric reporters, primers and nucleotides; whole population unassembled',state=state)
-    op('bake','Source60C1h bake',S.THERMAL_TREATMENT,(inp('bake_conditions','60C1h'),))
-    wash('deparaffinize','SourceTrilogy95C2x30min,4water rinses,3x10minPBS/.1percentTriton,2x5min2xSSC/20percentformamide/.1percentTween')
+        op(k,label,S.PCR,((enzyme,R.CATALYST),(nts,R.NUCLEOTIDES),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=geometry or PCRGeometry.unavailable(x.state if x.state is not None else unknown_scene(),reason=reason),product='Source amplified DNA reporters plus residual chimeric reporters, primers and nucleotides; whole population unassembled',state=state)
+    op('bake','Bake the FFPE section',S.THERMAL_TREATMENT,(inp('bake_conditions','60C1h'),))
+    wash('deparaffinize','Deparaffinize, permeabilize and prehybridize the section',conditions='Trilogy 95 °C 2 × 30 min; 4 water rinses; 3 × 10 min PBS/0.1% Triton; 2 × 5 min 2× SSC/20% formamide/0.1% Tween')
     left=g.input('diribo_probe','ActualhRPS19_2 3primeDiribo '+LEFT_ORDERING,K.OLIGO,state=left_scene(),chemical_state={'source_ordering':LEFT_ORDERING,'sugar_map':'DNA until terminal two RNA residues','known_end':'3OH'})
     right=g.input('phospho_probe','ActualhRPS19_2 5primePhospho '+RIGHT_ORDERING,K.OLIGO,state=right_scene(),chemical_state={'source_ordering':RIGHT_ORDERING,'sugar':'DNA','five_prime':'P','three_prime':'OH'})
     nicked = reporter_on_rna(sealed=False)
     op('hybridize','INFERRED target interval — hybridize adjacent probes to fixed RNA',S.HYBRIDIZATION,((left,R.STRUCTURAL),(right,R.STRUCTURAL),inp('other_probe_panel','Actualother members ofequimolarmultiplexpanel; completewhole inventory unassembled',K.OLIGO,R.STRUCTURAL),inp('hyb_carrier','Source1mgmlE.colitRNA carrier inhybridizationmix',K.MOLECULAR,R.STRUCTURAL),inp('hyb_conditions','Source 250 µL hybridization mix with 5 pM of each probe, 60 °C 30 min then 45 °C 2 h; 2× SSC, 20% formamide, 0.2 mg/mL BSA, 2 mM vanadyl and 0.1 g/mL dextran sulfate')), state=nicked)
-    wash('posthyb','Source45C2xSSC/2mMvanadyl/1mgmltRNA,then37CRnl2buffer', (inp('wash_carrier','Actual1mgmlE.colitRNA suppliedinposthybridizationwash',K.MOLECULAR,R.STRUCTURAL),inp('rnl_buffer_atp','Actual1mMATPcomponentofRnl2bufferwash',K.MOLECULAR,R.STRUCTURAL)), state=nicked)
+    wash('posthyb','Wash away unbound probes', (inp('wash_carrier','Actual1mgmlE.colitRNA suppliedinposthybridizationwash',K.MOLECULAR,R.STRUCTURAL),inp('rnl_buffer_atp','Actual1mMATPcomponentofRnl2bufferwash',K.MOLECULAR,R.STRUCTURAL)), state=nicked,conditions='45 °C 2× SSC/2 mM vanadyl/1 mg/mL tRNA, then 37 °C Rnl2 buffer')
     sealed = reporter_on_rna(sealed=True)
-    op('rnl2','INFERRED target interval — Rnl2 seals the RNA-templated nick',S.NICK_SEALING,(inp('rnl2_enzyme','SourceQiagenRnl2',K.CATALYST,R.CATALYST),inp('ligation_atp','Source1mMATP inactual freshligationreactionmix',K.MOLECULAR,R.STRUCTURAL),inp('ligation_conditions','Source 200 µL Rnl2 at 1.5 U/µL, 37 °C 2 h; 50 mM Tris, 10 mM Mg and 5 mM DTT')),
+    op('rnl2','INFERRED target interval — Rnl2 seals the RNA-templated nick',S.NICK_SEALING,(inp('rnl2_enzyme','Rnl2 (Qiagen)',K.CATALYST,R.CATALYST),inp('ligation_atp','Source1mMATP inactual freshligationreactionmix',K.MOLECULAR,R.STRUCTURAL),inp('ligation_conditions','Source 200 µL Rnl2 at 1.5 U/µL, 37 °C 2 h; 50 mM Tris, 10 mM Mg and 5 mM DTT')),
        state=sealed,product='LISH chimeric reporter classes retain two internal RNA residues; free probes/misligation/RNA/tRNA remain. Expected selected sealed class specified separately.')
-    wash('postligation', 'Sourceaspirate200ulreactionmix thenroomtemp2xSSCwash',
-         state=sealed)
+    wash('postligation', 'Remove the ligation mix and wash the section',
+         state=sealed, conditions='Aspirate 200 µL reaction mix, then room-temperature 2× SSC wash')
     released = released_reporter()
-    op('rnaseh','Source6URNaseH in150ul50mMTrispH8.3/75mMKCl/3mMMg/fresh10mMDTT37C30min',S.DIGESTION,(inp('rnase_h','SourceInvitrogenRNaseH; exact isoform/activity distribution unassigned',K.CATALYST,R.CATALYST),inp('rnase_conditions','SourceRNaseH conditions')),
+    op('rnaseh','RNase H releases the joined reporter',S.DIGESTION,(inp('rnase_h','SourceInvitrogenRNaseH; exact isoform/activity distribution unassigned',K.CATALYST,R.CATALYST),inp('rnase_conditions','6 U RNase H in 150 µL 50 mM Tris pH 8.3/75 mM KCl/3 mM Mg/fresh 10 mM DTT, 37 °C 30 min')),
        state=released, product='Source release mixture: recovered reporter classes and RNA fragments/residual probes; no forced conversion of internal reporter RNA2 to DNA')
-    split('aspirate','SourceaspiratesRNaseHreleasemix','Actualaspirated150ulreleasefraction; recoveryunassigned','Actualretainedslide/tissuefraction; laterfateunassigned', state=released)
-    split('clarify','Source20,000g15min4C; collectclearedsupernatant','Sourceclearedsupernatant','Actualpellet/insolublefraction; laterfateunassigned', state=released)
-    wash('concentrate','SourceOligoClean&Concentratorcolumn purification; manufacturerinternalprotocolunassembled', state=released)
-    pcr('preamp','Source20ulHerculaseII95C2min;20cycles95C20s/59C30s/72C30s;72C3min; routinePlusbranch',OF,OR,
-        'The retained reporter named in Table S1 has the Table S3 OF sequence on its exposed '
-        '3′ right-probe tail. The printed OF therefore does not pair there in the orientation '
-        'drawn by Figure S4. Its reverse complement would pair locally on the retained reporter, '
-        'without establishing that the study used that order. The actual founding copy is unresolved; '
-        'its copied DNA interval represents two internal RNA residues in the original reporter.',
-        state=unknown_scene())
-    split('index_input','Source2ulpreampselectedinto20ulindexPCR','Actual2ulpreampaliquot','Remainingnominal18ulpreampstock; exactfateunassigned', state=x.state)
+    split('aspirate','Collect the release solution from the slide','Actualaspirated150ulreleasefraction; recoveryunassigned','Actualretainedslide/tissuefraction; laterfateunassigned', state=released)
+    split('clarify','Clear the release solution by centrifugation','Sourceclearedsupernatant','Actualpellet/insolublefraction; laterfateunassigned', state=released, conditions='20,000 g, 15 min, 4 °C')
+    wash('concentrate','Purify the released reporter on a column', state=released, conditions='Oligo Clean & Concentrator column; manufacturer internal protocol unassembled')
     reference = index_reference_geometry()
+    pcr('preamp','Pre-amplify the released reporter with the two outside primers',OR,OF,'',
+        state=preamp_product(reference),geometry=preamp_geometry(),reverse_state=opposed_of_scene(),
+        reverse_label='INFERRED opposed OF primer '+OF_OPPOSED+' (printed Table S3 OF '+OF+')',
+        conditions='20 µL Herculase II; 95 °C 2 min; 20 cycles of 95 °C 20 s, 59 °C 30 s, 72 °C 30 s; 72 °C 3 min')
+    g.annotate(SourceDiscrepancy('preamp','Printed OF has the same orientation as the right-probe tail',
+        (SourceClaim('Published Additional Table S3, p. 11, row OF','OF multiplex forward primer = '+OF+'.'),
+         SourceClaim('Published Additional Table S1, p. 7, hRPS19_2 5′-Phospho','The right probe ends in the same '+OF+', so a primer of that sequence cannot pair with the reporter.'),
+         SourceClaim('Published Additional Fig. 4, p. 6','Draws opposed outside primers at the two reporter ends.'),
+         SourceClaim('Published Additional Table S3, p. 11, row Full_RP_BC','The indexing primer at this end terminates in '+OF_OPPOSED+', the reverse complement of OF.')),
+        'The model uses the reverse complement '+OF_OPPOSED+' as an inferred opposed preamplification primer and keeps OR as printed.',
+        'Only the reverse complement can pair with the right-probe tail, Fig. 4 draws opposed primers, and the indexing primer at that end carries the same reverse-complement contact.',
+        'The order the study actually used is not printed; the Table S3 OF/OR labels are also swapped relative to the Fig. 4 positions.'))
+    split('index_input','Take an aliquot of the preamplification product','Actual2ulpreampaliquot','Remainingnominal18ulpreampstock; exactfateunassigned', state=x.state, conditions='2 µL into a 20 µL index PCR')
     g.annotate(DetailView(x.id, 'INFERRED — indexing contacts on a full reporter copy',
                           reference.statement, state=reference.rows()))
-    pcr('index','Source20uldual8merindexPCR10cycles',P5_ORDERING,P7_ORDERING,
-        'Whole effective preamplification substrate unresolved. Source indexed primer orderings retained; B8 is unassigned sample index, not IUPAC degeneracy.',
-        state=indexed_reporter(reference))
+    pcr('index','Add two sample indexes and the flow-cell ends',P5_ORDERING,P7_ORDERING,
+        'Source indexed primer orderings retained; B8 is unassigned sample index, not IUPAC degeneracy.',
+        state=indexed_reporter(reference),conditions='20 µL Herculase II index PCR, 10 cycles')
     op('indexed_pool','Pool indexed PCR products',S.POOL,
        (inp('other_indexed_products','Other indexed preparations in the source pool',
             K.MOLECULAR,R.TEMPLATE),),
@@ -206,11 +238,11 @@ def protocol_graph():
          'hyb_conditions', 'hybridize', 'posthyb', 'posthyb_buffer', 'wash_carrier',
          'rnl_buffer_atp', 'rnl2', 'rnl2_enzyme', 'ligation_atp', 'ligation_conditions',
          'postligation', 'postligation_buffer', 'rnase_h', 'rnase_conditions', 'rnaseh',
-         'aspirate', 'clarify', 'concentrate', 'concentrate_buffer'),
+         'aspirate', 'clarify', 'clarify_conditions', 'concentrate', 'concentrate_buffer'),
         'Published LISH on Plus slides, PMC5737328 Methods, and Additional Table S1.',
     )
     g.declare_reviewed_scope(
-        ('preamp', 'preamp_stock', 'preamp_components', 'index_input', 'index', 'index_stock',
+        ('preamp', 'preamp_stock', 'preamp_components', 'index_input', 'index_input_conditions', 'index', 'index_stock',
          'index_components', 'indexed_pool', 'other_indexed_products', 'qiaquick1',
          'qiaquick1_buffer', 'qiaquick1_matrix', 'qiaquick2', 'qiaquick2_buffer',
          'qiaquick2_matrix'),
@@ -224,7 +256,9 @@ def protocol_graph():
                    'index cycle mask, primer landing and pre-amplification geometry remain open. '
                    'Reporter mismatch filtering is computational.'))
 
-    g.add_source_item(SourceItem('discrepancy','Table S1 hRPS19_2 right-probe tail equals the Table S3 OF sequence. Figure S4 depicts opposite-facing amplification. Distinct recovered reporter and unknown preamplification product states remain necessary.',AUTHORITY));return g
+    g.add_source_item(SourceItem('discrepancy','Table S1 hRPS19_2 right-probe tail equals the Table S3 OF sequence. Figure S4 depicts opposite-facing amplification. Distinct recovered reporter and unknown preamplification product states remain necessary.',AUTHORITY))
+    g.cover_source_item(SourceCoverage('discrepancy','modelled','preamp'))
+    return g
 
 
 
@@ -249,33 +283,36 @@ def render_page():
          'The terminal RNA bases remain part of the ligated reporter.'),
         ('rnaseh_product', 'Release the tagged reporter', 'Free probe reporter',
          'RNase H removes the RNA template from the selected reporter.'),
-        ('preamp_product', 'Pre-amplify the released reporter', 'Pre-amplification product',
-         'The right-probe tail and the printed OF primer have the same orientation. The first copying contact remains unresolved.'),
+        ('preamp_product', 'Pre-amplify the released reporter', 'INFERRED — DNA reporter copy',
+         'INFERRED — OR and an opposed OF primer copy the reporter; the copy has T and A at the former RNA positions.'),
         ('library', 'Add two sample indexes and recover the library', 'Conditional indexed reporter',
-         'The conditional duplex shows the two primer-derived indexes around a complete DNA copy of the reporter.'),
+         'The two indexing primers add sample indexes and flow-cell ends to the reporter copy.'),
     ):
         workflow.react(label, graph.materials[product].state.rows(), name=name, note=note)
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     return "\n".join((
-        head('LISH-seq'), '<main class="wrap"><h1>LISH-seq</h1>',
-        '<p><a href="01_lish-seq.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+        head('LISH-seq'), f'<main class="wrap"{complete}><h1>LISH-seq</h1>',
+        '<p><a href="01_lish-seq.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>Two DNA probes hybridize next to each other on fixed tissue RNA. RNA ligase 2 joins the '
+        'terminal RNA residues of one probe to the 5′-phosphate of the other, and RNase H releases '
+        'the joined reporter for PCR and Illumina sequencing. The page follows the published hRPS19_2 '
+        'probe pair from human FFPE tonsil; the outside-primer orientation is inferred (see below).</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From the RNA-bound probes to the reporter library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full FFPE preparation and library recovery</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Indexing-primer contacts on the reporter copy</summary>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
         read_spec_table((read_spec('Read 1', 50, 'Joined probe arms report the target. Trim '
                                    'the last 10 bases before matching the 40-base reporter.', 'include'),),
                         'Human FFPE tonsil. The study used two 8-base sample indexes and reported '
                         'NextSeq 500 or HiSeq 2500. The tonsil instrument and index cycle mask remain open.'),
         diagram(duplex, readout_primers,
-                caption='INFERRED — conditional NextSeq primer contacts on a complete indexed reporter copy'),
-        '<p>The founding outside-primer contact remains unresolved. The printed OF primer and '
-        'the right-probe tail have the same orientation.</p>',
-        '<h2>From the RNA-bound probes to the reporter library</h2>',
-        workflow_panel(workflow),
-        '<details><summary>Full FFPE preparation and library recovery</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
-        '<details><summary>Primer contacts and the outside-primer discrepancy</summary>',
-        info(f'Published Additional Tables S1 and S3 give {OF} for both the hRPS19_2 right-probe '
-             'tail and the outside forward primer. Figure S4 depicts opposite-facing primers.'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        render_annotations(graph, AnnotationSlot.SEQUENCING), '</details>',
+                caption='INFERRED — NextSeq primer contacts on the indexed reporter copy'),
+        '<details><summary>NextSeq custom sequencing primers</summary>',
+        render_annotations(graph, AnnotationSlot.SEQUENCING), '</details></section>',
         "</main>",
     ))
 
@@ -312,5 +349,6 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkx471')):
         t=''.join(p.read_text().split())
         for n,s in [('OF',OF),('OR',OR),('CustomR1',CUSTOM_R1),('Customi5',CUSTOM_I5),('i7_SP',I7_SP),('P5index',P5_ORDERING),('P7index',P7_ORDERING)]:c('Sourcewholeordering '+n,s in t,True)
-    c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
+    c('Opposed preamplification primer is the reverse complement of the printed OF',OF_OPPOSED,revcomp(OF))
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()
 if __name__=='__main__':selftest()

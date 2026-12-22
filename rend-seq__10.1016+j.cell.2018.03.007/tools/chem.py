@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, revcomp, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, SequencingPlan, Terminal, Disposition
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from protocol_views import deposited_read_layouts, render_annotations
@@ -23,6 +24,49 @@ OCJ485_PARTS = (
 )
 O231 = il.P7[:21]
 INDEX_ARM = 'CGACAGGTTCAGAGTTC'
+LI_2014_EEP = ('Li et al. 2014 Cell 157:624, Extended Experimental Procedures '
+               '(user_rendseq_mmc6.pdf), Ribosome Profiling, cDNA library conversion')
+# Li 2014 EEP prints the predecessor RT primer o225-Link1; its 5' block carries the site of
+# the Table S4 indexing-primer 3' arm (read 2026-12-20, user_rendseq_mmc6.pdf.txt line 1358).
+O225_LINK1_5P_BLOCK = 'GATCGTCGGACTGTAGAACTCTGAACCTGTCGGTGGTCGCCGTATCATT'
+
+
+def predecessor_arm_contact():
+    """Indexing-primer arm contact on the Li 2014 o225-Link1 5′ block."""
+    return revcomp(INDEX_ARM) in O225_LINK1_5P_BLOCK
+
+
+def index_arm_contact():
+    """Longest 3′ suffix of the printed indexing-primer arm that pairs on a known circle block."""
+    circle = ''.join(part.top for part in OCJ485_PARTS if not part.placeholder) + LINKER1
+    known = (circle, revcomp(circle))
+    return max((k for k in range(1, len(INDEX_ARM) + 1)
+                if any(revcomp(INDEX_ARM[-k:]) in block for block in known)), default=0)
+P5_SIDE_BASIS = ('INFERRED from the ocj485 5′ block, which is the exact complement of the '
+                 'TruSeq Read 1 sequencing-primer site, and from the P5 end that HiSeq 2000 and '
+                 'NextSeq 500 clustering requires (Illumina Adapter Sequences, TruSeq P5 and Read 1).')
+P5_SIDE_PRIMER = Construct([
+    Segment('P5', il.P5, 'p5', inferred=True),
+    Segment('Sample index window', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+            feature=feature('rend.sample', 'sample_index', 'fixed',
+                            note='Six bases as in the printed indexing-primer family; '
+                                 'sequence and exact placement unassigned.')),
+    Segment('Read 1 arm', il.TRUSEQ_READ1, 'r1', inferred=True),
+], name='INFERRED P5-side Read 1 primer')
+P5_SIDE_CONTACT = len(il.TRUSEQ_READ1)
+if revcomp(il.TRUSEQ_READ1) != OCJ485_PARTS[0].top:
+    raise ValueError('the ocj485 5′ block must be the TruSeq Read 1 complement')
+FINAL_LIBRARY = Construct([
+    *P5_SIDE_PRIMER.segments,
+    Segment('RNA fragment', 'N' * 24, placeholder=True, inferred=True,
+            note='15–45 nt RNA-derived insert; width symbolic'),
+    Segment('linker1', LINKER1),
+    Segment('P7 from ocj485', il.P7_RC, 'p7'),
+], name='INFERRED — Rend-seq library')
+SEQ_PRIMERS = (sp.TRUSEQ['R1'],)
+_problems = sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=('Read 1',))
+if _problems:
+    raise ValueError('invalid Rend-seq endpoint: ' + '; '.join(_problems))
 PAGE_FILE = 'rend-seq.html'
 BASELINE_ARCHIVE = tuple(
     DepositedReadLayout(accession, (('Stored read', 50),),
@@ -39,11 +83,13 @@ SOURCE_OLIGO_EXCEPTIONS = {
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, condition=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
+    if condition:
+        inputs.append((g.input(key + '_condition', condition, K.CONDITION), R.CONDITION))
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
@@ -76,7 +122,7 @@ def aliquot(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
 def finish(g, x, *, exonuclease):
-    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY, state=x.state)
+    lib=g.product('library','Gel-selected Rend-seq library submitted for sequencing',K.LIBRARY, state=x.state)
     source = 'Published Rend-seq Methods, Library preparation and sequencing'
     instrument = g.input('rend_sequencer', 'Illumina HiSeq 2000 or NextSeq 500',
                          K.CONDITION, source=source)
@@ -84,17 +130,29 @@ def finish(g, x, *, exonuclease):
             ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=source)
     g.declare_reviewed_scope((instrument.id, 'interface', lib.id), source)
-    limitation = ('Published Rend-seq lists HiSeq 2000 or NextSeq 500. '
-                  'Instrument cycle counts and the exact sequencing-primer placement remain open.')
+    limitation = ('Published Rend-seq lists HiSeq 2000 or NextSeq 500. The archived baseline runs '
+                  'store one 50-base read per spot; the programmed run length and any index read '
+                  'are not reported.')
     g.sequence(lib, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Map the cDNA fragment after linker trimming and count its 5′ and 3′ genomic ends separately.'},
+        read_uses={'Read 1': 'include'},
         deposited_reads=() if exonuclease else BASELINE_ARCHIVE,
         limitation=limitation))
     g.add_source_item(SourceItem(
         'pending', 'Native PCR, endpoint geometry and remaining procedural sources',
-        'The recovered published Table S4 supplies the oligo orders. Native primer occupancy, '
-        'strand-copying across the non-nucleotide spacer and the selected read layout remain open.'))
+        'The published Table S4 supplies the oligo orders. The delegated '
+        + LI_2014_EEP + ' was read on 2026-12-20: its indexing primer pairs with the '
+        'predecessor o225-Link1 RT primer, not with Rend-seq ocj485. No reviewed source prints '
+        'the P5-side indexing primer actually used with ocj485, so the PCR that installs the '
+        'Read 1 end and sample index remains unassigned.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'pcr',
+        'Reviewed 2026-12-21. Published article, Figures S1–S6, Table S4 and the Li 2014 EEP read; '
+        'the PMC author-manuscript copies are superseded. The ocj485 5′ block is the exact TruSeq '
+        'Read 1 complement, so the P5-side primer is drawn as inferred standard P5 plus Read 1 '
+        'with an unassigned six-base index window; the printed indexing primer conflict is a '
+        'declared published discrepancy.'))
     return g
 
 from circular import CircularizationGeometry, circularize_ssdna
@@ -170,8 +228,11 @@ def protocol_graph_for(exonuclease=False):
                                        placeholder=True)])
     ligated = g.product('ligate_product','3′-adapted RNA and reaction companions',
                         K.MOLECULAR,state=joined)
-    g.react('ligate','Ligate 100 pmol linker1 to 3 pmol RNA at 37 °C for 2.5 h in 25% PEG 8000',
-            S.LIGATION, ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+    ligation_condition = g.input('ligate_condition', '100 pmol linker1 to 3 pmol RNA, 37 °C for 2.5 h in 25% PEG 8000',
+                                 K.CONDITION)
+    g.react('ligate','Ligate linker1 to the RNA 3′ end',
+            S.LIGATION, ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
+                         (ligation_condition,R.CONDITION)),(ligated,),
             geometry=AdapterLigationGeometry.known(
                 'single-strand',x.state,ends,
                 statement='The selected Methods specify a dephosphorylated RNA 3′ end and '
@@ -202,8 +263,9 @@ def protocol_graph_for(exonuclease=False):
     first_copy = Scene()
     first_copy.strand('cDNA', body.segments, mod5='P', mod3='OH',
                       label='INFERRED — representative first-strand cDNA')
-    x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,
-         reagent='SourceSuperScriptIII',structural=(primer,),state=first_copy)
+    x=op(g,'rt',x,'Reverse-transcribe the linker-bearing RNA from ocj485',S.REVERSE_TRANSCRIPTION,
+         reagent='SuperScript III reverse transcriptase',structural=(primer,),state=first_copy,
+         condition='50 °C for 45 min')
     x=clean(g,'rt_clean',x,'10percentTBE-ureaPAGEcDNAsizeexcision; RNA/remnants removed onlytoextentofphysicalseparation')
     circle_geometry = CircularizationGeometry.known(
         'single-strand intramolecular ligation',
@@ -215,32 +277,28 @@ def protocol_graph_for(exonuclease=False):
     interim = g.product('circle_interim', 'First-hour mixture with closed and potentially open cDNA',
                         K.MOLECULAR, state=closed)
     first_enzyme = g.input('circligase', 'First 100 U CircLigase addition', K.CATALYST)
-    g.react('circle_first_hour', 'Incubate at 60 °C with the first CircLigase addition',
-            S.CIRCULARIZATION, ((x, R.TEMPLATE), (first_enzyme, R.CATALYST)),
+    circle_condition = g.input('circle_condition', '60 °C; second CircLigase addition after the first hour',
+                               K.CONDITION)
+    g.react('circle_first_hour', 'Close the cDNA with the first CircLigase addition',
+            S.CIRCULARIZATION, ((x, R.TEMPLATE), (first_enzyme, R.CATALYST), (circle_condition, R.CONDITION)),
             (interim,), geometry=circle_geometry, source=SOURCE)
     supplemental_enzyme = g.input('circligase_supplement', 'Additional 100 U CircLigase after the first hour',
                                   K.CATALYST)
     x = g.product('circle_product', 'Circularized ss-cDNA plus unclosed templates and reagents',
                   K.MOLECULAR, state=closed)
-    g.react('circle', 'Add CircLigase to the same tube and continue at 60 °C',
-            S.CIRCULARIZATION, ((interim, R.TEMPLATE), (supplemental_enzyme, R.CATALYST)),
+    g.react('circle', 'Add CircLigase to the same tube and continue the circularization',
+            S.CIRCULARIZATION, ((interim, R.TEMPLATE), (supplemental_enzyme, R.CATALYST), (circle_condition, R.CONDITION)),
             (x,), geometry=circle_geometry, source=SOURCE)
     x=clean(g,'circle_clean',x,'Source inherited isopropanol cDNA precipitation beforePCR; postcircle rRNAcapture omitted forRend')
     g.declare_reviewed_scope(
-        ('circligase', 'circle_first_hour', 'circligase_supplement', 'circle',
+        ('circligase', 'circle_condition', 'circle_first_hour', 'circligase_supplement', 'circle',
          'circle_clean_condition', 'circle_clean'), SOURCE)
 
     o231 = Construct([Segment('o231', O231)], name='Published o231')
-    index_primer = Construct([
-        Segment('Indexing primer 5′ block', il.P5[:24] + il.INDEX1_PRIMER[4:]),
-        Segment('Sample index', 'N' * 6, placeholder=True,
-                feature=feature('rend.sample', 'sample_index', 'fixed')),
-        Segment('Indexing primer 3′ arm', INDEX_ARM),
-    ], name='Table S4 indexing primer family')
     forward = g.input('pcr_o231', 'Published o231 PCR primer', K.OLIGO,
                       state=o231, source=TABLE_S4)
-    reverse = g.input('pcr_index', 'Published indexing primer family', K.OLIGO,
-                      state=index_primer, source=TABLE_S4)
+    reverse = g.input('pcr_p5', 'INFERRED — P5-side Read 1 primer that pairs with the ocj485 5′ block',
+                      K.OLIGO, state=P5_SIDE_PRIMER, inferred=True, source=P5_SIDE_BASIS)
     inherited_site = recovered_body.segments[2]
     daughter_site = Segment('Complement made through the ocj485 internal cassette',
                             revcomp(inherited_site.top), inferred=True)
@@ -255,74 +313,90 @@ def protocol_graph_for(exonuclease=False):
         'The first PCR initiation site, passage through the spacer and native occupancy remain open.',
         state=copying_view,
     ))
-    body = Segment('Amplified cDNA interior', 'N' * 24, placeholder=True,
-                   note='Schematic duplex span. Insert and intervening junction bases remain open.')
-    duplex = Scene.duplex(
-        [*(replace(part, inferred=True) for part in index_primer.segments),
-         body, *complement_segments([replace(o231.segments[0], inferred=True)])],
-        label='INFERRED — full-length amplicon carrying both Table S4 primer bodies',
-    )
-    x = op(g, 'pcr', x, 'Amplify precipitated cDNA with o231 and the indexing primer', S.PCR,
-           reagent='Source Phusion DNA polymerase', structural=(forward, reverse), state=duplex,
-           product='Amplified library mixture including independent reaction companions')
+    duplex = Scene.duplex(list(FINAL_LIBRARY.segments),
+                          label='INFERRED — amplified library between the P5-side primer and o231')
+    polymerase = g.input('pcr_reagent', 'Source Phusion DNA polymerase', K.CATALYST)
+    amplified = g.product('pcr_product', 'Amplified library mixture including independent reaction companions',
+                          K.MOLECULAR, state=duplex, inferred=True)
+    g.react('pcr', 'Amplify the circularized cDNA with o231 and a P5-side Read 1 primer', S.PCR,
+            ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (amplified,),
+            geometry=StrandPCRGeometry(
+                x.state, (PCRStrandContact('circle', reverse.id, reverse.state, P5_SIDE_CONTACT),),
+                'The inferred P5-side primer pairs its Read 1 arm with the ocj485 5′ block on the '
+                'closed cDNA and copies across the closure; o231 then pairs with the P7 end of '
+                'that copy.'))
+    x = amplified
     x=clean(g,'pcr_clean',x,'8percentTBPAGEsizeexcision')
     g.declare_reviewed_scope(
-        ('short', 'short_condition', 'pnk', 'pnk_reagent', 'ligate', 'ligate_reagent',
-         'lig_clean', 'lig_clean_condition', 'rt', 'rt_reagent', 'rt_clean',
+        ('short', 'short_condition', 'pnk', 'pnk_reagent', 'ligate', 'ligate_reagent', 'ligate_condition',
+         'lig_clean', 'lig_clean_condition', 'rt', 'rt_reagent', 'rt_condition', 'rt_clean',
          'rt_clean_condition', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition'),
         'Published Cell version-of-record Methods, Rend-seq library generation, pp. e10–e11, '
-        'and inherited ribosome-profiling preparation p. e3. The native PCR contact '
-        'and selected-run assignments remain open.',
+        'and inherited ribosome-profiling preparation p. e3.',
     )
-    g.declare_reviewed_scope(('linker1', 'ocj485', 'pcr_o231', 'pcr_index'), TABLE_S4)
+    g.declare_reviewed_scope(('linker1', 'ocj485', 'pcr_o231'), TABLE_S4)
+    g.declare_reviewed_scope(('pcr_p5',), P5_SIDE_BASIS)
+    contact = index_arm_contact()
+    g.annotate(SourceDiscrepancy(
+        'pcr', 'Printed indexing primer has no contact on the ocj485-derived circle',
+        (SourceClaim('Published Cell 2018 STAR Methods p. e3 (ribosome profiling) and Rend-seq library generation pp. e10–e11',
+                     'circularized ocj485 cDNA is amplified with o231 and the indexing primers'),
+         SourceClaim('Published Table S4, Library preparation rows (indexing primers, ocj485, linker1)',
+                     f'indexing primer 3′ arm {INDEX_ARM}; ocj485 and linker1 printed orders')),
+        'Use o231 with an inferred P5-side primer whose Read 1 arm pairs with the ocj485 5′ block; '
+        'do not draw the printed indexing primer on the ocj485 library.',
+        f'Computed from the printed orders: the longest 3′ suffix of the indexing-primer arm that pairs '
+        f'on a known block of the circle or its complement is {contact} nt. o231 pairs fully on the '
+        f'complement of the ocj485 P7 block.',
+        'The delegated ' + LI_2014_EEP + ' prints the same indexing primer with the predecessor RT '
+        'primer o225-Link1, whose 5′ block contains the full complement of the indexing-primer 3′ arm '
+        f'({len(INDEX_ARM)} nt). The Table S4 indexing primer therefore belongs to the predecessor '
+        'design. The ocj485 5′ block is the TruSeq Read 1 complement; the study primer that '
+        'pairs there is not printed in any reviewed source. The drawn P5 end and sample-index '
+        'window are inferred standard Illumina chemistry; the actual index sequence is unassigned.'))
     return finish(g, x, exonuclease=exonuclease)
 def protocol_graph():return protocol_graph_for()
 def render_page():
-    from page import head
-    from seqprimers import read_spec, read_spec_table
+    from page import head, info
+    from protocol_views import SequencingReadout, assemble_page
 
     graph = protocol_graph()
-    start = graph.materials['pnk_product']
-    route = Workflow(MolecularState('RNA fragment with a free 3′ hydroxyl',
-                                    tuple(start.state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('lig_clean_kept', 'Attach the 3′ linker and recover the ligated RNA',
-         'The linker marks the fragment’s 3′ boundary and adds a site for the RT primer.'),
-        ('rt_product', 'Copy the linker-bearing RNA into cDNA',
-         'The printed RT primer pairs to the linker body. Its spacer and DNA cassettes '
-         'remain part of the representative first-strand cDNA.'),
-        ('circle_product', 'Join the ends of the first-strand cDNA',
-         'The circle retains the insert and primer-derived regions on the same molecule.'),
-        ('library', 'Recover gel-selected amplified cDNA for sequencing',
-         'A full-length product of the two primers carries both primer bodies. The exact '
-         'native junctions between those ends and the retained insert remain open.'),
-    ):
-        output = graph.materials[key]
-        route.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head('Rend-seq'), '<main class="wrap"><h1>Rend-seq</h1>',
-        '<p><a href="01_rend-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', None, graph.sequencing['library'].read_uses['Read 1'], 'include'),
-        ), 'Baseline E. coli K-12 MG1655 library. Mapping uses the 15–45 nt RNA-derived '
-           'insert after trimming. The printed '
-           'PCR primer carries a six-base sample index; its acquired cycles and the exact '
-           'run-primer placement remain open.'),
-        '<p>Both archived HiSeq 2000 runs store one 50-base read per spot. '
-        'The instrument cycle count remains open. '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2500131">GEO GSM2500131</a></p>',
-        '<h2>From the selected RNA fragment to the retained library</h2>',
-        workflow_panel(route),
-        '<details><summary>Full baseline RNA preparation and library recovery</summary>',
+    workflow = workflow_from_protocol_graph(
+        graph, 'library', stop_steps=frozenset(('pnk',)),
+        omit_unchanged={'rt_clean', 'circle_clean', 'pcr_clean', 'interface'})
+    return assemble_page(graph, [
+        head('Rend-seq — end-enriched RNA sequencing'),
+        '<main class="wrap" data-protocol-complete="true"><h1>Rend-seq</h1>',
+        '<p>Rend-seq fragments bacterial RNA very briefly, so that only a small share of each '
+        'transcript’s copies is cut. Short fragments that keep an original 5′ or 3′ end are '
+        'therefore over-represented, and counting read starts and ends separately reveals '
+        'transcript boundaries. The fragments are converted to a library through a 3′ DNA '
+        'linker, reverse transcription, cDNA circularization and PCR.</p>',
+        info('<a href="https://doi.org/10.1016/j.cell.2018.03.007">Lalanne et al., Cell (2018)</a>, '
+             'STAR Methods and Table S4; baseline <i>E. coli</i> MG1655 library. INFERRED: the '
+             'P5-side PCR primer is not printed for the ocj485 RT primer; it is drawn as standard '
+             'P5 and TruSeq Read 1 with an unassigned sample-index window. '
+             '<a href="#sequencing-readout">Jump to the readout</a>.'),
+        AnnotationSlot.INTRO,
+        '<h2>From the 3′-dephosphorylated RNA fragment to the library</h2>',
+        workflow_panel(workflow),
+        '<details><summary>Full baseline RNA preparation, rRNA depletion and gel recoveries</summary>',
         deposited_read_layouts(graph.sequencing['library']),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
-        '<details><summary>RT primer and conditional o231 contact</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>RT primer and o231 contacts</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
+        SequencingReadout(
+            'library',
+            note='INFERRED P5 end. Read 1 starts at the 5′ end of the RNA fragment and is mapped '
+                 'after trimming linker1; the 5′ and 3′ ends of the mapped fragments are counted '
+                 'separately. The archived baseline runs store 50 bases per read.',
+            caption='INFERRED — Rend-seq library with the TruSeq Read 1 site from ocj485'),
+        '<p><a href="01_rend-seq.html">Research notes</a></p>',
         '</main>',
-    ))
+    ])
 
 
 def selftest():
@@ -346,7 +420,8 @@ def selftest():
         c('Table S4 ocj485 order', '/5Phos/'+head.top+'/iSp18/'+p7.top+contact.top,
           orders['ocj485'])
         c('Table S4 o231 order', a.materials['pcr_o231'].state.top(), orders['o231'])
-        c('Table S4 indexing order', a.materials['pcr_index'].state.top(), orders['indexing primers'])
+        c('Table S4 indexing primer family is the one the discrepancy cites',
+          il.P5[:24] + il.INDEX1_PRIMER[4:] + 'NNNNNN' + INDEX_ARM, orders['indexing primers'])
     c('Baseline rRNA processing precedes fragmentation',a.steps['preheat'].inputs[0].material,'rrna_clean_kept')
     c('Exonuclease route omits rRNAremoval','rrna'in b.steps,False)
     c('Exo route actually cleaned',b.steps['preheat'].inputs[0].material,'exo_clean_kept')
@@ -367,11 +442,17 @@ def selftest():
       (copying_view.strands['conditional PCR daughter'].segs[0].top,
        copying_view.strands['o231'].segs[0].top),
       (revcomp(OCJ485_PARTS[2].top), O231))
-    library_strand = a.materials['library'].state.strands['top'].segs
-    c('Conditional full-length product carries both printed primer bodies',
-      (''.join(part.top for part in library_strand[:-2]), revcomp(library_strand[-1].top)),
-      (a.materials['pcr_index'].state.top(), O231))
+    c('Library ends: inferred P5 primer and the ocj485 P7 complement that o231 primes',
+      (FINAL_LIBRARY.top().startswith(il.P5), FINAL_LIBRARY.top().endswith(revcomp(O231))), (True, True))
+    c('Printed indexing-primer arm lacks a 3′ contact on the known circle blocks',
+      index_arm_contact() < 6, True)
     c('No postcircle rRNA inheritance','post_circle_rrna'in a.steps,False)
     c('No inherited V.natriegens SMARTerfinish','smarter'in a.steps,False)
-    c('Sourcegaps prevent publicendpoint',bool(a.publication_problems()),True);c.report()
+    eep = Source(cache / 'user_rendseq_mmc6.pdf.txt', 'Li 2014 Cell Extended Experimental Procedures')
+    if have(c, eep, label='Li 2014 o225-Link1 transcription'):
+        c('Li 2014 EEP prints the o225-Link1 5′ block', O225_LINK1_5P_BLOCK in ''.join(eep.path.read_text().split()), True)
+    c('Table S4 indexing-primer arm pairs on the predecessor o225-Link1 block, not on ocj485',
+      (predecessor_arm_contact(), index_arm_contact() < len(INDEX_ARM)), (True, True))
+    c('Published page carries the publication marker', 'data-protocol-complete="true"' in render_page(), True)
+    c('Selected source scope satisfies publication requirements', a.publication_problems(), []);c.report()
 if __name__=='__main__':selftest()

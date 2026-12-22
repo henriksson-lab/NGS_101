@@ -6,9 +6,9 @@ it does *not* print, the publication it came from: the VASA-plate CEL-seq2 captu
 primers to Muraro et al. 2016 (doi:10.1016/j.cels.2016.09.002, barcodes in
 GSE176588), the VASA-plate RA3/RTP to Hashimshony et al. 2012
 (doi:10.1016/j.celrep.2012.08.003), and the inDrop v3 bead barcoding to Briggs et
-al. 2018 (doi:10.1126/science.aar5780).  Their exact assignment has not been established in this model, so
-regions requiring that evidence remain inferred placeholders here.  The scg_lib_structs
-drawn page prints reconstructions of all of them; it is not used.
+al. 2018 (doi:10.1126/science.aar5780). VASA Extended Data Figure 1b and the
+independent inDrops v3 orders support an inferred local i7 contact. The exact
+VASA-drop bead order and i5 finishing junction remain unassigned.
 """
 from __future__ import annotations
 
@@ -20,11 +20,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 import nextera as nx
-from pcr import PCRGeometry, PrimerExtension
+import seqprimers as sp
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
 
@@ -52,6 +53,37 @@ FEATURES = {"UFI": UFI_FEATURE, "UFI'": UFI_FEATURE,
             "cell barcode": PLATE_CELL, "barcode 1'": DROP_BC1,
             "barcode 2'": DROP_BC2, "i5": I5_FEATURE, "i7": I7_FEATURE,
             "i7'": I7_FEATURE}
+
+
+PLATE_SOURCE = (
+    "VASA-seq Methods and Supplementary Table 14 cite SORT-seq for the 5′ capture oligo "
+    "and the plate PE1/PE2 finish. Muraro et al. 2016, Single-Cell mRNA Sequencing, names "
+    "the Small RNA 5′ handle and Illumina TruSeq Small RNA primers. Sequences for the "
+    "inferred common adapter and PCR arms are from Illumina document 1000000002694 v22."
+)
+PLATE_LIMIT = (
+    "The plate diagram uses the common TruSeq Small RNA arms supported by the cited "
+    "SORT-seq preparation. The run reports eight i7 cycles. The vendor's reference RPI "
+    "family has six-base indexes. The historical PE2 index width and member are unassigned."
+)
+DROP_I7_SOURCE = (
+    "VASA-seq Extended Data Figure 1b and Supplementary Table 12; "
+    "Tattikota et al. eLife 2020, Single hemocyte encapsulation and sequencing, "
+    "independent inDrops v3 bead and PCR stock orders."
+)
+DROP_LIMIT = (
+    "A 15-base common tract supports an inferred i7 contact and P7 arm. "
+    "The printed drop i5 priming arm has no complementary site in the printed RA3/RTP region. "
+    "The i5 handoff, reciprocal duplex and exact sequencing-primer contacts remain open."
+)
+PCR_PRIMER_EXCEPTIONS = {
+    "plate_pcr": (
+        "VASA-seq Methods delegate plate PE1/PE2 to original CEL-seq and SORT-seq. "
+        "SORT-seq names the TruSeq Small RNA family, supporting the fixed arms of the "
+        "candidate PE2. VASA reports eight index cycles, while the reference RPI orders "
+        "carry six-base indexes. The original complete plate PE2 order and index width remain open."
+    ),
+}
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -87,16 +119,19 @@ def capture_primer(fmt: str) -> Construct:
     if fmt == "drop":
         identifiers = [
             seg("barcode 1", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True, feature=DROP_BC1),
-            inferred("bead linker", "[proprietary bead linker]"),
+            inferred("bead linker", "[inter-barcode linker unassigned]"),
             seg("barcode 2", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True, feature=DROP_BC2),
             ufi,
         ]
     else:
         identifiers = [ufi, seg("cell barcode", "N" * PLATE_BARCODE_LEN, "cbc", placeholder=True)]
-    return Construct([
-        inferred(f"{fmt} upstream T7 region", f"[{fmt} upstream capture region]"),
-        *identifiers, seg("oligo-dT", "T" * 12, inferred=True),
-    ], name=f"VASA-{fmt} capture oligo (schematic)")
+    arms = [inferred(f"{fmt} upstream T7 region", f"[{fmt} upstream capture region]")]
+    if fmt == "plate":
+        arms.append(seg("TruSeq Small RNA 5′ arm", TRUSEQ_SMALL_RNA_RA5, "r1", inferred=True))
+    else:
+        arms.append(seg("i7-side common tract", DROP_COMMON, inferred=True))
+    return Construct([*arms, *identifiers, seg("oligo-dT", "T" * 12, inferred=True)],
+                     name=f"VASA-{fmt} capture oligo (schematic)")
 
 
 def ivt_template(fmt: str) -> Construct:
@@ -160,47 +195,57 @@ def drop_i7_primer(index: str) -> Construct:
                       seg("15-nt common sequence", DROP_COMMON)], name="VD_ILMN8_i7")
 
 
-def plate_library() -> Construct:
-    """Final VASA-plate molecule at the resolution supported by the defining paper."""
+def plate_primers():
+    rp1_arm = TRUSEQ_SMALL_RNA_RA5.removesuffix("CGATC")
+    forward = Construct([
+        seg("P5", P5, "p5", inferred=True),
+        seg("RP1 priming arm", rp1_arm, "r1", inferred=True),
+    ], name="Inferred plate RP1 family")
+    reverse = Construct([
+        seg("P7", P7, "p7", inferred=True),
+        inferred("i7", "[plate index; width unassigned]", "cbc"),
+        seg("RPI priming arm", TRUSEQ_SMALL_RNA_PCR_ARM, "r2", inferred=True),
+    ], name="Inferred plate RPI family")
+    return forward, reverse
+
+
+def plate_library(copied_cdna):
+    forward, reverse = plate_primers()
+    first = PrimerExtension(copied_cdna, forward, len(forward.segments[-1]),
+                            "The candidate RP1 3′ arm anneals to the copied 5′ Small RNA adapter.")
+    second = PrimerExtension(first.product("RP1-initiated strand"), reverse, len(RA3),
+                             "The candidate RPI 3′ arm anneals to the RA3 copy on the first PCR daughter.")
+    product = PrimerExtension(
+        second.product("RPI-initiated strand"), forward, len(forward.segments[-1]),
+        "Reciprocal copying preserves both PCR-added termini in the plate duplex.",
+    ).product("Inferred VASA-plate TruSeq Small RNA library")
+    old_names = ("P5", "RP1 arm", "Read 1 arm continuation", "UFI", "cell barcode",
+                 "poly(T)", "RNA-derived insert", "RPI arm complement", "i7", "P7 complement")
+    return Construct(tuple(replace(part, name=name) for name, part in zip(old_names, product, strict=True)),
+                     name=product.name), second
+
+
+def drop_library(copied_cdna: Construct, i7_daughter: Construct) -> Construct:
+    """Build the VASA-drop readout with a supported i7-side inference."""
+    interval_names = ("fragment cDNA", "poly(A) copy", "UFI'", "barcode 2'",
+                      "bead linker", "barcode 1'", "common sequence'")
+    copied_interval = copied_cdna.slice("5′ / fragment cDNA'", "5′ / i7-side common tract'")
+    read_interval = tuple(replace(part, name=name)
+                          for part, name in zip(copied_interval, interval_names, strict=True))
+    p7, i7 = i7_daughter.segments[:2]
     con = Construct([
-        inferred("plate P5-side PCR arm", "[plate P5-side arm]", "p5"),
-        seg("UFI", "N" * UFI_LEN, "umi", placeholder=True),
-        seg("cell barcode", "N" * PLATE_BARCODE_LEN, "cbc", placeholder=True),
-        seg("poly(T) read-through", "T" * 12),
-        seg("fragment cDNA", "X" * 24, placeholder=True),
-        seg("RA3", RA3, "r2"),
-        inferred("plate P7-side PCR arm", "[plate P7-side arm]", "p7"),
-    ], name="VASA-plate final library")
-    _require_order(con, ("UFI", "cell barcode", "poly(T) read-through", "fragment cDNA", "RA3"))
-    return con
-
-
-def drop_library(copied_cdna=None) -> Construct:
-    """Final VASA-drop molecule using paper-supported read boundaries.
-
-    The disputed ligation-adapter/bead-linker sequence is deliberately represented
-    only by a role placeholder.
-    """
-    read_interval = (
-        seg("fragment cDNA", "X" * 24, placeholder=True),
-        poly_a("poly(A) copy"),
-        seg("UFI'", "N" * UFI_LEN, "umi", placeholder=True),
-        seg("barcode 2'", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True),
-        inferred("bead linker", "[proprietary bead linker]"),
-        seg("barcode 1'", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True),
-    )
-    if copied_cdna is not None:
-        copied_interval = copied_cdna.slice("5′ / fragment cDNA'", "5′ / barcode 1'")
-        read_interval = tuple(
-            replace(part, name=reference.name)
-            for part, reference in zip(copied_interval, read_interval, strict=True)
-        )
-    con = Construct([
-        *drop_i5_primer("N" * INDEX_LEN).segments,
+        # The printed VD_ILMN8_i5 oligos (Table 12) place P5 immediately 5' of the i5
+        # window, and the source reports an 8-cycle Index 2 read used to demultiplex.
+        # A sequenced molecule carrying that i5 therefore carries the printed P5 tail;
+        # standard Illumina flow-cell chemistry also requires P5 at this end. The
+        # junction between S5 and the insert stays open (RA3/RTP lacks an S5 site).
+        seg("P5", P5, "p5", inferred=True),
+        seg("i5", "N" * INDEX_LEN, "cbc", placeholder=True),
+        seg("S5 primer-derived interval", nx.S5, "s5", inferred=True),
+        inferred("i5 junction", "[i5-to-insert junction unassigned]"),
         *read_interval,
-        seg("common sequence'", revcomp(DROP_COMMON)),
-        seg("i7'", "N" * INDEX_LEN, "cbc", placeholder=True),
-        seg("P7'", revcomp(P7), "p7"),
+        seg("i7'", revcomp(i7.top), "cbc", placeholder=True),
+        seg("P7 complement", revcomp(p7.top), "p7", inferred=True),
     ], name="VASA-drop final library")
     _require_order(con, ("fragment cDNA", "UFI'", "barcode 2'", "bead linker",
                          "barcode 1'", "common sequence'", "i7'"))
@@ -219,8 +264,9 @@ def _require_order(con: Construct, ordered: tuple[str, ...]) -> None:
 
 def read_layouts(graph):
     """Read boundaries reported by the defining paper, checked against the models."""
-    plate, drop = plate_library(), drop_library()
-    _require_order(plate, ("UFI", "cell barcode", "poly(T) read-through"))
+    plate = graph.sequencing["plate_pcr_cleanup_2_library"].library
+    drop = graph.sequencing["drop_pcr_cleanup_2_library"].library
+    _require_order(plate, ("UFI", "cell barcode", "poly(T)"))
     _require_order(drop, ("fragment cDNA", "UFI'", "barcode 2'", "barcode 1'",
                           "common sequence'", "i7'"))
     contents = {
@@ -295,12 +341,10 @@ def protocol_graph() -> ProtocolGraph:
     rtp = graph.input("rtp", "published RTP reverse-transcription primer",
                       MaterialKind.OLIGO, state=Construct(rtp_segments(), name="RTP"))
     branch_data = (
-        ("plate", plate_input, plate_library(),
-         "VASA-plate capture oligo and PCR arm assignments remain unverified.",
+        ("plate", plate_input, PLATE_LIMIT,
          {"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 135},
          {"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}),
-        ("drop", drop_input, drop_library(),
-         "The VASA-drop bead linker and complete sequencing-primer landing sites are not published.",
+        ("drop", drop_input, DROP_LIMIT,
          {"Read 1": 247, "Index 1 (i7)": 31, "Index 2 (i5)": 8, "Read 2": 14},
          {"Read 1": "include", "Index 1 (i7)": "extract",
           "Index 2 (i5)": "demultiplex", "Read 2": "extract"}),
@@ -309,20 +353,34 @@ def protocol_graph() -> ProtocolGraph:
         "total_rna", "heat_condition", "fragmentation", "repair_enzymes", "end_repair",
         "poly_a_polymerase", "poly_a_tailing", "format_split", "reverse_transcriptase",
         "ds_polymerase", "t7_polymerase", "rnase_h", "ra3", "rna_ligase", "rtp"]
-    for fmt, branch_input, final, limitation, lengths, uses in branch_data:
+    for fmt, branch_input, limitation, lengths, uses in branch_data:
         capture = graph.input(f"{fmt}_capture_oligo", f"VASA-{fmt} capture oligo",
                               MaterialKind.OLIGO, state=capture_primer(fmt), inferred=True,
-                              source=unresolved)
+                              source=DROP_I7_SOURCE if fmt == "drop" else unresolved)
         ivt_template_state = ivt_template(fmt)
         first_view = Scene()
         first_view.strand("first cDNA", list(ivt_template_state))
         first = graph.product(f"{fmt}_first_strand", f"VASA-{fmt} barcoded first-strand cDNA",
                               MaterialKind.MOLECULAR, state=first_view,
                               inferred=True, source=unresolved)
+        rt_inputs = ((branch_input, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL))
+        rt_source = unresolved
+        if fmt == "drop":
+            rt_source = "Salmen et al. published VASA-drop Methods, PMC9750877 JATS line 386"
+            drop_rt = graph.input("drop_rt_enzyme", "SuperScript III in the reverse-transcription injection",
+                                  MaterialKind.CATALYST, source=rt_source)
+            drop_dntps = graph.input("drop_rt_dntps", "dNTPs in the injected mixture", MaterialKind.MOLECULAR,
+                                     source=rt_source)
+            drop_rt_hold = graph.input("drop_rt_hold", "50 °C for 2 h in the collected droplet fraction",
+                                       MaterialKind.CONDITION, source=rt_source)
+            rt_inputs += ((drop_rt, InputRole.CATALYST), (drop_dntps, InputRole.NUCLEOTIDES),
+                          (drop_rt_hold, InputRole.CONDITION))
+            graph.declare_reviewed_scope((drop_rt.id, drop_dntps.id, drop_rt_hold.id), rt_source)
+        else:
+            rt_inputs += ((rt, InputRole.CATALYST),)
         graph.react(f"{fmt}_rt", f"Barcode and reverse-transcribe VASA-{fmt} RNA",
                     StepKind.REVERSE_TRANSCRIPTION,
-                    ((branch_input, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL),
-                     (rt, InputRole.CATALYST)), (first,), source=unresolved)
+                    rt_inputs, (first,), source=rt_source)
         template_view = schematic_duplex(ivt_template_state)
         template_view.strands["top"].label = "Promoter-bearing coding DNA strand"
         template_view.strands["bottom"].label = "Complementary T7 template DNA strand"
@@ -330,7 +388,15 @@ def protocol_graph() -> ProtocolGraph:
                                  MaterialKind.MOLECULAR, state=template_view,
                                  chemical_state=ivt_template_state, inferred=True, source=unresolved)
         if fmt == "drop":
-            drop_source = "Salmen et al. published VASA-drop Methods, PMC9750877 JATS line 386"
+            drop_source = rt_source
+            heat_stop = graph.input("drop_rt_heat_stop", "70 °C for 20 min", MaterialKind.CONDITION,
+                                    source=drop_source)
+            stopped = graph.product("drop_heat_stopped_cdna", "Droplets containing heat-stopped first-strand cDNA",
+                                    MaterialKind.MOLECULAR, state=first.state)
+            graph.react("drop_stop_rt", "Heat-inactivate reverse transcription before breaking the droplets",
+                        StepKind.THERMAL_TREATMENT,
+                        ((first, InputRole.TEMPLATE), (heat_stop, InputRole.CONDITION)), (stopped,),
+                        changes_molecule=False, source=drop_source)
             demulsifier = graph.input("drop_demulsifier", "HFE-7500 and perfluoro-1-octanol workup",
                                        MaterialKind.CONDITION, source=drop_source)
             recovered_droplets = graph.product("drop_recovered_cdna", "First-strand cDNA recovered from one drop fraction",
@@ -338,10 +404,11 @@ def protocol_graph() -> ProtocolGraph:
             oil = graph.product("drop_discarded_oil", "Physically removed mineral and fluorocarbon oil",
                                 MaterialKind.WASTE)
             graph.react("drop_demulsify_cdna", "Break the emulsion and recover the fraction for inDrop workup",
-                        StepKind.EXTRACTION, ((first, InputRole.TEMPLATE), (demulsifier, InputRole.CONDITION)),
+                        StepKind.EXTRACTION, ((stopped, InputRole.TEMPLATE), (demulsifier, InputRole.CONDITION)),
                         (recovered_droplets, oil), changes_molecule=False, source=drop_source)
             graph.discard(oil, "The removed oil leaves the preparation. Loss of individual cDNA classes is unassigned.")
-            graph.declare_reviewed_scope((demulsifier.id, "drop_demulsify_cdna"), drop_source)
+            graph.declare_reviewed_scope((heat_stop.id, "drop_stop_rt", demulsifier.id, "drop_demulsify_cdna"),
+                                         drop_source)
             first = recovered_droplets
         graph.react(f"{fmt}_second_strand", f"Make the VASA-{fmt} double-stranded IVT template",
                     StepKind.EXTENSION,
@@ -505,18 +572,23 @@ def protocol_graph() -> ProtocolGraph:
                                         chemical_state=recovered.chemical_state,inferred=True)
         remaining = graph.product(f"{fmt}_ra3_reserve", "Remaining aRNA eluate",
                                     MaterialKind.MOLECULAR,state=recovered.state)
-        graph.react(f"{fmt}_allocate_ra3_input", "Take 5 µL of aRNA eluate for ligation",
+        graph.react(f"{fmt}_allocate_ra3_input", "Take an aRNA aliquot for ligation",
                     StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (ligation_input, remaining),
                     changes_molecule=False,source=finish_source)
         graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, "Remainder lies outside the ligation aliquot."))
         graph.declare_reviewed_scope((dnase.id,dnase_conditions.id,beads.id,
                                       f"{fmt}_digest_depletion_probes",f"{fmt}_cleanup_depleted_arna",
                                       f"{fmt}_allocate_ra3_input"),finish_source)
-        ligated_reference = ligated_arna()
-        if fmt == "drop":
-            ligated_reference = Construct([
-                *depleted.chemical_state, ligated_reference.segments[-1],
-            ], name="Representative barcoded VASA-drop aRNA with ligated RA3")
+        branch_ra3, branch_rtp = ra3, rtp
+        if fmt == "plate":
+            branch_ra3 = graph.input("plate_ra3", "Candidate plate RA3 adapter", MaterialKind.ADAPTER,
+                                     state=ra3_end(), inferred=True, source=PLATE_SOURCE)
+            branch_rtp = graph.input("plate_rtp", "Candidate plate RTP primer", MaterialKind.OLIGO,
+                                     state=rtp.state, inferred=True, source=PLATE_SOURCE)
+            graph.declare_reviewed_scope((branch_ra3.id, branch_rtp.id), PLATE_SOURCE)
+        ligated_reference = Construct([
+            *depleted.chemical_state, ligated_arna().segments[-1],
+        ], name=f"Representative barcoded VASA-{fmt} aRNA with ligated RA3")
         ligated_view = Scene()
         ligated_view.strand("ligated aRNA", list(ligated_reference), mod3="SpC3",
                             label=ligated_reference.name)
@@ -527,8 +599,8 @@ def protocol_graph() -> ProtocolGraph:
                                 chemical_state=ligated_reference)
         graph.react(f"{fmt}_ra3_ligation", f"Ligate RA3 to VASA-{fmt} aRNA",
                     StepKind.LIGATION,
-                    ((ligation_input, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
-                     (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry(ra3.state, ligation_input.state))
+                    ((ligation_input, InputRole.TEMPLATE), (branch_ra3, InputRole.STRUCTURAL),
+                     (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry(branch_ra3.state, ligation_input.state))
         anneal_source = "VASA-seq published Methods, downstream library preparation, PMC9750877 line 390"
         anneal_hold = graph.input(f"{fmt}_rtp_anneal_conditions", "Source RTP anneal hold and rapid cooling",
                                   MaterialKind.CONDITION,source=anneal_source)
@@ -536,26 +608,20 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.MOLECULAR,state=ligated.state,
                                chemical_state=ligated.chemical_state)
         carried_primer = graph.product(f"{fmt}_rtp_carried", "RTP already added before reverse transcriptase",
-                                       MaterialKind.OLIGO,state=rtp.state)
+                                       MaterialKind.OLIGO,state=branch_rtp.state)
         graph.react(f"{fmt}_rtp_anneal","Prepare adapter-ligated aRNA with RTP before reverse transcriptase",
                     StepKind.HYBRIDIZATION,
-                    ((ligated,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(anneal_hold,InputRole.CONDITION)),
+                    ((ligated,InputRole.TEMPLATE),(branch_rtp,InputRole.STRUCTURAL),(anneal_hold,InputRole.CONDITION)),
                     (primed,carried_primer),source=anneal_source)
         graph.declare_reviewed_scope((anneal_hold.id,f"{fmt}_rtp_anneal"),anneal_source)
         cdna_state = Scene()
-        copying = copied_cdna = None
-        if fmt == "drop":
-            copying = PrimerExtension(
-                ligated.chemical_state, rtp.state,
-                len(RA3), "The source-reported drop RTP anneals to RA3; the 5′ G overhangs.",
-                template_mod3="SpC3",
-            )
-            copied_cdna = copying.product("Representative RTP-extended VASA-drop cDNA")
-            cdna_state.strand("copied_cdna", list(copied_cdna), label=copied_cdna.name)
-        else:
-            cdna_state.strand("plate_cdna", [
-                seg("Unassigned plate cDNA", "[plate cDNA and adapter boundaries]", placeholder=True),
-            ], label="Plate cDNA; cited adapter and primer assignments unresolved")
+        copying = PrimerExtension(
+            ligated.chemical_state, branch_rtp.state,
+            len(RA3), "RTP anneals to the ligated RA3 arm with its 5′ G overhanging.",
+            template_mod3="SpC3",
+        )
+        copied_cdna = copying.product(f"Representative RTP-extended VASA-{fmt} cDNA")
+        cdna_state.strand("copied_cdna", list(copied_cdna), label=copied_cdna.name)
         post_rt = Scene()
         copied_strand = next(iter(cdna_state.strands.values()))
         post_rt.strand(copied_strand.name, copied_strand.segs, label=copied_strand.label)
@@ -600,20 +666,12 @@ def protocol_graph() -> ProtocolGraph:
                                      "Subsequent use of the other half remains open."))
         primers = graph.input(f"{fmt}_pcr_primers", f"VASA-{fmt} terminal PCR-primer set",
                               MaterialKind.MOLECULAR, inferred=True, source=unresolved)
-        forward_state = reverse_state = None
-        primer_source = unresolved
-        pcr_geometry_limit = limitation
+        forward_state, reverse_state = (plate_primers() if fmt == "plate" else (None, None))
+        primer_source = PLATE_SOURCE
         if fmt == "drop":
             forward_state = drop_i5_primer("N" * INDEX_LEN)
             reverse_state = drop_i7_primer("N" * INDEX_LEN)
             primer_source = "Published Supplementary Table 12, VD_ILMN8 families with unassigned members"
-            pcr_geometry_limit = (
-                "The recovered aliquot is a single-stranded RTP-extended cDNA. "
-                "Its modeled known intervals do not establish a complementary site for "
-                "either published VD_ILMN8 3′ tail. The terminal library contains primer-derived "
-                "sequence but cannot establish a site on the incoming cDNA. "
-                "The distal adapter and linker intervals and first PCR copy remain open."
-            )
         primer_forward = graph.product(f"{fmt}_pcr_forward", "Forward member of terminal PCR set",
                                       MaterialKind.OLIGO, state=forward_state,
                                       inferred=fmt == "plate", source=primer_source)
@@ -651,17 +709,23 @@ def protocol_graph() -> ProtocolGraph:
                       (pcr_polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL),
                       (water, InputRole.CONDITION))
         cycling_template = aliquot
-        cycling_limit = pcr_geometry_limit
+        cycling_limit = limitation
+        if fmt == "plate":
+            final, reciprocal = plate_library(aliquot.chemical_state)
         if fmt == "drop":
-            final = drop_library(aliquot.chemical_state)
             initial_program = graph.input("drop_founder_program", "98 °C for 2 min; then two cycles of 98 °C for 20 s, 55 °C for 30 s and 72 °C for 40 s",
                                           MaterialKind.CONDITION, source=recovery_source)
+            i7_geometry = StrandPCRGeometry(aliquot.state, (
+                PCRStrandContact("copied_cdna", primer_reverse.id, reverse_state, len(DROP_COMMON)),
+            ), "The inferred copied 15-base tract pairs with the published i7 primer tail. "
+               "The printed i5 contact remains open.")
+            i7_product = i7_geometry.bindings()[0].product("Inferred i7-initiated PCR daughter")
+            final = drop_library(aliquot.chemical_state, i7_product)
             founder_state = deepcopy(aliquot.state)
-            founder_state.strand("founding copy class", (
-                role("Possible early primer extension products; exact boundaries unassigned"),
-            ), label="Alongside retained source cDNA")
-            founded = graph.product("drop_founding_mixture", "Mixed cDNA preparation after the first two PCR cycles",
-                                    MaterialKind.MOLECULAR, state=founder_state)
+            founder_state.strand("i7 daughter", list(i7_product), label=i7_product.name)
+            founded = graph.product("drop_founding_mixture", "cDNA and inferred i7 daughter after early PCR",
+                                    MaterialKind.MOLECULAR, state=founder_state, inferred=True,
+                                    source=DROP_I7_SOURCE)
             carried = tuple(
                 (graph.product(item.id + "_carried", item.label + " in the same PCR tube",
                                item.kind, state=item.state), port)
@@ -671,21 +735,30 @@ def protocol_graph() -> ProtocolGraph:
                         StepKind.PCR, ((aliquot, InputRole.TEMPLATE), *pcr_inputs,
                                        (initial_program, InputRole.CONDITION)),
                         (founded, *(item for item, _ in carried)), source=recovery_source,
-                        geometry=PCRGeometry.unavailable(aliquot.state, reason=pcr_geometry_limit))
+                        geometry=i7_geometry)
             graph.declare_reviewed_scope((initial_program.id, "drop_founder_cycles"), recovery_source)
             pcr_inputs = carried
             cycling_template = founded
             cycling_limit = (
-                "The tube carries the RTP-derived strand and any founding products after the "
-                "two lower-temperature cycles. The founding products' primer-occupied sites "
-                "and boundaries remain unassigned."
+                "The inferred i7 daughter carries P7. The published RA3/RTP region does not "
+                "establish a site for i5 or the complementary full-length PCR copy."
             )
+        geometry = (
+            StrandPCRGeometry(aliquot.state, (
+                PCRStrandContact("copied_cdna", primer_forward.id, forward_state,
+                                 len(forward_state.segments[-1])),
+            ), "Candidate RP1 binds the RA5 copy on recovered plate cDNA. "
+               "The complementary RPI contact is on the daughter.")
+            if fmt == "plate" else PCRGeometry.unavailable(cycling_template.state, reason=cycling_limit)
+        )
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
-                                state=final, inferred=True, source=unresolved)
+                                state=final, inferred=True, source=primer_source)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,
                     ((cycling_template, InputRole.TEMPLATE), *pcr_inputs, (program, InputRole.CONDITION)),
-                    (library,), geometry=PCRGeometry.unavailable(
-                        cycling_template.state, reason=cycling_limit), source=primer_source)
+                    (library,), geometry=geometry, source=primer_source)
+        if fmt == "plate":
+            graph.annotate(DetailView("plate_pcr", "RPI contact on the RP1 daughter",
+                                      reciprocal.statement, state=reciprocal.rows()))
         for cleanup_round in (1, 2):
             cleanup_id = f"{fmt}_pcr_cleanup_{cleanup_round}"
             cleanup_beads = graph.input(f"{cleanup_id}_beads", "AMPure XP for 0.8× cleanup",
@@ -703,8 +776,14 @@ def protocol_graph() -> ProtocolGraph:
             graph.declare_reviewed_scope((cleanup_beads.id, cleanup_id, recovered_library.id),
                                          recovery_source)
             library = recovered_library
+        plate_contacts = (
+            sp.SeqPrimer("Read 1", "Candidate Small RNA Read 1 contact", TRUSEQ_SMALL_RNA_RA5),
+            sp.SeqPrimer("Read 2", "Candidate Small RNA Read 2 contact", TRUSEQ_SMALL_RNA_PCR_ARM),
+            sp.SeqPrimer("Index 1 (i7)", "Candidate Small RNA index contact",
+                         revcomp(TRUSEQ_SMALL_RNA_PCR_ARM)),
+        ) if fmt == "plate" else ()
         graph.sequence(library, SequencingPlan(
-            limitation=limitation, acquired_roles=tuple(lengths),
+            library=final, primers=plate_contacts, limitation=limitation, acquired_roles=tuple(lengths),
             read_lengths=lengths, read_uses=uses))
         reviewed.extend((
             f"{fmt}_capture_oligo", f"{fmt}_rt", f"{fmt}_second_strand",

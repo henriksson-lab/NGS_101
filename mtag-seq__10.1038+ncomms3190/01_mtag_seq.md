@@ -83,3 +83,17 @@ GEO accession still identifies microarray data. No sequencing reads were
 sampled.
 [Defining sequencing Methods](https://www.nature.com/articles/ncomms3190)
 [Contemporaneous kit comparison, pp. 71–72](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf)
+
+## Standard-chemistry review and page completion (2026-12-21)
+
+The remaining hold covered the historical Illumina multiplexing stocks and
+read contacts. The study does not modify that chemistry, so under the
+2026-12-20 standard-chemistry rule the Index PE adapter, InPE 1.0/2.0
+primers, index primer and the kit's free-adapter cleanup are drawn as
+inferred kit-family sequences and steps without an exact lot or manual
+revision. The index member stays a placeholder and the index-read
+acquisition is open. GSE36305 is the mTAG-chip array deposit; no raw
+sequencing run is identified, and no adapter or junction question remains
+that reads would resolve. The page now places the sequencing readout after
+the workflow, uses TruSeq-compatible read sites on the final library and
+keeps reaction conditions out of the step labels.

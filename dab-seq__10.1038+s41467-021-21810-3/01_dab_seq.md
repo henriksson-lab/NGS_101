@@ -188,3 +188,20 @@ against the selected template after denaturation. The capture probe overlaps
 the site before heating. Its occupancy during PCR, the opposing P5 contact,
 and the selected index member remain open.
 [Published Methods and Supplementary Table 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC7952600/)
+
+## Genomic panel ends (2026-12-20)
+
+🟢 Supplementary Table 1 (MOESM1 p. with "DNA panel primer sequences")
+prints every forward and reverse panel primer and states one reverse-primer
+5′ adapter, `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG`, not repeated in the rows.
+🟡 Computed: that adapter is the Nextera S7 handle followed by the mosaic end.
+The DNA library PCR uses "Nextera P7 primers (N7XX)" (Methods), so the N7XX
+S7 arm pairs with the adapter complement carried by every panel amplicon;
+the model now draws this contact on a representative RUNX1_3 amplicon
+(forward `AGTGGGCTCCATCTGGTAC*T*T*A`, reverse `CCACAATAGGACATCGGCAGAAA`).
+The Methods state that the RUNX1_4 reverse primer was removed from the pool
+so that the RUNX1_4 forward primer captures the antibody tags; the page now
+says this instead of calling the panel unresolved. 🔴 Mission Bio does not
+print the Tapestri V1 bead handle and cell-barcode oligo that the custom P5
+primer binds, and the paper does not map P5/N7XX index members to patient
+libraries; those stay labelled placeholders.

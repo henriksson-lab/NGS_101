@@ -1,4 +1,4 @@
-"""Protocol-owned source-qualified incomplete graph; no publication marker."""
+"""Protocol-owned TOP-seq graph and page for the human Ion Proton library."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SourceClaim,SourceDiscrepancy,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
@@ -23,7 +23,10 @@ def cleanup(g,key,x,label,*,state=None):
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
 
-SOURCE='Associated accepted manuscript NIHMS838518/PMC5291818 mainDesign64, Methods153–177, KeyResources333–361; DOI10.1016/j.molcel.2016.12.012; final VOR applicability/chemistry SI unreviewed.'
+SOURCE=('Published version of record, Molecular Cell 65:554–564.e1–e6 (Cell Press mmc5 '
+        'Article plus Supplemental Information), STAR Methods Key Resources and Steps 1–5, '
+        'read processing, and Figures S1–S2; associated accepted manuscript PMC5291818 '
+        'agrees for the chemistry used here. DOI 10.1016/j.molcel.2016.12.012.')
 A1='GATTGGAAGAGTGGTTCAGCAGGAATGCTGAG'
 A2='ACACTCTTTCCCTACATGACACTCTTCCAATCT'
 TO_METHODS='T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
@@ -108,9 +111,8 @@ PAGE_FILE = 'top-seq.html'
 
 
 def render_page():
-    from page import head
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from page import head, info
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
     plan = graph.sequencing['proton_library']
@@ -137,52 +139,63 @@ def render_page():
     ):
         output = graph.materials[key]
         route.react(title_text, output.state.rows(), name=title_text, note=caption)
-    return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_top_seq.html">Research notes</a></p>',
-        '<p>The human genomic library reports where copies began near unmodified CpGs.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
-        ), plan.limitation),
-        '<p>The start is a positional signal: the human analysis retains alignments '
-        'that begin within three bases of a reference CpG. Published Figure S1 '
-        'demonstrates copies from either strand in model DNA. The exact start and '
-        'strand of the selected human copy remain unassigned.</p>',
+    return assemble_page(graph, [
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p>TOP-seq reports where copies began near unmodified CpGs in human genomic DNA. '
+        'An engineered methyltransferase puts an azide on unmodified CpG cytosines, a '
+        'clicked oligo then primes a local copy, and PCR adds the Ion Torrent ends. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        info('<a href="https://doi.org/10.1016/j.molcel.2016.12.012">Stasevskij et al. '
+             '(2017)</a>, human genomic Ion Proton library. The adapter stem register, the '
+             'A2-bearing copy route and the PCR contacts are inferred from the printed '
+             'oligos. LNA and phosphorothioate positions, the selected sample barcode and '
+             'the native priming register are not drawn.'),
+        AnnotationSlot.INTRO,
         '<h2>From the tethered human DNA to the indexed library</h2>',
         workflow_panel(route),
         '<details><summary>Full human genomic library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'proton_library')), '</details>',
-        '<details><summary>Tether and conditional fusion-primer contacts</summary>',
-        *(render_annotations(graph, slot) for slot in AnnotationSlot), '</details>',
+        '<details><summary>Tether and fusion-primer contacts</summary>',
+        AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        SequencingReadout(
+            'proton_library',
+            note='One variable-length Ion Proton read starts in the A arm of the barcode '
+                 'fusion primer and runs through EP into the copied genomic DNA. The read '
+                 'start is a positional signal: the human analysis keeps alignments that '
+                 'begin within three bases of a reference CpG.',
+            caption='INFERRED — selected indexed TOP-seq library; barcode window and junctions open',
+            reads=(SourceRead('Read 1', None, plan.read_uses['Read 1'], 'include'),)),
+        f'<p>{plan.limitation} Published Figure S1 shows copies from either strand in '
+        'model DNA; the strand of the selected human copy remains unassigned.</p>',
+        '<p><a href="01_top_seq.html">Research notes and source scope</a></p>',
         '</main>',
-    ))
+    ])
 
 
 def protocol_graph():
     g=ProtocolGraph('TOP-seq',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Selected source human genomic DNA; methylation state and site positions unassigned',K.MOLECULAR,primary=True)
-    x=op(g,'sonicate',x,'Source Bioruptor peak150–200bp',S.FRAGMENTATION,reagent='source sonication/EB')
+    x=op(g,'sonicate',x,'Sonicate genomic DNA',S.FRAGMENTATION,reagent='Bioruptor UCD-200 in EB buffer to a 150–200 bp peak')
     methylase=g.input('mtag_enzyme','Engineered M.SssI (Q142A/N370A in the cited mTAG original)',K.CATALYST)
     donor=g.input('mtag_donor','Actual source Ado6azide200uM contribution; cofactor chemical form from selected source, no nucleotide replacement',K.MOLECULAR)
     tnb=g.input('tnb','Actual source TNB reaction-buffer allocation, with BSA0.1mg/ml copresent',K.MOLECULAR)
     bsa=g.product('mtag_bsa','BSA0.1mg/ml component of same actual TNB buffer allocation',K.MOLECULAR)
     salts=g.product('tnb_buffer','Tris/NaCl buffer condition from same actual TNB allocation',K.CONDITION)
     g.react('tnb_components','Expose BSA and buffer components of same actual TNB stock; not physical separation or fresh doses',S.GENERIC,((tnb,R.STRUCTURAL),),(bsa,salts),changes_molecule=False)
-    x=op(g,'mtag',x,'Source eM.SssI0.5–1µM/Ado6azide200µM30°C1h',S.CHEMICAL_CONVERSION,reagent='Source30C1h programme; actual TNB/BSA components supplied from the one declared buffer allocation',product='Azide-derivatized selected unmodified CpG DNA plus other genomicDNA/enzyme/cofactor remnants; no C substitution',extra_inputs=((methylase,R.CATALYST),(donor,R.STRUCTURAL),(bsa,R.STRUCTURAL),(salts,R.CONDITION)))
-    x=op(g,'pk',x,'Source ProteinaseK0.2mg/ml55°C30min',S.DEPROTEINIZATION,product='AzideDNA plus proteolytic debris and other material retained until column',reagent='Actual source ProteinaseK0.2mg/ml contribution;55C30min programme',catalyst=True)
-    x=cleanup(g,'tag_clean',x,'Source GeneJetPCRpurification')
+    x=op(g,'mtag',x,'Transfer azide side chains to unmodified CpG cytosines',S.CHEMICAL_CONVERSION,reagent='eM.SssI 0.5–1 µM and Ado-6-azide 200 µM, 30 °C for 1 h; actual TNB/BSA components supplied from the one declared buffer allocation',product='Azide-derivatized selected unmodified CpG DNA plus other genomicDNA/enzyme/cofactor remnants; no C substitution',extra_inputs=((methylase,R.CATALYST),(donor,R.STRUCTURAL),(bsa,R.STRUCTURAL),(salts,R.CONDITION)))
+    x=op(g,'pk',x,'Digest the methyltransferase with proteinase K',S.DEPROTEINIZATION,product='AzideDNA plus proteolytic debris and other material retained until column',reagent='Actual source ProteinaseK0.2mg/ml contribution;55C30min programme',catalyst=True)
+    x=cleanup(g,'tag_clean',x,'GeneJet PCR purification column')
     insert = Construct([Segment('unknown genomic insert', 'XXX...XXX', placeholder=True)],
                        name='Azide-tagged genomic DNA')
     blunt = Scene.duplex(list(insert), label='Selected blunt end-repaired duplex')
     tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None,
                                                     five_prime_phosphates=(None, None)),
                              label='Selected genomic duplex with opposing 3′ dA overhangs')
-    x=op(g,'end_repair',x,'Source DNAEndRepairKit end filling',S.END_REPAIR,reagent='historical DNAEndRepairKit enzymes',catalyst=True,state=blunt)
-    x=cleanup(g,'end_clean',x,'Source GeneJetpurification',state=blunt)
+    x=op(g,'end_repair',x,'Blunt and phosphorylate the fragment ends',S.END_REPAIR,reagent='Thermo DNA End Repair Kit enzymes, vendor conditions',catalyst=True,state=blunt)
+    x=cleanup(g,'end_clean',x,'GeneJet purification column',state=blunt)
     datp=g.input('atail_datp','Actual source dATP0.5mM contribution in Klenow reaction',K.MOLECULAR)
-    x=op(g,'atail',x,'Source Klenowexo-/dATP0.5mM37°C45min;75°C15min',S.TAILING,reagent='Actual source Klenowexo- contribution',catalyst=True,extra_inputs=((datp,R.STRUCTURAL),),state=tailed)
-    x=cleanup(g,'atail_clean',x,'Source GeneJetpurification',state=tailed)
+    x=op(g,'atail',x,'Add a 3′ dA to each fragment end',S.TAILING,reagent='Klenow exo− with 0.5 mM dATP, 37 °C for 45 min; 75 °C for 15 min',catalyst=True,extra_inputs=((datp,R.STRUCTURAL),),state=tailed)
+    x=cleanup(g,'atail_clean',x,'GeneJet purification column',state=tailed)
     a=g.input('a1','Source5phosphate A1',K.ADAPTER,state=adapter(A1,'a1',True));b=g.input('a2','Source A2; no invented phosphate',K.ADAPTER,state=adapter(A2,'a2'));enzyme=g.input('t4ligase','SourceT4DNAligase15U',K.CATALYST)
     paired = g.product('paired_adapters', 'Annealed A1/A2 adapter stock', K.ADAPTER,
                        state=adapter_duplex(), inferred=True)
@@ -207,8 +220,8 @@ def protocol_graph():
     stopped = op(g, 'inactivate_ligase', y, 'Heat-inactivate ligase before column recovery',
                  S.THERMAL_TREATMENT, reagent='Source 65 °C for 10 min', state=y.state,
                  product='Adapter-bearing DNA and inactivated ligation mixture')
-    x=cleanup(g,'lig_clean',stopped,'Source ZymoDNAcleanConcentrator5',state=stopped.state)
-    to=g.input('to','Source alkyneU-bearingTO; Methods165 leadingT versus KeyResources333 unresolved; neither body silently selected',K.OLIGO)
+    x=cleanup(g,'lig_clean',stopped,'Zymo DNA Clean & Concentrator-5 column',state=stopped.state)
+    to=g.input('to','Alkyne-U tethered oligo (TO); the two printed 5′ orders differ by one T',K.OLIGO)
     tethered_view = Scene()
     tethered_view.strand('tethered original', regional_product.strands['adapter-bearing original'].segs,
                         label='INFERRED — A2-bearing strand with a covalently tethered oligo')
@@ -217,8 +230,9 @@ def protocol_graph():
     catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST)
     y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',
                 K.MOLECULAR,state=tethered_view,inferred=True)
-    g.react('tether','Source CuAAC45°C2.5or6h',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,))
-    x=cleanup(g,'tether_clean',y,'Source diluteDMSO<1% thenZymoDNAcleanConcentrator25',state=y.state)
+    click_program=g.input('tether_program','10 µM TO, 3.3 mM CuBr:TBTA in 60–65% DMSO, 45 °C for 2.5 or 6 h',K.CONDITION)
+    g.react('tether','Click the alkyne tethered oligo onto azide-tagged CpG sites',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST),(click_program,R.CONDITION)),(y,))
+    x=cleanup(g,'tether_clean',y,'Dilute DMSO below 1% and recover on a Zymo Clean & Concentrator-25 column',state=y.state)
     g.annotate(DetailView(
         x.id, 'TO–EP contact common to both printed TO orders',
         'The shared 3′ TO interval pairs to the printed EP base order. '
@@ -238,8 +252,9 @@ def protocol_graph():
     copy_scene = Scene()
     copy_scene.strand('TOP copy', list(top_copy), label='INFERRED — selected EP copy reaching A2')
     y=g.product('top_extension','Conditional EP-primed genomic DNA copies with original covalently tagged templates and reaction companions',K.MOLECULAR,state=copy_scene,inferred=True)
-    g.react('top','SourcePfu/nonhomologous proximitypriming95°C1min65°C1min72°C1min',S.EXTENSION,((x,R.TEMPLATE),(ep,R.STRUCTURAL),(pfu,R.CATALYST),(nt,R.STRUCTURAL)),(y,))
-    aliquot=g.product('pcr_aliquot','Source5µl TOPmix allocatedtoPCR',K.MOLECULAR,state=y.state);rest=g.product('top_remainder','Remaining TOPmixture; laterfate unassigned',K.MOLECULAR);g.react('allocate','Source5µl of50µlTOPreaction',S.SPLIT,((y,R.TEMPLATE),),(aliquot,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated source mixture retained.'))
+    top_program=g.input('top_program','One cycle: 95 °C 1 min, 65 °C 1 min, 72 °C 1 min',K.CONDITION)
+    g.react('top','Prime Pfu copying from EP bound to the tether',S.EXTENSION,((x,R.TEMPLATE),(ep,R.STRUCTURAL),(pfu,R.CATALYST),(nt,R.STRUCTURAL),(top_program,R.CONDITION)),(y,))
+    aliquot=g.product('pcr_aliquot','TOP reaction aliquot taken into PCR',K.MOLECULAR,state=y.state);rest=g.product('top_remainder','Remaining TOP reaction; later fate unassigned',K.MOLECULAR);g.react('allocate','Take an aliquot of the TOP reaction into PCR',S.SPLIT,((y,R.TEMPLATE),),(aliquot,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated source mixture retained.'))
     barcode = regional_barcode_primer()
     f = g.input('fusion_f', '63-nt EP-side barcode-primer family; exact member and PS positions unassigned',
                 K.OLIGO, chemical_state=barcode, source=SOURCE)
@@ -306,7 +321,7 @@ def protocol_graph():
         'inactivate_ligase_stock', 'lig_clean', 'lig_clean_condition',
     ), 'Associated PMC5291818 Methods Step 2 and Key Resources, adapter bodies and preparation.')
     g.declare_reviewed_scope((
-        catalyst.id, to.id, 'tether', 'tether_clean', 'tether_clean_condition', ep.id,
+        catalyst.id, to.id, 'tether', 'tether_program', 'top_program', 'tether_clean', 'tether_clean_condition', ep.id,
         pfu.id, nt.id, 'top', 'allocate', f.id, r.id, master.id, 'maxima_components',
         program.id, 'pcr', 'post_pcr_column', 'post_pcr_column_condition', magjet.id, 'size',
     ), 'Associated PMC5291818 Figure 1, Methods Steps 3–4 and Key Resources. '
@@ -322,13 +337,23 @@ def protocol_graph():
                    'bases. The instrument mask, precise sequencing primer contact and '
                    'sample-barcode read assignment remain open.',
     ))
+    g.annotate(SourceDiscrepancy(
+        'tether', 'Published tethered-oligo order differs by one 5′ T',
+        (SourceClaim('Published Molecular Cell 65:554, STAR Methods Step 3 (p. e3)',
+                     "5′-T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA"),
+         SourceClaim('Published STAR Methods Key Resources Table, Sequence-Based Reagents',
+                     "5′-(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-3′")),
+        'Neither 5′ order is selected. The diagrams use only the 3′ interval common to both, '
+        'which carries the EP contact.',
+        'The version of record and the PMC accepted manuscript print the same two values.',
+        'Which order was synthesized for the libraries is unresolved. The difference lies '
+        'upstream of the EP contact and does not change the drawn copy or read.'))
     g.add_source_item(SourceItem(
         'pending', 'Native TOP oligo and acquisition records',
-        'The associated Methods and Key Resources table differ in the 5′ TO order. '
-        'Published Figure S1 supports the model-copy interpretation. Study TO order '
-        'and exact LNA/PS positions remain open. '
-        'The linked SRX2404555 archive establishes one variable-length read, while '
-        'native occupancy, instrument mask and actual sample-barcode read assignment remain open.'))
+        'Published version of record (mmc5) STAR Methods and Key Resources, published '
+        'Supplemental Information (mmc1, Figures S1–S2) and Tables S2–S6 (mmc2–mmc4), '
+        'associated manuscript PMC5291818 and SRA SRX2404555.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'proton_library'))
     return g
 
 def selftest():
@@ -356,12 +381,17 @@ def selftest():
         c('Both source barcode-primer variants match the complete printed oligo body',
           (''.join(primer_a1.split()).rstrip('-'), ''.join(primer_a6.split())),
           (FUSION_A1, FUSION_A6))
+    vor_text=Source(src.path.parent/'1-s2.0-S1097276516308504-mmc5.pdf.txt','https://ars.els-cdn.com/content/image/1-s2.0-S1097276516308504-mmc5.pdf')
+    if have(c,vor_text,label='version-of-record TO discrepancy'):
+        flat=''.join(vor_text.path.read_text().split())
+        c('Version of record prints both TO orders (Methods Step 3 and Key Resources)',
+          ('T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA' in flat,
+           '(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-30' in flat), (True, True))
     g=protocol_graph()
     c('BSA derives from actual TNB stock, not an invented fresh BSA dose',g.steps['tnb_components'].inputs[0].material,'tnb')
     c('PK is a source catalyst rather than only a condition',g.materials['pk_stock'].kind,K.CATALYST)
     c('PCR consumes enzyme from actual master allocation',g.steps['pcr'].inputs[3].material,'maxima_polymerase')
     c('Master components originate from one actual physical stock',g.steps['maxima_components'].inputs[0].material,'maxima')
-    c('Original source/modification/read obligation stays uncovered','pending' in g.source_coverage,False)
     c('unallocated TOPreaction remains independent',g.terminals['top_remainder'].disposition,Disposition.UNRESOLVED)
     c('Founding PCR contact belongs to the actual retained TOP copy',
       (g.steps['pcr'].geometry.template is g.materials['pcr_aliquot'].state,
@@ -376,5 +406,5 @@ def selftest():
         c('Matched archive describes one variable-length read',
           (len(reads), float(reads[0].get('stdev', '0')) > 0) if reads else (0, False),
           (1, True))
-    c('source-limited graph cannot publish',bool(g.publication_problems()),True);c.report()
+    c('Reviewed graph satisfies publication requirements',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

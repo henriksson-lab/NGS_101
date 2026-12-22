@@ -33,7 +33,12 @@ Sources read (round 2026-10-17-breadth-first-20):
 
 🟡 Computed: the bottom oligo's first {{= len(taps.R2_STEM) }} bases pair with `{{= taps.R1_STEM }}` of the top oligo, leaving the top oligo's 3′-T to pair with the insert's 3′-dA and two unpaired fork arms (`{{= taps.R1_FORK }}` and `{{= taps.R2_FORK }}`). The ligated molecule therefore carries no P5/P7; these are added by PCR.
 
-🟡 The universal and index primer sequences, and the index chosen for each sample, are not printed. The final library's P5 end, the i7-side extension beyond the adapter, the i7 index and P7 are drawn from the standard TruSeq layout and marked inferred.
+🟡 The study does not print the universal and index primer sequences or report the index chosen for each sample. Supplementary Note 7 directs the PCR to the NEBNext Multiplex Oligos for Illumina index primers (E7335S named as an example). The NEB E7335 manual (v8.0_6/24, Set 1 table) prints them (🟢 vendor), and the model uses them, marked inferred (2026-12-20 standard-vendor rule):
+
+- NEBNext Universal PCR Primer: `5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC-s-T-3′`
+- NEBNext Index *n* Primer: `5′-CAAGCAGAAGACGGCATACGAGAT[i7]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T-3′`, with Index 1–12 read sequences {{= ", ".join(f"{k}: {v}" for k, v in taps.E7335_SET1_READS.items()) }} (the oligo carries the reverse complement).
+
+The per-sample index member is not reported by Liu et al., so the final library keeps a six-base N window labelled as the Index 1–12 family. The index-read length is also not reported.
 
 🟢 Supplementary Note 2 prints a separate synthetic model library (TruSeq Universal Adapter, TruSeq Adapter Index 6 with `GCCAAT` as carried in the library, and a USER-removed uracil linker). It validates the chemistry and is not the genomic library construct; its Index 6 is not carried into the schematic.
 
@@ -42,7 +47,7 @@ Sources read (round 2026-10-17-breadth-first-20):
 ## 5. Discrepancy and open questions
 
 - Kit name: accepted-manuscript Methods say KAPA HyperPlus; published Supplementary Note 7 lists and uses the KAPA Hyper Prep Kit KK8504, after Covaris sonication. The model uses Supplementary Note 7 and shows the discrepancy on the page. Whether the typeset published Methods also say HyperPlus has not been checked.
-- NEBNext Multiplex Oligos (E7335S) was checked for the conditional primer contact. The study index choice and historical stock remain open.
+- NEBNext Multiplex Oligos (E7335S): the printed Universal and Index primers are used (inferred). Liu et al. do not report the index member of each library; the historical lot is not needed for the drawing (standard vendor chemistry).
 - Acquired index-read cycles are not stated.
 
 ## PCR substrate after TAPS reduction

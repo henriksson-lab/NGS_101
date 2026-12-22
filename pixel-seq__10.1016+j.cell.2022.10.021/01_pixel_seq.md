@@ -90,8 +90,10 @@ therefore a TruSeq/Nextera hybrid with **no i5 window**: P5–TruSeq Read 1–UM
 anchor–barcode(24)–polony site–T19–cDNA–ME–S7–i7–P7. TruSeq Read 1 reads the UMI
 first and the barcode after 28 anchor bases; Read 2 reads transcript from the mosaic
 end. The earlier repository model (dual-indexed Nextera library, UMI after the barcode)
-was a modelling error, corrected in this round. The i7 length is unprinted
-(`[INDEX]`); the page shows an inferred eight-position placeholder.
+was a modelling error, corrected in this round. The i7 index is printed only as
+`[INDEX]` (IDT order, no member list); the page draws an eight-position i7 window
+inferred from the Nextera XT N7xx design (🟡), and the member stays undisclosed by the authors
+(2026-12-20 unresolved-primer round).
 
 The spatial barcode is a random 24-base polony identity rather than a finite bead
 whitelist. An informative final Nextera fragment must retain the barcode, seven-base UMI

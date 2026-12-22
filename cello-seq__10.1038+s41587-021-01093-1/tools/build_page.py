@@ -37,8 +37,9 @@ def render() -> str:
         '22-base UMI groups copies for consensus correction.</p>',
         readout,
         panel(endpoint.rows(), cls="long",
-              caption="Representative indexed cDNA duplex and symbolic motor adapter. "
-                      "The ligated end and exact passage direction remain unassigned."),
+              caption="INFERRED — representative indexed cDNA duplex with an AMX arm "
+                      "and AATGT read-start bases at each dA-tailed end. ONT does not publish the motor protein or leader, and "
+                      "which adapted strand is read remains unassigned."),
         '<h2>From the full-length cDNA to a nanopore library</h2>',
         '<p>The splint ligates the cell barcode and UMI onto the copied '
         'transcript before amplification. PCR makes duplicate families, '

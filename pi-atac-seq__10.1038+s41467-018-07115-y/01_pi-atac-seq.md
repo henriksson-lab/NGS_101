@@ -79,3 +79,19 @@ A separate analytical aliquot enters the chip assay, and the retained
 pool proceeds to sequencing. The aliquot volume and recovery of
 individual molecular classes remain unassigned.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6214962/)
+
+## Indexed PCR primers (round 2026-12-20, prose review)
+
+🟡 The well PCR now uses the Buenrostro *et al.* 2015 Supplementary Table 1
+indexed families as inferred primers: `v2_Ad1.x` = P5 + 8-base i5 index +
+`TCGTCGGCAGCGTCAGATGTGTAT` (rows 6–97) and `v2_Ad2.x` = P7 + 8-base i7 index +
+`GTCTCGTGGGCTCGGAGATGTG` (rows 99–194). Basis: the author protocol (step 34)
+adds “Ad1” and “Ad2” stocks and cites Buenrostro 2015 for its Nextera adapters,
+and the article's Discussion reports 96 × 90 adapter combinations, which fits
+these two indexed families. The PCR geometry is checked exactly on the filled
+fragment (24- and 22-base 3′ footprints). 🔴 Neither the article, its
+supplements nor the author protocol lists which index pair each well received,
+so the index bases stay variable. Reaction temperatures and cycles were moved
+from step labels into condition inputs. The article/protocol condition
+conflicts above are now declared as `SourceDiscrepancy` entries on the
+reverse-crosslink, proteinase K and indexed-PCR steps.

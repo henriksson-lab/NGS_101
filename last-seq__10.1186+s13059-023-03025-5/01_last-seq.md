@@ -25,8 +25,10 @@ Methods namesP5/P7 for firstPCR; TableS3 prints shortP5/P7 and NEBNextUniversal/
 Index; renderedFigS8 shows completedNEBNext ends. The short primers lack full
 known RT-product landing sites. The graph preserves named source reagents/order
 with unavailable first-cycle geometry; it no longer silently assigns NEBNext to
-firstPCR or shortP5/P7 to secondPCR. Completed endpointreference is not an incoming
-PCR template. SourceUMI/cellbarcode features persist through native RNA/DNA copies.
+firstPCR or shortP5/P7 to secondPCR. Figure S8a identifies the completed amplicon
+ends and Table S3 gives their oligo sequences. The graph shows these ends in the
+completed PCR output and the retained library. Source UMI and cell barcode features
+persist through native RNA and DNA copies.
 
 The17bp paired linker plus11bp closing arm supplies the sourceFigS8 28bp linker
 reference; the additional unpairedlinkerT belongs with the adjacentT/A context.
@@ -126,3 +128,8 @@ The promoter-attachment product is one source RNA strand with a covalently conne
 ### Qubit scope
 
 The published Methods report Qubit dsDNA HS quantification under **Genomic DNA contamination**, where LAST-seq and CEL-seq libraries from purified RNA and DNA were compared. The selected single-cell production workflow uses the separate **LAST-seq assay** and **Sequencing** sections. Those sections do not assign this quantification to the selected library. The Qubit record therefore belongs to the analytical comparison. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10413806/)
+
+
+## Primer and adapter placeholders (2026-12-20)
+
+🟡 The further-PCR primers are drawn as the printed Table S3 NEBNext Universal and index primers (the i7 index member and the PCR stage that installs them are not stated). The first-PCR product keeps the RandomRT handle and the T7-transcribed hairpin segment (inferred assembly of printed oligos).

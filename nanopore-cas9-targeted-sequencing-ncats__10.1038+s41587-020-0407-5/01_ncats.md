@@ -18,7 +18,7 @@ Sources read (bounded re-read 2026-10-17: JATS Results line 58, Online Methods G
 - 🟢 LSK109 sequencing adapters and Quick Ligase are added for 10 min at room temperature. A 0.3× AMPure XP cleanup with two Long Fragment Buffer washes and elution in 15 µL ONT Elution Buffer follows (protocols.io steps 13–20 first dilute the ligation with an equal volume of TE). The graph now draws this cleanup; sequencing buffer, loading beads and tether are then added, and samples run on R9.4.1 MinION or Flongle flow cells.
 - 🟢 The native, PCR-free DNA supports simultaneous long-range sequence, structural-variant and CpG-methylation observation.
 - 🟡 The page draws a target bracketed by two guide sites because that is the common whole-region design shown in Figure 1. The chemistry also supports one-sided reads and multiplexed guide sets.
-- 🔴 LSK109 adapter bases and motor attachment are proprietary; roles are shown without invented sequence.
+- 🟡 SQK-LSK109 AMX arm and 3′ dT are drawn inferred from ONT Dorado 2.1.0 LSK109 recognition motifs (see below). 🔴 ONT does not disclose the rest of the motor-bearing leader, the motor protein or the adapter modifications; that part stays a labelled role.
 
 ## Selectivity principle
 
@@ -27,4 +27,18 @@ The guide does not capture DNA by hybridization. Selectivity is encoded chemical
 
 ## Representative guide contact
 
-Supplementary Table 1 lists the human GPX1 guide gpx1_fwd1. The target-engagement step renders that published spacer as RNA and computes a complementary regional DNA view. It leaves the occupied complex, opposite flank, and exact adapter body open. The cited protocols.io revision identifies the SQK-LSK109 Adapter Mix as AMX. Oxford Nanopore documents AMX-F as a later LSK110 upgrade, so the model keeps the historical AMX body symbolic.
+Supplementary Table 1 lists the human GPX1 guide gpx1_fwd1. The target-engagement step renders that published spacer as RNA and computes a complementary regional DNA view. It leaves the occupied complex and opposite flank open. The cited protocols.io revision identifies the SQK-LSK109 Adapter Mix as AMX. Oxford Nanopore documents AMX-F as a later LSK110 upgrade, so the AMX arm is taken from the LSK109-specific Dorado motifs rather than from the later LA/AMX-F oligos.
+
+## Representative retained ends (sequencing-ends repair, 2026-12-20)
+
+🟡 The library diagram now shows a representative GPX1 target instead of 20-base placeholders. Supplementary Table 1 prints `gpx1_fwd1` (+ strand, chr3:49352525) and `gpx1_rev1` (− strand, chr3:49366169), which face each other across the target. SpCas9 cleaves 3 bp upstream of its NGG PAM. Each retained end therefore begins with the last three spacer bases followed by the PAM: `ACC` + `NGG` on the left, and `CCN` + `ATA` on the right. The adapter-donated dT and the dA tail flank these bases. The PAM N is the genomic base the source does not print, and a blunt cut is assumed; a staggered cut would shift the end bases. The adapter-donated part is described in the next section.
+
+## Inferred SQK-LSK109 AMX ends (2026-12-20 unresolved-primer round)
+
+🟡 Under the 2026-12-20 standard-vendor-chemistry rule the AMX ends are now drawn as inferred bases. ONT's Dorado 2.1.0 custom-primer documentation (`custom_primers.html.txt` lines 1390–1393 and 1449–1476) prints the SQK-LSK109 read-start motif `AATGTACTTCGTTCAGTTACGTATTGCT` and read-end motif `AGCAATACGTAACTGAACGAAGT`. The rear motif is the insert dA followed by the reverse complement of the front motif's `ACTTCGTTCAGTTACGTATTGC`, so that 22-base interval is the AMX duplex arm and the front motif's final T is the adapter 3′ dT ligated to the target dA (the model raises if the two motifs stop agreeing). The library diagram draws this arm on both ends of one doubly adapted molecule and the five extra front-motif bases `AATGT` as single-stranded leader. These motifs are software recognition templates, not oligo orders, and the cited protocols.io revision names the kit (LSK109 AMX) but prints no adapter bases. 🔴 Oxford Nanopore does not publish the remaining AMX leader, the motor protein or the adapter modifications; they remain a role token labelled as not disclosed by ONT.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The separate leader row is replaced by AATGT on both strands of the doubly adapted target.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

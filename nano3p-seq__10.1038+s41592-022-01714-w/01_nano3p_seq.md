@@ -20,8 +20,9 @@ Defining source: Begik *et al.*, [10.1038/s41592-022-01714-w](https://doi.org/10
   lines 209–216) supplies custom front/end primer recognition sequences for tail
   analysis; these are analysis parameters, not an established AMX motor-adapter sequence.
 - 🟡 The published CompA A overhang and the historical same-kit guide support
-  an inferred compatible 3′ dT at the AMX junction. The exact AMX body and
-  other strand's ligation geometry remain unresolved.
+  an inferred compatible 3′ dT at the AMX junction. The AMX duplex arm is drawn
+  from ONT-published adapter strands (see "AMX arm", 2026-12-20); ONT does not
+  disclose the leader, motor protein or bottom-strand 5′ chemistry.
 
 ## Protocol boundary
 
@@ -67,3 +68,26 @@ The selected AMX-ligated cDNA view retains the CompA end context through
 the WSB bead cleanup and loading with sequencing buffer and beads.
 The article identifies R9.4.1 flow cells, with either Flongle or MinION
 as the acquisition context. The precise motor composition remains open.
+
+## AMX arm — 2026-12-20
+
+🟡 Following the 2026-12-20 standard-vendor rule, the AMX placeholder is
+replaced by the ONT adapter arm `GTACTTCGTTCAGTTACGTATTGC` plus its 3′ dT.
+This interval is shared by the Ligation Adapter top strand printed in the ONT
+Chemistry Technical Document §15 (`CCTGTACTTCGTTCAGTTACGTATTGCT`,
+`nanopore_library.LA_TOP`) and the SQK-LSK109-era adapter template
+`AATGTACTTCGTTCAGTTACGTATTGCT`; the two differ only in the first four bases,
+which are therefore not drawn. The AMX bottom-strand arm
+`GCAATACGTAACTGAACGAAGTAC` is the 5′ part of the printed LA bottom strand and
+is drawn paired with the arm, ending at the nick opposite CompA's 3′ dA.
+🔴 ONT does not disclose the AMX leader and motor protein or the 5′-end
+chemistry of its bottom strand, so whether that strand is ligated to CompA is
+not known. The Methods trim reads with Porechop (`--extra_end_trim 0
+--end_threshold 50`) and do not state which base begins the trimmed read.
+Reaction conditions previously embedded in input names are now condition inputs.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-DCS109). The partner is now the 22-nt Dorado-supported interval (previously 23 nt taken from the Kit 14 LA).
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

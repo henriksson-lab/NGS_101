@@ -10,8 +10,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Scene, Segment, feature
-from pcr import PCRGeometry
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -28,10 +28,23 @@ P5_PARTIAL = "AATGATACGGCGACCACCGAGA"
 BEAD_P5 = il.P5
 BEAD_PARTIAL_READ1 = nx.S5
 PLATE_BC_LEN, UMI_LEN, RANDOM_LEN, BEAD_BC_LEN = 13, 8, 6, 16
-PBS1_REMAINDER = nx.READ1_PRIMER[len(nx.S5):]
-PBS1_NOTE = ("Remainder of the Read 1 primer site assumed on the RT primer 5' handle; "
-             "Figure 1B names it PBS1 and the bead primer's 3' S5 must anneal to it, "
-             "but Table S1 (the RT primer sequences) is unavailable")
+# Table S1 (published Cell supplement mmc1.xlsx), all 384 RT primers:
+# TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG-N8-[13-nt CB1]-N6.  PBS1 is the complete
+# Nextera Read 1 primer site (S5 + mosaic end); the bead primer's 3' S5 copies
+# onto it in droplets.
+PBS1 = "TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"
+if PBS1 != nx.READ1_PRIMER:
+    raise ValueError("Table S1 PBS1 is the Nextera Read 1 primer site")
+PBS1_REMAINDER = PBS1[len(nx.S5):]
+PBS1_NOTE = "RT primer PBS1 constant after S5 (Table S1, all 384 primers)"
+NEXTERA_SCOPE = ("INFERRED — standard Illumina Nextera XT chemistry (kit FC-131-1096 and Index "
+                 "Kit FC-131-2001 named in STAR Methods); the article does not print the adapter "
+                 "or N7 primer sequences")
+N7_PRIMER = Construct([seg("P7", il.P7, "p7", inferred=True),
+                       seg("N7 index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                           feature=feature("sample_i7", "sample_index", "unknown")),
+                       seg("Nextera S7", nx.S7, "s7", inferred=True)],
+                      name="Nextera XT N7 index primer (inferred)")
 
 
 def _features(method):
@@ -48,7 +61,7 @@ def indexed_random_rt_scene(*, method: str, barcode_len: int = PLATE_BC_LEN,
     plate, _, umi = _features(method)
     rna = [seg("bacterial RNA", "X" * 34, placeholder=True)]
     primer = [
-        seg("PBS1 (partial Read 1 site)", "H" * 16, "s5", placeholder=True),
+        seg("PBS1 (Nextera Read 1 site)", PBS1, "s5"),
         seg("UMI", "U" * umi_len, "umi", placeholder=True, feature=umi),
         seg("plate barcode CB1", "B" * barcode_len, "cbc", placeholder=True, feature=plate),
         seg("random primer", "N" * RANDOM_LEN, placeholder=True),
@@ -56,7 +69,7 @@ def indexed_random_rt_scene(*, method: str, barcode_len: int = PLATE_BC_LEN,
     sc = Scene(); sc.strand("RNA", rna, label="fixed, permeabilized bacterium")
     sc.anneal("RT primer", primer, to="RNA", pair=("random primer", "bacterial RNA"),
               label="well-indexed random RT primer (Table S1)",
-              unpaired=("PBS1 (partial Read 1 site)", "UMI", "plate barcode CB1",
+              unpaired=("PBS1 (Nextera Read 1 site)", "UMI", "plate barcode CB1",
                         "random primer"))
     sc.arrow("RT primer", "in situ reverse transcription")
     sc.labels("RT primer")
@@ -78,15 +91,13 @@ def bacterial_rna_library(method: str, name: str):
         seg("droplet barcode CB2 (i5 position)", "J" * BEAD_BC_LEN, "cbc", placeholder=True,
             feature=droplet),
         seg("bead partial Read 1 (S5)", BEAD_PARTIAL_READ1, "s5"),
-        seg("PBS1 remainder", PBS1_REMAINDER, "me", inferred=True, note=PBS1_NOTE),
+        seg("PBS1 mosaic-end part", PBS1_REMAINDER, "me", note=PBS1_NOTE),
         seg("UMI", "U" * UMI_LEN, "umi", placeholder=True, feature=umi),
         seg("plate barcode CB1", "B" * PLATE_BC_LEN, "cbc", placeholder=True, feature=plate),
         seg("random-primer copy", "N" * RANDOM_LEN, placeholder=True),
         seg("bacterial cDNA", "X" * 40, placeholder=True),
-        seg("PBS2: Tn5 mosaic end (rc)", nx.ME_RC, "me",
-            note="Nextera XT tagmentation end; kit adapter sequence not printed by the article"),
-        seg("PBS2: S7 (rc)", nx.S7_RC, "s7",
-            note="Nextera XT tagmentation end; kit adapter sequence not printed by the article"),
+        seg("PBS2: Tn5 mosaic end (rc)", nx.ME_RC, "me", inferred=True, note=NEXTERA_SCOPE),
+        seg("PBS2: S7 (rc)", nx.S7_RC, "s7", inferred=True, note=NEXTERA_SCOPE),
         seg("i7 reverse complement (N7 index)", "I" * 8, "cbc", placeholder=True,
             feature=feature("sample_i7", "sample_index", "unknown")),
         seg("P7 reverse complement", il.P7_RC, "p7"),
@@ -103,8 +114,24 @@ TITLE="BacDrop — droplet bacterial single-cell RNA-seq"
 NOTES="01_bacdrop.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2023.01.002">Ma et al., <i>Cell</i> (2023)</a>.'
 SUMMARY="Fixed bacteria receive a plate-specific RT index, are pooled at several cells per 10x droplet, and acquire a second bead barcode after TdT poly(A)-tailing of cDNA and in-droplet oligo-dT second-strand synthesis; Nextera XT tagmentation completes the library."
-CAVEAT="The two-index cell identity, Figure 1B library order and the 10x bead primer's constant arms are published; the RT primer's PBS1 handle, individual bead barcode members and the 384 plate-indexed RT primer sequences remain unverified because the cited Table S1 is unavailable. The PBS1 remainder shown is inferred from bead-primer complementarity and standard Read 1 sequencing."
+CAVEAT="The two-index cell identity, Figure 1B library order, the 384 RT primers (Table S1: PBS1 = complete Nextera Read 1 site, N8 UMI, 13-nt CB1, N6) and the 10x bead primer's constant arms are published. INFERRED: the Nextera XT mosaic-end/S7 tagmentation end and the N7 index primer are standard Illumina Nextera XT sequences; the article names the kits but does not print them. Individual 10x bead barcode members are not listed by the article."
 FINAL_LIBRARY,SEQ_PRIMERS=bacterial_rna_library("bacdrop","BacDrop RNA library")
+
+
+def _between(first, last):
+    names = [part.name for part in FINAL_LIBRARY]
+    return list(FINAL_LIBRARY)[names.index(first):names.index(last) + 1]
+
+
+# Bead-primer copy of the second strand, ending in the SMRT_dT complement.
+ENRICHMENT_TEMPLATE = Construct([
+    *_between("P5", "bacterial cDNA"),
+    seg("poly(A) tail", "A" * 15),
+    seg("SMRT handle (rc)", revcomp(SMRT_PCR)),
+], name="droplet-barcoded cDNA with SMRT end")
+# Enriched cDNA fragment with the bead-derived P5 end and a Tn5 S7 end.
+TAGMENTED_FRAGMENT = Construct([*_between("P5", "PBS2: S7 (rc)")],
+                               name="tagmented cDNA fragment (bead end, Tn5 S7 end)")
 FINAL_CAPTION="Figure 1B order: the droplet barcode sits in the i5 position, and Read 1 reads UMI, then plate barcode CB1, then the random-primed cDNA; Read 2 enters cDNA from the Nextera XT tagmentation end."
 SEQUENCING_INTRO="NovaSeq 6000 with standard primers: Read 1 60, Index 1 8, Index 2 16, Read 2 39 cycles (STAR Methods)."
 READ_LENGTHS={"Read 1":60,"Read 2":39,"Index 1 (i7)":8,"Index 2 (i5)":16}
@@ -112,12 +139,12 @@ SHOW_READ_CONTENT=True
 
 def oligos():
  return [
-  "<b>Well-indexed random RT primers (Table S1, 384)</b> — PBS1 – UMI (8) – CB1 (13) – random 6-mer (Figure 1B and legend); member sequences not available here.",
+  "<b>Well-indexed random RT primers (Table S1, 384)</b> — 5′-TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG-NNNNNNNN-[13-nt CB1]-NNNNNN-3′ (e.g. P1_01 CB1 AAGTGATTAGCAA)",
   "<b>SMRT_dT second-strand primer</b> — 5′-AAGCAGTGGTATCAACGCAGAGTTTTTTTTTTTTTTTVN-3′",
   "<b>SMRT_PCR cDNA enrichment primer</b> — 5′-AAGCAGTGGTATCAACGCAGAGT-3′",
   "<b>Partial P5 cDNA/library primer</b> — 5′-AATGATACGGCGACCACCGAGA-3′",
   '<b>10x PN-2000210 gel-bead oligo</b> — 5′-AATGATACGGCGACCACCGAGATCTACAC-[16-nt barcode]-TCGTCGGCAGCGTC-3′ (<a href="https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf">CG000209 Rev G, Appendix p. 51</a>; the barcode member is a placeholder).',
-  "<b>Nextera index 1 primer (N7**, FC-131-2001)</b> — Illumina kit primer; sequence not printed by the article.",
+  "<b>Nextera index 1 primer (N7**, FC-131-2001)</b> — inferred standard Illumina N7 primer 5′-CAAGCAGAAGACGGCATACGAGAT-[i7 8]-GTCTCGTGGGCTCGG-3′ (not printed by the article).",
  ]
 INITIAL_ROWS=(Row(chunks=[("formaldehyde-fixed bacterial cells containing total RNA",None,False)]),)
 INITIAL_NAME="Fixed bacterial cells"
@@ -165,7 +192,9 @@ def protocol_graph():
              ((depleted,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),(dna_free,gdna_waste))
  graph.discard(gdna_waste,"cells are washed twice in PBS-RI")
  rt_primer=graph.input("indexed_rt_primer","Table S1 well-indexed random RT primers (PBS1–UMI–CB1–N6)",
-                       MaterialKind.OLIGO)
+                       MaterialKind.OLIGO,state=Construct(list(indexed_random_rt_scene(method="bacdrop").strands["RT primer"].segs),
+                                                     name="Table S1 RT primer"),
+                     source=SOURCE+"; Table S1 (mmc1.xlsx)")
  rt=graph.input("reverse_transcriptase","Maxima H Minus reverse transcriptase",MaterialKind.CATALYST)
  indexed_a=graph.product("indexed_cells_a","one group of plate-indexed cells",MaterialKind.MOLECULAR,
                          state=tuple(indexed_random_rt_scene(method="bacdrop").rows()))
@@ -201,7 +230,7 @@ def protocol_graph():
               (kapa,InputRole.CATALYST)),(second,))
  bead_primer=graph.input("bead_primer","10x PN-2000210 gel-bead primer",
                          MaterialKind.OLIGO,inferred=True,
-                         source=SOURCE+"; 10x CG000209 Rev G, Appendix p. 51 (constant arms printed; barcode member unresolved)")
+                         source=SOURCE+"; 10x CG000209 Rev G, Appendix p. 51 (constant arms printed; individual barcode members are a 10x whitelist)")
  barcoded=graph.product("dual_barcoded_cdna","plate- and droplet-barcoded cDNA",
                         MaterialKind.MOLECULAR,state=tuple(droplet_barcode_rows("bacdrop")))
  graph.react("transfer_droplet_barcode","Capture with the bead primer over four cycles (98/62/72 °C)",
@@ -222,23 +251,26 @@ def protocol_graph():
  graph.react("cdna_enrichment","Enrich cDNA with P5 and SMRT_PCR (qPCR-determined cycles; 0.6X AMPure XP)",StepKind.PCR,
              ((purified,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(smrt_pcr,InputRole.STRUCTURAL),
               (kapa,InputRole.CATALYST)),(enriched,),
-             geometry=PCRGeometry.unavailable(
-                 FINAL_LIBRARY,reason="The enrichment amplicon's PBS1 handle and barcode members are not established; Table S1 is unavailable."))
+             geometry=PCRGeometry.exact(
+                 ENRICHMENT_TEMPLATE,PCRPrimer("P5 partial",P5_PARTIAL),PCRPrimer("SMRT_PCR",SMRT_PCR),
+                 statement="P5 partial anneals at the bead-derived P5 end; SMRT_PCR anneals at the copied SMRT_dT handle (Key Resources Table)."))
  transposome=graph.input("nextera_xt_atm","Nextera XT Amplicon Tagment Mix adapters",MaterialKind.ADAPTER,
-                         inferred=True,source=SOURCE+" (Nextera XT kit FC-131-1096; adapter strands not printed)")
+                         inferred=True,source=SOURCE+"; "+NEXTERA_SCOPE)
  tn5=graph.input("tn5","Nextera XT transposase (ATM)",MaterialKind.CATALYST)
  tagmented=graph.product("tagmented","tagmented enriched cDNA (~2 ng per 50 µL reaction)",MaterialKind.MOLECULAR)
  graph.react("tagment","Tagment enriched cDNA with Nextera XT",StepKind.TAGMENTATION,
              ((enriched,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagmented,))
- n7=graph.input("pcr_reverse","Nextera Index 1 primer (N7**, FC-131-2001)",MaterialKind.OLIGO,inferred=True,
-                source=SOURCE+"; Illumina kit primer, sequence not printed by the article")
+ n7=graph.input("pcr_reverse","Nextera Index 1 primer (N7**, FC-131-2001)",MaterialKind.OLIGO,inferred=True,state=N7_PRIMER,
+                source=SOURCE+"; "+NEXTERA_SCOPE)
  npm=graph.input("pcr_polymerase","Nextera PCR Master Mix (NPM)",MaterialKind.CATALYST)
  amplified=graph.product("indexed_pcr","P5/N7 library PCR product",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  graph.react("library_pcr","Index with P5 partial and N7 primers (5 cycles plus qPCR-determined cycles)",StepKind.PCR,
              ((tagmented,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
               (n7,InputRole.STRUCTURAL),(npm,InputRole.CATALYST)),(amplified,),
-             geometry=PCRGeometry.unavailable(
-                 FINAL_LIBRARY,reason="The P5 partial primer is printed, but the N7 primer, Nextera XT adapter strands and the RT primer PBS1 handle are not printed by the inspected sources."))
+             geometry=PCRGeometry.exact(
+                 TAGMENTED_FRAGMENT,PCRPrimer("P5 partial",P5_PARTIAL),
+                 PCRPrimer(N7_PRIMER.name,N7_PRIMER.top(),anneal_nt=len(nx.S7),inferred=True),
+                 statement="P5 partial selects the bead-derived end; the inferred standard N7 primer anneals at the Tn5 S7 end and adds P7 and the sample index."))
  ampure=graph.input("ampure_xp","0.6X AMPure XP beads",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  lib_waste=graph.product("library_supernatant","0.6X bead supernatant and washes",MaterialKind.WASTE)

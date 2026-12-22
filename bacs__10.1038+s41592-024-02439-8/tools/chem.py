@@ -10,17 +10,20 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
-from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import P5, P7, P7_RC, TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole,
-                            MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal)
+                            MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind,
+                            Terminal)
+from seqprimers import TRUSEQ, feature_spans
 from protocol_views import render_annotations
 
 PAGE_FILE = "bacs.html"
 SOURCE = "doi:10.1038/s41592-024-02439-8, Methods: BACS for Ψ detection and bioinformatic analysis"
 RNA_ADAPTER = Segment("RNA-target adapter", TRIM_SEEN_IN_READ2[:19])
-RT_ARM = Segment("Study RT primer", TRUSEQ_READ1[-19:])
+RT_TAIL = Segment("RT primer 5′ base", TRUSEQ_READ1[-20:-19])
+RT_ARM = Segment("RT primer adapter contact", TRUSEQ_READ1[-19:])
 UMI = Segment("6-base UMI", "NNNNNN", "umi", placeholder=True, length_bp=6,
               feature=feature("cdna_umi", "umi", "random"))
 ADAPTER = Segment("cDNA adapter arm", TRIM_SEEN_IN_READ1[:22])
@@ -59,11 +62,11 @@ def protocol_graph():
     )
     rt_nucleotides = graph.input("rt_nucleotides", "Published dNTP mix added with the RT primer",
                                  MaterialKind.MOLECULAR, source=SOURCE)
-    rt_oligo = graph.input("rt_primer", "Published 19-base BACS RT primer", MaterialKind.OLIGO,
-                           state=strand("RT primer", (RT_ARM,), mod3="OH"))
+    rt_oligo = graph.input("rt_primer", "Published 20-base BACS RT primer", MaterialKind.OLIGO,
+                           state=strand("RT primer", (RT_TAIL, RT_ARM), mod3="OH"))
     paired = Scene()
     paired.strand("RNA template", (rna_region, RNA_ADAPTER), mod3="SpC3")
-    paired.anneal("RT primer", (RT_ARM,), to="RNA template",
+    paired.anneal("RT primer", (RT_TAIL, RT_ARM), to="RNA template",
                   pair=(RT_ARM.name, RNA_ADAPTER.name), mod3="OH")
     annealed = graph.product("annealed_rt", "Selected RT-primer contact on the control RNA adapter",
                              MaterialKind.MOLECULAR, state=paired)
@@ -87,7 +90,7 @@ def protocol_graph():
     hybrid.strand("RNA template", (rna_region, RNA_ADAPTER), mod3="SpC3")
     copied = Segment("Copied HeLa cDNA interval", revcomp(rna_region.top), placeholder=True,
                      note="Displayed width is schematic. The native insert length is unassigned.")
-    hybrid.anneal("cDNA", (RT_ARM, copied), to="RNA template",
+    hybrid.anneal("cDNA", (RT_TAIL, RT_ARM, copied), to="RNA template",
                   pair=(RT_ARM.name, RNA_ADAPTER.name), mod3="OH")
     mixture = graph.product("rt_mixture", "Representative RNA/cDNA hybrid and RT reaction companions",
                              MaterialKind.MOLECULAR, state=hybrid)
@@ -148,7 +151,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=purified.state)
     prepared_adapter = graph.product("preheated_adapter", "Adapter in the same heat-treated mixture",
                                      MaterialKind.ADAPTER, state=adapter.state)
-    graph.react("prepare_cdna_adapter", "Heat the cDNA and adapter together, then cool on ice",
+    graph.react("prepare_cdna_adapter", "Combine the cDNA with the UMI adapter",
                 StepKind.THERMAL_TREATMENT,
                 ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (anneal_heat, InputRole.CONDITION)),
@@ -160,15 +163,33 @@ def protocol_graph():
                 (joined,), geometry=geometry, source=SOURCE)
     recovered = silane_cleanup(graph, "after_ligation", joined, "Recover adapter-bearing cDNA for indexing", 15)
     index_source = "Published BACS Methods, PMC11541003 line 258, treated and control RNA library preparation"
-    index_stock = graph.input("dual_index_stock", "NEBNext 96 Unique Dual Index Primer Pairs",
+    architecture = ("INFERRED standard NEBNext dual-index architecture (P5–i5–TruSeq Read 1 and "
+                    "P7–i7–TruSeq Read 2; lib/illumina.py), drawn under the 2026-12-20 "
+                    "standard-vendor-chemistry rule for the kit the Methods name. "
+                    "The study does not report its index pair.")
+    index_stock = graph.input("dual_index_stock", "One NEBNext 96 Unique Dual Index Primer Pair",
                               MaterialKind.MOLECULAR, source=index_source)
-    i5 = graph.product("index_i5", "i5 oligo component of the selected primer pair",
-                     MaterialKind.OLIGO)
-    i7 = graph.product("index_i7", "i7 oligo component of the selected primer pair",
-                     MaterialKind.OLIGO)
-    graph.react("declare_index_components", "Identify the two oligos supplied by one primer pair",
+    i5_feature = feature("bacs.i5", "sample_index", "unknown",
+                         note="E6440 i5 index; the study does not report its pair.")
+    i7_feature = feature("bacs.i7", "sample_index", "unknown",
+                         note="E6440 i7 index; the study does not report its pair.")
+    i5_primer = Construct([Segment("P5 arm", P5, inferred=True),
+                           Segment("i5 index", "N" * 8, placeholder=True, inferred=True,
+                                   feature=i5_feature),
+                           Segment("TruSeq Read 1 arm", TRUSEQ_READ1, inferred=True)],
+                          name="INFERRED E6440 i5 primer")
+    i7_primer = Construct([Segment("P7 arm", P7, inferred=True),
+                           Segment("i7 index", "N" * 8, placeholder=True, inferred=True,
+                                   feature=i7_feature),
+                           Segment("TruSeq Read 2 arm", TRUSEQ_READ2, inferred=True)],
+                          name="INFERRED E6440 i7 primer")
+    i5 = graph.product("index_i5", "INFERRED E6440 i5 primer (P5–i5–Read 1)",
+                       MaterialKind.OLIGO, state=i5_primer, inferred=True)
+    i7 = graph.product("index_i7", "INFERRED E6440 i7 primer (P7–i7–Read 2)",
+                       MaterialKind.OLIGO, state=i7_primer, inferred=True)
+    graph.react("declare_index_components", "Identify the two primers in the same index pair",
                 StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (i5, i7), changes_molecule=False,
-                source=index_source)
+                source=architecture)
     q5_source = "NEB 2023–24 Catalog and Technical Reference, PDF p. 173, M0544"
     master_mix = graph.input("q5_master_mix", "NEBNext Ultra II Q5 Master Mix",
                              MaterialKind.MOLECULAR, source=q5_source)
@@ -183,69 +204,56 @@ def protocol_graph():
                                         MaterialKind.CONDITION, source=index_source)
     graph.declare_reviewed_scope((amplification_program.id,), index_source)
     retained_strand, = recovered.state.strands.values()
-    copied_window = [
-        replace(segment, top="XXXXXXXX", inferred=True) if segment.is_role_token()
-        else replace(segment, inferred=True)
-        for segment in retained_strand.segs
-    ]
-    product_view = Scene.duplex(
-        [Segment("Unassigned left library arm", "XXXX", placeholder=True),
-         *copied_window,
-         Segment("Unassigned right library arm", "XXXX", placeholder=True)],
-        label="INFERRED — representative full copy of the retained adapter-bearing cDNA",
+    r2_tail = revcomp(TRUSEQ_READ2)
+    if not r2_tail.startswith(ADAPTER.top):
+        raise ValueError("the printed cDNA adapter must be the 5′ part of the Read 2 complement")
+    if not (RT_TAIL.top + RT_ARM.top) == TRUSEQ_READ1[-20:]:
+        raise ValueError("the printed RT primer must be the 3′ end of TruSeq Read 1")
+    body = (
+        Segment("P5 arm", P5, inferred=True),
+        Segment("i5 index", "N" * 8, placeholder=True, inferred=True, feature=i5_feature),
+        Segment("TruSeq Read 1 5′ arm", TRUSEQ_READ1[:-20], inferred=True),
+        *retained_strand.segs,
+        Segment("TruSeq Read 2 arm completion", r2_tail[len(ADAPTER.top):], inferred=True),
+        Segment("i7 index", "N" * 8, placeholder=True, inferred=True, feature=i7_feature),
+        Segment("P7 arm", P7_RC, inferred=True),
     )
-    product_view.note("top", "This conditional copy preserves the RT and ligated adapter "
-                             "sequences. The six-base UMI stays next to the retained adapter. "
-                             "Placeholder widths, full index arms and native PCR contacts remain open.")
+    product_view = Scene.duplex(body, label="INFERRED — indexed BACS control library (E6440 architecture)")
+    product_view.junction("top", copied.name, UMI.name, "copied cDNA–UMI adapter boundary")
     pcr_preparation = deepcopy(product_view)
     pcr_preparation.strand(
-        "possible original adapter-bearing cDNA", retained_strand.segs,
+        "retained first strand", retained_strand.segs,
         mod5=retained_strand.mod5, mod3=retained_strand.mod3,
-        label="Possible retained cDNA template with its original ligated UMI adapter",
+        label="Original C3-blocked adapter-bearing cDNA, separate from the amplified duplex",
     )
-    indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA", MaterialKind.MOLECULAR,
+    indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA PCR preparation", MaterialKind.MOLECULAR,
                             state=pcr_preparation, inferred=True, source=SOURCE)
-    graph.react("index_pcr", "Amplify with a unique dual-index pair for 10–12 cycles",
+    graph.react("index_pcr", "Amplify the adapter-bearing cDNA with the dual-index primers",
                 StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                  (i7, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
                  (q5_nts, InputRole.STRUCTURAL), (q5_buffer, InputRole.CONDITION),
                  (amplification_program, InputRole.CONDITION)),
-                (indexed,), geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="The guide’s indexed primer pairs are supplied one pair "
-                                            "per well. The BACS precursor carries its own ligated UMI "
-                                            "adapter. Manufacturer kit geometry cannot assign the "
-                                            "occupied footprints on that precursor or the study’s well."))
-    template = Construct(retained_strand.segs, name="Actual retained adapter-bearing HeLa cDNA")
-    first = PrimerExtension(
-        template, Construct((Segment("Canonical Read 2 arm reference", TRUSEQ_READ2, inferred=True),)),
-        len(ADAPTER.top),
-        "The canonical arm reference pairs with the fixed segment of the ligated BACS cDNA adapter.",
-        template_mod3=retained_strand.mod3,
-    )
-    later = PrimerExtension(
-        first.product("Conditional first copy of the BACS cDNA"),
-        Construct((Segment("Canonical Read 1 arm reference", TRUSEQ_READ1, inferred=True),)),
-        len(RT_ARM.top),
-        "The reciprocal reference footprint lies on the copy of the original published RT primer.",
-    )
-    for caption, contact in (("conditional founder contact", first), ("conditional daughter contact", later)):
-        graph.annotate(DetailView("index_pcr", "INFERRED — " + caption,
-                                  contact.statement + " Native E6440S primer orders and study well remain open.",
-                                  state=contact.rows()))
+                (indexed,), geometry=StrandPCRGeometry(recovered.state, (
+                    PCRStrandContact("strand", i7.id, i7_primer, len(ADAPTER.top)),),
+                    statement="INFERRED — the 3′ end of the E6440 i7 primer (TruSeq Read 2) pairs with the "
+                              "printed 22-base cDNA adapter. The i5 primer’s Read 1 3′ end repeats the "
+                              "printed RT primer and therefore acts on the first copy."),
+                source=index_source)
     ampure = graph.input("ampure", "0.8× AMPure XP cleanup of the indexed reaction",
                          MaterialKind.SELECTION, source=index_source)
     cleaned = graph.product("cleaned_indexed_cdna", "Recovered indexed control library",
-                            MaterialKind.LIBRARY, state=product_view, source=index_source)
+                            MaterialKind.LIBRARY, state=product_view, inferred=True, source=index_source)
     cleanup_waste = graph.product("ampure_waste", "AMPure-separated fraction", MaterialKind.WASTE)
     graph.react("cleanup_indexed_cdna", "Purify the indexed cDNA", StepKind.CLEANUP,
                 ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
                 (cleaned, cleanup_waste), source=index_source)
-    graph.discard(cleanup_waste, "Outside the purified control library.")
+    graph.discard(cleanup_waste, "Outside the purified control library; recovery of the original "
+                                 "C3-blocked strand is unassigned.")
     qubit = graph.product("qubit_sample", "Aliquot for Qubit dsDNA HS quantification",
                           MaterialKind.QC, state=cleaned.state)
     library = graph.product("sequencing_library", "Retained control library for sequencing",
-                            MaterialKind.LIBRARY, state=cleaned.state)
+                            MaterialKind.LIBRARY, state=cleaned.state, inferred=True)
     graph.react("allocate_qubit", "Separate a sample for final library quantitation",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, qubit),
                 changes_molecule=False, source=SOURCE)
@@ -262,9 +270,9 @@ def protocol_graph():
     graph.mark_terminal(Terminal(concentration.id, Disposition.UNRESOLVED,
                                  "Measured quantity and its use for loading remain open."))
     loading = graph.product("sequencing_allocation", "Purified control-library fraction allocated to the run",
-                            MaterialKind.MOLECULAR, state=library.state)
+                            MaterialKind.MOLECULAR, state=library.state, inferred=True)
     reserve = graph.product("untransferred_library", "Control-library stock outside the run allocation",
-                            MaterialKind.MOLECULAR, state=library.state)
+                            MaterialKind.MOLECULAR, state=library.state, inferred=True)
     graph.react("allocate_loading", "Allocate retained control library for sequencing", StepKind.SPLIT,
                 ((library, InputRole.TEMPLATE),), (loading, reserve),
                 changes_molecule=False, source=SOURCE)
@@ -273,30 +281,33 @@ def protocol_graph():
     instrument = graph.input("nextseq", "Illumina NextSeq 2000", MaterialKind.CONDITION,
                              source=SOURCE)
     submitted = graph.product("loaded_library", "Retained control library at NextSeq acquisition",
-                              MaterialKind.LIBRARY, state=library.state)
+                              MaterialKind.LIBRARY, state=library.state, inferred=True)
     graph.react("submit_library", "Send the retained library to NextSeq acquisition",
                 StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=SOURCE)
     graph.declare_reviewed_scope(("allocate_loading", instrument.id, "submit_library", submitted.id), SOURCE)
+    final_library = Construct(body, name="INFERRED BACS control library")
+    identifier, = feature_spans(final_library, (TRUSEQ["R2"],), {"Read 2": 6})
+    if (identifier.feature.id, identifier.cycle_start, identifier.cycle_end) != ("cdna_umi", 1, 6):
+        raise ValueError("Read 2 must start in the six-base cDNA adapter UMI")
     graph.sequence(submitted, SequencingPlan(
+        library=final_library,
+        primers=(TRUSEQ["R1"], TRUSEQ["I1"], TRUSEQ["I2"], TRUSEQ["R2"]),
         acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         read_lengths={"Read 1": 60, "Read 2": 60},
         deposited_reads=(ARCHIVE,),
-        read_uses={
-            "Read 1": "Trim the published adapter motifs and retain the insert mate.",
-            "Read 2": "In the released human workflows, extract the six-base UMI from the "
-                      "start of the trimmed mate before merging the two insert mates.",
-        },
+        read_uses={"Read 1": "include", "Read 2": "extract_then_include"},
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
                    "The matched HeLa total-RNA control GSM7979764 (SRR27276083) reports "
-                   "two fixed 60-base mates. The archive lists two biological "
-                   "mate files. Run metadata gives no index cycles or raw UMI coordinates. "
+                   "two fixed 60-base mates. Run metadata gives no index cycles. "
                    "Both released human analysis workflows extract the UMI from the first six "
-                   "bases of Read 2 after adapter trimming. fastp then merges the read mates before "
-                   "the downstream alignment and UMI-aware deduplication. "
-                   "Raw UMI cycle coordinates and exact primer contacts remain open. The study names the dual-index PCR stock without specifying acquisition of either index read. "
-                   "Illumina’s NextSeq 1000/2000 compatibility bulletin lists cartridge primers for its "
-                   "named library kits. It does not assign a primer set or plate well to this control.",
+                   "bases of Read 2 after adapter trimming; fastp then merges the read mates before "
+                   "alignment and UMI-aware deduplication. "
+                   "The study names the dual-index PCR stock without reporting its pair or acquisition "
+                   "of either index read. The P5/P7 index arms follow the standard E6440 architecture "
+                   "and are inferred. Illumina’s NextSeq 1000/2000 compatibility bulletin lists cartridge "
+                   "primers for its named library kits; the standard TruSeq sites shown are inferred.",
     ))
     graph.declare_reviewed_scope(
         ("adapted_control_rna", "rt_primer", "rt_nucleotides", "anneal_rt", "rt_enzyme", "rt_buffer", "rt_components",
@@ -312,73 +323,63 @@ def protocol_graph():
     graph.add_source_item(SourceItem("indexing", "Dual-index PCR and read geometry",
                                      "The current NEB 11.0_6/26 and earlier 10.1_1/26 combined manuals "
                                      "confirm one primer pair per well. These editions do not establish "
-                                     "the study-era revision or exact BACS primer footprints and run index assignment. "
-                                     "The NEB protocol index distinguishes the standalone PCR and pooling guide from the product index spreadsheets. The standalone guide "
-                                     "(manuale6440.pdf) did not open during this source check. "
-                                      "The product guide gives a nominal eight-base i7 and eight-base i5 pair. "
-                                     "Its expected i5 orientation depends on the instrument workflow. The defining "
-                                     "Methods identify the stock without selecting a well or establishing that either "
-                                     "of those index-read intervals was acquired." ))
+                                     "the study-era revision or the study's well. The standalone guide "
+                                     "(manuale6440.pdf) did not open during the earlier source check."))
+    graph.cover_source_item(SourceCoverage(
+        "indexing", "not applicable",
+        reason="Reviewed 2026-12-21 under the 2026-12-20 standard-vendor-chemistry rule: E6440 primers are "
+               "unmodified NEBNext dual-index primers (P5–i5–TruSeq Read 1, P7–i7–TruSeq Read 2). They are "
+               "drawn as inferred standard architecture with unassigned eight-base indices. The published "
+               "Methods (PMC11541003 line 258) and supplements do not report the study index pair or index "
+               "acquisition; the page keeps both open."))
     return graph
 
 
 def render_page():
-    from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
+    from chemdraw import protocol_graph_panels
+    from protocol_views import SequencingReadout, SourceRead, assemble_page, deposited_read_layouts
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["loaded_library"]
-    start = graph.materials["adapted_control_rna"]
-    retained = Workflow(MolecularState(
-        "Adapter-bearing untreated HeLa RNA", tuple(start.state.rows())), track_graph=False)
-    for key, action, caption in (
-        ("rt_mixture", "Copy the adapter-bearing RNA",
-         "The RT primer contacts the fixed RNA adapter. Its extension carries the selected "
-         "transcript interval into first-strand DNA."),
-        ("before_ligation_eluate", "Recover the first-strand DNA",
-         "RNA hydrolysis and physical cleanup leave the selected DNA strand with an available 3′ hydroxyl."),
-        ("ligated_cdna", "Join the six-base UMI adapter to the cDNA",
-         "The phosphorylated adapter seals onto the same first strand. Its random six-base region "
-         "stays next to the RNA-derived interval."),
-        ("loaded_library", "Amplify the adapted cDNA and recover the library",
-         "The selected copy retains the UMI. The study used unique dual-index primers, "
-         "and their occupied native footprints and index reads remain open."),
-    ):
-        state = graph.materials[key].state
-        retained.react(action, state.rows(), name=action, note=caption)
-
-    return "\n".join([
-        head("BACS human control"), '<main class="wrap"><h1>BACS human untreated control</h1>',
-        '<p><a href="01_pending_review.html">Research notes</a></p>',
-        '<p>The untreated HeLa library provides a baseline for the U-to-C signature '
-        'recorded in a separate treated BACS library.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec("Read 1", plan.read_lengths["Read 1"], "RNA-derived cDNA insert mate", "include"),
-            read_spec("Read 2", plan.read_lengths["Read 2"],
-                      "Six-base UMI at the start after adapter trimming, followed by insert sequence",
-                      "extract_then_include"),
-        ), "Published NextSeq 2000 setting and fixed stored lengths in HeLa total-RNA control SRR27276083."),
-        '<p>The analysis extracts the UMI before merging the two insert mates. '
-        'Raw UMI coordinates, index acquisition and exact primer landing remain open.</p>',
-        '<h2>From the untreated RNA to the control library</h2>',
-        workflow_panel(retained),
-        '<details><summary>Full control-library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "loaded_library")), '</details>',
-        '<details><summary>Concentration check, index stock and read evidence</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Separate library concentration check</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, "qubit_measurement", stop_steps={"allocate_qubit"})),
-        deposited_read_layouts(plan),
+    readout = SequencingReadout(
+        "loaded_library",
+        caption="INFERRED — untreated HeLa control library with E6440 dual-index arms; index pair unassigned",
+        note="The drawn library is the untreated HeLa total-RNA control. Its RNA adapter, RT primer and "
+             "UMI-bearing cDNA adapter are printed in the Methods; the P5/P7 index arms follow the standard "
+             "E6440 architecture and are inferred. Read 2 starts in the six-base adapter UMI. "
+             "Index reads and the study index pair are not reported.",
+        reads=(
+            SourceRead("Read 1", 60, "Copied RNA interval in cDNA orientation, starting after the RT-primer copy.",
+                       "include"),
+            SourceRead("Read 2", 60, "Six-base UMI, then the RNA-sense insert. The released workflows extract "
+                       "the UMI after adapter trimming and merge the two mates.", "extract_then_include"),
+        ),
+        after_html=deposited_read_layouts(plan),
+    )
+    return assemble_page(graph, (
+        head("BACS human control"),
+        '<main class="wrap" data-protocol-complete="true"><h1>BACS human untreated control</h1>',
+        info('<a href="https://doi.org/10.1038/s41592-024-02439-8">Xu et al. (2024)</a>. '
+             'The untreated HeLa library provides a baseline for the U-to-C signature '
+             'recorded in a separate 2-bromoacrylamide-treated BACS library. Both are prepared the same '
+             'way after RNA 3′-adapter ligation.'),
+        '<p class="research-notes"><a href="01_pending_review.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2>From the adapter-ligated RNA to the control library</h2>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True),
+        readout,
+        '<details><summary>Index primer contacts and read evidence</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
         info(plan.limitation),
         info('The <a href="https://www.neb.com/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs">'
              'E6440 vendor index table</a> describes the nominal eight-base index members. '
              'NEB lists NextSeq Systems under its reverse-complement i5 workflow if Index 2 '
              'is acquired. This reference leaves study acquisition and the assigned indices open.'),
-        '</details>',
-        "</main>",
-    ])
+        info("Source: " + SOURCE + "."),
+        '</details></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -396,7 +397,7 @@ def selftest():
     check("Index PCR consumes the second Silane eluate",
           graph.steps["index_pcr"].inputs[0].material, "after_ligation_eluate")
     check("The first strand survives RNA removal and UMI adapter ligation",
-          graph.materials["ligated_cdna"].state.strands["strand"].segs[:2],
+          graph.materials["ligated_cdna"].state.strands["strand"].segs[:3],
           graph.materials["rt_mixture"].state.strands["cDNA"].segs)
-    check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    check("Published page carries the publication marker", "data-protocol-complete=\"true\"" in render_page(), True)
     check.report()

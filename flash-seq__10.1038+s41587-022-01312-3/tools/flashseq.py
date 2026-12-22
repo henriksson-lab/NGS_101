@@ -16,7 +16,8 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, panel, revcomp
 from checks import Check, Source, have
 from page import head, info
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from rt import UNTEMPLATED_TAIL
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
@@ -135,13 +136,15 @@ def protocol_graph():
                 changes_molecule=False, source=mix_source)
 
     founder_parts = [*dt.state.segments,
-                     Segment("Copied transcript", "[copied span]", placeholder=True)]
+                     Segment("Copied transcript", "[copied span]", placeholder=True),
+                     Segment("Untemplated C tail", UNTEMPLATED_TAIL, inferred=True,
+                             note="INFERRED — the usual three untemplated C added by MMLV-family "
+                                  "RT (SuperScript IV here); the article does not report the count.")]
     founder = Scene()
     founder.strand("first cDNA", founder_parts,
                    label="Selected first-strand cDNA with incorporated FS dT primer")
-    founder.note("first cDNA", "The terminal cytidine addition remains unresolved.")
-    first = graph.product("first", "First-strand cDNA; terminal cytidine addition not resolved base by base",
-                          MaterialKind.MOLECULAR, state=founder)
+    first = graph.product("first", "First-strand cDNA with an inferred untemplated CCC end",
+                          MaterialKind.MOLECULAR, state=founder, inferred=True)
     retained_dt = graph.product("dt_after_rt", "Co-present FS dT30VN after RT",
                                 dt.kind, state=dt.state)
     retained_tso = graph.product("tso_after_rt", "Co-present FS TSO after RT",
@@ -156,12 +159,11 @@ def protocol_graph():
     first_strand = Scene()
     first_strand.strand(
         "switched cDNA", [*first.state.strands["first cDNA"].segs,
-                          Segment("Switch junction", "[junction unresolved]", placeholder=True),
                           Segment("Copied FS TSO DNA handle", revcomp(switch.state.segments[0].top),
                                   inferred=True)],
         label="Selected first-strand cDNA with incorporated FS dT primer",
     )
-    switched = graph.product("switched", "Template-switched cDNA; terminal pairing geometry unassigned",
+    switched = graph.product("switched", "Template-switched cDNA ending in the copied FS TSO handle",
                              MaterialKind.MOLECULAR, state=first_strand, inferred=True)
     pcr_tso = graph.product("tso_in_pcr", "FS TSO co-present at preamplification",
                             retained_tso.kind, state=retained_tso.state)
@@ -200,23 +202,27 @@ def protocol_graph():
     graph.react("preamp", "Semi-suppressive PCR in the same vessel; no separate ISPCR addition", StepKind.PCR,
                 ((heated, InputRole.TEMPLATE), (heated_tso, InputRole.STRUCTURAL),
                  (heated_dt, InputRole.STRUCTURAL), (heated_kapa, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    heated.state, reason="The actual first strand precedes creation of both duplex "
-                    "contacts. The FS TSO DNA handle is shown as a copied interval. The junction "
-                    "across the RNA G tail and earliest primer placements remain unresolved."))
+                geometry=StrandPCRGeometry(
+                    heated.state,
+                    (PCRStrandContact("switched cDNA", heated_tso.id, heated_tso.state,
+                                      len(TSO_SEQUENCE)),),
+                    "In the first cycle only the FS TSO has a site: its DNA handle pairs with the "
+                    "copied handle and its rGrGrG tail with the inferred untemplated CCC on the "
+                    "switched first strand. The copy then carries the FS dT30VN site. Fig. 1 uses "
+                    "FS TSO and FS-dT for amplification and omits ISPCR."))
     known_arm = Scene()
     incoming = switched.state.strands["switched cDNA"]
     known_arm.strand("selected cDNA", incoming.segs, label=incoming.label)
     tso_parts = pcr_tso.state.segments
     known_arm.anneal("FS TSO", tso_parts, to="selected cDNA",
-                     pair=(tso_parts[0].name, "Copied FS TSO DNA handle"),
-                     unpaired=(tso_parts[1].name,), mod5="biotin",
-                     label="Only the DNA arm is paired in this view")
+                     pair=(tso_parts[0].name, "Copied FS TSO DNA handle"), mod5="biotin",
+                     label="FS TSO, rGrGrG paired with the inferred CCC")
     graph.annotate(DetailView(
-        "preamp", "INFERRED — FS TSO DNA-arm pairing on the incoming first strand",
-        "The known DNA intervals pair on the same cDNA carried through the initial heat hold. "
-        "The RNA G tail is outside this contact. It is the primer’s physical 3′ terminus, "
-        "so complementarity of the DNA arm alone cannot establish an extendable primer end.", state=known_arm))
+        "preamp", "INFERRED — FS TSO pairing on the switched first strand",
+        "The FS TSO DNA handle pairs with the copied handle, and its 3′ rGrGrG pairs with the "
+        "untemplated CCC added by the reverse transcriptase (count inferred, not reported). "
+        "This contact switches the RT template and later primes the first PCR copy.",
+        state=known_arm))
     graph.annotate(DetailView("preamp", "Conditional amplified reference", geometry.statement,
                               state=geometry))
     beads = graph.input("beads", "SeraMag cleanup beads", MaterialKind.SELECTION)
@@ -261,7 +267,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((assay.id,), qc_source)
     adapter = graph.input("transposome", "Commercial Nextera XT ATM transposome", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 activity in ATM", MaterialKind.CATALYST)
-    tagged = graph.product("tagged", "Tagmented cDNA; exact commercial end state unassigned", MaterialKind.MOLECULAR)
+    tagged = graph.product("tagged", "Tagmented cDNA; its Nextera XT ends are drawn after the initial extension", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment using the commercial Nextera XT option", StepKind.TAGMENTATION,
                 ((transferred, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged,))
     nt = graph.input("nt", "Nextera NT neutralization buffer", MaterialKind.CONDITION)

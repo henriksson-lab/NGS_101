@@ -85,3 +85,28 @@ The SRA experiment reports one fixed 83-base stored read per spot for SRR2472554
 The H01 acquisition program and study-specific primer and index positions remain
 open. [H01 GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7426135)
 [H01 SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX20503525)
+
+## Hold review and standard KAPA finishing (2026-12-21)
+
+The earlier pass held the KK8504, MECOV50, M0490S and E2040S guides and
+the RNA-library adapter, primers and cycle count. This pass reread the
+published Methods (lines 211–237), Figure 1A and Supplementary Table S1.
+The Methods print each delegated reaction's components and conditions.
+The vendor guides for these standard enzyme kits (end prep and
+A-tailing, bisulfite conversion, hot-start Taq extension, T7
+transcription) add no sequence or geometry to the drawing.
+
+🟡 KK8541 is sold without adapters, and LABS names none. Under the
+2026-12-20 standard-chemistry rule, the schematic draws a KAPA
+single-indexed TruSeq-type Y adapter (dT overhang, 6-base i7) and the
+KAPA Library Amplification Primer Mix (P5/P7 tracts), both marked
+inferred. The P7 primer pairs with the indexed arm on the first cDNA
+strand. The ReadyMix polymerase does not copy the dUTP-marked strand,
+so the library is in first-strand orientation, and Read 1 reads the
+first cDNA strand.
+
+🟡 The T7 transcript is now drawn from the promoter's terminal GGG,
+where T7 RNA polymerase initiates. It continues through the copied
+junction U into the converted insert. The representative KAPA fragment
+is the 5′-terminal one, which keeps this junction. The index member,
+the PCR cycle count and the run cycle mask remain open.

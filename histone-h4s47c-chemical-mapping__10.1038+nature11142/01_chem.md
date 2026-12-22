@@ -76,3 +76,17 @@ higher-molecular-weight shortening route retains its source-specific
 adapter placeholders.
 [Published supplement, §3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature11142/MediaObjects/41586_2012_BFnature11142_MOESM262_ESM.pdf)
 [SOLiD 4 System Library Preparation Guide, Chapter 2 and Appendix D](https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf)
+
+## Publication review, 2026-12-21
+
+🟡 The supplement (MOESM262 §3) follows ABI's SOLiD Fragment Preparation
+protocol. Under the 2026-12-20 vendor-chemistry rule the library uses the
+SOLiD 4 guide (PN 4445673B) Appendix D P1 and P2 adaptors and Library PCR
+Primers 1 and 2, marked inferred. The insert 5′ phosphates seal to the adaptor
+3′ ends; the unphosphorylated adaptor 5′ ends leave nicks that nick
+translation copies through. Only P1–insert–P2 molecules amplify. 🔴 SOLiD F3/F5
+sequencing-primer orders are not in the library guide. The higher-molecular-weight
+follow-up (SI §4) uses study-made biotinylated MmeI and second adapters whose
+sequences the supplement does not print; that branch stays a separate held view.
+Published discrepancy: the SI gives 150 µM CuCl₂ and GEO GSM880650 prints 150mM;
+the model uses the SI value.

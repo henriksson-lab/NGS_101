@@ -29,18 +29,22 @@ RT_LEFT = "GATCGTCGGACTGTAGAACTCT"
 PCR_REVERSE = "CAAGCAGAAGACGGCATA"
 RT_RIGHT = PCR_REVERSE + "CGA"
 PCR_FORWARD = "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGACG"
-READ_PRIMER = "CGACAGGTTCAGAGTTCTACAGATCCGACGATC"
-ALTERNATE_READ_PRIMER = sp.custom(
-    "Read 1", "oNTI202 (alternate supplement)", "CGACAGGTTCAGAGTTCTACAGTCCGACGATC",
-    ALTERNATE_SUPPLEMENT,
+# Ingolia 2009 SOM p. 4 ("Sequencing"), as downloaded from both mirror URLs (byte-identical).
+READ_PRIMER = "CGACAGGTTCAGAGTTCTACAGTCCGACGATC"
+# Earlier browser review of the 2017 course-archive copy recorded this order with an extra A;
+# no retrieved copy reproduces it, so it is kept only as a review-history note.
+REVIEW_RECORDED_VARIANT = "CGACAGGTTCAGAGTTCTACAGATCCGACGATC"
+READ1_PRIMER = sp.custom(
+    "Read 1", "oNTI202 custom sequencing primer", READ_PRIMER, ALTERNATE_SUPPLEMENT,
+    "Printed in the SOM Sequencing section; pairs across the oNTI201 site and reads into the footprint.",
 )
+ALTERNATE_READ_PRIMER = READ1_PRIMER
 FORWARD_BINDING = 19
-CAVEAT = ("The supplement’s printed oNT1202 contains an extra A relative to the predicted "
-          "2009 amplicon site (…TTCTACAGATCC… versus …TTCTACAGTCC…). "
-          f'The <a href="{ALTERNATE_SUPPLEMENT}">other mirrored copy</a> names oNTI202 and prints '
-          "the sequence without the extra A. That order matches the representative library "
-          "and reads into the footprint. The experimentally loaded primer remains unresolved. "
-          "The homopolymer is shown as a local window.")
+CAVEAT = (f'The <a href="{ALTERNATE_SUPPLEMENT}">Supporting Online Material</a> prints sequencing primer '
+          "oNTI202, which matches the library site and reads into the footprint. An earlier "
+          "browser review of the 2017 course-archive copy recorded the name oNT1202 and an extra A "
+          "(…TTCTACAGATCC…); both mirror URLs now return byte-identical PDFs that print oNTI202, "
+          "so that variant is not used. The homopolymer is shown as a local window.")
 VERSION_NOTICE = ("<p><b>Source versions:</b> The 2009 Results say that the chosen library "
                   "strategy avoids RNA ligase. The authors’ 2012 Nature Protocols “Linker "
                   "ligation” section explicitly says their earlier method added a poly(A) "
@@ -74,7 +78,7 @@ SECOND_COPY = PrimerExtension(
 )
 COMPLEMENT = SECOND_COPY.product("Complement of the first PCR copy")
 FINAL_CAPTION = "Derived from the original RT and PCR primers; footprint sequence varies."
-SEQ_PRIMERS = ()
+SEQ_PRIMERS = (READ1_PRIMER,)
 READ_SPECS = (sp.read_spec("Read 1", "unassigned", "RNA-sense footprint and poly(A) tract in the analyzed 36-base read",
                            "include"),)
 SEQUENCING_ENDING = (
@@ -83,8 +87,8 @@ SEQUENCING_ENDING = (
     "RNA sequence. Genomic A bases next to the added poly(A) tail can make the inferred fragment end ambiguous."
 )
 SEQUENCING_UNAVAILABLE = (
-    "Custom primer oNT1202, 5′-" + READ_PRIMER + "-3′, has a one-base discrepancy with "
-    "the computed full site. The study’s exact physical primer landing is unresolved.")
+    "Custom primer oNTI202, 5′-" + READ_PRIMER + "-3′, pairs with the computed site "
+    "across the oNTI201 primer region and reads into the footprint.")
 
 
 def ss_state(name, parts, *, mod5=""):
@@ -98,8 +102,7 @@ def oligos():
         "oNTI223 RT primer: 5′-p" + RT_LEFT + "–Ø–" + RT_RIGHT + "–oligo(dT)–VN-3′; Ø = abasic dSpacer",
         "oNT1200 PCR primer: 5′-" + PCR_REVERSE + "-3′",
         "oNT1201 PCR primer: 5′-" + PCR_FORWARD + "-3′",
-        "oNT1202 custom sequencing primer, as printed: 5′-" + READ_PRIMER + "-3′",
-        "oNTI202 alternate printed order: 5′-" + ALTERNATE_READ_PRIMER.seq + "-3′",
+        "oNTI202 custom sequencing primer: 5′-" + READ_PRIMER + "-3′",
     )
 
 
@@ -319,8 +322,9 @@ def protocol_graph():
                 StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (ga2_input, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     sequencing_primer = graph.input(
-        "ga2_read_primer", "Custom Read 1 primer; the two supplement copies disagree on its order",
-        MaterialKind.OLIGO, source=acquisition_source)
+        "ga2_read_primer", "oNTI202 custom Read 1 sequencing primer",
+        MaterialKind.OLIGO, source=acquisition_source,
+        state=Construct((Segment("oNTI202", READ_PRIMER),), name="oNTI202"))
     configured = graph.product(
         "ga2_configured_library", "Footprint library with custom sequencing priming configured",
         MaterialKind.LIBRARY, state=loaded.state)
@@ -328,7 +332,7 @@ def protocol_graph():
                 StepKind.GENERIC, ((loaded, InputRole.TEMPLATE),
                                    (sequencing_primer, InputRole.STRUCTURAL)),
                 (configured,), changes_molecule=False, source=acquisition_source)
-    graph.sequence(configured, SequencingPlan(library=configured.state, acquired_roles=("Read 1",),
+    graph.sequence(configured, SequencingPlan(library=configured.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
                                               read_uses={"Read 1": "include"},
                                               limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("translated_mrna", "nuclease", "digest", "size_selection",

@@ -6,10 +6,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from end_repair import fill_five_prime_overhang
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 import illumina as il
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import role
@@ -22,6 +22,17 @@ PRIMER_GUIDE = "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000
 PE1_SEQUENCE = il.P5 + il.TRUSEQ_READ1[4:]
 PE2_SEQUENCE = il.P7 + "CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT"
 BARCODE_LENGTH = 3
+# Illumina PE Adapters (obsolete), Adapter Sequences 1000000002694 v22 p. 100.
+PE_ADAPTER_A = "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+PE_ADAPTER_B = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"   # printed with a 5′ phosphate
+# INFERRED barcoded Y adapter: the three-base barcode and its complement sit between
+# the complete PE arms and the 3′ dT. Both PE primers then pair to their full arms
+# (their 3′ ends are ...CCGATCT), which requires one extra A before PE_ADAPTER_B.
+# SRR1980064 (GSE68016 BY4741_rep11, PE-50 run deposited as 47-nt mates) starts
+# both mates with T in 95% of reads, the adapter dT after a removed three-base barcode.
+A_STEM = PE_ADAPTER_A[-13:]
+B_STEM = "A" + PE_ADAPTER_B[:12]
+B_DISTAL = PE_ADAPTER_B[12:]
 READ_LENGTHS = {"Read 1": 50, "Read 2": 50}
 
 
@@ -101,23 +112,47 @@ def mark_contact_region(scene):
     return scene
 
 
+def adapter_a():
+    return [seg("PE adapter A distal arm", PE_ADAPTER_A[:-13], "r1", inferred=True),
+            seg("PE adapter A stem", A_STEM, "r1", inferred=True),
+            inline_barcode(),
+            seg("adapter-derived dT", "T", inferred=True)]
+
+
+def adapter_b():
+    return [*complement_segments([inline_barcode()]),
+            seg("PE adapter B stem", B_STEM, "r2", inferred=True),
+            seg("PE adapter B distal arm", B_DISTAL, "r2", inferred=True)]
+
+
+def adapter_scene():
+    """INFERRED barcoded PE Y adapter with a 3′ dT; see the constants above."""
+    a, b = adapter_a(), adapter_b()
+    sc = Scene()
+    sc.strand("adapter A", a, label="INFERRED — barcoded PE adapter A")
+    sc.anneal("adapter B", b, to="adapter A", pair=("PE adapter B stem", "PE adapter A stem"),
+              unpaired=("PE adapter B distal arm",), label="INFERRED — barcoded PE adapter B",
+              mod5="p")
+    sc.ligation_end("adapter A", "adapter-derived dT", kind="cohesive", polarity="3-prime",
+                    owner="adapter", text="inferred 3′ dT")
+    return sc
+
+
 def adapted_contact_scene(tailed):
     insert = list(Construct(tailed.strands["top"].segs).slice(
         "nucleosome A read end", "nucleosome B read end"))
     tail = seg("insert dA", "A")
-    donor = seg("adapter-derived dT", "T", inferred=True)
-    left = seg("unresolved adapter arm 1", "[adapter arm]", placeholder=True)
-    right = seg("unresolved adapter arm 2", "[adapter arm]", placeholder=True)
-    top = [left, donor, *insert, tail, right]
-    bottom = [left, donor, *complement_segments(insert), tail, right]
+    a, b = adapter_a(), adapter_b()
+    top = [*a, *insert, tail, *b]
+    bottom = [*a, *complement_segments(insert), tail, *b]
     sc = Scene()
-    sc.strand("top", top, label="Representative adapter-ligated Micro-C contact")
+    sc.strand("top", top, label="INFERRED — barcoded PE adapters on the Micro-C contact")
     sc.anneal("bottom", bottom, to="top", pair=(insert[0].name + "'", insert[0].name),
-              label="", unpaired=(left.name, right.name))
-    sc.junction("top", donor.name, insert[0].name, "ligation")
-    sc.junction("top", tail.name, right.name, "ligation")
-    sc.junction("bottom", donor.name, insert[-1].name + "'", "ligation")
-    sc.junction("bottom", tail.name, right.name, "ligation")
+              label="", unpaired=(a[0].name, b[-1].name))
+    sc.junction("top", a[-1].name, insert[0].name, "ligation")
+    sc.junction("top", tail.name, b[0].name, "ligation")
+    sc.junction("bottom", a[-1].name, insert[-1].name + "'", "ligation")
+    sc.junction("bottom", tail.name, b[0].name, "ligation")
     return mark_contact_region(sc)
 
 
@@ -126,9 +161,11 @@ def final_library(insert: Construct | None = None) -> Construct:
         insert = selected_insert()
     return Construct([
         seg("PE1.0-derived end", PE1_SEQUENCE, "p5", inferred=True),
-        role("native left adapter junction unassigned"),
+        inline_barcode(),
+        seg("adapter-derived dT", "T", inferred=True),
         *insert,
-        role("native right adapter junction unassigned"),
+        seg("insert dA", "A"),
+        *complement_segments([inline_barcode()]),
         seg("PE2.0-derived end", revcomp(PE2_SEQUENCE), "p7", inferred=True),
     ], name="Micro-C sequencing library")
 
@@ -258,15 +295,17 @@ def protocol_graph():
     graph.react("library_a_tail", "Add dA to the repaired contact duplex",
                 StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
-    adapter_geometry = reported_adapter_end(
-        "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-        substrate_scenes=(tailed.state,), inferred=True,
-        statement="The source dA-tails the insert before ligation. The compatible "
-                  "adapter dT end is inferred; the exact kit and arms remain unresolved.")
-    adapter = graph.input("illumina_adapter", "Illumina-compatible adapter with a three-base inline barcode",
-                          MaterialKind.ADAPTER, state=adapter_geometry.scenes[0],
-                          chemical_state=Construct([inline_barcode()]),
-                          inferred=True, source=SUPPLEMENT + " §6C")
+    adapter = graph.input("illumina_adapter", "Illumina PE adapter with a three-base inline barcode",
+                          MaterialKind.ADAPTER, state=adapter_scene(),
+                          inferred=True, source=SUPPLEMENT + " §6C; arms from Illumina PE Adapters, "
+                          "Adapter Sequences 1000000002694 v22 p. 100")
+    adapter_geometry = AdapterLigationGeometry.known(
+        "cohesive", tailed.state, adapter.state,
+        statement="The source dA-tails the insert before ligating a 3-bp in-line barcoded adapter "
+                  "and amplifies with PE1.0/PE2.0. INFERRED: Illumina PE adapter arms with the "
+                  "barcode and a 3′ dT between the full arms and the insert; deposited PE-50 "
+                  "mates start with T after a removed three-base barcode. Barcode sequences "
+                  "are not printed.")
     adapted=graph.product("adapted_contacts","Illumina-adapter-ligated contacts",
                           MaterialKind.MOLECULAR,state=adapted_contact_scene(tailed.state),inferred=True,
                           source=SOURCE+" (local dT join inferred from the source dA-tail route)")
@@ -301,18 +340,18 @@ def protocol_graph():
                             MaterialKind.MOLECULAR,state=final,inferred=True,
                             chemical_state={"internal contact": "copied from the selected template",
                                             "capture biotin": "belongs to the parent DNA; not copied"},
-                            source=SOURCE+" (adapter architecture not identified)")
+                            source=SOURCE+" (adapter architecture inferred from Illumina PE orders)")
     pcr_companions = graph.product("pcr_parent_and_beads", "Original captured DNA, beads and other PCR companions",
                                    MaterialKind.MOLECULAR,state=captured.state)
     graph.react("library_pcr","INFERRED — PCR copies the captured contact into the sequencing library",StepKind.PCR,
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,pcr_companions),
-                geometry=PCRGeometry.unavailable(
-                    captured.state,reason="The bead-bound adapter-ligated preparation is the "
-                    "PCR input. The daughter carries its contact sequence. The published supplement "
-                    "names PE1.0 and PE2.0 and a three-base inline adapter barcode. Matching vendor "
-                    "primer orders support the inferred outer sequence. Native adapter strands, "
-                    "barcode placement and the two physical primer contacts remain open."),
+                geometry=PCRGeometry.exact(
+                    captured_strand,
+                    PCRPrimer("PE PCR Primer 1.0", PE1_SEQUENCE, anneal_nt=len(PE_ADAPTER_A), inferred=True),
+                    PCRPrimer("PE PCR Primer 2.0", PE2_SEQUENCE, anneal_nt=len(B_STEM + B_DISTAL), inferred=True),
+                    statement="INFERRED — PE1.0 and PE2.0 vendor orders pair over the full arms of the "
+                              "inferred barcoded PE adapter on the bead-bound contact."),
                 source=primer_source)
     purification=graph.input("final_purification", "Post-PCR purification reagent; identity unassigned",
                              MaterialKind.SELECTION)
@@ -333,7 +372,8 @@ def protocol_graph():
                    "Read 2": "Use the extracted 50-base second mate for mapping."},
         limitation="Supplemental Experimental Procedures §7 gives an Illumina PE-50 recipe. "
                    "The article describes extracting 50 bases from each mate for mapping. "
-                   "Inline barcode placement, selected member and separate index acquisition remain open."))
+                   "INFERRED: each mate starts with the three-base inline barcode and the adapter dT "
+                   "before the contact; barcode sequences and separate index acquisition are not reported."))
     graph.annotate(SourceDiscrepancy(
         "crosslinked_chromatin", "Glycine concentration differs across the Micro-C sources",
         (SourceClaim("Article, Chromatin digestion and end repair", "125 mM glycine"),

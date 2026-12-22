@@ -26,3 +26,20 @@ apply to the multiplex libraries.
 [Published article, multiplex Results and paired-end sequence map back](https://genome.cshlp.org/content/21/5/748)
 [Official GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM677083)
 [Official SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR107274)
+
+## Defining article retrieved (2026-12-21)
+
+The PMC full-text page (PMC3083092) is now cached and its Methods were read.
+🟢 The donor pBM5249 carries a 34-bp cassette (partial Illumina sequencing
+primer 2, a 5-bp barcode and Hinp1I, HpaII and TaqI sites) between the 3′ LTR
+and HIS3. Genomic DNA from the pooled His⁺ FOAʳ colonies is split three ways,
+digested with Hinp1I, HpaII or TaqI, self-ligated in dilute solution and used
+for inverse PCR with OM8714
+`AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCTAATTCACTACGTCAACA`
+and OM8827 `CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATC`. The
+products are QIAquick-purified, normalized to 10 nM, pooled per sample and
+sequenced paired-end on a GAII. Read 1 must start with 17 LTR bases; Read 2
+must carry the 8-bp barcode and restriction-site sequence. The cassette bases,
+barcode sequences and site order are not printed. No page module has been
+written yet. The publisher supplement (HTTP 403, not in PMC) and the Wang et
+al. 2008 Nature Protocols predecessor (no PMC copy) remain unavailable.

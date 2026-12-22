@@ -9,7 +9,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
-                      annotation_rows, feature, oligo, complement_segments)
+                      feature, oligo, complement_segments)
 from pcr import PCRGeometry, PCRPrimer
 from chemdraw import revcomp
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -176,14 +176,6 @@ if _errors:
     raise ValueError("LAST-seq final library: " + "; ".join(_errors))
 
 
-def final_rows():
-    sc = Scene.duplex(list(FINAL_LIBRARY), label="LAST-seq",unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
-    sc.labels("top")
-    return [*sc.rows(), *annotation_rows(FINAL_LIBRARY)]
-
-
-
-
 TITLE = "LAST-seq — direct linear amplification of single-stranded RNA"
 NOTES = "01_last-seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1186/s13059-023-03025-5">'
@@ -191,22 +183,10 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1186/s13059-023-03025-5"
 SUMMARY = ("A ligated hairpin/rU-dT primer installs a short duplex T7 promoter at an mRNA’s "
            "3′ end. T7 polymerase then amplifies the original RNA directly, before any reverse transcription.")
 CAVEAT = ("Published PCR-stage ambiguity: Methods names shortP5/P7 primers for8-cycle firstPCR, then furtherPCR, while sourceFigureS8 displays NEBNextUniversal/Index endpoints. TableS3 suppliesboth families. Source shortP5/P7 have only%d/%d nt3′matches onknownRT/hairpinends versus%d/%d forNEBNext. This graph preservesnamedP5/P7 reagentinput and actualssDNAprecursor while leaving firstcycle/productassembly unavailable; it doesnot silentlysubstituteNEBNext asactualfirstPCR. The unassignedsecondPCR is not assigned to a particularfamily/cyclecount. Endpointreference followsoriginalFigS8 without claimingstageidentity. SourceBC5 andBC7 bothprintCAGGAA despite80selectedbarcodes; BC2(GTATCC) is the selectedexample, no correctioninvented. " % (SHORT_SITE_NT+NEB_SITE_NT))
-FINAL_CAPTION = ("Representative PCR-completed LAST-seq molecule. Read 2 reads the hairpin-derived "
-                 "UMI, then the cell barcode, then the 11-nt hairpin closing arm; Read 1 enters "
-                 "the randomly primed aRNA-derived insert. Native completed endpointreference fromsourceFigS8; exactfirstPCRproductisnotasserted. The P7 side is drawn from the "
-                 "NEBNext index primer (6-nt index) printed in Table S3; the poly(A) length is variable.")
-SEQUENCING_INTRO = ("NextSeq 550, High Output v2.5 kit: Read 1, 50 cycles; Read 2, 25 cycles. "
-                    "The paper reports 6-nt cellular barcodes and 8-nt UMIs; index-read cycles "
-                    "are not stated.")
+FINAL_CAPTION = ("Completed LAST-seq library from Figure S8a and Table S3, with "
+                 "the BC2 example and a variable poly(A) interval.")
 READ_LENGTHS = {"Read 1": 50, "Read 2": 25}
-SHOW_READ_CONTENT = False
-READ_SPECS = (
-    sp.read_spec("Read 1", 50, "aRNA-derived transcript DNA; source Fig. S8 endpoint reference", "include"),
-    sp.read_spec("Read 2", 25, "Hairpin UMI (8 bases), cell barcode (6 bases) and closing arm (11 bases)",
-                 "extract"),
-)
-READ_SPECS_NOTE = ("Table S3 prints a 6-base NEBNext sample-index family. The study's index-read "
-                   "acquisition and cycle counts remain unassigned.")
+PCR_PRIMER_EXCEPTIONS = {}
 
 
 def oligos():
@@ -228,8 +208,28 @@ def oligos():
                                       seg("N6", "N" * 6, placeholder=True)])
 
 
-def native_pcr_state(stage):
-    sc=Scene();sc.strand("PCRproducts",[role("source"+stage+"PCR products; actualfirstcycle/primerfootprints unassigned becauseMethods/TableS3/FigS8 stageidentityisambiguous"),role("retainedsourceUMI; strandextentunassigned",length_bp=8,molecular_feature=UMI_FEATURE),role("retainedsourcewellbarcode; strandextentunassigned",length_bp=6,molecular_feature=CELL_FEATURE)],label="actualnative PCRproductpopulation")
+def first_pcr_state():
+    # The 8-cycle product must still carry both template handles that the completed
+    # library (Figure S8a, Table S3) retains: the RandomRT handle and the T7-transcribed
+    # hairpin segment (GGG + Read 2-side sequence), with the copied UMI and well barcode
+    # between them.  The bases are the printed oligo sequences; the interval assembly is
+    # inferred.  Outer additions from the Methods-named short P5/P7 primers are not drawn
+    # because their 3' ends match only SHORT_SITE_NT nt of these handles (see CAVEAT).
+    t7_start = PROMOTER_OFFSET + len(T7_PROMOTER) - 3      # T7 initiates at the GGG
+    top = [seg("RandomRT handle", RANDOM_RT_HANDLE, "r1", inferred=True),
+           seg("random-primer N6", "N" * 6, placeholder=True),
+           seg("aRNA-derived cDNA", "X" * 38, placeholder=True),
+           seg("rU-dT linker complement", revcomp(DTRU_LINKER[:-1]), "tso", inferred=True),
+           seg("hairpin closing-arm complement", revcomp(HAIRPIN_CLOSING_ARM), inferred=True),
+           seg("cell barcode", revcomp(BC2), "cbc", inferred=True, feature=CELL_FEATURE),
+           seg("UMI", "N" * UMI_LEN, "umi", placeholder=True, feature=UMI_FEATURE),
+           seg("T7-transcribed hairpin segment complement", revcomp(HAIRPIN_CORE[t7_start:]),
+               "r2", inferred=True)]
+    sc = Scene()
+    sc.strand("top", top, label="INFERRED — carried interval between the RandomRT handle and the "
+                                "T7-transcribed hairpin segment; short-P5/P7 additions not assignable")
+    bottom = complement_segments(top)
+    sc.anneal("bottom", bottom, to="top", pair=(bottom[-1].name, top[0].name))
     sc.strand("originals",[role("possible originalssDNA/aRNA, RNA–DNAtemplate/promoter, physicalcaptureprimer/ddC, carrier/spikeRNA, independentgenomicDNA/possibleofftargetcopies; classrecoveryunassigned")])
     return sc
 
@@ -281,7 +281,7 @@ def protocol_graph():
     x=clean("pool_cleanup","0.5×Alinebeads+1.3×buffer;rehydratebeadsin25µlIVTmix",pooled)
     t7=inp("t7","T7RNApolymerase2.5U/µl",M.CATALYST);ntp=inp("ivt_mix","sourceNTP1.25mM/Mg/DTT;37°Covernight≤16h")
     x=op("ivt","DirectlinearIVT from originalRNA–DNApromotertemplate",K.TRANSCRIPTION,x,((t7,I.CATALYST),(ntp,I.CONDITION)),arna_scene())
-    x=clean("arna_cleanup","0.8×beads+1×buffer;7µlwater",x)
+    x=clean("arna_cleanup","0.8× bead cleanup of the aRNA",x)
     rt_source = "Published LAST-seq Methods, PMC10413806, Library preparation of the amplified products"
     rp = g.input("random_rt", "RandomRT primer 6", M.OLIGO,
                  state=Construct([seg("RandomRT", RANDOM_RT)]), source=rt_source)
@@ -302,7 +302,7 @@ def protocol_graph():
     rt = inp("ssiv", "SuperScript IV; 23 °C for 10 min, 50 °C for 15 min and 80 °C for 10 min", M.CATALYST)
     x = op("rt", "Copy the aRNA after random-primer annealing", K.REVERSE_TRANSCRIPTION,
            annealed, ((rt_primer,I.STRUCTURAL),(rt_nt,I.STRUCTURAL),(rt,I.CATALYST)), random_rt_scene())
-    p5=inp("methods_p5","MethodsfirstPCRP5;TableS3shortP5 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP5",LIB_P5)]));p7=inp("methods_p7","MethodsfirstPCRP7;TableS3shortP7 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP7",LIB_P7)]))
+    p5=inp("methods_p5","Methods first-PCR P5 (Table S3 short P5; stage applicability open)",M.OLIGO,Construct([seg("shortP5",LIB_P5)]));p7=inp("methods_p7","Methods first-PCR P7 (Table S3 short P7; stage applicability open)",M.OLIGO,Construct([seg("shortP7",LIB_P7)]))
     first_pcr_source = "Published LAST-seq Methods, PMC10413806 JATS line 167"
     q5 = g.input("q5", "Q5 High-Fidelity Master Mix for the first library PCR",
                  M.MOLECULAR, source=first_pcr_source)
@@ -314,13 +314,20 @@ def protocol_graph():
     program = g.input("first_pcr_program", "Eight amplification cycles before 0.9× bead recovery",
                       M.CONDITION, source=first_pcr_source)
     g.declare_reviewed_scope((program.id, "q5_inventory"), first_pcr_source)
-    amp=g.product("first_pcr","source8cyclePCRoutput; firstcycleassemblyunassigned",M.MOLECULAR,state=native_pcr_state("first"))
+    amp=g.product("first_pcr","source8cyclePCRoutput; firstcycleassemblyunassigned",M.MOLECULAR,state=first_pcr_state())
     g.react("first_pcr_step","Methods8cyclePCR withnamedP5/P7; sourcephaseconflictbounded",K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(pol,I.CATALYST),(q5_components,I.STRUCTURAL),(program,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason="ActualrandomRTssDNA input; TableS3shortP5/P7 lack fullnativefirstcyclesites. Sourceknown8cyclePCRpreserved without silentlyusingNEBNext endpointsastemplate or assertedreactionreagents."))
     x=clean("pcr1_cleanup","0.9×Alinebeads",amp)
-    f=inp("further_forward","sourcefurtherPCRforwardprimer; familyassignmentunresolved",M.OLIGO);r=inp("further_reverse","sourcefurtherPCRreverseprimer; familyassignmentunresolved",M.OLIGO)
+    f=inp("further_forward","NEBNext Universal primer (Table S3; PCR stage not stated)",M.OLIGO,Construct([seg("P5",LIB_P5,"p5"),seg("Read 1 arm",NEBNEXT_UNIVERSAL[len(LIB_P5):],"r1")]));r=inp("further_reverse","NEBNext index primer (Table S3; index member and PCR stage not stated)",M.OLIGO,Construct([seg("P7",NEBNEXT_INDEX_5,"p7"),seg("i7 index","N"*NEBNEXT_INDEX_LEN,"cbc",placeholder=True),seg("Read 2 arm",NEBNEXT_INDEX_3,"r2")]))
     further_pol = inp("further_polymerase", "Further PCR catalyst; formulation unassigned", M.CATALYST)
-    lib=g.product("amplified_library","nativefurtherPCR librarymixture; endpointreference separate",M.LIBRARY,state=native_pcr_state("further"))
-    g.react("further_pcr","FurtherPCR; cycles/primerstageidentity unassigned",K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(further_pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason="The further PCR receives the bead-purified first reaction. Methods assign Q5 to the first PCR and do not identify the later reaction formulation or founding contacts. Figure S8 concerns finished components."))
+    endpoint_source = "Published LAST-seq Figure S8a and Supplementary Table S3."
+    lib = g.product("amplified_library", "Completed LAST-seq library represented in Figure S8a",
+                    M.LIBRARY, state=FINAL_LIBRARY, source=endpoint_source)
+    g.react("further_pcr", "Recover the completed library after further PCR", K.PCR,
+            ((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(further_pol,I.CATALYST)), (lib,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason="Figure S8a specifies both ends of the completed library. "
+                                "The Methods leave their exact PCR-stage assignment open."),
+            source=endpoint_source)
     retained = clean("final_cleanup", "Retain the further-PCR library on purification beads", lib)
     eluent = g.input("final_eluent", "11 µL 0.1× TE", M.CONDITION,
                      source=first_pcr_source)
@@ -339,7 +346,7 @@ def protocol_graph():
             K.GENERIC, ((x, I.TEMPLATE), (instrument, I.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), acquisition_source)
-    g.sequence(submitted,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":50,"Read 2":25},read_uses={"Read 1":"include","Read 2":"extract"},limitation="Published NextSeq 550 High Output v2.5 with Read 1 at 50 bases and Read 2 at 25 bases; cartridge capacity and index acquisition remain open. R2sourcehairpin8ntUMI+6ntwellbarcode+11ntclosingarm; native6ntNEBindexfamily separatefromunassignedindexacquisition. Physicalcarrier/spike/originalRNA do not disappear by nonamplification or computationalQC."))
+    g.sequence(submitted,SequencingPlan(library=submitted.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":50,"Read 2":25},read_uses={"Read 1":"include","Read 2":"extract"},unassigned_roles=("Index 1 (i7)",),limitation="Published NextSeq 550 High Output v2.5 with Read 1 at 50 bases and Read 2 at 25 bases; cartridge capacity and index acquisition remain open. R2sourcehairpin8ntUMI+6ntwellbarcode+11ntclosingarm; native6ntNEBindexfamily separatefromunassignedindexacquisition. Physicalcarrier/spike/originalRNA do not disappear by nonamplification or computationalQC."))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 REVIEWED=("hairpin","ru_dt","ecoli_ligase","assemble","primer_page_selection","primer_page","cell","carrier","spike","lysis","lyse","evaporation","dry","rnase_h","klenow","install_promoter","other_wells","pool","pool_cleanup_selection","pool_cleanup","t7","ivt_mix","ivt","arna_cleanup_selection","arna_cleanup","random_rt","ssiv","rt","methods_p5","methods_p7","q5","first_pcr_step","pcr1_cleanup_selection","pcr1_cleanup","further_forward","further_reverse","further_polymerase","further_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out")

@@ -1,9 +1,10 @@
-"""Digenome-seq: source-owned WGS boundary with explicit version limits."""
+"""Digenome-seq: source-owned WGS library with an inferred TruSeq adapter route."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from endprep import EndPreparedDuplex, dA_tailed_scene
 import illumina as il
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+import seqprimers as sp
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = "Digenome-seq — digested-genome whole-genome sequencing"
@@ -12,28 +13,98 @@ SOURCE = ('<a href="https://doi.org/10.1038/nmeth.3284">Kim et al., Nature Metho
           'Online Methods, Whole-genome and digenome sequencing.')
 SUMMARY = ("The human whole-genome sequencing library uses Covaris fragmentation, "
            "blunt-end polishing, adapter ligation and HiSeq X Ten sequencing.")
-CAVEAT = ("INFERRED — the reaction view shows the common Illumina adapter stem. "
-          "The 2015 Methods gives corresponding Isaac clipping motifs, and Illumina's "
-          "methods collection identifies the TruSeq library family for this paper. "
-          "The historical adapter member, exact ligating ends and index architecture remain open.")
+TRUSEQ_SOURCE = ("Illumina DNA Sequencing Methods Collection, Digenome-seq entry (TruSeq family); "
+                 "Kim et al. 2016 Genome Research Methods (TruSeq DNA library prep kit); "
+                 "Illumina document 1000000002694 v22, TruSeq Single Indexes; "
+                 "Illumina document 1000000039279-00, Adenylate 3′ Ends")
+CAVEAT = ("INFERRED — the 2015 Methods report blunt polishing and adapter ligation only. "
+          "Illumina's methods collection assigns the paper to the TruSeq library family, and the "
+          "authors' 2016 companion names a TruSeq DNA library prep kit. The dA tail, the TruSeq "
+          "Y-adapter arms and the 3′ dT junction are therefore drawn from the vendor's TruSeq "
+          "documents. The single six-base index is a representative TruSeq LT layout; the "
+          "papers do not report the kit member, the index bases or whether a dual-index HT adapter was used.")
 WGS_INSERT = Segment("unassigned human genomic insert", "X" * 24, placeholder=True)
-FINAL_LIBRARY = Construct([
-    role("unassigned left adapter arm"),
-    Segment("left shared Illumina adapter stem", revcomp(il.STEM), inferred=True),
-    role("unassigned left junction"),
-    WGS_INSERT,
-    role("unassigned right junction"),
-    Segment("right shared Illumina adapter stem", il.STEM, inferred=True),
-    role("unassigned right adapter arm"),
-], name="Digenome-seq WGS library with inferred stem windows")
-SEQ_PRIMERS = ()
-FINAL_CAPTION = ("INFERRED adapter stem windows. Complete adapter strands, "
-                 "ligation junctions and sample index positions remain open.")
+SAMPLE_INDEX = feature("digenome_i7", "sample_index", "whitelist",
+                       whitelist="Illumina TruSeq single-index adapters; study member not reported")
+
+
+def truseq_adapter_parts():
+    """TruSeq universal (P5/Read 1) and single-index (Read 2/i7/P7) adapter oligos."""
+    universal = (
+        Segment("P5/Read 1 adapter arm", il.TRUSEQ_P5_FULL[:-13], "r1", inferred=True),
+        Segment("universal paired core", il.TRUSEQ_P5_FULL[-13:-1], inferred=True),
+        Segment("adapter 3′ dT", il.TRUSEQ_P5_FULL[-1], inferred=True),
+    )
+    indexed = (
+        Segment("indexed paired core", il.CANONICAL_ARM_READ2[:12], inferred=True),
+        Segment("Read 2 adapter arm", il.CANONICAL_ARM_READ2[12:], "r2", inferred=True),
+        Segment("i7 sample index", "N" * 6, "i7", placeholder=True, inferred=True,
+                feature=SAMPLE_INDEX),
+        Segment("P7 adapter end", il.P7_RC, "p7", inferred=True),
+    )
+    return universal, indexed
+
+
+def truseq_adapter_scene():
+    universal, indexed = truseq_adapter_parts()
+    adapter = Scene()
+    adapter.strand("universal", universal, label="INFERRED TruSeq universal adapter")
+    adapter.anneal("indexed", indexed, to="universal",
+                   pair=(indexed[0].name, universal[1].name), mod5="p",
+                   unpaired=tuple(part.name for part in indexed[1:]),
+                   label="INFERRED TruSeq indexed adapter")
+    adapter.overhang("universal", universal[-1].name, polarity="3-prime", owner="adapter",
+                     text="3′ dT")
+    return adapter
+
+
+def dA_tailed_fragment():
+    return dA_tailed_scene(EndPreparedDuplex(Construct([WGS_INSERT]), overhang_inferred=True),
+                           label="INFERRED dA-tailed genomic fragment")
+
+
+def ligated_library():
+    """Both strands of the Y-adapter product carry P5 at one end and P7 at the other."""
+    universal, indexed = truseq_adapter_parts()
+    top_a = Segment("insert 3′ dA", "A", inferred=True)
+    bottom_a = Segment("opposite insert 3′ dA", "A", inferred=True)
+    opposite, = complement_segments((WGS_INSERT,))
+    wings = tuple(part.name for part in indexed[1:])
+    joined = Scene()
+    joined.strand("ligated top", (*universal, WGS_INSERT, top_a, *indexed),
+                  label="INFERRED adapter-ligated strand")
+    joined.anneal("ligated bottom", (*universal, opposite, bottom_a, *indexed), to="ligated top",
+                  pair=(opposite.name, WGS_INSERT.name), unpaired=(universal[0].name, *wings),
+                  label="INFERRED opposite adapter-ligated strand")
+    joined.junction("ligated top", universal[-1].name, WGS_INSERT.name, "adapter-to-insert bond")
+    joined.junction("ligated top", top_a.name, indexed[0].name, "insert-to-adapter bond")
+    return joined
+
+
+def final_library():
+    universal, indexed = truseq_adapter_parts()
+    library = Construct([*universal, WGS_INSERT, Segment("insert 3′ dA", "A", inferred=True), *indexed],
+                        name="INFERRED Digenome-seq TruSeq whole-genome library")
+    errors = sp.verify(library, SEQ_PRIMERS, required_roles=tuple(p.role for p in SEQ_PRIMERS))
+    if errors:
+        raise ValueError("Digenome-seq TruSeq library: " + "; ".join(errors))
+    return library
+
+
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
+FINAL_LIBRARY = final_library()
+FINAL_CAPTION = ("INFERRED — TruSeq single-index library drawn from the vendor adapter orders. "
+                 "The papers do not report the index member, its width or any i5 index.")
 READ_LENGTHS = None
 SEQUENCING_INTRO = ("The 2015 Online Methods reports HiSeq X Ten WGS at Macrogen. "
-                    "Acquired genomic and index cycles and exact primer landing sites remain open.")
+                    "Neither paper reports read lengths or index cycles.")
 SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = "Isaac trimming parameters do not identify the complete physical library."
+SEQUENCING_UNAVAILABLE = (
+    "The TruSeq Read 1, Index 1 and Read 2 sites are computed on the inferred vendor adapters. "
+    "The study does not state which reads or index cycles were acquired on HiSeq X Ten. "
+    "A dual-index HT adapter would add an i5 index between P5 and the Read 1 arm without "
+    "changing either library terminus."
+)
 
 
 def oligos():
@@ -75,35 +146,49 @@ def protocol_graph():
     graph.react("polish", "Polish the sheared fragments to blunt ends",
                 StepKind.END_REPAIR, ((fragments, InputRole.TEMPLATE),
                                       (repair_mix, InputRole.CATALYST)), (repaired,))
-    adapters = graph.input("truseq_adapters", "Illumina WGS adapters; historical member unassigned",
-                           MaterialKind.ADAPTER)
-    ligation = graph.input("adapter_ligase", "WGS adapter ligation reagent; identity unassigned",
-                           MaterialKind.CATALYST)
+    tailing = graph.input("tailing_mix", "TruSeq A-tailing enzyme mix and dATP (inferred kit step)",
+                          MaterialKind.CATALYST, inferred=True, source=TRUSEQ_SOURCE)
+    tailed = graph.product("tailed_fragments", "INFERRED dA-tailed human DNA fragments",
+                           MaterialKind.MOLECULAR, state=dA_tailed_fragment(), inferred=True,
+                           source=TRUSEQ_SOURCE)
+    graph.react("a_tail", "INFERRED — add opposing 3′ dA overhangs to the polished fragments",
+                StepKind.TAILING, ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
+                (tailed,), source=TRUSEQ_SOURCE)
+    adapter_state = truseq_adapter_scene()
+    adapters = graph.input("truseq_adapters", "INFERRED TruSeq single-index Y adapter",
+                           MaterialKind.ADAPTER, state=adapter_state, inferred=True,
+                           source=TRUSEQ_SOURCE)
+    ligation = graph.input("adapter_ligase", "TruSeq ligation mix (inferred kit reagent)",
+                           MaterialKind.CATALYST, inferred=True, source=TRUSEQ_SOURCE)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=FINAL_LIBRARY, inferred=True)
-    graph.react("prepare_wgs_library", "INFERRED adapter stems — ligate adapters to prepare the WGS library",
+                            state=ligated_library(), inferred=True, source=TRUSEQ_SOURCE)
+    graph.react("prepare_wgs_library", "INFERRED — ligate TruSeq Y adapters to both dA-tailed ends",
                 StepKind.LIGATION,
-                ((repaired, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (ligation, InputRole.CATALYST)), (library,), source=source,
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The polished input is blunt. The 2015 article does not specify whether "
-                    "there was another end-conditioning reaction before ligation. "
-                    "The adapter clipping motifs and the corroborating TruSeq family reference "
-                    "support common stem windows, while exact ligating ends remain open.",
-                    repaired.state))
-    comparison = dA_tailed_scene(
-        EndPreparedDuplex(Construct([WGS_INSERT]), five_prime_phosphate=False),
-        label="TruSeq DNA PCR-Free reference fragment")
-    comparison.anneal("reference adapter end", [Segment("Adapter 3′ dT", "T")],
-                      to="top", pair=("Adapter 3′ dT", "top 3-prime dA"),
-                      label="Complementary adapter terminal base")
-    graph.annotate(DetailView(
-        "prepare_wgs_library", "TruSeq DNA PCR-Free vendor reference",
-        "Illumina document 1000000039279-00, Adenylate 3′ Ends, describes "
-        "adding opposed 3′ dA tails after polishing and a complementary adapter 3′ dT. "
-        "The original study is assigned to the TruSeq family. Its exact kit and "
-        "the historical ligation-facing ends remain unresolved.", state=comparison))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
-    graph.declare_reviewed_scope(("dna","sgrna","cas9","cleave","cleanup_condition","cleanup","shear_condition","shear",
-                                  "end_repair_mix","polish","truseq_adapters","adapter_ligase","prepare_wgs_library","library"), source)
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, adapter_state,
+                    statement="The 2015 Methods report blunt polishing and adapter ligation. "
+                              "The TruSeq family assignment supports the vendor dA-tailing step "
+                              "and the universal adapter's 3′ dT, which pairs with each fragment "
+                              "dA. Neither the 2015 Methods nor the 2016 companion names the "
+                              "TruSeq adapter index used; a representative six-base TruSeq LT "
+                              "index window is drawn."))
+    sequencing_source = "Kim et al. 2015, Online Methods, Whole-genome and digenome sequencing"
+    platform = graph.input("hiseq_x_ten", "Macrogen Illumina HiSeq X Ten",
+                           MaterialKind.CONDITION, source=sequencing_source)
+    submitted = graph.product("submitted_library", "Digenome library submitted for HiSeq X Ten",
+                              MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+    graph.react("submit_library", "Submit the ligated whole-genome library for sequencing", StepKind.GENERIC,
+                ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)), (submitted,),
+                changes_molecule=False, source=sequencing_source)
+    graph.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+                                             acquisition="unspecified",
+                                             limitation=SEQUENCING_UNAVAILABLE))
+    graph.declare_reviewed_scope(("dna", "sgrna", "cas9", "cleave", "cleanup_condition", "cleanup",
+                                  "shear_condition", "shear", "end_repair_mix", "polish",
+                                  "prepare_wgs_library"), source)
+    graph.declare_reviewed_scope(("tailing_mix", "a_tail", "tailed_fragments", "truseq_adapters",
+                                  "adapter_ligase", "library"), TRUSEQ_SOURCE)
+    graph.declare_reviewed_scope(("hiseq_x_ten", "submit_library", "submitted_library"), sequencing_source)
     return graph.require_publishable()

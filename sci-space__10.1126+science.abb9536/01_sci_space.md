@@ -1,6 +1,75 @@
 # sci-Space — research notes
 
-## Active native migration, 2026-10-18
+## Sequencing boundaries reviewed 2026-12-19
+
+This schematic follows the slides 1–6 preparation in the published
+[Supplementary Methods](https://authors.library.caltech.edu/records/zd6v5-5nb93/files/abb9536-Srivatsan-SM.pdf?download=1),
+pp. 4–5. The source follows pooled indexed RT with a sort of 200 nuclei per PCR
+well, then second-strand synthesis, custom N7-only tagmentation and physical
+recovery. The 16 µL PCR aliquot comes from 17 µL of eluate. It enters the same
+mixture for the initial 75 °C hold and 18 cycles. Pooling, purification, QC
+allocation and denaturation remain separate molecular or physical handoffs.
+
+- **Transcript.** An RT-bearing fragment retains the inferred 18-base RT handle,
+  8-base UMI, 10-base RT barcode and dT30VN register. The distal transcript cut
+  receives the compatible N7 arm in the modeled one-sided transfer. The
+  inferred 9-base gap at the recessed terminus is filled during the initial
+  PCR extension. The exact transcript cut position and historical N7 oligo
+  order, including short-strand modifications, remain open.
+- **Spot and sector.** The grid guide prints a 5′ N7 arm followed by the 10-base
+  hash, B and A32. In the illustrated register, dT30 and V pair to the tail
+  and B, and the terminal N pairs to the last hash base. RT copies the other
+  nine hash bases and the complete 5′ N7 arm. An intact double-stranded copy
+  can carry these sites directly into index PCR after exposure to the same
+  Tn5 mix. The depicted productive copy is inferred. The sources leave the
+  abundance and fate of cut hash products open.
+- **Inherited oligos and PCR.** The exact Cao et al. 2017 supplementary methods
+  (two-level indexing, pp. 37–39) print the RT order with UMI8, barcode10 and
+  dT30VN, and both ordered P5 and P7 families. The cited two-level guide v1
+  (steps 49–51) gives the same fixed PCR flanks. sci-Space cites Cao for its
+  indexed RT primer and both PCR primers. The sci-Space conditions and its
+  custom N7-only transposome come from its own Supplementary Methods. The 3′ RT-handle footprint of the inferred P5 family is
+  `ACGACGCTCTTCCGATCT`. P7 binds to the copied N7 arm through
+  `GTCTCGTGGGCTCGG`. Reciprocal extension produces the represented duplexes.
+  Ten bases of i5 and i7 remain variable in the diagram. The primary study
+  reports a unique index pair per well and 10 bases per index. [Two-level sci-RNA-seq guide v1](https://doi.org/10.17504/protocols.io.bquamwse)
+- **V2 example.** The author map gives `Plate18_L4`, `RT_1261` and
+  `sector16` for the first spot. The grid guide's original workbook prints
+  `Hash_oligo_1261` at Plate14 F2 as
+  `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGAATTAATAACBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`.
+  The map coordinates describe the printing layout and Plate14 F2 describes
+  the order well. The schematic uses this spot order as a v2 example.
+  Assignment to a particular experimental slide or sequenced nucleus remains open.
+  [Author v2 map and oligo table](https://zenodo.org/records/4698159/files/Oligo_layout_2.zip?download=1)
+- **First layout.** The validated first Zenodo archive maps the same first
+  spot and sector to `RT_1453` with `TTGACCGCGG`. The original guide workbook
+  prints `Hash_oligo_1453` at Plate16 F2 with the same N7, B and A32 scaffold.
+  Keep the v1 and v2 spatial assignments separate. The Zenodo printer workbook
+  describes printing positions and the guide workbook lists ordered oligos.
+  [Author first layout archive](https://zenodo.org/api/records/4698159/files/Oligo_layout.zip/content)
+  [Grid guide](https://doi.org/10.17504/protocols.io.bm64k9gw)
+- **Readout.** The study reports NextSeq 500 onboard primers and 18/10/10/52
+  cycles. The compatible geometry gives Read 1 at the UMI, the two PCR-index
+  reads at i7 and i5, and Read 2 from N7 into the transcript or hash.
+  The illustrated intact spot molecule exposes the full 10-base spot
+  barcode first in Read 2. The section-hash view shows the inferred fixed P5
+  and P7 ends of the shared PCR, with compatible Read 1 and Index 2 contacts.
+  The hash filter checks for an experiment barcode at
+  Read 2 bases 1–10 and poly(A) at bases 12–16 before slide assignment
+  (Supplementary Methods pp. 6–7). This establishes an acquisition interval.
+  The section oligo order, physical capture register and native distal PCR
+  contact and full Index 1 and Read 2 contacts remain open. Poly(A) trimming follows index assignment.
+- **Source follow-up.** The cited Cao supplement is now available from BioStudies
+  (download request #182). The author’s released processing notebook identifies
+  the slide hash separately as Axis 1 in its aggregated UMI-count input. The
+  notebook does not give the ordered bases or the distal junction. This pass
+  did not sample reads. The follow-up target for observed read intervals is a
+  matching slides 1–6 NextSeq library in GSE166692 after checking its read export.
+  [Cao 2017 supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC5894354/NIHMS956226-supplement-supplement_1.pdf)
+  [Author release](https://zenodo.org/records/4698159)
+  [GEO GSE166692](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE166692)
+
+## Earlier native migration, 2026-10-18
 
 Source scope: Published defining JATS science.abb9536_PMC9118175.xml.txt overview and linked supplemental-method identities; published Science Supplement caltech_abb9536-Srivatsan-SM.pdf.txt pp1–5 (Overview24–36; grid37–62; transfer117–144; native library145–232; computational filtering233–249). Exact cited gridguide protocolsio_creating-sci-space-grids-for-spatial-barcoding-5qpvoy58bg4o.pdf.txt first-page/printedidentity DOI10.17504/protocols.io.bm64k9gw,Feb13,2021,lastmodifiedFeb13,2021,ID42940; Step7.1 119–125 hash scaffold/order-file links. Normalized cache/URL is not revisionidentity; printed original matches cited DOI.
 
@@ -26,9 +95,10 @@ Srivatsan et al., *Science* (2021),
   (extracted lines 25–245). Data Files S1 (cluster marker genes) and S3 (trajectory
   model terms) were also fetched and are gene tables, not chemistry.
 - 🟢 Author-linked protocols.io guides for [grid preparation](https://doi.org/10.17504/protocols.io.bm64k9gw), [spatial transfer and imaging](https://doi.org/10.17504/protocols.io.btw5npg6), and [two-level sci-RNA-seq library preparation](https://doi.org/10.17504/protocols.io.bquamwse). Their fetched PDFs were checked with the oligo scraper and read at the cited steps.
-- Not read: Cao et al. 2017 two-level sci-RNA-seq chemistry,
-  [doi:10.1126/science.aam8940](https://doi.org/10.1126/science.aam8940), cited by the
-  Supplementary Materials (ref. 39) for the indexed oligo(dT) and indexed P5/P7 primers.
+- The defining Cao et al. 2017 text and Figure 1 describe the inherited indexing
+  scheme. The linked supplementary chemistry, cited by the sci-Space study
+  for the indexed oligo(dT) and indexed P5/P7 primers, remains inaccessible.
+  [Cao et al. 2017](https://doi.org/10.1126/science.aam8940)
 
 ## What is spatially encoded
 
@@ -45,10 +115,10 @@ its poly(A) structure cannot yet be verified from the readable sources.
 
 🟢 The grid-preparation guide, step 7.1, prints the spot/sector hash ordering structure
 verbatim as `5′-GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG[10bp-barcode sequence]-BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA-3′`,
-where `B` is C, G or T. The 10-base barcode differs among ordered oligos. The guide
-points to `all_plates_for_ordering.xlsx` for the complete panel, but that attachment is
-not included in the fetched PDF. The printed structure is also shown on the public page;
-the individual plate sequences remain an open source item, not a confirmed absence.
+where `B` is C, G or T. The 10-base barcode differs among ordered oligos. The guide's
+public step 7.1 metadata identifies the original `all_plates_for_ordering.xlsx`,
+which gives 19 order plates. The v1 and v2 examples above tie map positions to
+order identifiers through the author archives.
 
 ## Construct-changing steps
 
@@ -142,8 +212,8 @@ PDF. Corrections relative to the guide-based model above:
   These are now the page's acquired read lengths.
 
 Still open: the RT-primer, Tn5 adapter and P5/P7 index member sequences (SM cites
-Cao 2017, ref. 39, which was not read in this pass); the section-hash sequence/tail;
-the `all_plates_for_ordering.xlsx` hash panel. These are open questions, not confirmed absences.
+Cao 2017, ref. 39, which was not read in this pass) and the section-hash sequence,
+tail and distal read junction.
 
 
 ## Indexed RT and grid-hash capture register
@@ -163,8 +233,10 @@ terminal N pairs with the last spatial-barcode base. The other
 nine barcode bases are synthesized during extension. The model
 retains a single ten-base identity across those two segments on
 each separate spot or sector copy. The actual primer lot, occupied
-register, section-hash structure and native PCR ends remain open.
+register and section-hash structure remain open. The later sequencing-boundary review above
+gives the inferred PCR ends for transcript and grid-hash classes.
 
 ## Source follow-up
 
-Published Supplemental Methods p. 5, Sequencing, explicitly describe denaturation and dilution of the cleaned libraries to 2 pM for onboard-primer NextSeq 500 acquisition. The graph separates the denatured loading material from the pre-loading duplex pool. Exact denaturant, transferred volume and native primer contacts remain open.
+Published Supplemental Methods p. 5, Sequencing, explicitly describe denaturation and dilution of the cleaned libraries to 2 pM for onboard-primer NextSeq 500 acquisition. The graph separates the denatured loading material from the pre-loading duplex pool. Exact denaturant and transferred volume remain open. See the later sequencing-boundary
+review for compatible primer contacts.

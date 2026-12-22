@@ -64,3 +64,7 @@ either kit. No public sequencing reads were sampled.
 ## Archive identity
 
 The paper cites SRA012198 in the ChIP-seq Methods. Its six indexed experiments are ChIP-seq or IgG controls. No exact SELEX record was identified. No raw reads. [Official archive](https://www.ncbi.nlm.nih.gov/sra?term=SRA012198)
+
+## Source status, 2026-12-21
+
+Supplemental Table S3 is the only printed source of the ligand, the nested SELEX primers and the SELEX sequencing primer. It is published only on genome.cshlp.org (Cloudflare challenge). Europe PMC reports no supplement and the PMC page links none. The page stays disabled until Table S3 is read. The MinElute cleanup hold is now covered as standard vendor silica cleanup with no molecular change.

@@ -1,10 +1,23 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, panel, workflow_from_protocol_graph, workflow_panel
 from page import head,info
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+import illumina as il
+import nextera as nx
+from protocol_graph import DepositedReadLayout,ProtocolGraph,SourceCoverage,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+
+# Inherited components, scope: the Transparent Methods state that Drop-seq library
+# preparation was "performed as described previously (Macosko et al., 2015)" and that the
+# Constellation branch continues "the standard Drop-Seq protocol for library preparation with
+# PCR amplification and tagmentation".  Only Macosko Table S6 bead oligo, P5-TSO_Hybrid,
+# Nextera N7 primer structure and Read1CustomSeq are taken from the Drop-seq owner module.
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'drop-seq__10.1016+j.cell.2015.05.002'/'tools'))
+import drop_seq as ds  # noqa: E402
+BEAD = ds.DRAWN_BEAD  # SeqB; the study does not name its bead batch (inferred)
+I7 = feature('constellation.i7', 'sample_index', 'unknown', note='Nextera N7xx member not reported')
+
 
 def unknown_scene(label='Unassembled whole molecular product'):
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
@@ -16,11 +29,11 @@ def opaque(g,key,label,x,ins=(),kind=S.MAGIC,state=None):
     y=g.product(key+'_product',label+'; whole molecular identities/junctions unassembled',K.MOLECULAR,state=state)
     kw={'reason':'Source-positive operation; whole kit composition, substrate context or product geometry unassembled, not publication absence.'} if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);return y
-def cleanup(g,key,label,x):
-    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
-    g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),condition(g,key+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
-def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned'):
-    y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
+def cleanup(g,key,label,x,conditions=None):
+    y=g.product(key+'_kept','Source retained preparation; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Source workup fraction',K.WASTE)
+    g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),condition(g,key+'_condition',conditions or label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
+def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned',state=None):
+    y=g.product(key+'_chosen',label,K.MOLECULAR,state=state);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
     analytical = g.product(key+'_analytical', label, K.QC, state=x.state)
@@ -45,24 +58,78 @@ def primer_inventory():
     for i,(name,seq) in enumerate(SOURCE_PRIMERS):sc.strand('primer_'+str(i),[Segment('handle_'+str(i),HANDLE),Segment('target_'+str(i),seq[len(HANDLE):])])
     return sc
 
-def representative_linear_product():
-    name, ordering = SOURCE_PRIMERS[0]
+def bead_cdna():
     scene = Scene()
-    scene.strand(name + ' intended linear extension product', [
-        Segment('Common SMART-derived tract', HANDLE),
-        Segment(name + ' primer-derived tract', ordering[len(HANDLE):]),
-        Segment('Copied cDNA', '[copied cDNA]', placeholder=True),
-    ])
+    scene.strand('bead cDNA', [*ds.bead_primer(BEAD), Segment('antisense cDNA', 'X' * 20, placeholder=True)],
+                 label='Bead oligo with first-strand cDNA (no template switch)', mod5='bead')
     return scene
+
+
+def linear_product_segments():
+    name, ordering = SOURCE_PRIMERS[0]
+    bead = [part for part in ds.bead_primer(BEAD) if part.name != 'bead linker']
+    copied_bead = [Segment('copied ' + part.name, part.top.upper() if part.placeholder else part.top, part.tag, part.placeholder, True,
+                           feature=part.feature) for part in complement_segments(bead)]
+    return [Segment('Common SMART-derived tract', HANDLE),
+            Segment(name + ' primer-derived tract', ordering[len(HANDLE):]),
+            Segment('Copied sense cDNA', 'X' * 20, placeholder=True), *copied_bead]
+
+
+def representative_linear_product():
+    name = SOURCE_PRIMERS[0][0]
+    scene = Scene()
+    scene.strand(name + ' intended linear extension product', linear_product_segments(),
+                 label='INFERRED — LDHB primer copy through the Drop-seq bead oligo')
+    return scene
+
+
+def smart_geometry():
+    template = Construct(amplicon_segments(), name='LDHB SMART amplicon')
+    return PCRGeometry.symmetric(
+        template, PCRPrimer('SMART PCR primer', DROPSEQ_SMART, len(DROPSEQ_SMART), inferred=True),
+        statement='The single SMART PCR primer first pairs with the copied bead SMART tract and, on the '
+                  'complementary copy, with the 14-base SMART tract of the targeting primer; its 5′ '
+                  'extension then gives full SMART sites at both amplicon ends.')
+
+
+def amplicon_segments():
+    return [Segment('SMART primer 5′ extension', DROPSEQ_SMART[:len(DROPSEQ_SMART) - len(HANDLE)],
+                    'tso', inferred=True), *linear_product_segments()]
+
+
+def amplified_cdna():
+    segs = amplicon_segments()
+    scene = Scene.duplex(segs, label='INFERRED — SMART-amplified LDHB targeted cDNA')
+    return scene
+
+
+def bead_end_fragment():
+    return ds.selected_tagmented_strand(34, BEAD)
+
+
+def final_segments():
+    return [ds.seg('P5', il.P5, 'p5'), ds.seg('spacer', ds.SPACER, 'r1'), *bead_end_fragment(),
+            Segment("i7 index'", 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7),
+            ds.seg('P7 reverse complement', il.P7_RC, 'p7')]
+
+
+def final_library():
+    return Construct(final_segments(), name='INFERRED — Constellation Drop-seq library (bead end)')
+
+
+def n7_primer():
+    s = Scene()
+    s.strand('primer', [ds.seg('P7', il.P7, 'p7'),
+                        Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7),
+                        ds.seg('s7', nx.S7, 's7')])
+    return s
 
 
 def smart_copy_reference(linear_product):
     # The source LDHB order provides the short tract. The historical Drop-seq
     # bead supplies the other end only if linear extension copied through it.
     parts = next(iter(linear_product.strands.values())).segs
-    template = Construct((*parts, Segment('Copied bead-side SMART tract', revcomp(DROPSEQ_SMART),
-                                          inferred=True)),
-                         name='Conditional full-span targeting-primer copy')
+    template = Construct(tuple(parts), name='LDHB linear extension product')
     primer = Construct((Segment('Reference SMART PCR primer', DROPSEQ_SMART, inferred=True),),
                        name='Drop-seq v3.1 SMART PCR primer')
     first = PrimerExtension(template, primer, len(DROPSEQ_SMART),
@@ -74,36 +141,34 @@ def smart_copy_reference(linear_product):
 
 
 def render_page():
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout
 
     graph = protocol_graph()
-    plan = graph.sequencing['library']
     first, reciprocal = smart_copy_reference(graph.materials['linear_extension_product'].state)
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_constellation-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', '20 stored', 'Drop-seq cell barcode and molecular identifier', 'extract'),
-            read_spec('Read 2', '50 stored', 'Transcript-derived sequence for targeted expression counts', 'include'),
-        ), plan.limitation),
-        info('Private preview of the source no-TSO Drop-seq branch. The intended '
-             'linear extension product shows the 5′ end contributed by one Table S2 '
-             'primer. INFERRED — the reference PCR contact requires a copy containing '
-             'the complementary handle. Exact occupied sites and complete read geometry remain open.'),
-        '<h2>Copy the selected transcript interval from bead cDNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'linear_extension_product',
-                                                    stop_steps={'bead_aliquot'})),
-        '<details><summary>Conditional first and reciprocal SMART copies</summary>',
-        info('This comparison applies if the targeting-primer extension reached the bead-side '
-             'SMART tract. The first daughter then supplies the opposite site. The study '
-             'does not establish the full-span template for the selected reaction.'),
-        panel(first.rows(), caption='INFERRED — SMART binds the complementary bead-side tract'),
+        head(TITLE), f'<main class="wrap"{complete}><h1>{TITLE}</h1>',
+        '<p><a href="01_constellation-seq.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>Constellation-Seq filters a Drop-seq experiment to a panel of target genes. Reverse '
+        'transcription on the barcoded beads is run without a template-switching oligo. Target '
+        'primers carrying the last 14 bases of the SMART sequence then copy the bead cDNA linearly, '
+        'so only targeted copies gain a second SMART site for the standard Drop-seq PCR, Nextera '
+        'tagmentation and bead-end library PCR. The page follows the LDHB primer from Table S2.</p>',
+        info('INFERRED: the bead oligo (SeqB), P5-TSO_Hybrid, Nextera N7 primer and Read1CustomSeqB '
+             'come from the Drop-seq method the study cites for its library preparation (Macosko et al. '
+             '2015, Table S6). The study does not name its bead batch or index member.'),
+        '<h2>From bead cDNA to the targeted library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<details><summary>First and reciprocal SMART primer contacts</summary>',
+        info('The first SMART primer contact is the copied bead tract at the end of the linear '
+             'product. Its daughter then supplies the targeting primer tract for the reciprocal contact.'),
+        panel(first.rows(), caption='INFERRED — SMART binds the copied bead-side tract'),
         panel(reciprocal.rows(), caption='INFERRED — SMART binds the first daughter at the targeting-primer tract'),
         '</details>',
-        '<details><summary>Full selected library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
+        SequencingReadout('library', caption='INFERRED — bead-end library with Drop-seq read primers',
+                          note='Read 1 (20 bases, custom primer) reads the 12-base cell barcode and '
+                               '8-base UMI; Read 2 (50 bases) reads the targeted transcript from '
+                               'the Tn5 end.').render(graph),
         '</main>',
     ))
 
@@ -114,12 +179,12 @@ PAGE_FILE = 'constellation-seq.html'
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     stock=g.input('bead_stock','Source extracted/purified Drop-seq beads after no-TSO reverse transcription; prior bead oligo/RNA/RT product geometry unassembled',K.BIOLOGICAL,primary=True)
-    x=aliquot(g,'bead_aliquot','Source aliquot of 2000 beads, approximately100 STAMPs',stock)
+    x=aliquot(g,'bead_aliquot','Take an aliquot of about 2000 beads (~100 STAMPs)',stock,state=bead_cdna())
     pool=add(g,'target_primers','Source52-target TableS2 hybrid-primer pool;10uM pool wording retained without stock/final concentration inference',K.OLIGO,R.STRUCTURAL,state=primer_inventory())
     mix=g.input('linear_ready_mix','Source25ul2x KAPA HiFi HotStart ReadyMix in50ul amplification preparation',K.MOLECULAR)
     enzyme=g.product('retained_kapa','Same-addition KAPA enzyme component',K.CATALYST);nt=g.product('retained_nt','Same-addition ReadyMix nucleotide component; dose unassigned',K.MOLECULAR);buf=g.product('retained_buffer','Same-addition ReadyMix buffer component',K.CONDITION)
-    g.react('linear_mix_components','Declared co-present components of one ReadyMix addition, not physical fractionation',S.GENERIC,((mix,R.STRUCTURAL),),(enzyme,nt,buf),changes_molecule=False)
-    x=opaque(g,'linear_extension','Source20 rounds of single-primer linear amplification at60C; no SMART reverse-primer PCR at this stage',x,(pool,(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),condition(g,'linear_water','Source24.6ulwater/50ul final; primer dosing convention unassigned')),S.EXTENSION,state=representative_linear_product())
+    g.react('linear_mix_components','Identify enzyme, nucleotides and buffer in the one ReadyMix addition',S.GENERIC,((mix,R.STRUCTURAL),),(enzyme,nt,buf),changes_molecule=False)
+    x=opaque(g,'linear_extension','Target primers copy the bead cDNA by linear extension',x,(pool,(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),condition(g,'linear_water','50 µL with 25 µL 2× KAPA HiFi HotStart ReadyMix, 10 µM primer pool and 24.6 µL water; 20 rounds of single-primer linear amplification at 60 °C, no SMART PCR primer at this stage')),S.EXTENSION,state=representative_linear_product())
     guide = 'McCarroll Lab Drop-seq protocol v3.1, pp. 3 and 16–17'
     reference_primer = Scene()
     reference_primer.strand('SMART PCR primer',
@@ -129,17 +194,13 @@ def protocol_graph():
     master_mix = g.input('smart_pcr_mix', 'Reference KAPA HiFi PCR ReadyMix',
                          K.CATALYST, inferred=True, source=guide)
     amplified = g.product('standard_pcr_product', 'Amplified cDNA from the selected preparation',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=amplified_cdna())
     g.react('standard_pcr', 'INFERRED — continue with the single-species SMART PCR',
             S.PCR, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (master_mix, R.CATALYST)),
-            (amplified,), source=guide, geometry=PCRGeometry.unavailable(
-                x.state, symmetric_species=True,
-                reason='The cited Drop-seq reference PCR uses one primer species on both '
-                       'sides. The conditional first and reciprocal copies show complementary tracts from '
-                       'the bead oligo and targeting primer. '
-                       'Both occupied sites and the complete library remain unassigned.'))
+            (amplified,), source=guide, geometry=smart_geometry())
     x = amplified
-    x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)
+    x=cleanup(g,'ampure1','Purify the amplified cDNA with AMPure XP beads',x,'AMPure XP 1:0.6, first purification');x=cleanup(g,'ampure2','Purify again with AMPure XP beads',x,'AMPure XP 1:0.6, second purification');x=qc(g,'bioanalyzer','Check an aliquot on the Bioanalyzer before tagmentation',x)
+    x=g.materials['bioanalyzer_kept']
     g.declare_reviewed_scope((
         'bead_stock', 'bead_aliquot', 'target_primers', 'linear_ready_mix', 'linear_mix_components',
         'linear_water', 'linear_extension', 'ampure1', 'ampure1_condition', 'ampure2',
@@ -153,7 +214,7 @@ def protocol_graph():
     )
     finish_source = ('Published PMC7900351 Results and Transparent Methods, DropSeq and '
                      'Constellation-Seq of DropSeq libraries')
-    loaded = g.input('tagment_preparation', 'Nextera XT library preparation family; exact revision unassigned',
+    loaded = g.input('tagment_preparation', 'Nextera XT tagmentation reagent (standard Illumina chemistry)',
                      K.MOLECULAR, source=finish_source)
     transposase = g.product('tagmentase_component', 'Transposase in the loaded reagent', K.CATALYST)
     adapter = g.product('loaded_adapter_component', 'Adapter contribution of the loaded reagent',
@@ -161,8 +222,11 @@ def protocol_graph():
     g.react('tagment_inventory', 'Represent the two molecular roles of the tagmentation reagent',
             S.GENERIC, ((loaded,R.TEMPLATE),), (transposase,adapter), changes_molecule=False,
             source=finish_source)
-    tagged = g.product('tagmented_cdna', 'Tagmented cDNA preparation; exact ends unassigned',
-                       K.MOLECULAR, state=unknown_scene())
+    bead_end = Scene()
+    bead_end.strand('bead end', list(bead_end_fragment()),
+                    label='INFERRED — bead-end fragment with an s7-side Tn5 end')
+    tagged = g.product('tagmented_cdna', 'Tagmented cDNA; the bead-end fragment is the selectable class',
+                       K.MOLECULAR, state=bead_end, inferred=True)
     g.react('tagmentation', 'Tagment the recovered cDNA', S.TAGMENTATION,
             ((x,R.TEMPLATE),(transposase,R.CATALYST),(adapter,R.STRUCTURAL)), (tagged,),
             source=finish_source)
@@ -170,19 +234,27 @@ def protocol_graph():
         'library_amplification_stock', 'Nextera XT library PCR supplies with unresolved revision',
         K.MOLECULAR, source=finish_source)
     polymerase = g.product('finishing_polymerase', 'Source library amplification catalyst', K.CATALYST)
-    forward = g.product('finishing_forward', 'Primer contribution for one tagmented end', K.OLIGO)
-    reverse = g.product('finishing_reverse', 'Primer contribution for the other tagmented end', K.OLIGO)
+    forward = g.product('finishing_forward', 'P5-TSO_Hybrid (Macosko Table S6)', K.OLIGO,
+                        state=Construct(ds.p5_hybrid(), name='P5-TSO_Hybrid'), inferred=True)
+    reverse = g.product('finishing_reverse', 'Nextera N7xx index primer (member not reported)', K.OLIGO,
+                        state=n7_primer(), inferred=True)
     g.react('library_pcr_inventory', 'Identify the catalyst and primer roles of the library PCR',
             S.GENERIC, ((finishing_stock, R.TEMPLATE),), (polymerase, forward, reverse),
             changes_molecule=False, source=finish_source)
+    final = final_library()
+    final_view = Scene.duplex(final_segments(), label='INFERRED — indexed Constellation Drop-seq library')
     x = g.product('library_finishing_product', 'Amplified tagmentation library',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=final_view, inferred=True)
     g.react('library_finishing', 'PCR-amplify the tagmented cDNA for sequencing',
             S.PCR, ((tagged, R.TEMPLATE), (polymerase, R.CATALYST),
                     (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)), (x,),
-            geometry=PCRGeometry.unavailable(
-                tagged.state, reason='The Results identify Nextera XT finishing. '
-                'The revision, primer orders and occupied contacts on the tagmented DNA remain open.'),
+            geometry=PCRGeometry.exact(
+                bead_end_fragment(),
+                PCRPrimer('P5-TSO_Hybrid', il.P5 + ds.SPACER + ds.rt.SMART_HANDLE + ds.BEAD_CONSTANT['SeqB'],
+                          len(ds.rt.SMART_HANDLE) + len(ds.BEAD_CONSTANT['SeqB']), inferred=True),
+                PCRPrimer('Nextera N7xx', il.P7 + 'N' * 8 + nx.S7, len(nx.S7), inferred=True),
+                statement='As in Drop-seq, P5-TSO_Hybrid ends in the bead SMART tract plus AC and the '
+                          'N7xx primer binds the s7 Tn5 end, so the bead-end fragment amplifies.'),
             source=finish_source)
     g.declare_reviewed_scope((loaded.id, 'tagment_inventory', 'tagmentation',
                               'library_amplification_stock', 'library_pcr_inventory', 'library_finishing'), finish_source)
@@ -196,15 +268,17 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'loading', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2'),
+        library=final, primers=ds.seq_primers(BEAD), unassigned_roles=('Index 1 (i7)',),
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 50},
         read_uses={'Read 1': 'extract', 'Read 2': 'include'},
         deposited_reads=CONSTELLATION_DEPOSITS,
         limitation='The native human targeted records ERR5295457 and ERR5295458 store '
-                   'fixed 20- and 50-base NextSeq 500 mates, respectively first and second. '
-                   'The Drop-seq reference supplies the identifier and transcript read roles. '
-                   'The exact Table S2 panel-to-run correspondence, acquisition cycles, '
-                   'index reads and occupied library contacts remain open.'))
-    g.add_source_item(SourceItem('unassembled','The reference SMART primer is identified. Its selected occupancy, full precursor, kit version and whole library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
+                   'fixed 20- and 50-base NextSeq 500 mates. Read primers follow the delegated '
+                   'Drop-seq method (Read1CustomSeqB, Nextera Read 2; inferred). The bead batch, '
+                   'index member and Table S2 panel-to-run correspondence are not reported.'))
+    g.add_source_item(SourceItem('unassembled','The reference SMART primer is identified. Its selected occupancy, full precursor, kit version and whole library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'))
+    g.cover_source_item(SourceCoverage('unassembled','modelled','library_finishing'))
+    return g
 
 def selftest():
     from checks import Check,Source,have
@@ -226,5 +300,5 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1016/j.isci.2021.102147')):
         source=p.read_text()
         for i,(name,seq)in enumerate(SOURCE_PRIMERS):c('Whole original TableS2 row '+str(i+4)+' '+name,seq in source,True)
-    c('Private partial graph remains incomplete',bool(g.publication_problems()),True);c.report()
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()
 if __name__=='__main__':selftest()

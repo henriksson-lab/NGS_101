@@ -52,3 +52,25 @@ candidate precursor rather than a canonical duplex endpoint. The selected
 recommended MiSeq profile retains one 300-nt read, with historical primer sites
 unassigned and no invented paired/index acquisition. No new publication-absence
 claim or complete source-review claim is made.
+
+## Version-of-record review and TruSeq repair — 2026-12-21
+
+Read the published versions of record, obtained by institutional access: the Nature
+Protocols article (REAGENTS, Experimental design, Procedure Steps 25–55), the original
+Acevedo et al. Nature 2014 article (Methods, Methods Summary) and its Supplementary
+Information. The scraper finds oligos only in the Nature predecessor.
+
+- 🟢 Predecessor (Nature 2014): separately ordered Illumina paired-end adapters
+  (`5′-P-GATCGGAAGAGCGGTTCAGCAGGAATGCCGA*G`, `5′-ACACTCTTTCCCTACACGACGCTCTTCCGATC*T`)
+  and PE PCR primers 1.01/2.01, 15 cycles, 323-cycle single-end MiSeq. This is an earlier
+  version and is not imported into the defining route.
+- 🟢 Defining protocol: TruSeq indexed adapters and PCR primer cocktail, Illumina
+  FC-121-4001, "or equivalent oligonucleotides"; 300-nt reads on MiSeq v2.
+- 🟡 Under the 2026-12-20 standard-chemistry rule the model draws the standard TruSeq
+  universal adapter, single-index adapter and PPC primers from `lib/illumina`
+  (Illumina Adapter Sequences #1000000002694), marked inferred, with the kit named.
+  The study's index member is not reported; the i7 window is a placeholder.
+  TruSeq Read 1 lands on the universal arm and reads into the first tandem copy.
+- 🟡 Published discrepancy: Step 43 counts 135 adapter bases; the vendor oligos add
+  {{= chem.ADAPTER_BASES }} bases. The page shows both values. The protocol does not
+  explain its count.

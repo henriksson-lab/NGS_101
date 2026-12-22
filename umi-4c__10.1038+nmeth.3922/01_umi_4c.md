@@ -53,6 +53,6 @@ once and extends through the rest of the DS site. The second PCR checks the
 23-base DS and 21-base Universal Primer 2 footprints on this duplex. The
 published P5/Read 1 prefix is a 5′ tail of the DS primer. The first PCR
 precursor is modeled from the strand release reported in GSM2037356.
-The defining Online Methods remain inaccessible, so the exact first-cycle geometry for G1p1 remains open. [Defining article and supplements](https://doi.org/10.1038/nmeth.3922)
+The defining Online Methods were not retrieved; the primer orientations fix where the US primer binds, but its first-round cycle conditions are not shown. [Defining article and supplements](https://doi.org/10.1038/nmeth.3922)
 
-Published Supplementary Table 4 gives Universal Primer 2 and the complete fixed terminal arm of adapter strand 2. The diagram checks their 21-base contact on the selected released strand. The upstream bait-primer site remains open. [Defining article, Supplementary Table 4](https://doi.org/10.1038/nmeth.3922)
+Published Supplementary Table 4 gives Universal Primer 2 and the complete fixed terminal arm of adapter strand 2. The diagram checks their 21-base contact on the selected released strand. 🟡 The G1p1 US primer has the same sense as the viewpoint DNA on that strand (it overlaps the DS primer, which reads into the pad and GATC; Supplementary Table 1). It therefore cannot anneal to the released strand itself and first binds the copy made by Universal Primer 2 extension. The first-round amplicon places its site; the defining Online Methods (not retrieved) would only add cycle conditions. [Defining article, Supplementary Table 4](https://doi.org/10.1038/nmeth.3922)

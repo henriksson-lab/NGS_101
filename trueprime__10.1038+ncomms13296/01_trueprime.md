@@ -11,7 +11,7 @@
 - 🟢 Supplementary Figure 2 legend (`ncomms13296_supp_ncomms13296-s1.pdf.txt` lines 211–216): 1 ng, 1 pg and 1 fg of purified genomic DNA were amplified for **6 h** and sequenced on the **Ion Torrent** platform. The paper reports no other sequencing of purified-DNA products. The model shows this as a separate sample path from the 3 h Figure 4 yield experiments. The Ion Torrent library preparation remains unresolved.
 - 🟢 The Methods “TruePrime RCA kit workflow” (line 142) is a separate 25 µl M13mp18 circular-ssDNA reaction (9.3 µl H2O, 2.5 µl each of buffer, dNTPs and TthPrimPol). It is not drawn here.
 - 🟢 The paper-linked [ENA study SRP085855](https://www.ebi.ac.uk/ena/browser/api/xml/SRP085855) contains four HiSeq 2500 experiments for the cell-WGA comparison. It contains no identified Ion Torrent run for Supplementary Figure 2.
-- 🔴 The Ion Torrent library preparation for the Supplementary Fig. 2 products is not described. The schematic shows it as an unresolved step and does not invent primer sites. A previous model version attached the HiSeq 2500/NEBNext passage to this purified-DNA branch; that was a model mistake, corrected 2026-10-17.
+- 🔴 The Ion Torrent library preparation for the Supplementary Fig. 2 products is not described. Since 2026-12-20 the schematic draws it as a standard non-barcoded Ion fragment library (🟡 inferred, user decision; see below). A previous model version attached the HiSeq 2500/NEBNext passage to this purified-DNA branch; that was a model mistake, corrected 2026-10-17.
 
 In the 2026-12-03 bounded source check, Supplementary Figure 2 established the 6 h products and Ion Torrent platform. Searches for a linked Ion Torrent accession or library preparation record did not identify one for those three inputs. The amplification uses genomic-template-dependent primers, and the original source does not assign a concrete sequence to this branch’s library preparation.
 
@@ -45,7 +45,24 @@ strand displacement.
 
 The April 2016 Ion Plus bulletin, MAN0006846 Rev B.0, p. 23, gives the
 A and P1 adapter structures for its non-barcoded amplicon example.
-These platform reference oligos appear in their own disclosure.
+These platform oligos now form the inferred library ends (see below).
 The study provides no linkage to that kit or to either installed
 adapter. Public reads were left unsampled.
 [Ion Plus manufacturer bulletin](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0006846_PrepAmpliconLibr_using_IonPlusFragLibraryKit_UB.pdf#page=23)
+
+## Standard Ion fragment library (user decision, 2026-12-20)
+
+The user decided to "assume standard" for the unpublished Supplementary
+Figure 2 library. The graph now draws a 🟡 inferred non-barcoded Ion
+fragment library built with the Ion Plus Fragment Library Kit, following
+the manufacturer bulletin MAN0006846 Rev B.0: workflow (p. 5), end repair,
+then ligation and nick repair in one tube with DNA Ligase, Nick Repair
+Polymerase and dNTPs (pp. 13–14), and the printed non-barcoded adapters (p. 23).
+
+- 🟢 (vendor) Ion A adapter top strand `CCATCTCATCCCTGCGTGTCTCCGACTCAG`; its lower strand is the complement with a 3′ `T*T*` phosphorothioate tail.
+- 🟢 (vendor) Ion P1 adapter top strand `CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT`; lower strand likewise ends in `T*T*`.
+- 🟡 Neither adapter strand is printed with a 5′ phosphate, so only the adapter top strands join the 5′-phosphorylated, end-repaired fragment; the lower strands leave one nick per end, which the nick-repair polymerase translates through. The library strand reads 5′-A adapter–fragment–`ATCACCGACTGCCCATAGAGAGGAAAGCGGAGGCGTAGTGG`-3′.
+- 🟡 Ion reads begin at the `TCAG` key that ends the A adapter and run into the fragment towards P1.
+- Open: fragmentation method and size, barcode adapter (if any), optional library amplification, chip, read length and any public Ion run. Mixed A–A and P1–P1 ligation products are not drawn.
+
+Hold `study_ion_library_prep` is covered as modelled on this basis.

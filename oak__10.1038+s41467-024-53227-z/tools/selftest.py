@@ -24,6 +24,18 @@ c("ATAC indexing keeps possible cDNA carryover outside the indexed duplex",
   atac_pool.strands["cDNA background"].partner, None)
 c("ATAC size selection keeps carryover fate open",
   graph.materials["atac_size_clean"].state is atac_pool, True)
+atac_plan = graph.sequencing["atac_size_clean"]
+atac_hits = {primer.role: M.sp.locate(atac_plan.library, primer) for primer in atac_plan.primers}
+c("Nextera mates enter the ATAC insert from opposing strands",
+  tuple(atac_hits[role].reads_from for role in ("Read 1", "Read 2")),
+  ("Accessible genomic insert", "Accessible genomic insert"))
+c("The 24-base i5 read starts at the reverse-complemented eight-base spacer",
+  atac_hits["Index 2 (i5)"].reads[:8], M.revcomp(M.ATAC_SPACER))
+c("The Sample Index N site starts the i7 index read",
+  atac_hits["Index 1 (i7)"].reads_from, "Sample Index N i7 window")
+c("GEM-barcoded and preamplified ATAC views carry the same bead interval",
+  graph.materials["multi_copied"].state.strands["ATAC barcode-bearing products"].segs,
+  graph.materials["multi_preamp"].state.strands["ATAC barcode-bearing products"].segs)
 c("ATAC Methods cycles remain separate from the archived mate",
   (graph.sequencing["atac_size_clean"].read_lengths["Read 2"],
    graph.sequencing["atac_size_clean"].deposited_reads[0].reads[-1]), (49, ("FASTQ R3", 50)))

@@ -154,3 +154,25 @@ distinct. The inferred complete PCR copy retains these intervals. Neither
 the particular sample index nor the occupied production-PCR primers are
 assigned. The final-version method and exact primer assignment remain open.
 [Published article and Supplementary Table 1](https://www.nature.com/articles/s41587-022-01243-z)
+
+## Production and analytical PCR primers (2026-12-20)
+
+🟢 The accepted-manuscript Methods (line 223) name only "NEBNext Ultra II Q5 Master Mix and
+NEBNext adaptors" for library amplification; no primer orders or catalogue numbers are given.
+🟡 The Table 1 RT primer (`{{= m6a_sac.RT_PRIMER }}`) is the 3′ end of the NEBNext Multiplex
+index primer (P7–i7–TruSeq Read 2), and the Table 1 cDNA adapter is the reverse complement of the
+small-RNA RA5 body, bound by the NEBNext Small RNA (E7300) SR PCR primer
+`{{= m6a_sac.SR_PRIMER }}`. Under the 2026-12-20 standard-vendor rule the model now amplifies
+the production and analytical aliquots with these two inferred primers (exact PCR geometry on
+the selected ligated cDNA) and draws the product with P7–i7–Read 2 and RA5–P5 arms. The
+per-sample NEBNext index is not reported; it stays a six-base placeholder.
+
+The later author protocol (PMC9485529, key resources table and step 5d–e, read 2026-12-20)
+names an NEB "Universal PCR Primer" and NEBNext index primer sets E7500/E7710/E7730, but it
+also uses different adapters: RNA 3′ adaptor `/5rApp/AGATCGGAAGAGCGTCGTG/3Bio/`, RT primer
+`ACACGACGCTCTTCCGATCT` and cDNA adaptor `/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTG/3SpC3/`. That is
+a revised design, not a published error; the universal primer has no site on the study's
+Table 1 cDNA adapter, so the model keeps the Table 1 adapters and the SR-primer inference.
+With these arms, Read 1 would start at the RA5 site and read the cDNA-adapter random window
+first, consistent with the reported trimming of the leftmost five bases; the paper does not
+name its sequencing primers.

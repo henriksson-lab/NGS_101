@@ -35,8 +35,9 @@ SOURCE = (f'Defining source: <a href="https://doi.org/{DOI}">{CITATION}</a>, Met
 CAVEAT = ("10x kit components (ATAC Buffer B/Enzyme B, Multiome Gel Beads, Pre-Amp Primers, "
           "SI-PCR Primer B, Sample Index N, cDNA Primers and the GEX library reagents) are "
           "kit-defined. ChAIR names kit 1000283 and guide CG000338 but no revision; the drawn "
-          "ATAC shell is from the CG000338 Rev G appendix and the sample-index and cell-barcode "
-          "values stay unassigned. Read lengths are not stated (\"sequenced in accordance with "
+          "ATAC shell is from the CG000338 Rev G appendix. Kit primer and adaptor sequences come "
+          "from other 10x guides that print the same part numbers; Pre-Amp Primers PN-2000271 are "
+          "printed in none of them. ChAIR does not report its sample-index wells. Read lengths are not stated (\"sequenced in accordance with "
           "the manufacturer's guidelines\").")
 
 # Supplementary Information, Addendum "Bridge linker preparation" (MOESM1 lines 375-376)
@@ -46,6 +47,49 @@ BRIDGE_TOP = "CGTGATATTTCACGACTCT"
 BRIDGE_BOTTOM = "GAGTCGTGAAATATCACGT"
 BRIDGE_BIOTIN_POS = 10   # 1-based position of /iBIOdT/ in BRIDGE_TOP
 MULTIOME_SPACER = "CGCGTCTG"   # CG000338 Rev G appendix p. 80, ATAC library
+
+# Kit 1000283 primer part numbers (CG000338 Rev G reagent tables, lines 333-357, 739-759)
+# carry no bases in that guide. The same part numbers are printed in other 10x guides:
+ATAC_PRIMER_SOURCE = ("10x CG000496 Rev A Appendix, Sample Index PCR: SI-PCR Primer B "
+                      "PN-2000128 and Single Index Plate N Set A PN-3000427")
+CDNA_PRIMER_SOURCE = "10x CG000331 Rev E Appendix, cDNA Amplification: cDNA Primers PN-2000089"
+TT_PRIMER_SOURCE = ("10x CG000317 Rev C Appendix §3.5, Sample Index PCR: "
+                    "Dual Index Kit TT Set A PN-1000215")
+ADAPTOR_SOURCE = "10x CG000317 Rev C Appendix §3.3, Adaptor Ligation: Adaptor Oligos PN-2000094"
+PREAMP_EXCEPTION = (
+    "Pre-Amp Primers PN-2000271 are a Multiome-kit stock. The inspected CG000338 Rev G "
+    "reagent tables (lines 333, 510), §4.1 and Appendix (pp. 80–81) name the part without "
+    "bases, and no other inspected 10x guide prints this part number. ChAIR names only the "
+    "kit reagent.")
+PCR_PRIMER_EXCEPTIONS = {
+    "dna_preamp_pcr": PREAMP_EXCEPTION,
+    "cdna_preamp_pcr": PREAMP_EXCEPTION,
+}
+SI_PCR_PRIMER_B = Construct((Segment("SI-PCR Primer B (partial P5)", il.P5[:22], "p5", inferred=True),),
+                            name="SI-PCR Primer B PN-2000128")
+SAMPLE_INDEX_N_PRIMER = Construct((
+    Segment("P7", il.P7, "p7", inferred=True),
+    Segment("N Set A i7 (well not reported by ChAIR)", "N" * 8, "cbc", placeholder=True,
+            inferred=True, feature=feature("chair.atac.i7", "sample_index", "fixed")),
+    Segment("partial Read 2N (s7)", nx.S7, "s7", inferred=True),
+), name="Single Index Plate N Set A primer family")
+CDNA_FORWARD = Construct((Segment("cDNA primer, partial Read 1", "CTACACGACGCTCTTCCGATCT",
+                                  "r1", inferred=True),), name="cDNA Primers PN-2000089, Read 1 side")
+CDNA_REVERSE = Construct((Segment("cDNA primer, TSO side", "AAGCAGTGGTATCAACGCAGAG",
+                                  inferred=True),), name="cDNA Primers PN-2000089, TSO side")
+GEX_I5_PRIMER = Construct((
+    Segment("P5", il.P5, "p5", inferred=True),
+    Segment("TT Set A i5 (well not reported by ChAIR)", "N" * 10, "cbc", placeholder=True,
+            inferred=True, feature=feature("chair.gex.i5", "sample_index", "fixed")),
+    Segment("TT Set A partial Read 1", "ACACTCTTTCCCTACACGACGCTC", "r1", inferred=True),
+), name="Dual Index Plate TT Set A i5 primer family")
+GEX_I7_ARM = "GTGACTGGAGTTCAGACGTGT"   # CG000317 Rev C Appendix §3.5, printed 21-nt arm
+if not il.TRUSEQ_READ2.startswith(GEX_I7_ARM):
+    raise ValueError("TT Set A i7 arm must be the 5′ part of TruSeq Read 2")
+ADAPTOR_LONG = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"   # CG000317 Rev C §3.3, printed
+ADAPTOR_SHORT = "GCTCTTCCGATCT"                         # printed 3′-TCTAGCCTTCTCG-5′
+if ADAPTOR_LONG != il.INDEX1_PRIMER:
+    raise ValueError("PN-2000094 long strand must equal the TruSeq Read 2-side tract")
 
 
 def bridge_linker_ends() -> tuple[int, str, str]:
@@ -127,7 +171,8 @@ SEQUENCING_ENDING = ("ChAIR-DNA and ChAIR-RNA libraries were \"prepared and sequ
                      "accordance with the manufacturer's guidelines\" and demultiplexed with "
                      "bcl2fastq (Methods). ChAIR-ATAC and ChAIR-PET are computational "
                      "partitions of the ChAIR-DNA reads (linker trimming in ChAIR-PIPE).")
-SEQUENCING_UNAVAILABLE = "Native primer placement, instrument cycles and the ChAIR kit revision remain open."
+SEQUENCING_UNAVAILABLE = ("ChAIR does not report instrument cycles or the CG000338 revision it followed; "
+                          "sequencing-primer contacts are therefore not placed.")
 
 
 def oligos():
@@ -157,13 +202,17 @@ def gem_state():
     return scene
 
 
-def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None, reverse=None):
+def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None,
+         primers=(None, None), primer_source=None, placement=None, reverse_contact=False,
+         program=None):
     """Preserve the protocol's separate additions and its combined primer stocks."""
     source = source or "Published ChAIR Supplementary Information, DNA and RNA library construction"
+    reverse = primers[1]
     if isinstance(primer_supply, tuple):
         a, b = (
-            g.input(f"{ident}_primer_{position}", name, MaterialKind.OLIGO, source=source)
-            for position, name in enumerate(primer_supply, 1)
+            g.input(f"{ident}_primer_{position}", name, MaterialKind.OLIGO, state=state,
+                    inferred=state is not None, source=primer_source or source)
+            for position, (name, state) in enumerate(zip(primer_supply, primers), 1)
         )
         supply_description = " and ".join(primer_supply)
     else:
@@ -171,25 +220,30 @@ def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None, re
                         MaterialKind.MOLECULAR, source=source)
         a, b = (
             g.product(f"{ident}_primer_{position}", f"Primer component {position} of {primer_supply}",
-                      MaterialKind.OLIGO, state=reverse if position == 2 else None)
-            for position in (1, 2)
+                      MaterialKind.OLIGO, state=state, inferred=state is not None,
+                      source=primer_source if state is not None else None)
+            for position, state in zip((1, 2), primers)
         )
         g.react(ident + "_primer_components", "Identify the components of the supplied primer stock",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (a, b),
                 changes_molecule=False, source=source)
         supply_description = primer_supply
-    if reverse is None:
-        geometry = PCRGeometry.unavailable(template.state, reason=(
-            supply_description + " comes from a 10x kit. The kit revision, ordered "
-            "primer sequences and occupied precursor sites remain unassigned."))
+    if not reverse_contact:
+        geometry = PCRGeometry.unavailable(template.state, reason=placement)
     else:
         geometry = StrandPCRGeometry(
-            template.state, (PCRStrandContact("retained GEX strand", b.id, reverse, 20),),
-            "The TT Set A reverse arm pairs on the retained guide-reference Read 2 tract. "
-            "The historical study revision, distal contact and well remain open.")
+            template.state, (PCRStrandContact("retained GEX strand", b.id, reverse,
+                                              len(GEX_I7_ARM)),),
+            "The printed TT Set A i7 arm pairs on the ligated PN-2000094 Read 2-side tract. "
+            "The i5 primer's Read 1 contact lies on the opposite arm, which this view "
+            "traces only as a role.")
+    conditions = ()
+    if program:
+        conditions = ((g.input(ident + "_program", program, MaterialKind.CONDITION, source=source),
+                       InputRole.CONDITION),)
     g.react(ident, label, StepKind.PCR,
             ((template, InputRole.TEMPLATE), (a, InputRole.STRUCTURAL),
-             (b, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (out,),
+             (b, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST), *conditions), (out,),
             source=source, geometry=geometry)
 
 
@@ -208,24 +262,28 @@ def protocol_graph():
             StepKind.PERMEABILIZATION, ((nucleus, R), (sds, T)), (perm,))
     triton = g.input("triton", "Triton X-100 (2.5 µl 20%)", MaterialKind.CONDITION)
     quenched = g.product("quenched", "SDS-quenched nuclei", M)
-    g.react("quench", "Quench SDS with Triton X-100 at 37 °C", StepKind.QUENCHING,
-            ((perm, R), (triton, T)), (quenched,), changes_molecule=False)
+    quench_temp = g.input("quench_condition", "37 °C", MaterialKind.CONDITION)
+    g.react("quench", "Quench SDS with Triton X-100", StepKind.QUENCHING,
+            ((perm, R), (triton, T), (quench_temp, T)), (quenched,), changes_molecule=False)
     enzyme = g.input("restriction_enzyme", "AluI, or AluI + HpyCH4V (NEB)", MaterialKind.CATALYST)
     insert = Segment("Unassigned chromatin duplex interval", "XXXXXXXX", placeholder=True)
     blunt = Scene.duplex([insert], label="Selected blunt restriction fragment")
     digested = g.product("digested", "In-situ restricted chromatin", M, state=blunt)
-    g.react("digest", "Digest in situ (37 °C, ≥2 h or overnight, CutSmart)",
-            StepKind.DIGESTION, ((quenched, R), (enzyme, C)), (digested,))
+    digest_condition = g.input("digest_condition", "CutSmart, 37 °C, ≥2 h or overnight",
+                               MaterialKind.CONDITION)
+    g.react("digest", "Digest chromatin in situ",
+            StepKind.DIGESTION, ((quenched, R), (enzyme, C), (digest_condition, T)), (digested,))
     klenow = g.input("klenow", "Klenow fragment (3′→5′ exo−)", MaterialKind.CATALYST)
     datp = g.input("tail_datp", "dATP for tailing the restriction ends", MaterialKind.MOLECULAR)
     tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False),
                                  label="Selected dA-tailed chromatin fragment")
     tailed = g.product("a_tailed", "dA-tailed restriction ends", M, state=tailed_view)
-    g.react("a_tail", "dA-tail restriction ends (37 °C 1 h)", StepKind.TAILING,
-            ((digested, R), (klenow, C), (datp, S)), (tailed,))
+    tail_condition = g.input("a_tail_condition", "37 °C, 1 h", MaterialKind.CONDITION)
+    g.react("a_tail", "dA-tail restriction ends", StepKind.TAILING,
+            ((digested, R), (klenow, C), (datp, S), (tail_condition, T)), (tailed,))
     stopped = g.product("a_tail_stopped", "Heat-stopped dA-tailed chromatin", M, state=tailed_view)
     heat = g.input("heat_65", "65 °C, 20 min", MaterialKind.CONDITION)
-    g.react("heat_stop", "Stop dA-tailing at 65 °C for 20 min", StepKind.THERMAL_TREATMENT,
+    g.react("heat_stop", "Heat-stop dA-tailing", StepKind.THERMAL_TREATMENT,
             ((tailed, R), (heat, T)), (stopped,), changes_molecule=False)
 
     top = g.input("bridge_top", "bridge linker top oligo (5′Phos, internal biotin-dT)",
@@ -250,13 +308,18 @@ def protocol_graph():
     linker = g.product("bridge_linker",
                        f"annealed bridge linker, {paired_length} bp with 3′-T overhangs",
                        MaterialKind.ADAPTER, state=linker_view)
-    g.react("anneal_linker", "Anneal bridge-linker strands (95 °C, stepped ramp to 4 °C)",
-            StepKind.HYBRIDIZATION, ((top, R), (bottom, S)), (linker,))
+    anneal_program = g.input("linker_anneal_program", "95 °C, stepped ramp to 4 °C",
+                             MaterialKind.CONDITION)
+    g.react("anneal_linker", "Anneal bridge-linker strands",
+            StepKind.HYBRIDIZATION, ((top, R), (bottom, S), (anneal_program, T)), (linker,))
     ligase = g.input("t4_ligase", "T4 DNA ligase, NEB Quick ligation buffer", MaterialKind.CATALYST)
     contacts = g.product("contacts", "bridge-linked chromatin-contact junctions retained with RNA",
                          M, state=contact_state())
-    g.react("proximity_ligation", "Ligate the bridge linker in situ (RT ≥4 h or 16 °C overnight)",
-            StepKind.PROXIMITY_LIGATION, ((stopped, R), (linker, S), (ligase, C)), (contacts,))
+    ligation_condition = g.input("proximity_ligation_condition", "RT ≥4 h or 16 °C overnight",
+                                 MaterialKind.CONDITION)
+    g.react("proximity_ligation", "Ligate the bridge linker in situ",
+            StepKind.PROXIMITY_LIGATION, ((stopped, R), (linker, S), (ligase, C),
+                                          (ligation_condition, T)), (contacts,))
 
     nuclei_wash_source = "Published ChAIR Methods, PMC12955729, post-ligation nuclei preparation"
     buffers = g.input("nuclei_buffer", "ATAC-RSB wash with RNase inhibitor",
@@ -279,7 +342,7 @@ def protocol_graph():
     nuclei = g.product("filtered_nuclei", "Filtered, declumped ligated nuclei", M)
     clumps = g.product("aggregates", "Nuclear aggregates retained by the strainer",
                        MaterialKind.WASTE)
-    g.react("wash_filter", "Collect nuclei passing through the 20 µm strainer",
+    g.react("wash_filter", "Collect nuclei passing through the strainer",
             StepKind.SELECTION, ((dispersed, R), (strainer, InputRole.SELECTION)),
             (nuclei, clumps), changes_molecule=False)
     g.discard(clumps, "Physically retained on the 20 µm strainer.")
@@ -288,8 +351,10 @@ def protocol_graph():
     tn5 = g.input("atac_enzyme_b", "ATAC Enzyme B in ATAC Buffer B (" + kit + ")",
                   MaterialKind.CATALYST)
     tagged = g.product("tagged", "transposed nuclei carrying contact and accessible fragments", M)
-    g.react("tagment", "Tagment 12,000 nuclei, 37 °C 1 h", StepKind.TAGMENTATION,
-            ((nuclei, R), (tn5_ends, S), (tn5, C)), (tagged,))
+    tagment_condition = g.input("tagment_condition", "12,000 nuclei, 37 °C, 1 h",
+                                MaterialKind.CONDITION)
+    g.react("tagment", "Tagment the nuclei", StepKind.TAGMENTATION,
+            ((nuclei, R), (tn5_ends, S), (tn5, C), (tagment_condition, T)), (tagged,))
     beads = g.input("gel_beads", "Multiome Gel Beads (" + kit + ")", MaterialKind.ADAPTER)
     oil_stock = g.input("partitioning_oil_stock", "Chip J Partitioning Oil", MaterialKind.CONDITION)
     master_mix = g.input("gem_master_mix", "GEM master mix with copying enzymes (" + kit + ")",
@@ -316,8 +381,9 @@ def protocol_graph():
     g.discard(oil, "removed from the bottom of the tube")
     pk = g.input("proteinase_k", "Proteinase K", MaterialKind.CATALYST)
     decrosslinked = g.product("decrosslinked", "decrosslinked DNA and cDNA", M, state=broken.state)
-    g.react("decrosslink", "Proteinase K, 65 °C 2 h (reverse crosslinks)",
-            StepKind.DEPROTEINIZATION, ((broken, R), (pk, C)), (decrosslinked,))
+    pk_condition = g.input("decrosslink_condition", "65 °C, 2 h", MaterialKind.CONDITION)
+    g.react("decrosslink", "Reverse crosslinks with proteinase K",
+            StepKind.DEPROTEINIZATION, ((broken, R), (pk, C), (pk_condition, T)), (decrosslinked,))
     dyna = g.input("dynabeads_cleanup", "Dynabeads Cleanup Mix (" + kit + ")", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "purified nucleic acids in Elution Solution I",
                         M, state=decrosslinked.state)
@@ -335,14 +401,17 @@ def protocol_graph():
     cdna = g.product("cdna_component", "M-280 supernatant (cDNA component)", M,
                      state=molecule("Traced cDNA class in the supernatant",
                                     tuple(cleaned.state.strands["cDNA"].segs)))
-    g.react("streptavidin_capture", "Capture biotinylated dsDNA on M-280 beads (RT 45 min)",
-            StepKind.AFFINITY_CAPTURE, ((cleaned, R), (m280, InputRole.SELECTION)),
+    capture_condition = g.input("capture_condition", "RT, 45 min", MaterialKind.CONDITION)
+    g.react("streptavidin_capture", "Capture biotinylated dsDNA on streptavidin beads",
+            StepKind.AFFINITY_CAPTURE, ((cleaned, R), (m280, InputRole.SELECTION),
+                                        (capture_condition, T)),
             (dna, cdna), changes_molecule=False, source=recovery_source)
 
     hifi = g.input("nebnext_hifi", "NEBNext High-Fidelity 2× PCR Master Mix", MaterialKind.CATALYST)
     dna_amp = g.product("dna_preamp", "pre-amplified ChAIR DNA", M, state=molecule("pre-amplified ChAIR DNA", (CELL, role("pre-amplified contact and accessible DNA"))))
-    _pcr(g, "dna_preamp_pcr", "Pre-amplify on beads (72 °C 5 min; 7 cycles)", dna,
-         "Pre-Amp Primers", hifi, dna_amp)
+    _pcr(g, "dna_preamp_pcr", "Pre-amplify on beads", dna,
+         "Pre-Amp Primers", hifi, dna_amp, placement=PREAMP_EXCEPTION,
+         program="72 °C 5 min, then 7 cycles")
     spri = g.input("spriselect", "SPRIselect beads", MaterialKind.SELECTION)
     lost_m280 = g.product("used_m280", "Removed M-280 bead fraction", MaterialKind.WASTE)
     dna_eluate = g.product("dna_preamp_supernatant", "DNA pre-amplicons recovered off M-280 beads",
@@ -352,40 +421,52 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(lost_m280, "M-280 beads and any material still associated with them")
 
-    def spri_recovery(key, label, material, recovered_label):
+    def spri_recovery(key, label, material, recovered_label, setting=None):
         retained = g.product(key + "_retained", recovered_label, M, state=material.state)
         waste = g.product(key + "_waste", "SPRI supernatant and wash fractions",
                           MaterialKind.WASTE)
+        conditions = ((g.input(key + "_setting", setting, MaterialKind.CONDITION), T),) if setting else ()
         g.react(key, label, StepKind.CLEANUP,
-                ((material, R), (spri, InputRole.SELECTION)), (retained, waste),
+                ((material, R), (spri, InputRole.SELECTION), *conditions), (retained, waste),
                 changes_molecule=False)
         g.discard(waste, "Excluded by the specified SPRI recovery")
         return retained
 
-    dna_clean = spri_recovery("dna_preamp_cleanup", "Recover DNA pre-amplicons by 1.6× SPRI",
-                              dna_eluate, "40 µL recovered DNA for sample-index PCR")
+    dna_clean = spri_recovery("dna_preamp_cleanup", "Recover DNA pre-amplicons with SPRI beads",
+                              dna_eluate, "Recovered DNA for sample-index PCR",
+                              setting="1.6× SPRIselect; 40 µL eluate")
     dna_idx = g.product("dna_indexed", "sample-indexed ChAIR DNA", M)
-    _pcr(g, "dna_index_pcr", "Sample-index PCR (7 cycles)", dna_clean,
-         ("SI-PCR Primer B", "Sample Index N"), hifi, dna_idx)
+    _pcr(g, "dna_index_pcr", "Sample-index PCR", dna_clean,
+         ("SI-PCR Primer B", "Sample Index N"), hifi, dna_idx,
+         primers=(SI_PCR_PRIMER_B, SAMPLE_INDEX_N_PRIMER), primer_source=ATAC_PRIMER_SOURCE,
+         placement=("SI-PCR Primer B and the N Set A family are printed for these part numbers "
+                    "in CG000496 Rev A. Here the pre-amplified DNA is traced only as cell-barcode "
+                    "and insert roles, so their sites are not drawn; they create the P5 and "
+                    "P7–i7–s7 ends of the Rev G ATAC library shown in the readout."),
+         program="7 cycles")
     dna_lib = g.product("dna_library", "ChAIR-DNA library", MaterialKind.LIBRARY,
                         state=FINAL_LIBRARY)
     dna_rej = g.product("dna_size_rejects", "fragments outside the 0.55×/0.8× window",
                         MaterialKind.WASTE)
     dna_workup_source = "Published ChAIR Supplementary Information steps 69–71"
-    purified_dna = g.product("dna_index_purified", "50 µL recovered DNA after 1× SPRI", M)
+    purified_dna = g.product("dna_index_purified", "Purified indexed DNA", M)
     first_waste = g.product("dna_index_cleanup_waste", "1× SPRI excluded fractions", MaterialKind.WASTE)
-    g.react("dna_index_cleanup", "Purify indexed DNA with 1× SPRI", StepKind.CLEANUP,
-            ((dna_idx, R), (spri, InputRole.SELECTION)), (purified_dna, first_waste),
+    index_cleanup_setting = g.input("dna_index_cleanup_setting", "1× SPRIselect; 50 µL eluate",
+                                    MaterialKind.CONDITION, source=dna_workup_source)
+    g.react("dna_index_cleanup", "Purify indexed DNA with SPRI beads", StepKind.CLEANUP,
+            ((dna_idx, R), (spri, InputRole.SELECTION), (index_cleanup_setting, T)), (purified_dna, first_waste),
             changes_molecule=False)
     g.discard(first_waste, "Excluded during initial indexed DNA cleanup")
-    dna_size_aliquot = g.product("dna_size_aliquot", "48 µL purified DNA for double-sided selection", M)
-    dna_after_qc_balance = g.product("dna_after_qc_balance", "Purified DNA outside the 48 µL allocation", M)
-    g.react("dna_allocate_after_qc", "Carry 48 µL purified DNA into size selection after QC",
-            StepKind.SPLIT, ((purified_dna, R),), (dna_size_aliquot, dna_after_qc_balance),
+    dna_size_aliquot = g.product("dna_size_aliquot", "Purified DNA for double-sided selection", M)
+    dna_after_qc_balance = g.product("dna_after_qc_balance", "Purified DNA outside the size-selection allocation", M)
+    allocation = g.input("dna_size_allocation", "48 µL of purified DNA", MaterialKind.CONDITION,
+                         source=dna_workup_source)
+    g.react("dna_allocate_after_qc", "Carry purified DNA into size selection after QC",
+            StepKind.SPLIT, ((purified_dna, R), (allocation, T)), (dna_size_aliquot, dna_after_qc_balance),
             changes_molecule=False, source=dna_workup_source)
     g.mark_terminal(Terminal(
         dna_after_qc_balance.id, Disposition.UNRESOLVED,
-        "Qubit and Bioanalyzer QC precede selection. The individual QC aliquots and any reserve are unassigned."
+        "Qubit and Bioanalyzer QC precede selection. ChAIR does not state the QC aliquot volumes or the fate of any reserve."
     ))
     size_buffer = g.input("dna_size_elution_buffer", "2 µL EB for DNA size selection",
                           MaterialKind.CONDITION, source=dna_workup_source)
@@ -420,7 +501,7 @@ def protocol_graph():
                    "after linker processing. The K562 replicate 1 pipeline example uses ATAC FASTQ "
                    "R1, R2 and R3. In the Cell Ranger ARC ATAC convention, R2 carries the cell "
                    "barcode and R3 is the second genomic mate. This is a FASTQ naming convention; "
-                   "instrument cycles remain open."))
+                   "ChAIR does not report instrument cycles."))
 
     cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=cdna.state)
     cdna_rej = g.product("cdna_sup_rejects", "1.8× SPRI supernatant", MaterialKind.WASTE)
@@ -429,17 +510,22 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(cdna_rej, "SPRI supernatant removed; non-biotinylated DNA fate not stated")
     cdna_amp = g.product("cdna_preamp", "pre-amplified cDNA", M, state=cdna_clean.state)
-    _pcr(g, "cdna_preamp_pcr", "Pre-amplify cDNA (72 °C 5 min; 7 cycles)",
-         cdna_clean, "Pre-Amp Primers", hifi, cdna_amp)
+    _pcr(g, "cdna_preamp_pcr", "Pre-amplify cDNA",
+         cdna_clean, "Pre-Amp Primers", hifi, cdna_amp, placement=PREAMP_EXCEPTION,
+         program="72 °C 5 min, then 7 cycles")
     cdna_preamp_clean = spri_recovery(
-        "cdna_preamp_cleanup", "Recover pre-amplified cDNA by 1.6× SPRI",
-        cdna_amp, "35 µL recovered cDNA for amplification")
+        "cdna_preamp_cleanup", "Recover pre-amplified cDNA with SPRI beads",
+        cdna_amp, "Recovered cDNA for amplification", setting="1.6× SPRIselect; 35 µL eluate")
     cdna_full = g.product("cdna_amplified", "amplified cDNA", M, state=cdna_preamp_clean.state)
-    _pcr(g, "cdna_amplification", "Amplify cDNA (7 cycles)", cdna_preamp_clean,
-         "cDNA Primers", hifi, cdna_full)
+    _pcr(g, "cdna_amplification", "Amplify cDNA", cdna_preamp_clean,
+         "cDNA Primers", hifi, cdna_full, primers=(CDNA_FORWARD, CDNA_REVERSE),
+         primer_source=CDNA_PRIMER_SOURCE,
+         placement=("cDNA Primers PN-2000089 are printed in CG000331 Rev E. The cDNA is traced "
+                    "here as barcode, UMI and insert roles, so the partial Read 1 and TSO-side "
+                    "sites are not drawn."), program="7 cycles")
     cdna_full_clean = spri_recovery(
         "cdna_amplification_cleanup", "Recover amplified cDNA by 0.6× SPRI",
-        cdna_full, "42 µL recovered cDNA for GEX library construction")
+        cdna_full, "Recovered cDNA for GEX library construction", setting="0.6× SPRIselect; 42 µL eluate")
     gex_source = "Published ChAIR Supplementary Information steps 78–81; CG000338 Rev G §7"
     gex_input = g.product("gex_end_prep_input",
                           "Selected cDNA aliquot for fragmentation and end preparation",
@@ -461,7 +547,7 @@ def protocol_graph():
     end_prepared = EndPreparedDuplex(cdna_insert, five_prime_phosphates=(None, None), overhang_inferred=True)
     ready = g.product("gex_end_prepared", "Representative fragmented and end-prepared cDNA", M,
                       state=dA_tailed_scene(end_prepared,
-                          label="Representative GEX cDNA ends; 5′ modifications unassigned"),
+                          label="Representative GEX cDNA ends; 5′ phosphate state not stated in CG000338"),
                       chemical_state=end_prepared, inferred=True)
     g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
             StepKind.END_REPAIR, ((gex_input, R), (prep, C), (dilution, InputRole.CONDITION)),
@@ -483,12 +569,19 @@ def protocol_graph():
                                ready, waste_label="Excluded first bead-bound fraction")
     selected = gex_cleanup("gex_end_prep_cleanup", "Elute the second bead-bound fraction at 0.8× SPRI",
                            end_prep_sup, waste_label="Second SPRI supernatant and bead washes")
+    adaptor_head = Segment("PN-2000094 long strand, paired head", ADAPTOR_LONG[:12], "r2", inferred=True)
+    adaptor_tail = Segment("PN-2000094 long strand, single-stranded tail", ADAPTOR_LONG[12:],
+                           "r2", inferred=True)
+    adaptor_core = Segment("PN-2000094 short strand core", ADAPTOR_SHORT[:-1], "r2", inferred=True)
+    adaptor_tip = Segment("PN-2000094 short strand 3′ dT", ADAPTOR_SHORT[-1], inferred=True)
     adapter_stock = Scene()
-    adapter_stock.strand("Rev G adapter stock", (
-        role("Ordered strands and termini unassigned"),
-    ), label="Adaptor Oligos PN-2000094")
-    adapter = g.input("gex_adapter", "GEX adaptor oligo stock", MaterialKind.ADAPTER,
-                      state=adapter_stock, source=gex_source)
+    adapter_stock.strand("adaptor long", [adaptor_head, adaptor_tail],
+                         label="Adaptor Oligos PN-2000094 long strand (CG000317 Rev C)")
+    adapter_stock.anneal("adaptor short", [adaptor_core, adaptor_tip], to="adaptor long",
+                         pair=(adaptor_core.name, adaptor_head.name), unpaired=(adaptor_tip.name,),
+                         label="PN-2000094 short strand")
+    adapter = g.input("gex_adapter", "GEX Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
+                      state=adapter_stock, inferred=True, source=ADAPTOR_SOURCE)
     ligase = g.input("gex_ligase", "GEX DNA ligase PN-220110/220131", MaterialKind.CATALYST,
                      source=gex_source)
     ligation_buffer = g.input("gex_ligation_buffer", "Guide Ligation Buffer PN-2000092",
@@ -496,52 +589,45 @@ def protocol_graph():
     recipient = selected.state.strands["top"]
     insert = selected.chemical_state.insert.segments[0]
     retained_dA = recipient.segs[-1]
-    read2_side = Segment("Read 2-side tract", il.INDEX1_PRIMER, "r2", inferred=True)
+    read2_side = Segment("Ligated PN-2000094 long strand", ADAPTOR_LONG, "r2", inferred=True)
     adapted_view = Scene()
     adapted_view.strand("retained GEX strand", [
-        role("opposite GEX adapter arm", inferred=True), *recipient.segs,
-        role("unresolved junction", inferred=True), read2_side,
-    ], label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference")
+        role("opposite GEX adapter arm", inferred=True), *recipient.segs, read2_side,
+    ], label="INFERRED — adaptor-ligated cDNA with the printed PN-2000094 strands")
+    adapted_view.junction("retained GEX strand", retained_dA.name, read2_side.name,
+                          "cDNA 3′ dA to adaptor long-strand 5′ G")
     genomic_complement = selected.state.strands["bottom"].segs
-    matched_tip = Segment("Reference adapter-derived dT", "T", inferred=True)
-    adapted_view.anneal("retained GEX duplex interval", [matched_tip, *genomic_complement],
+    matched_tip = Segment("Adaptor short-strand 3′ dT", "T", inferred=True)
+    sealed_core = Segment("Adaptor short strand core", ADAPTOR_SHORT[:-1], "r2", inferred=True)
+    adapted_view.anneal("retained GEX duplex interval", [sealed_core, matched_tip, *genomic_complement],
                         to="retained GEX strand", pair=(insert.name + "'", insert.name),
                         unpaired=(genomic_complement[-1].name,))
     adapted_view.junction("retained GEX duplex interval", matched_tip.name,
-                          genomic_complement[0].name, "Conditional 3′ dT to cDNA 5′ end seal")
-    read2_complement = Segment("Read 2-side tract complement", revcomp(read2_side.top), "r2", inferred=True)
-    adapted_view.anneal("reference Read 2-side complement", [read2_complement],
-                        to="retained GEX strand", pair=(read2_complement.name, read2_side.name))
-    adapted_view.note("retained GEX strand", f"The end-prep-derived {retained_dA.top} carries into "
-                      "this representative orientation. The complementary dT boundary illustrates one reference seal. "
-                      "The complete donor and study-specific bond occupancy remain unresolved.")
+                          genomic_complement[0].name, "Adaptor 3′ dT to cDNA 5′ end")
+    adapted_view.note("retained GEX strand", f"The end-prep-derived {retained_dA.top} pairs with the "
+                      "printed short-strand dT. CG000317 Rev C prints no 5′ phosphate on either adaptor strand.")
+    comparison = deepcopy(selected.state)
+    comparison.anneal("adaptor short", [Segment(matched_tip.name, "T", inferred=True)],
+                      to="top", pair=(matched_tip.name, "top 3-prime dA"),
+                      label="PN-2000094 short-strand 3′ dT")
+    donor_contact = comparison.ligation_end(
+        "adaptor short", matched_tip.name, polarity="3-prime",
+        kind="cohesive", owner="adapter",
+    )
+    recipient_contact = next(end for end in comparison.overhangs
+                             if end.strand == "top" and end.owner == "substrate")
+    ligation_geometry = AdapterLigationGeometry.known(
+        "cohesive", comparison, adapter.state, contact_pairs=((donor_contact, recipient_contact),),
+        statement="CG000317 Rev C §3.3 prints PN-2000094 as a 33-nt long strand and a 13-nt short "
+                  "strand whose 3′ dT overhangs the paired head. That dT pairs with the end-prepared "
+                  "cDNA 3′ dA. ChAIR names the Multiome kit reagent without reprinting the strands.",
+    )
     adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
                         state=adapted_view, inferred=True, source=gex_source)
     g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,
             ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C),
              (ligation_buffer, InputRole.CONDITION)), (adapted,),
-            geometry=AdapterLigationGeometry.unavailable(
-                "The Rev G p. 19 diagram places the Read 2-side tract before sample-index PCR. "
-                "The separate CG000317 Rev B p. 70 reference supplies a conditional dT tip "
-                "for the same part number. Study adapter strands and the sealed junction remain open.",
-                selected.state, adapter.state), source=gex_source)
-    comparison = deepcopy(selected.state)
-    comparison.anneal("reference dT tip", [matched_tip],
-                      to="top", pair=(matched_tip.name, "top 3-prime dA"), label="Conditional adapter tip")
-    donor_contact = comparison.ligation_end(
-        "reference dT tip", matched_tip.name, polarity="3-prime",
-        kind="cohesive", owner="adapter",
-    )
-    recipient_contact = next(end for end in comparison.overhangs
-                             if end.strand == "top" and end.owner == "substrate")
-    reference = AdapterLigationGeometry.known(
-        "cohesive", comparison, contact_pairs=((donor_contact, recipient_contact),),
-        statement="CG000317 Rev B p. 70 prints a terminal dT for the same part number. "
-                  "Its selected pairing with the retained top-strand dA is checked. "
-                  "The actual ChAIR oligo and sealed junction remain open.",
-    )
-    g.annotate(DetailView("gex_ligation", "INFERRED — conditional PN-2000094 contact",
-                          reference.statement, reference))
+            geometry=ligation_geometry, source=gex_source)
     recovered = gex_cleanup(
         "gex_ligation_cleanup", "Recover the 0.8× SPRI bead-bound cDNA and transfer 30 µL of cleared eluate (Rev G reference)",
         adapted, waste_label="Post-ligation supernatant, washes and residual material after eluate transfer")
@@ -551,14 +637,15 @@ def protocol_graph():
                              MaterialKind.CATALYST, source=gex_index_source, inferred=True)
     # CG000317 Rev C Appendix §3.5 prints the matching TT Set A reverse primer family.
     gex_reverse = Construct((
-        Segment("P7", il.P7),
-        Segment("Unassigned TT Set A i7", "N" * 10, placeholder=True,
-                feature=feature("chair.gex.i7", "sample_index", "unknown")),
-        Segment("TT Set A reverse 3′ arm", il.TRUSEQ_READ2[:20]),
-    ))
+        Segment("P7", il.P7, "p7", inferred=True),
+        Segment("TT Set A i7 (well not reported by ChAIR)", "N" * 10, "cbc", placeholder=True,
+                inferred=True, feature=feature("chair.gex.i7", "sample_index", "fixed")),
+        Segment("TT Set A partial Read 2", GEX_I7_ARM, "r2", inferred=True),
+    ), name="Dual Index Plate TT Set A i7 primer family")
     _pcr(g, "gex_index_pcr", "INFERRED — amplify with GEX sample-index primers", recovered,
          "one well of Dual Index Plate TT Set A (guide PN-3000431)", gex_polymerase,
-         indexed, source=gex_index_source + "; CG000317 Rev C Appendix §3.5", reverse=gex_reverse)
+         indexed, source=gex_index_source, primers=(GEX_I5_PRIMER, gex_reverse),
+         primer_source=TT_PRIMER_SOURCE, reverse_contact=True)
     indexed_sup = gex_cleanup("gex_index_upper", "Retain the 0.6× SPRI supernatant after index PCR",
                               indexed, waste_label="Excluded first bead-bound fraction")
     rna_lib = gex_cleanup("gex_index_cleanup",
@@ -570,7 +657,7 @@ def protocol_graph():
         limitation="ChAIR-RNA is the separately prepared gene expression library analyzed by Cell Ranger. "
                    "The defining Methods report conversion and demultiplexing with bcl2fastq. "
                    "The K562 replicate 1 pipeline example uses RNA FASTQ R1 and R2. "
-                   "Instrument cycles and separate index acquisition remain open."))
+                   "ChAIR does not report instrument cycles or index-read acquisition."))
 
     g.annotate(SourceDiscrepancy(
         "permeabilize", "Permeabilization time differs between Methods and protocol",

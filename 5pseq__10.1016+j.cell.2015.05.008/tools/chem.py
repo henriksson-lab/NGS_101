@@ -408,15 +408,11 @@ def render_page():
     graph = protocol_graph()
     title = '5PSeq'
     plan = graph.sequencing['native_library']
-    workflow = workflow_from_protocol_graph(graph, 'native_ligation_product')
-    for material, title in (
-        ('fragment_product', 'Fragment the selected poly(A) RNA while retaining its tagged end'),
-        ('random_rt_product', 'Copy a tagged fragment by random-primed reverse transcription'),
-        ('streptavidin_bound', 'Copy the second strand and capture the biotin-bearing cDNA'),
-        ('library_ligation_product', 'Repair, dA-tail and attach the common adapter'),
-        ('native_library', 'Amplify with an indexed primer and recover the selected library'),
-    ):
-        workflow.react(title, graph.materials[material].state.rows())
+    workflow = workflow_from_protocol_graph(
+        graph, 'native_library',
+        omit_unchanged={'second_strand_cleanup', 'bound_cdna_wash', 'post_end_repair_wash',
+                        'post_da_wash', 'post_ligation'},
+    )
     publishable = graph.publishable
     completion = ' data-protocol-complete="true"' if publishable else ''
     return '\n'.join((
@@ -424,7 +420,11 @@ def render_page():
         markup(graph) if publishable else '',
         '<p><a href="01_5pseq.html">Research notes</a></p>',
         info('Native 5′ phosphate library from the S. cerevisiae BY4741 monosome sample '
-             'GSM1541704. The RNA-end tag marks the captured end before cDNA synthesis.'),
+             'GSM1541704. The RNA-end tag marks the captured end before cDNA synthesis. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
+        '<h2>From the RNA end tag to the paired-end library</h2>',
+        workflow_panel(workflow, caption='Native RNA through capture and indexed library recovery'),
+        '<section id="sequencing-readout" class="sequencing-run">',
         '<h2>Sequencing readout</h2>',
         info('Mapped transcript 5′ ends locate native monophosphorylated RNA decay intermediates. '
              'Read 1 (43 deposited bases) and Read 2 (44) form the archived pair. '
@@ -433,8 +433,7 @@ def render_page():
         panel(graph.materials['native_library'].state.rows(),
               caption='INFERRED — recovered library with the RNA end tag and indexed PCR arm'),
         sequencing_limitation(plan),
-        '<h2>From the RNA end tag to the paired-end library</h2>',
-        workflow_panel(workflow),
+        '</section>',
         '<details><summary>Deposited mate lengths and read assignments</summary>',
         read_spec_table(tuple(
             read_spec(read, None, plan.read_uses[read], 'include')
@@ -454,6 +453,7 @@ def render_page():
 
 def selftest():
     from checks import Check
+    from presentation_audit import Presentation, sequencing_end_problems
     c=Check();g=protocol_graph()
     c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencing uses the recovered size-selected library',g.steps['library_load'].inputs[0].material,'library_size_selection_kept');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'})
     c('The scoped native graph passes publication checks', g.publication_problems(), [])
@@ -480,5 +480,14 @@ def selftest():
         feature_ids = {segment.feature.id for strand in scene.strands.values()
                        for segment in strand.segs if segment.feature}
         c(f'Original molecular barcode survives {step_id}', 'fivepseq.molecule' in feature_ids, True)
+    page = render_page()
+    shown = Presentation()
+    shown.feed(page)
+    shown.close()
+    c('The open workflow carries the native library to the HiSeq handoff',
+      [(route['end']) for route in shown.metrics()['visible_workflow_routes']], ['native_library'])
+    c('Every open reaction retains concrete sequence', shown.placeholder_outputs(), [])
+    c('The sequenced library ends are supported by the open production route',
+      sequencing_end_problems(page), [])
     c.report()
 if __name__=='__main__':selftest()

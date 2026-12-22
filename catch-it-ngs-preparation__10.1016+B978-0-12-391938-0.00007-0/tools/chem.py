@@ -11,7 +11,7 @@ from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 from page import head, info
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 import seqprimers as sp
 
 PAGE_FILE = 'catch-it.html'
@@ -114,10 +114,39 @@ def protocol_graph():
                           authority='Teves et al. 2012, §§3.2–3.7 and Figure 7.4')
     source = 'Teves et al. 2012, §§3.2–3.6, custom paired-end library'
     insert = Construct([INSERT], name='Representative Drosophila chromatin insert')
-    repaired = graph.input('repaired_dna', 'Purified, blunt-ended, 5′-phosphorylated chromatin DNA',
-                           MaterialKind.MOLECULAR,
-                           state=blunt_duplex_scene(insert, five_prime_phosphates=(True, True)),
-                           primary=True, source=source)
+    er_source = 'Teves et al. 2012, §2.6 DNA isolation, §3.3 end repair and §3.4 phenol extraction and column purification'
+    isolated = graph.input('isolated_dna', 'Isolated CATCH-IT or input DNA (§2.6); end structure unassigned',
+                           MaterialKind.MOLECULAR, primary=True, source=er_source)
+    t4_pol = graph.input('t4_dna_polymerase', 'T4 DNA polymerase', MaterialKind.CATALYST, source=er_source)
+    klenow_er = graph.input('klenow_end_repair', 'Klenow fragment', MaterialKind.CATALYST, source=er_source)
+    pnk = graph.input('t4_pnk', 'T4 polynucleotide kinase', MaterialKind.CATALYST, source=er_source)
+    er_dntps = graph.input('end_repair_dntps', 'dNTPs for end filling and trimming',
+                           MaterialKind.MOLECULAR, source=er_source)
+    er_buffer = graph.input('end_repair_buffer', 'T4 DNA ligase buffer with ATP',
+                            MaterialKind.CONDITION, source=er_source)
+    er_conditions = graph.input('end_repair_conditions', '20 °C for 30 min', MaterialKind.CONDITION,
+                                source=er_source)
+    blunt = graph.product('end_repaired_dna', 'Blunt-ended, 5′-phosphorylated chromatin DNA',
+                          MaterialKind.MOLECULAR,
+                          state=blunt_duplex_scene(insert, five_prime_phosphates=(True, True)))
+    graph.react('end_repair', 'Make both insert ends blunt and 5′-phosphorylated', StepKind.END_REPAIR,
+                ((isolated, InputRole.TEMPLATE), (t4_pol, InputRole.CATALYST),
+                 (klenow_er, InputRole.CATALYST), (pnk, InputRole.CATALYST),
+                 (er_dntps, InputRole.NUCLEOTIDES), (er_buffer, InputRole.CONDITION),
+                 (er_conditions, InputRole.CONDITION)), (blunt,), source=er_source)
+    er_cleanup = graph.input('end_repair_cleanup', 'Phenol/chloroform extraction and MicroSpin S-300 HR column',
+                             MaterialKind.SELECTION, source=er_source)
+    repaired = graph.product('repaired_dna', 'Purified, blunt-ended, 5′-phosphorylated chromatin DNA',
+                             MaterialKind.MOLECULAR, state=blunt.state)
+    er_waste = graph.product('end_repair_waste', 'Organic phase and column-retained material',
+                             MaterialKind.WASTE)
+    graph.react('recover_repaired_dna', 'Recover the end-repaired DNA after extraction', StepKind.CLEANUP,
+                ((blunt, InputRole.TEMPLATE), (er_cleanup, InputRole.SELECTION)),
+                (repaired, er_waste), source=er_source)
+    graph.discard(er_waste, 'Outside the recovered end-repaired DNA.')
+    graph.declare_reviewed_scope(
+        (isolated.id, t4_pol.id, klenow_er.id, pnk.id, er_dntps.id, er_buffer.id, er_conditions.id,
+         'end_repair', er_cleanup.id, 'recover_repaired_dna'), er_source)
     klenow = graph.input('klenow_exo_minus', 'Exonuclease-deficient Klenow fragment',
                          MaterialKind.CATALYST, source=source)
     datp = graph.input('datp', 'dATP for the two 3′ additions', MaterialKind.MOLECULAR, source=source)
@@ -190,10 +219,14 @@ def protocol_graph():
         "Forward primer on the first PCR copy.")
     amplified = graph.product('amplified', 'Adapter-bearing DNA after PCR', MaterialKind.MOLECULAR,
                               state=reciprocal.product("Amplified CATCH-IT PE library"), inferred=True)
-    graph.react('amplify', 'INFERRED — Amplify the ligation eluate for 12–18 cycles', StepKind.PCR,
+    program = graph.input('pcr_program', '98 °C 30 s; 12–18 cycles of 98 °C 10 s, 65 °C 30 s, '
+                          '60 °C 30 s; 60 °C 5 min', MaterialKind.CONDITION,
+                          source='Teves et al. 2012, §3.7 step 2')
+    graph.react('amplify', 'INFERRED — amplify the adapter-ligated DNA with the PE primers', StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                 (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (amplified,),
+                 (dntps, InputRole.NUCLEOTIDES), (buffer, InputRole.CONDITION),
+                 (program, InputRole.CONDITION)), (amplified,),
                 geometry=landing)
     beads = graph.input('ampure', 'AMPure XP post-PCR cleanup', MaterialKind.SELECTION)
     eluate = graph.product('cleaned_library', 'Recovered amplified DNA', MaterialKind.MOLECULAR,
@@ -245,24 +278,33 @@ def protocol_graph():
                 (submitted,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
     graph.declare_reviewed_scope(
-        (premix.id, 'pcr_components', 'amplify', beads.id, 'post_pcr_cleanup',
+        (premix.id, 'pcr_components', 'amplify', program.id, beads.id, 'post_pcr_cleanup',
          gel.id, 'assay_allocation', 'check_gel', assay.id, 'quantify_library',
          dilution.id, 'prepare_loading'),
         'CATCH-IT chapter §3.7, Phusion amplification, physical recovery, gel and '
         'concentration checks and reported library dilution. The chosen assay and '
         'exact acquisition remain open.')
     graph.sequence(submitted, SequencingPlan(
+        library=submitted.state, primers=READOUT,
         acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': 'Map jointly to the Drosophila genome with Novoalign.',
-                   'Read 2': 'Map jointly to the Drosophila genome with Novoalign.'},
-        limitation='Figure 7.4 reports paired-end HiSeq 2000 acquisition. '
-                   'Study-specific sequencing primers and cycle counts remain open.',
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        limitation='Figure 7.4 reports paired-end HiSeq 2000 acquisition in one lane per sample; '
+                   'both mates map jointly to the Drosophila genome with Novoalign. The Illumina '
+                   'PE Read 1 and Read 2 primer sites are inferred from the historical Illumina PE '
+                   'oligo table. Cycle counts are not stated.',
     ))
     graph.add_source_item(SourceItem(
         'scope', 'Purified end-repaired chromatin is the input to this downstream component.',
         'Upstream chromatin preparation, exact native occupancy and linked Illumina '
         'quantification and acquisition methods remain open.',
     ))
+    graph.cover_source_item(SourceCoverage(
+        'scope', 'modelled', 'end_repair',
+        'Chapter §2.6 isolated DNA now enters §3.3 end repair and §3.4 cleanup. Quail et al. 2008 '
+        'is cited for the standard Illumina PE enzymology and PE oligo design; the chapter prints '
+        'every custom oligo. The Illumina qPCR quantification option, HiSeq 2000 acquisition and '
+        'PE sequencing primers are standard vendor chemistry (user rule 2026-12-20). '
+        'CATCH-IT labelling and capture (§2) precede this library component.'))
     return graph
 
 
@@ -289,35 +331,30 @@ def render_page():
         if isinstance(state, Construct):
             state = Scene.duplex(state.segments, label=state.name)
         route.react(title, state.rows(), name=output.label, note=caption)
-    return "".join([
+    from protocol_views import assemble_page, SequencingReadout
+    return assemble_page(graph, [
         head("CATCH-IT"),
-        '<main class="wrap"><h1>CATCH-IT library preparation</h1>',
-        '<p><a href="01_catch-it-ngs-preparation.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', 'unassigned', 'Map one end of the chromatin insert.', 'include'),
-            sp.read_spec('Read 2', 'unassigned', 'Map the opposite end and infer fragment length.', 'include'),
-        ), plan.limitation + ' The historical PE primers place the two compatible read '
-                             'starts at opposite edges of the Drosophila insert.'),
-        sp.diagram(submitted.state, READOUT,
-                   caption="Inferred read directions from the historical Illumina PE primer orders",
-                   short_labels=True),
+        '<main class="wrap" data-protocol-complete="true"><h1>CATCH-IT library preparation</h1>',
+        info('DNA recovered from CATCH-IT chromatin capture or its input is end repaired, dA-tailed and '
+             'ligated to custom paired-end adapters printed in the chapter, then amplified with PE PCR '
+             'primers. Paired reads give both ends of each chromatin fragment, so fragment length is '
+             'measured. End repair of the isolated DNA is shown in the full workflow. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
         '<h2>From the end-repaired DNA to the paired-end library</h2>',
         workflow_panel(route),
         '<details><summary>Full library preparation and analytical aliquots</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
-        '<details><summary>Adapter stem, ordered PCR contacts and compatible sequencing primers</summary>',
+        SequencingReadout(
+            'submitted_library',
+            caption='INFERRED — read directions from the historical Illumina PE primer orders',
+            note='Read 1 and Read 2 start at opposite edges of the Drosophila insert. Both mates map '
+                 'jointly; their separation gives the fragment length.'),
+        '<details><summary>Adapter stem and ordered PCR contacts</summary>',
         panel(adapter_scene().rows(), caption="Annealed paired-end adapter"),
         panel(reverse.rows(), caption=f"PE reverse primer on the ligated strand ({len(initial_site)} bases paired)"),
         panel(forward.rows(), caption=f"PE forward primer on the first copy ({len(copied_site)} bases paired)"),
-        sp.section(
-            submitted.state, READOUT, heading="Compatible historical paired-end primer sites",
-            required_roles=(), show_read_content=False, show_diagram=False,
-            intro="INFERRED — the Illumina legacy PE DNA oligo table gives the matching "
-                  "sequencing primers. The placements show compatibility on the derived "
-                  "amplicon. The sequencing-primer stock and read cycle count for the "
-                  "chapter's libraries remain unassigned."),
-        "</details></main>",
+        "</details>",
+        '<p class="research-notes"><a href="01_catch-it-ngs-preparation.html">Research notes</a></p></main>',
     ])
 
 
@@ -338,8 +375,7 @@ def selftest():
     check("The local preview renders ligation in the connected route",
           "Ligate the paired-end adapters" in render_page(), True)
     page = render_page()
-    check("One read-direction diagram precedes the retained molecular route",
-          (page.count("<figcaption>Inferred read directions from the historical Illumina PE primer orders"),
-           page.index("Inferred read directions") < page.index("From the end-repaired DNA"),
-           "Sequencing primers on the final library" in page), (1, True, False))
+    check("The read-direction diagram follows the retained molecular route",
+          page.index("From the end-repaired DNA") < page.index('id="sequencing-readout"'), True)
+    check("Publishable graph", graph.publication_problems(), [])
     check.report()

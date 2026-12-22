@@ -32,7 +32,7 @@ def incomplete(g):
 from dataclasses import dataclass
 from protocol_graph import Terminal,Disposition
 TITLE='TRAPS-seq — source reporter interface and unresolved joint-library continuation'
-SOURCE='Published SI MOESM1 Fig3caption202–203,SupplementaryMethodsselectedvalidationsections andTable2originalPDFp28;definingpublishedabstract/identityscreened,publishedFig1e and source deposit GSM6042328 library preparation; fullmainMethodsunread'
+SOURCE='Published Methods (version of record, read 2026-12-22), SI MOESM1 Fig3 caption, Supplementary Methods and Table 2 (printed p27); published Fig1e and GEO GSM6042328 library preparation'
 LIMIT='Private partial source graph. PublishedSIprovidesreportersandvalidationassays;corelibraryorder/pulseassignment/captureattachmentfromdefiningmainremainunread. NoCITE-seq/SEC-seq/kitrecipefilledbyanalogy. ReporterDNA,proteinsecretionandcellRNAareseparatephysicalclasses.'
 HANDLE='CCTTGGCACCCGAGAATTCCA'
 IFNG1='ACGAGTAGCTCGAGAC'
@@ -142,7 +142,7 @@ def protocol_graph():
     ), 'GEO GSM6042329, primary T-cell cytokine-derived cDNA Extraction protocol. '
        'Named downstream reagent classes and workflow only; exact kit edition, '
        'stock orders and occupied contacts remain open.')
-    g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Fullarticle notavailablethroughinitialpublisheraccess;do notfillbyCITE-seq/SEC-seqanalogy.'))
+    g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Published Methods read 2026-12-22 (Miltenyi CapAb secretion capture at 37 °C for 45 min, Ab-streptavidin/biotin-oligo detection, hashtags, 10x 3′ v3.1 with two additive preamp primers, double SPRI split, KAPA tag PCRs, HiSeq for cDNA/hashtag, MiSeq v3 custom primers for protein tags). Not yet incorporated into the graph; the custom MiSeq sequencing primers are referenced but not printed in Supplementary Table 2.'))
     g.add_source_item(SourceItem('other_sources', 'Exact library ends and occupied primer contacts',
                                  'Supplementary Table 2 and the deposited protocol establish selected '
                                  'readout and oligo roles. Native stock identities and contacts remain open.'))

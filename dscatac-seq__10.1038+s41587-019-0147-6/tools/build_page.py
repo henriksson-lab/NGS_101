@@ -3,6 +3,7 @@ from pathlib import Path
 from page_parts import render_page
 import dscatac
 HERE=Path(__file__).resolve().parent; OUT=HERE.parent/"dscatac-seq.html"
+PCR_PRIMER_EXCEPTIONS = dscatac.PCR_PRIMER_EXCEPTIONS
 
 
 def protocol_graph():

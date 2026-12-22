@@ -1,13 +1,14 @@
-"""Protocol-owned source-qualified incomplete graph; no publication marker."""
+"""TAmC-Seq: protocol-owned graph of the genomic 5mC capture route with standard Illumina genomic DNA ends."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
-from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import seqprimers as sp
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -96,13 +97,23 @@ def legacy_pcr(graph, template):
     )
     polymerase = graph.input('pcr_enzyme', 'Source historical Illumina library PCR polymerase',
                              K.CATALYST)
-    geometry = StrandPCRGeometry(
+    ligated_strand = Construct(template.state.strands['selected ligation strand'].segs,
+                               name='INFERRED — adapter-ligated captured strand')
+    geometry = PCRGeometry.exact(
+        ligated_strand, PCRPrimer('Genomic DNA PCR Primer 1.1', LEGACY_PCR_FORWARD,
+                                  len(TRUSEQ_READ1), inferred=True),
+        PCRPrimer('Genomic DNA PCR Primer 2.1', LEGACY_PCR_REVERSE, len(LEGACY_PCR_REVERSE),
+                  inferred=True),
+        statement='INFERRED — the study names the Illumina Genomic DNA adapter mix and the '
+                  'standard Illumina ChIP-Seq protocol. Primer 1.1 pairs with the 33-base Read 1 '
+                  'arm; the whole of Primer 2.1 pairs with the phosphorylated adapter strand and '
+                  'the adjacent dA (Illumina document 1000000002694 v22).')
+    contact = StrandPCRGeometry(
         template.state, (PCRStrandContact('selected ligation strand', reverse.id,
                                           reverse.state, len(reverse.state)),),
-        'In the conditional legacy library, the full Primer 2.1 sequence pairs to '
-        'the right adapter and the adjacent dA. The actual study stock remains open.',
+        'Primer 2.1 pairs to the right adapter and the adjacent dA.',
     )
-    binding, = geometry.bindings()
+    binding, = contact.bindings()
     second = PrimerExtension(binding.product('Conditional Primer 2.1 daughter'),
                              forward.state, len(TRUSEQ_READ1),
                              'A complete 3′ contact for Primer 1.1 appears on the daughter.')
@@ -113,9 +124,10 @@ def legacy_pcr(graph, template):
     product.note('top', 'The copied DNA carries ordinary C at the selected genomic position.')
     output = graph.product('pcr_product', 'Amplified DNA and unresolved reaction companions',
                            K.MOLECULAR, state=product, inferred=True)
+    cycles = graph.input('pcr_cycles', '18 PCR cycles', K.CONDITION, source=SOURCE)
     graph.react('pcr', 'Amplify the gel-selected library', S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                 (polymerase, R.CATALYST)), (output,), geometry=geometry)
+                 (polymerase, R.CATALYST), (cycles, R.CONDITION)), (output,), geometry=geometry)
     graph.annotate(DetailView('pcr', 'INFERRED — Primer 1.1 contact on the Primer 2.1 daughter',
                               second.statement, state=second.rows()))
     return output
@@ -270,14 +282,13 @@ def protocol_graph():
     run_source = 'Song et al., published TAmC-Seq library sequencing and read processing'
     cluster_kit = g.input('cluster_kit', 'Illumina TruSeq cluster kit v2-cBot-HS',
                           K.CONDITION, source=run_source)
-    sequenced_region = Scene()
-    sequenced_region.strand('selected insert and arm', pooled.state.strands['top'].segs,
-                            label='INFERRED — tracked library interval in the selected clusters')
     clustered = g.product('clustered_library', 'Flow cell with separate genomic and PhiX clusters',
-                          K.LIBRARY, state=sequenced_region, inferred=True)
-    g.react('cluster', 'Generate clusters from the sample-lane loading mixture', S.MAGIC,
+                          K.LIBRARY, state=pooled.state, inferred=True)
+    g.react('cluster', 'Generate clusters from the sample-lane loading mixture', S.GENERIC,
             ((pooled,R.TEMPLATE), (cluster_kit,R.CONDITION)), (clustered,),
-            reason='The study identifies the kit. Occupied flow-cell contacts and cluster strands remain unresolved.',
+            changes_molecule=False,
+            reason='Standard Illumina cluster generation with the study-named kit; the drawing '
+                   'tracks the library molecule that seeds each genomic cluster.',
             source=run_source)
     g.declare_reviewed_scope((cluster_kit.id, 'cluster'), run_source)
     instrument = g.input('hiscan', 'Illumina HiScan with TruSeq SBS kit v3-HS',
@@ -288,14 +299,20 @@ def protocol_graph():
             S.GENERIC, ((clustered, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_hiscan', submitted.id), run_source)
+    library = Construct(g.materials['pcr_product'].state.strands['top'].segs,
+                        name='INFERRED — TAmC-Seq library with Illumina Genomic DNA ends')
     g.sequence(submitted, SequencingPlan(
+        library=library, primers=(sp.custom(
+            'Read 1', 'Genomic DNA Sequencing Primer', TRUSEQ_READ1, LEGACY_ADAPTER_SOURCE,
+            'Standard Illumina genomic DNA chemistry named by the study.'),),
         acquired_roles=('Read 1',), read_lengths={'Read 1': 51},
-        read_uses={'Read 1': 'Map the genomic insert tag to mm9 for bin counts'},
+        read_uses={'Read 1': 'include'},
         limitation='The published Methods specify single-end HiScan acquisition with TruSeq '
                    'cluster kit v2-cBot-HS and SBS kit v3-HS. The three capture libraries and '
                    'unenriched input remain independent. The analysis retains unique nonduplicate '
                    'matches to mm9 and computationally extends the 51-base tags to 200 bases for '
-                   'bin counts. Historical primer contacts and physical fragment lengths remain open.'))
+                   'bin counts. Adapter, PCR and sequencing primers are the standard Illumina '
+                   'Genomic DNA orders (inferred).'))
     g.declare_reviewed_scope((
         'genomic', 'block', 'block_gt', 'block_glucose', 'block_stock', 'block_clean',
         'block_clean_condition', 'allocate', 'oxidize_trap', 'oxidize_trap_stock',
@@ -307,7 +324,7 @@ def protocol_graph():
        'The kit-specific bead binding and wash geometry remains open.')
     g.declare_reviewed_scope((
         'library_allocate', 'library_endrepair', 'atail', 'ligate', 'size',
-        'size_condition', 'recover_selected_dna', 'pcr', 'bioanalyzer',
+        'size_condition', 'recover_selected_dna', 'pcr', 'pcr_cycles', 'bioanalyzer',
     ), 'Associated PMC3679896 Methods, TAmC-Seq library generation, line 152. '
        'Exact historical kit stocks and occupied positions remain open.')
     g.declare_reviewed_scope(('library_endrepair_stock', 'atail_stock', 'ligase',
@@ -326,67 +343,59 @@ def protocol_graph():
         'The C1 guide comparator informs binding and washing. The defining Methods specify '
         'DTT release by linker cleavage. The applied C1 guide revision, wash parameters, '
         'native Illumina junctions and occupied primer sites remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'hiscan_library',
+        'Reviewed 2026-12-20: Methods line 152 and SI S14 name the Illumina Genomic DNA adapter '
+        'oligo mix, the standard Illumina ChIP-Seq protocol and Dynabeads MyOne Streptavidin C1 '
+        'immobilization per the manufacturer. Under the 2026-12-20 standard-vendor rule the '
+        'Illumina Genomic DNA adapter, PCR Primers 1.1/2.1 and sequencing primer are drawn '
+        'inferred from document 1000000002694 v22 and the C1 bind/wash from the Rev. 007 guide '
+        'without an exact revision. Delegated reference 26 (hMe-Seal, Song et al. 2011) was '
+        'checked through its own review: it uses monomeric avidin, so the explicit TAmC C1 and '
+        'DTT steps govern.'))
     return g
 
 PAGE_FILE = 'tamc-seq.html'
 
 
 def render_page():
-    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
-    from page import head
+    from chemdraw import protocol_graph_panels
+    from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph()
-    plan = graph.sequencing['hiscan_library']
-    start = graph.materials['trap_input']
-    workflow = Workflow(MolecularState('Preblocked mouse ESC genomic DNA', tuple(start.state.rows())),
-                        track_graph=False)
-    for key, title, caption in (
-        ('oxidize_trap_product', 'Mark the original 5mC class',
-         'Pre-existing 5hmC is already blocked. Coupled oxidation and trapping install '
-         'the azide-bearing sugar on the selected 5mC-derived cytosine.'),
-        ('click_product', 'Install cleavable biotin',
-         'The azide links the selected genomic fragment to cleavable biotin.'),
-        ('bound', 'Retain the tagged fragment on streptavidin',
-         'Biotin recruits the modified fragment to the capture beads.'),
-        ('released', 'Recover the previously captured genomic fragment',
-         'Reduction releases the captured DNA into the collected fraction. The original '
-         'cytosine retains its thiol-linked remnant.'),
-        ('atail_product', 'Prepare ligatable genomic ends',
-         'End repair and adenylation prepare a 3′ dA overhang at each end.'),
-        ('ligated', 'Add the sequencing adapter',
-         'The legacy Illumina comparator supports a conditional Read 1 arm. '
-         'Native stock identity and the precise seals remain open.'),
-        ('pcr_product', 'Copy the selected insert into the sequencing library',
-         'The gel-selected templates supply new copies of the genomic region. '
-         'The newly copied interval carries its base sequence. The chemical remnant '
-         'belongs to the captured template.'),
-    ):
-        output = graph.materials[key]
-        workflow.react(title, output.state.rows(), name=title, note=caption)
-    return "\n".join((
-        head('TAmC-Seq genomic library preparation'), '<main class="wrap"><h1>TAmC-Seq genomic library preparation</h1>',
+    title = 'TAmC-Seq genomic library preparation'
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    return assemble_page(graph, (
+        head(title), f'<main class="wrap"{complete}><h1>{title}</h1>',
         '<p><a href="01_tamc_seq.html">Research notes</a></p>',
-        '<p>The mouse ESC assay maps genomic regions enriched for DNA that originally carried 5mC.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
-                                   'Genomic tag from the selected 5mC-enriched fraction', 'include'),),
-                        'HiScan records one 51-base genomic read. Analysis extends mapped tags to '
-                        '200 bases for counting in genomic bins. Native sequencing-primer contacts remain open.'),
-        '<p>The mapped tags describe enrichment relative to the independent input library. '
-        'The affinity label remains on the original template; the reads report ordinary '
-        'bases copied from captured fragments.</p>',
-        '<h2>From the selected methylated fragment to the library</h2>',
-        workflow_panel(workflow),
-        '<details><summary>Full labeling, enrichment and library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'hiscan_library')),
-        '</details>',
-        '<details><summary>Legacy PCR contacts and separate validation duplex</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details></main>',
-    ))
+        info('TAmC-Seq (Zhang et al. 2013) maps mouse ESC genomic regions that originally carried '
+             '5mC. Pre-existing 5hmC is first blocked with ordinary glucose. mTet1 then oxidizes '
+             '5mC while β-GT traps each new 5hmC with an azido-glucose, which is clicked to a '
+             'disulfide biotin. Streptavidin C1 beads capture the tagged fragments and DTT '
+             'releases them. The full labelling and capture route is in the closed workflow.'),
+        info('INFERRED — the study names the Illumina Genomic DNA adapter mix and the standard '
+             'ChIP-Seq protocol. Adapter, PCR primer and sequencing primer sequences are the '
+             'standard Illumina Genomic DNA orders (document 1000000002694 v22).'),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2>From the captured 5mC-bearing fragment to the library</h2>',
+        protocol_graph_panels(graph, private_preview=not graph.publishable,
+                              first_view=(('hiscan_library', 'atail_product'),),
+                              collapse_precursors=True),
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            'hiscan_library',
+            note='INFERRED — captured-fraction library with standard Illumina Genomic DNA ends. '
+                 'Read 1 starts in the genomic insert next to the Read 1 adapter arm.',
+            caption='INFERRED — TAmC-Seq library and Genomic DNA sequencing primer',
+            reads=(SourceRead('Read 1', 51,
+                              'Genomic tag from the 5mC-enriched fraction; unique nonduplicate '
+                              'mm9 matches are extended to 200 bases and counted in bins against '
+                              'the independent input library.', 'include'),)),
+        '</main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -405,13 +414,13 @@ def selftest():
     c('Library receives actual selected capturedDNA mass',g.steps['library_endrepair'].inputs[0].material,'library_input')
     c('Coupled trap includes both source enzyme contributions',tuple(i.material for i in g.steps['oxidize_trap'].inputs[2:4]),('trap_tet','trap_gt'))
     c('Source PhiX is a physical loading control, not a covalent genomic extension',g.steps['phix_pool'].kind,S.POOL)
-    c('Original historical source scope remains uncovered','pending' in g.source_coverage,False)
-    c('unassembledhistoricalgeometrypreventspromotion',bool(g.publication_problems()),True)
+    c('Reviewed standard Illumina and C1 chemistry covers the source hold','pending' in g.source_coverage,True)
+    c('Graph is publishable after the review', g.publication_problems(), [])
     selected = g.materials['library_input'].state.strands['fragment'].segs
     c('Library input retains the original thiol-linker marker',
       [part.top for part in selected if 'thiol-linker' in part.name], ['C'])
     amp = g.materials['pcr_product'].state.strands['top'].segs
-    mate = g.materials['hiscan_library'].state.strands['selected insert and arm'].segs
+    mate = g.materials['hiscan_library'].state.strands['top'].segs
     c('Selected cluster interval preserves the amplicon sequence and conditional adapter arm',
       (tuple(mate) == tuple(amp), [part.top for part in amp if part.name == 'Copied genomic cytosine'],
        [part.name for part in amp if 'thiol-linker' in part.name]),

@@ -145,7 +145,7 @@ Predecessor method: Harada *et al.*, *Nat Cell Biol* 21, 287–296 (2019),
 ## Open questions
 
 - Gap/overhang geometry at the Tn5 integration junction before the fill-in (not printed).
-- SMART-Seq v4 oligonucleotide sequence (proprietary kit component; kit manual not read).
+- SMART-Seq v4 oligonucleotide sequence (proprietary Takara kit component; not printed in the Nature Protocols article or its supplements, and the Takara manual was not read in the 2026-12-20 round). Its switched cDNA end lies beyond the Ad1_noMX site, outside the amplified library, so it does not change the drawn library.
 - Whether any index was acquired for standard ChIL and, if so, its cycle count.
 - The mtChIL-seq final library and how the v3 probe index is read (it is not drawn).
 
@@ -216,3 +216,7 @@ distal probe region, and template-switch end outside the checked site
 remain symbolic. N11 is the random-priming footprint.
 
 The 250–350 bp E-Gel recovery now produces a separate fraction for MinElute purification. Column flow-through and wash fractions leave the selected library before the EB eluate proceeds. [Published procedure steps 72–81](https://doi.org/10.1038/s41596-020-0375-8)
+
+### 2026-12-20 visible-text round
+
+The RT, RNeasy and SeqAmp PCR settings were moved out of visible input names into separate condition inputs. The template-switching oligo is labelled as the proprietary Takara SMART-Seq v4 Oligonucleotide whose sequence the protocol and supplements do not print; it does not contribute to the Ad1_noMX/Ad2_index library. Index-read wording now says that Step 84 specifies only 51 single-end cycles and does not state an index read.

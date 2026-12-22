@@ -360,7 +360,8 @@ def protocol_graph():
         contact_pairs=tuple((y_adapter.state.overhangs[0], end) for end in dephos.state.overhangs),
         statement="The 2019 protocol specifies a degenerate two-base 3′ Y-adapter overhang "
                   "for each two-base 3′ MmeI end. The retained tag pair is dephosphorylated. "
-                  "An actual substrate sequence and occupied Y-adapter member remain unassigned.")
+                  "The two overhang bases are set by each molecule's MmeI cut, so the random NN adapter pool "
+                  "supplies a complementary member for any tag end; no single pair is drawn.")
     graph.react("y_ligation", "Ligate the tag pair to the Y adapter",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (y_adapter, InputRole.STRUCTURAL),
@@ -407,7 +408,7 @@ def protocol_graph():
                              MaterialKind.CATALYST)
     extension = PrimerExtension(native_y, primer2, len(GRID_P7_ARM),
         "Primer #2 binds the source phosphorylated arm on a continuous, sealed strand. "
-        "The insert is drawn in the RNA-tag-first orientation and its exact bases are unassigned.")
+        "The insert is drawn in the RNA-tag-first orientation; its tag bases are molecule-specific.")
     copied_reference = extension.product("Representative Y-template first PCR copy")
     copy_scene = Scene()
     copy_scene.strand("First PCR copy", list(copied_reference), label=copied_reference.name)
@@ -447,7 +448,8 @@ def protocol_graph():
         indexed_reference, PCRPrimer("Primer #1", GRID_PCR1, len(GRID_R1)),
         PCRPrimer("Primer #2", GRID_PCR2, len(GRID_P7_ARM)),
         statement="Both primers land inward on the representative initialized PCR duplex. "
-                  "The five-base member and native tag sequences remain unassigned.")
+                  "Neither the 2017 Methods nor the 2019 protocol lists the five-base BBBBB members used per sample; "
+                  "tag bases are molecule-specific.")
     amplified = graph.product("pcr_product", "16-cycle PCR product", MaterialKind.MOLECULAR,
                               state=indexed_reference)
     graph.react("library_pcr", "Complete amplification within the published GRID-seq PCR program",

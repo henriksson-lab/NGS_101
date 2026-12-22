@@ -8,7 +8,9 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from nextera import ME, ME_RC
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_model import role
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 
@@ -18,19 +20,20 @@ SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2022.04.003">Ch
 SUMMARY = ("The first sequencing run maps coordinate identifiers (CIDs) on the capture array. "
            "In the expression run, Read 1 bases 1–25 give the CID and bases 26–35 give "
            "the molecular identifier (MID). Read 2 gives the captured transcript. "
-           "Sample-specific cycle counts remain open.")
+           "Table S1 reports paired 35- and 100-base reads.")
 CAVEAT=("The published Cell STAR Methods print the chip, capture, template-switch, "
         "cDNA-PCR, library-PCR and read-primer oligos listed below. Its Key Resources "
         "Table DNB oligo1 (local text lines 1365–1369) has TTGAACT, while bioRxiv v3 "
         "Methods precursor section and the linked MOSTA detailed protocol primer table line 229 "
-        "have TTGNAACT (an extra N). This model uses TTGNAACT "
-        "because the author preprint and detailed protocol agree on it; which precursor "
-        "was synthesized for the published experiment remains uncertain. Cell Methods "
+        "have TTGNAACT (an extra N). The published workflow uses the Cell order. Cell Methods "
         "(local text line 1684) call the capture tail 22-nt poly(T), but the Key Resources "
         "Table capture oligo (lines 1412–1414) prints 21 T followed by V; the model uses "
         "the printed short oligo. The MOSTA full capture-probe table instead prints 23 T followed by V (local HTML text 1276–1279), while its body prints the same short 21T–V oligo as Cell. Full probe and short ligation input are distinct molecular states; their tail-length difference is unresolved. The in-house Tn5 loading "
-        "adapter and exact final junction remain unresolved, so the final construct "
-        "is not constructed base by base. The inferred sequencing-library circle uses the phosphorylated F strand; the published MDA primer is same-sense with the R-derived terminal region of that strand. The native initiation geometry remains open. "
+        "adapter and exact final junction remain unresolved. BGI’s patent lists a compatible "
+        "transfer duplex with the same library R arm. The inferred sequencing-library circle uses "
+        "the phosphorylated F strand. The printed MDA primer pairs to the R-derived arm of a "
+        "complementary DNB repeat. This candidate concerns subsequent second-strand copying. "
+        "Native DNB initiation remains open. "
         "Chip generation follows Cell Methods 'Generation of Stereo-seq chips': splint ligation, AMPure, 12-cycle "
         "DNB F/R PCR, then RCA/loading and SE25 CID decoding delegated to the MGI DNBSEQ-Tx manual (unidentified revision); "
         "the historical closure reagents, RCA primer and PCR polymerase remain unassigned.")
@@ -38,19 +41,37 @@ SPATIAL=feature("coordinate_identifier","spatial_barcode","unknown")
 UMI_FEATURE=feature("molecular_identifier","umi","random")
 SEQ_PRIMERS=()
 FINAL_LIBRARY=None
-SEQUENCING_ENDING="The article reports DNB generation and prints library-splint, MDA and read-primer bases. It assigns CID to Read 1 bases 1–25 and MID to bases 26–35; Read 2 is cDNA. Sample-specific run lengths refer to its Table S1, which remains under review. The terminal splint pairing supports the selected sequencing-library circle reference. Native initiation and the source-matched Tn5 junction remain unresolved."
+SEQUENCING_ENDING = (
+    "Published Table S1 reports 35 bases in Read 1 and 100 in Read 2. "
+    "The inferred Read 1 traverse covers 25 CID cycles, 15 dark cycles across the capture handle, "
+    "and 10 MID cycles. The native DNB initiation and Read 2 landing remain unresolved."
+)
+REPORTED_READ_BASES = {"Read 1": 35, "Read 2": 100}
+EXPRESSION_RUN = "CNR0505689"
+EXPRESSION_TRIM_NAMED_RUN = "CNR0505692"
+EXPRESSION_SECTION = "E10.5 E2S1"
+EXPRESSION_INSTRUMENT = "DNBSEQ-T10"
+EXPERIMENT_METADATA_URL = ("https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0001543/"
+                           "metadata_CNP0001543_experiment.tsv")
+SAW_ARTICLE_PERIOD_URL = (
+    "https://github.com/BGIResearch/SAW/blob/860fe73cbdb05fd160c2e4d3e83a1a9e82e02b57/"
+    "bin/stereoRun_multiLane_v4.0.0.sh#L145-L157"
+)
 # Published Cell STAR Methods, Stereo-seq raw data processing, lines 1748–1755.
 READ_SPECS = (
-    sp.read_spec("Read 1", "unassigned", "Bases 1–25: CID; bases 26–35: MID", "extract"),
-    sp.read_spec("Read 2", "unassigned", "Transcript-derived cDNA", "include"),
+    sp.read_spec("Read 1", "Unassigned", f'{REPORTED_READ_BASES["Read 1"]} reported bases. '
+                 "Bases 1–25: CID. Bases 26–35: MID.", "extract"),
+    sp.read_spec("Read 2", "Unassigned", f'{REPORTED_READ_BASES["Read 2"]} reported bases '
+                 "of transcript-derived cDNA.", "include"),
 )
-READ_SPECS_NOTE = ("The printed base positions describe the expression read, separate from "
-                   "the first-run array decoding. Total acquired cycles are sample-specific.")
+READ_SPECS_NOTE = ("The reported expression reads follow a separate SE25 array-decoding run. "
+                   "Table S1 gives read lengths. Instrument cycle counts remain open.")
 
 
 
-CID_PRECURSOR=("TGTGAGCCAAGGAGTTGNAACTGCTGACGTACTGAGAGGCATGGCGACCTTATCAG"+
+CID_PRECURSOR=("TGTGAGCCAAGGAGTTGAACTGCTGACGTACTGAGAGGCATGGCGACCTTATCAG"+
                "N"*25+"TTGTCTTCCTAAGACCG")
+MOSTA_CID_PRECURSOR = CID_PRECURSOR.replace("TTGAACTG", "TTGNAACTG", 1)
 FIXED_LIGATION_OLIGO="CTTGGCCTCCGACTTAAGTCGGATCGTAGCCATGTCGTTC"
 CID_SPLINT="TCGGAGGCCAAGCGGTCTTAGGAA"
 CAPTURE_OLIGO="TTGTCTTCCTAAGAC"+"N"*10+"T"*21+"V"
@@ -65,10 +86,17 @@ MDA_PRIMER="TCTGCTGAGTCGAGAACGTC"
 DNB_F="TGTGAGCCAAGGAGT"
 DNB_R="GAACGACATGGCTA"
 CID_SEQ_PRIMER="CTGCTGACGTACTGAGAGGCATGGCGACCTTATCAG"
+PATENT_URL = "https://data.epo.org/publication-server/rest/v1.2/publication-dates/2024-10-30/patents/EP4455306NWA1/document.pdf"
+MDA_PLATFORM_SOURCE = "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20210189483"
+FF_MANUAL_URL = (
+    "https://enfile.stomics.tech/STUM-LP002%20Stereo-seq%20Fresh%20Frozen%20Library%20Preparation"
+    "%20Ver%20A%20Oct.2024.pdf"
+)
 
 def oligos():
     return [
-        f"CID precursor (25-nt random CID; preprint/MOSTA additional N): 5′-{CID_PRECURSOR}-3′",
+        f"Published CID precursor (25-nt random CID): 5′-{CID_PRECURSOR}-3′",
+        f"MOSTA CID precursor (with an additional N): 5′-{MOSTA_CID_PRECURSOR}-3′",
         f"fixed oligo (5′ phosphate): 5′-{FIXED_LIGATION_OLIGO}-3′",
         f"CID/fixed-oligo splint: 5′-{CID_SPLINT}-3′",
         f"UMI/poly(dT) capture oligo (5′ phosphate): 5′-{CAPTURE_OLIGO}-3′",
@@ -139,7 +167,8 @@ def cid_repeat_view(circle, *, show_primer=False):
     repeat = tuple(replace(part, name="previous repeat " + part.name) for part in unit)
     scene = Scene()
     scene.strand("CID DNB repeat", (*repeat, *unit),
-                 label="INFERRED adjacent complementary traversals, shown from an arbitrary start")
+                 label="INFERRED adjacent complementary traversals, shown from an arbitrary start",
+                 repeat_template=True)
     scene.junction("CID DNB repeat", repeat[-1].name, unit[0].name, "Copied circle closure")
     if show_primer:
         primer = Segment("Published CID sequencing primer", CID_SEQ_PRIMER)
@@ -150,19 +179,27 @@ def cid_repeat_view(circle, *, show_primer=False):
         cid_end = scene.strands["CID DNB repeat"].span("25-nt CID'")[1]
         if not bound.rev or cid_end != bound.span(primer.name)[0]:
             raise ValueError("The CID read primer must extend into the adjoining CID")
-        scene.mark("CID DNB repeat", "25-nt CID'", "25-base CID interval")
+        scene.mark_repeat_read("CID DNB repeat", "CID read primer", 25, "SE25 CID interval")
     return scene
 
 
-def sequencing_circle_reference(*, splint=LIBRARY_SPLINT, forward=LIBRARY_F, reverse=LIBRARY_R):
+def sequencing_circle_reference(capture_parts, *, splint=LIBRARY_SPLINT,
+                                forward=LIBRARY_F, reverse=LIBRARY_R):
     """Check the printed splint against the phosphorylated library-F strand."""
+    primer_site, cid, handle, mid = capture_parts
+    if primer_site.top != READ1 or not primer_site.top.startswith(forward):
+        raise ValueError("Library F must reconstruct the beginning of the captured Read 1 site")
     f_tip = Segment("library F 5′ end", forward[:12], inferred=True)
     r_tip = Segment("copied library R 3′ end", revcomp(reverse[:11]), inferred=True)
     reference = Construct([
         f_tip,
         Segment("rest of library F", forward[12:], inferred=True),
+        Segment("retained Read 1 site suffix", primer_site.top[len(forward):], inferred=True),
+        cid, handle, mid,
         Segment("variable spatial-library insert", "[variable spatial-library insert]",
                 placeholder=True, inferred=True),
+        Segment("copied Tn5 mosaic end", ME_RC, "me", inferred=True,
+                note="from the inferred Library R + mosaic-end loading duplex"),
         Segment("rest of copied library R", revcomp(reverse[11:]), inferred=True),
         r_tip,
     ], name="Inferred phosphorylated F-strand library reference")
@@ -178,10 +215,6 @@ def sequencing_circle_reference(*, splint=LIBRARY_SPLINT, forward=LIBRARY_F, rev
                          "The variable insert lies outside this local view.")
     return ready, circularize_ssdna(reference, five_prime_phosphate=True)
 
-
-
-def roles(name):
-    return Construct([Segment(name, "[" + name + "]", placeholder=True)], name=name)
 
 
 def capture_oligo():
@@ -205,6 +238,80 @@ def capture_surface_product(hybrid, seated_capture):
                 label="INFERRED — CID-to-capture ligation product")
     view.junction("selected capture probe", cid.name, capture_parts[0].name,
                   "INFERRED — selected CID–capture junction")
+    return view
+
+
+def expression_repeat(circle, *, show_read1=False):
+    """Trace the retained library arms through complementary circle copying."""
+    parts = complement_segments(circle.linear.segments)
+    adjacent = replace(parts[0], name="Start of the adjacent complementary unit")
+    view = Scene()
+    view.strand("expression DNB", [role("preceding repeat context"), *parts, adjacent,
+                                     role("continuing repeat context")],
+                label="Conditional complementary copy of the F-initiated circle",
+                repeat_template=True)
+    view.junction("expression DNB", parts[-1].name, adjacent.name, "Copied circle closure")
+    if show_read1:
+        suffix = Segment("Read 1 primer 3′ suffix", READ1[len(LIBRARY_F):])
+        view.anneal("Read 1 primer", [Segment("Read 1 primer 5′ region", LIBRARY_F), suffix],
+                    to="expression DNB", pair=(suffix.name, "retained Read 1 site suffix'"),
+                    label="Published Read 1 primer at its candidate expression contact")
+        view.arrow("Read 1 primer", "Candidate Read 1 entry")
+        view.mark_repeat_read("expression DNB", "Read 1 primer", 50, "Read 1: CID 1–25, dark 26–40, MID 41–50",
+                              uncalled=tuple(range(26, 41)))
+    return view
+
+
+def expression_mda_reference(circle):
+    """Check the printed MDA order on the complementary product from RCA."""
+    repeat = complement_segments(circle.linear.segments)
+    r_arm = "".join(part.top for part in repeat[:2])
+    site = revcomp(MDA_PRIMER)
+    if r_arm[2:] != site or site in circle.linear.top():
+        raise ValueError("The expression MDA primer must match the complementary R-derived arm")
+    site_part = Segment("MDA contact on the copied R arm", site)
+    view = Scene()
+    view.strand("Repeat window", [Segment("R arm upstream of the contact", r_arm[:2]), site_part],
+                label="Local window on the inferred expression DNB copy", mod5="…", mod3="…")
+    primer = Segment("Printed MDA primer", MDA_PRIMER)
+    view.anneal("MDA primer", [primer], to="Repeat window", pair=(primer.name, site_part.name),
+                label="Candidate second-strand primer")
+    view.arrow("MDA primer", "Candidate second-strand extension")
+    return view
+
+
+def expression_read2_match(circle):
+    """Check the known compact circle and its copy without assigning insert bases."""
+    strand = circle.linear.top()
+    site = revcomp(READ2)
+    return any(site in sequence + sequence[:len(site) - 1]
+               for sequence in (strand, revcomp(strand)))
+
+
+def chip_seam_read2_reference():
+    """Locate the original printed oligo on the distinct chip circle."""
+    chip = chip_linear_template().top()
+    start = (chip * 2).find(READ2)
+    if not 0 <= start < len(chip) < start + len(READ2):
+        raise ValueError("The published Read 2 order must span the chip seam in this reference")
+    after_seal = start + len(READ2) - len(chip)
+    site = Segment("Copied chip circle seal", revcomp(chip[start:] + chip[:after_seal]))
+    primer = Segment("Published Read 2 order", READ2)
+    view = Scene()
+    view.strand("Chip seam", [site], label="Inferred complementary chip repeat at its closure")
+    view.anneal("Printed oligo", [primer], to="Chip seam", pair=(primer.name, site.name))
+    return view
+
+
+def tagmentation_duplex_reference():
+    """The BGI patent's named related stock, not an assignment to the Cell study."""
+    arm = Segment("Library R interval", LIBRARY_R)
+    mosaic = Segment("Mosaic end", ME)
+    partner = Segment("Complementary mosaic end", ME_RC)
+    view = Scene()
+    view.strand("Transfer strand", [arm, mosaic], label="Patent SEQ ID 19")
+    view.anneal("Short strand", [partner], to="Transfer strand",
+                pair=(partner.name, mosaic.name), mod5="phosphate", label="Patent SEQ ID 20")
     return view
 
 
@@ -260,7 +367,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, inferred=True,
                             state=chip_reference.rows("INFERRED — circle from the phosphorylated PCR strand"),
                             chemical_state=chip_reference)
-    closure = g.input("chip_circle_reagents", "Inferred CID circle-closing ligase role; kit revision unassigned",
+    closure = g.input("chip_circle_reagents", "CID circle-closing ligase (inferred role; the MGI DNBSEQ-Tx manual revision used is not identified)",
                       MaterialKind.CATALYST, inferred=True)
     g.react("close_chip_template", "INFERRED — prepare circular CID templates for RCA",
             StepKind.CIRCULARIZATION, ((chip_input, InputRole.TEMPLATE), (closure, InputRole.CATALYST)),
@@ -297,7 +404,8 @@ def protocol_graph():
                       state=capture_view)
     hybridized_view = Scene()
     hybridized_view.strand("CID DNB repeat", dnb.state.strands["CID DNB repeat"].segs,
-                           label="Retained decoded DNB; exposed nick register unresolved")
+                           label="Retained decoded DNB; exposed nick register unresolved",
+                           repeat_template=True)
     capture_parts = capture.state.strands["short capture oligo"].segs
     hybridized_view.strand("associated capture oligo", capture_parts, mod5="p",
                            label="Associated capture oligo; pairing position unresolved")
@@ -426,7 +534,18 @@ def protocol_graph():
     primer = g.input("cdna_primer", "Published cDNA PCR primer", MaterialKind.OLIGO,
                      state=Construct([Segment("cDNA PCR primer", CDNA_PCR_PRIMER)]))
     kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix polymerase", MaterialKind.CATALYST)
-    amplified = g.product("amplified", "Amplified spatial cDNA", MaterialKind.MOLECULAR)
+    template = Construct(processed.state.strands["chip cDNA"].segs, name="Washed chip cDNA")
+    first_copy = PrimerExtension(template, primer.state, len(CDNA_PCR_PRIMER),
+                                 "The published primer copies the selected cDNA from its TSO handle.")
+    daughter = first_copy.product()
+    amplified_view = Scene()
+    amplified_view.strand("template", template.segments, label="Selected template-switched cDNA")
+    amplified_view.anneal("daughter", daughter.segments, to="template",
+                          pair=(primer.state.segments[0].name, "copied TSO DNA handle"),
+                          unpaired=tuple(part.name for part in daughter if part.placeholder),
+                          label="INFERRED — product of the supported first PCR contact")
+    amplified = g.product("amplified", "Amplified spatial cDNA", MaterialKind.MOLECULAR,
+                          state=amplified_view, inferred=True)
     g.react("amplify", "Amplify with the cDNA PCR primer", StepKind.PCR,
             ((processed, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
              (kapa, InputRole.CATALYST)),
@@ -437,9 +556,10 @@ def protocol_graph():
                 "The published primer pairs to the copied TSO DNA handle of the selected "
                 "washed chip cDNA. Native occupancy and contacts on subsequent copies "
                 "remain unresolved.", symmetric_species=True))
-    qc = g.product("cdna_qc_aliquot", "Amplified cDNA aliquot for Qubit", MaterialKind.QC)
+    qc = g.product("cdna_qc_aliquot", "Amplified cDNA aliquot for Qubit", MaterialKind.QC,
+                   state=amplified.state, inferred=True)
     stock = g.product("measured_cdna_stock", "Amplified cDNA stock after Qubit allocation",
-                      MaterialKind.MOLECULAR)
+                      MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
     g.react("allocate_cdna_qc", "Allocate a cDNA aliquot for concentration measurement",
             StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (qc, stock), changes_molecule=False)
     reagent = g.input("qubit_assay", "Qubit dsDNA assay", MaterialKind.CONDITION)
@@ -450,31 +570,54 @@ def protocol_graph():
             ((qc, InputRole.TEMPLATE), (reagent, InputRole.CONDITION)), (qc_used, concentration),
             changes_molecule=False)
     g.mark_terminal(Terminal(qc_used.id, Disposition.QC, "Analytical material outside the library."))
-    tagment_input = g.product("tagment_input", "Selected 20 ng amplified cDNA", MaterialKind.MOLECULAR)
+    tagment_input = g.product("tagment_input", "Amplified cDNA selected for tagmentation", MaterialKind.MOLECULAR,
+                             state=stock.state, inferred=True)
     reserve = g.product("untagmented_stock", "Amplified cDNA outside the selected input",
-                        MaterialKind.MOLECULAR)
-    g.react("allocate_tagmentation", "Select 20 ng of amplified cDNA for tagmentation",
-            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+                        MaterialKind.MOLECULAR, state=stock.state, inferred=True)
+    tagment_amount = g.input("tagmentation_amount", "20 ng amplified cDNA input", MaterialKind.CONDITION,
+                             source="Chen et al. 2022 STAR Methods, Library construction and sequencing, p. e4")
+    g.declare_reviewed_scope((tagment_amount.id,), "Chen et al. 2022 STAR Methods, Library construction and sequencing, p. e4")
+    g.react("allocate_tagmentation", "Select the measured cDNA input for tagmentation",
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+                             (tagment_amount, InputRole.CONDITION)),
             (tagment_input, reserve), changes_molecule=False)
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of any reserve are unassigned."))
     tn5 = g.input("tn5", "In-house Tn5 transposase", MaterialKind.CATALYST)
-    loaded = g.input("loaded_adapter", "Source-matched Tn5 loading adapter; identity unassigned", MaterialKind.ADAPTER,
-                     inferred=True)
-    fragmented = g.product("fragmented", "Tn5-fragmented spatial cDNA", MaterialKind.MOLECULAR)
+    loaded = g.input("loaded_adapter",
+                     "Tn5 loading duplex: Library R + mosaic end (inferred from BGI patent SEQ ID 19/20; "
+                     "the Cell Methods name only in-house Tn5)", MaterialKind.ADAPTER,
+                     state=tagmentation_duplex_reference(), inferred=True)
+    retained_capture = tuple(tagment_input.state.strands["template"].segs[:4])
+    fragmented_view = Construct([*retained_capture,
+                                 Segment("retained transcript fragment to the Tn5 cut",
+                                         "[transcript fragment]", placeholder=True)],
+                                name="Candidate identifier-bearing class of fragmented cDNA")
+    fragmented = g.product("fragmented", "Tn5-fragmented spatial cDNA", MaterialKind.MOLECULAR,
+                           state=fragmented_view, inferred=True)
     g.react("fragment", "Fragment amplified cDNA with in-house Tn5", StepKind.TAGMENTATION,
             ((tagment_input, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (fragmented,))
+    g.annotate(DetailView("fragment", "Compatible Tn5 loading duplex",
+                          "BGI patent Example 2 pairs a phosphorylated 19-base mosaic complement "
+                          "with a transfer strand containing the published library R arm. "
+                          "The Cell Methods name only in-house Tn5; the model uses this duplex as the "
+                          "inferred loaded adapter because published Library R must prime from it.",
+                          state=tagmentation_duplex_reference()))
     sds = g.input("sds", "SDS stop with gentle mixing at 37 °C for 5 min", MaterialKind.CONDITION)
     stopped = g.product("stopped", "Stopped fragmentation reaction", MaterialKind.MOLECULAR,
-                        state=roles("fragmented spatial cDNA; loaded adapter unassigned"))
+                        state=fragmented.state)
     g.react("stop", "Stop fragmentation with SDS", StepKind.QUENCHING,
             ((fragmented, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (stopped,))
     library_source = "Chen et al. 2022 STAR Methods, Library construction and sequencing, p. e5"
-    fragment_aliquot = g.product("library_pcr_aliquot", "25 µL stopped fragments for library PCR",
+    fragment_aliquot = g.product("library_pcr_aliquot", "Stopped fragments for library PCR",
                                  MaterialKind.MOLECULAR, state=stopped.state)
     reserve = g.product("fragment_reserve", "Stopped fragments outside the PCR aliquot",
                         MaterialKind.MOLECULAR, state=stopped.state)
+    aliquot_volume = g.input("library_pcr_aliquot_volume", "25 µL stopped fragmentation product",
+                             MaterialKind.CONDITION, source=library_source)
+    g.declare_reviewed_scope((aliquot_volume.id,), library_source)
     g.react("allocate_library_pcr", "Transfer the specified stopped-fragment aliquot",
-            StepKind.SPLIT, ((stopped, InputRole.TEMPLATE),), (fragment_aliquot, reserve),
+            StepKind.SPLIT, ((stopped, InputRole.TEMPLATE), (aliquot_volume, InputRole.CONDITION)),
+            (fragment_aliquot, reserve),
             changes_molecule=False, source=library_source)
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              "Quantity and fate of any remaining stopped reaction are unassigned."))
@@ -487,6 +630,16 @@ def protocol_graph():
                       MaterialKind.OLIGO, state=forward_scene)
     reverse = g.input("library_r", "Library R", MaterialKind.OLIGO,
                       state=Construct([Segment("library R", LIBRARY_R)]))
+    splint_stock = g.input("library_splint", "Published sequencing-library splint",
+                           MaterialKind.OLIGO,
+                           state=Construct([Segment("library splint", LIBRARY_SPLINT)]))
+    closure_scene, circle_reference = sequencing_circle_reference(
+        retained_capture, splint=splint_stock.state.top(),
+        forward=forward.state.strands["Library F"].segs[0].top,
+        reverse=reverse.state.top())
+    linear_reference = Scene()
+    linear_reference.strand("F-strand PCR reference", circle_reference.linear.segments,
+                            mod5="p", label="INFERRED — F-initiated PCR strand before closure")
     library_mix = g.input("library_kapa", "KAPA HiFi HotStart ReadyMix for library PCR",
                           MaterialKind.MOLECULAR, source=library_source)
     library_enzyme = g.product("library_kapa_enzyme", "Polymerase supplied by the library PCR ReadyMix",
@@ -504,7 +657,7 @@ def protocol_graph():
     g.declare_reviewed_scope((library_mix.id, "library_mix_inventory", water.id, program.id),
                              library_source)
     linear = g.product("linear", "Amplified linear platform-library product", MaterialKind.MOLECULAR,
-                       state=roles("PCR-amplified DNA; selected native strand ends open"))
+                       state=linear_reference, inferred=True, source=library_source)
     companions = g.product("library_pcr_companions", "Input fragments and other PCR companions",
                            MaterialKind.MOLECULAR,state=fragment_aliquot.state)
     g.react("library_pcr", "Amplify with the published library primers", StepKind.PCR,
@@ -512,8 +665,14 @@ def protocol_graph():
              (reverse, InputRole.STRUCTURAL), (library_enzyme, InputRole.CATALYST),
              (library_reagents, InputRole.STRUCTURAL), (water, InputRole.CONDITION),
              (program, InputRole.CONDITION)), (linear, companions),
-            geometry=PCRGeometry.unavailable(fragment_aliquot.state,
-                reason="Loaded-adapter identity and complete primer-binding geometry are unassigned in this model; this is not a confirmed publication absence."))
+            geometry=PCRGeometry.single_contact(
+                fragment_aliquot.state, PCRPrimer("Stereo-seq Library F", LIBRARY_F, len(LIBRARY_F)),
+                strand="bottom",
+                statement="Library F matches the start of the captured Read 1 site and pairs with the "
+                          "complementary strand of the capture-bearing fragment. That complementary "
+                          "strand carries the transferred Tn5 adapter (inferred Library R + mosaic end) "
+                          "at its 5′ end, so the Library R contact forms only on the Library F copy, "
+                          "drawn after PCR."))
     beads = g.input("cleanup_beads", "AMPure XP beads (0.6× and 0.15×)", MaterialKind.SELECTION)
     purified = g.product("purified", "Recovered amplified linear library for DNB preparation",
                          MaterialKind.MOLECULAR, state=linear.state)
@@ -522,13 +681,8 @@ def protocol_graph():
             ((linear, InputRole.TEMPLATE), (companions, InputRole.TEMPLATE),
              (beads, InputRole.SELECTION)), (purified, cleanup_waste))
     g.discard(cleanup_waste, "Source-reported AMPure cleanup; no exact excluded molecular species assigned.")
-    splint_stock = g.input("library_splint", "Published sequencing-library splint",
-                           MaterialKind.OLIGO,
-                           state=Construct([Segment("library splint", LIBRARY_SPLINT)]))
-    closure_scene, circle_reference = sequencing_circle_reference(
-        splint=splint_stock.state.top(), forward=forward.state.strands["Library F"].segs[0].top,
-        reverse=reverse.state.top())
-    closure_ligase = g.input("library_closure_ligase", "Inferred nick-sealing activity; enzyme unassigned",
+    closure_ligase = g.input("library_closure_ligase",
+                             "DNA ligase for splinted closure (not named by the Cell Methods or the MOSTA protocol)",
                              MaterialKind.CATALYST, inferred=True)
     circle = g.product("library_circle", "Inferred closed F-strand library class",
                        MaterialKind.MOLECULAR, inferred=True,
@@ -546,39 +700,32 @@ def protocol_graph():
     g.annotate(DetailView(purified.id, "INFERRED — sequencing-library terminal pairing",
                           "The oligo table supports the two sides of one candidate nick. "
                           "Native strand selection remains open.", state=closure_scene))
-    mda = g.input("mda_primer", "Published Stereo-seq MDA primer",
-                  MaterialKind.OLIGO, state=Construct([Segment("MDA primer", MDA_PRIMER)]))
-    dnbs = g.product("sequencing_dnbs", "Reported sequencing DNB endpoint", MaterialKind.MOLECULAR,
-                        state=roles("sequencing DNB; native copy geometry unresolved"))
-    dnb_source = "Chen et al. 2022 STAR Methods lines 1719–1725 and Key Resources Table, MDA primer"
+    dnbs = g.product("sequencing_dnbs", "Reported expression-library DNBs",
+                     MaterialKind.MOLECULAR, state=expression_repeat(circle_reference),
+                     inferred=True, source=library_source)
+    dnb_source = "Chen et al. 2022 STAR Methods lines 1719–1725, expression-library DNB generation"
     dnb_polymerase = g.input("dnb_polymerase", "Polymerase activity for transcript-library DNB generation",
                              MaterialKind.CATALYST, source=dnb_source)
-    g.react("form_dnbs", "Amplify transcript-library DNA into sequencing DNBs", StepKind.EXTENSION,
+    rca_primer = g.input("expression_rca_primer", "Native RCA initiation reagent; order and site open",
+                         MaterialKind.OLIGO, inferred=True, source=dnb_source)
+    g.react("form_dnbs", "Copy the circular library into expression-library DNBs", StepKind.EXTENSION,
             ((circle, InputRole.TEMPLATE), (other_library, InputRole.TEMPLATE),
-             (mda, InputRole.STRUCTURAL), (dnb_polymerase, InputRole.CATALYST)), (dnbs,),
+             (rca_primer, InputRole.STRUCTURAL), (dnb_polymerase, InputRole.CATALYST)), (dnbs,),
             source=dnb_source,
-            reason="The source establishes DNB generation from the cleaned transcript library. "
-                   "The MDA primer is same-sense with the R-derived end on the inferred F-strand circle. "
-                   "Polymerase identity, native priming and strand selection remain unresolved.")
-    g.declare_reviewed_scope((dnb_polymerase.id,), dnb_source)
-    opposite = Segment("complementary R-derived window", LIBRARY_R[2:], inferred=True)
-    contact = Scene()
-    contact.strand("opposite window", [opposite], label="Hypothetical opposite-strand window")
-    contact.anneal("primer", [Segment("MDA primer", MDA_PRIMER)], to="opposite window",
-                   pair=("MDA primer", opposite.name), label="Printed MDA primer")
-    g.annotate(DetailView("form_dnbs", "INFERRED — MDA primer polarity",
-                          "The primer can pair to the complementary window. This regional "
-                          "check leaves the physical identity and topology of the primed native strand open.",
-                          state=contact))
-    sequencer = g.input("sequencing_platform", "MGI DNBSEQ-Tx sequencing context",
-                        MaterialKind.CONDITION)
+            reason="The source establishes the purified-library-to-DNB handoff. The repeat shows "
+                   "one complementary product of the F-initiated candidate circle. Native RCA "
+                   "initiation, enzyme and strand selection remain unresolved.")
+    g.declare_reviewed_scope((dnb_polymerase.id, rca_primer.id), dnb_source)
+    sequencer = g.input("sequencing_platform", f"Expression acquisition on {EXPRESSION_INSTRUMENT} "
+                        f"for the matched {EXPRESSION_SECTION} example", MaterialKind.CONDITION)
     library = g.product("library", "Transcript-library DNB preparation for sequencing",
                         MaterialKind.LIBRARY, state=dnbs.state)
     g.react("handoff_sequencing_dnbs", "Transfer the transcript-library DNB preparation to DNBSEQ-Tx",
             StepKind.GENERIC, ((dnbs, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
             (library,), changes_molecule=False)
     g.declare_reviewed_scope((sequencer.id, "handoff_sequencing_dnbs"),
-                             SOURCE + " STAR Methods, Stereo-seq library preparation.")
+                             SOURCE + " STAR Methods and Table S1; exact CNSA CNP0001543 "
+                             "experiment table, paired run " + EXPRESSION_RUN + ".")
     g.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "extract", "Read 2": "include"},
@@ -595,5 +742,5 @@ def protocol_graph():
         "carried_tso", "carried_rt",
         "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment", "post_exo_ssc", "post_exo_wash",
         "cdna_primer", "kapa", "amplify", "allocate_cdna_qc", "qubit_assay", "measure_cdna", "allocate_tagmentation", "tn5", "loaded_adapter", "fragment", "sds", "stop",
-        "library_f", "library_r", "library_pcr", "cleanup_beads", "cleanup_library", "library_splint", "library_closure_ligase", "close_library", "mda_primer", "form_dnbs", "library"), SOURCE)
+        "library_f", "library_r", "library_pcr", "cleanup_beads", "cleanup_library", "library_splint", "library_closure_ligase", "close_library", "form_dnbs", "library"), SOURCE)
     return g.require_publishable()

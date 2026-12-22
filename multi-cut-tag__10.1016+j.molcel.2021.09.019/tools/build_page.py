@@ -47,7 +47,7 @@ def render() -> str:
             sp.read_spec(role, single.read_lengths[role], single_content[role],
                          single.read_uses[role])
             for role in single.acquired_roles
-        ], single.limitation + " Exact sequencing-primer placement is unresolved."),
+        ], single.limitation + " The paper does not show where the custom Table S1 sequencing primers land on the 10x-extended single-cell molecule."),
         panel(duplex_rows(single_library, label="representative single-cell molecule"), cls="long",
               caption="Conditional A-to-B product with an added 10x cell barcode. "
                       "Selected barcode members and exact single-cell read sites remain open."),

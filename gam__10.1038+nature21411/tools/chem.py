@@ -5,14 +5,14 @@ from protocol_model import molecule, role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import DetailView, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
-from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
+from illumina import CANONICAL_ARM_READ2, P5, P7, P7_RC, STEM, STEM_COMPLEMENT, TRUSEQ_READ1
 import seqprimers as sp
 
 TITLE="GAM — Genome Architecture Mapping by nuclear-profile co-segregation"
 NOTES="01_gam.html"
 SOURCE='<a href="https://doi.org/10.1038/nature21411">Beagrie et al., Nature (2017)</a>; Methods WGA/library preparation and Supplementary Table1.'
 SUMMARY="One220nm nuclear profile is microdissected and amplified as its own library. Association is statistical co-segregation across profiles; independent loci are never a covalent contact chimera."
-CAVEAT=("Selected route: original TruSeq DNA HT preparation, including Pippin300–500nt selection. The source’s Nano route uses a different350nt bead-selection branch. INFERRED — the displayed outer arms and junctions combine the vendor's HT architecture with the recorded F5C2 index pair. The source describes 30-base WGA4 adapters at both ends; precise bases, retention across individual fragments, attachment geometry and PCR primer species remain open. The relation between 100 reported single-end bases and the first 30 dark cycles is unresolved. Published positive-control discrepancy: Isolation names E14mESC DNA, while WGA names human genomic DNA in an empty lid.")
+CAVEAT=("Selected route: original TruSeq DNA HT preparation, including Pippin300–500nt selection. The source’s Nano route uses a different350nt bead-selection branch. INFERRED — the TruSeq HT Y-adapter strands, outer arms and PPC PCR primers are standard Illumina chemistry combined with the recorded F5C2 index pair. The source describes 30-base WGA4 adapters at both ends; precise bases, retention across individual fragments, attachment geometry and PCR primer species remain open. The relation between 100 reported single-end bases and the first 30 dark cycles is unresolved. Published positive-control discrepancy: Isolation names E14mESC DNA, while WGA names human genomic DNA in an empty lid.")
 
 
 def nuclear_profile_scene(label):
@@ -55,6 +55,23 @@ P7_ARM = (
  Segment("TruSeq HT opposite arm", CANONICAL_ARM_READ2, "r2", inferred=True), I7,
  Segment("TruSeq HT P7 complement", P7_RC, "p7", inferred=True),
 )
+# INFERRED TruSeq DNA HT Y-adapter strands (standard vendor chemistry, 2026-12-20 rule):
+# i5 strand 5'-P5-[i5]-Read 1 site-3' ending in the ligating dT, and i7 strand
+# 5'-GATCGGAAGAGC...-[i7]-P7 complement-3', paired only over the 12-base stem.
+I5_STRAND = (*P5_ARM[:2],
+             Segment("TruSeq HT Read 1 arm (fork)", TRUSEQ_READ1[:-len(STEM_COMPLEMENT) - 1], "r1", inferred=True),
+             Segment("TruSeq HT stem (i5 strand)", STEM_COMPLEMENT, "r1", inferred=True))
+I7_STRAND = (Segment("TruSeq HT stem (i7 strand)", STEM, "r2", inferred=True),
+             Segment("TruSeq HT Read 2 arm (fork)", CANONICAL_ARM_READ2[len(STEM):], "r2", inferred=True),
+             *P7_ARM[1:])
+# TruSeq PCR Primer Cocktail (PPC) components, inferred standard vendor oligos.
+PPC_P5 = P5[:20]
+PPC_P7 = P7[:21]
+PCR_PRIMER_EXCEPTIONS = {
+    'wga': 'Sigma GenomePlex WGA4 (OmniPlex) amplification master mix: the published Methods and the '
+           'Sigma WGA4 technical bulletin name the mix but Sigma does not disclose its universal primer '
+           'sequence, so no ordered primer can be assigned.',
+}
 FINAL_LIBRARY=Construct([
  *P5_ARM,
  role("5-prime WGA4 adapter",length_bp=30),
@@ -251,26 +268,29 @@ def protocol_graph():
   index_inventory.strand(name, arm, label="INFERRED F5C2 indexed arm reference")
  adapter_view = Scene()
  adapter_tip = Segment("TruSeq HT 3′ dT", "T", inferred=True)
- adapter_view.strand("HT donor end", [role("ordered adapter strand unassigned"), adapter_tip],
-                     label="INFERRED donor terminal window from the period HT guide")
+ adapter_view.strand("HT donor end", [*I5_STRAND, adapter_tip],
+                     label="INFERRED TruSeq HT i5 adapter strand; ligating 3′ dT")
+ adapter_view.anneal("HT i7 strand", list(I7_STRAND), to="HT donor end",
+                     pair=("TruSeq HT stem (i7 strand)", "TruSeq HT stem (i5 strand)"),
+                     unpaired=tuple(seg.name for seg in I7_STRAND[1:]),
+                     label="INFERRED TruSeq HT i7 adapter strand (Y fork)")
  adapter_view.ligation_end("HT donor end", adapter_tip.name, kind="cohesive",
                            polarity="3-prime", owner="adapter")
  indexes = g.input("ht_indexes", "HT indexed adapter stock for the F5C2 D702/D503 example",
                    MaterialKind.ADAPTER, state=adapter_view)
  ligase = g.input("ht_kit", "TruSeq HT adapter ligation mix", MaterialKind.CATALYST, source=ht_guide)
  adapted_view = Scene()
- ht_adapter_arm = role("HT adapter arm beyond the verified pairing interval", inferred=True)
- adapted_view.strand("fragment", [fragment, tail, ht_adapter_arm],
-                     label="INFERRED — internal duplex and one representative sealed 3′ dA end")
+ adapted_view.strand("fragment", [fragment, tail, *I7_STRAND],
+                     label="INFERRED — fragment with one representative sealed TruSeq HT end")
  copied_tip = Segment("Adapter-derived dT", adapter_tip.top, inferred=True)
- opposite_arm = role("Opposite HT adapter arm unassigned", inferred=True)
- adapted_view.anneal("opposite strand", [opposite_arm, copied_tip, fragment], to="fragment",
-                      pair=(fragment.name, fragment.name), unpaired=(opposite_arm.name,),
-                      label="Reference opposite strand with donor dT paired to recipient dA")
- adapted_view.junction("fragment", tail.name, ht_adapter_arm.name,
+ adapted_view.anneal("opposite strand", [*I5_STRAND, copied_tip, fragment], to="fragment",
+                      pair=(fragment.name, fragment.name),
+                      unpaired=tuple(seg.name for seg in I5_STRAND[:-1]) + tuple(seg.name for seg in I7_STRAND[1:]),
+                      label="Opposite strand carrying the i5 adapter strand; Y fork beyond the stem")
+ adapted_view.junction("fragment", tail.name, I7_STRAND[0].name,
                        "Recipient 3′ end joined to the adapter 5′ end")
- adapted_view.note("fragment", "Local compatibility comes from the period TruSeq HT guide. "
-                   "Study adapter arms, index placement and primer sites remain open.")
+ adapted_view.note("fragment", "INFERRED standard TruSeq HT adapter with the recorded F5C2 "
+                   "D702/D503 indexes; the other fragment end carries the same adapter.")
  adapted = g.product("ht_adapted", "Representative adapter-bearing profile fragments",
                      MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=ht_guide)
  g.react("ht_ligate", "INFERRED — ligate indexed adapters to the prepared HT fragments",
@@ -279,8 +299,8 @@ def protocol_graph():
          (adapted,), geometry=AdapterLigationGeometry.known(
              "cohesive", tail_view, adapter_view,
              statement="The source names TruSeq DNA HT. Guide 15026486 Rev. C, High Sample p. 103, "
-                       "defines the compatible single 3′ dA/dT contact. The occupied study "
-                       "junctions and complete stock strands remain unresolved."))
+                       "defines the compatible single 3′ dA/dT contact. INFERRED — the adapter "
+                       "strands are the standard TruSeq HT Y adapter with the recorded F5C2 indexes."))
  g.annotate(DetailView("ht_ligate", "Separate F5C2 index-arm reference",
                        "The selected index identities do not determine the ordered ligation donor strands.",
                        state=index_inventory))
@@ -295,8 +315,12 @@ def protocol_graph():
  g.discard(waste, "Fractions removed in the reference cleanup.")
  cocktail = g.input("ht_primer_cocktail", "TruSeq HT PCR primer cocktail",
                     MaterialKind.MOLECULAR, source=ht_guide)
- forward = g.product("ht_forward", "Primer cocktail component for one adapter end", MaterialKind.OLIGO)
- reverse = g.product("ht_reverse", "Primer cocktail component for the opposite end", MaterialKind.OLIGO)
+ forward = g.product("ht_forward", "INFERRED TruSeq PPC P5 primer", MaterialKind.OLIGO, inferred=True,
+                     state=Construct([Segment("PPC P5 primer (inferred)", PPC_P5, "p5", inferred=True)],
+                                     name="PPC P5 primer"))
+ reverse = g.product("ht_reverse", "INFERRED TruSeq PPC P7 primer", MaterialKind.OLIGO, inferred=True,
+                     state=Construct([Segment("PPC P7 primer (inferred)", PPC_P7, "p7", inferred=True)],
+                                     name="PPC P7 primer"))
  g.react("ht_primer_components", "Identify the two primer components in the same cocktail",
          StepKind.GENERIC, ((cocktail, InputRole.TEMPLATE),), (forward, reverse), changes_molecule=False)
  enzyme = g.input("ht_enrichment_mix", "TruSeq HT PCR master mix", MaterialKind.CATALYST,
@@ -308,7 +332,9 @@ def protocol_graph():
           (reverse, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
          geometry=PCRGeometry.unavailable(
              recovered.state, reason="The guide describes PCR enrichment of fragments with adapters "
-             "at both ends. The exact study primers and their occupied contacts remain unresolved."))
+             "at both ends. INFERRED — the standard TruSeq PPC primers copy from the P5 and P7 ends of "
+             "the Y adapter; their first contacts form only after the first copy, so no exact "
+             "binding view is drawn on the forked template."))
  pippin=g.input("pippin","Pippin Prep300–500nt,EtBr-free1.5%agarose cassette",MaterialKind.SELECTION)
  selected_library = g.product("selected_profile_library", "Size-selected indexed HT profile library",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)

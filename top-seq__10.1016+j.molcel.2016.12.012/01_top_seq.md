@@ -6,6 +6,8 @@ Defining DOI: https://doi.org/10.1016/j.molcel.2016.12.012
 
 🟢 `j.molcel.2016.12.012_PMC5291818.xml.txt`: Associated accepted manuscript NIHMS838518; mainDesign64, Methods153–177 and KeyResources333–361. Defining original inspected before linked references. Genomic labeling/adapter/click/Pfu/TOP/PCR and IonProton source order; A1/A2 exact sequences; TO leading-T discrepancy and unreviewed LNA/PS placement.
 
+🟢 `1-s2.0-S1097276516308504-mmc5.pdf.txt` (published version of record, Molecular Cell 65:554–564.e1–e6, Cell Press “Article plus Supplemental Information”, read 2026-12-20): STAR Methods Key Resources, Steps 1–5 and read processing. Every oligo body matches the accepted manuscript. The published supplemental tables mmc2–mmc4 (Tables S2, S3, S5) are validation and analysis tables without library chemistry. The PMC NIHMS supplement aliases are superseded by these published files.
+
 Capped pass: at most10minutes/3originals, published supplements preferred over associated-manuscript aliases where available. No linked-reference recursion, two-reader absence audit or finished-protocol promotion.
 
 ## Source chemistry and model
@@ -41,7 +43,7 @@ Manifest wording such as “probably redundant” is a fetcher hint, not an iden
 
 ## Validation
 
-Protocol-owned `tools/chem.py` has a zero-argument graph and focused state/fate checks. It is an incomplete graph-only implementation, with no public page or completion marker. Source-known late operations/acquisition are retained; unassembled adapters, modifications and fates are not inferred from other families.
+Protocol-owned `tools/chem.py` has a zero-argument graph, focused state/fate checks and the page. Earlier capped passes kept it private; see the 2026-12-20 review below.
 
 
 ## Bounded publication review — 2026-10-30
@@ -102,3 +104,25 @@ Ion Proton read (153.46 bases mean, 58.50 SD). The copied interval in the
 diagram has unknown length. The native TO order, modification positions,
 priming register and index acquisition remain open.
 [Published Supplementary Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276516308504-mmc1.pdf) · [SRR5087290](https://www.ncbi.nlm.nih.gov/sra/SRR5087290)
+
+## Version-of-record review — 2026-12-20
+
+The published article (Cell Press mmc5) was fetched and read. It prints the same
+two TO orders as the accepted manuscript: Methods Step 3 has
+`5′-T(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA` and the Key Resources table has
+`5′-(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA-3′`. This is a published
+discrepancy. The page shows both values and the graph declares it. The model uses
+only the shared 3′ interval that carries the EP contact; the extra T lies upstream
+and does not change the drawn copy or the read.
+
+Neither the version of record nor its supplements print the EP LNA positions or the
+fusion-primer phosphorothioate positions. The page draws the unmodified base orders
+and states that these positions are not drawn. No absence claim is made: no two-reader
+gate has been run. The selected sample barcode, native priming register and
+instrument mask also remain open. The STAR Methods read processing discards reads
+shorter than 80 nt, trims adapters from the 5′ end and 33 nt from the 3′ end, and
+cuts human reads to at most 165 nt.
+
+With the version of record and published supplements reviewed, the `pending`
+source item is modelled at the Ion Proton library, and the page carries the
+completion marker. Its readout now follows the workflow.

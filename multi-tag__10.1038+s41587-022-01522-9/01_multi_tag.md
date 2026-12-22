@@ -70,25 +70,44 @@ adapter, and the i7 primer 3′ end equals the first 27 nt of every P7_i7 adapte
 
 ## Final library and reads
 
-🟡 Role order derived from the oligo layouts: P5 – i5 primer barcode – target barcode –
-ME – insert – ME – i7 transposome-well barcode – i7 primer barcode – P7. Cell identity
-is the combination of i7 well (96), ICELL8 i5 primer and i7 primer.
+The displayed H1 H3K27me3 library uses the published P5_i5_1 target
+adapter and P7_i7_13 example well adapter. The published sci_Ad1.1 and
+sci_Ad2.1 example stocks add P5 and P7 along with their two ICELL8
+barcodes. Both PCR primer footprints match the opposite strands of
+the inferred completed precursor. Copying an i7-initiated daughter
+with the i5 primer produces the displayed P5-to-P7-complement strand.
+The well barcode and i7 primer barcode appear as complements on
+this strand. The two fixed bridges and both mosaic ends are retained
+next to the genomic fragment. The prior tagmentation mixture can
+contain original antibody-conjugated strands and nonproductive
+products. The paired daughter is a compatible product, with their
+precise recovery and the initial occupancy unresolved.
+[Published Methods and Supplementary Table 1](https://doi.org/10.1038/s41587-022-01522-9)
 
-🟢 Illumina HiSeq, paired-end 25 × 25 (Methods "Sequencing and data pre-processing").
+The selected H1 sample MM_Hs_MPM2246K27 is GSM5432861,
+SRX11384896 and SRR15074854. Table 2 lists 1.5 million input nuclei
+for this sample. The general Methods describe 1.8 million nuclei.
+The deposit lists an Illumina HiSeq 2500
+paired run with 50 archived bases per spot, consistent with the paper's
+two 25-base genomic mates. The four physical identifiers are the
+target-adapter barcode, the transposome-well adapter barcode and the
+two ICELL8 PCR barcodes. The linked analysis code adds no acquisition
+cycles. It expects already annotated read names in this order:
+PCR i7, PCR i5, reverse-complement well i7, target i5. The first three
+give cell identity and the last gives target identity. The archive
+lists two paired FASTQs. It supplies no independent index-read files
+or custom sequencing-primer orders in the inspected records.
+[Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5432861) ·
+[ENA run SRR15074854](https://www.ebi.ac.uk/ena/browser/view/SRR15074854) ·
+[Authors’ Step3_cellranger_format.sh](https://github.com/mpmeers/MeersEtAl_MulTI-Tag/blob/2d4c7e15be8fa0059534af5c4b3a877777972f4a/Step3_cellranger_format.sh)
 
 ## Open questions
 
-- 🔴/unread: which sequencing primers read Read 1 and the index reads, and the index-read
-  lengths. The target barcode lies between TCGTCGGCAGCGTCTCCACGC and the mosaic end, so
-  a standard Nextera Read 1 primer is not implied. Not stated in the inspected Methods;
-  MOESM1 and ref. 62 are unread. This is not a confirmed absence.
-- Single-cell PCR mix and cycling (cited to ref. 62).
-- Whether "repeat steps 4–5 14 times" means 14 or 15 cycles in total.
-- The protocols.io DOI 10.17504/protocols.io.6qpvr4bezgmk/v2 that an earlier note
-  version named was not found in any inspected source text and is no longer asserted.
-- Bulk branch (12 bulk P7_i7 rows, tube PCR with specific primer pairs) is described
-  here but not drawn.
-
+- Exact genomic-read and barcode/index priming orders and acquired index cycles.
+  The source adapters put target and well barcode tracts and fixed bridges
+  between the primer-binding prefix and the mosaic end.
+- Exact gap completion and recovery of the original tagged strand population.
+- The tube-based bulk preparation uses a separate subset of P7_i7 members.
 
 ## Bounded native migration — 2026-10-18 batch09
 

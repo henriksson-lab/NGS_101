@@ -12,7 +12,7 @@ Sources read: published PMC3730056 main86–90/134/158; consolidated article/Sup
 
 🟡 The2010 supplement specifies three random bases plus two experiment-identifier bases. These are different versions. Follow2013five-random without calling this a publication error or importing a whole2010 primer. The scoped iCLIP lineage supports method development/delegated processing, not exact recipe/sequence inheritance.
 
-This is a private incomplete graph, not a finished schematic/full source or absence audit. TruSeq profiling, bisulfite validation, empty-vector and high-RNase controls remain separate. Sugimoto2012, actual study oligo provenance and historical reagents are ordinary unread targets, not invented unavailable disclosure documents. No accepted missing-information claim.
+This was originally a private incomplete graph; see the 2026-12-20 review below. It is not a full source or absence audit. TruSeq profiling, bisulfite validation, empty-vector and high-RNase controls remain separate. Sugimoto2012, actual study oligo provenance and historical reagents are ordinary unread targets, not invented unavailable disclosure documents. No accepted missing-information claim.
 
 ## Local cDNA circle opening
 
@@ -58,3 +58,32 @@ distal modification. [2010 iCLIP supplement](https://media.springernature.com/or
 
 The supplement's miCLIP Methods identify CircLigase II treatment before BamHI. The private preview now shows a selected closed topology with the conditional cited iCLIP handle and the study's five-random-base UMI region. Supplementary Table S8 distinguishes three HEK293 25-cycle sequencing entries from the 35-cycle entries. Their filenames leave the original oligo orders and exact run masks open.
 [Published article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3730056/#supplementary-materials)
+
+## Source review and publication readiness (2026-12-20)
+
+🟢 The Supplemental Experimental Procedures (mmc9, miCLIP, text lines 594–611)
+state that miCLIP "was subsequently performed as described previously (König
+et al., 2010)", then list the 2013-specific changes: the C271A construct, no UV,
+a five-nucleotide random barcode in the RT oligo, CircLigase II, BamHI opening,
+25 or 35 PCR cycles and GA2 sequencing. This explicit delegation supports the
+labelled use of the cited iCLIP RT handle and cut oligo in the circle-opening
+view. The 2013 five random bases replace the 2010 three-random plus two-code
+barcode; this is a method version change, not a publication error.
+
+🟡 The PCR primers stay unassigned. The 2013 text says only "primers
+complementary to the adaptor regions". The 2010 supplement (p. 4) prints the
+Illumina paired-end primer mix that matches its own RT-primer arms, but the 2013
+inverse adapter arms are not printed, so the whole predecessor primers are not
+imported. This is recorded as a step-specific PCR primer exception.
+
+🟢 Urea discrepancy, now declared as a source discrepancy on the page: mmc9
+reports Proteinase K with 3.5 M urea; the author-deposited GEO GSM1084150 says
+7 M. The cited 2010 procedure adds 130 µl of a PK/7 M urea stock to a 200 µl
+proteinase K digest, so the deposited value may name the stock. The model uses
+the published 3.5 M.
+
+The `version_boundary` and `chemical_scope` source items are covered against
+the RT primer and the trapping step, and every graph input and step now carries
+the reviewed mmc9 scope. The selected HEK293 25-cycle graph is publishable.
+Remaining open: the study linker, RT, cut and PCR orders, native PCR contacts,
+H/M/L bin identity and GA2 cycle mask. No reads were sampled.

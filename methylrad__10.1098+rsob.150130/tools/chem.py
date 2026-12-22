@@ -27,6 +27,7 @@ INDEX_TAIL = illumina.TRUSEQ_READ2[:21]
 INDEX_WIDTH = 6
 INDEX_ORDER = illumina.P7 + 'X' * INDEX_WIDTH + INDEX_TAIL
 READ_LENGTH = 36
+INDEX_NOT_PRINTED = 'Wang et al. print the six index positions only as XXXXXX (Table S5) and do not list the per-sample index bases'
 POLARITY_TEXT = 'Published overview2.1: arbitrary four-base 5′ overhangs; Figure1 caption: four-base 3′ overhangs.'
 FSPEI_SOURCE = 'https://www.neb.com/en-us/products/r0662-fspei'
 # Independent whole-ordering fixtures transcribed from rendered TableS5, not a kit recipe.
@@ -68,7 +69,7 @@ def primer_scene(name):
         sc.strand(name, [Segment('P7', illumina.P7),
                         Segment('sample index', 'X' * INDEX_WIDTH, placeholder=True,
                                 feature=feature('methylrad.sample', 'sample_index', 'unknown',
-                                                note='Six source X positions; study-specific value unassigned.')),
+                                                note=INDEX_NOT_PRINTED)),
                         Segment('source primer binding tail', INDEX_TAIL)])
     else:
         sc.strand(name, [Segment(name, {'p1': P1, 'p2': P2, 'p3': P3}[name])])
@@ -138,9 +139,10 @@ def protocol_graph():
             product, comparator = reference('indexed', tag_interval=tuple(selected_tag))
         if key == 'pcr1':
             geometry = PCRGeometry.unavailable(
-                x.state, reason='The physical ligation mixture precedes PCR. Occupied genomic '
-                'ends and complete sealed adapter junctions remain unassigned. Table S5 orders qualify the '
-                'separate P1/P2 reference only; the retained aliquot has unassigned mixed occupancy.',
+                x.state, reason='The ligation mixture enters PCR1 as a population: each locus has its own four-base '
+                'overhangs, and either end can carry Adap-1 or Adap-2. The printed P1 and P2 bind the '
+                'Adap-1 and copied Adap-2 arms in the conditional reference below; that reference '
+                'stands for the unlike-adapter tag class amplified by the P1/P2 pair.',
             )
         else:
             geometry = PCRGeometry.exact(x.state, comparator.forward, comparator.reverse,
@@ -194,8 +196,8 @@ def protocol_graph():
                 statement='Table S5 and overview 2.1 support the four-base 5′ adapter ends. '
                           'The Figure 1 caption instead says 3′. Both standard adapters carry '
                           'degenerate NNNN synthesis windows, and either genomic end can receive '
-                          'a matching member. Individual adapter-to-end assignments, terminal '
-                          'phosphorylation and complete sealed products remain unresolved.'))
+                          'a matching member, so adapter-to-end pairing is random within the mixture. '
+                          'Table S5 prints no 5′ phosphate on either adapter strand.'))
     split('pcr1_allocation', 'Actual7ul ligation mixture selected for20ul PCR1',
           'Untransferred ligation mixture; calculated13ul if source15−5+10ul allocations are exhaustive')
     programme = '98C5s/60C20s/72C10s cycles; final72C5min'
@@ -265,8 +267,7 @@ def protocol_graph():
         read_uses={'Read 1': 'Remove adapter sequence and terminal bases during analysis, then map the retained tag.'},
         limitation='The published HiSeq 2000 run acquired one 36-base biological read. '
                    'The analysis removed adapters and terminal bases before mapping the tag. '
-                   'The index primer has six variable positions. Index acquisition cycles, '
-                   'orientation and occupied primer sites remain open.'))
+                   'The index primer has six index positions. '+INDEX_NOT_PRINTED+', or the index-read cycles.'))
     g.add_source_item(SourceItem('main', 'PMC4680569 Methods5.1–5.3/overview2.1/Fig1', 'Source-positive preparation; no missing-information claim.'))
     g.add_source_item(SourceItem('s5', 'Published rsob150130supp1.pdf TableS5 actualp6', 'Nine unique whole ordering envelopes including alternative RTR pair; selected graph standardNNNN only.'))
     g.cover_source_item(SourceCoverage('main', 'modelled', 'digest'))
@@ -290,7 +291,7 @@ def protocol_graph():
          SourceClaim('NEB R0662 Product Information', 'Four-base 5′ overhangs')),
         'The selected FspEI digest class uses opposing four-base 5′ overhangs.',
         'The NEB cut geometry corroborates §2.1. Table S5 orders the adapter overhang at the antisense 5′ end.',
-        'Occupied genomic termini, exact sequence and adapter seals remain unresolved.'))
+        'The four overhang bases differ between loci; the NNNN adapter windows accept any of them.'))
     return g
 
 def reference(stage='pcr1', *, tag_interval=None):
@@ -307,7 +308,7 @@ def reference(stage='pcr1', *, tag_interval=None):
     # sample index, not evidence of a mixed synthesis. The whole binding foot
     # lies downstream of that window; no chosen index bases are manufactured.
     geometry=PCRGeometry.exact(first,PCRPrimer('P3',P3,len(P1)),PCRPrimer('Index',INDEX_ORDER.replace('X','N'),len(INDEX_TAIL)),
-        statement='Conditional second-round primer footprints on the source-derived first-PCR reference; selected genomic/index values remain unassigned.')
+        statement='Second-round primer footprints on the source-derived first-PCR reference. The tag sequence varies by locus. '+INDEX_NOT_PRINTED+'.')
     index=list(primer_scene('index').strands['index'].segs)
     reverse=[*index[:-1],Segment('full Read2 handle',illumina.TRUSEQ_READ2,'r2',inferred=True)]
     result=Construct([Segment('P5 / Read1 arm',P3+illumina.TRUSEQ_READ1[len(P1):],'p5',inferred=True),
@@ -399,7 +400,7 @@ def render_page():
     readout = sp.read_spec_table((
         sp.read_spec('Read 1', plan.read_lengths['Read 1'],
                      'FspEI tag. ' + plan.read_uses['Read 1'], 'include'),
-        sp.read_spec('Index 1 (i7)', None, 'Six physical sample-index positions; acquisition unassigned',
+        sp.read_spec('Index 1 (i7)', None, 'Six sample-index positions; per-sample bases and index-read cycles not reported',
                      'undetermined'),
     ), plan.limitation)
     references = ''
@@ -412,7 +413,7 @@ def render_page():
     references += '<h2>Source adapter components</h2>'
     references += panel(adapter_scene(1).rows(), caption='Standard Adap-1: source orderings and terminal paired core')
     references += panel(adapter_scene(2).rows(), caption='Standard Adap-2: source orderings and terminal paired core')
-    references += info('AminoC6 is a physical3′ amine block. NNNN is the degenerate cohesive synthesis pattern, not a UMI. No5′ phosphate or sealed genomic junction is added by assumption. The index primer contains six unassigned sample-index positions.')
+    references += info('AminoC6 is a physical3′ amine block. NNNN is the degenerate cohesive synthesis pattern, not a UMI. Table S5 prints no 5′ phosphate on either adapter strand, so none is drawn. '+INDEX_NOT_PRINTED+'.')
     claims = check_graph(g)
     references += '<h2>Validation scope</h2>' + table(('Molecular claim', 'Count'), tuple((status.value, str(sum(c.status == status for c in claims))) for status in Status))
     return assemble_page(g, (
@@ -434,12 +435,12 @@ def render_page():
                         ("ligate_product", "digest_qc_remainder"),
                         ("pcr1_product", "pcr1_allocation_selected"),
                         ("gel_retained", "gel_loading_selected"),
-                        ("index_pcr_product", "index_template_selected")),
+                        ("library", "index_template_selected")),
         ),
         '<details><summary>Conditional contacts, adapter orders and validation scope</summary>',
-        caveat("The full occupied genomic substrates, sealed junctions and exact "
-               "primer sites remain unassigned. The selective RTR branch is separate. "
-               "The primer references illustrate the compatible class."),
+        caveat("The genomic tag and its overhang bases vary by locus, and adapter-to-end pairing is random. "
+               "The selective RTR branch is separate. "
+               "The primer references show the unlike-adapter tag class amplified by P1/P2."),
         info('The <a href="' + FSPEI_SOURCE + '">FspEI cut specification</a> and '
              'the cited <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/">enzyme '
              'characterization</a> support the staggered cut model. Table S5 places '

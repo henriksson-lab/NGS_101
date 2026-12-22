@@ -57,3 +57,17 @@ geometry, other molecular ends and selected primer orders remain open.
 The selected HEK293 deposit SRR12016856 has mean stored mate lengths of
 244.07 and 245.39 bases. The published paired 300-base MiSeq run setting
 has a separate scope. [Matched sequencing archive](https://www.ncbi.nlm.nih.gov/sra/SRR12016856)
+
+## Standard-chemistry review (2026-12-20)
+
+The two remaining holds were the NEBNext second-strand reagents and the
+Nextera XT tagmentation and indexing geometry. Both are standard vendor
+chemistry with no study-specific modification in the Methods (lines
+2559–2579), so under the 2026-12-20 rule they need no exact study-era
+manual revision. The page now draws one tagged cDNA fragment with an S5
+and an S7 transferred adapter, the nine-base gap fill, and the N5xx/N7xx
+index PCR that adds P5/i5 and i7/P7. All of these sequences come from
+`lib/nextera.py` and are marked inferred. The index members are not
+reported and appear as 8-base placeholders. The Methods report only the
+paired 300-base reads; the index-read settings remain open. The final
+cleanup is 0.65× SPRI.

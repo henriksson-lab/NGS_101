@@ -12,13 +12,14 @@ TITLE = "superRCA — two-stage rolling-circle mutation detection"
 SOURCE = ('<a href="https://doi.org/10.1038/s41467-022-31397-y">'
           'Chen et al., <i>Nature Communications</i> (2022)</a>, Fig. 1 and Methods.')
 
-# The article establishes roles and order, while exact oligos remain unassigned in this bounded pass.
-# The original supplementary material remains deferred. Role tokens carry no invented bases or lengths. These constructors are
+# The article establishes roles and order. The published article, Supplementary Information and
+# source-data workbook print no assay oligos; the Supplementary Table S2 promised in the authors'
+# peer-review reply is not among the published files. Role tokens carry no invented bases or lengths. These constructors are
 # intentionally distinct from the exact-sequence circular.rolling_circle() path.
 IDH2_REFERENCE = "https://www.nature.com/articles/s41598-022-23659-y.pdf#page=3"
 IDH2_R140Q = Segment("representative IDH2 R140Q coding-strand interval",
                      "CCAATGGAACTATCCAGAACATCCTGG", inferred=True)
-TARGET = role("IDH2 region; circularized strand orientation unassigned")
+TARGET = role("IDH2 target region (circularized strand not stated in the study)")
 GENOMIC = Construct((role("genomic flank upstream"), TARGET,
                      role("genomic flank downstream")), "patient genomic DNA")
 AMPLICON = (role("forward-primer-defined amplicon end"), TARGET,
@@ -30,7 +31,7 @@ PADLOCK_CLOSURE = CircularizationGeometry.known(
     "splinted single-strand ligation",
     statement="Fig. 1D–E: matched padlock ends are joined by Ampligase while annealed to the repeated target sequence; no gap-fill step is reported.")
 PCR = PCRGeometry.unavailable(
-    GENOMIC, reason="Targeted forward and reverse primers are used, but their sequences and exact landing sites remain unassigned pending the original supplementary material.")
+    GENOMIC, reason="The published Methods name targeted forward and reverse primers but print neither them nor the amplicon ends. The authors' peer-review reply says the sequences were added as Supplementary Table S2; the published Supplementary Information contains only Table 1.")
 
 
 def cluster(*, labelled: bool = False) -> Scene:
@@ -57,7 +58,7 @@ def workflow(*, compact: bool = False) -> Workflow:
           amplicon_duplex.rows(), name="target amplicon",
           note="The 15-cycle PCR uses SuperFi DNA polymerase, its separately supplied buffer, "
                "and dNTPs. The reference R140Q interval is shown in its coding "
-               "orientation. Whole amplicon boundaries and occupied sites remain unassigned.")
+               "orientation. The study does not publish the amplicon ends or primer sites.")
     w.react("Anneal ligation template across the amplicon ends",
             molecule("ligation-ready amplicon strand", (
                 role("amplicon 5-prime end"), TARGET,
@@ -67,7 +68,7 @@ def workflow(*, compact: bool = False) -> Workflow:
             closed_circle("target amplicon circle", AMPLICON,
                           closure_label="amplicon end-to-end ligation").rows(),
             name="single-stranded target circle",
-            note="One target-bearing amplicon strand is circularized; its exact end bases are unresolved.")
+            note="One target-bearing amplicon strand is circularized; the study does not print its end bases or the ligation template.")
     w.react("Phi29 copies the target circle from the ligation-template primer",
             molecule("primary RCA product", (
                 role("target-circle complement, repeat 1"),
@@ -90,7 +91,7 @@ def workflow(*, compact: bool = False) -> Workflow:
     w.react("Ampligase circularizes matched padlocks",
             padlock_circle.rows(),
             name="padlock circles around primary RCA product",
-            note=PADLOCK_CLOSURE.statement + " Exact arms and backbone remain unassigned pending original supplementary material.")
+            note=PADLOCK_CLOSURE.statement + " The study does not print the padlock arms or backbone (Supplementary Table S2 is not among the published files).")
     if not compact:
         w.react("Incubate the ligated padlocks with secondary polymerase mix",
                 padlock_circle.rows(),

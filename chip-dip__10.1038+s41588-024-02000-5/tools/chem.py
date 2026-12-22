@@ -2,14 +2,15 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import complement_segments, Construct, Scene, Segment, feature
+from chemdraw import complement_segments, Construct, Scene, Segment, feature, revcomp
+import illumina as il
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import molecule, role
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole as R,
                             MaterialKind as K, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -37,58 +38,151 @@ EGEL = ('Published Supplementary Information, Library Preparation; Invitrogen E-
         'G401002 certificate and E-Gel user guide MAN0017050, pp. 44–45.')
 ANTIBODY_ORDERING='/5phos/TGACTTGNNNNNNNNTATTATGGTAGATCGGAAGAGCGTCGTGTACACAGAGTC/3Bio/'
 WORKBOOK_FIRST='/5phos/TGACTTGNNNNNNNNAACTGTTCCAGATCGGAAGAGCGTCGTGTACACAGAGTC/3Bio/'
+REPORTER_I5_SITE = 'AGATCGGAAGAGCGTCGTGTA'
+REPORTER_SPACER = 'CACAGAGTC'
+DPM_READ_EXAMPLE = 'TGGGTGTTTT'
+# Cited SPRITE protocol (Quinodoz et al., Nat. Protoc. 2022; ChIP-DIP SI ref. 5,
+# "as previously described ... with modifications"), Supplementary Table 2, sheets
+# DPM_Top_Plate6 well A1 and DPM_Bottom_Plate6 DPM6bot1. The ChIP-DIP publication
+# pipeline's dpm96.fasta names the same 96 Plate-6 members (DPM6A1 = TGGGTGTTTT, the
+# 3' ten bases of DPM6bot1). Which DPM members each ChIP-DIP well received is not
+# printed, so DPM6A1 is a representative inferred member.
+DPM_TOP_WRITTEN = '/5Phos/AAACACCCAAGATCGGAAGAGCGTCGTGTA/3SpC3/'
+DPM_BOTTOM_WRITTEN = '/5Phos/TGACTTGTCATGTCTTCCGATCTTGGGTGTTTT'
+DPM_SOURCE = ('Cited SPRITE protocol (Quinodoz et al. 2022, doi:10.1038/s41596-021-00633-y), '
+              'Supplementary Table 2, DPM_Top_Plate6 A1 and DPM_Bottom_Plate6 DPM6bot1; member '
+              'identity matched to the ChIP-DIP publication pipeline dpm96.fasta DPM6A1')
+PCR_ARMS_SOURCE = ('ChIP-DIP Supplementary Note 1, Library Preparation and Antibody-ID oligo '
+                   'design; GuttmanLab Paper v1.0_publication trimming references; '
+                   'cited SPRITE 2022 protocol Box 1.')
+PCR_PRIMER_EXCEPTIONS = {
+    'pcr': 'Supplementary Note 1 specifies unique i5/i7 primer pairs that add the full Illumina '
+           'adapters. The inferred constant arms are shown, and the 21-base antibody reporter '
+           'site supports the proposed i5 contact. The selected index lengths and sequences '
+           'are unassigned for this aliquot.',
+}
+
+
+def indexed_primer(end, read_site, index):
+    return Construct([
+        Segment("P5" if index == 'i5' else "P7", end, 'p5' if index == 'i5' else 'p7',
+                inferred=True),
+        Segment(index + " aliquot index", "XXXXXXXX", "cbc", placeholder=True, inferred=True,
+                feature=feature('chipdip.' + index, 'sample_index', 'unknown',
+                                note='Length in this view is schematic. The selected index is unassigned.')),
+        Segment('Read 1 site' if index == 'i5' else 'Read 2 site', read_site,
+                'r1' if index == 'i5' else 'r2', inferred=True),
+    ], name='Inferred Illumina ' + index + ' primer family')
+
+
+I5_PRIMER = indexed_primer(il.P5, il.TRUSEQ_READ1, 'i5')
+I7_PRIMER = indexed_primer(il.P7, il.TRUSEQ_READ2, 'i7')
+
+
+def dpm_parts():
+    """DPM6A1 top and bottom strands, 5'->3', split at their paired interval."""
+    top = DPM_TOP_WRITTEN.removeprefix('/5Phos/').removesuffix('/3SpC3/')
+    bottom = DPM_BOTTOM_WRITTEN.removeprefix('/5Phos/')
+    dpm_id = feature('chipdip.dpm', 'inline_barcode', 'whitelist',
+                     whitelist='ChIP-DIP pipeline dpm96.fasta (SPRITE Plate 6 DPM members)')
+    top_parts = (
+        Segment('DPM identifier complement', top[:9], inferred=True),
+        Segment('DPM paired core', top[9:20], inferred=True),
+        Segment('DPM i5-site tail', top[20:], inferred=True),
+    )
+    bottom_parts = (
+        Segment('DPM Odd-compatible sticky end', bottom[:7], inferred=True),
+        Segment('DPM spacer', bottom[7:12], inferred=True),
+        Segment('DPM core complement', bottom[12:23], inferred=True),
+        Segment('DPM identifier', bottom[23:32], 'cbc', inferred=True, feature=dpm_id),
+        Segment('DPM 3′ dT', bottom[32:], inferred=True),
+    )
+    if (revcomp(top_parts[0].top + top_parts[1].top) != bottom[12:32]
+            or top_parts[1].top + top_parts[2].top != REPORTER_I5_SITE
+            or bottom_parts[3].top + bottom_parts[4].top != DPM_READ_EXAMPLE
+            or bottom_parts[0].top != ANTIBODY_ORDERING[7:14]):
+        raise ValueError('DPM strands no longer match the reporter/pipeline references')
+    return top_parts, bottom_parts
+
+
+def dpm_adapter_scene():
+    top, bottom = dpm_parts()
+    sc = Scene()
+    sc.strand('DPM top', top, mod5='P', mod3='C3', label='INFERRED — DPM top strand (SPRITE DPM6 A1)')
+    sc.anneal('DPM bottom', bottom, to='DPM top', pair=('DPM identifier', 'DPM identifier complement'),
+              mod5='P', unpaired=('DPM Odd-compatible sticky end', 'DPM spacer'),
+              label='INFERRED — DPM bottom strand (DPM6bot1)')
+    sc.overhang('DPM bottom', 'DPM 3′ dT', polarity='3-prime', owner='adapter', text='3′ dT')
+    return sc
+
+
 def antibody_scene():
     sc=Scene();sc.strand('antibody_id',[
         Segment('Odd tag-compatible sticky end','TGACTTG'),
         Segment('Antibody oligo deduplication UMI','NNNNNNNN',placeholder=True,feature=feature('chipdip.antibody_umi','umi','random')),
         Segment('Antibody-ID identity barcode','TATTATGGT',feature=feature('chipdip.antibody_identity','feature_barcode','fixed',note='Antibody identity; not cell or sample identity')),
-        Segment('Source i5 primer-binding region and spacer; exact functional boundary unassembled','AGATCGGAAGAGCGTCGTGTACACAGAGTC')],mod5='P',mod3='biotin');return sc
+        Segment('i5 primer-binding site', REPORTER_I5_SITE),
+        Segment('3′ spacer', REPORTER_SPACER)],mod5='P',mod3='biotin');return sc
 
-def tagged_dna(dpm_state=None, *, indexed=False):
-    """Native pre-PCR strands or the regional indexed read view."""
+
+def indexed_libraries():
+    """Illustrative dual-index products in Read 1 sense."""
+    sticky, umi, identity, _, _ = antibody_scene().strands['antibody_id'].segs
+    tag = Segment('Split-pool barcode', 'X' * 24, "cbc", placeholder=True, inferred=True,
+                  feature=feature('chipdip.bead_tag','molecular_complex_barcode','combinatorial'))
+    genomic_body = (
+        Segment('DPM trim reference', DPM_READ_EXAMPLE, 'cbc', inferred=True,
+                note='Read reference for DPM6A1, including the terminal T that reports genomic dA.'),
+        Segment('Genomic insert', 'X' * 14, placeholder=True),
+        Segment('Far-end DPM copy', revcomp(DPM_BOTTOM_WRITTEN.removeprefix('/5Phos/')),
+                inferred=True, note='Copy of the DPM bottom strand ligated at the opposite '
+                                    'genomic end; it links the insert to the split-pool tags.'),
+    )
+    reporter_body = tuple(complement_segments([sticky, umi, identity]))
+    return tuple(
+        Construct([*I5_PRIMER.segments, *body, tag, *complement_segments(I7_PRIMER.segments)],
+                  name=label)
+        for body, label in ((genomic_body, 'Genomic DNA library'), (reporter_body, 'Antibody-ID library'))
+    )
+
+
+def indexed_molecules(libraries):
+    scene = Scene()
+    for lib in libraries:
+        scene.strand(lib.name, lib.segments, label=lib.name)
+        scene.anneal(lib.name + ' complement', complement_segments(lib.segments), to=lib.name,
+                     pair=("P5'", 'P5'), label='Complementary PCR product')
+    return scene
+
+def tagged_dna(dpm_state):
+    """Native pre-PCR strands retained after split-and-pool tagging."""
     sc = Scene()
     bead_tag = feature('chipdip.bead_tag', 'molecular_complex_barcode', 'combinatorial')
-    for strand, insert in (
-        ('genomic DNA', [
-            Segment('DPM dispatch region', '[DPM]', placeholder=True),
-            Segment('genomic fragment', '[genomic DNA]', placeholder=True),
-        ]),
-        ('antibody-ID DNA', [
-            Segment('antibody-ID UMI', 'NNNNNNNN', placeholder=True,
-                    feature=feature('chipdip.antibody_umi', 'umi', 'random')),
-            Segment('antibody identity', '[antibody identity]', placeholder=True,
-                    feature=feature('chipdip.antibody_identity', 'feature_barcode', 'fixed')),
-        ]),
-    ):
+    for strand in ('genomic DNA', 'antibody-ID DNA'):
         tag = Segment('shared split-pool barcode region', '[split-pool barcode]',
                       placeholder=True, feature=bead_tag)
-        if not indexed and strand == 'antibody-ID DNA':
-            reporter_strand = (dpm_state or antibody_scene()).strands['antibody_id']
+        if strand == 'antibody-ID DNA':
+            reporter_strand = dpm_state.strands['antibody_id']
             reporter = reporter_strand.segs
             sc.strand(strand, [tag, *reporter], mod3=reporter_strand.mod3,
                       label='Representative tagged antibody-ID PCR precursor')
             sc.junction(strand, tag.name, reporter[0].name,
-                        'Odd ligation at the reporter 5′ end; tag member unassigned')
+                        'Odd ligation at the reporter 5′ end; Odd member per bead not printed')
             continue
-        if dpm_state is not None:
-            incoming = dpm_state.strands['DPM-tagged DNA']
-            sc.strand(strand, [*incoming.segs, tag],
-                      label='Representative DPM-tagged genomic DNA after split-and-pool')
-            core = dpm_state.strands['DPM-tagged DNA core complement'].segs
-            sc.anneal('retained genomic duplex core', core, to=strand,
-                      pair=(core[0].name, incoming.segs[0].name))
-            sc.note(strand, 'The same genomic core carries through barcoding. Individual tag orders '
-                    'and occupied junctions remain unresolved.')
-            continue
-        parts = [*insert, tag]
-        if indexed:
-            parts = [Segment('R1-side sequencing and index arm', '[R1-side arm]', placeholder=True),
-                     *parts,
-                     Segment('R2-side sequencing and index arm', '[R2-side arm]', placeholder=True)]
-        sc.strand(strand, parts, label=strand + ' library class')
-        if indexed:
-            sc.mark(strand, parts[0].name, 'R1 enters the DNA or antibody-ID region')
-            sc.mark(strand, parts[-1].name, 'R2 reads the split-pool barcode')
+        incoming = dpm_state.strands['DPM-tagged DNA']
+        sc.strand(strand, [tag, *incoming.segs], mod5='', mod3=incoming.mod3,
+                  label='Representative DPM-tagged genomic DNA after split-and-pool')
+        sc.junction(strand, tag.name, incoming.segs[0].name,
+                    'Odd ligation at the DPM sticky end; tag member not printed')
+        opposite = dpm_state.strands['DPM-tagged DNA complement']
+        other_tag = Segment('opposite-end split-pool barcode region', '[split-pool barcode]',
+                            placeholder=True, feature=bead_tag)
+        insert = next(seg for seg in incoming.segs if seg.placeholder)
+        sc.anneal('genomic DNA complement', [other_tag, *opposite.segs], to=strand,
+                  pair=(insert.name + "'", insert.name), mod3=opposite.mod3,
+                  unpaired=(other_tag.name, 'DPM Odd-compatible sticky end', 'DPM spacer',
+                            'DPM i5-site tail'),
+                  label='Opposite strand, tagged at its own DPM end')
     return sc
 
 
@@ -168,39 +262,40 @@ def protocol_graph():
     incoming_genomic = b.x.state.strands['top']
     incoming_reporter = b.x.state.strands['antibody_id']
     retained_insert, genomic_tail = incoming_genomic.segs
-    dpm_terminal = Segment('Conditional DPM contact base', 'T', inferred=True)
+    dpm_terminal = Segment('DPM6bot1 3′ dT', 'T', inferred=True)
     dpm_contact.anneal('DPM contact', [dpm_terminal], to='top',
                        pair=(dpm_terminal.name, genomic_tail.name),
                        label='INFERRED — DPM terminal contact')
-    dpm = Scene()
-    dpm.strand('DPM stock reference', [
-        Segment('DPMBot6_1-A1 example identifier', 'TGGGTGTT', inferred=True,
-                feature=feature('chipdip.reference.dpm', 'inline_barcode', 'fixed')),
-        role('unassigned remainder of the ordered DPM strand', inferred=True),
-    ], label='INFERRED — DPM identifier from the authors’ pipeline configuration')
-    dpm.note('DPM stock reference', 'This example identifies a read-region motif; '
-             'its full ordered strand and study assignment remain open.')
+    dpm = dpm_adapter_scene()
+    dpm_top, dpm_bottom = dpm_parts()
     dpm_beads = Scene()
     dpm_beads.strand('antibody_id', incoming_reporter.segs,
                      mod5=incoming_reporter.mod5, mod3=incoming_reporter.mod3,
                      label=incoming_reporter.label)
-    dpm_beads.strand('DPM-tagged DNA', (
-        retained_insert,
-        role('DPM-derived common sticky end; exact sequence unassigned'),
-    ), label='DPM-tagged genomic DNA on the same bead')
-    complement, _ = b.x.state.strands['bottom'].segs
-    dpm_beads.anneal('DPM-tagged DNA core complement', [complement], to='DPM-tagged DNA',
-                     pair=(complement.name, retained_insert.name), label='Paired genomic core')
+    complement, bottom_tail = b.x.state.strands['bottom'].segs
+    dpm_beads.strand('DPM-tagged DNA', (*dpm_bottom, retained_insert, genomic_tail, *dpm_top),
+                     mod5='P', mod3='C3', label='INFERRED — DPM-ligated genomic DNA on the same bead')
+    dpm_beads.anneal('DPM-tagged DNA complement',
+                     (*dpm_bottom, complement, bottom_tail, *dpm_top), to='DPM-tagged DNA',
+                     pair=(complement.name, retained_insert.name), mod5='P', mod3='C3',
+                     unpaired=('DPM Odd-compatible sticky end', 'DPM spacer', 'DPM i5-site tail'),
+                     label='Opposite genomic strand with its own DPM')
+    for name in ('DPM-tagged DNA', 'DPM-tagged DNA complement'):
+        dpm_beads.junction(name, 'DPM 3′ dT', complement.name if 'complement' in name
+                           else retained_insert.name, 'DPM-to-genomic bond')
     b.op('dpm_tag', 'Ligate the DPM tag to bead-associated genomic DNA', S.LIGATION, (
-        b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL, state=dpm),
+        b.stock('dpm_stock', 'INFERRED — DPM adapter (SPRITE Plate 6 member)', K.ADAPTER,
+                R.STRUCTURAL, state=dpm, inferred=True, source=DPM_SOURCE),
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
         b.cond('dpm_blockers', 'Supplemental biotin and Protein G in the ligation reaction'),
-    ), geometry=AdapterLigationGeometry.unavailable(
-        'The dA-tailed genomic substrate receives DPM, which introduces the common sticky end. '
-        'The pipeline’s bottom-tag motif supports the read identifier. The complementary '
-        'dT is a source-limited contact reference; the ordered stock and occupied junction remain open.', b.x.state, dpm),
+    ), geometry=AdapterLigationGeometry.known(
+        'cohesive', b.x.state, dpm,
+        statement='The DPM bottom strand’s 3′ dT pairs with each genomic 3′ dA; its 5′ '
+                  'TGACTTG becomes the common sticky end for the Odd tags. Strands are the '
+                  'cited SPRITE Plate 6 DPM6 A1 member, whose identifier matches the ChIP-DIP '
+                  'pipeline reference. ChIP-DIP does not print which DPM member each well used.'),
         state=dpm_beads)
-    tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
+    tags = molecule('Odd, Even and Terminal tag stocks', (role('Odd, Even and Terminal tag duplexes; ChIP-DIP lists only their read identifiers (pipeline config), not the ordered strands'),))
     retained_reporter = b.x.state.strands['antibody_id']
     reporter_contact = Scene()
     reporter_contact.strand('antibody_id', retained_reporter.segs,
@@ -258,17 +353,32 @@ def protocol_graph():
         'dna_binding_buffer', 'dna_spin_column', 'dna_column_bind', 'dna_column_wash_buffer',
         'dna_column_wash', 'dna_elution_water', 'dna_isolate',
     ), ZYMOSPIN)
-    b.op('pcr', 'Amplify the 21 µL purified aliquot for 9–12 cycles with its unique i5/i7 pair', S.PCR, (
+    b.op('pcr', 'Amplify both DNA classes and add the Illumina arms with the aliquot’s i5/i7 pair', S.PCR, (
         b.stock('pcr_mix', '25 µL Q5 Hot-Start High-Fidelity 2× Master Mix (M0294L)'),
-        b.stock('pcr_i5', '2 µL of aliquot-specific i5 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL),
-        b.stock('pcr_i7', '2 µL of aliquot-specific i7 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL),
-    ), geometry=PCRGeometry.unavailable(
-        b.x.state, reason='The isolated DNA contains distinct genomic and antibody-ID classes. '
-        'The tagged antibody-ID input retains the published i5-binding region and spacer. '
-        'The genomic class has separate terminal architecture. The Supplementary Methods '
-        'place completion of the full Illumina arms in this PCR. Actual i5/i7 orders, occupied '
-        'sites and the first daughter strands remain open.'),
-        product='Mixed indexed genomic DNA and antibody-ID amplicons', state=tagged_dna(indexed=True))
+        b.stock('pcr_i5', '2 µL of aliquot-specific i5 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL,
+                state=I5_PRIMER, inferred=True, source=PCR_ARMS_SOURCE),
+        b.stock('pcr_i7', '2 µL of aliquot-specific i7 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL,
+                state=I7_PRIMER, inferred=True, source=PCR_ARMS_SOURCE),
+    ), geometry=StrandPCRGeometry(
+        b.x.state,
+        tuple(PCRStrandContact(strand, 'pcr_i5', I5_PRIMER, len(REPORTER_I5_SITE))
+              for strand in ('genomic DNA', 'antibody-ID DNA')),
+        'Both tagged classes carry the same 21-base i5 site at their 3′ ends: the DPM top '
+        'strand on genomic DNA and the printed reporter region on antibody-ID DNA. The '
+        'i7 primer anneals to the Terminal-tag end of the copies; ChIP-DIP does not print '
+        'its Terminal tags or the selected i5/i7 index sequences.'),
+        product='Mixed indexed genomic DNA and antibody-ID amplicons',
+        state=indexed_molecules(indexed_libraries()))
+    reporter_template = eluate.state.strands['antibody-ID DNA']
+    first_copy = PrimerExtension(
+        Construct(reporter_template.segs, name='Tagged antibody reporter'),
+        I5_PRIMER, len(REPORTER_I5_SITE),
+        'The inferred i5 primer pairs to the published 21-base footprint and copies '
+        'the antibody identity before the UMI. The 3′ biotin spacer is outside the copy.',
+        template_mod3=reporter_template.mod3,
+    )
+    g.annotate(DetailView('pcr', 'Antibody-reporter i5 contact', first_copy.statement,
+                          state=first_copy))
     b.clean('library_clean', 'Purify PCR products by 1.2× SPRI', state=b.x.state)
     cassette = g.input('library_gel_cassette', 'Invitrogen E-Gel EX 2% agarose, G401002',
                         K.SELECTION, source=EGEL)
@@ -316,10 +426,9 @@ def protocol_graph():
             'Read 1': 'Identify the molecule class, trim its tag, then map genomic DNA or extract the antibody-ID UMI.',
             'Read 2': 'Extract the split-and-pool barcode and check its round positions.',
         },
-        limitation='Selected 300-cycle Illumina run, with 100 and 200 cycles in Read 1 and Read 2. '
-                   'The Supplementary Information reports an alternative 200-cycle NextSeq run '
-                   'with 50 and 150 cycles. Exact sequencing primer sites and physical index '
-                   'acquisition remain open.'))
+        limitation='The Supplementary Information reports an alternative 200-cycle NextSeq run '
+                   'with 50 and 150 cycles. The exact selected i5/i7 orders and index acquisition '
+                   'remain open.'))
     g.annotate(SourceDiscrepancy(
         'da_tail', 'Two Klenow descriptions in the same dA-tailing paragraph', (
             SourceClaim('Supplementary Information, p. 29, first sentence of dA-tailing',
@@ -336,10 +445,8 @@ def protocol_graph():
         slot=AnnotationSlot.BEFORE_WORKFLOW))
     g.annotate(DetailView(
         'dpm_tag', 'Local DPM contact at one genomic end',
-        'The study pipeline describes a bottom-tag motif ending in T. The conditional view '
-        'shows how a donor with terminal dT could contact the genomic 3′ dA. The motif '
-        'does not establish the ordered donor terminus. The remainder of '
-        'the ordered adapter and the covalent junction are unresolved.',
+        'The cited SPRITE DPM6bot1 strand ends in the dT that contacts the genomic 3′ dA. '
+        'Its last ten bases are the ChIP-DIP pipeline’s DPM6A1 read reference.',
         state=dpm_contact))
     g.annotate(DetailView(
         'split_pool', 'Representative Odd contact on the ordered antibody reporter',
@@ -350,7 +457,7 @@ def protocol_graph():
     g.annotate(DetailView(
         'joint_library', 'Separate library molecules, shared barcode',
         'The shared bead barcode links genomic and antibody-ID reads during analysis. '
-        'Labels give the reported regional direction; base-by-base sequencing footprints remain open.',
+        'The drawn read-primer contacts are inferred from the Illumina-arm model.',
         slot=AnnotationSlot.SEQUENCING))
     g.declare_reviewed_scope((
         'source', 'antibody_id_oligo', 'streptavidin', 'oligo_streptavidin',
@@ -379,29 +486,28 @@ def protocol_graph():
 def render_page():
     import seqprimers as sp
     from page import head, info
-    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, PlanLimitationSection
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing["joint_library"]
+    joint = graph.materials['joint_library'].state
+    primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
+    role_labels = {'Read 1': 'Read 1 (inferred contact)', 'Read 2': 'Read 2 (inferred contact)'}
+    library_diagrams = [
+        sp.diagram(Construct(joint.strands[name].segs), primers,
+                   caption='INFERRED — ' + name, label_segments=True, short_labels=True,
+                   role_labels=role_labels)
+        for name in ('Genomic DNA library', 'Antibody-ID library')
+    ]
     return assemble_page(graph, [
         head('ChIP-DIP — multiplexed chromatin immunoprecipitation'),
         '<main class="wrap" data-protocol-complete="true"><h1>ChIP-DIP</h1>',
-        '<p class="research-notes"><a href="01_chip-dip.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_chip-dip.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         info('Source: <a href="https://doi.org/10.1038/s41588-024-02000-5">Pérez-Goronzy et al. '
              '(2024)</a>, Methods and Supplementary Information. This view follows the '
              'equal-bead-pool preparation and its reported 100/200-cycle Illumina branch.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>In the illustrated Illumina run, the 100-cycle Read 1 contains '
-        'either a genomic sequence marked with DPM or an antibody reporter '
-        'marked with BPM. The reporter identifies the antibody and provides '
-        'its own deduplication UMI. The 200-cycle Read 2 gives the split-pool '
-        'barcode used to group reads by bead. The analysis assigns genomic '
-        'reads to antibody targets using the reporter reads in each group. '
-        'Separate sequencing index acquisition remains open.</p>',
-        panel(graph.materials["joint_library"].state.rows(),
-              caption="Regional readout of the two library molecules. Shared barcode "
-                      "membership links the reads. Exact primer footprints and study tag members remain open."),
         '<h2>From the on-bead genomic duplex to the shared-barcode library</h2>',
         '<p>On antibody beads, genomic ends are repaired and dA-tailed. A DPM tag '
         'gives genomic DNA a ligatable handle for the same split-pool tags captured '
@@ -417,11 +523,22 @@ def render_page():
             ("pcr_product", "dna_isolate_kept"),
             ("library_gel_eluate", "library_clean_kept"),
         )),
-        '<details><summary>Read table and acquisition variants</summary>',
-        sp.unresolved_read_content_table(
-            None, plan.limitation, read_lengths=plan.read_lengths,
-            acquired_roles=plan.acquired_roles, read_uses=plan.read_uses,
-            declared_only=True),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>The two library molecules share a split-pool barcode if they came from the same bead. '
+        'Genomic reads are assigned to antibody targets using the reporter reads in that barcode group. '
+        'Both diagrams show inferred full Illumina arms. The indexes and variable split-pool tags '
+        'are schematic. The DPM and reporter sequences are source examples.</p>',
+        *library_diagrams,
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'Genomic DNA after DPM trimming, or antibody identity followed by '
+                         'the reporter UMI.', 'extract_then_include'),
+            sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                         'Split-pool barcode, starting at its Terminal-tag end.',
+                         'extract'),
+        ), 'Reported 300-cycle Illumina run.'),
+        '</section>',
+        '<details><summary>Alternative read lengths and index acquisition</summary>',
         PlanLimitationSection('joint_library'),
         '</details>',
         '<details><summary>Column workup</summary>',
@@ -452,5 +569,13 @@ def selftest():
     p=root/'s41588-024-02000-5_41588_2024_2000_MOESM1_ESM.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41588-024-02000-5')):
         t=p.read_text().replace('\n','');c('Original SI example whole modified oligo',ANTIBODY_ORDERING in t.replace(' ',''),True);c('Original genomic dedup positional','alignment position for DNA reads or UMI' in p.read_text(),True)
+    c('Published reporter footprint matches the i5 primer 3′ suffix',
+      il.TRUSEQ_READ1[-len(REPORTER_I5_SITE):],revcomp(REPORTER_I5_SITE))
+    expected_arms = (il.P5, revcomp(il.P7))
+    for lib in indexed_libraries():
+        c(f'PCR supplies both {lib.name} ends',
+          (lib.segments[0].top, lib.segments[-1].top),expected_arms)
+    c('Reporter Read 1 starts with the reverse complement of the printed identity',
+      indexed_libraries()[1].segments[3].top,revcomp('TATTATGGT'))
     c('Selected preparation passes publication gate', g.publication_problems(), []);c.report()
 if __name__=='__main__':selftest()

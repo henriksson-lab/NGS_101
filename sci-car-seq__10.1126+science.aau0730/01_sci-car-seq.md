@@ -265,3 +265,27 @@ separate quench steps. The first carries the nuclei into sorting.
 The second carries the mixed DNA into AMPure cleanup before the
 production aliquots are split.
 [Defining article and Methods supplement](https://doi.org/10.1126/science.aau0730)
+
+
+## Unresolved-wording repair, 2026-12-20
+
+Read ref 29 of the Supplementary Materials, Cusanovich et al. 2018 *Nature* 555:538
+(PMC5866720), Methods "sci-ATAC-seq" (text twin lines 117–133), and its Supplementary
+Table S12 ("Primers used for sci-ATAC-seq", PMC Cloud zip, sheets P5 Primers, P7 Primers,
+Sequencing Primers and Trasposon Oligos).
+
+- 🟢 Table S12 "Sequencing Primers" prints the four custom primers Cao 2018 says it used
+  "as previously described in (29)": Read 1 `GCGATCGAGGACGGCAGATGTGTATAAGAGACAG`,
+  Read 2 `CACCGTCTCCGCCTCAGATGTGTATAAGAGACAG`, Index 1
+  `CTGTCTCTTATACACATCTGAGGCGGAGACGGTG`, Index 2 `CTGTCTCTTATACACATCTGCCGTCCTCGATCGC`.
+  The model's ATAC primers now cite this table; Index 2 is printed there, not only derived.
+- 🟢 The "Trasposon Oligos" sheet states that its indexed transposon oligos are identical to
+  Amini 2014 (S5–TCCACGC–8-nt index–GCGATCGAGGACGGC–ME; S7–CTGTCCCTGTCC–8-nt
+  index–CACCGTCTCCGCCTC–ME; pMENTS). 🟡 The tagmented-chromatin state now draws this P5-side
+  architecture with an 8-nt first-well index placeholder instead of a bare "[Tn5 barcode]"
+  token. Sci-CAR's own Tn5 plate members are not printed.
+- 🟡 PCR-index length: the RNA run reads 10 + 10 index cycles, and the ref 29 P5/P7 PCR
+  plates have the same layouts as the sci-CAR primers (`P5-[Barcode]-TCGTCGGCAGCGTC`,
+  `P7-[Barcode]-GTCTCGTGGGCTCGG`) with 10-nt barcodes. The PCR-index windows are drawn
+  as 10 nt, marked inferred. 🔴 Sci-CAR's own PCR plate lists and ATAC index-read cycle
+  counts are not printed (ref 29 does not print its index cycles either).

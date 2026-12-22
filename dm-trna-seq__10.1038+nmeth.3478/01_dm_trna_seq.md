@@ -21,9 +21,9 @@
 - 🟢 Both PCR primers are printed in the defining Methods. Their opposed binding
   suffixes account for the entire RNA starter; the remaining PCR-primer bases are
   5′ tails. A full PCR primer need not occur as a contiguous sequence in the starter.
-- 🟡 Circular-to-linear PCR product assembly, selected barcode, barcode width and
-  loaded HiSeq sequencing-primer reagent remain unassigned **model data**. The page
-  does not assert that all linked sources omit these facts.
+- 🟡 Reciprocal extension gives a representative linear product from the printed
+  PCR orders. The native product population, selected index order and full loaded
+  HiSeq sequencing primer remain open.
 
 ## Source versions and linked material
 
@@ -38,9 +38,7 @@
   and selected `T`.
 - The cited Katibah *et al.* 2014 original (doi:10.1073/pnas.1412842111), main
   Methods, points to SI Methods for its Illumina library modifications. The actual
-  SI original remains a pending source obligation: publisher HTTP and HTTPS
-  supplement links returned 403, while the PMC attachment route returned a
-  download gate. Author-copy recovery remains to be checked.
+  SI original was recovered on 2026-12-20; see the section below.
 - The later author-lab small-RNA/CircLigase PDF (filename dated 2016-06-14) and
   [InGex TGIRT-III protocol](https://fnkprddata.blob.core.windows.net/domestic/data/datasheet/IGX/TGIRT10.pdf)
   (updated 2017-01-23) print a DNA primer with a degenerate `N` overhang and
@@ -99,3 +97,67 @@ duplex and selected barcode remain open.
 The continued PCR checks both primer contacts on the copied strands.
 Original circles remain a separate template input. Which other products
 form and which indexed member was selected remain open.
+
+## Treated tRNA readout
+
+The authors' HEK293T tRNA treated-1 sample records T4 polynucleotide
+kinase treatment before template switching. The open route now follows
+this preparation and carries the modeled PCR product with both published
+outer arms into sequencing. The compatible RA5-side Read 1 footprint
+enters the tRNA-derived interval.
+[Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1624820)
+
+The linked HiSeq 1000 run describes one forward application read. The
+run descriptor's 126-base spot length and variable archived read lengths
+leave the instrument cycle mask open. The sample's processed count-file
+name contains `TTAGGC`. The schematic keeps the ordered primer's
+`BARCODE` slot open because the file name alone does not specify the
+physical index order or separate index acquisition.
+[Original run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1836125)
+
+## (2026-12-20) recovered source: Katibah *et al.* 2014 SI Methods
+
+Source: Katibah *et al.* 2014 PNAS Supporting Information, “Thermostable Group II
+Intron Reverse Transcriptase Sequencing” and “RNA Sequence Analysis” (text twin
+lines 94–150) and Fig. S5 legend (lines 266–277), from
+[PMC4143023](https://pmc.ncbi.nlm.nih.gov/articles/instance/4143023/bin/1412842111_pnas.201412842SI.pdf).
+This is the older TGIRT Illumina preparation cited by the DM Methods.
+
+- 🟢 Same RNA starter: “41-nt RNA oligonucleotide (5′-AGA UCG GAA GAG CAC ACG UCU
+  AGU UCU ACA GUC CGA CGA UC/3SpC3/-3′) with Illumina Read1 and Read2 primer
+  binding sites and a 3′ blocking group”.
+- 🟢 Different DNA starter: “annealed to a complementary 32P-labeled 42-nt DNA
+  primer to leave an equimolar mixture of A, C, G, or T single-nucleotide 3′
+  overhangs”. DM 2015 instead selects a single `T` overhang and does not state
+  the DNA length.
+- 🟡 41 + 1 = 42: in the cited predecessor the DNA primer is the full complement
+  of the RNA plus the overhang. This supports the DM page's minimal DNA
+  reconstruction but does not establish it for the 2015 starter, which stays
+  marked inferred. The label position is again not given.
+- 🟢 Different enzyme and reaction: “2 μM (10 U/μL) TeI4c-MRF RT with a C-terminal
+  truncation of the DNA endonuclease domain (TGIRT)”, 1 mM DTT, extension
+  “at 60 °C for 10 min”. DM 2015: 500 nM GsI-IIC MalE rigid fusion RT, 5 mM DTT,
+  60 °C for 30 min. Both use 450 mM NaCl, 5 mM MgCl2, 20 mM Tris-HCl pH 7.5,
+  30 min room-temperature preincubation, NaOH/95 °C termination and HCl
+  neutralization.
+- 🟢 Same downstream steps with small differences: D-tube electroelution with
+  glycogen carrier (DM: linear acrylamide), CircLigase II “with an extended
+  incubation time of 5 h at 60 °C”, phenol-chloroform-isoamyl extraction, ethanol
+  precipitation, Phusion-HF from New England Biolabs (DM: Thermo Scientific),
+  “15 cycles of 98 °C for 5 s, 60 °C for 10 s, and 72 °C for 10 s” (DM: 12 cycles).
+- 🟢 Same PCR primers, verbatim: multiplex
+  `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC` and barcode
+  `CAAGCAGAAGACGGCATACGAGAT BARCODE GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`
+  (computed equal to `illumina.P5 + TRUSEQ_SMALL_RNA_RA5` and
+  `P7 + [BARCODE] + TRUSEQ_READ2`; the self-test checks the transcription).
+- 🟢 Gel selection specific to the predecessor: cDNA pools “∼55–82 and 84–200 nt,
+  excluding only the 83-nt cDNA products from template switches to Read1,2 RNA”.
+  DM 2015 gives no interval.
+- 🟢 Sequencing in the predecessor: “Illumina MiSeq … 250-nt paired-end reads …
+  only read 1 was used for analysis”. This does not describe the DM HiSeq run.
+
+Model consequence: the drawn DM route is unchanged (single `T`, GsI-IIC,
+12 cycles). The starter caveat now cites the predecessor's 42-nt primer, and
+a closed comparison table on the page lists these differences. Still open:
+the 2015 DNA length and label position, the selected barcode, the loaded HiSeq
+primer and cycle mask.

@@ -75,11 +75,22 @@ remain unassigned. Intended variant-side junctions are marked inferred; compatib
 insert ends are not independently established by matching a backbone. No complete
 cohesive-assembly product claim is made.
 
+🟡 2026-12-20 prose round: the published OLS-pool csv (Additional file 1) lists every Kir2.1
+oligo, and the first member of each sublibrary carries both Table S3 handles verbatim at its
+ends, so the oligo PCR is drawn with exact primer sites on that member (BsaI sites, spacers,
+overlaps and buffers read from it; the variant region stays member-specific). The Kir2.1
+reference CDS (Additional file 4) contains the annealing 3′ portions of 16 of the 18
+inverse-PCR primers (the 5′ BsaI site, spacer excluded), which are drawn on gene windows
+and marked inferred because the template vector's gene is assumed equal to that CDS. The
+reverse primer of sublibrary 1 and the forward primer of sublibrary 9 end in source-vector
+sequence that no checked source prints; those two PCRs draw one verified contact only.
+Reference vector map: not printed. BsmBI transfer ends for Kir2.1: not printed.
+
 The cell assay and genomic recovery are an explicit unmodelled graph boundary.
 The readout declares source paired-end acquisition but no programmed cycle count: a
-NovaSeq SP300 kit capacity does not establish it. Nextera XT and IDT UD family
-names do not establish an exact index product, length or sample value. The two
-sample-index features therefore have unknown lengths and values. Sublibrary
+NovaSeq SP300 kit capacity does not establish it. The inferred Nextera-compatible
+IDT UD family uses two ten-base index intervals. The exact product member and
+sample-specific index values stay open. Sublibrary
 amplification handles are structured features that are removed before the
 retained construct; they are not sample indexes or retained variant barcodes.
 
@@ -105,7 +116,7 @@ reaction, library coverage, abundance balance or functional effect.
 - A second independent source reader and complete linked-source inventory remain
   pending. No confirmed-missing information is claimed.
 
-The original Kir2.1 sequencing route quantifies recovered genomic DNA before selecting the PCR input. The gel-recovered amplicons then supply a Qubit aliquot and a separate Nextera XT input. Additional file 6 identifies the two genomic PCR primer orders. Their actual occupied coordinates and native Nextera contacts remain open. [Published Methods and Additional file 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC9951526/).
+The original Kir2.1 sequencing route quantifies recovered genomic DNA before selecting the PCR input. The gel-recovered amplicons then supply a Qubit aliquot and a separate Nextera XT input. Additional file 6 identifies the two genomic PCR primer orders. Their occupied genomic coordinates remain open. [Published Methods and Additional file 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC9951526/).
 
 ## QC of the indexed Kir2.1 sequencing library
 
@@ -117,4 +128,21 @@ SRR23304765, the sorted mouse Kir2.1 gate-2 replicate-3 library. The
 reports 11,779,430 records per mate at 151 bases with zero length standard
 deviation for both reads. The total of 3,557,387,860 deposited bases corroborates
 the mate lengths for that run. The instrument cycle mask and separate index
-acquisition remain unassigned.
+acquisition are not reported in the checked sources.
+
+
+## Indexed library boundaries
+
+The published sequencing Methods name Nextera XT and IDT for Illumina UD
+indexing together. The period Illumina bulletin identifies the compatible
+tagmentation/PCR form of the IDT reagents. The manufacturer’s Adapter
+Sequences v11 gives both transferred arms and the P5–i5–S5 and P7–i7–S7
+primer orders for IDT Nextera DNA UD, with ten bases per index. The displayed
+library infers those common parts and carries them from the PCR product
+through size selection, QC and pooling. Both compatible mate primers land
+on the inferred library and start in the Kir2.1 fragment. Each deposited
+mate contains 151 bases. Exact cut positions, index members, index read
+acquisition and the PCR founder geometry remain open.
+[Published DIMPLE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9951526/)
+· [Illumina Adapter Sequences v11, pp. 3–4](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf#page=4)
+· [Illumina tagmentation-index primer architecture](https://support.illumina.com/ko-kr/bulletins/2022/04/understanding-the-differences-between-illumina-index-chemistries.html)

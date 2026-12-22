@@ -32,7 +32,7 @@ def render(protocol) -> str:
         'starts with a random-primer 15-mer used with alignment coordinates to classify duplicates.</p>',
         panel(duplex_rows(library, label="library", unpaired=unpaired), caption=protocol.FINAL_CAPTION),
         sequencing_limitation(plan),
-        '<p>The template-switch oligo supplies the inline barcode. The exact sample barcode remains unassigned.</p>',
+        '<p>The template-switch oligo supplies the inline barcode. The defining study lists which of the 40 barcodes each sample used in Supplemental Table S1, which could not be obtained, so the drawing shows a barcode placeholder.</p>',
         '<h2>From a capped RNA 5′ end to a paired-end library</h2>',
         '<p>Template switching assigns the library barcode at the RNA 5′ end. Cap trapping '
         'enriches for cDNA copies that reach that end. The recovered cDNA then acquires the '

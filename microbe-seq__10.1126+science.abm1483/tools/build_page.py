@@ -6,48 +6,47 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import microbe_seq as M
-import seqprimers as sp
-from chemdraw import MolecularState, Workflow, duplex_rows, panel, protocol_graph_panels, strand_row, workflow_panel
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "microbe-seq.html"
 
 
 def render() -> str:
     graph = M.protocol_graph()
-    plan = graph.sequencing["library"]
-    library = plan.library
-    unpaired = tuple(part.name + "'" for part in library if part.is_role_token())
-    end_rows = duplex_rows(library, label="barcoded library", unpaired=unpaired)
-    pooled = graph.materials["purified_amplicons"]
-    route = Workflow(MolecularState(pooled.label, (strand_row(pooled.state),)), track_graph=False)
-    route.react("Add the flow-cell end and sample index", end_rows, name="Recovered indexed library",
-                note="The exact P5PE1 and custom Read 1 primer sites remain unresolved.")
+    readout = SequencingReadout(
+        "library", caption=M.FINAL_CAPTION,
+        note="Table S8 prints the custom Read 1 primer. It reads the two bead barcodes "
+             "first. The Index 1 and Read 2 sites are the standard Nextera sites, inferred "
+             "because the Methods name only the custom Read 1 primer.",
+        reads=(SourceRead("Read 1", 45, "Barcode 1, linker and barcode 2 (100-base run). "
+                          "In the 300-base run Read 1 is 150 bases and continues through "
+                          "the adapter into 75 genomic bases.", "extract"),
+               SourceRead("Index 1 (i7)", M.I7_LENGTH, "Nextera i7 sample index", "demultiplex"),
+               SourceRead("Read 2", "remaining", "Microbial genomic sequence", "include")),
+    ).render(graph)
     return assemble_page(graph, (
         head(M.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>In the 100-base run, the 45-base Read 1 identifies the barcoded '
-        'origin and Read 2 reports genomic sequence. In the 300-base run, the '
-        '150-base Read 1 also reports 75 bases of genomic sequence after an '
-        'intervening adapter interval. Read 2 again reports genomic sequence. '
-        'The eight-base i7 identifies the sequencing sample in both layouts.</p>',
-        panel(end_rows, cls="long", caption=M.FINAL_CAPTION),
-        '<p>The <a href="https://drive.google.com/uc?export=download&amp;id=1YP9OvFHr0qXfHCGFUQTZCwvKl3sQNU_M">published Methods</a> '
-        'support the read layouts. The junction drawing remains preprint-derived. '
-        'The Methods refer to Table S8 for the custom Read 1 primer. Its site remains unverified.</p>',
-        '<h2>From the pooled barcoded DNA to the sequencing library</h2>',
-        workflow_panel(route, cls="long"),
-        '<details><summary>Read layouts and custom primer limitation</summary>',
-        AnnotationSlot.SEQUENCING, info(M.SEQUENCING_ENDING), info(plan.limitation),
-        sp.read_spec_table(M.READ_SPECS), '</details>',
-        '<details><summary>Preparation, source provenance and reference molecular views</summary>',
-        info(M.CAVEAT), AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
-        protocol_graph_panels(graph, collapse_precursors=True), AnnotationSlot.AFTER_WORKFLOW,
-        '</details></main>',
+        f'<p>{M.SUMMARY} Each bead carries one of 96 × 384 barcode pairs, so every read '
+        'can be traced to the droplet of one microbe.</p>',
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2>From the tagmented genome to the sequencing library</h2>',
+        '<p>The released bead primer copies the S5 end of each tagmented fragment, and the '
+        'RNS primer copies the S7 end. Bulk PCR then adds P5 on the Read 1 site and a '
+        'Nextera i7 index on the S7 end.</p>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("library", "gap_filled"),)),
+        AnnotationSlot.AFTER_WORKFLOW,
+        readout,
+        '<details><summary>Read layouts in both published run configurations</summary>',
+        AnnotationSlot.SEQUENCING, info(M.SEQUENCING_ENDING), '</details>',
+        AnnotationSlot.INTRO,
+        '</main>',
     ), collapse_detail_views=True)
 
 

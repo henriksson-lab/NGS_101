@@ -1,8 +1,8 @@
 """Miura2020 source-owned scRepli-seq: independent cells and native library states."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (DetailView, Disposition, InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K, Terminal)
@@ -14,13 +14,50 @@ SEQPLEX_SOURCE = ("Sigma-Aldrich SeqPlex Enhanced DNA Amplification Kit (SEQXE) 
                   "technical bulletin, SeqPlex Process and Amplification")
 SOURCE = '<a href="https://doi.org/10.1038/s41596-020-0378-5">Miura et al., Nature Protocols (2020)</a>; published Procedure17–79 and Reagents.'
 SUMMARY = "Individual S-phase and G1 control cells undergo SeqPlex WGA, Eco57I adaptor digestion, KAPA LTP preparation, NEXTflex index-adaptor ligation and TPC1/TPC2 library PCR. Genomic copy number reports replication timing."
-CAVEAT = "The matched NEXTflex catalogue manual supports a representative duplex end and regional TPC footprints. Exact study adapter members, universal SeqPlex primer sequences, native cut coordinates, residual handles and complete first-cycle PCR geometry remain unassigned. The predicted SEQXE and single-index trimming patterns are analysis observations, not synthesized oligos or a measured index width. No canonical TruSeq shell is substituted. Independent original DNA and modified-primer-derived PCR daughters remain distinct; component-specific cleanup recovery is unresolved."
+CAVEAT = (
+    "The compatible NEXTflex 514104 library uses the manufacturer's V13.05 oligo orders and "
+    "the study's TPC1 and TPC2 primers. The physical stock revision, index member, acquired "
+    "index cycles, SEQXE oligo orders and recovery of residual handles remain open."
+)
+NEXTFLEX_SOURCE = "Bioo Scientific NEXTflex DNA Barcodes–48, 514104, revision V13.05, Appendix A"
+PCR_CONTACT_SCOPE = (
+    "Compatible fully ligated NEXTflex product. TPC2 binds the original P7-complement limb, "
+    "then TPC1 binds the P5 region copied into the TPC2 daughter."
+)
+
+
+# Miura et al. Step 82(ii) prints the SEQXE adaptor sequence predicted from reads
+# carrying CTGAAG in their first 50 bp: TGGTGTGTTGGGTGTGTTTCTGAAGNNNNNNNNN. The
+# invariant 25-nt prefix is used as the inferred universal SeqPlex end; CTGAAG is
+# the Eco57I site (cut 16/14 nt 3' of it). Read-derived, not a kit order.
+SEQXE_UNIVERSAL = "TGGTGTGTTGGGTGTGTTT"
+ECO57I_SITE = "CTGAAG"
+SEQXE_SOURCE = "Miura et al. Step 82(ii), predicted SEQXE adaptor from read analysis"
+
+
+def seqxe_primer():
+    return Construct([Segment("SEQXE universal region", SEQXE_UNIVERSAL, inferred=True),
+                      Segment("Eco57I site", ECO57I_SITE, inferred=True)],
+                     name="INFERRED SeqPlex universal end (Step 82 read prediction)")
+
+
+def released_seqxe_adaptor():
+    """Eco57I CTGAAG(16/14) product: 16 top-strand and 14 bottom-strand bases beyond the site."""
+    parts = [Segment("SEQXE universal region", SEQXE_UNIVERSAL, inferred=True),
+             Segment("Eco57I site", ECO57I_SITE, inferred=True),
+             Segment("copied bases to the bottom-strand cut", "N" * 14, placeholder=True),
+             Segment("2-nt 3′ overhang", "N" * 2, placeholder=True)]
+    return Scene.duplex(parts, label="INFERRED — released SEQXE adaptor end (~40 bp)",
+                        unpaired=("2-nt 3′ overhang'",))
+
+
 TPC1 = "AATGATACGGCGACCACCGAG"
 TPC2 = "CAAGCAGAAGACGGCATACGAG"
 def sample_index(label):
     key = {"S-phase cell": "s_phase_index", "G1 control": "g1_index"}[label]
-    return feature(key, "sample_index", "unknown", group=key,
-                   note="Native ligated NEXTflex index identifies this individual cell library; placement, width and member unassigned")
+    return feature(key, "sample_index", "whitelist", group=key,
+                   whitelist="Bioo Scientific NEXTflex DNA Barcodes–48 V13.05",
+                   note="Ligated six-base catalogue index slot; actual member and acquired cycles open.")
 
 
 def role(name, *, molecular_feature=None):
@@ -32,46 +69,93 @@ def tpc(name):
     return Construct([Segment(name, seq, note="Source Reagents: phosphorothioate bond immediately before terminal G; HPLC grade")],name=name)
 
 
-NEXTFLEX_TOP = "AATGATACGGCGACCACCGAGATCTACACCTCTTTCCCTACACGACGCTCTTCCGATCT"
+NEXTFLEX_TOP = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 NEXTFLEX_BOTTOM_PREFIX = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 NEXTFLEX_BOTTOM_SUFFIX = "ATCTCGTATGCCGTCTTCTGCTTG"
 
 
-def nextflex_adapter():
-    # The manufacturer diagram and oligo table constrain one regional T/A
-    # interface. The selected index and terminal modification inventory do not.
-    stem = 12
-    tip = Segment("adapter 3′ thymidine", NEXTFLEX_TOP[-1:], inferred=True)
+def p5_arm():
+    return [
+        Segment("P5 arm", NEXTFLEX_TOP[:-13], "p5", inferred=True),
+        Segment("P5-side stem", NEXTFLEX_TOP[-13:-1], "r1", inferred=True),
+        Segment("Adapter 3′ dT", NEXTFLEX_TOP[-1], inferred=True),
+    ]
+
+
+def p7_complement_arm(label):
+    return [
+        Segment("P7-side stem", NEXTFLEX_BOTTOM_PREFIX[:12], "r2", inferred=True),
+        Segment("Index 1 entry arm", NEXTFLEX_BOTTOM_PREFIX[12:], "r2", inferred=True),
+        Segment("i7", "N" * 6, "cbc", placeholder=True, inferred=True, feature=sample_index(label)),
+        Segment("P7 complement", NEXTFLEX_BOTTOM_SUFFIX, "p7", inferred=True),
+    ]
+
+
+def nextflex_adapter(label):
+    top = p5_arm()
+    bottom = p7_complement_arm(label)
     ready = Scene()
-    ready.strand("adapter", [
-        Segment("P5 arm", NEXTFLEX_TOP[:-stem-1], inferred=True),
-        Segment("adapter stem A", NEXTFLEX_TOP[-stem-1:-1], inferred=True),
-        tip,
-    ], label="INFERRED representative NEXTflex 514104 adapter")
-    ready.anneal("adapter opposite", [
-        Segment("adapter stem B", NEXTFLEX_BOTTOM_PREFIX[:stem], inferred=True),
-        Segment("unpaired Read 2 arm", NEXTFLEX_BOTTOM_PREFIX[stem:], inferred=True),
-        Segment("catalogue i7 window", "N" * 6, placeholder=True, inferred=True),
-        Segment("distal P7 arm", NEXTFLEX_BOTTOM_SUFFIX, inferred=True),
-    ], to="adapter", pair=("adapter stem B", "adapter stem A"),
-       unpaired=("unpaired Read 2 arm", "catalogue i7 window", "distal P7 arm"))
-    ready.ligation_end("adapter", tip.name, kind="cohesive", polarity="3-prime")
+    ready.strand("adapter", top, label="NEXTflex 514104 P5-side oligo")
+    ready.anneal("adapter opposite", bottom, to="adapter", pair=(bottom[0].name, top[1].name),
+                 unpaired=tuple(part.name for part in bottom[1:]), label="P7-side indexed oligo")
+    ready.ligation_end("adapter", top[-1].name, kind="cohesive", polarity="3-prime")
     return ready
 
 
-def nextflex_tpc_footprint(name):
-    if name == "TPC1":
-        window = revcomp(NEXTFLEX_TOP[:len(TPC1)])
-        label = "INFERRED window copied from the catalogue P5 arm"
-    elif name == "TPC2":
-        window = NEXTFLEX_BOTTOM_SUFFIX[-len(TPC2):]
-        label = "INFERRED window on the catalogue P7-complement strand"
-    else:
-        raise ValueError(f"Unknown TPC primer {name!r}")
-    scene = Scene()
-    scene.strand("template", [Segment("adapter window", window, inferred=True)], label=label)
-    scene.anneal("primer", list(tpc(name)), to="template", pair=(name, "adapter window"))
-    return scene
+def wga_insert(label):
+    return Segment(label + " WGA insert", "N" * 24, placeholder=True,
+                   note="The genomic bases, length and potential residual SEQXE motif vary.")
+
+
+def ligated_strand(label, insert):
+    return [
+        *p5_arm(), insert,
+        Segment("Recipient 3′ dA", "A", inferred=True),
+        *p7_complement_arm(label),
+    ]
+
+
+def ligated_forks(label):
+    insert = wga_insert(label)
+    opposite, = complement_segments([insert])
+    top = ligated_strand(label, insert)
+    bottom = ligated_strand(label, opposite)
+    sc = Scene()
+    sc.strand("ligated top", top, label="Representative DNA with sealed NEXTflex forks")
+    sc.anneal("ligated bottom", bottom, to="ligated top", pair=(opposite.name, insert.name),
+              unpaired=("P5 arm", "Index 1 entry arm", "i7", "P7 complement"),
+              label="Opposite strand with independently ligated forks")
+    sc.junction("ligated top", "Adapter 3′ dT", insert.name, "Adapter-to-insert seal")
+    sc.junction("ligated top", "Recipient 3′ dA", "P7-side stem", "Insert-to-adapter seal")
+    return sc
+
+
+def tpc_daughters(label):
+    template = Construct(ligated_strand(label, wga_insert(label)), name="Representative ligated strand")
+    reverse = PrimerExtension(template, tpc("TPC2"), len(TPC2), PCR_CONTACT_SCOPE)
+    forward = PrimerExtension(reverse.product("TPC2 daughter"), tpc("TPC1"), len(TPC1), PCR_CONTACT_SCOPE)
+    return reverse, forward
+
+
+def final_library(label):
+    reverse, forward = tpc_daughters(label)
+    product = forward.product(label + " indexed NEXTflex library")
+    if not PrimerExtension.matches_reference(product, reverse.template):
+        raise ValueError("The reciprocal TPC products must retain both NEXTflex arms and the index.")
+    return Construct(list(reverse.template), name=product.name)
+
+
+def amplified_duplex(label):
+    reference = final_library(label)
+    top = list(reference)
+    bottom = complement_segments(top)
+    sc = Scene()
+    sc.strand("library", top, label="TPC1-initiated daughter")
+    sc.anneal("library complement", bottom, to="library",
+              pair=(bottom[-1].name, top[0].name), label="TPC2-initiated daughter")
+    sc.note("library complement", "Each supplied TPC primer retains its original terminal "
+            "phosphorothioate bond. Copying produces ordinary DNA.")
+    return sc
 
 
 def state(label, stage):
@@ -89,18 +173,18 @@ def state(label, stage):
                           "Native sequence, strand geometry and site occupancy are unassigned.")
         sc.strand("originals", [role("possible carried original genomic DNA and primers; native recovery unassigned")],label="independent possible carried populations")
     elif stage in {"repaired", "tailed"}:
-        fragment = Segment(label + " WGA duplex interior", "X" * 24, placeholder=True)
+        fragment = wga_insert(label)
         if stage == "repaired":
             sc = Scene.duplex([fragment], label="Representative blunt end-repaired DNA")
         else:
             sc = dA_tailed_scene(EndPreparedDuplex(Construct([fragment]),
-                                                   five_prime_phosphate=False),
+                                                   five_prime_phosphate=None),
                                  label="Representative dA-tailed WGA DNA")
         sc.strand("carried", [role("Possible carried genomic originals and residual primers")],
                   label="Independent possible carried populations")
     elif stage == "digested":
-        fragment = Segment(label + " WGA duplex interior", "X" * 24, placeholder=True)
-        other = Segment("complementary WGA duplex interior", "X" * 24, placeholder=True)
+        fragment = wga_insert(label)
+        other, = complement_segments([fragment])
         top_end = Segment("top 3′ overhang", "NN", placeholder=True)
         bottom_end = Segment("bottom 3′ overhang", "NN", placeholder=True)
         sc.strand("dna", [fragment, top_end], mod5="p",
@@ -113,26 +197,7 @@ def state(label, stage):
                     text="3′ two-base overhang")
         sc.strand("carried", [role("possible carried genomic originals and residual primers; class recovery unassigned")],label="independent possible carried originals")
     elif stage in {"ligated", "pcr"}:
-        if stage=="ligated":
-            sc.strand("native", [role(label+" native NEXTflex-indexed WGA DNA; full strand ends, junctions, residual SEQXE and index position/width unassigned", molecular_feature=sample_index(label))],label="native ligated DNA; feature belongs to this polymer population, coordinates unassigned")
-            sc.strand("local_join", [
-                role("representative recipient flank"),
-                Segment("recipient dA", "A", inferred=True),
-                Segment("adapter-side window", NEXTFLEX_BOTTOM_PREFIX[:12], inferred=True),
-                Segment("catalogue distal Read 2 arm", NEXTFLEX_BOTTOM_PREFIX[12:], inferred=True),
-                Segment("unassigned catalogue index member", "N" * 6, placeholder=True,
-                        inferred=True, feature=sample_index(label)),
-                Segment("catalogue P7-complement arm", NEXTFLEX_BOTTOM_SUFFIX, inferred=True),
-            ], label="INFERRED local ligation product; complete junction population unassigned")
-            sc.junction("local_join", "recipient dA", "adapter-side window",
-                        "recipient 3′ end joined to adapter 5′ end")
-            sc.note("local_join", "The catalogue adapter orientation is retained on this "
-                    "regional product. The actual index member, whole native geometry "
-                    "and occupied PCR sites remain unassigned.")
-        else:
-            for name in ("TPC1","TPC2"):
-                sc.strand(name,list(tpc(name))+[role(label+" extended ordinary DNA copy; native insert/distal end and index position unassigned",molecular_feature=sample_index(label))],label=name+"-initiated physical daughter; terminal primer bond remains phosphorothioate")
-            sc.note("TPC1", "Physical supplied primers retain their phosphorothioate bond upon extension. Copying the opposite template makes ordinary DNA and does not copy backbone modifications; these rows do not assert annealed strand geometry.")
+        sc = ligated_forks(label) if stage == "ligated" else amplified_duplex(label)
         sc.strand("carried", [role("possible carried original DNA, unligated products and residual primers/adaptors; class recovery unassigned")],label="independent possible co-carried molecular populations")
     else:
         raise ValueError(stage)
@@ -175,19 +240,21 @@ def protocol_graph():
             react(key+"_split","Allocate "+amount+" for the next source operation",K.SPLIT,((x,I.TEMPLATE),),(y,rest),changes_molecule=False)
             unresolved(rest,"Remainder is physically separate from selected aliquot; subsequent storage/use unassigned.")
             return y
-        lysis=inp("lysis","6µl Single Cell Lysis & Fragmentation Buffer plus proteinase K;55°C1h,99°C4min",M.CONDITION)
+        lysis=inp("lysis","6 µl Single Cell Lysis & Fragmentation Buffer with proteinase K; 55 °C 1 h, 99 °C 4 min",M.CONDITION)
         x=prod("fragmented","heat-fragmented genomic DNA","fragmented")
         react("lyse","Lyse and heat-fragment single-cell genomic DNA",K.FRAGMENTATION,((cell,I.TEMPLATE),(lysis,I.CONDITION)),(x,))
-        prep=inp("seqplex_prep","SeqPlex Library Preparation Buffer/Enzyme;95°C2min then16/24/37°C20min each,75°C5min",M.CATALYST)
+        prep=inp("seqplex_prep","SeqPlex Library Preparation Buffer/Enzyme",M.CATALYST)
+        prep_program=inp("seqplex_prep_program","95 °C 2 min, then 16/24/37 °C 20 min each, 75 °C 5 min (Steps 20–22)",M.CONDITION)
         pre=prod("preamp","native pre-amplification population","preamp")
         react("preamp_step", "Copy DNA fragments with SeqPlex pre-amplification reagents",
-              K.EXTENSION, ((x,I.TEMPLATE),(prep,I.CATALYST)), (pre,),
+              K.EXTENSION, ((x,I.TEMPLATE),(prep,I.CATALYST),(prep_program,I.CONDITION)), (pre,),
               reason="The kit describes semi-degenerate priming and strand displacement; "
                      "the ordered oligos and individual copied strands remain unassigned.",
               source=SEQPLEX_SOURCE + "; " + AUTHORITY)
         mix = inp("wga_mix", "5× SeqPlex Amplification Mix", M.MOLECULAR, source=SEQPLEX_SOURCE)
-        primer = prod("wga_primer", "Universal SeqPlex PCR primer in the amplification mix",
-                      kind=M.OLIGO)
+        primer = g.product(prefix + "_wga_primer",
+                           label + ": INFERRED universal SeqPlex end primer in the amplification mix",
+                           M.OLIGO, state=seqxe_primer(), inferred=True, source=SEQXE_SOURCE)
         other_mix = prod("wga_mix_components", "Other components of the same amplification mix",
                          kind=M.CONDITION)
         react("wga_components", "Identify the universal primer contribution of the 5× mix",
@@ -200,16 +267,20 @@ def protocol_graph():
                       (enzyme,I.CATALYST)), (wga,),
               geometry=PCRGeometry.unavailable(
                   pre.state, symmetric_species=True,
-                  reason="The SeqPlex pre-amplified material carries the kit-defined universal end regions. "
-                         "One universal primer species is used here. The exact ordered primer, occupied sites and native first-copy geometry remain open."),
+                  reason="One universal primer species primes both ends. Its sequence is inferred from the "
+                         "Step 82 read prediction; Sigma-Aldrich does not print the SeqPlex oligos, and the "
+                         "pre-amplified strands are drawn as populations, so the sites are not placed."),
               source=SEQPLEX_SOURCE + "; " + AUTHORITY)
         x=cleanup("wga_cleanup",wga,"1.7×AMPure XP;Steps26–32","wga")
         x=aliquot("digestion_input",x,"500–800ng (Step34)","wga")
-        eco=inp("eco57i","Primer Removal Enzyme Eco57I / Buffer / Solution;37°C1h,65°C20min",M.CATALYST)
+        eco=inp("eco57i","Primer Removal Enzyme Eco57I / Buffer / Solution",M.CATALYST)
+        eco_program=inp("eco57i_program","37 °C 1 h, then 65 °C 20 min (Step 35)",M.CONDITION)
         dna=prod("digested","Eco57I-digested WGA genomic population","digested")
-        cuts=prod("cut_adaptors","released~40bp SEQXE adaptor polymers; exact strands/cut coordinates unassigned")
+        cuts=g.product(prefix+"_cut_adaptors",label+": INFERRED released SEQXE adaptor ends (universal region, Eco57I site, 16/14 nt beyond)",
+                       M.MOLECULAR,state=released_seqxe_adaptor(),inferred=True,
+                       source=SEQXE_SOURCE+"; Eco57I CTGAAG(16/14); ~40-bp digested adaptors (Steps 36–43)")
         react("digest", "INFERRED — digest universal SEQXE adaptors", K.DIGESTION,
-              ((x, I.TEMPLATE), (eco, I.CATALYST)), (dna, cuts),
+              ((x, I.TEMPLATE), (eco, I.CATALYST), (eco_program, I.CONDITION)), (dna, cuts),
               source=SEQPLEX_SOURCE + "; " + AUTHORITY)
         beads=inp("adaptor_removal_reagent","1.8×AMPure XP;repeat if~40bp fragments remain;Steps36–43",M.SELECTION)
         x=prod("adaptor_removed","retained100–500bp WGA population; residual handles possible","digested")
@@ -217,23 +288,27 @@ def protocol_graph():
         react("adaptor_cleanup","Physically deplete short digested adaptors",K.CLEANUP,((dna,I.TEMPLATE),(cuts,I.TEMPLATE),(beads,I.SELECTION)),(x,waste),changes_molecule=False)
         g.discard(waste,"Source short-adaptor depletion; incomplete recovery is allowed (Step43 repeat). Computational SEQXE trimming later does not remove molecules.")
         x=aliquot("end_repair_input",x,"20–40ng (Step44)","digested")
-        repair=inp("repair_mix","KAPA LTP End Repair Enzyme Mix;20°C30min",M.CATALYST)
+        repair=inp("repair_mix","KAPA LTP End Repair Enzyme Mix",M.CATALYST)
+        repair_program=inp("repair_program","20 °C 30 min",M.CONDITION)
         y=prod("repaired","native end-repaired WGA DNA","repaired")
-        react("end_repair","End repair source WGA aliquot",K.END_REPAIR,((x,I.TEMPLATE),(repair,I.CATALYST)),(y,))
+        react("end_repair","End repair source WGA aliquot",K.END_REPAIR,((x,I.TEMPLATE),(repair,I.CATALYST),(repair_program,I.CONDITION)),(y,))
         x=cleanup("repair_cleanup",y,"1.7×AMPure XP;retain beads for on-bead A-tailing;Steps46–50","repaired")
-        tail=inp("tail_mix","KAPA LTP A-Tailing Enzyme/Buffer on beads;30°C30min",M.CATALYST)
+        tail=inp("tail_mix","KAPA LTP A-Tailing Enzyme/Buffer on beads",M.CATALYST)
+        tail_program=inp("tail_program","30 °C 30 min",M.CONDITION)
         y=prod("tailed","native A-tailed population with representative dA overhangs","tailed")
-        react("a_tail","A-tail DNA on the retained beads",K.TAILING,((x,I.TEMPLATE),(tail,I.CATALYST)),(y,))
+        react("a_tail","A-tail DNA on the retained beads",K.TAILING,((x,I.TEMPLATE),(tail,I.CATALYST),(tail_program,I.CONDITION)),(y,))
         x=cleanup("tail_cleanup",y,"1.8×PEG/NaCl,retain beads;Steps53–57","tailed")
-        adapter=inp("adaptor","NEXTflex DNA Barcodes–48 index adaptor, 1 µl of 5 µM stock; exact member unassigned",M.ADAPTER)
-        adapter_end = nextflex_adapter()
-        ligase=inp("ligase","KAPA LTP DNA Ligase;20°C15min",M.CATALYST)
+        adapter_end = nextflex_adapter(label)
+        adapter = inp("adaptor", "NEXTflex DNA Barcodes–48, 1 µL of 5 µM adapter",
+                      M.ADAPTER, state=adapter_end, inferred=True, source=NEXTFLEX_SOURCE)
+        ligase=inp("ligase","KAPA LTP DNA Ligase",M.CATALYST)
+        ligation_program=inp("ligation_program","20 °C 15 min",M.CONDITION)
         y=prod("ligated","native NEXTflex-ligated reaction","ligated")
-        react("ligation","Ligate native source single-index NEXTflex adaptor",K.LIGATION,((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+        react("ligation","Ligate native source single-index NEXTflex adaptor",K.LIGATION,((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST),(ligation_program,I.CONDITION)),(y,),geometry=AdapterLigationGeometry.known(
                   "cohesive", x.state, adapter_end,
-                  statement="Source on-bead dA-tail geometry and the NEXTflex 514104 manual Fig. 2 "
-                            "support the representative cohesive end. Native full adapter, index "
-                            "member, terminal modifications and precise seal occupancy remain open."))
+                  statement="The source on-bead dA tail and the ordered NEXTflex 514104 arms "
+                            "support the complementary 3′-A/3′-T contact. The illustrated retained "
+                            "class assumes successful sealing at both ends."))
         x=cleanup("ligation_cleanup",y,"1.0×PEG/NaCl;elute11µlBufferEB;Steps60–65","ligated")
         q=prod("qpcr_input","1.5µl ligated eluate for real-time cycle determination","ligated")
         bulk=prod("bulk_input","7µl ligated eluate for library PCR","ligated")
@@ -249,7 +324,7 @@ def protocol_graph():
         react("allocate_tpc_mix", "Dispense separate portions of the TPC working mix",
               K.SPLIT, ((tpc_stock, I.TEMPLATE),), (diagnostic_mix, production_mix, primer_reserve),
               changes_molecule=False, source=tpc_source)
-        unresolved(primer_reserve, "Further use of any remaining primer stock is unassigned.")
+        unresolved(primer_reserve, "The protocol does not state what happens to the TPC working mix left after the two portions.")
 
         def tpc_components(stock, inventory_id, part_prefix):
             first = g.product(prefix + part_prefix + "_tpc1", "TPC1 in the dispensed working mix",
@@ -264,9 +339,9 @@ def protocol_graph():
         def retained_tpc2_contact(template, primer):
             return StrandPCRGeometry(
                 template.state,
-                (PCRStrandContact("local_join", primer.id, primer.state, len(primer.state)),),
-                "The written TPC2 order pairs to the retained catalogue-based P7-complement "
-                "window on this aliquot. The TPC1 contact and full native first-cycle geometry remain open.",
+                tuple(PCRStrandContact(strand, primer.id, primer.state, len(primer.state))
+                      for strand in ("ligated top", "ligated bottom")),
+                PCR_CONTACT_SCOPE,
             )
 
         qf, qr = tpc_components(diagnostic_mix, "diagnostic_tpc_components", "_diagnostic")
@@ -303,10 +378,9 @@ def protocol_graph():
               source=AUTHORITY + "; Procedure Steps 68–71")
         g.mark_terminal(Terminal(assayed.id,Disposition.QC,
                                  "Physically separate diagnostic PCR aliquot; not returned to bulk library."))
-        for primer in ("TPC1", "TPC2"):
-            g.annotate(DetailView(bulk.id, "INFERRED — "+primer+" footprint on a NEXTflex window",
-                                  "This regional pairing leaves whole first-cycle geometry open.",
-                                  state=nextflex_tpc_footprint(primer)))
+        _, tpc1_copy = tpc_daughters(label)
+        g.annotate(DetailView(bulk.id, "TPC1 contact in the TPC2 daughter",
+                              PCR_CONTACT_SCOPE, state=tpc1_copy.rows()))
         enzyme, mix_other = mix_components("pcr_mix", "7.5 µL KAPA HiFi HotStart ReadyMix KK2602",
                                            AUTHORITY + "; Procedure Steps 70–71")
         program = inp("production_pcr_program", "Production cycling conditions from Procedure Step 71",
@@ -348,28 +422,28 @@ def protocol_graph():
               changes_molecule=False, source=loading_source)
         reviewed.extend((library.id, pool.id, submitted.id))
         g.sequence(submitted, SequencingPlan(
-            acquired_roles=("Read 1","Index 1 (i7)"), read_lengths={"Read 1":80},
-            limitation="Published HiSeq 1500 single-read example uses 80 bases; "
-            "Step 79 recommends longer reads. "
-            "The depicted indexed cell library enters a representative pool. The source "
-            "describes approximately 40 cell libraries per lane, with actual membership "
-            "and joint assignment of the S-phase and G1 examples open. Index cycles "
-            "and native primer sites remain unassigned. Demultiplexing, read trimming "
-            "and G1 normalization are downstream computational steps. The GSE138634 G1 sample "
-            "GSM4114723 (SRX6969063) supports the HiSeq 1500 instrument. Its processing "
-            "note about using only R1 when paired reads exist does not establish a paired "
-            "acquisition for the 80-base protocol example."))
+            library=final_library(label), primers=SEQ_PRIMERS,
+            acquired_roles=("Read 1", "Index 1 (i7)"), read_lengths={"Read 1": 80},
+            read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex"},
+            limitation="The published HiSeq 1500 example uses 80 bases. Step 79 recommends "
+                       "longer reads. The depicted library enters a representative pool. "
+                       "The source describes approximately 40 cell libraries per lane. Actual "
+                       "pool membership, acquired index cycles and the exact index member remain open."
+        ))
     branch("s_phase",s,"S-phase cell")
     branch("g1",g1,"G1 control")
     g.declare_reviewed_scope(reviewed,AUTHORITY)
     return g.require_publishable()
 
 
-def oligos():
-    return ("TPC1:5′-AATGATACGGCGACCACCGA*G-3′ (*terminal phosphorothioate;Reagents)",
-            "TPC2:5′-CAAGCAGAAGACGGCATACGA*G-3′ (*terminal phosphorothioate;Reagents)")
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"])
 
-SPEC=SimpleNamespace(TITLE=TITLE,NOTES="01_screpli_seq.html",SOURCE=SOURCE,SUMMARY=SUMMARY,
-    CAVEAT=CAVEAT,FINAL_LIBRARY=None,SEQ_PRIMERS=(),protocol_graph=protocol_graph,oligos=oligos,
-    SEQUENCING_ENDING="Native individual NEXTflex–48 libraries;published80bp single-read HiSeq1500 example; index cycles unassigned.",
-    READ_SPECS=(sp.read_spec("Read 1",80,"Genomic WGA DNA;possible residual SEQXE;computational trimming then G1-normalized copy number","include"),sp.read_spec("Index 1 (i7)",None,"Ligated sample index identifies one cell library;native width and cycle count unassigned","demultiplex")))
+
+def oligos():
+    yield oligo("Catalogue NEXTflex 514104 P5-side arm", p5_arm())
+    yield oligo("Catalogue NEXTflex 514104 indexed arm", p7_complement_arm("S-phase cell"))
+    yield "TPC1 5′-AATGATACGGCGACCACCGA*G-3′ (* terminal phosphorothioate, study Reagents)"
+    yield "TPC2 5′-CAAGCAGAAGACGGCATACGA*G-3′ (* terminal phosphorothioate, study Reagents)"
+
+
+SPEC = SimpleNamespace(NOTES="01_screpli_seq.html")

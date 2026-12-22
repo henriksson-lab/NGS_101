@@ -76,3 +76,11 @@ using merged reads for the analysis. The records leave the relationship
 between the stored fields and the merged analysis input unassigned.
 [Project](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1104196) ·
 [Selected run](https://www.ncbi.nlm.nih.gov/sra/SRR28789876)
+
+## Library finishing review (2026-12-21)
+
+🟢 Methods (PMC11094070 lines 279–295): the barcoding PCR adds "barcode and NGS adapter"; the gel-purified products are submitted to GENEWIZ for sequencing, and the reads are merged with USEARCH.
+
+🟡 The A1-Bod primers carry the TruSeq Read 1 sequence and the B1-Bod primers carry the Read 2 sequence ({{= chem.B_HANDLE }}), so the submitted amplicons have partial Illumina adapters.
+
+🔴 Still held. The article does not say how the service completed the P5/P7 ends or whether it added i5/i7 indexes, and that choice changes the final library drawn. The GENEWIZ/Azenta Amplicon-EZ partial-adapter service specification for the study period is needed. The page also still lacks a visible workflow and final library.

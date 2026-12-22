@@ -18,7 +18,7 @@
 
 🟢 P7 index primers `CAAGCAGAAGACGGCATACGAGAT [i7] AGATGTGTATAAGAGACAG GTCTCGTGGGCTCGG`; P5 index primers `AATGATACGGCGACCACCGAGATCTACAC [i5] TCGTCGGCAGCGTC`; P5 primer `[phos]AATGATACGGCGACCACCGA`; P7 primer `CAAGCAGAAGACGGCATACGA`.
 
-🟢 ONE-Illu Read 1 `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG`; ONE-Illu Read 2 `CCGAGCCCACGAGACCTGTCTCTTATACACATCT`; ONE-Illu I7 Index Primer `AGATGTGTATAAGAGACAGGTCTCGTGGGCTCGG`; ONE-Illu I5 Index Primer row is an asterisk ("follow the instruction provided by the manufacturers of your sequencing equipment"). ONE-MGI rows are listed for the MGI conversion route and are not modelled.
+🟢 ONE-Illu Read 1 `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG`; ONE-Illu Read 2 `CCGAGCCCACGAGACCTGTCTCTTATACACATCT`; ONE-Illu I7 Index Primer `AGATGTGTATAAGAGACAGGTCTCGTGGGCTCGG`; ONE-Illu I5 Index Primer `CTGTCTCTTATACACATCTGACGCTGCCGACGA` (same bases as the Nextera Index 2 primer). The asterisk in the merged working-concentration cell of the four ONE-Illu rows refers to the footnote "follow the instruction provided by the manufacturers of your sequencing equipment"; it concerns concentration, not the sequence (rendered page 27 re-inspected 2026-12-20; an earlier transcription here wrongly read the I5 row as an asterisk only). ONE-MGI rows are listed for the MGI conversion route and are not modelled.
 
 ## Steps (Methods line 215, standard volume; all in one tube)
 
@@ -45,7 +45,7 @@ The Fig. S1C legend says only the 5′ (tagged) end of each preamplified fragmen
 
 ## Open questions
 
-- i5 index-primer identity (left to the instrument manufacturer), index lengths and acquired read lengths.
+- Index bases and lengths (Table S2 prints only [i5]/[i7] windows) and acquired read lengths (not stated in the Methods). The i5 index primer is printed in Table S2 and is modelled.
 - scDASH reagents and the fate of depleted molecules (cited method not inspected).
 - Fate of internal P5-Tn5-only fragments from the second tagmentation (no separation described).
 - MATQ-seq (ref 27), the poly(C)/3′-adaptor predecessor (ref 28) and the linked Bio-protocol procedure were not inspected.

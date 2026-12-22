@@ -240,8 +240,8 @@ def protocol_graph():
                 StepKind.POOL, ((complete, InputRole.TEMPLATE), (other_samples, InputRole.TEMPLATE)),
                 (mixed,), changes_molecule=False, source=pool_source,
                 reason="The defining study reports pooled RT products. The detailed protocol's "
-                       "qPCR-based normalization is a reference; the original sample inputs "
-                       "and per-sample contribution measurements are unassigned.")
+                       "qPCR-based normalization is a reference; the study does not report "
+                       "its per-sample RNA inputs or contribution measurements.")
     pooling = graph.input("pooling", "RNAClean XP", MaterialKind.SELECTION, source=pool_source)
     pooled = graph.product("pooled", "Purified pool of barcoded cDNA:RNA hybrids",
                            MaterialKind.MOLECULAR, state=mixed.state, inferred=True)
@@ -437,7 +437,8 @@ def protocol_graph():
                 StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
                 (measured,), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate Bioanalyzer material."))
-    quantification = graph.input("library_qpcr_assay", "Library qPCR assay (oligo orders unassigned)",
+    quantification = graph.input("library_qpcr_assay",
+                                 "INFERRED — SYBR Green qPCR with rampage_F and rampage_R",
                                  MaterialKind.CONDITION, source=qc_source)
     assayed = graph.product("final_qpcr_measured", "Consumed library qPCR aliquot", MaterialKind.QC)
     estimate = graph.product("qpcr_concentration", "Library concentration reported by qPCR",
@@ -445,7 +446,12 @@ def protocol_graph():
     graph.react("quantify_library", "Measure library concentration by qPCR",
                 StepKind.GENERIC, ((qpcr_aliquot, InputRole.TEMPLATE), (quantification, InputRole.CONDITION)),
                 (assayed, estimate), changes_molecule=False, source=qc_source,
-                reason="The defining article names qPCR. Assay oligo orders and calibration details are unassigned.")
+                reason=("The defining article says only that the libraries were quantified by "
+                        "quantitative PCR. The detailed protocol prints one qPCR assay, "
+                        "CAGEscan-erF/erR (identical to rampage_F/R) with Power SYBR Green, "
+                        "for its optional post-RT quantification. Those primers match both "
+                        "final-library ends, so the model infers the same assay here. Neither "
+                        "source reports the calibration standard for the final library."))
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Separate analytical qPCR reaction."))
     graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_final_library",
                                   quantification.id, "quantify_library", retained.id, estimate.id), qc_source)

@@ -40,3 +40,11 @@ exact kit revision and final indexed library unresolved. GSE117186 is
 the study-level archive lead. Exact library and control assignments and
 the cited single-strand preparation still need review before sampling.
 [Swift manual, Protocol Overview](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf) · [Study archive](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE117186)
+
+## Library chemistry review (2026-12-21)
+
+🟢 The Methods (PMC6379681 line 76) prepare libraries with the Swift "Accel NGS 1S kit" according to the manufacturer's protocol and sequence 150-base paired reads on NextSeq. The Introduction (line 50) says Topo-Seq employs the single-strand protocol of ref. 51. Ref. 51 ([Tin et al. 2014, PMC4020769](https://doi.org/10.1371/journal.pone.0096793)) uses TdT riboguanine tailing, an oligo-dC Illumina P2 primer extended by Klenow exo-, T4 blunting and P1 ligation. Supplementary Figure S1C–E draws the same G-tail and oligo-C Adapter 1 scheme.
+
+🟡 The Swift Accel-NGS 1S Plus manual (2015, on disk) instead describes the proprietary Adaptase reaction: a low-complexity tail averaging 8 bases is added with the first truncated adapter, followed by extension, ligation of the second truncated adapter, and indexing PCR with TruSeq-LT index sequences. It prints no adapter bodies.
+
+🔴 Still held. Swift Adaptase chemistry is proprietary, not standard Illumina chemistry. The 1S and 1S Plus products may differ in the tail and first-adapter interface that Fig. S1 draws. The kit protocol for the study period (Swift Accel-NGS 1S kit for Illumina, about 2017–2018) has not been read, so the final library ends cannot yet be drawn.

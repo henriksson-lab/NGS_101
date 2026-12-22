@@ -73,11 +73,11 @@ def rta_ligation_reference(rna_parts):
     b_stem = Segment('RTA B stem', RTA_B_BODY[-20:], inferred=True)
     poly_t = Segment('RTA B terminal dT tract', 'T' * 10, inferred=True)
     reference = Scene()
-    reference.strand('RTA A', (a_stem, Segment('RTA A free arm', RTA_A[20:], inferred=True)),
+    reference.strand('RTA A', (a_stem, Segment('RTA A 3′ overhang (RMX ligation contact, inferred)', RTA_A[20:], inferred=True)),
                      mod5='P')
-    reference.anneal('RTA B', (Segment('RTA B free arm', RTA_B_BODY[:-20], inferred=True),
+    reference.anneal('RTA B', (Segment('RTA B 5′ tail (probable tether site, inferred)', RTA_B_BODY[:-20], inferred=True),
                               b_stem, poly_t), to='RTA A', pair=(b_stem.name, a_stem.name),
-                     unpaired=('RTA B free arm',))
+                     unpaired=('RTA B 5′ tail (probable tether site, inferred)',))
     reference.anneal('IVT RNA', rna_parts, to='RTA B',
                      pair=(rna_parts[-1].name, poly_t.name), above=True, mod3='OH')
     _, rna_end = reference.strands['IVT RNA'].span(rna_parts[-1].name)
@@ -97,12 +97,12 @@ PAGE_FILE = 'nano-c.html'
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, SequencingReadout, SourceRead
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['native_rna_library']
-    title = 'Nano-C — private direct RNA library schematic'
+    title = 'Nano-C — direct RNA library schematic'
     states = graph.materials
     route = Workflow(MolecularState('Released promoter-bearing chromatin contact DNA',
                                     tuple(states['ivt_aliquot_used'].state.rows())), track_graph=False)
@@ -117,23 +117,24 @@ def render_page():
                 states['native_rna_library'].state.rows(), name='Final direct-RNA sequencing material',
                 note='The native RMX receiving strand and exact junction remain open.')
     return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
         '<p><a href="01_nano-c.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 is a variable-length direct RNA read. The viewpoint match identifies the '
-        'retained transcript, and the rest of the mapped sequence reports chromatin contacts. '
-        'Published Nano-C Methods identify RNA as the input to the pore.</p>',
-        panel(states['native_rna_library'].state.rows(), caption='INFERRED — regional RNA002 library. '
-              'RNA passes through the pore from 3′ to 5′ and the basecalled read is displayed 5′ to 3′.'),
         '<h2>From released contact DNA to the direct-RNA library</h2>',
         workflow_panel(route),
-        info('The first adapter contact uses the vendor RNA002 poly(A) reference. '
-             'Native tail lengths, exact kit revision and the RMX junction remain open.'),
-        '<details><summary>Read 1 acquisition and archive attribution</summary>',
-        read_spec_table((
-            read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),
-        ), plan.limitation),
-        '</details>',
+        info('The first adapter contact uses the vendor RNA002 poly(A) reference, drawn as '
+             'inferred. Native tail lengths remain open. INFERRED — the RTA A 3′ overhang is the '
+             'contact needed to ligate the sequencing adapter (Smith et al. 2019), and the RTA B 5′ tail '
+             'matches the tether-hybridisation site of ONT\'s patent adapters. ONT does not publish the '
+             'RMX adapter strands, its motor or the sealed junction.'),
+        SequencingReadout(
+            'native_rna_library',
+            note=('Read 1 is a variable-length direct RNA read. The viewpoint match identifies the '
+                  'retained transcript, and the rest of the mapped sequence reports chromatin '
+                  'contacts. Published Nano-C Methods identify RNA as the input to the pore.'),
+            caption=('INFERRED — regional RNA002 library. RNA passes through the pore from 3′ to 5′ '
+                     'and the basecalled read is displayed 5′ to 3′.'),
+            reads=(SourceRead('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),),
+        ).render(graph),
         '<details><summary>Study-specific RNA002 bead recovery</summary>',
         info('Nano-C Methods use 24 µL of beads and give 40 µL as the kit baseline. '
              'The checked RNA002 revR guide gives 16 µL; the study’s exact guide revision remains open. '
@@ -362,7 +363,7 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Find viewpoint-containing reads and align the RNA-derived '
                             'contact sequences to the mouse genome.'},
-        limitation='The published Methods specify 48–72 hours of MinION R9 direct RNA acquisition. ENA '
+        limitation='The published Methods specify MinION R9 direct RNA acquisition. ENA '
                    'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. '
                    'For example, the LC8 run ERR5758138 provides a submitted LC8.tar.gz '
                    'archive and no standalone ENA FASTQ. A separate set of Illumina '
@@ -426,6 +427,14 @@ def protocol_graph():
         'Published Nano-C Methods line 245 and historical ONT DRS_9080 v2 revR pp. 6–8. '
         'The reference assigns the RTA poly(A) side, leaving the study kit revision, '
         'receiving strand and sealed native RMX contact open.'))
+    g.cover_source_item(SourceCoverage(
+        'rna002_native_contacts', 'modelled', 'kit_second_ligation',
+        'Reviewed 2026-12-20 against published Nano-C Methods line 245 and ONT DRS_9080 v2 revR '
+        'pp. 6–8. SQK-RNA002 is standard, unmodified Oxford Nanopore direct-RNA chemistry: under '
+        'the 2026-12-20 vendor-chemistry rule the RTA contact is drawn as an inferred vendor '
+        'reference with the kit named and no exact study-era guide revision is required. The '
+        'RMX sequencing adapter strands are not disclosed by the vendor; the graph keeps that '
+        'ligation as an explicit unavailable-geometry state rather than inventing a junction.'))
     return g
 
 def selftest():
@@ -468,5 +477,5 @@ def selftest():
     c('Secondadaptorclassisexplicit',g.materials['rna002_second_adaptor'].kind,K.OLIGO)
     c('BSAismolecular',g.materials['ligation_bsa'].kind,K.MOLECULAR)
     c('Wholeproductsunassembled',g.materials['probe_extend_product'].state,None)
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Reviewed graph is publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

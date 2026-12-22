@@ -147,3 +147,9 @@ describes comparison of alignment coverage drops in the stabilizing and
 Li⁺ conditions. The modeled index and occupied sequencing contacts remain
 open.
 [Oxford accepted manuscript, pp. 13–14](https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c)
+
+## Kit originals and index example (2026-12-20 review)
+
+🟢 The Online Methods (Oxford author manuscript, pp. 12–13) name the QIAGEN RNeasy Plus Mini Kit with gDNA Eliminator columns, two rounds of Poly(A)Purist selection (Ambion), RNA Clean & Concentrator (Zymo), GeneJET gel extraction (Thermo) and the KAPA Universal Quant Kit. The vendor originals read are the RNeasy Plus Mini Handbook (09/2020, Principle and procedure: RNA longer than 200 nt is isolated after a gDNA Eliminator column), the Poly(A)Purist AM1916 protocol (Overview: oligo(dT) cellulose binding, washing and poly(A) RNA elution, with an optional second round), Zymo R1013–R1016 Rev. 3.1.3, GeneJET MAN0012661 and KAPA KR0405 v6.14. 🟡 These kits retain, clean or quantify material. None of them changes a drawn sequence, end or junction, so they are treated as standard vendor chemistry without an exact 2016 revision (user decision of 2026-12-20).
+
+🟢 The Methods print the reverse PCR primer as "e.g. index 2" (ACATCG index window). 🟡 The schematic shows this printed example. The index used for each replicate and the index-read setting are not reported and remain open on the page.

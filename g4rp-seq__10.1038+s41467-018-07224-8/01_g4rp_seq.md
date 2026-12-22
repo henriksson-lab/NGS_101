@@ -216,3 +216,32 @@ These are variable deposited extents. The published Methods report
 [SRR6973955 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6973955&rettype=full&retmode=xml)
 [SRR6973956 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6973956&rettype=full&retmode=xml)
 [SRR6973961 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR6973961&rettype=full&retmode=xml)
+
+## Publication review (2026-12-20)
+
+The `unreviewed_kit` hold covered the historical Ribo-Zero and TruSeq
+editions. It is discharged under the 2026-12-20 rule for standard vendor
+chemistry. The published Methods (PMC6226477 line 148) and all three GEO
+extract protocols name the **Illumina TruSeq RNA Library Prep kit**, so the
+model now commits to that non-stranded kit. The Stranded Total RNA edition
+was only a conditional comparison and is no longer used for library geometry.
+Its adapters and read and index primers are standard TruSeq LT chemistry.
+They are drawn as 🟡 inferred from Illumina Adapter Sequences 1000000002694
+v00 (pp. 16–17). The final library now runs from P5 through the Read 1 arm,
+cDNA insert, Read 2 arm and a six-base sample-index placeholder to P7. The
+index member is unassigned, and the PCR Primer Cocktail oligos are not
+printed by Illumina, so both enrichment PCRs carry scoped primer exceptions.
+Because the kit is non-stranded, reads do not report the transcript strand.
+The Ribo-Zero probes are removed with the beads and are not library
+components. The Methods report no index read, so Index 1 is shown as an
+unassigned candidate role.
+
+The open route now starts at the dA-tailed cDNA. The earlier states carry
+no known bases; they remain in the full preparation disclosure.
+
+Reference 30 (Selth, Gilbert and Svejstrup 2009, *Cold Spring Harb.
+Protoc.*, [10.1101/pdb.prot5234](https://doi.org/10.1101/pdb.prot5234)) is
+cited in the Results only as the RIP protocol that G4RP modifies. The G4RP
+Methods write out the full crosslinking, capture, wash, reversal and
+extraction procedure without delegating any step, and the reference covers
+no library preparation. It is therefore outside the procedural scope.

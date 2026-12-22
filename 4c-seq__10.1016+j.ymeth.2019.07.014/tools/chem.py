@@ -8,11 +8,12 @@ from restriction import RestrictionEnzyme
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import Drawing, molecule, role
 
+PCR_PRIMER_EXCEPTIONS={('inverse_pcr' if i==1 else f'inverse_pcr_{i}'):('Krijger et al. Section 3.4 prints only the universal reading and non-reading tails; their 3′ viewpoint arms (and optional spacer) are designed for each viewpoint, so no single primer sequence applies to the representative template.') for i in range(1,5)}
 TITLE='4C-seq — two-step inverse-PCR contact libraries'
 NOTES='01_4c_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.ymeth.2019.07.014">Krijger et al., Methods (2020)</a>, original author-hosted protocol, Sections 3–6 and Table 1.'
 SUMMARY='Primary restriction/proximity ligation creates 3C contacts. A second digest and dilute ligation make circles; outward viewpoint PCR followed by indexed universal PCR prepares sequencing libraries.'
-CAVEAT=('INFERRED — the diagram represents the published DpnII/Csp6I example combination and the Table 1 index 1–12 primer architecture. These are explicit representative choices, not a universal enzyme pair or an assigned experiment. Viewpoint genomic arms, optional spacer and selected six-base index are unassigned. '
+CAVEAT=('INFERRED — the diagram represents the published DpnII/Csp6I example combination and the Table 1 index 1–12 primer architecture. These are explicit representative choices, not a universal enzyme pair or an assigned experiment. Viewpoint genomic arms and the optional spacer are designed per viewpoint, and the six-base index is chosen per sample from Table 1; none of these is fixed in this representative drawing. '
         'Other printed reverse primers 13–27 contain two extra physical bases that are not index cycles; those variants are not silently collapsed into this endpoint. '
         'The selected secondary digest and circle show the local Csp6I ends and restored site. Genomic restriction-site positions and inverse-PCR contacts remain open. Self-ligation and undigested products can amplify; their analytical exclusion is not physical removal.')
 READING_TAIL='TACACGACGCTCTTCCGATCT'
@@ -20,17 +21,21 @@ NONREADING_TAIL='ACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
 FORWARD2=il.P5+il.TRUSEQ_READ1[4:]
 REVERSE2_ARM=il.TRUSEQ_READ2[:23]
 INDEX=Segment('six-base sample i7 index','N'*6,'cbc',placeholder=True,feature=feature('sample_i7','sample_index','unknown'),inferred=True)
-FORWARD1=Construct((Segment('published reading tail',READING_TAIL,'r1'),role('optional 0–5-base spacer; actual sequence/length unassigned'),role('viewpoint reading genomic arm')),name='reading inverse-PCR oligo')
+FORWARD1=Construct((Segment('published reading tail',READING_TAIL,'r1'),role('optional 0–5-base design spacer'),role('viewpoint reading genomic arm')),name='reading inverse-PCR oligo')
 REVERSE1=Construct((Segment('published non-reading tail',NONREADING_TAIL,'r2'),role('viewpoint non-reading genomic arm')),name='non-reading inverse-PCR oligo')
-FIRST_AMPLICON=Construct((Segment('reading tail',READING_TAIL,'r1'),role('optional spacer unassigned'),role('viewpoint reading genomic arm'),role('captured contact DNA'),role('opposite viewpoint genomic region'),Segment('non-reading tail reverse complement',revcomp(NONREADING_TAIL),'r2')),name='INFERRED — locus-unassigned first inverse-PCR product')
+FIRST_AMPLICON=Construct((Segment('reading tail',READING_TAIL,'r1'),role('optional 0–5-base design spacer'),role('viewpoint reading genomic arm'),role('captured contact DNA'),role('opposite viewpoint genomic region'),Segment('non-reading tail reverse complement',revcomp(NONREADING_TAIL),'r2')),name='INFERRED — representative-viewpoint first inverse-PCR product')
 FORWARD2_OLIGO=Construct((Segment('source second-round forward',FORWARD2,'p5'),),name='source universal PCR2 forward')
-REVERSE2=Construct((Segment('P7',il.P7,'p7'),INDEX,Segment('source reverse primer arm',REVERSE2_ARM,'r2')),name='Table 1 index 1–12 reverse family; selected member unassigned')
+REVERSE2=Construct((Segment('P7',il.P7,'p7'),INDEX,Segment('source reverse primer arm',REVERSE2_ARM,'r2')),name='Table 1 index 1–12 reverse family (one six-base index per sample)')
 FINAL_LIBRARY=Construct((Segment('source forward completion',FORWARD2,'p5',inferred=True),*FIRST_AMPLICON.segments[1:-1],Segment('complete read2-side reverse complement',revcomp(il.TRUSEQ_READ2),'r2',inferred=True),INDEX,Segment('P7 reverse complement',il.P7_RC,'p7',inferred=True)),name='INFERRED — representative single-index 4C library')
-FINAL_CAPTION='INFERRED — two-stage completion with Table 1 index 1–12 family. Read 1 enters optional spacer, viewpoint genomic primer and captured reporter. No particular viewpoint/index/run is assigned.'
-SEQ_PRIMERS=()
+FINAL_CAPTION='INFERRED — representative library completed by the Table 1 universal forward and index 1–12 reverse family. Read 1 (TruSeq Read 1 primer) enters the optional spacer, viewpoint genomic primer and captured reporter; the TruSeq index primer reads the six-base i7 index.'
+# Table 1 names the TruSeq Read 1 and TruSeq index sequencing-primer hybridization
+# sites carried by the second-round primers; the standard primers are located by sequence.
+SEQ_PRIMERS=sp.standard_primers(FINAL_LIBRARY,('Read 1','Index 1 (i7)'))
 SEQUENCING_ENDING='Section 6 describes single-read 50-base HiSeq or 75-base MiniSeq/NextSeq runs as generally sufficient, depending on viewpoint primer placement. The index is six bases in Table 1.'
-SEQUENCING_UNAVAILABLE='Exact loaded sequencing oligos and a particular acquired run are unassigned; source PCR-site architecture does not itself establish the loaded primer.'
-READ_SPECS=(sp.read_spec('Read 1','50 or 75 source examples','optional spacer, viewpoint genomic arm, then captured reporter','include'),sp.read_spec('Index 1 (i7)','unassigned','six-base physical sample index; acquired cycles unassigned','undetermined'))
+SEQUENCING_LIMITATION=('Table 1 names the TruSeq Read 1 and TruSeq index sequencing-primer sites; the standard Illumina primers are shown on them. '
+                       'Section 6 gives 50- or 75-base single reads as examples and does not state the number of index cycles; the physical Table 1 index is six bases.')
+READ_LENGTHS={'Read 1':75}
+READ_USES={'Read 1':'include','Index 1 (i7)':'demultiplex'}
 
 def oligos():
     return ('Reading inverse-PCR tail: 5′-'+READING_TAIL+'-[optional 0–5-base spacer]-[viewpoint arm]-3′',
@@ -127,14 +132,14 @@ def protocol_graph():
                 'double-strand intramolecular ligation',
                 statement='Section 4.7 dilute-ligates secondary fragments. For two selected '
                           'Csp6I ends, the 5′ TA overhangs pair and sealing restores GTAC. '
-                          'Genomic flanking bases remain unassigned.'), source=closure_source)
+                          'Genomic flanking bases depend on the chosen viewpoint and are not drawn.'), source=closure_source)
     g.declare_reviewed_scope(('allocate_second_ligation_qc', assay.id, 'measure_second_ligation_stock',
                               second_ligase.id, dilution.id), closure_source)
     ready=g.product('clean_circle','purified 4C circle template',MaterialKind.MOLECULAR,state=circ.state,inferred=True)
     wash2=g.product('circle_wash','circle purification wash material',MaterialKind.WASTE)
     g.react('purify_circle','Purify 4C template',StepKind.CLEANUP,((circ,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(ready,wash2));g.discard(wash2,'Source Section 4.8 repeats template purification.')
-    f1=g.input('reading_primer','source reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=FORWARD1)
-    r1=g.input('nonreading_primer','source non-reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=REVERSE1)
+    f1=g.input('reading_primer','reading inverse-PCR primer: printed tail plus viewpoint-specific arm',MaterialKind.OLIGO,state=FORWARD1)
+    r1=g.input('nonreading_primer','non-reading inverse-PCR primer: printed tail plus viewpoint-specific arm',MaterialKind.OLIGO,state=REVERSE1)
     pol=g.input('polymerase','Expand Long Template Polymerase mix',MaterialKind.CATALYST)
     first_pcr_source = g.authority + ", Section 5.2, Step 1, typical four-reaction preparation"
     first_buffer = g.input('first_pcr_buffer', '5 µL of 10× PCR buffer I per tube',
@@ -162,7 +167,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=ready.state)
     g.react('allocate_inverse_pcrs', 'Allocate four independent first-PCR templates', StepKind.SPLIT,
             ((ready, InputRole.TEMPLATE),), (*aliquots, unallocated), source=first_pcr_source)
-    g.mark_terminal(Terminal(unallocated.id, Disposition.UNRESOLVED, 'Amount and later use are unassigned.'))
+    g.mark_terminal(Terminal(unallocated.id, Disposition.UNRESOLVED, 'The protocol does not state the amount or later use of this remainder.'))
     g.declare_reviewed_scope(('allocate_inverse_pcrs',), first_pcr_source)
     first_pcr_view = Scene.duplex(
         FIRST_AMPLICON.segments, label=FIRST_AMPLICON.name,
@@ -224,12 +229,12 @@ def protocol_graph():
     f2=g.input('forward2','source universal second-PCR forward',MaterialKind.OLIGO,state=FORWARD2_OLIGO,inferred=True)
     r2=g.input('reverse2','source index 1–12 second-PCR reverse family',MaterialKind.OLIGO,state=REVERSE2,inferred=True)
     lib=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
-    geom=PCRGeometry.exact(second_input.state,PCRPrimer('second forward',FORWARD2,anneal_nt=len(READING_TAIL)),PCRPrimer('second reverse family',REVERSE2.top(),anneal_nt=20),statement='Source universal tails/Table 1; exact inward binding recomputed on locus-unassigned first amplicon, selected index unknown.')
+    geom=PCRGeometry.exact(second_input.state,PCRPrimer('second forward',FORWARD2,anneal_nt=len(READING_TAIL)),PCRPrimer('second reverse family',REVERSE2.top(),anneal_nt=20),statement='Source universal tails/Table 1; inward binding recomputed on the representative-viewpoint first amplicon, with the per-sample index drawn as six N.')
     g.react('second_pcr','INFERRED — source second PCR completes representative index 1–12 library',StepKind.PCR,((second_input,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=geom)
     column=g.input('final_cleanup','source QIAquick PCR purification',MaterialKind.SELECTION)
     out=g.product('purified_library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     cw=g.product('final_wash','column flow-through/washes',MaterialKind.WASTE)
     g.react('purify_library','Purify completed library',StepKind.CLEANUP,((lib,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(out,cw));g.discard(cw,'Source second-PCR purification discards column flow-through/washes.')
-    g.sequence(out,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(out,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=('Read 1','Index 1 (i7)'),read_lengths=READ_LENGTHS,read_uses=READ_USES,read_length_basis='recommended',limitation=SEQUENCING_LIMITATION))
     g.declare_reviewed_scope(('fixed_chromatin','primary_restriction','primary_digest','ligase','proximity_ligation','crosslink_reversal','reverse_crosslinks','template_cleanup','purify_3c','secondary_restriction','secondary_digest','secondary_heat_inactivation','inactivate_secondary','recircularize','purify_circle','reading_primer','nonreading_primer','polymerase','allocate_first_pcr','ampure','cleanup_first_pcr','forward2','reverse2','second_pcr','library','final_cleanup','purify_library','purified_library'),g.authority)
     return g.require_publishable()

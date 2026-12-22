@@ -14,7 +14,7 @@ SSPII_HANDLE = "TTTCTGTTGGTGCTGATATTGCT"
 SSPII_UMI = "TTVVVVTTVVVVTTVVVVTTVVVVTTT"
 SSPII_AS_WRITTEN = SSPII_HANDLE + SSPII_UMI + "mGmGmG"
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
-from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, StepKind
+from protocol_graph import DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph, StepKind
 from protocol_model import molecule, role
 
 TITLE = "Oxford Nanopore cDNA-PCR Sequencing V14 — SQK-PCS114"
@@ -24,9 +24,9 @@ SUMMARY = "Strand-switch reverse transcription adds a UMI and terminal handles, 
 CAVEAT = ("Modelled from protocol revision PCS_9200_v114_revF_31Mar2026 (the March 2026 "
           "method) and CHTD_500 rev AV. ONT publishes CRTA, RTP, SSPII, both cDNA primers "
           "and the Rapid Adapter top strand. The RNA–CRTA junction and CRTA overhang polarity "
-          "are inferred from RTP extension. The complete CRTA bottom strand, the rapid-attachment "
-          "chemistry of the cPRM tags and the complete motor-bearing Rapid Adapter assembly "
-          "remain unassigned in this bounded source/model scope. The July 2026 sequence reference does not by itself establish complete March 2026 reagent-lot identity. Model correction (2026-10-17): the "
+          "are inferred from RTP extension. ONT does not print the CRTA poly(T)-overhang strand, "
+          "the enzyme-free chemistry that joins the Rapid Adapter to the cPRM tags, or the "
+          "Rapid Adapter's bottom strand and motor protein (CHTD_500 section 15 lists only RAP T). The July 2026 sequence reference does not by itself establish complete March 2026 reagent-lot identity. Model correction (2026-10-17): the "
           "cPRM reverse primer now includes the published CTTTGTG segment that an earlier "
           "repository transcription omitted.")
 # cPRM forward/reverse transcribed from CHTD_500 Rev AV section 15 (local text lines
@@ -98,16 +98,16 @@ def reaction_state(stage):
     sc.strand("RNA", rna, label="RNA–CRTA" if joined else "RNA population")
     if stage in {"annealed", "ligated"}:
         sc.anneal("CRTA bottom", [
-            role("unresolved CRTA bottom body", inferred=True),
+            role("CRTA bottom-strand body (not printed by ONT)", inferred=True),
             Segment("CRTA poly(T) overhang", "T" * 12, placeholder=True, inferred=True),
         ], to="RNA", pair=("CRTA poly(T) overhang", "poly(A) tail"),
-            unpaired=("unresolved CRTA bottom body",),
-            label="CRTA bottom, 3′ tail paired; stem footprint unassigned")
+            unpaired=("CRTA bottom-strand body (not printed by ONT)",),
+            label="CRTA bottom, 3′ poly(T) paired; ONT does not print its stem")
     if stage == "annealed":
         sc.strand("CRTA retained", [
             Segment("CRTA 5′ end", CRTA[:1], inferred=True),
             Segment("CRTA remaining bases", CRTA[1:]),
-        ], label="Retained CRTA strand shown separately; stem footprint unassigned")
+        ], label="Retained CRTA strand shown separately; ONT does not print the stem pairing")
         sc.ligation_end("RNA", "poly(A) tail", kind="splinted", polarity="3-prime",
                         owner="substrate", text="RNA 3′ ligation end")
         sc.ligation_end("CRTA retained", "CRTA 5′ end", kind="splinted",
@@ -133,7 +133,7 @@ def amplified_state(segments, *, adapted=False, digested=False):
         sc.strand("residual digestion constituents", [role("possible free primers and ExoI hydrolysates; partition unassigned", inferred=True)],
                   label="independent residual molecular class")
     if adapted:
-        sc.strand("motor boundary", [role("Rapid Adapter/motor association; connection unassigned", inferred=True)],
+        sc.strand("motor boundary", [role("Rapid Adapter + motor on the cPRM tag; ONT does not publish the attachment chemistry, RA bottom strand or motor", inferred=True)],
                   label="associated complex; no covalent DNA placement")
     return sc
 
@@ -162,10 +162,12 @@ def protocol_graph():
                  MaterialKind.CATALYST)
     ligated = g.product("crta_ligated", "RNA ligated to CRTA", MaterialKind.MOLECULAR, state=reaction_state("ligated"), inferred=True)
     # The structural input names the adapter already present in the annealed pool.
-    g.react("ligate_crta", "INFERRED — Seal the CRTA 5′ end to the RNA 3′ tail (10 min RT)",
+    ligation_time = g.input("crta_ligation_setting", "10 min at room temperature",
+                            MaterialKind.CONDITION, source=SOURCE)
+    g.react("ligate_crta", "INFERRED — Seal the CRTA 5′ end to the RNA 3′ tail",
             StepKind.LIGATION,
             ((annealed, InputRole.TEMPLATE), (crta, InputRole.STRUCTURAL),
-             (t3, InputRole.CATALYST)), (ligated,),
+             (t3, InputRole.CATALYST), (ligation_time, InputRole.CONDITION)), (ligated,),
             geometry=AdapterLigationGeometry.known(
                 "splinted", annealed.state,
                 statement=("Rev F places CRTA poly(T) at the terminal RNA poly(A), "
@@ -173,22 +175,26 @@ def protocol_graph():
                            "published RTP anneals at the retained CRTA 3′ region and "
                            "extends through its 5′ end toward the RNA. This supports "
                            "the inferred junction and opposite 3′ poly(T) overhang. "
-                           "The bottom-strand stem and native modifications remain unassigned.")))
+                           "ONT does not print the bottom-strand stem or its modifications.")))
     lexo = g.input("lambda_exo_user", "Lambda Exonuclease and USER enzyme", MaterialKind.CATALYST)
     trimmed = g.product("crta_bottom_removed", "RNA–CRTA with the CRTA bottom strand digested",
                         MaterialKind.MOLECULAR, state=reaction_state("trimmed"), inferred=True)
     hydrolysates = g.product("crta_hydrolysates", "CRTA bottom-strand digestion products", MaterialKind.MOLECULAR)
-    g.react("digest_crta_bottom", "Digest the CRTA bottom strand (37 °C 5 min)",
+    digest_time = g.input("crta_digest_setting", "37 °C for 5 min", MaterialKind.CONDITION, source=SOURCE)
+    g.react("digest_crta_bottom", "Digest the CRTA bottom strand",
             StepKind.DIGESTION,
-            ((ligated, InputRole.TEMPLATE), (lexo, InputRole.CATALYST)), (trimmed, hydrolysates))
+            ((ligated, InputRole.TEMPLATE), (lexo, InputRole.CATALYST),
+             (digest_time, InputRole.CONDITION)), (trimmed, hydrolysates))
     g.mark_terminal(Terminal(hydrolysates.id, Disposition.UNRESOLVED, "Digested oligo products; component-specific recovery unassigned."))
     rnaclean = g.input("rnaclean_xp", "RNAClean XP beads (42 µl), Short Fragment Buffer washes",
                        MaterialKind.SELECTION)
     purified = g.product("crta_purified", "bead-purified CRTA-ligated RNA", MaterialKind.MOLECULAR, state=reaction_state("trimmed"), inferred=True)
     rnaclean_waste = g.product("rnaclean_supernatant", "RNAClean XP supernatant and SFB washes",
                                MaterialKind.WASTE)
-    g.react("purify_crta", "Purify on RNAClean XP beads; elute in 12 µl water", StepKind.CLEANUP,
-            ((trimmed, InputRole.TEMPLATE), (rnaclean, InputRole.SELECTION)),
+    rnaclean_elution = g.input("rnaclean_elution", "Elute in 12 µl water", MaterialKind.CONDITION, source=SOURCE)
+    g.react("purify_crta", "Purify the CRTA-ligated RNA on RNAClean XP beads", StepKind.CLEANUP,
+            ((trimmed, InputRole.TEMPLATE), (rnaclean, InputRole.SELECTION),
+             (rnaclean_elution, InputRole.CONDITION)),
             (purified, rnaclean_waste))
     g.discard(rnaclean_waste, "removed with the bead supernatant and washes")
     rt_primer = g.input("rt_primer", f"RT Primer (RTP): {RTP}",
@@ -196,19 +202,22 @@ def protocol_graph():
     rt = g.input("rt", "Maxima H Minus Reverse Transcriptase", MaterialKind.CATALYST)
     first = g.product("first_strand", "first-strand cDNA reaching the RNA 5' end",
                       MaterialKind.MOLECULAR, state=reaction_state("first"), inferred=True)
-    g.react("reverse_transcribe", "Anneal RTP to the CRTA (5 min RT); reverse-transcribe at 42 °C",
+    rt_setting = g.input("rt_setting", "RTP annealing 5 min at room temperature; RT at 42 °C",
+                         MaterialKind.CONDITION, source=SOURCE)
+    g.react("reverse_transcribe", "Anneal RTP to the CRTA and reverse-transcribe",
             StepKind.REVERSE_TRANSCRIPTION,
             ((purified, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-             (rt, InputRole.CATALYST)), (first,))
+             (rt, InputRole.CATALYST), (rt_setting, InputRole.CONDITION)), (first,))
     tso = g.input("tso", f"Strand Switching Primer II (SSPII): {SSPII_AS_WRITTEN}",
                   MaterialKind.OLIGO, state=single("SSPII", [Segment("SSPII handle", SSPII_HANDLE), Segment("SSPII UMI", SSPII_UMI, "umi", placeholder=True, feature=feature("umi", "umi", "degenerate")), Segment("terminal2′O-methyl G3", "GGG", note="RNA guanosines;2′O-methyl modification on each G")]), source=SOURCE)
     full = g.product("full_cdna", "full-length UMI-bearing strand-switched cDNA",
                      MaterialKind.MOLECULAR, state=reaction_state("switched"), inferred=True,
                      source=SOURCE + " (derived first-strand reference; native second-strand/hybrid boundary unassigned)")
-    g.react("template_switch", "SSPII pairs with the growing cDNA3′-end C's; strand switch (42 °C, 30 min total)",
+    switch_setting = g.input("switch_setting", "42 °C, 30 min total", MaterialKind.CONDITION, source=SOURCE)
+    g.react("template_switch", "SSPII pairs with the growing cDNA 3′-end C's; strand switch",
             StepKind.TEMPLATE_SWITCHING,
             ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
-             (rt, InputRole.CATALYST)), (full,))
+             (rt, InputRole.CATALYST), (switch_setting, InputRole.CONDITION)), (full,))
     heat = g.input("rt_heat_kill", "85 °C for 5 min", MaterialKind.CONDITION)
     inactivated = g.product("rt_inactivated", "heat-inactivated RT reaction",
                             MaterialKind.MOLECULAR, state=full.state, inferred=True)
@@ -241,7 +250,10 @@ def protocol_graph():
             ((rt_clean, InputRole.TEMPLATE),(allocation, InputRole.CONDITION)),
             (*aliquots, remainder), changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Not sampled into PCR; disposal unspecified."))
-    exo = g.input("thermolabile_exo1", "Thermolabile Exonuclease I (37°C5min,80°C2min)", MaterialKind.CATALYST)
+    exo = g.input("thermolabile_exo1", "Thermolabile Exonuclease I", MaterialKind.CATALYST)
+    exo_setting = g.input("exo1_setting", "37 °C 5 min, then 80 °C 2 min", MaterialKind.CONDITION, source=SOURCE)
+    pcr_program = g.input("pcr_program", "5 cycles 98/50/68 °C, then 17 cycles 98/68 °C",
+                          MaterialKind.CONDITION, source=SOURCE)
     reverse_contact = PCRStrandContact("cDNA", reverse.id, reverse_order, REVERSE_ANNEAL)
     reactions=[]
     for i, aliquot in enumerate(aliquots,1):
@@ -249,14 +261,16 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=amplified_state(AMPLIFIED_CDNA.segments), inferred=True)
         original=g.product(f"original_{i}", f"PCR{i} RNA/SSPII/original cDNA and unselected molecules",
                            MaterialKind.MOLECULAR, state=aliquot.state, inferred=True)
-        g.react(f"pcr_{i}", f"PCR{i}:5cycles98/50/68°C then17cycles98/68°C", StepKind.PCR,
+        g.react(f"pcr_{i}", f"PCR{i}: amplify cDNA with the tagged cPRM primers", StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL),(polymerase, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL),(polymerase, InputRole.CATALYST),
+                 (pcr_program, InputRole.CONDITION)),
                 (amplified,original), geometry=StrandPCRGeometry(
                     aliquot.state, (reverse_contact,),
-                    "The cPRM reverse primer has a checked local match on the selected retained "
-                    "cDNA at the copied SSPII end. Native occupancy, the complementary first "
-                    "product and the opposite primer landing remain unassigned."))
+                    "The cPRM reverse primer pairs with the copied SSPII handle at the 3′ end of the "
+                    "first-strand cDNA. The cPRM forward primer's 3′ end repeats the RTP 5′ region, "
+                    "so its site is the RTP complement made when the reverse primer copies the cDNA; "
+                    "both sites are shown on the derived duplex in the reference PCR view."))
         g.mark_terminal(Terminal(original.id, Disposition.UNRESOLVED,
                                  "Amplification does not physically remove original templates; later component-specific partition unassigned."))
         digested=g.product(f"digested_{i}", f"PCR{i} after excess-ss-primer digestion; hydrolysates remain in reaction",
@@ -264,11 +278,12 @@ def protocol_graph():
                            state=amplified_state(amplified.state.strands["top"].segs, digested=True),
                            inferred=True)
         g.react(f"exo1_{i}", "Digest excess single-stranded primers; heat-inactivate", StepKind.DIGESTION,
-                ((amplified, InputRole.TEMPLATE),(exo, InputRole.CATALYST)), (digested,))
+                ((amplified, InputRole.TEMPLATE),(exo, InputRole.CATALYST),
+                 (exo_setting, InputRole.CONDITION)), (digested,))
         reactions.append(digested)
     exo_done = g.product("primers_digested", "204 µL pool of four digested PCR reactions",
                          MaterialKind.MOLECULAR, state=reactions[0].state, inferred=True)
-    g.react("pool_pcr", "Pool all four 51 µL PCR/ExoI reactions", StepKind.POOL,
+    g.react("pool_pcr", "Pool the four PCR/ExoI reactions", StepKind.POOL,
             tuple((item, InputRole.TEMPLATE) for item in reactions), (exo_done,),
             changes_molecule=False,
             reason="All four reactions carry the same representative product class from one cDNA eluate. "
@@ -320,13 +335,16 @@ def protocol_graph():
                         MaterialKind.LIBRARY,
                         state=amplified_state(selected.state.strands["top"].segs, adapted=True), inferred=True,
                         source=SOURCE + " (complete motor-bearing assembly unverified in inspected sources)")
-    g.react("attach", "Add 1 µl diluted RA to 50 fmol amplified cDNA (5 min RT)",
+    attach_setting = g.input("attach_setting", "1 µl diluted RA to 50 fmol cDNA, 5 min at room temperature",
+                             MaterialKind.CONDITION, source=SOURCE)
+    g.react("attach", "Attach the Rapid Adapter to the cPRM-tagged cDNA",
             StepKind.ADAPTER_ATTACHMENT,
-            ((selected, InputRole.TEMPLATE), (addition, InputRole.STRUCTURAL)), (library,))
+            ((selected, InputRole.TEMPLATE), (addition, InputRole.STRUCTURAL),
+             (attach_setting, InputRole.CONDITION)), (library,))
     limitation = ("Rev F section 7 describes MinKNOW acquisition and basecalling of variable-length "
                   "amplified-cDNA strand signals. Nanopore sequencing is motor-driven; "
-                  "the RA top strand is published, but the complete motor-bearing assembly "
-                  "and its attachment chemistry to the cPRM tags remain unassigned in this bounded source/model scope.")
+                  "ONT publishes the RA top strand (RAP T) but not its bottom strand, motor "
+                  "protein or the enzyme-free chemistry that attaches it to the cPRM tags.")
     loading_source = "ONT SQK-PCS114 Rev F, Priming and loading the MinION/GridION Flow Cell"
     sequencing_buffer = g.input("sequencing_buffer", "Sequencing Buffer",
                                 MaterialKind.CONDITION, source=loading_source)
@@ -350,6 +368,11 @@ def protocol_graph():
                               "primed_flowcell", "load_flowcell", "loaded_cdna_library"), loading_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=("Nanopore strand",),
                read_uses={"Nanopore strand":"include"}, limitation=limitation))
+    g.annotate(DetailView(
+        "pcr_1", "INFERRED — both cPRM primer sites on the derived cDNA duplex",
+        "Reference view, not the input mixture: the cPRM reverse primer pairs with the copied "
+        "SSPII handle and the cPRM forward primer with the RTP complement. Both primers carry "
+        "the shared 5′ rapid-attachment tag.", state=REFERENCE_PCR_GEOMETRY))
     g.annotate(Highlight(
         "template_switch", "Where the non-templated C's sit",
         "SQK-PCS114 Rev F (strand-switching step, local text line 888) says SSPII pairs with deoxycytidines "
@@ -364,7 +387,8 @@ def protocol_graph():
         "heat_inactivate", "ampure_rt", "purify_rt", "forward_primer", "reverse_primer", "polymerase",
         "pcr_allocation", "allocate_pcr", "pcr_1", "pcr_2", "pcr_3", "pcr_4",
         "thermolabile_exo1", "exo1_1", "exo1_2", "exo1_3", "exo1_4", "pool_pcr", "ampure_pcr", "take50", "sample50", "purify_pcr", "rapid_adapter", "attach",
-        "library"), SOURCE)
+        "library", "crta_ligation_setting", "crta_digest_setting", "rnaclean_elution",
+        "rt_setting", "switch_setting", "exo1_setting", "pcr_program", "attach_setting"), SOURCE)
     return g.require_publishable()
 
 

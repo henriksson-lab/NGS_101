@@ -55,7 +55,7 @@ def render(protocol) -> str:
              "RNA-adapter barcode. Read 2 starts with the cDNA-adapter randomer and maps the "
              "RNA 5′ end near the crosslink. Both mates support duplicate removal and Read 2 "
              "supports cluster calling. The diagram shows the original N10 paired 55-base design. "
-             "The N5 design uses paired 50-base reads. D5 and D7 are PCR indexes with unassigned index-read cycles."),
+             "The N5 design uses paired 50-base reads. D5 and D7 are PCR indexes; neither the paper nor the SOP reports index-read cycles."),
         panel(duplex_rows(plan.library, label="library", unpaired=unpaired), cls="long", caption=protocol.FINAL_CAPTION),
         '<h2>From a crosslinked RNA fragment to indexed cDNA</h2>',
         info("The published RNA-length equivalents for the 75 kDa membrane window differ. "

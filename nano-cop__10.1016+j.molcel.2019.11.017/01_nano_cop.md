@@ -92,6 +92,8 @@ The study-specific kit assignment, the accepting strand and the motor
 adapter's end chemistry still require the historical kit originals and
 Table S1. [Garalde et al., published article](https://cmb.i-learn.unito.it/pluginfile.php/13256/mod_folder/content/0/Biblio_Nanopore_NatMethods2018.pdf)
 
+🔴 The motor-bearing adapter is the kit's RNA Adapter (RMX). STAR Methods name it only as the sequencing adapter with preloaded motor protein, and Table S4 prints only the two custom C10-adapter oligos. RMX strand sequences and its ligating end are proprietary ONT kit components. No study, ONT protocol or standard vendor sequence was identified for them, so the page keeps a labelled placeholder (2026-12-20 unresolved-primer pass). This is not an accepted missing-disclosure claim.
+
 ### Column treatment and direct RNA acquisition
 
 The RNA purification Methods specify DNase I treatment on the
@@ -113,3 +115,9 @@ procedure remain open.
 [Study Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7060811/)
 [Illumina Ribo-Zero guide v02](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf)
 [Thermo Fisher RiboMinus guide Rev. 4.0](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007159.pdf)
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 Oligo A 3′ overhang relabelled as the RMX ligation contact and the C10 oligo 5′ tail as the probable tether site (class d); the RMX role states that ONT publishes no RMX strand.
+
+🔴 Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

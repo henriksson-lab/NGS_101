@@ -1,19 +1,21 @@
-"""Protocol-owned source-qualified partial graph; no finished-publication marker."""
+"""Protocol-owned source-qualified Proximity-CLIP graph and page."""
 from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,MolecularState,Scene,Segment,Workflow,revcomp,feature,oligo,panel,workflow_from_protocol_graph,workflow_panel
-from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,SourceClaim,SourceDiscrepancy,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_views import render_annotations
-from seqprimers import read_spec, read_spec_table
+from seqprimers import SeqPrimer, read_spec, read_spec_table
+from protocol_graph import SourceCoverage
 
 PAGE_FILE = 'proximity_clip.html'
+HERE_DIR = Path(__file__).resolve().parents[1].name
 TITLE = 'Proximity-CLIP human RNA footprint library'
 FOOTPRINT_ADAPTER_VARIANTS = (
     ('29.49', 'ATAGTA'),
@@ -61,6 +63,20 @@ def rpi_segments():
         Segment('Unassigned Table 1 RPI index', 'N' * 6, placeholder=True, inferred=True,
                 feature=feature('footprint_rpi_index', 'sample_index', 'unknown')),
         Segment('Shared Table 1 RPI 3′ segment', RPI_SHARED_3P, inferred=True),
+    )
+
+
+NEBNEXT_INDEX_SHARED_3P = 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC'
+
+
+def nebnext_index_segments():
+    """Fixed arms shared by the NEBNext Index primers printed in Table 1 items 40–53."""
+    return (
+        Segment('Shared NEBNext Index P7 segment', P7),
+        Segment('Unassigned NEBNext index (printed members have 6 or 8 bases)', 'N' * 6,
+                placeholder=True,
+                feature=feature('intact_nebnext_index', 'sample_index', 'unknown')),
+        Segment('Shared NEBNext Index 3′ segment', NEBNEXT_INDEX_SHARED_3P),
     )
 
 
@@ -159,29 +175,24 @@ def render_page():
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=caption)
+    from protocol_views import SequencingReadout, SourceRead
+    footprint_readout = SequencingReadout(
+        'pippin_kept',
+        caption='INFERRED — size-selected footprint library with the checked local primer contacts '
+                'and the candidate TruSeq Small RNA Read 1 entry',
+        reads=(SourceRead('Read 1', '26.91 / 40.05 mean stored bases',
+                          'Protected RNA insert used for mapping and diagnostic T-to-C cluster calls',
+                          'include'),),
+    )
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
         '<p><a href="01_proximity_clip.html">Research notes</a></p>',
-        info('Private footprint-library preview of the human preparation in '
+        info('Footprint library from the human APEX2-NES preparation in '
              '<a href="https://doi.org/10.1038/s41592-018-0220-y">Benhalevy et al.</a> '
              'The ligated footprint shows the 5′ RNA adapter and the body shared by both 3′ adapter variants in Supplementary Table 1. '
-             'The forward-primer detail is conditional on a complete 5′ adapter copy. '
-             'The exact 3′ adapter variant, historical kit and acquisition cycles remain open.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The footprint Read 1 supplies protected RNA sequence for mapping and diagnostic '
-        'T-to-C cluster calls. A separate intact RNA Read 1 supplies transcript sequence.</p>',
-        read_spec_table((
-            read_spec('Read 1', '26.91 / 40.05 mean stored bases',
-                      'Protected RNA insert used for mapping and diagnostic T-to-C cluster calls', 'include'),
-            read_spec('Read 1', '50 fixed stored bases',
-                      'Transcript sequence in the separate intact RNA preparation', 'include'),
-        ), 'Selected demultiplexed HiSeq 3000 deposits. Footprint GSM2989391 runs SRR6701090 and '
-           'SRR6701091 have different variable stored lengths. Intact bound RNA GSM2989387 runs '
-           'SRR6701083 and SRR6701084 each have one populated, fixed 50-base field. Physical '
-           'cycle settings, index assignments and sequencing-primer geometry remain open.'),
-        panel(graph.materials['pippin_kept'].state.rows(), cls='long',
-              caption='INFERRED — size-selected footprint library with the checked local primer contacts'),
-        PlanLimitationSection('pippin_kept', 'footprints').render(graph),
+             'The forward-primer contact is INFERRED on a complete 5′ adapter copy. '
+             'The study-selected 3′ adapter variant and RPI index, the 3′ adapter block and the acquisition cycles are not assigned in the reviewed sources. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered footprint to its selected library</h2>',
         workflow_panel(retained),
@@ -196,19 +207,36 @@ def render_page():
         '<details><summary>Both printed 3′ adapter variants</summary>',
         info('Supplementary Table 1 gives orders 29.49 and 29.50. The protocol '
              'specifies preadenylation and a sample-specific choice. The selected '
-             'variant, role of the two N bases and distal modification remain open.'),
+             'variant, role of the two N bases and 3′ terminal block are not assigned. '
+             'The cited PAR-CLIP predecessor (Benhalevy et al. 2017) prints its own adapter '
+             'family with a 3′ aminohexyl block; that family has a different body.'),
         *(oligo('Footprint adapter ' + name, (Segment('Variable positions', 'NN', placeholder=True),
                  Segment('Variant interval', prefix), Segment('Shared adapter body', TRUSEQ_SMALL_RNA_RA3)),
                  mods='App') for name, prefix in FOOTPRINT_ADAPTER_VARIANTS),
         '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<details><summary>Separate captured intact RNA library</summary>',
-        PlanLimitationSection('intact_library_kept', 'intact RNA').render(graph),
         info('Published step 79 specifies 10-minute fragmentation and reserves rRNA '
-             'depletion for total-RNA controls. Inferred stages follow the later E7530 '
-             'manual. The study kit revision, adapter stock and exact finish remain open.'),
+             'depletion for total-RNA controls. INFERRED stages follow the later E7530 '
+             'manual (standard NEBNext chemistry); the study kit revision and adapter lot are not assigned.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'intact_library_kept')),
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>The footprint Read 1 supplies protected RNA sequence for mapping and diagnostic '
+        'T-to-C cluster calls. A separate intact RNA Read 1 supplies transcript sequence.</p>',
+        '<h3>Footprint library</h3>',
+        footprint_readout.render_library(graph),
+        PlanLimitationSection('pippin_kept', 'footprints').render(graph),
+        '<h3>Intact RNA library</h3>',
+        read_spec_table((
+            read_spec('Read 1', '50 fixed stored bases',
+                      'Transcript sequence in the separate intact RNA preparation', 'include'),
+        ), 'Intact bound RNA GSM2989387 runs SRR6701083 and SRR6701084 each have one populated, '
+           'fixed 50-base field. Physical cycle settings, index assignments and sequencing-primer '
+           'geometry are not assigned.'),
+        PlanLimitationSection('intact_library_kept', 'intact RNA').render(graph),
+        '</section>',
         '</main>',
     ))
 
@@ -250,7 +278,7 @@ def three_prime_ligation_product():
     view.junction('RNA', 'Footprint RNA', 'Unassigned 3′ adapter variant prefix',
                   'Reported RNA-to-adapter join; selected prefix remains open')
     return view
-SOURCE='Benhalevy et al.2018 DOI10.1038/s41592-018-0220-y; active published protocolMOESM3 steps33–109; associatedAMPMC6289640 identity/overview and HiSeq2500/3000 report remain version-qualified.'
+SOURCE='Benhalevy et al. 2018 DOI 10.1038/s41592-018-0220-y; published Supplementary Protocol MOESM3 steps 33–109 and published Nature Methods Methods (sRNA and RNA-seq library preparation, HiSeq 2500/3000 sequencing).'
 @dataclass(frozen=True)
 class SelectedCrosslinkedRNA:
     sequence:str
@@ -356,10 +384,14 @@ def protocol_graph():
                         K.ADAPTER, state=adapter_view, inferred=True)
     user = g.product('intact_user', 'USER supplied with the comparator adapter kit',
                      K.CATALYST, inferred=True)
-    forward = g.product('intact_index_forward', 'Kit-family forward PCR primer role',
-                        K.OLIGO, inferred=True)
-    reverse = g.product('intact_index_reverse', 'Kit-family reverse PCR primer role',
-                        K.OLIGO, inferred=True)
+    forward = g.product('intact_index_forward',
+                        'INFERRED — NEBNext Universal PCR primer (standard vendor order)',
+                        K.OLIGO, inferred=True,
+                        state=Construct([Segment('NEBNext Universal PCR primer',
+                                                 NEBNEXT_UNIVERSAL_PRIMER, inferred=True)]))
+    reverse = g.product('intact_index_reverse',
+                        'NEBNext Index primer family printed in Supplementary Table 1 items 40–53',
+                        K.OLIGO, inferred=True, state=Construct(nebnext_index_segments()))
     g.react('intact_oligo_inventory', 'Identify the co-present adapter, USER and PCR primer contributions',
             S.GENERIC, ((oligo_stock, R.TEMPLATE),), (adaptor, user, forward, reverse),
             changes_molecule=False, source=e7530_reference)
@@ -421,8 +453,8 @@ def protocol_graph():
     )
     g.declare_reviewed_scope((lib.id,), finishing_reference)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Demultiplex with bcl2fastq and cutadapt, then align RNA-seq reads to hg19 with TopHat.'},
-        limitation='Supplementary Data 2 uses separate fractionation and capture datasets. The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
+        read_uses={'Read 1': 'include'},
+        limitation='Reads were demultiplexed with bcl2fastq and cutadapt, then aligned to hg19 with TopHat. Supplementary Data 2 uses separate fractionation and capture datasets. The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
                    'HiSeq 3000 runs SRR6701083 and SRR6701084. Each has one populated, fixed 50-base field. The archive '
                    'is demultiplexed. The Reporting Summary describes alternating barcodes '
                    'and indexes between replicates. The assignment for this library, physical '
@@ -438,7 +470,7 @@ def protocol_graph():
     g.annotate(SourceDiscrepancy(
         'foot_size_select', 'Upper footprint size window',
         (SourceClaim('Published Supplementary Protocol, step 82', '41 to approximately 80 nt'),
-         SourceClaim('Associated manuscript Methods, RNA footprint library preparation', '41–70 nt')),
+         SourceClaim('Published main-text Methods, sRNA library preparation', '41–70 nt')),
         'The graph leaves the upper cutoff unassigned.',
         'Both sources report gel excision and recovery of a longer RNA footprint fraction.',
         'The difference does not establish a unique upper cutoff for the selected preparation.',
@@ -564,7 +596,7 @@ def protocol_graph():
     g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((diluted,R.TEMPLATE),),(diagnostic,prep))
     footprint_amplicon = conditional_footprint_amplicon()
     def pcr_array(key,template,count,total,cycles,*,decision=None):
-        pcr_source = 'Published PMC6289640 footprint library Methods line 178'
+        pcr_source = 'Published main-text Methods, sRNA library preparation (diagnostic and preparative PCR)'
         supplies = g.input(key+'_supplies', 'PCR primer, Platinum Taq and dNTP supplies',
                            K.MOLECULAR, source=pcr_source)
         buffer = g.input(key+'_buffer', 'Magnesium-free Platinum Taq buffer',
@@ -587,7 +619,8 @@ def protocol_graph():
         for i,tube in enumerate(tubes):
             f=g.product(key+'_f_'+str(i),'Copresent forward PCR primer; Supplementary Table 1 item 29',K.OLIGO,
                         state=forward_pcr_primer())
-            r=g.product(key+'_r_'+str(i),'Copresent reverse PCR primer; Supplementary Table 1 candidates with sample assignment open',K.OLIGO)
+            r=g.product(key+'_r_'+str(i),'Copresent reverse PCR primer; Supplementary Table 1 RPI family with sample assignment open',K.OLIGO,
+                        state=Construct(rpi_segments()))
             enzyme=g.product(key+'_taq_'+str(i),'CopresentPlatinumTaq fromsameactualpreparedreaction',K.CATALYST)
             nts=g.product(key+'_nt_'+str(i),'CopresentdNTPs fromsameactualpreparedreaction',K.MOLECULAR)
             target=g.product(key+'_template_'+str(i),'First-strand cDNA contribution of the same reaction tube',K.MOLECULAR,state=tube.state)
@@ -647,9 +680,16 @@ def protocol_graph():
                    '146–166 bp, and longer footprint library at 166–196 bp. Actual programmed '
                    'windows and recovery remain unassigned.')
     g.discard(excluded, 'Physical material outside the collected cassette fraction.')
-    g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Demultiplex with bcl2fastq and cutadapt, then map footprints and call diagnostic T-to-C clusters with PARalyzer.'},
-        limitation='The matched APEX2-NES footprint sample GSM2989391 has two single-end '
+    footprint_read1 = SeqPrimer(
+        'Read 1', 'Candidate TruSeq Small RNA Read 1 contact', TRUSEQ_SMALL_RNA_RA5,
+        'Illumina TruSeq Small RNA chemistry; inferred under the standard-vendor rule',
+        'The published 5′ RNA adapter and forward primer match this standard contact; '
+        'the study run recipe is not printed.')
+    g.sequence(x, SequencingPlan(library=Construct(footprint_amplicon.strands['top'].segs),
+        primers=(footprint_read1,), acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'},
+        limitation='Reads were demultiplexed with bcl2fastq and cutadapt, then footprints were mapped and diagnostic T-to-C clusters called with PARalyzer. '
+                   'The matched APEX2-NES footprint sample GSM2989391 has two single-end '
                    'HiSeq 3000 runs SRR6701090 and SRR6701091, with stored mean lengths 26.91 and 40.05 bases. The '
                    'archive is demultiplexed. These lengths leave physical cycles, '
                    'index reads and primers unresolved.'))
@@ -668,7 +708,25 @@ def protocol_graph():
          'foot_ethanol_carrier'),
         'Published Supplementary Protocol, extraction of labelled RNA footprints, steps 58–68.',
     )
-    g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))
+    g.add_source_item(SourceItem(
+        'pending_originals', 'Published main, sample-specific 3′ oligo, kit and read geometry',
+        'Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, '
+        'exact end chemistry, and relevant predecessor and vendor originals remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending_originals', 'modelled', 'pippin_kept',
+        'Reviewed 2026-12-20. The published Supplementary Protocol (MOESM3) and Supplementary '
+        'Table 1 (MOESM1) supply the procedure and oligos. Re-reviewed 2026-12-21 against the '
+        'version-of-record Nature Methods article (user-supplied publisher PDF): its Methods '
+        '(RNA-seq and sRNA library preparation, sequencing) agree with the published protocol '
+        'apart from the declared footprint size cutoff, and match the earlier-read accepted '
+        'manuscript PMC6289640 in every chemistry value. The delegated predecessors Benhalevy et al. 2017 (PMC11145949, '
+        'adapter and marker tables, sections 2.2.3–2.2.6) and Hafner et al. 2012 were read; '
+        'the former prints its own 3′ adapter family with a 5′ App and a 3′ aminohexyl block, '
+        'which supports a blocked 3′ end but does not assign the Proximity-CLIP block. The 3′ '
+        'adapter is drawn as the two printed Table 1 candidates with their shared body; the '
+        'per-sample choice is a study-specific assignment shown as a placeholder. The intact '
+        'branch E7530 kit and the TruSeq Small RNA index and Read 1 contacts are standard '
+        'vendor chemistry drawn as inferred without an exact historical manual revision.'))
     return g
 
 def selftest():
@@ -699,5 +757,23 @@ def selftest():
     c('The conditional amplicon preserves the eight-base variable adapter interval',
       any('eight-base 3′ adapter prefix' in seg.name and len(seg.top) == 8
           for seg in g.materials['pippin_kept'].state.strands['top'].segs), True)
-    c('published protocol leaves source/geometry publication boundary',bool(g.publication_problems()),True);c.report()
+    c('reviewed graph satisfies the publication contract',g.publication_problems(),[])
+    from checks import Source, have
+    from storage import sources_root
+    import re
+    table = Source(sources_root()/HERE_DIR/'s41592-018-0220-y_41592_2018_220_MOESM1_ESM.pdf.txt',
+                   'published Supplementary Table 1 (MOESM1)')
+    if have(c, table, label='Supplementary Table 1 primer families'):
+        text = table.path.read_text()
+        def family(segs, width):
+            fixed = [x.top for x in segs]
+            return re.compile(fixed[0] + '[ACGT]{%s}' % width + fixed[2] + '$')
+        lines = [x.strip() for x in text.splitlines()]
+        nebnext = [lines[i + 2] for i, x in enumerate(lines) if x.startswith('NEBNext Index')]
+        rpi = [lines[i + 2] for i, x in enumerate(lines) if x.startswith('3’ barcoded primer RPI')]
+        c('Every printed NEBNext Index primer matches the drawn fixed arms',
+          (len(nebnext) > 1, all(family(nebnext_index_segments(), '6,8').match(x) for x in nebnext)), (True, True))
+        c('Every printed RPI matches the drawn fixed arms',
+          (len(rpi), all(family(rpi_segments(), '6').match(x) for x in rpi)), (8, True))
+    c.report()
 if __name__=='__main__':selftest()

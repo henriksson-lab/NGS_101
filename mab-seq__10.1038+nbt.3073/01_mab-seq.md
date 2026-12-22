@@ -6,15 +6,15 @@ Wu et al. (2014), [Single-base resolution analysis of active DNA demethylation u
 
 One reader,28October2026: article-associated accepted manuscript PMC4269366, Results “Experimental strategy” and Methods “Library generation for genome-scale MAB-seq/BS-seq”, conversion controls, locus-specific and caMAB branches; publisher Supplementary Information, Figure1/2/3 chemistry and controls and Table2 locus-primer inventory. Both source manifests and the mandatory oligo scraper were inspected. PMC article is an author manuscript, not a verified copy of the complete version-of-record Methods. This is a capped first pass, not a completed source or absence audit.
 
-The model selects **genome-scale MAB-seq**. It does not replace its order with the locus-specific protocol, whose M.SssI treatment precedes locus PCR and later NGS library generation. The source's caMAB and redBS experiments remain separate branches in the notes rather than a second registration or a shared default.
+The schematic follows the **H3K4me1 ChIP MAB-seq** arm of the published Online Methods. The same Methods describe H3K27me3 ChIP MAB-seq and a separately ordered whole-genome pathway. In the whole-genome pathway, the first M.SssI round precedes shearing and adapter ligation, and the second follows ligation. The accepted manuscript grouped unenriched genomic DNA and ChIP DNA into the same description.
 
-## Ordered genome-scale preparation
+## Ordered ChIP MAB-seq preparation
 
-1. 🟢 Start with1µg unenriched genomic DNA, or200–500ng H3K4me1/H3K27me3 ChIP DNA. Add unmethylated lambda DNA at1:400. The schematic's entry is whole-genome DNA; ChIP extraction is a separately described optional front end, not a universal MAB step.
+1. 🟢 Start with 200–500 ng H3K4me1-enriched ChIP DNA. The original adds unmethylated lambda DNA at 1:400.
 2. 🟢 Repair DNA and ligate **5mC-containing custom adapters** using NEBNext UltraDNA LibraryPrep. Purify with1.2×AMPure. Printed adapter identities,5′phosphate and terminal phosphorothioate are retained. The enzyme product's exact genomic ends are unassigned; no acquired index member is fabricated.
 3. 🟢 Treat adapter-ligated DNA for two rounds with M.SssI and SAM. In each round,1U/µL M.SssI plus640µMSAM incubates4h in25µL; add25µL fresh same-concentration reaction and incubate another8h. Round1 uses Mg-free buffer with EDTA; round2 uses NEB buffer2 containing10mMMgCl2. PCI extraction/ethanol precipitation follow **each** round.
 4. 🟢 EpiTect59104 bisulfite conversion follows methylase treatment; the source repeats the kit thermal cycle twice. The matched BS-seq control bypasses M.SssI. These are different analytical treatments.
-5. 🟢 Pre-amplify five cycles with KAPA HiFi Uracil+ and NEBNext Multiplex Oligos Index Primers Set1 (indexed and universal primers). Determine final cycle count by qPCR, perform scaled-up PCR, and1.2×AMPure purify. HiSeq2500 single-end60or76bp. Do not turn the five pre-amplification cycles into the final cycle count.
+5. 🟢 Pre-amplify five cycles with KAPA HiFi Uracil+ and NEBNext Multiplex Oligos Index Primers Set1 (indexed and universal primers). Determine final cycle count by qPCR, perform scaled-up PCR, and1.2×AMPure purify. Publisher Supplementary Table 1 specifies 60- and 76-base single-end H3K4me1 MAB-seq libraries. The associated manuscript identifies the HiSeq 2500. Do not turn the five pre-amplification cycles into the final cycle count.
 
 ## Source-exact adapters,5′→3′
 
@@ -23,7 +23,7 @@ The model selects **genome-scale MAB-seq**. It does not replace its order with t
 | Forward | ACACTCTTTCCCTACACGACGCTCTTCCGATC*T |
 | Reverse | /5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTC |
 
-The source says the custom adapters are methylated with5mC; the model preserves that source qualification without independently assigning a per-position modification map. `*` marks the final phosphorothioate bond. Ordinary printed `C` letters alone are not evidence that these adapters are unmodified. The adapter pair forms a Y structure with a3′T end; exact pairing is computed from the printed strands. Historical kit end-prep implementation and the exact Index Primers Set1 members remain open source/model questions.
+The source says the custom adapters are methylated with 5mC and prints no position map. 🟡 The model draws every adapter C as 5mC: after bisulfite the libraries are amplified with the unmodified NEBNext Set 1 primers, whose computed contacts span the whole forward adapter and the whole reverse adapter, so any unprotected C there would become U/T and break those contacts. `*` marks the final phosphorothioate bond. Ordinary printed `C` letters alone are not evidence that these adapters are unmodified. The adapter pair forms a Y structure with a3′T end; exact pairing is computed from the printed strands. Historical kit end-prep implementation and the exact Index Primers Set1 members remain open source/model questions.
 
 ## Molecular products and reported bases
 
@@ -43,10 +43,9 @@ Locus-specific MAB uses four rounds of M.SssI with different additions, then bis
 
 The paper identifies standard BS-seq as the analytical baseline; it supplies its own custom adapters and protection order. Similar NEBNext products or comparison with TAB/redBS do not establish whole-protocol ancestry. The later2016 detailed protocol DOI10.1038/nprot.2016.069 is a follow-up source, not a predecessor supplying defaults to the2014 original.
 
-Deferred: complete version-of-record Methods, later detailed protocol, source-linked/historical vendor identities, exact indexed PCR members, full final strand architecture and run primers, and independent second reader. No missing sequence or reagent is confirmed absent.
+Under the 2026-12-20 standard-vendor rule the Set 1 primers need no exact historical revision. 🔴 The paper does not report the Set 1 index member of each library or whether index cycles were acquired. No missing sequence or reagent is confirmed absent.
 
-
-## Public preparation view, 2026-10-30
+## Earlier public preparation review, 2026-10-30
 
 The public page declares a **published preparation instance**, qualified to the source
 and selected molecular scope described above. Role-level molecular classes are not
@@ -64,23 +63,13 @@ material-fate checks were added. This is not a full linked-source audit or accep
 of any missing-information claim. Earlier capped-review statements remain historical.
 
 
-## Candidate primer geometry for genome-scale MAB-seq
+## Set 1 primer geometry for ChIP MAB-seq
 
-The accepted manuscript's “Library generation for genome-scale MAB-seq/BS-seq”
-section names NEBNext Multiplex Oligos Index Primers Set 1 and prints the two custom
-methylated adapter orders. The [NEB E7335 manual v8.0_6/24](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5),
-p. 5, prints the universal primer and candidate Index 1 member, each with a
-terminal phosphorothioate bond. The candidate physical index is CGTGAT,
-read as ATCACG. Wu et al. do not identify their sample's index word or kit revision.
+The [publisher-format article hosted by the authors](https://www.wulabupenn.org/_files/ugd/2c83d0_82782553a27247399b8cc514d240feff.pdf), Online Methods “Library generation for genome-scale MAB-seq/BS-seq,” prints the two custom methylated adapters and names NEBNext Multiplex Oligos Index Primers Set 1. The [NEB E7335 manual v8.0_6/24](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5), p. 5, prints the universal primer and all 12 indexed members, each with a terminal phosphorothioate bond. The members share P7 and the reverse priming arm. For example, Index 1 carries CGTGAT on the ordered primer and is read as ATCACG. The diagram shows the shared structure with a six-base variable interval.
 
-A representative native adapter-bearing strand supports a 32-base reverse
-primer footprint across the printed 31-base reverse adapter and an inferred
-junction dA. The universal primer binds a 33-base footprint on the first daughter
-copy of the forward adapter. The modeled preamplification uses these two early
-copies within the same five-cycle operation. The later scaled-up PCR uses the
-candidate indexed duplex after the separately tracked qPCR allocation. Genomic
-bases, bisulfite states at specific positions and actual library proportions remain
-unassigned.
+The reverse primer has a computed 32-base contact across the printed 31-base reverse adapter and an inferred junction dA compatible with the printed Y adapter’s 3′ dT. The universal primer binds 33 bases on the first daughter copy of the forward adapter. These early extensions illustrate the same five-cycle preamplification. Their copies yield the modelled P5 and P7 ends, which the retained material carries through the qPCR-controlled scale-up, bead cleanup and sequencing allocation. The retained library has a computed TruSeq-family Read 1 entry. The study-era kit revision, actual index word and physical instrument-primer order remain unassigned.
+
+[Publisher Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3073/MediaObjects/41587_2014_BFnbt3073_MOESM33_ESM.pdf) has 60- and 76-base single-end rows for H3K4me1 MAB-seq. The diagram represents this preparation family. A physical i7 interval in that library does not establish that the experiment collected an index read. Exact historical NEBNext Ultra end preparation, EpiTect handbook revision and run primer stocks remain follow-up questions. Public reads were not sampled during this pass while procedural dependencies remained open.
 
 Each genome-scale methylation round starts with a 25 µL incubation
 and receives a fresh 25 µL contribution of M.SssI and SAM before

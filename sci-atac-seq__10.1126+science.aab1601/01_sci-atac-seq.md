@@ -445,6 +445,10 @@ How samples map to plates is in Table S1 / S7 🔴.
   custom Index 2 primer is not assumed. The schematic draws the i5 read off the flow-cell
   P5 oligo (forward-strand workflow), reading PCR i5 before the Tn5 i5, consistent with
   the GEO barcode order. Index-read cycle numbers are not stated.
+  Round 2026-12-20 (prose review): the 2015 supplement (Sequencing, lines 57–60) and
+  both delegated originals (Adey 2014 p. 2047; Amini 2014 Supplementary Table 4) were
+  rechecked. None prints an Index 2 primer or index-read cycle counts, so the page now
+  says that and keeps the inferred flow-cell P5 entry rather than a bare "unassigned".
 - 🟢 GEO GSE67446, sample GSM1647121 (`geo-GSE67446-all-full.txt` lines 49741 and 49753):
   "Nuclei tagged with 1 of 96 barcodes (8 base pairs (bp)) were pooled and then
   redistributed into wells of a PCR plate (15 nuclei per well) using a cell sorter. A

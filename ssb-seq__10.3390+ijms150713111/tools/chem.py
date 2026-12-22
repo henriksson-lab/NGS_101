@@ -3,19 +3,24 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import dA_tail_only, dA_tailed_scene
 from illumina import P7,TRUSEQ_READ1
 from protocol_graph import (AnnotationSlot, Disposition, InputRole as R, MaterialKind as K,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
-                            SourceItem, StepKind as S, Terminal)
+                            SourceCoverage, SourceItem, StepKind as S, Terminal, DetailView)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from seqprimers import custom
 FORWARD=TRUSEQ_READ1[:22]
 REVERSE=P7[:22]+'C'  # source terminalC; not a full canonicalP7 or a silent correction.
 GENOME_ANALYZER_A = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
 GENOME_ANALYZER_B = 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 AUTHORITY='PublishedPMC4139894main54–72/94–120; originalFigure1aPDFp3. PubMed25056547identity only. No later2018chapter inheritance.'
+GENOMIC_READ1 = custom('Read 1', 'Illumina Genomic DNA Sequencing Primer', TRUSEQ_READ1,
+                       'Illumina letter of 7 September 2012, p. 10')
+
+
 def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
 
@@ -51,30 +56,47 @@ def historical_adapter_reference():
     return scene, first, second
 
 
-def adapted_fragment(tailed):
+ADAPTER_KIT = ('Illumina Genomic DNA Sample Prep adapter oligo mix, sequences from the '
+               'Illumina letter of 7 September 2012, p. 10')
+
+
+def adapter_parts():
+    """Inferred genomic DNA adapter strands split at the computed 12-base stem."""
+    arm_a, arm_b = GENOME_ANALYZER_A, GENOME_ANALYZER_B
+    stem = max(n for n in range(1, len(arm_a)) if arm_a[:n] == revcomp(arm_b[-n-1:-1]))
+    return (Segment('Adapter B free arm', arm_b[:-stem-1], inferred=True),
+            Segment('Adapter B paired stem', arm_b[-stem-1:-1], inferred=True),
+            Segment('Adapter B 3′ dT', arm_b[-1], inferred=True),
+            Segment('Adapter A paired stem', arm_a[:stem], inferred=True),
+            Segment('Adapter A free arm', arm_a[stem:], inferred=True))
+
+
+def adapter_scene():
+    b_arm, b_core, b_tail, a_core, a_arm = adapter_parts()
     scene = Scene()
-    insert = tailed.strands['top'].segs[0]
-    opposite = tailed.strands['bottom'].segs[0]
-    scene.strand('fragment', (
-        Segment('adapter-derived end', '[adapter]', placeholder=True),
-        insert,
-        Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
-    ), label='Representative adapter-ligated DNA')
-    scene.anneal('insert_complement', (
-        opposite,
-    ), to='fragment', pair=(opposite.name, insert.name))
-    original_top = tailed.strands['top']
-    original_bottom = tailed.strands['bottom']
-    scene.strand('possible original upper strand', original_top.segs,
-                 label='Possible unligated dA-tailed fragment', mod5=original_top.mod5)
-    scene.anneal('possible original complementary strand', original_bottom.segs,
-                 to='possible original upper strand', pair=(opposite.name, insert.name),
-                 mod5=original_bottom.mod5)
-    for name in ('possible original upper strand', 'possible original complementary strand'):
-        end = scene.strands[name].segs[-1]
-        scene.overhang(name, end.name, polarity='3-prime', owner='substrate', text='3′ dA')
-    scene.note('fragment', 'Adapter strands, exact junctions and residual classes remain unresolved.')
+    scene.strand('B', (b_arm, b_core, b_tail), label='INFERRED — genomic DNA adapter B')
+    scene.anneal('A', (a_core, a_arm), to='B', pair=(a_core.name, b_core.name),
+                 label='INFERRED — genomic DNA adapter A', mod5='P',
+                 unpaired=(b_arm.name, a_arm.name))
+    scene.overhang('B', b_tail.name, polarity='3-prime', owner='adapter')
     return scene
+
+
+def ligated_fragment(insert, opposite):
+    b_arm, b_core, b_tail, a_core, a_arm = adapter_parts()
+    tail = Segment('Genomic 3′ dA', 'A', inferred=True)
+    scene = Scene()
+    scene.strand('top', (b_arm, b_core, b_tail, insert, tail, a_core, a_arm),
+                 label='INFERRED — adapter-ligated strand')
+    scene.anneal('bottom', (b_arm, b_core, b_tail, opposite, tail, a_core, a_arm),
+                 to='top', pair=(opposite.name, insert.name),
+                 label='INFERRED — complementary adapter-ligated strand',
+                 unpaired=(b_arm.name, a_arm.name))
+    for strand, body in (('top', insert), ('bottom', opposite)):
+        scene.junction(strand, b_tail.name, body.name)
+        scene.junction(strand, tail.name, a_core.name)
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph('SSB-Seq2014 selected DIG branch',authority=AUTHORITY,representation='published_instance')
@@ -164,38 +186,51 @@ def protocol_graph():
        state=dA_tailed_scene(
            dA_tail_only(body, top_five_prime_phosphate=True, bottom_five_prime_phosphate=True),
            'Selected dA-tailed duplex'))
-    adapter_view = Scene()
-    adapter_view.strand("historical Illumina adapter", [
-        Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
-    ])
-    adapter = inp('adapter', 'Source 0.1 µL Illumina adapter oligo mix',
+    adapter_view = adapter_scene()
+    adapter = inp('adapter', 'Illumina genomic DNA adapter oligo mix, 0.1 µL',
                   K.ADAPTER, R.STRUCTURAL, state=adapter_view)
     ligase = inp('ligase', 'Source 1000 U T4 DNA ligase', K.CATALYST, R.CATALYST)
     conditions = inp('ligation_conditions', 'Source room temperature for 30 minutes')
+    template = x.state
+    adapter_end, = adapter_view.overhangs
+    insert = template.strands['top'].segs[0]
+    opposite = template.strands['bottom'].segs[0]
     op('ligate', 'Ligate the Illumina adapters to the dA-tailed fragments', S.LIGATION,
-       (adapter, ligase, conditions), geometry=AdapterLigationGeometry.unavailable(
-           'The prepared duplex has representative reciprocal 3′ dA ends. '
-           'The native adapter ends and sealed junction remain unresolved.',
-           x.state, adapter[0].state), state=adapted_fragment(x.state))
+       (adapter, ligase, conditions), geometry=AdapterLigationGeometry.known(
+           'cohesive', template, adapter_view,
+           statement='INFERRED — the vendor genomic DNA adapter forms a 12-base stem with a '
+                     '3′ dT on strand B. A copy can pair with the genomic 3′ dA at each end. '
+                     'The product shows the selected class with both nicks sealed at each end.',
+           contact_pairs=tuple((adapter_end, end) for end in template.overhangs)),
+       product='Selected fragment with a genomic DNA adapter at both ends and other reaction material',
+       state=ligated_fragment(insert, opposite))
     clean('ligation_clean','SourceQIAquickPCRpurification')
     recover_gel_band('pre_pcr_gel', '2% Invitrogen E-Gel', 'the 200–400 bp region',
                      'QIAGEN MinElute Gel Extraction Kit; recovered in 12 µL')
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)
-    f=g.product('pcr_forward','SourcewholeFwprimer',K.OLIGO,state=oligo(FORWARD));rev=g.product('pcr_reverse','SourcewholeRvprimer',K.OLIGO,state=oligo(REVERSE));e=g.product('pcr_enzyme','SourcePCRpolymerasecomponent; identityunassembled',K.CATALYST);nts=g.product('pcr_nts','SourcedNTPcomponentofsamePCRstock',K.MOLECULAR);buf=g.product('pcr_buffer','SourceconditioncomponentofsamePCRstock',K.CONDITION)
+    f=g.product('pcr_forward','SourcewholeFwprimer',K.OLIGO,state=oligo(FORWARD),chemical_state=Construct([Segment('Study FW22', FORWARD)]));rev=g.product('pcr_reverse','SourcewholeRvprimer',K.OLIGO,state=oligo(REVERSE),chemical_state=Construct([Segment('Study RV23', REVERSE)]));e=g.product('pcr_enzyme','SourcePCRpolymerasecomponent; identityunassembled',K.CATALYST);nts=g.product('pcr_nts','SourcedNTPcomponentofsamePCRstock',K.MOLECULAR);buf=g.product('pcr_buffer','SourceconditioncomponentofsamePCRstock',K.CONDITION)
     g.react('pcr_components','Representcomponentsofsamepreparedstock, notfreshduplicateadditions',S.GENERIC,((pcrstock,R.TEMPLATE),),(f,rev,e,nts,buf),changes_molecule=False)
-    carried_insert = x.state.strands['fragment'].segs[1]
-    forward_order = f.state.strands['primer'].segs[0]
-    reverse_order = rev.state.strands['primer'].segs[0]
-    amplified = Scene.duplex((
-        replace(forward_order, name='Forward-primer-derived end', inferred=True),
-        replace(carried_insert, name='Copy of the gel-recovered genomic interval', inferred=True),
-        Segment('Reverse-primer-derived complement', revcomp(reverse_order.top), inferred=True),
-    ), label='INFERRED — selected product of both source PCR primers')
-    amplified.note('top', 'The primer-derived ends bound one product class. '
-                   'Adapter landings and the intervening sequence remain open.')
+    ligated = x.state
+    reverse_contact = Construct([Segment('Study RV23', REVERSE)], name='Study RV23')
+    geometry = StrandPCRGeometry(
+        ligated, (PCRStrandContact('top', rev.id, reverse_contact, len(REVERSE)),),
+        'INFERRED — Rv pairs with the 3′ end of adapter A on the ligated strand. Fw is '
+        'identical to the first 22 bases of adapter B and pairs only with the copy made '
+        'from Rv, so the product ends are the two adapter termini.')
+    first, = geometry.bindings()
+    copy = first.product(name='First Rv copy')
+    second = PrimerExtension(copy, Construct([Segment('Study FW22', FORWARD)]), len(FORWARD),
+                             'Fw pairs with the adapter B complement on the first Rv copy.')
+    top = [replace(part, inferred=True) for part in ligated.strands['top'].segs]
+    amplified = Scene.duplex(top, label='INFERRED — adapter-flanked product of both source PCR primers')
     cycling = g.input('pcr_program', '18 cycles at 98/65/72 °C, 30 seconds per step',
                       K.CONDITION, source='Published PMC4139894 section 3.5, library preparation')
-    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(cycling,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The selected input is the gel-recovered adapted DNA. The printed primers establish the selected product ends, but the historical adapter strands and the occupied sites on this input remain unresolved.'),state=amplified)
+    op('pcr','Copy the adapter-ligated fragments with the printed Fw and Rv primers',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(cycling,R.CONDITION)),geometry=geometry,state=amplified,
+       product='INFERRED adapter-flanked amplicons and reaction companions')
+    for label, contact in (('Rv contact on the ligated strand', first),
+                           ('Fw contact on the first Rv copy', second)):
+        g.annotate(DetailView('pcr', 'INFERRED — ' + label, contact.statement,
+                              state=contact.rows(), slot=AnnotationSlot.AFTER_WORKFLOW))
     recover_gel_band('post_pcr_gel', '2.5% agarose gel', 'the 220–500 bp region',
                      'QIAGEN gel extraction kit')
     run_source = 'Published PMC4139894 §3.5, Preparation of DNA Libraries for Sequencing'
@@ -235,7 +270,27 @@ def protocol_graph():
          sequencer.id, 'load', lib.id),
         run_source,
     )
-    g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts, index structure and any UMI remain unassigned. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
+    g.sequence(lib, SequencingPlan(
+        library=Construct(lib.state.strands['top'].segs, name='SSB-seq library'),
+        primers=(GENOMIC_READ1,),
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 36},
+        limitation='INFERRED — one 36-cycle Genome Analyzer read from the genomic DNA '
+                   'sequencing primer. Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant '
+                   'reads. The genomic DNA kit was single-read and carried no index. DIG-labelled '
+                   'patches are not base-exact break positions.'))
+    g.annotate(SourceDiscrepancy(
+        'pcr', 'Printed PCR primers and the Illumina genomic DNA PCR primers',
+        (SourceClaim('Published PMC4139894 §3.5',
+                     'Illumina primers Fw 5′-ACACTCTTTCCCTACACGACGC-3′ and Rv 5′-CAAGCAGAAGACGGCATACGAGC-3′.'),
+         SourceClaim('Illumina letter of 7 September 2012, p. 10, genomic DNA PCR primers',
+                     '5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT and '
+                     '5′-CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT.')),
+        'The model uses the printed primers. Their product ends at the two adapter termini.',
+        'The printed Fw lies inside adapter B and lacks the P5 flow-cell sequence that the '
+        'full Illumina PCR Primer adds; the printed Rv is the first 23 bases of the vendor primer.',
+        'If the printed sequences abbreviate the vendor primers, the library also carries the full '
+        'P5 end. The source does not say which oligos were ordered.'))
     g.annotate(SourceDiscrepancy(
         'etoposide', 'Etoposide exposure in Methods and the Figure 4 example',
         (SourceClaim('Published Methods §3.1', '20 µM etoposide for 20 min at 37 °C.'),
@@ -251,60 +306,74 @@ def protocol_graph():
         'acquired_read_configuration', 'Native acquisition and processed 36-base read',
         'Methods §3.7 establishes the length of aligned reads. It does not specify the '
         'native instrument cycle mask, mate structure or index acquisition.'))
+    g.cover_source_item(SourceCoverage(
+        'native_library_contacts', 'modelled', 'ligate',
+        'Reviewed 2026-12-21: the Illumina adapter oligo mix is the standard genomic DNA '
+        'adapter, drawn as inferred from the 2012 Illumina letter (vendor rule 2026-12-20). '
+        'Rv and Fw contacts are computed on the ligated strand and first copy.'))
+    g.cover_source_item(SourceCoverage(
+        'acquired_read_configuration', 'modelled', 'library',
+        'Reviewed 2026-12-21: the genomic DNA kit is single-read without an index; one '
+        '36-cycle read from the genomic DNA sequencing primer is drawn as inferred.'))
     return g
 
 PAGE_FILE = 'ssb-seq.html'
 
 
 def render_page():
-    from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from seqprimers import diagram, read_spec, read_spec_table
 
     graph = protocol_graph()
+    graph.require_publishable()
     title = 'SSB-seq library preparation'
     enriched = graph.materials['capture_dna_kept']
     workflow = Workflow(MolecularState('HCT116 genomic DNA recovered after anti-DIG capture',
                                        tuple(enriched.state.rows())), track_graph=False)
-    for material, title in (
-        ('end_repair_product', 'Polish the recovered DNA to a blunt duplex'),
-        ('a_tail_product', 'Add a 3′ dA to each end of the repaired fragment'),
-        ('ligate_product', 'Ligate Illumina adapters to the dA-tailed fragment'),
-        ('pre_pcr_gel_kept', 'Retain the 200–400 bp region for amplification'),
-        ('pcr_product', 'Copy the fragments with the two printed Illumina primers'),
-        ('library', 'Recover the 220–500 bp region for sequencing'),
+    for material, action, note in (
+        ('end_repair_product', 'Polish the recovered DNA to a blunt duplex',
+         'Both 5′ ends carry a phosphate after end repair.'),
+        ('a_tail_product', 'Add a 3′ dA to each end of the repaired fragment',
+         'The two 3′ dA tails are on opposite strands.'),
+        ('ligate_product', 'Ligate genomic DNA adapters to the dA-tailed fragment',
+         'INFERRED — the 3′ dT of adapter B pairs with each genomic 3′ dA; adapter A '
+         'supplies the 5′ phosphate at the other nick.'),
+        ('pcr_product', 'Copy the adapter-ligated fragments with the printed Fw and Rv primers',
+         'INFERRED — Rv primes on adapter A; Fw primes on the adapter B complement of the first copy.'),
+        ('library', 'Recover the 220–500 bp region for sequencing',
+         'The selected amplicons keep both adapter termini.'),
     ):
-        workflow.react(title, graph.materials[material].state.rows())
-    adapter, rv, fw = historical_adapter_reference()
+        workflow.react(action, graph.materials[material].state.rows(), name=action, note=note)
+    library = graph.materials['library']
     return "\n".join((
         head(title),
-        '<main class="wrap"><h1>' + title + '</h1>',
+        '<main class="wrap" data-protocol-complete="true"><h1>' + title + '</h1>',
         '<p><a href="01_ssb-seq.html">Research notes</a></p>',
-        info('This preview starts with the recovered anti-DIG-enriched human DNA. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
-        '<h2>Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Sequencing output', None,
-                      'Align 36-base processed reads to hg19 to measure DIG-enriched fragment coverage.',
-                      'include'),
-        ), 'The source used an Illumina Genome Analyzer. The aligned length does not '
-           'establish programmed cycles, mate structure, or acquired indexes. '
-           'Coverage reports nick-associated enrichment. The nick coordinate remains unresolved.'),
+        info('The workflow starts with the anti-DIG-enriched human DNA. INFERRED — the adapter is '
+             'the standard Illumina genomic DNA adapter of the period. The study names only an '
+             '“Adaptor oligo mix”. <a href="#sequencing-readout">Sequencing readout</a>'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Library preparation</h2>',
         workflow_panel(workflow),
-        '<details><summary>Full library preparation from anti-DIG capture</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'capture_dna'})),
+        '<details><summary>Full preparation from cells to the sequenced library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
-        '<details><summary>Historical Genome Analyzer adapter and study primer comparison</summary>',
-        '<p>The 2012 Illumina letter specifies this genomic DNA adapter. Both study '
-        'primers have compatible contacts on this candidate. The original paper and the '
-        'later authors’ chapter leave the actual Illumina stock unassigned.</p>',
-        panel(adapter.rows(), caption='INFERRED — terminal pairing of the historical genomic DNA adapter'),
-        panel(rv.rows(), caption='Study RV23 contact on candidate adapter A'),
-        panel(fw.rows(), caption='Study FW22 contact on the first candidate-derived copy'),
-        '</details>',
+        '<details><summary>PCR primer contacts on the ligated fragment and the first copy</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        diagram(Construct(library.state.strands['top'].segs), (GENOMIC_READ1,),
+                caption='INFERRED — SSB-seq library and the genomic DNA Read 1 site'),
+        read_spec_table((
+            read_spec('Read 1', 36,
+                      'Genomic sequence next to adapter B, aligned to hg19 to measure '
+                      'DIG-enriched fragment coverage.', 'include'),
+        ), 'The source used an Illumina Genome Analyzer and reports 36-base aligned reads. '
+           'One 36-cycle read is inferred. The library has no index. Coverage reports '
+           'nick-associated enrichment; the nick coordinate remains unresolved.'),
+        '</section>',
         '</main>',
     ))
 
@@ -323,5 +392,10 @@ def selftest():
       rv.template.top()[slice(*rv.site())], revcomp(REVERSE))
     c('Candidate FW footprint is present on the first extended copy',
       fw.template.top()[slice(*fw.site())], revcomp(FORWARD))
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Adapter dT contacts both genomic dA tails',
+      g.steps['ligate'].geometry.cohesive_end_compatibility(), True)
+    c('Library spans adapter B to adapter A',
+      (g.materials['library'].state.strands['top'].segs[0].top, g.materials['library'].state.strands['top'].segs[-1].top),
+      (GENOME_ANALYZER_B[:-13], GENOME_ANALYZER_A[12:]))
+    c('Publishable graph', g.publication_problems(), []);c.report()
 if __name__=='__main__':selftest()

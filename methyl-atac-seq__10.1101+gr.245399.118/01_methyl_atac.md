@@ -1,6 +1,6 @@
 # methyl-ATAC-seq
 
-Spektor et al. (2019), DOI https://doi.org/10.1101/gr.245399.118 . Private capped source-curation note; no finished schematic or accepted missing-information claim.
+Spektor et al. (2019), DOI https://doi.org/10.1101/gr.245399.118 . Research note for the methyl-ATAC-seq schematic. No accepted missing-information claim.
 
 Published PMC6581052 main Methods102–116 and published Supplemental Tables S1–S3 / Figures S1–S6 inspected in the current pass. Table S3 rendered original page1 confirms individual internal methyl-dC tokens, including a line-wrapped token; ordinary source text extraction is not treated as a chemical discrepancy. Main112 specifies methylated Tn5 adapters, methyl-dCTP end repair, a saved ten-percent QC aliquot before bisulfite and a separate post-conversion PCR. Full source pointers, limits and local model will follow without claiming complete source review.
 
@@ -140,3 +140,25 @@ own methylated A/B stocks and the full MErev contact printed in Table S3.
 The predecessor supplies context for the assembly, with native stock
 occupancies, exact occupied primer contacts and index acquisition open.
 [Adey and Shendure, Methods](https://krishna.gs.washington.edu/documents/adey_genome_research_2012.pdf) · [Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/)
+
+## Hold review for publication (2026-12-20)
+
+The remaining source hold covered native assembly, library geometry and acquisition
+settings. The procedural sources the Methods delegate to have all been read in earlier
+bounded passes and rechecked here: Picelli 2014 (Tn5 production), Adey and Shendure 2012
+(Tn5mC-seq assembly context), Corces 2017 (Omni-ATAC lysis and wash), Suzuki 2018
+(BS-tagging methyl-dCTP fill-in), the Zymo D5030T guide and Agilent 600410-12 Rev. A.01.
+Lu et al. 2015 (Epigenomics 7:47, T-WGBS) is cited only as "similar to" for an end repair
+whose enzyme, units, buffer, nucleotides, time and temperature are all printed in the
+methyl-ATAC Methods. It supplies no procedural input and is outside the procedural scope.
+AMPure XP cleanups are standard bead selections at printed ratios. The i5/i7 primers are
+the printed Nextera index families; their standard Illumina handles need no exact manual
+revision (user decision, 2026-12-20).
+
+The hold is therefore discharged as modelled at the sequenced library. Open questions
+remain open and are stated on the page: study index members and lengths, loaded
+transposome populations, exact index cycles, and the primers of the analytical Taq QC
+PCR (Figure S6A names only the polymerase). Two published discrepancies are declared on
+the page and in the central register: the printed Klenow catalogue number M2012S versus
+the NEB M0212S product, and the published 75-base read versus the four 76-base
+parental SRA runs.

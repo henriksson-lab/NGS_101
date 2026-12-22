@@ -3,16 +3,17 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Segment, Scene, feature, revcomp, panel, protocol_graph_panels, strand_row
+from chemdraw import Construct, Segment, Scene, complement_segments, feature, revcomp, panel, protocol_graph_panels
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SourceDiscrepancy, SourceClaim, DetailView, Highlight
 from illumina import PE_PCR_PRIMER_2
 from circular import CircularizationGeometry
-from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import Drawing
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 from page import head,info
-from protocol_graph import SequencingPlan,AnnotationSlot
+from protocol_graph import DepositedReadLayout, SequencingPlan, AnnotationSlot
+import seqprimers as sp
 from spacer_backbone import DNA, VariableDNA, C18, Backbone, StopHypothesis, bind_suffix, extend_to_linker
 SOURCE=('Zarnegar et al. 2016, doi:10.1038/nmeth.3840, published Online Methods '
         'adapter construction and RNA-to-library preparation; PMC5477425 manuscript comparison')
@@ -25,9 +26,18 @@ P6TALL='TTTCCCCTTGTGTGTGAAGCGAAGGGTA'
 P3SOLEXA=PE_PCR_PRIMER_2
 P6SOLEXA='AATGATACGGCGACCACCGAGATCTACACTCTTTCCCCTTGTGTGTGAAGCGAAGGGTA'
 P6SEQUENCING='CACTCTTTCCCCTTGTGTGTGAAGCGAAGGGTA'
-BOUNDARY=('The spacer-bearing RT primer and cDNA circle are retained as typed ordered '
-          'backbones. The first extension is conditional on an explicitly inferred C18 '
-          'polymerase-stop hypothesis. Actual source two-PCR finishing is declared at a coarse product-class level; full occupied products, acquired read geometry and final-version applicability remain unresolved.')
+BOUNDARY = ("The candidate linear PCR1 product follows one inferred C18 stop. "
+            "The complete PCR2 construct derives from its exact primer contacts. "
+            "Other spacer behavior and PCR product classes remain open.")
+VOR = "https://static1.squarespace.com/static/545670d1e4b00fca3d64d933/t/573503fd40261dc8813e85e4/1463092226169/irCLIP.pdf"
+READ1 = sp.custom("Read 1", "Printed custom P6 sequencing primer", P6SEQUENCING,
+                  "Zarnegar et al. 2016, Online Methods, irCLIP library oligonucleotide sequences")
+FINAL_CAPTION = "Inferred P6/P3-ended barcode1 library from the C18-stop model"
+DEPOSITED_READS = tuple(
+    DepositedReadLayout(run, (("Read 1", 76),),
+        f"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id={run}&rettype=full&retmode=xml")
+    for run in ("SRR3199719", "SRR3199720")
+)
 
 
 def rt_primer_backbone():
@@ -94,6 +104,45 @@ def conditional_pcr1_landings(circle, extension):
                      to=site, pair=('paired 3′ suffix', 'matching interval'),
                      unpaired=(tail,), label=name)
         yield scene
+
+
+def _extend_copy(strand, primer, footprint):
+    return PrimerExtension(strand, primer, footprint, BOUNDARY).product()
+
+
+def conditional_pcr1_product(extension, p3, p6):
+    # Only the linker-free extension can enter an ordinary DNA copy calculation.
+    if any(isinstance(node, C18) for node in extension.product.nodes):
+        raise ValueError("A spacer-bearing backbone cannot be treated as ordinary DNA")
+    template = Construct(tuple(
+        Segment("Captured RNA sequence", "XXXX", placeholder=True, inferred=True,
+                note="Representative interval; source insert length and bases are unassigned.")
+        if isinstance(node, VariableDNA) else
+        Segment(node.name, node.sequence, feature=node.feature,
+                placeholder=bool(set(node.sequence) - set("ACGT")), inferred=True)
+        for node in extension.product.nodes
+    ), name="Inferred founding P6tall copy")
+    terminal = Backbone((DNA("copied adapter-side tract",
+                             "".join(node.sequence for node in extension.product.nodes[-2:])),))
+    landing = bind_suffix(terminal, p3.top(), block_name="copied adapter-side tract")
+    opposite = _extend_copy(template, p3, landing.end - landing.start)
+    top = _extend_copy(opposite, p6, len(p6))
+    if Construct(complement_segments(list(top))).top().upper() != opposite.top().upper():
+        raise ValueError("Conditional PCR1 strands must complement each other")
+    return Construct(list(top), name="Inferred linear PCR1 product under the C18-stop model")
+
+
+def conditional_pcr2_product(template, p3, p6):
+    opposite = _extend_copy(template, p3, len(P3TALL))
+    sense = _extend_copy(opposite, p6, len(P6TALL))
+    full_opposite = _extend_copy(sense, p3, len(p3))
+    if Construct(complement_segments(list(sense))).top().upper() != full_opposite.top().upper():
+        raise ValueError("Conditional PCR2 strands must complement each other")
+    labels = ("P6solexa", "N5 copy", "Barcode1 complement", "N3 copy",
+              "W3 copy", "Captured RNA sequence", "P3solexa complement")
+    return Construct(tuple(replace(part, name=label)
+                           for part, label in zip(sense, labels, strict=True)),
+                     name="Inferred barcode1 irCLIP final duplex")
 
 
 @dataclass(frozen=True)
@@ -231,7 +280,7 @@ def protocol_graph():
     actual_adapter = prior.chemical_state
     joined=g.product('ligated_rna','RNA–adapter junction with internal IR800CW and 3-prime biotin retained',
                      MaterialKind.MOLECULAR,state=actual_adapter.scene(ligated=True, rna_fragment=fragment))
-    g.react('ligate','Ligate preadenylated DNA adapter to RNA (16 °C overnight, PEG400)',
+    g.react('ligate','Link the activated adapter to the RNA 3′ end',
             StepKind.LIGATION,((rna,InputRole.TEMPLATE),(prior,InputRole.STRUCTURAL),
                                (ligase,InputRole.CATALYST)),(joined,),
             geometry=AdapterLigationGeometry.known('single-strand',rna.state,actual_adapter.scene(),
@@ -256,7 +305,7 @@ def protocol_graph():
     lpa=g.input('linear_polyacrylamide','Source3µllinearpolyacrylamide carrier',K.MOLECULAR)
     recovered=clean('rna_precipitation',recovered,'NaCl/ethanol precipitation and75percent wash;15µlresuspension',lpa)
     recovered=qc('rna_recovery_qc',recovered,'Source1µlof15µlRNA dot blot')
-    recovered=select('rna_rt_aliquot',recovered,'Source13.75µl RNA for RT; residual actual stock unexpanded')
+    recovered=select('rna_rt_aliquot',recovered,'Allocate the recovered adapter-bearing RNA for reverse transcription')
     primer=rt_primer_backbone()
     primer_input=g.input('rt_primer','manuscript barcode1 RT primer: phosphorylated DNA with two C18 links',
                          MaterialKind.OLIGO,state=tuple(primer.rows()),chemical_state=primer)
@@ -273,7 +322,7 @@ def protocol_graph():
     hybrid=g.product('rt_hybrid','INFERRED adapter-arm landing; RNA–cDNA hybrid with spacer-bearing cDNA',
                      MaterialKind.MOLECULAR,state=tuple(linear.rows()),
                      chemical_state=SpacerMixture(linear,('RNA template with biotin adapter retained',)),inferred=True)
-    g.react('reverse_transcribe','TGIRT-III RT (60 °C, 2 h); exact landing/copy inferred from printed arm',
+    g.react('reverse_transcribe','Copy the tagged RNA with TGIRT-III',
             StepKind.REVERSE_TRANSCRIPTION,((preincubated,InputRole.TEMPLATE),(primer_carried,InputRole.STRUCTURAL),(nts,InputRole.STRUCTURAL),
                                            (enzyme_carried,InputRole.CATALYST)),(hybrid,))
     beads=g.input('streptavidin','MyOne Streptavidin C1 Dynabeads',MaterialKind.SELECTION)
@@ -306,7 +355,7 @@ def protocol_graph():
     closed=g.product('cdna_circle','INFERRED closed cDNA backbone; both C18 links and GGATCC retained',
                      MaterialKind.MOLECULAR, state=Drawing((*circle.rows(), *elution_companions.rows())),
                      chemical_state=SpacerMixture(circle,eluate.chemical_state.other_material),inferred=True)
-    g.react('circularize','CircLigase II (60 °C, 1.5 h); preserve all covalent backbone nodes',
+    g.react('circularize', 'Close the cDNA while retaining both C18 linkers',
             StepKind.CIRCULARIZATION,((eluate,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),(closed,),
             geometry=CircularizationGeometry.known('single-strand intramolecular ligation',
                 statement='The manuscript prints a phosphorylated RT primer and cDNA circularization. C18 links remain in the substrate.'))
@@ -347,27 +396,28 @@ def protocol_graph():
         return enz,nt,buf
     enzyme1,nt1,buf1=mastermix('pcr1_mix','Source15µl2xPhusionHF-PCRMasterMix')
     dye=g.input('sybr_green','Source0.5µl15xSYBRGreenI actual molecular qPCR dye',K.MOLECULAR)
-    pcr_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
+    pcr_source = 'Zarnegar et al. 2016, published Online Methods, irCLIP library construction pp. 6–7'
     pcr1_program = g.input(
         'pcr1_program', '98 °C for 2 min, then up to 15 cycles of 98 °C for 15 s, '
         '65 °C for 30 s and 72 °C for 30 s. Acquire at extension and stop at the fluorescence knee.',
         K.CONDITION, source=pcr_source,
     )
-    pcr1_interval = Scene()
-    pcr1_interval.strand('P6tall complement', [
-        Segment('PCR1 interior', '[PCR1 interval]', placeholder=True, inferred=True),
-        Segment('Copied PCR1 P6tall primer', revcomp(p6.state.top()), inferred=True),
-    ], label='INFERRED — P6tall-complement strand in the linear PCR1 product')
-    product1=g.product('pcr1_product','Linear PCR1 product classes; complete structures unassigned',
-                       K.MOLECULAR,state=pcr1_interval,inferred=True,source=pcr_source)
-    g.react('pcr1','Source real-time PCR1: programmed15cycles but stop at exponential-growth knee',S.PCR,((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),(enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL),(pcr1_program,R.CONDITION)),(product1,),geometry=PCRGeometry.unavailable(clean_circle.state,reason='Source actual two-primer amplification retained; full cycle-dependent occupied C18 products and binding geometry unassembled. Analytical first-extension hypothesis is not substituted for whole PCR.'))
-    selected1=clean('pcr1_size1',product1,'Actual first size selection:4.5µlisopropanol+54µlAMPure;10µlwater')
-    selected2=clean('pcr1_size2',selected1,'Actual second size selection:1.5µlisopropanol+18µlAMPure; elution step follows')
-    pcr2stock=g.input('pcr2_elution_primers','Source10µl500nMP3solexa/P6solexa oligo mix used as size-selection eluent',K.MOLECULAR)
-    eluate2=g.product('pcr2_template','Source selected PCR1 template component in primer-containing eluent',K.MOLECULAR,state=selected2.state,chemical_state=selected2.chemical_state)
-    p3s=g.product('p3solexa','Source retained P3solexa component from actual eluent',K.OLIGO,state=Construct([Segment('P3solexa',P3SOLEXA)]))
-    p6s=g.product('p6solexa','Source retained P6solexa component from actual eluent',K.OLIGO,state=Construct([Segment('P6solexa',P6SOLEXA)]))
-    elution_conditions=g.input('pcr2_elution_conditions','Source bead elution in primer-containing mix; time/temperature unassigned',K.CONDITION)
+    pcr1_reference = conditional_pcr1_product(extension, p3tall.state, p6.state)
+    product1 = g.product('pcr1_product', 'Linear PCR1 product, illustrated under the C18-stop model',
+                         K.MOLECULAR, state=pcr1_reference, inferred=True, source=pcr_source)
+    g.react('pcr1', 'Amplify the recovered cDNA circle with P6tall and P3tall', S.PCR,
+            ((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),
+             (enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL),(pcr1_program,R.CONDITION)),
+            (product1,), geometry=PCRGeometry.unavailable(clean_circle.state,
+                reason="The printed P6tall contact and inferred C18 stop yield one candidate founding "
+                       "strand. P3tall then pairs to the copied adapter-side tract."))
+    selected1=clean('pcr1_size1', product1, 'Apply the first PCR1 bead size selection')
+    selected2=clean('pcr1_size2', selected1, 'Apply the second PCR1 bead size selection')
+    pcr2stock=g.input('pcr2_elution_primers','P3solexa/P6solexa PCR2 primer mix used as the bead eluent',K.MOLECULAR)
+    eluate2=g.product('pcr2_template','Selected PCR1 product in the primer-containing eluate',K.MOLECULAR,state=selected2.state,chemical_state=selected2.chemical_state)
+    p3s=g.product('p3solexa','P3solexa carried in the eluate',K.OLIGO,state=Construct([Segment('P3solexa',P3SOLEXA)]))
+    p6s=g.product('p6solexa','P6solexa carried in the eluate',K.OLIGO,state=Construct([Segment('P6solexa',P6SOLEXA)]))
+    elution_conditions=g.input('pcr2_elution_conditions','Bead elution in 10 µL of 500 nM primer mix; the Methods give no elution time or temperature',K.CONDITION)
     g.react('pcr2_elute','Elute selected product directly into source PCR2 primer mix; no later fresh primer addition',S.EXTRACTION,((selected2,R.TEMPLATE),(pcr2stock,R.STRUCTURAL),(elution_conditions,R.CONDITION)),(eluate2,p3s,p6s))
     enzyme2,nt2,buf2=mastermix('pcr2_mix','Source fresh10µl2xPhusionHFmastermix')
     pcr2_program = g.input(
@@ -376,19 +426,18 @@ def protocol_graph():
         K.CONDITION, source=pcr_source,
     )
     g.declare_reviewed_scope((pcr1_program.id, pcr2_program.id), pcr_source)
-    pcr2_reference = Construct([
-        Segment('Unknown PCR2 interval downstream of the read start', '[internal interval]',
-                placeholder=True, inferred=True),
-        Segment('Complementary PCR2 P6 arm', revcomp(P6SOLEXA), inferred=True),
-    ])
-    product2=g.product('pcr2_product','Source final PCR2 library with inferred copied P6 interval; complete molecule unresolved',K.MOLECULAR,state=pcr2_reference)
-    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION),(pcr2_program,R.CONDITION)),(product2,),geometry=StrandPCRGeometry(
-        eluate2.state, (PCRStrandContact('P6tall complement', p6s.id, p6s.state,
-                                         len(P6TALL)),),
-        'The full P6tall sequence is the 3′ portion of P6solexa and can pair to its '
-        'copied interval in the selected PCR1 product. The P3 contact, C18-dependent '
-        'founding copy and complete library remain unassigned.', template_id=eluate2.id))
-    library=clean('final_cleanup',product2,'Source36µlAMPure;2x70percentwash;20µlwater')
+    pcr2_reference = conditional_pcr2_product(eluate2.state, p3s.state, p6s.state)
+    product2 = g.product('pcr2_product', 'Inferred library from P6solexa and P3solexa',
+                         K.MOLECULAR, state=pcr2_reference, inferred=True)
+    g.react('pcr2', 'Add P6 and P3 sequencing arms to the selected PCR1 duplex', S.PCR,
+            ((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),
+             (enzyme2,R.CATALYST),(buf2,R.CONDITION),(pcr2_program,R.CONDITION)), (product2,),
+            geometry=PCRGeometry.exact(
+                eluate2.state,
+                PCRPrimer("P6solexa", P6SOLEXA, len(P6TALL), inferred=True),
+                PCRPrimer("P3solexa", P3SOLEXA, len(P3TALL), inferred=True),
+                statement=BOUNDARY))
+    library=clean('final_cleanup', product2, 'Recover the final library on AMPure beads')
     qc_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
     qc_aliquot=g.product('library_qc_qc','Source 1–2 µl final library aliquot',K.QC,state=library.state)
     retained=g.product('library_qc_remaining','Remaining final sequencing library',
@@ -405,14 +454,11 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'The measured aliquot remains separate from the sequencing contribution.'))
     g.declare_reviewed_scope(('library_bioanalyzer','measure_library_qc'),qc_source)
     loaded=select('loading',retained,'Selected source sequencing library contribution; volume/run cycles/pooled sample allocation unassigned',kind=K.LIBRARY)
-    g.sequence(loaded,SequencingPlan(limitation='Associated manuscript prints custom P6sequencing primer, but acquired read cycles, readend count, full native final sequencing geometry and sample loading/pooling remain unassigned in this model.',acquisition='unspecified'))
-    sequencing_primer = Construct([Segment('Printed custom P6 sequencing primer', P6SEQUENCING)])
-    read_contact = PrimerExtension(
-        loaded.state, sequencing_primer, len(P6SEQUENCING),
-        'The complete custom P6 primer pairs to the copied terminal tract of P6solexa '
-        'in a representative PCR2 strand. It faces the unresolved internal interval.')
-    g.annotate(DetailView('pcr2', 'INFERRED — Custom P6 sequencing primer on the copied PCR2 arm',
-                          read_contact.statement, state=read_contact.rows()))
+    g.sequence(loaded, SequencingPlan(
+        library=loaded.state, primers=(READ1,), acquired_roles=("Read 1",), deposited_reads=DEPOSITED_READS,
+        limitation="The inferred barcode1 DNA shows the source's custom P6 entry. "
+                   "The two archived hnRNP-C runs establish their deposited spans. "
+                   "Barcode-to-run assignments, exact instrument cycles and sample pooling remain open."))
     circle_contact, _ = conditional_pcr1_landings(clean_circle.chemical_state.backbone, extension)
     g.annotate(DetailView('pcr1', 'INFERRED — P6tall contact on the retained circle',
                           'The printed P6tall suffix pairs within the P6 handle on the retained '
@@ -465,7 +511,17 @@ def selftest():
     c('actual PCR2 consumes retained eluent primer','p3solexa' in ports('pcr2'),True)
     c('PCR2 oligos originate in source elution step',g.steps['pcr2_elute'].outputs,('pcr2_template','p3solexa','p6solexa'))
     c('source library QC typed',g.materials['library_qc_qc'].kind,MaterialKind.QC)
-    c('run acquisition not invented',next(iter(g.sequencing.values())).acquisition,'unspecified')
+    plan = g.sequencing['loading_selected']
+    c('candidate library ends reproduce both complete PCR2 primers',
+      (plan.library.top()[:len(P6SOLEXA)], plan.library.top()[-len(P3SOLEXA):]),
+      (P6SOLEXA, revcomp(P3SOLEXA)))
+    c('printed P6 primer opens at the reversed N5 window',
+      sp.locate(plan.library, READ1).reads_from, 'N5 copy')
+    c('barcode1 and all random blocks remain in sequencing orientation',
+      tuple(part.top for part in plan.library if part.feature),
+      ('NNNNN', 'CGTGAT', 'NNN', 'WWW'))
+    c('two matched original archive examples each deposit a 76-base read',
+      tuple(layout.reads for layout in plan.deposited_reads), ((('Read 1', 76),), (('Read 1', 76),)))
     from checks import Source,have
     from storage import sources_root
     import re
@@ -485,55 +541,44 @@ def selftest():
 ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditions','phospho_precipitation_conditions','phospho_precipitation','preadapter_half','preadapter_precipitation_conditions','preadapter_precipitation','adapter_pni','adapter_dilution','adapter_column_split','adapter_columns_conditions','adapter_columns','peer_adapter_columns_conditions','peer_adapter_columns','adapter_elution_pool','adapter_ligation_aliquot','proteinase_qc','rna_extraction_conditions','rna_extraction','linear_polyacrylamide','rna_precipitation_conditions','rna_precipitation','rna_recovery_qc','rna_rt_aliquot','anneal_rt','rt_nucleotides','rt_preincubation','conditional_extend','pcr1_primer_stock','pcr1_primer_components','pcr1_mix_stock','pcr1_mix_components','sybr_green','pcr1','pcr1_size1_conditions','pcr1_size1','pcr1_size2_conditions','pcr1_size2','pcr2_elution_primers','pcr2_elution_conditions','pcr2_elute','pcr2_mix_stock','pcr2_mix_components','pcr2','final_cleanup_conditions','final_cleanup','library_qc','loading','loading_selected')
 
 def render_page():
-    from seqprimers import read_spec, read_spec_table
-
-    g=protocol_graph().require_publishable()
-    primer=rt_primer_backbone();circle=linear_cdna_backbone().close();first=conditional_first_extension(circle)
-    _, p3_site = conditional_pcr1_landings(circle,first)
-    return assemble_page(g,(head('irCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>irCLIP</h1>',
-      info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>.'),
-      '<p class="research-notes"><a href="01_irclip.html">Research notes</a></p>',
-      '<h2 id="sequencing-readout">Sequencing readout</h2>',
-      read_spec_table((
-          read_spec('Sequencing output', 'unassigned',
-                    'Source lists the custom P6 sequencing primer; native read placement unresolved',
-                    'include'),
-      ), 'Read-end count, cycles, and pooling or loading amounts remain unassigned.'),
-      '<p>The sequence copied from captured RNA provides the genomic alignment '
-      'used to call RT-stop clusters. The published analysis collapses duplicate '
-      'reads before trimming 5′ barcodes and 3′ adapters. The displayed barcode1 '
-      'RT primer carries inline <code>ATCACG</code>. The molecular-identifier '
-      'role of its W3/N3/N5 blocks is inferred from the degenerate barcode and '
-      'duplicate processing.</p>',
-      panel([strand_row(g.materials['loading_selected'].state)],
-            caption='INFERRED — retained PCR2 interval compatible with the custom P6 primer. The primer faces the unresolved internal interval.'),
-      info('The complete occupied library and whether polymerase stops at or reads through '
-           'the C18 spacers remain unresolved. The C18-stop model is available below as a '
-           'conditional primer-contact view.'),
-      '<h2>From recovered RNA to the selected PCR2 library</h2>',
-      '<p>The infrared/biotin adapter ligates to the trimmed post-IP RNA. '
-      'Reverse transcription copies that RNA and adds the inline barcode carried '
-      'by the primer. Adapter biotin lets streptavidin retain the RNA–cDNA hybrid. '
-      'The released cDNA closes into a circle with both C18 spacers still in its '
-      'backbone. PCR1 uses the circle, and PCR2 adds the sequencing arms to '
-      'the selected PCR1 size fraction.</p>',
-      AnnotationSlot.INTRO,
-      protocol_graph_panels(g, collapse_precursors=True, first_view=(
-          ('ligated_rna', 'rna_3oh'),
-          ('captured_hybrid', 'preincubated_rna'),
-          ('cdna_circle', 'captured_hybrid'),
-          ('pcr1_product', 'recovered_circle'),
-          ('pcr2_product', 'pcr1_size2_retained'),
-      )),
-      '<details><summary>Modified RT primer, PCR oligos and reaction settings</summary>',
-      panel(primer.rows(),caption='Source barcode1 RT primer: both non-nucleotide C18 linkers retained; they are not DNA bases.'),
-      '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq><br>Custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq></p>',
-      '<p>PCR1 is monitored in real time and stopped at the exponential-growth knee within the programmed 15 cycles. Two bead size selections precede elution into the actual PCR2 primer mix, addition of fresh master mix and three PCR2 cycles. The conditional first-copy panel below is an analytical reference, not an extra physical aliquot or PCR reaction.</p>',
-      '</details>',
-      '<details><summary>Conditional PCR contacts and C18 topology</summary>',
-      AnnotationSlot.AFTER_WORKFLOW,
-      panel(p3_site.rows(),caption='INFERRED PCR1 footprint — P3tall lands across the copied '
-            'adapter-arm and RT-tail boundary on the conditional P6tall copy. This match '
-            'depends on the C18-stop hypothesis.'),
-      panel(circle.rows(),caption='INFERRED — circle opened only for display; both source C18 nodes remain.'),panel(first.product.rows(),caption='INFERRED analytical reference only — first P6 extension under explicit stop hypothesis; not the unique actual PCR1 product.'),'</details>',
-      '</div>'))
+    g = protocol_graph().require_publishable()
+    primer = rt_primer_backbone()
+    circle = linear_cdna_backbone().close()
+    first = conditional_first_extension(circle)
+    _, p3_site = conditional_pcr1_landings(circle, first)
+    return assemble_page(g, (
+        head('irCLIP'), '<div class="wrap" data-protocol-complete="true"><h1>irCLIP</h1>',
+        info(f'<a href="{VOR}">Zarnegar et al. 2016, published Online Methods</a>.'),
+        '<p><a href="01_irclip.html">Research notes</a> · <a href="#sequencing-readout">Readout</a></p>',
+        '<h2>From recovered RNA to the selected PCR2 library</h2>',
+        '<p>The infrared/biotin adapter ligates to the trimmed post-IP RNA. '
+        'Reverse transcription copies the RNA and carries the RT primer’s inline barcode into the cDNA. '
+        'Streptavidin retains the RNA–cDNA hybrid through the adapter biotin. '
+        'The released cDNA closes into a circle with both C18 spacers in its backbone.</p>',
+        '<p>The inferred P6tall founding copy crosses the circle closure and stops at a C18 linker. '
+        'P3tall binds the resulting adapter-side sequence. The selected linear PCR1 product supplies '
+        'the two sites where P6solexa and P3solexa add the full sequencing arms.</p>',
+        AnnotationSlot.INTRO,
+        protocol_graph_panels(g, collapse_precursors=True,
+                              first_view=(('final_cleanup_retained', 'rna_3oh'),)),
+        SequencingReadout('loading_selected',
+            note='The barcode1 example follows one C18-stop model. The printed P6 primer reads '
+                 'the reverse complement of the RT-primer prefix, followed by sequence corresponding '
+                 'to the captured RNA.',
+            caption=FINAL_CAPTION,
+            reads=(SourceRead('Read 1', 'Run-specific',
+                'N5, barcode1 CGTGAT, N3, W3, then the RNA-derived insert used to map the RT stop.',
+                'extract_then_include'),),
+            after_html='<p>The published analysis collapses duplicate reads before trimming the 17-base '
+                       '5′ prefix and the 3′ adapter.</p>'),
+        '<details><summary>Modified RT primer and complete oligo orders</summary>',
+        panel(primer.rows(), caption='Source barcode1 RT primer with both non-nucleotide C18 links.'),
+        '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq></p>',
+        '</details>',
+        '<details><summary>C18 copying model and PCR1 contacts</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        panel(p3_site.rows(), caption='P3tall pairs across the copied adapter-arm and RT-tail boundary. '
+                                       'This contact assumes the illustrated C18 stop.'),
+        panel(circle.rows(), caption='The displayed circle retains both source-written C18 nodes.'),
+        panel(first.product.rows(), caption='Inferred first P6 copy under the C18-stop hypothesis.'),
+        '</details>', '</div>'))

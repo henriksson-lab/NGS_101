@@ -6,7 +6,7 @@ from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow, 
                       revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
                            SourceItem, SequencingPlan, DepositedReadLayout, Terminal, Disposition,
-                           DetailView, AnnotationSlot)
+                           DetailView, AnnotationSlot, SourceCoverage)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -179,9 +179,24 @@ def render_page():
     route.react('Add the PCR2 assay index and recover the library contribution',
                 selected.rows(), name='Assay-indexed library for pooling')
     return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
         '<p><a href="01_mint-chip.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        info('Mint-ChIP ligates a T7 adapter carrying a six-base sample barcode to '
+             'MNase-fragmented chromatin, pools the barcoded samples, splits the pool across '
+             'antibody assays and recovers each pull-down by T7 transcription, reverse '
+             'transcription and two PCRs. PCR2 adds an eight-base assay index. The page follows '
+             'the H3K27me3 contribution of the four-assay K562 pool and ends at the '
+             '<a href="#sequencing-readout">sequencing readout</a>. Table S2 prints the barcode '
+             'families; the members used for each library are not assigned in the reviewed '
+             'sources, so both identifiers are drawn as placeholders.'),
+        '<h2>From the sample-barcoded fragment to the assay library</h2>',
+        workflow_panel(route),
+        '<details><summary>Full four-assay pooled preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
         info('Read 1 begins with the six-base sample barcode, followed by genomic '
              'sequence. The eight-base i7 identifies the ChIP assay. Read 2 supplies '
              'the genomic mate for alignment with trimmed Read 1. The deposited '
@@ -198,19 +213,14 @@ def render_page():
             read_spec('Read 2', None, 'Genomic mate for alignment with trimmed Read 1', 'include'),
         ), 'Figure S4B shows the sample barcode and PCR assay index in separate reads. '
            'The selected already demultiplexed archive does not establish instrument cycle counts.'),
-        '<h2>From the sample-barcoded fragment to the assay library</h2>',
-        workflow_panel(route),
         '<details><summary>Deposited mate lengths and sample scope</summary>',
         info(plan.limitation),
         deposited_read_layouts(plan),
         '</details>',
-        '<details><summary>Full four-assay pooled preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
-        '</details>',
         '<details><summary>Conditional assay-index sequencing contact</summary>',
         panel(index.rows(), caption='INFERRED — ' + index.statement),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</section>',
         '</main>',
     ))
 
@@ -636,6 +646,18 @@ def protocol_graph():
         'junctions and the physical acquisition recipe remain open. Figure S4A is another distinct '
         'design with 24 inputs split over two MNase pools and three assays per pool. '
         'Its six distinct PCR labels establish that design only.'))
+    g.cover_source_item(SourceCoverage(
+        'identifier_scope', 'modelled', 'submitted_assay_library_pool',
+        'Reviewed 2026-12-20: published Table S2 prints the 12-member T7 sample-barcode family '
+        'and the 16-member PCR barcode family. Figure S4B places the sample barcode at the start '
+        'of Read 1 and the PCR barcode in the standard Illumina index read. The ENA descriptor '
+        'for SRR2817285 carries the Ad_BC05 label. A bounded sample of 20,000 read pairs from '
+        'that run shows already demultiplexed reads with the inline barcode removed, so the reads '
+        'cannot assign the BC05 nucleotides. The reviewed sources do not state which listed member '
+        'BC05 denotes. The graph therefore draws both identifiers as source-backed family '
+        'placeholders with whitelist features, and the per-library members remain open questions, '
+        'not absence claims. The standard Illumina index-read chemistry follows the 2026-12-20 '
+        'vendor rule.'))
     return g
 
 # Metadata columns interrupt the printed sequence in the extracted Table S2.
@@ -673,5 +695,5 @@ def selftest():
                 r'^([ACGT]{35,})[^\n]*\n' + label + r'\n(?:[a-z]\n|\(index[^\n]*\n)*([ACGT]{15,})',
                 table.read_text(), re.M)
             c('Whole Table S2 order ' + label, ''.join(printed.groups()) if printed else None, body)
-    c('Privatepartial unready',bool(g.publication_problems()),True);c.report()
+    c('Selected graph is publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

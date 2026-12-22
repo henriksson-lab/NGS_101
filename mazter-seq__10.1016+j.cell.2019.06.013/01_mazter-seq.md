@@ -39,14 +39,14 @@ The graph follows the source operations through the library but shows the select
 
 ## Sequencing and interpretation
 
-🟢 Published Results specify paired-end sequencing; Methods name NextSeq500. The standard TruSeq Read 1 and Read 2 primers pair across their full lengths on opposite strands of the selected PCR duplex. Read 1 faces the copied insert and Read 2 faces the adapter-variable tract preceding the insert. The rendered contacts are conditional. The loaded run primers, exact cycles and index acquisition remain unassigned. ACA-site start/end versus read-through counting is computational; it does not physically remove uncut molecules. The quantifiable site-distance threshold is library-dependent in the published analysis, not a universal fixed biological cutoff.
+🟢 Published Results specify paired-end sequencing; Methods name NextSeq500. The standard TruSeq Read 1 and Read 2 primers pair across their full lengths on opposite strands of the selected PCR duplex. Read 1 faces the copied insert and Read 2 faces the adapter-variable tract preceding the insert. 🟡 Library PCR F and R in the publisher workbook are the standard TruSeq universal and indexed P7 primer orders, so under the 2026-12-20 standard-vendor-chemistry rule the page draws the standard Illumina Read 1, Read 2 and Index 1 primers as inferred contacts on that duplex. The Index 1 primer pairs on the PCR R arm next to its 8-base internal index interval. Instrument cycles are not published (the archive stores 42 + 42 bases), and Index 1 acquisition and the sample assignment of the index remain open. ACA-site start/end versus read-through counting is computational; it does not physically remove uncut molecules. The quantifiable site-distance threshold is library-dependent in the published analysis, not a universal fixed biological cutoff.
 
 ## Deferred questions
 
-- Resolve the library’s sample-specific barcode and index assignments and confirm sequencing-primer contacts for the deposited run. The IVT route remains outside this model.
+- Resolve the library’s sample-specific barcode and index assignments. The whole mmc7 workbook was read on 2026-12-20 and contains no sample-assignment table (single pass; no absence claim). The IVT route remains outside this model.
 - Inspect the directly cited Imanishi et al.2017 MazF methyl-sensitivity original and historical reagent documentation for the terminal chemistry; no mechanism is asserted from the reagent name alone.
-- Inspect remaining original figures/tables and the optional IP/calibration routes and their source-linked predecessors. Results describe the synthetic calibration RNA as88nt, whereas the IVT Methods describe103nt; the model does not select a value or reconstruct those controls before the Table S7 comparison.
-- Reconstruct run primers, actual index membership and cycle layout. A second independent source/linked-material review has not occurred; no missing-information claim is accepted.
+- Inspect remaining original figures/tables and the optional IP/calibration routes and their source-linked predecessors. Published discrepancy: Results describe the synthetic calibration RNA as 88 nt, whereas the IVT Methods describe 103 nt; the printed mmc7 IVT1 and IVT2 orders are each {{= len(mazter.IVT1) }} nt, agreeing with Results. The model does not reconstruct those controls; the conflict is shown on the page and in the central discrepancy register.
+- Reconstruct actual index membership and the instrument cycle layout. A second independent source/linked-material review has not occurred; no missing-information claim is accepted.
 
 ## Bounded publication review, 30 October 2026
 
@@ -141,7 +141,7 @@ index acquisitions and loaded primer stocks remain open.
 
 🟡 The named mRNA-DIRECT 61012 guide verifies the bead-bound dT25 probe. The preview shows its full contact on a selected sufficiently long poly(A) tail. The study also names a separate large-input kit, and the archived replicate does not assign the capture kit or tail occupancy. [Thermo Fisher 61012 guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_mRNA_direct_man.pdf)
 
-🟡 The inferred standard TruSeq Read 1 starts in the copied insert. Read 2 first passes through the ten-base variable 3ILL tract and enters the insert in the opposite direction. The diagram derives these boundaries from the same PCR product carried into the sequencer. The actual primer stocks, cycle mask and index acquisition remain open. No reads were sampled because the selected source review still has delegated procedures to check. [Defining Methods](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)
+🟡 The inferred standard TruSeq Read 1 starts in the copied insert. Read 2 first passes through the ten-base variable 3ILL tract and enters the insert in the opposite direction. The diagram derives these boundaries from the same PCR product carried into the sequencer. These are inferred standard Illumina contacts; the cycle mask and index acquisition remain open. No reads were sampled because the selected source review still has delegated procedures to check. [Defining Methods](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)
 
 ### Cited first-strand procedure
 

@@ -96,6 +96,12 @@ occupied sites on the native PCR inputs remain open.
 
 ## Final libraries and reads 🟡
 
+The open preparation follows the printed Truseq-i5 and retained ATAC
+bead intervals through pooling, and shows the Bio-Tso/ISPCR-derived end
+through bead capture. Each final PCR shows the representative indexed
+product before its size selection. The native primer contacts and the
+intervals outside these windows remain open as described below.
+
 Derived from the Table 7 primers, the step order and the matching 10x kit guide.
 
 The defining paper names Multiome bundle PN-1000283. Its linked
@@ -154,3 +160,7 @@ unassigned.
 
 
 The cited UDA Multiome protocols.io v1 places Quenching Agent addition and mixing in steps 4.1–4.2, before GEM cleanup in step 5. The graph preserves the barcoded GEM state through the reaction stop and then opens the emulsion. Occupied RNA and barcode-ligation geometry remain open.
+
+## Primer-site wording (2026-12-20)
+
+🔴 10x CG000338 does not print its ATAC Tn5 adapter, the Multiome TSO or the gel-bead RNA oligo. The well-index PCR view therefore does not draw the opposite ATAC end or the cDNA primer sites. The Partial TSO / Bio-Partial TSO contacts rest only on the Table 7 primer sequence. Page text now says this instead of calling the sites unassigned. Next step: draw the standard Nextera Read 2N (S7–ME) end as inferred, following the 2026-12-20 standard-chemistry rule.

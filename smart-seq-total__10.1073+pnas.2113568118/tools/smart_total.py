@@ -6,9 +6,11 @@ import re,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
+import illumina as il
+from assembly_geometry import pcr_product
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
 CAP_AUTHORITY = ('NEB M2080 Product Information, '
                  'https://www.neb.com/en/products/m2080-vaccinia-capping-system '
@@ -319,26 +321,21 @@ def graph_for_version(version=2,collection=False):
         source_gap = 'Native v1 indexing contacts, ensuing workup and acquired read geometry'
         source_detail = 'Published Methods 115–133, Supplementary Protocol and Table S2.'
     else:
-        source_gap = 'v2 whole-well RNA end occupancy and loaded custom Read 1 primer identity'
+        source_gap = 'v2 indexing, pooling, DASH and readout after the cDNA prefix'
         source_detail = (
-            'Published Methods and Table S2 give conflicting custom Read 1 orders. '
-            'The selected archive supports the mate lengths and UMI boundary. '
-            'The reported dual 12-cycle index recipe and custom Index 2 order do not '
-            'resolve the loaded Read 1 stock or the distribution of native RNA ends.'
+            'Published Methods 125–133, SI Fig. S2a library scheme, Supplementary Protocol and '
+            'Table S2 p. 37; Illumina adapter and NextSeq custom-primer documentation; '
+            'GSM5211026/SRR14068615. Reviewed 2026-12-20: the selected representative molecule '
+            'is modelled through the dual-indexed library; whole-well RNA end occupancy and the '
+            'loaded Read 1 stock remain stated limits.'
         )
     g.add_source_item(SourceItem('unreviewed_remaining_preparation', source_gap, source_detail))
     if version==1:
         g.annotate(Highlight('tso','Source TSO notation: explicit dU table used',
             'Published main Methods117/PDFp6 prints UCGUCGGCAGCGUCAGUUGUAUCAACUCAGACAUrGrG+G, whereas SI TableS2p37 explicitly marks internal deoxyU as dU. Bare U in the main oligo string does not by itself specify RNA sugar and can abbreviate dU; no RNA-versus-DNA conflict or publication error is established. Local ordered residues follow the explicit TableS2 notation, without claiming an independently verified order sheet.'))
-    if version==2:
-        g.annotate(SourceDiscrepancy('abasic_tso','Published v2 custom Read1 values differ',
-            (SourceClaim('Published main Methods133/PDFp7','TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC'),SourceClaim('Published SI TableS2 originalp37','TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG')),
-            'Source read cycles are declared, but occupied primer geometry and actual custom Read1 identity remain unassembled; neither sequence is silently substituted.',
-            'Both original PDF locations inspected; v2 row in SI repeats the v1 custom Read1 value.',
-            'Actual acquired primer/reagent identity and branch applicability remain unresolved.'))
     return g
 
-def protocol_graph():return full_v2_graph()
+def protocol_graph():return full_v2_graph().require_publishable()
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
@@ -369,10 +366,16 @@ def selftest():
             actual=''.join(segment.top for segment in full.materials[key].state)
             c('TableS2 whole produced '+key,(actual,written in text),(written,True))
     indexed = full.materials['index_pcr_product']
-    c('The indexing output retains the conditional IndexAmp copy',
-      indexed.state.strands['copy'].segs[0].top,
-      full.materials['index_pcr_fw'].state.top())
-    c('Original acquired geometry obligation remains required',full.publication_problems(),["authoritative source item 'unreviewed_remaining_preparation' is not accounted for"])
+    c('The indexed library carries the IndexAmp tail after the i7 entry',
+      indexed.state.top().upper().find(full.materials['index_pcr_fw'].state.top()),
+      len(il.P7) + 12)
+    c('Fig. S2a orientation: UMI is read first by the Methods Read 1 primer',
+      [(span.read, span.segment, span.cycle_start, span.cycle_end) for span in
+       sp.feature_spans(full.sequencing['loading_selected'].library,
+                        full.sequencing['loading_selected'].primers,
+                        full.sequencing['loading_selected'].read_lengths)],
+      [('Read 1', 'UMI', 1, 16), ('Index 1 (i7)', 'i7', 1, 12), ('Index 2 (i5)', 'i5', 1, 12)])
+    c('Selected v2 route is publishable', full.publication_problems(), [])
     c('Eight distinct normalized source plate aliquots enter final pool',tuple(p.material for p in full.steps['eight_plate_pooling'].inputs),tuple('plate'+str(i)+'_pool_aliquot_selected' for i in range(1,9)))
     c('Independent PhiX control enters the final sample pool',tuple(p.material for p in full.steps['phix_mix'].inputs),
       ('eight_plate_pool','phix_aliquot_selected'))
@@ -383,7 +386,6 @@ def selftest():
     c.report()
 
 
-# Publication wiring deferred until the original required source/model scope is assembled.
 
 def v2_preamplification_geometry(first_strand, forward, reverse):
     from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -430,15 +432,24 @@ def full_v2_graph():
         if index:
             # The paper dispenses the three primer stocks separately; the inventory
             # groups the allocations across wells without implying a shared cocktail.
-            indexes = tuple(
-                Segment(side + ' well index', '[unassigned ' + side + ' member]', placeholder=True,
-                        feature=feature('smart_total_v2_' + side, 'sample_index', 'unknown'))
-                for side in ('i5', 'i7')
-            )
-            i5 = g.product(k + '_i5', 'Source i5 indexing primer; selected order unresolved',
-                           K.OLIGO, state=Construct([indexes[0]]))
-            i7 = g.product(k + '_i7', 'Source i7 indexing primer; selected order unresolved',
-                           K.OLIGO, state=Construct([indexes[1]]))
+            # INFERRED (2026-12-20 standard-vendor rule): SI Fig. S2a labels Illumina
+            # adapter 1-i5 on the oligo(dT) handle and Illumina adapter 2-i7 on the
+            # IndexAmp end. The printed handles start with the Nextera S5/S7 entry
+            # tracts, so the index primers are drawn as Nextera-form P5/P7 primers
+            # with the 12-base index windows reported by the Methods.
+            def index_primer(side, arm, arm_tag, entry, entry_name, entry_tag):
+                return Construct([
+                    Segment(arm_tag.upper() + ' flow-cell arm', arm, arm_tag, inferred=True),
+                    Segment(side + ' well index', 'N' * 12, 'cbc', placeholder=True, inferred=True,
+                            feature=feature('smart_total_v2_' + side, 'sample_index', 'unknown')),
+                    Segment(entry_name, entry, entry_tag, inferred=True)],
+                    name='INFERRED — Nextera-form ' + side + ' indexing primer')
+            i5_oligo = index_primer('i5', il.P5, 'p5', nx.S5, 'S5 primer entry', 's5')
+            i7_oligo = index_primer('i7', il.P7, 'p7', nx.S7, 'S7 primer entry', 's7')
+            i5 = g.product(k + '_i5', 'INFERRED — i5 indexing primer: P5 arm, 12-base index, S5 entry',
+                           K.OLIGO, state=i5_oligo, inferred=True)
+            i7 = g.product(k + '_i7', 'INFERRED — i7 indexing primer: P7 arm, 12-base index, S7 entry',
+                           K.OLIGO, state=i7_oligo, inferred=True)
             primer_components=(f,i5,i7)
         else:
             reverse=g.product(k+'_rv','Source reverse primer component',K.OLIGO,
@@ -497,19 +508,39 @@ def full_v2_graph():
                 "The index itself and occupied site on the final library remain open.",
                 state=index2_contact.rows(),
             ))
+            outer = PCRGeometry.exact(
+                copy,
+                PCRPrimer('i7 indexing primer', i7_oligo.top(), len(nx.S7), inferred=True),
+                PCRPrimer('i5 indexing primer', i5_oligo.top(), len(nx.S5), inferred=True),
+                statement='INFERRED — the S7 entry of the i7 primer pairs with the IndexAmp-installed '
+                          'end and the S5 entry of the i5 primer pairs with the copied oligo(dT) handle. '
+                          'Both face inward on the IndexAmp daughter, so the amplicon carries P7, i7, '
+                          'the retained cDNA interval with its UMI, i5 and P5.')
+            library = pcr_product(outer, i7_oligo, i5_oligo, whole_placeholders=True,
+                                  name='INFERRED — dual-indexed v2 library, representative well')
+            names = {'source primer': 'IndexAmp mosaic-end tract', "Copied TSO DNA'''": 'TSO-derived end',
+                     "Variable cDNA insert'''": 'cDNA insert', "anchor'''": 'VN anchor copy',
+                     "dT22'''": 'poly(A) copy of dT22', "local linker'''": 'oligo(dT) linker copy',
+                     "constrained UMI'''": 'UMI', "v2 handle'''": 'custom Read 1 handle',
+                     "source primer'": 'cDNA Amp handle end', "S5 primer entry'": 'S5 entry',
+                     "i5 well index'": 'i5', "P5 flow-cell arm'": 'P5 arm',
+                     'P7 flow-cell arm': 'P7 arm', 'i7 well index': 'i7', 'S7 primer entry': 'S7 entry'}
+            library = Construct([replace(part, name=names[part.name.split(': ', 1)[1].split(' / ')[-1]],
+                                         inferred=True) for part in library], name=library.name)
+            g.annotate(DetailView(x.id, 'INFERRED — i7 and i5 indexing primers on the IndexAmp daughter',
+                                  outer.statement + ' The study index members and the precise '
+                                  'junction lengths of its ordered primers are not printed.',
+                                  state=outer.rows()))
             geometry = PCRGeometry.single_contact(
                 x.state, PCRPrimer('Source IndexAmp', f.state.top(), extension.anneal_nt),
                 strand='top', statement='The IndexAmp 3′ tract pairs on the selected retained '
-                                        'cDNA duplex. The i5 and i7 indexing sites and complete '
-                                        'indexed products remain unassigned.')
-            reaction_view = deepcopy(copy_view)
-            for index in indexes:
-                reaction_view.strand(index.name, (index,),
-                                     label='Separate indexed library region; exact junction unassigned')
-            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry, state=reaction_view)
-            g.annotate(DetailView(k, 'INFERRED — Post-extension reference for the indexing reaction',
+                                        'cDNA duplex. The i5 and i7 contacts are on its daughter '
+                                        'strand and are shown in the indexing-primer detail.')
+            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry, state=library)
+            g.annotate(DetailView(k, 'INFERRED — IndexAmp daughter before the outer indexing primers act',
                                   'The IndexAmp daughter is an intermediate of the same PCR. '
-                                  'The two well-index primer products remain unassembled.', state=copy_view))
+                                  'Its ends carry the S7 and S5 entry tracts used by the index primers.',
+                                  state=copy_view))
             return indexed
         retained_cdna = Construct(x.state.strands['cDNA'].segs,
                                   name='Retained v2 switched cDNA after UDG')
@@ -596,18 +627,10 @@ def full_v2_graph():
                 (active,), source=SOURCE)
         g.declare_reviewed_scope((tracr.id, assembly), SOURCE)
         cb = inp(key+'_cas9_buffer','Source 1× Cas9 buffer in the plate-pool reaction', K.CONDITION)
-        survivor = Scene()
-        survivor.strand('copy', p.state.strands['copy'].segs,
-                        label='INFERRED — retained founding-copy strand in an uncleaved library class')
-        survivor.note('copy', 'An uncleaved insert retains its founding-copy ends and UMI. '
-                      'Completed well-index order and library occupancy remain unresolved.')
-        after_dash = Scene()
-        after_dash.strand('copy', survivor.strands['copy'].segs,
-                          label='INFERRED — uncleaved founding-copy strand')
-        for name, strand in p.state.strands.items():
-            if name != 'copy':
-                survivor.strand(name, strand.segs, label='Retained well-index role; strand connection unassigned')
-                after_dash.strand(name, strand.segs, label='Well-index role of the uncleaved library class')
+        survivor = Construct(list(p.state), name='INFERRED — uncleaved dual-indexed library')
+        unknown = tuple(part.name + "'" for part in survivor if part.is_role_token())
+        after_dash = Scene.duplex(list(survivor), label='INFERRED — uncleaved indexed library class',
+                                  unpaired=unknown)
         after_dash.strand('cleaved', [Segment('DASH cut product classes',
                                               '[possible separate cleavage fragments]', placeholder=True)],
                           label='Separate cleaved library material')
@@ -685,94 +708,110 @@ def full_v2_graph():
             ((with_control, R.TEMPLATE), (sequencer, R.CONDITION)), (pool,),
             changes_molecule=False, source=SOURCE)
     g.sequence(pool, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'),
-        read_lengths={'Read 1': 30, 'Read 2': 112, 'Index 1': 12, 'Index 2': 12},
+        library=pool.state,
+        primers=(
+            sp.custom('Read 1', 'Main Methods custom Read 1', MAIN_V2_READ1, SOURCE,
+                      'Published Methods line 133. Table S2 prints a different order; see the discrepancy.'),
+            sp.NEXTERA['I1'],
+            sp.custom('Index 2 (i5)', 'Published custom Index 2', V2_INDEX2, SOURCE,
+                      'Published Methods line 133 and Table S2 p. 37.'),
+            sp.NEXTERA['R2'],
+        ),
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
+        read_lengths={'Read 1': 30, 'Index 1 (i7)': 12, 'Index 2 (i5)': 12, 'Read 2': 112},
         deposited_reads=(DepositedReadLayout(
             'SRR14068615', (('Read 1', 30), ('Read 2', 112)),
             'https://www.ncbi.nlm.nih.gov/sra/SRR14068615',
         ),),
-        read_uses={'Read 1': 'extract', 'Read 2': 'include', 'Index 1': 'undetermined', 'Index 2': 'undetermined'},
-        limitation='The published v2 Methods give the NextSeq 500 cycles. The archived v2 HEK293T '
-                   'example GSM5211026/SRR14068615 reproduces the 30/112-base mate lengths. A tag at '
-                   'cycle 17 in sampled Read 1 records supports the modeled UMI boundary. The authors’ '
-                   'workflow extracts the first 16 bases of Read 1 for the UMI-bearing class and attaches '
-                   'them to Read 2 before mapping. Index lengths come from the paper. The archived mate '
-                   'files leave the index payload and exact loaded Read 1 primer unresolved.'))
+        read_uses={'Read 1': 'extract', 'Read 2': 'include',
+                   'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'},
+        limitation='INFERRED outer arms: SI Fig. S2a places Illumina adapter 1 and i5 beyond the '
+                   'custom Read 1 handle and Illumina adapter 2 and i7 beyond the IndexAmp end; the '
+                   'P5/P7 and Nextera Index 1/Read 2 sequences come from Illumina documentation and the '
+                   'study i5/i7 orders are not printed. The Main Methods Read 1 candidate is drawn because '
+                   'it pairs across the custom handle; the Table S2 order does not. Sampled Read 1 records of '
+                   'GSM5211026/SRR14068615 show the fixed linker from cycle 17, matching the 16-base UMI read '
+                   'first. The authors attach the first 16 Read 1 bases to Read 2 before mapping. The archived '
+                   'mate files do not contain the index payloads.'))
     g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','prepare_picogreen','picogreen_reader','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_aliquot','phix_aliquot_selected','phix_mix','nextseq_500','loading','loading_selected'),SOURCE)
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)
         g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_liquid_handler','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_library_qc','_fragment_analyzer','_measure_fragments','_kapa','_measure_concentration','_normalization','_normalize','_pool_aliquot')),SOURCE)
-    g.annotate(Highlight('plate1_dash','Main and general SI DASH recipes differ','Main selected route: proteinase K50°C15min and1.2xAMPure. SI general DASH protocol:56°C10min and0.8x/1xSPRI; its printed88+88+704uL entries sum880uL while total prints1140uL. This model uses main v2 branch conditions; SI general bulk stock recipe is not silently merged.'))
+    g.annotate(SourceDiscrepancy('loading_selected', 'Published v2 custom Read 1 orders differ',
+        (SourceClaim('Published main Methods line 133, PDF p. 7', MAIN_V2_READ1),
+         SourceClaim('Published SI Table S2, original p. 37', TABLE_V2_READ1)),
+        'The readout uses the Methods order. It pairs across the full custom Read 1 handle of the '
+        'v2 oligo(dT) primer and places the UMI in cycles 1–16. The Table S2 v2 row repeats the v1 '
+        'primer, which has at most a four-base exact 3′ contact on the v2 library.',
+        'Both original PDF locations were inspected. Sampled Read 1 records of SRR14068615 carry the '
+        'fixed oligo(dT) linker from cycle 17, as the Methods primer predicts.',
+        'The order of the loaded Read 1 stock is not separately documented.'))
+    g.cover_source_item(SourceCoverage('unreviewed_remaining_preparation', 'modelled', 'loading_selected'))
+    g.annotate(SourceDiscrepancy('plate1_dash', 'Main Methods and SI DASH protocol differ',
+        (SourceClaim('Published main Methods, Library Pooling, Ribosomal Sequence Digestion, and Sequencing',
+                     'Proteinase K for 15 min at 50 °C, then 1.2× AMPure cleanup'),
+         SourceClaim('Published SI Supplementary Protocol, steps 4 and 10–11',
+                     'Proteinase K for 10 min at 56 °C, then 0.8× or 1× SPRIselect; guide duplex table '
+                     'lists 88 + 88 + 704 µL with a printed total of 1140 µL (the entries sum to 880 µL)')),
+        'The selected v2 route uses the main Methods conditions. The SI bulk guide-duplex stock '
+        'volumes are not adopted.',
+        'Both original PDF passages were inspected. The difference affects Cas9 release and cleanup '
+        'conditions, not the retained library sequence.',
+        'Which DASH settings and guide stock were used for each v2 plate is not separately recorded.',
+        slot=AnnotationSlot.AFTER_WORKFLOW))
     return g
 
 def render_page():
     from protocol_graph import AnnotationSlot
     from page import head, info
-    from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_from_protocol_graph, workflow_panel
-    from protocol_views import assemble_page, OligoSection, OligoEntry, render_annotations
-    import seqprimers as sp
-    from seqprimers import read_spec, read_spec_table
+    from chemdraw import MolecularState, Workflow, duplex_rows, workflow_from_protocol_graph, workflow_panel
+    from protocol_views import assemble_page, OligoSection, OligoEntry, SequencingReadout, render_annotations
     graph = protocol_graph()
     v1 = graph_for_version(1)
-    plan = graph.sequencing['loading_selected']
     states = graph.materials
-    archive = plan.deposited_reads[0]
     route = Workflow(MolecularState(
         'Selected first-strand preparation after UDG',
         tuple(states['abasic_tso'].state.rows())), track_graph=False)
-    preamplified = states['preamplify_product'].state
-    table_primer = sp.custom('Read 1', 'Table S2 Read 1', TABLE_V2_READ1, SOURCE)
-    table_match = max((len(table_primer.seq) - hit.free5 for hit in
-                       sp.locate_all(preamplified, table_primer, min_anneal=1)), default=0)
+
+    def duplex(state, name):
+        return duplex_rows(state, name, unpaired=tuple(part.name + "'" for part in state
+                                                      if part.is_role_token()))
     route.react('Copy the cDNA with its retained UMI and transcript interval',
-                duplex_rows(preamplified,
-                            unpaired=tuple(part.name + "'" for part in preamplified
-                                           if part.is_role_token())),
+                duplex(states['preamplify_product'].state, ''),
                 name='INFERRED — preamplified cDNA')
-    route.react('Index the per-well cDNA before plate pooling',
-                states['index_pcr_product'].state.rows(),
-                name='INFERRED — one indexed well library')
-    route.react('Retain a library interval through depletion and size selection',
-                states['plate1_size_kept'].state.rows(),
-                name='INFERRED — retained interval and unresolved index connections')
-    return assemble_page(graph,(head('Smart-seq-total v2'),'<div class="wrap"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
+    route.react('IndexAmp installs the S7 end; the i7 and i5 primers add the indexes and flow-cell arms',
+                duplex(states['index_pcr_product'].state, ''),
+                name='INFERRED — one dual-indexed well library')
+    route.react('Retain uncleaved library molecules through DASH and 210–600 bp selection',
+                duplex(states['plate1_size_kept'].state, ''),
+                name='INFERRED — retained indexed library')
+    return assemble_page(graph,(head('Smart-seq-total v2'),
+      '<div class="wrap" data-protocol-complete="true"><h1>Smart-seq-total v2</h1>',
+      info('Smart-seq-total v2 adds poly(A) tails and 5′ caps to total cellular RNA, primes reverse '
+           'transcription with a UMI-bearing oligo(dT) and removes the uracil-containing template-switch '
+           'oligo before cDNA amplification. Each well is indexed directly, plate pools are depleted of '
+           'abundant sequences with DASH and sequenced on a NextSeq 500. '
+           '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+      info('INFERRED regions: the P5/P7 arms, the 12-base i5/i7 windows and the Nextera Index 1 and Read 2 '
+           'primers follow the SI Fig. S2a library scheme and Illumina documentation; the study index primer '
+           'orders are not printed. The diagram follows one representative capped and tailed linear RNA.'),
+      AnnotationSlot.INTRO,
       '<p class="research-notes"><a href="01_smart_total.html">Research notes</a></p>',
-      '<h2 id="sequencing-readout">Sequencing readout</h2>',
-      read_spec_table((
-          read_spec('Read 1', plan.read_lengths['Read 1'],
-                    'First 16 bases carry the UMI in the UMI-bearing class.', plan.read_uses['Read 1']),
-          read_spec('Read 2', plan.read_lengths['Read 2'],
-                    'Transcript sequence for mapping.', plan.read_uses['Read 2']),
-          read_spec('Index 1 (i7)', plan.read_lengths['Index 1'],
-                    'Author-reported index read. Exact payload open.', plan.read_uses['Index 1']),
-          read_spec('Index 2 (i5)', plan.read_lengths['Index 2'],
-                    'Author-reported custom index read. Exact payload open.', plan.read_uses['Index 2']),
-      ), plan.limitation),
-      f'<p>The HEK293T v2 run <a href="{archive.source_url}">{archive.accession}</a> deposited '
-      f'{archive.reads[0][1]} and {archive.reads[1][1]} bases per mate on NextSeq 500.</p>',
-      '<p>The v2 Methods and Table S2 give different custom Read 1 primer orders. '
-      'The Methods candidate pairs across its full sequence on the representative pre-index cDNA. '
-      f'The Table S2 candidate has an exact terminal match of at most {table_match} bases there. '
-      'The observed tag supports the UMI boundary. The loaded primer remains unresolved.</p>',
-      panel(states['plate1_size_kept'].state.rows(), cls='long',
-            caption='INFERRED — size-selected v2 founding-copy interval and unresolved well-index regions'),
       '<h2>v2 RNA-to-library workflow</h2>',
-      info('The selected molecule carries its UMI into cDNA preamplification, indexing and the '
-           'retained plate material. The full view records the independent plate pools and their subsequent combination.'),
       workflow_panel(route),
       '<details><summary>Full v2 preparation and physical pooling</summary>',
       workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')), '</details>',
-      '<details><summary>v2 custom sequencing primers and concentration measurements</summary>',
-      '<h3>Published custom Read 1 discrepancy</h3><p>Methods line 133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC. '
-      'Table S2 p. 37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 primer value.</p>',
-      OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),
-      '<h3>Modified template-switch oligo</h3><p>Source v2 TSO:5′biotin-AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G-3′. Internal dU is DNA uracil. Terminal rG/rG/+G retains RNA/RNA/LNA sugar identities. Base excision preserves backbone positions.</p>',
-      '<h2>Actual pools and source conditions</h2><p>Measured cDNA supplies1.5ul per occupied well for direct indexing. Distinct well products pool within their original plates; plate pools undergo guide/Cas9 digestion, proteinase K, cleanup and210–600bp Pippin selection. Eight normalized2nM plate pools contribute equal volumes;10percent PhiX is added before selecting a final loading aliquot. All QC fractions and untransferred stocks remain explicit.</p>',
-      '<h2>Per-well cDNA fluorescence measurement</h2>',
+      '<details><summary>Per-well cDNA fluorescence measurement</summary>',
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
       '</details>',
       AnnotationSlot.AFTER_WORKFLOW,
+      SequencingReadout('loading_selected',
+                        caption='INFERRED — size-selected dual-indexed v2 library and sequencing primers'),
+      '<details><summary>v2 oligos: anchored RT primer and modified template-switch oligo</summary>',
+      OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),
+      '<h3>Modified template-switch oligo</h3><p>Source v2 TSO:5′biotin-AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G-3′. Internal dU is DNA uracil. Terminal rG/rG/+G retains RNA/RNA/LNA sugar identities. Base excision preserves backbone positions.</p>',
+      '</details>',
       '<details><summary>Smart-seq-total v1 reference workflow</summary>',
       info('The v1 reference shows indexing-primer contact tracts supported by the preamplified cDNA. '
            'The exact i5 and i7 primer orders and acquired sequence geometry remain open.'),

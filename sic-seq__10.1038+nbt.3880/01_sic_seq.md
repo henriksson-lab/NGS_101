@@ -28,9 +28,27 @@ Tagmented-gel droplets, barcode droplets and PCR reagents are merged. Barcodes
 are spliced to genomic fragments via transposase-added handles. After PCR, large
 coalesced droplets are **physically removed**, then the remaining emulsion is
 broken, DNA column-purified and 200–600-bp products selected with AMPure.
-The source synthetic-community run is single-end MiSeq 150 bases with a custom
-index primer; exact final molecule/primer-cycle mapping remains unassigned.
-The barcode is a cell identifier, not a UMI or sample-sheet index.
+The benchmark reports 150-base single-end MiSeq genomic reads after quality
+filtering and a custom
+cell-barcode index read. Results (43, 47), Fig. 2e (author-manuscript PDF p. 18),
+and Online Methods (131) support a chimeric retained library bounded by the
+printed FL127 and FL129 arms. The open diagram follows that molecular class
+from the final PCR through physical recovery, size selection and loading.
+It models anonymous DNA and uses the mixed benchmark only for the acquisition
+description. The benchmark includes yeast and does not assign a yeast-only run.
+
+On the strand starting with FL127, the opposite end is the reverse complement
+of FL129. The barcode-facing constant intervals between that end and the
+genomic splice are inferred from the printed barcode template and the FL128
+and FL129 annealing intervals. The 17-base overlap with the printed custom
+index primer is beside the 15-base cell barcode. 🟡 (2026-12-20) FL128 opens with
+`nextera.ME_RC + nextera.S7_RC`, so the splice "via complementarity through the PCR
+handles added by the transposase" (Results; Online Methods) is drawn with the standard
+Nextera S5/S7 mosaic-end adapters of the FC-121-1030 enzyme (inferred vendor parts): the
+retained strand reads FL127 (P5+S5), ME, insert, ME complement, S7 complement, then the
+FL128-derived bases. With the S7 complement present the printed custom index primer
+(28 nt) pairs in full and ends beside the 15-base code. 🔴 The article does not report the
+barcode-read cycles or name the Read 1 primer. The barcode identifies a cell.
 
 ## Source oligos
 

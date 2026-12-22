@@ -2,23 +2,25 @@
 
 Clark et al., *Nature Communications* (2018), [doi:10.1038/s41467-018-03149-4](https://doi.org/10.1038/s41467-018-03149-4).
 
-## Active source scope
+## Selected EL16 preparation
 
-The capped 2026-10-18 source pass inspected three originals: published PMC5823944, Methods136–144 and interpretation Results; original MOESM1 SupplementaryInformation figures, including context filtering; and the MOESM2 EditorialNote/reviewer-report head. The editorial material supplies no recipe facts. The mandatory source-bundle scraper returned24hits in8hit-files; one15MB source-data workbook was skipped. This is not a source-absence finding. Implementation used the supplied capped-source facts and opened no additional original.
+The 2018 [published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5823944/) describe chromatin marking with M.CviPI and SAM, followed by oligo-dT capture of mRNA. The lysate and three bead washes contribute to the DNA fraction. RNA and DNA are separate molecular populations with shared plate-well provenance.
 
-## Native reaction branches
+The RNA branch copies bead-bound mRNA by SuperScript II and template switching, then amplifies the cDNA with ISPCR. The named Nextera XT preparation takes a selected cDNA aliquot at one-fifth kit volumes. The compatible s5/s7 class acquires adapters on opposite strands during tagmentation. The opening extension fills the two nine-base gaps. Inward i5/i7 PCR primers add the P5 and P7 ends, and library cleanup recovers the indexed DNA. The diagram shows the retained transcriptome library, leaving individual index words and other tagmentation product fates open. [Illumina Nextera adapter and PCR sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
 
-🟢 Cells enter a2.5µl M.CviPI/SAM reaction for15min at37°C. Accessible GpC can acquire5mC; endogenous CpG methylation is independently retained.5µl RLTplus stops the reaction. Oligo-dT magnetic beads capture RNA; the DNA-containing lysate and three15µl bead washes are transferred into the DNA branch. RNA and DNA remain independent molecules, sharing plate-well provenance rather than an invented inline cell barcode.
+The DNA branch purifies lysate and washes together, bisulfite-converts the original DNA, and then performs five first-strand synthesis rounds with 6NF and Klenow. Exonuclease I treatment precedes the first bead recovery. A second priming and Klenow extension precedes the second bead recovery, PE1.0/iTAG amplification and library cleanup. Original converted DNA can carry U. The readout reports T after copying and alignment.
 
-🟢 The RNA branch uses100U SuperScriptII with42°C60min,50°C30min and60°C10min incubation. A named TSO contributes a template-switched single-strand cDNA precursor. ISPCR/KAPA amplification uses18cycles;1:1AMPure purification recovers cDNA in20µl water.100–400pg cDNA enters a one-fifth-volume NexteraXT preparation. Its actual tagged cDNA precursor is distinct from the completed indexed endpoint; native adapter/gap/PCR geometry remains unassigned.
+### DNA primer evidence and the second-stage discrepancy
 
-🟢 DNA is purified with0.8×AMPure into10µl water, then bisulfite converted with the half-volume EZ Methylation Direct MagBead kit. Original converted strands carry physical U at converted unprotected-C positions; final T readout is not substituted for those molecules.
+The 2018 publication calls both synthesis oligos **6NF**. The first detailed scNMT-seq protocol from Clark prints the first-strand oligo as `/5SpC3/CTACACGACGCTCTTCCGATCTNNNNNN` and the second-strand oligo as `TGCTGAACCGCTCTTCCGATCTNNNNNN`. It also prints the PE1.0 PCR primer, the iPCRTag primer family with an eight-base index and a custom iPCRTag sequencing primer. The later workflow matches the named PCR pair and first-primer lineage, but differs in its second primer label and some bench conditions. The second-strand contact is a compatible candidate rather than an assignment to an EL16 well. [Clark’s scNMT-seq protocol v1, oligo table and synthesis / amplification steps](https://www.protocols.io/view/scnmt-seq-wfgfbjw.pdf)
 
-🟢 The Methods names **6NF for both synthesis stages**. The first uses50U Klenow at37°C for30min and repeats four more times, for five total rounds.20U ExonucleaseI treatment at37°C precedes0.75×AMPure purification. Chemical hydrolysis and physical cleanup are distinct; the source scope does not assign the exact surviving original/copy strand spectrum.
+| Reference oligo | Ordered 5′→3′ |
+|---|---|
+| PE1.0 | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T` |
+| iPCRTag family | `CAAGCAGAAGACGGCATACGAGATNNNNNNNNGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATC*T` |
+| Candidate iPCRTag sequencing primer | `AAGAGCGGTTCAGCAGGAATGCCGAGACCGATCTC` |
 
-🟢 The second stage again names6NF, with98°C2min/ice setup and Klenow at37°C for90min. Another0.75×AMPure purification recovers the actual native copied precursor. PE1.0/iTAG/KAPA PCR uses14cycles, followed by0.7×AMPure purification. No N9 tail, historical scBS-seq final scaffold or default8-base iTAG index is supplied.
-
-🟡 Complete native6NF strands, handles and tail widths remain unassigned. Likewise, native PE1.0/iTAG species and sequencing-primer geometry remain unassigned. Identifier metadata records sample/plate-well meaning without supplying a barcode count, sequence or cycle span. No UMI or inline cell barcode is invented.
+The PE1.0 primer binds the inferred first-strand oligo domain and adds P5. The iPCRTag primer can bind a copy of the proposed second-strand domain and supplies P7 and i7. The diagram computes both contacts. The two N6 intervals lie next to the insert and represent random synthesis-primer bases. The eight-base i7 identifies the library; its exact study member and acquired cycles remain open. No RNA UMI or inline cell barcode is assigned.
 
 ## Regional capture duplex
 
@@ -41,7 +43,7 @@ switched product, native linker choice, and occupied sites remain open.
 
 🟢 GCG contexts are ambiguous between GpC accessibility marking and endogenous CpG methylation; CCG can reflect off-target marking. Their exclusion is computational interpretation, not physical DNA removal. The GpC and CpG readouts therefore retain their context restrictions after sequencing.
 
-Deferred targets: version-specific Smart-seq2 predecessor components and ordered TSO, native6NF and PE1.0/iTAG strand identities/handle lengths, native NexteraXT index/gap/PCR geometry, index acquisition and source-data workbook relevance. No linked-source closure or missing-information claim is accepted by this bounded migration.
+Open details include the historical 6NF second-stage oligo, the exact Exiqon TSO and the selected index words, run primers and index acquisition. The displayed terminal arm families remain inferred. No reads were sampled in this bounded pass while historical procedural details remained open.
 
 ## The second ISPCR contact
 
@@ -64,3 +66,19 @@ The exact MagBead recovery chemistry and native 6NF contact remain open.
 
 
 The published Library preparation section adds 6NF, Blue Buffer and dNTPs before heating and cooling the second-strand master mix. Klenow enters afterward. The graph carries each prior contribution into extension in the same mixture. The occupied 6NF site and resulting complete duplex remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5823944/)
+
+## TSO assigned from the cited G&T-seq protocol, 2026-12-20
+
+🟢 The Methods prepare the libraries "according to the published protocols for
+G&T-seq" (refs 24, 25) and buy the TSO from Exiqon. The cited G&T-seq protocol
+(ref. 25, Reagents, extracted lines 645–653) prints the Exiqon TSO
+`{{= scnmt_seq.GT_TSO_AS_PRINTED }}` and the bead oligo bio-Smartseq2-dT
+(5′ biotin-TEG, the Smart-seq2 handle, dT30VN). Clark's 2019 protocols.io v1
+prints the same two oligos. This delegated method, rather than the two Picelli
+papers, selects the ACAT linker variant. That supersedes the "TSO boundary" note
+above.
+
+🟡 The switched cDNA is now drawn with `CCC` copied from the rGrG+G, the copied
+`AT` linker and the copied shared handle. The cDNA's 5′ end is drawn as the
+oligo-dT primer handle, dT30 and VN anchor. The C run and the copy itself are
+inferred from standard Smart-seq2 template switching.

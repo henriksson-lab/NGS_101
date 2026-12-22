@@ -2,13 +2,33 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+import illumina as il
+import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 AUTHORITY='Published2014PMC4214737 mainMethods47–66/Results76–85, actualoriginalPDFp2–4; actualTableS1s005DOCX header/region6cells. Twooriginals. Standard24plex reference recipe; region6PE100 acquisitionexample, not invented exact historical sample recipes.'
 T7_ORDERS=('TACTACTAATACGACTCACTATAGGGT','CCCTATAGTGAGTCGTATTAGTAGTA')
+TARGET1_ARCHIVE = 'https://www.ncbi.nlm.nih.gov/sra/SRR1313342'
+# Standard Illumina paired-end (PE) chemistry, inferred. The 2014 Methods build "standard
+# Illumina libraries" and amplify with "each standard Illumina primer" in a recipe
+# (PCR buffer, MgCl2, betaine, Platinum Taq, 98/95/62 C) that the same laboratory's
+# Day et al. 2013 Genome Biology Methods runs with its "PE1 and PE2 amplification primer
+# mix". Illumina document 1000000002694 (obsolete PE oligos): PE PCR Primer 1.0 =
+# TRUSEQ_P5_FULL, PE PCR Primer 2.0, PE Adapters 5'-ACACTCTTTCCCTACACGACGCTCTTCCGATCT-3'
+# and 5'-P-GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG-3'. The Oblique Bio inline-barcoded
+# adapter orders themselves are not printed.
+PE_SOURCE = ('Illumina Adapter Sequences 1000000002694, obsolete PE oligos; inferred from the '
+             'standard Illumina primer pair (2014 Methods) and PE1/PE2 primers in Day et al. 2013')
+PE_ADAPTER_1 = il.TRUSEQ_READ1
+PE_ADAPTER_2 = revcomp(il.PE_READ2_PRIMER[4:-1])
+if PE_ADAPTER_2 != 'GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG':
+    raise ValueError('PE adapter 2 no longer matches the Illumina PE adapter')
+PE_PCR_1 = il.TRUSEQ_P5_FULL
+PE_PCR_2 = il.PE_PCR_PRIMER_2
+PCR_PRIMER_EXCEPTIONS = {}
 
 def t7_oligo(which):
     sc=Scene();sc.strand('oligo',[Segment('source T7 order',T7_ORDERS[which])]);return sc
@@ -30,6 +50,55 @@ def t7_bac_junction():
     scene.junction("bottom", BAC_INSERT.name + "'", tail.name + "'")
     scene.note("top", "The A/T pair combines fragment dA and adapter dT. Total end occupancy "
                       "and the opposing BAC end remain unassigned.")
+    return scene
+
+
+def t7_transcription_template():
+    """Local promoter duplex with an antisense BAC template continuing 5′ of it."""
+    tail = Segment("BAC 3′ dA", "A", inferred=True)
+    template = Segment("Promoter template", T7_ORDERS[1], inferred=True)
+    forward = Segment("T7F", T7_ORDERS[0], inferred=True)
+    scene = Scene()
+    scene.strand("antisense BAC DNA", [BAC_INSERT, tail, template])
+    scene.anneal("T7F", [forward], to="antisense BAC DNA", pair=(forward.name, tail.name),
+                 label="Inferred T7 forward adapter oligo")
+    scene.mark("antisense BAC DNA", template.name, "Duplex T7 promoter")
+    scene.note("antisense BAC DNA", "Transcription proceeds into the single-stranded BAC interval "
+               "to the left. The other end of the template and start/stop positions remain open.")
+    return scene
+
+
+def sample_library_view(index, label, *, duplex=True, probe=False, caps=False):
+    """One retained sample-library member, with the barcode-bearing end at left."""
+    arm5 = Segment("Read 1 adapter arm", PE_ADAPTER_1[4:] if caps else PE_ADAPTER_1, "r1",
+                   inferred=True)
+    barcode = Segment("Inline sample barcode", "XXXXXX", "cbc", placeholder=True, inferred=True,
+                      feature=feature(f"catch.sample.{index}", "sample_index", "unknown"),
+                      note="Schematic width. No bases, length or read offset are assigned.")
+    insert = Segment("Captured genomic insert", "X" * 24, placeholder=True)
+    tail = Segment("3′ dA-derived junction", "A", inferred=True)
+    arm3 = Segment("Read 2 adapter arm", PE_ADAPTER_2, "r2", inferred=True)
+    parts = (arm5, barcode, insert, tail, arm3)
+    if caps:
+        # PE PCR Primer 1.0 adds P5 to the Read 1 arm; PE PCR Primer 2.0 adds ACCG and P7.
+        parts = (Segment("Inferred P5 terminus", il.P5, "p5", inferred=True), *parts,
+                 Segment("PE PCR Primer 2.0 5′ bases", revcomp(PE_PCR_2)[1 + len(PE_ADAPTER_2):-len(il.P7_RC)],
+                         "r2", inferred=True),
+                 Segment("Inferred P7 terminus", il.P7_RC, "p7", inferred=True))
+    if duplex:
+        scene = Scene.duplex(parts, on=tail.name, label=label)
+    else:
+        scene = Scene()
+        scene.strand("top", parts, label=label)
+    if probe:
+        bait = Segment("Biotinylated RNA probe", "X" * len(insert), "t7", placeholder=True)
+        scene.anneal("capture probe", [bait], to="top", pair=(bait.name, insert.name),
+                     label="Inferred RNA contact across a genomic interval")
+        scene.note("capture probe", "Biotin on the probe supports streptavidin recovery. "
+                   "The exact occupied interval and modified residues are unassigned.")
+    scene.note("top", "The inline barcode marks a sample. The adapter arms are the standard Illumina "
+               "PE adapter sequences (inferred); the Oblique Bio barcode bases, width and exact "
+               "position next to the insert are not printed.")
     return scene
 
 
@@ -82,20 +151,30 @@ def protocol_graph():
         sample_tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
                                        label='Selected A-tailed sample DNA')
         repair_tail(t,k,tail_state=sample_tailed)
-        sc=Scene();sc.strand('adapter',[Segment('source inline sample adapter','[whole nonmethylated inline adapter set unassembled]',placeholder=True,feature=feature('catch.sample.'+str(i),'sample_index','unknown',note='Source distinctinlinebarcodedadapterset per sample; width/selectedvalues/fullstrandset unassembled, not molecularUMI'))])
+        sc=Scene();sc.strand('adapter',[Segment('Read 1 adapter arm',PE_ADAPTER_1,'r1',inferred=True),Segment('Inline sample barcode','XXXXXX','cbc',placeholder=True,inferred=True,feature=feature('catch.sample.'+str(i),'sample_index','unknown',note='One distinct inline barcode per sample; bases and width are not printed; not a molecular UMI'))],label='INFERRED — barcode-bearing adapter strand (PE Read 1 arm); partner strand not printed')
         ad = g.input(k+'_annealed_adapter', 'Prepared nonmethylated inline-barcoded adapter set',
                      K.ADAPTER, state=sc, source='Published library Methods, Oblique Bio adapter sets')
         before=t.x;t.x=ad;adpart=t.take(k+'_adapter_take','Actual80–100pmoladapter contribution; exactsampledoseunassigned','Untransferred preparedadapterstock');t.x=before
         geom = AdapterLigationGeometry.unavailable(
-            'The selected sample duplex is A-tailed. The custom adapter ends and sealed junctions remain unresolved.',
+            'The selected sample duplex is A-tailed. The paper and its supplements do not print the '
+            'Oblique Bio inline-barcoded adapter oligos. The barcode bases, their width and their '
+            'placement relative to the PE stem and ligating 3′ T are therefore not disclosed, and '
+            'the cited HudsonAlpha barcode-design page no longer resolves. The PE adapter arms are '
+            'drawn as inferred standard Illumina sequence.',
             sample_tailed, sc,
         )
-        t.op(k+'_adapter_ligate','Actual selectedsampleadapterset QuickLigation',((adpart,R.STRUCTURAL),)+ligase(t,k+'_ligation'),kind=S.LIGATION,geometry=geom)
-        t.clean(k+'_library_clean','Source1.8xSPRI/elute40ulwater')
+        t.op(k+'_adapter_ligate','Ligate the inline-barcoded adapter set to sample DNA',
+             ((adpart,R.STRUCTURAL),)+ligase(t,k+'_ligation'),kind=S.LIGATION,geometry=geom,
+             state=sample_library_view(i, 'Inferred adapter-bearing sample fragment', duplex=False))
+        t.clean(k+'_library_clean','Recover the adapter-bearing library with 1.8× SPRI',
+                preserve=True)
         t.take(k+'_library_qc','Actual1:20dilution forQubitHS/Picogreen analytical allocation; amountunassigned','Samplelibrary stock afterQC',qc=True)
         t.take(k+'_pool_quant','ActualBioanalyzer/KAPAqPCR analytical allocation forbalancedpooling','Samplelibrary stock afterpoolQC',qc=True)
         t.take(k+'_pool_share','Selected equalmolarcontributionto24plex2ug capturepool; volumesunassigned','Untransferred independent preparedsamplestock');shares.append(t.x)
-    pooled=g.product('library_pool','Actual equal24plexnonmethylatedlibrarypool,2ug referenceinput',K.MOLECULAR);g.react('sample_pool','Actual physicalpoolingAFTER24independentlibrarypreparations',S.POOL,tuple((x,R.TEMPLATE)for x in shares),(pooled,))
+    pooled=g.product('library_pool','Equal 24-plex nonmethylated library pool, 2 µg reference input',
+                     K.MOLECULAR, state=shares[0].state)
+    g.react('sample_pool','Combine the 24 independently barcoded sample libraries',S.POOL,
+            tuple((x,R.TEMPLATE)for x in shares),(pooled,))
     # BAC source collection and its physical weighted pool remain distinct from the genomic-sample array.
     bac=g.input('bac_stocks','Actual preparedselectedCTD/RP11BACsourcecollection; clonecount/individualmaps/amountsunassembled. Source200mlculture/PureLinkHiPure preparation upstream.',K.MOLECULAR);t=T(g,bac)
     t.take('bac_identity_qc','ActualQubitHS andPCR or1ugHindIII/1.5percentgelidentityQC; exactbranch/cardinalityunassigned','ActualsourceBACstocksremainingafterQC',qc=True)
@@ -116,10 +195,20 @@ def protocol_graph():
              statement='The paper uses the same dA-tail preparation for BACs and gives both '
                        'T7 adapter strands. One chemically compatible local junction is drawn. '
                        'Phosphate state, occupancy and other product classes remain open.'))
-    t.clean('bac_lig_clean','Source1.8xSPRI afterT7ligation')
-    t.op('t7f_anneal','100–200pmolT7F in35ul/PCRbuffer/1ul50mMMgCl2;95C5min/50C5min/4C',ports=(t.stock('t7f','ActualsourceT7F annealingoligo; wholeorder assignment toinitialstrand notexplicitlymapped, remainsunassembled',K.OLIGO,R.STRUCTURAL,state=unknown_scene('Whole sourceT7F unassembled')),t.cond('t7f_conditions','Source35ul includes10xPCRbuffer plus1ul50mMMgCl2; exactbufferadditionvolumeunassigned')),product='Source duplexpromoter/single-strandantisenseBACtemplatepreparation; exactstrandoccupancy/orientation/genomicintervals unassembled')
-    t.clean('ivt_template_clean','Sourcecleanup/elute36ulwater',selection=False)
-    aliquots=[g.product('ivt_template_'+str(i),'Actual12ulDNAtemplate forIVT'+str(i),K.MOLECULAR)for i in range(1,4)];g.react('ivt_allocate','Actual36ulstock dividedintoTHREE12ultemplates',S.SPLIT,((t.x,R.TEMPLATE),),tuple(aliquots));ivts=[]
+    t.clean('bac_lig_clean','Recover T7-adapted BAC DNA with SPRI',preserve=True)
+    t.op('t7f_anneal','Anneal T7F to make a duplex promoter on the antisense BAC template',
+         ports=(t.stock('t7f','Inferred T7 forward adapter oligo',K.OLIGO,R.STRUCTURAL,
+                        state=t7_oligo(0), inferred=True),
+                t.cond('t7f_conditions','100–200 pmol T7F, PCR buffer and 1 µL of 50 mM MgCl₂ '
+                       'in 35 µL. Heat at 95 °C for 5 minutes, 50 °C for 5 minutes, then cool to 4 °C.')),
+         kind=S.HYBRIDIZATION, state=t7_transcription_template(),
+         product='BAC antisense template with a duplex T7 promoter')
+    t.clean('ivt_template_clean','Recover the transcription template',selection=False,preserve=True)
+    aliquots=[g.product('ivt_template_'+str(i),'Actual12ulDNAtemplate forIVT'+str(i),
+                        K.MOLECULAR,state=t.x.state)for i in range(1,4)]
+    g.react('ivt_allocate','Allocate the recovered template to three transcription reactions',S.SPLIT,
+            ((t.x,R.TEMPLATE),),tuple(aliquots))
+    ivts=[]
     for i,x in enumerate(aliquots,1):
         k='ivt'+str(i);t.x=x
         kit=t.components(k+'_kit','ActualMegascriptT7 aggregatekitallocation; packaging/stockcounts/dosesunassembled',(('pol','SourceT7RNApolymerasecomponent',K.CATALYST,R.CATALYST),('nt','SourceRNA-nucleotide supplycomponents; ratios/formulationunassembled',K.MOLECULAR,R.STRUCTURAL),('buf','Sourcekitbuffercomponents; historicalformulationunassembled',K.CONDITION,R.CONDITION)))
@@ -141,31 +230,42 @@ def protocol_graph():
     t.take('probe_quant','ActualQubitRNA/Bioanalyzeranalyticalallocations; dosesunassigned','Probe stock afterQC',qc=True)
     t.take('probe_share','Actualselectedprobemass guidedby2500x theoreticaltargetyield; exacttargetmassunassigned','UntransferredpreparedRNAprobestock')
     probe_share=t.x;t.x=pooled
-    t.op('cot1','Actual40foldhumanCot1DNA with2ug24plexpool',ports=(t.stock('cot1_dna','ActualhumanCot1DNAblocker allocation; sourceMethods40fold reference',K.MOLECULAR,R.STRUCTURAL),))
-    t.op('speedvac','Concentratepool/Cot1to30ul',kind=S.GENERIC)
+    t.op('cot1','Add human Cot-1 DNA to the 24-plex library pool',
+         ports=(t.stock('cot1_dna','Human Cot-1 competitor DNA, 40-fold in the reference',
+                        K.MOLECULAR,R.STRUCTURAL),), state=pooled.state)
+    t.op('speedvac','Concentrate the library and Cot-1 mixture to 30 µL',kind=S.GENERIC,
+         state=t.x.state)
     t.op('library_denature', 'Denature the pooled library and blocker',
-         ports=(t.cond('library_heat', '95 °C for 5 minutes, then 65 °C for 5 minutes'),), kind=S.THERMAL_TREATMENT)
+         ports=(t.cond('library_heat', '95 °C for 5 minutes, then 65 °C for 5 minutes'),),
+         kind=S.THERMAL_TREATMENT, state=t.x.state)
     ready = g.product('probe_ready', 'Preheated RNA probe solution', K.MOLECULAR)
     g.react('probe_prepare', 'Preheat the RNA probe solution before hybridization', S.THERMAL_TREATMENT,
             ((probe_share, R.TEMPLATE),
              t.stock('superase', 'Source 1–2 µL SUPERase-In contribution', K.MOLECULAR, R.STRUCTURAL),
              t.cond('probe_working_volume', 'Source probe working solution at 65 °C for 2 minutes; final volume convention unassigned')),
             (ready,))
-    t.op('hybridize', 'Hybridize the 24-plex library with RNA probes at 65 °C for 24–60 hours',
+    hybrid_view = sample_library_view(1, 'One library strand hybridized to a capture probe',
+                                      duplex=False, probe=True)
+    t.op('hybridize', 'Hybridize genomic insert sequences to the RNA probes',
          ports=((ready, R.STRUCTURAL),
                 t.stock('hyb_buffer', 'Source 52 µL of preheated 2× hybridization buffer', K.MOLECULAR, R.STRUCTURAL)),
          kind=S.HYBRIDIZATION,
-         product='RNA probe and genomic library mixture; occupied products remain unresolved')
+         product='RNA probe and genomic library mixture; occupied products remain unresolved',
+         state=hybrid_view)
     raw=g.input('c1_raw','ActualC1streptavidinbeadstock contribution; source35ulper52ulreactionreference, exact104ulscaling/executionunassigned',K.MOLECULAR);washed=g.product('c1_washed','Actualthree-timesprewashedC1beads inbinding/washbuffer',K.SELECTION);w=g.product('c1_prewash_removed','ActualremovedC1prewashfractions',K.WASTE);g.react('c1_prewash','ThreeprewashesBEFOREhybridizationcapture;200ulbinding/washbufferper52ulreference',S.CLEANUP,((raw,R.TEMPLATE),t.cond('c1_prewash_conditions','Actualsourcebinding/washbuffer; referencevs104ulvolumeconventionunassigned')),(washed,w));g.discard(w,'ActualexcludedC1prewashfractions')
-    bound=g.product('capture_product','ActualC1-retained probe/librarycomplexes; wholeoccupancy/selectivityunassembled',K.MOLECULAR);unbound=g.product('capture_unbound','Actualexcludedunboundhybridizationfraction',K.WASTE)
+    bound=g.product('capture_product','ActualC1-retained probe/librarycomplexes; wholeoccupancy/selectivityunassembled',
+                    K.MOLECULAR,state=hybrid_view)
+    unbound=g.product('capture_unbound','Actualexcludedunboundhybridizationfraction',K.WASTE)
     g.react('capture','SourceC1capture30min/frequentpulsevortexing',S.AFFINITY_CAPTURE,((t.x,R.TEMPLATE),(washed,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actualunboundcapturefractionremovedbeforebeadwashes, not perfecttargetpurity');t.x=bound
     t.clean('capture_wash_room_temp',
             'Wash captured beads twice with 1× SSC and 0.1% SDS at room temperature',
-            selection=False)
+            selection=False,preserve=True)
     t.clean('capture_wash',
             'Wash the retained beads four times with 0.1× SSC and 0.1% SDS at 65 °C',
-            selection=False)
-    eluate = g.product('standard_eluate', 'Alkaline eluate containing captured library DNA', K.MOLECULAR)
+            selection=False,preserve=True)
+    selected_view = sample_library_view(1, 'Representative captured DNA released from its probe', duplex=False)
+    eluate = g.product('standard_eluate', 'Alkaline eluate containing captured library DNA',
+                       K.MOLECULAR,state=selected_view)
     beads = g.product('post_elution_beads', 'Residual bead and probe fraction', K.MOLECULAR)
     g.react('standard_elute', 'Elute the captured library from the beads with NaOH', S.EXTRACTION,
             ((t.x, R.TEMPLATE), t.cond('naoh', 'Source 0.1 M NaOH with intermittent mixing for 10 minutes')),
@@ -173,20 +273,16 @@ def protocol_graph():
     g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
                              'Residual bead and probe material outside the recovered DNA fraction.'))
     t.x = eluate
-    selected_view = Scene()
-    selected_view.strand('selected captured DNA', [
-        Segment('captured library DNA', '[native post-capture precursor ends unresolved]', placeholder=True),
-    ])
     t.op('neutralize','Transfereluateto70ul1MTris7.5',ports=(t.stock('tris','Actual70ul1MTrisHCl7.5',K.MOLECULAR,R.STRUCTURAL),t.cond('neutralize_conditions','ActualTrisneutralization; finalpH/bufferconventionunassigned')),kind=S.QUENCHING,state=selected_view)
     t.clean('capture_clean','ActualSPRI/two0.5ml70percentEtOH/dry10min/elute35ulwater',selection_profile='ActualpostcaptureSPRIallocation; ratio/stockformulationunassigned',preserve=True)
     t.take('pcr_template','SelectedcapturedDNAallocationfor50ulPCR; exactvolumeunassigned','Untransferred35ulcaptureeluatestock')
-    primers=g.input('pcr_primer_inventory','ActualstandardIlluminaprimer supplies aggregate; wholeorders/stockcountsunassembled',K.MOLECULAR);fw=g.product('pcr_forward','Actual0.5ul25uMforwardfunctionalprimerclass; wholeorderunassembled',K.OLIGO,state=unknown_scene());rv=g.product('pcr_reverse','Actual0.5ul25uMreversefunctionalprimerclass; wholeorderunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_classes','Expose sourcefunctionalprimerpair, notcanonicalwholeorders orassumedpremix',S.GENERIC,((primers,R.TEMPLATE),),(fw,rv),changes_molecule=False)
-    amplified_state = Scene.duplex(
-        [Segment('Unassigned amplified human DNA interval', 'X' * 24, placeholder=True)],
-        label='Representative amplified captured-library duplex',
-    )
-    amplified_state.note('top', 'Adapter arms, occupied primer sites and original-template recovery remain open.')
-    t.op('postcapture_pcr','50ulPCR/98C1min/18–22x95C30s62C3min30s',ports=((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),t.stock('platinum','Actual1ulPlatinumTaq'),t.stock('pcr_dntp','Actual2.5ul10mMdNTPmix',K.MOLECULAR,R.STRUCTURAL),t.stock('betaine','Actual5ul5MBetaine',K.MOLECULAR,R.STRUCTURAL),t.cond('pcr_conditions','Actual5ul10xPCRbuffer/2ul50mMMgCl2/waterto50ul')),kind=S.PCR,state=amplified_state,geometry=PCRGeometry.unavailable(t.x.state,reason='ActualfunctionalstandardIlluminaprimerpair/sourcePCR; wholecustomadapter/readlanding/template moleculesunassembled; no canonicalprimerimport.'))
+    primers=g.input('pcr_primer_inventory','Standard Illumina primer pair, 0.5 µL of each at 25 µM',K.MOLECULAR,source='Published post-capture Methods; '+PE_SOURCE)
+    fw=g.product('pcr_forward','INFERRED — PE PCR Primer 1.0 (adds P5)',K.OLIGO,state=Construct([Segment('PE PCR Primer 1.0',PE_PCR_1)]),inferred=True,source=PE_SOURCE)
+    rv=g.product('pcr_reverse','INFERRED — PE PCR Primer 2.0 (adds P7)',K.OLIGO,state=Construct([Segment('PE PCR Primer 2.0',PE_PCR_2)]),inferred=True,source=PE_SOURCE)
+    g.react('pcr_primer_classes','Identify the two primers of the standard pair',S.GENERIC,((primers,R.TEMPLATE),),(fw,rv),changes_molecule=False)
+    pcr_template=Construct(list(t.x.state.strands['top'].segs),name='captured barcoded library strand')
+    amplified_state = sample_library_view(1, 'Representative amplified captured-library duplex', caps=True)
+    t.op('postcapture_pcr','Amplify the captured sample library with Illumina primers',ports=((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),t.stock('platinum','Actual1ulPlatinumTaq'),t.stock('pcr_dntp','Actual2.5ul10mMdNTPmix',K.MOLECULAR,R.STRUCTURAL),t.stock('betaine','Actual5ul5MBetaine',K.MOLECULAR,R.STRUCTURAL),t.cond('pcr_conditions','50 µL with PCR buffer and MgCl₂. 98 °C for 1 minute, then 18–22 cycles of 95 °C for 30 seconds and 62 °C for 3 minutes 30 seconds.')),kind=S.PCR,state=amplified_state,geometry=PCRGeometry.exact(pcr_template,PCRPrimer('PE PCR Primer 1.0',PE_PCR_1,anneal_nt=len(PE_ADAPTER_1),inferred=True),PCRPrimer('PE PCR Primer 2.0',PE_PCR_2,anneal_nt=len(PE_ADAPTER_2)+1,inferred=True),statement='Inferred standard Illumina PE primers on the inferred PE adapter arms of the captured strand; the inline barcode between them is not printed.'))
     t.clean('postpcr_clean','SourceSPRIafterpostcapturePCR',selection_profile='ActualpostPCRSPRIallocation; ratio/stockformulationunassigned', preserve=True)
     qc_source = 'Published CATCH-Seq Methods, post-capture amplification and quantification.'
     retained = g.product('library_qc_rest', 'Captured library retained for loading', K.MOLECULAR,
@@ -208,11 +304,22 @@ def protocol_graph():
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assay material remains separate.'))
     t.x = retained
     t.take('loading','Actualselectedfinalpooledloadingaliquot; concentration/volumeunassigned','UntransferredQCedcapturedlibrarypool')
-    lib=g.product('library','ActualselectedstandardCATCH-Seqloadingmixture; completeproducts/readlandingunassembled',K.LIBRARY,state=t.x.state);g.react('load','SourceTableS1region6HiSeqPE100 acquisitionexample',S.GENERIC,((t.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':100,'R2':100},limitation='PublishedTableS1region6 actual24plex/HiSeqPE100. Genericreferencechemistrydoesnotassign everyrange/dose to historicalindividualsamples; wholeinlineindexes/PCR/readprimerlandingunassembled.'))
+    lib=g.product('library','Standard CATCH-Seq sequencing library',K.LIBRARY,state=t.x.state)
+    g.react('load','Select the amplified CATCH-Seq library for sequencing',S.GENERIC,
+            ((t.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    final=Construct(list(amplified_state.strands['top'].segs),name='inferred CATCH-Seq PE library')
+    seq_primers=(sp.TRUSEQ['R1'],sp.custom('Read 2','PE Read 2 Sequencing Primer',il.PE_READ2_PRIMER,PE_SOURCE))
+    g.sequence(lib,SequencingPlan(library=final,primers=seq_primers,acquired_roles=('Read 1','Read 2'),
+        read_uses={'Read 1':'extract_then_include','Read 2':'include'},
+        read_lengths={'Read 1':100,'Read 2':100},
+        limitation='The P5/P7 termini and PE adapter arms are inferred standard Illumina paired-end chemistry '
+                   '(standard Illumina primer pair in the Methods). The Oblique Bio inline barcode bases, '
+                   'width and read offset are not printed. The Methods distinguish inline sample barcodes '
+                   'from optional PCR-added indexes used for further multiplexing.'))
     declare_page_scope(g)
     g.add_source_item(SourceItem('scope',AUTHORITY,'Source-qualified partial graph; not fullmolecule/assaypurity/absence validation.'))
     g.add_source_item(SourceItem('cot1_scope','Methods40foldCot1 recipe; Results typically20:1 and2.5–20series.','SelectMethodsreference40fold, preserveResultsconditions separately, not publication-errorclaim orsilent40→20repair.'))
-    g.add_source_item(SourceItem('geometry_scope','Known27/26T7adapterorders yield26bpcore/3T.','One compatible BAC dA/T7 dT junction modelled as inferred. Ordered end modifications, end occupancy, T7F and whole sample-library adapters remain open.'))
+    g.add_source_item(SourceItem('geometry_scope','Known27/26T7adapterorders yield26bpcore/3T.','One compatible BAC dA/T7 dT junction and the T7F promoter contact are inferred. Ordered end modifications, end occupancy and whole sample-library adapters remain open.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
     g.cover_source_item(SourceCoverage('cot1_scope','modelled','cot1'))
     g.cover_source_item(SourceCoverage('geometry_scope','modelled','t7_adapter_anneal'))
@@ -240,11 +347,28 @@ def selftest():
     c('ActualC1prewash producedcapturebeads',g.steps['capture'].inputs[1].material,'c1_washed')
     c('Standardeluate neutralized not bisulfitemerged',g.steps['neutralize'].inputs[0].material,'standard_eluate')
     c('PCR uses selected capturealiquot',g.steps['postcapture_pcr'].inputs[0].material,'pcr_template_selected')
-    c('Unknown standardPCR pair remains typed',g.steps['postcapture_pcr'].kind,S.PCR)
+    c('Post-capture PCR is typed exact on the inferred PE arms',(g.steps['postcapture_pcr'].kind,g.steps['postcapture_pcr'].geometry.availability),(S.PCR,'exact'))
     c('FinalcaptureSPRIratio not inheritedfrominitiallibraries','ratio/stockformulationunassigned'in g.materials['capture_clean_beads'].label,True)
     c('Postcapture selection state does not inherit initial PEG recipe',g.materials['capture_clean_beads'].chemical_state['physical_stock'],'ActualpostcaptureSPRIallocation; ratio/stockformulationunassigned')
     c('Finalloading preserves pooled remainder',g.steps['load'].inputs[0].material,'loading_selected')
-    c('SourceTableS1actualPE100',g.sequencing['library'].read_lengths,{'R1':100,'R2':100})
+    c('Source Table S1 specifies paired 100-base reads',g.sequencing['library'].read_lengths,
+      {'Read 1':100,'Read 2':100})
+    c('T7F matches the published forward adapter order',
+      t7_transcription_template().strands['T7F'].segs[0].top,T7_ORDERS[0])
+    c('The captured and loaded DNA carry the same sample barcode feature',
+      [seg.feature for seg in g.materials['standard_eluate'].state.strands['top'].segs if seg.feature],
+      [seg.feature for seg in g.materials['library'].state.strands['top'].segs if seg.feature])
+    from presentation_audit import Presentation
+    markup = render_page()
+    before_readout, readout = markup.split('id="sequencing-readout"', 1)
+    presentation = Presentation()
+    presentation.feed(before_readout)
+    presentation.close()
+    c('The open route carries the selected library into sequencing before the readout',
+      any(group['label'] == g.steps['load'].label
+          for _, flow in presentation.open_workflows() for group in flow['groups']), True)
+    c('The readout separates the reported 100-base acquisition from archived 93-base alignment records',
+      all(text in readout for text in ('paired 100-base', '93 bases', TARGET1_ARCHIVE)), True)
     root=sources_root()/Path(__file__).resolve().parents[1].name
     p=root/'journal.pone.0111756_PMC4214737.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1371/journal.pone.0111756')):
@@ -301,23 +425,18 @@ def declare_page_scope(g):
 PAGE_FILE = 'catch-seq.html'
 
 def render_page():
-    from page import head,info,caveat,table
+    from page import head,caveat,table
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    from protocol_views import assemble_page,WorkflowSection,SequencingReadout,SourceRead
     from chemistry_validation import check_graph,Status
-    from seqprimers import read_spec, read_spec_table
     g=protocol_graph();g.require_publishable()
     plan = g.sequencing['library']
     overview=(
         '<div class="wrap" data-protocol-complete="true"><h1>CATCH-Seq</h1>'
-        '<p>Make biotinylated RNA capture probes from selected BAC clones, then enrich independently prepared genomic DNA libraries. '
-        'CATCH-Seq here means clone-adapted template capture hybridization; it is separate from Cas9-assisted CATCH and CATCH-IT.</p>'
-        +info('Source: <a href="https://doi.org/10.1371/journal.pone.0111756">Day et al., PLOS ONE (2014)</a>, '
-              'published Methods and Table S1. The model follows the standard 24-plex recipe; Table S1 region6 supplies a source-declared '
-              '24-plex HiSeq paired-end100 acquisition example. It does not assign every generic recipe range to that historical cohort.')
-        +caveat('The two T7-adapter orders and their local duplex are known. Whole inline sample adapters, later T7F oligo assignment, '
-                'standard PCR primers, genomic/transcript sequences and complete end occupancy remain unassembled. '
-                'The bisulfite branch is not merged into this standard preparation. Passing the workflow gate is not complete molecular validation.')
+        '<p>Clone-adapted template capture hybridization enriches genomic DNA libraries with '
+        'biotinylated RNA probes transcribed from selected BAC clones.</p>'
+        '<p><a href="https://doi.org/10.1371/journal.pone.0111756">Day et al., PLOS ONE (2014)</a> · '
+        '<a href="01_catch-seq.html">Research note</a> · <a href="#sequencing-readout">Sequencing readout</a></p>'
     )
     bench_overview = (
         '<h2>Two preparations meet at capture</h2>'
@@ -332,22 +451,37 @@ def render_page():
         ))
     )
     probe_intro = (
-        '<p>The adapter orders are 27 and 26 nucleotides. Their 26-base-pair core leaves '
-         'a 3′ T protrusion. INFERRED — the reaction shows one local A/T ligation junction '
-         'on a BAC fragment. Full end occupancy and the later T7F oligo remain open.</p>'
+        '<p>The 27- and 26-base adapter strands pair across 26 bases, leaving a 3′ T that fits '
+        'a dA-tailed BAC fragment. The paper describes annealing the forward adapter oligo '
+        'again to make a duplex promoter on a single-stranded BAC template. Three aliquots '
+        'of this template produce biotinylated RNA.</p>'
     )
-    ligation = workflow_from_protocol_graph(g, 'bac_t7_ligate_product',
+    ligation = workflow_from_protocol_graph(g, 't7f_anneal_product',
                                             stop_steps={'bac_tail_clean'})
     molecules = workflow_panel(ligation, cls='long', caption='Independent BAC-derived capture-probe preparation')
     captured_library = workflow_panel(workflow_from_protocol_graph(
-        g, 'library', stop_steps={'capture_clean'}), cls='long', caption='Captured genomic DNA through the retained sequencing library')
-    readout = ('<h2>Sequencing readout</h2>'
-               + read_spec_table(
-                   (read_spec(f'Read {offset}', plan.read_lengths[f'R{offset}'],
-                              'Capture-enriched genomic DNA from the corresponding fragment end', 'include')
-                    for offset in (1, 2)),
-                   'Published Table S1 region 6, 24-plex capture on HiSeq. The libraries have inline '
-                   'sample barcodes. Their acquired positions and the loaded primers remain open.'))
+        g, 'library', stop_steps={'s1_tail_clean'},
+        omit_unchanged={'s1_library_qc','s1_pool_quant','s1_pool_share','speedvac',
+                        'capture_wash_room_temp','neutralize','pcr_template'}),
+        cls='long', caption='Label, capture, release and load the amplified genomic library')
+    readout = SequencingReadout(
+        'library',
+        caption='Representative captured genomic DNA with an inline barcode between inferred P5/P7 termini',
+        note='Published Table S1 reports paired 100-base HiSeq reads for region 6 after 24-plex '
+             'capture. The drawn barcode marks one sample in the pool.',
+        reads=(
+            SourceRead('Read 1',plan.read_lengths['Read 1'],'Inline sample barcode (bases not printed), then captured genomic sequence from one fragment end','extract_then_include'),
+            SourceRead('Read 2',plan.read_lengths['Read 2'],'Captured genomic sequence from the opposite fragment end','include'),
+        ),
+        after_html=(
+            '<p>The study demultiplexed inline barcodes from FASTQ before removing bordering '
+            'adapter sequence. The paper does not print the barcode bases or width; the drawing '
+            'places it at the start of Read 1 next to the PE Read 1 arm (inferred).</p>'
+            '<p>The chromosome 11 comparison archives aligned DNA reads. NCBI reports 93 bases '
+            'per archived record for the CATCH-Seq sample; the archive does not show which bases '
+            f'were removed before alignment. <a href="{TARGET1_ARCHIVE}">NCBI SRR1313342</a></p>'
+        ),
+    ).render(g)
     conditions=('<h2>Capture conditions</h2>'
         +table(('Item','Source-defined scope'),(
             ('Reference hybridization','24-plex standard library pool, 2 µg; nominal 104 µl reaction, 65°C for 24–60 hours.'),
@@ -361,15 +495,18 @@ def render_page():
     audit=('<h2>Molecular validation scope</h2>'+table(('Claim status','Computed count'),tuple((s.value,str(sum(c.status==s for c in claims)))for s in Status))
            +'<p>The expanded workflow has all 24 sample preparations and three IVTs, including every QC allocation, warning and terminal fate. '
            'The repeated source inventory is parameterized by those source-declared counts, not inferred by scanning graph nodes.</p>')
-    return assemble_page(g,[head('CATCH-Seq — BAC-derived RNA probes and targeted DNA capture'),overview,readout,
-        '<h2>From captured DNA to the sequencing library</h2>', captured_library,
-        '<h2>Independent BAC-derived capture-probe preparation</h2>', molecules, probe_intro,
+    return assemble_page(g,[head('CATCH-Seq — BAC-derived RNA probes and targeted DNA capture'),overview,
+        '<h2>Build the BAC probe template</h2>', probe_intro, molecules,
+        '<h2>Recover and amplify the captured library</h2>',
+        '<p>After separate ligations, the pooled libraries hybridize to the RNA probes. '
+        'Streptavidin retains probe-bound DNA during the washes. Alkaline elution releases '
+        'the barcoded DNA for amplification.</p>', captured_library,
+        '<details><summary>Complete 24-sample preparation, validation warnings and material fates</summary>',
+        WorkflowSection('Complete source-qualified workflow'), '</details>',
+        readout,
         '<p>The model follows the Methods’ 40-fold Cot-1 reference. The Results describe '
         'a typical 20:1 ratio and a 2.5–20-fold comparison series.</p>',
         '<details><summary>Capture conditions and preparation inventory</summary>',
-        bench_overview, conditions, audit, '</details>',
-        '<details><summary>Complete 24-sample preparation, validation warnings and material fates</summary>',
-        WorkflowSection('Complete source-qualified workflow'),PlanLimitationSection('library'),'</details>',
-        '<p><a href="01_catch-seq.html">Research note and source boundaries</a></p></div>'])
+        bench_overview, conditions, audit, '</details></div>'])
 
 if __name__=='__main__':selftest()

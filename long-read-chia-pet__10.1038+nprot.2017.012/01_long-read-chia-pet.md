@@ -21,7 +21,7 @@ The PMC full text, including the oligo list and stepwise procedure, was read.
 6. 🟢 Streptavidin captures tagmented fragments retaining the internal biotin linker;
    on-bead indexed PCR uses no more than 13 cycles.
 
-🟢 The amplification table names Nextera NPM, PPC and separate i7 and i5 index primers, but does not identify the index wells used for each library or print those ordered primer oligos. The canonical Nextera end structure in the schematic is supported by the named kit; a particular sample's index bases remain unspecified.
+🟢 The amplification table names Nextera NPM, PPC and separate i7 and i5 index primers, but does not identify the index wells used for each library or print those ordered primer oligos. The canonical Nextera end structure in the schematic is supported by the named kit; a particular sample's index bases remain unspecified. 🟡 The i7 and i5 primers are drawn from the Nextera Index Kit formulas in Illumina Adapter Sequences (1000000002694 v00): `CAAGCAGAAGACGGCATACGAGAT[i7]GTCTCGTGGGCTCGG` and `AATGATACGGCGACCACCGAGATCTACAC[i5]TCGTCGGCAGCGTC`, with 8-base N7xx/N5xx indexes (inferred from the named FC-121-1031 kit under the 2026-12-20 standard-chemistry rule). Li et al. do not report which index pair each library used. Illumina names PPC but does not publish its oligo sequences.
 
 Step 67 calls both the i7 and i5 entries “Index 1 primer.” The Illumina guide assigns Index 1 to i7 and Index 2 to i5, with the two primer stocks separate from NPM and PPC. The diagram uses the i7 and i5 roles printed in the protocol. The actual index kit and selected members remain open. [Illumina Nextera DNA 15027987 v01, pp. 13–14 and 25](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf)
 
@@ -42,7 +42,7 @@ Deferred: Detailed source steps outside inspected passages; exact selected seque
 
 ## Batch02 native-graph migration (2026-10-18)
 
-The generic Nextera constructor is removed. A locally declared conditional reference uses canonical sequence constants only for the source-named FC-121-1031 Nextera DNA kit; physical PPC/index primer members and index widths remain unassigned. These inferred segments, the final caption and the page caveat distinguish that reference from a reconstructed historical kit lot. Biological2×150/2×250 source alternatives remain separate from unassigned index acquisition.
+The generic Nextera constructor is removed. A locally declared conditional reference uses canonical sequence constants only for the source-named FC-121-1031 Nextera DNA kit; the index primers use the Illumina Adapter Sequences formulas with 8-base indexes; the per-library index pair is not reported and PPC sequences are not published by Illumina. These inferred segments, the final caption and the page caveat distinguish that reference from a reconstructed historical kit lot. Biological2×150/2×250 source alternatives remain separate from unassigned index acquisition.
 
 Independent chromatin loci now occupy separate rows until true bridge ligation. Actual source dA-prepared fragment ends accompany the known double-ended bridge geometry. Crosslink reversal remains before tagmentation. Actual tagged/captured contact precursors, with unresolved gap/strand geometry, feed PCR; the expected final indexed duplex is not used as template. Source PPC cocktail, initial72°C3min fill/copy phase and the generally≤13cycle ceiling are explicit. Native source Zymo post-Tn5 recovery, Ampure post-PCR cleanup and300–600bp BluePippin selection are now explicit. Capture washes physically separate supernatants of unassigned composition. Tn5 product classes remain unresolved.
 
@@ -59,8 +59,8 @@ across the exposed genomic ends and the opposite transferred adapters to
 provide both shared S5 and S7 primer-binding sites. The paired inward
 geometry is checked on this precursor before the sample-index tails are
 added. The drawing omits nontransferred strand partners and shows a standard
-Nextera-compatible product class. The exact historical PPC strands, adapter
-lot, index members, index widths and other reaction products remain open.
+Nextera-compatible product class. Illumina does not publish the PPC oligo
+sequences, and Li et al. do not report the index pair used per library.
 
 ### Bridge capture washes and PCR allocation
 

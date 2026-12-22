@@ -8,12 +8,26 @@ import xml.etree.ElementTree as ET
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from storage import data_root
+from chemdraw import revcomp
+from seqprimers import locate
 import chem
 from checks import Check, Source, have
 
 c = Check()
 c.section('GRO-cap source transcription')
 bundle = data_root() / 'sources' / HERE.parent.name
+
+graph = chem.protocol_graph()
+plan = graph.sequencing['library_library']
+c('Recovered duplex includes both kit-reference flow-cell ends',
+  (plan.library.top().startswith(chem.il.P5), plan.library.top().endswith(revcomp(chem.il.P7))),
+  (True, True))
+c('Read 1 enters at the first transcribed base beside RA5',
+  locate(plan.library, chem.READ1).reads_from, chem.TRANSCRIPT.name)
+c('The mock is separated before TAP',
+  graph.producer_of('mock_input').id, graph.producer_of('tap_input').id)
+c('PAGE workup preserves the PCR-completed duplex',
+  graph.materials['library_library'].state, graph.materials['library_amplified'].state)
 
 vendor = Source(bundle / 'illumina_TruSeq-SmallRNA.htm.txt',
                 'https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm')
@@ -24,6 +38,10 @@ if have(c, vendor, label='current vendor adapter references'):
         c(name + ' vendor entry located', match is not None)
         if match:
             c(name + ' current reference bases', declared, match[1].replace('U', 'T'))
+    normalized = ' '.join(text.split())
+    c('RTP order in the Illumina table', chem.RTP.top in normalized, True)
+    c('RP1 order in the Illumina table', chem.RP1.top() in normalized, True)
+    c('RPI family order in the Illumina table', chem.RPI.top().replace('NNNNNN', '[6 bases]') in normalized, True)
 
 kruesi = Source(bundle / 'elife00808.pdf.txt', 'https://doi.org/10.7554/eLife.00808')
 if have(c, kruesi, label='original predecessor mapping method'):

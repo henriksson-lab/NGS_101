@@ -6,51 +6,46 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import dipc as M
-import seqprimers as sp
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
+from protocol_views import SequencingReadout, SourceRead
 
 OUT = HERE.parent / "dip-c.html"
 
 
 def render() -> str:
     graph = M.protocol_graph()
-    plan = graph.sequencing["library"]
-    readout = sp.read_spec_table(
-        (sp.read_spec(role, "unassigned",
-                      f"First {M.META_READ_PREFIX_NT} bases assigned to the META prefix by the later protocol, then genomic contact sequence",
-                      "include") for role in plan.acquired_roles),
-        "The original SRP149125 deposit records paired HiSeq 2500 acquisition with a mean of "
-        "500 bases per spot. Exact mate and index cycle allocations remain open.",
+    readout = SequencingReadout(
+        "library",
+        caption="Inferred P5/P7 library carrying different META tags on the two genomic ends",
+        note=M.LIBRARY_CAVEAT,
+        reads=tuple(
+            SourceRead(role, 250,
+                       f"{M.META_TAG_NT}-base META tag and {len(M.META_MOSAIC_END)}-base mosaic end, then genomic DNA from {end} of the amplified fragment.",
+                       "include")
+            for role, end in (("Read 1", "one end"), ("Read 2", "the opposite end"))
+        ),
+        after_html=("<p>Mapped genomic segments identify loci joined during proximity ligation. "
+                    "The analysis trims the META prefix before genomic alignment. Chromatin "
+                    "contacts and sequence variation support haplotype imputation.</p>"),
     )
     return "\n".join([
         head(M.TITLE),
-        '<main class="wrap" data-protocol-complete="true"><h1>Dip-C</h1>',
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
+        '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true"><h1>Dip-C</h1>',
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         info(M.CITATION),
-        info(M.SUMMARY),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        readout,
-        '<p>Mapped read segments identify genomic loci joined during proximity '
-        'ligation. Diploid structure and haplotype assignments are inferred from '
-        'contacts and sequence variation. The later protocol identifies a '
-        '39-base META prefix in each mate and aligns the remaining genomic portion.</p>',
-        panel(duplex_rows(graph.materials["library"].state, label="sequencing library"),
-              caption=M.LIBRARY_CAPTION),
-        info(M.SEQUENCING_UNAVAILABLE),
-        '<h2>How the reads are built</h2>',
-        '<p>Restriction digestion and proximity ligation join the genomic partners '
-        'before a single nucleus is selected. META tags and copies the retained '
-        'contact. The illustrated amplification stages are conditional; their '
-        'occupied primer sites remain open.</p>',
-        protocol_graph_panels(
-            graph, cls="long", collapse_precursors=True,
-            first_view=(("contacts", "sample"), ("tagged", "nucleus"),
-                        ("library", "meta_pcr_2_retained")),
-        ),
-        '<details><summary>Conditional proximity-ligation and historical META evidence</summary>',
-        info(M.LIBRARY_CAVEAT),
-        '</details></main>',
+        '<h2>From chromatin contact to META library</h2>',
+        '<p>The MboI example uses compatible GATC ends to join genomic loci without biotin enrichment. '
+        'A representative linear contact continues through single-cell sorting and DNA release. '
+        'META transfers mosaic ends to the contact DNA. Three amplification rounds retain the tagged region, '
+        'with exonuclease treatment between rounds. The selected productive orientation follows the '
+        'original oligo orders and retains P5 and P7 during library recovery.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("contacts", "sample"), ("tagged", "released"), ("library", "tagged"),
+        )),
+        readout.render(graph),
+        '</main>',
     ])
 
 

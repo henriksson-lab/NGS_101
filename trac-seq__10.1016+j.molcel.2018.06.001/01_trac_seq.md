@@ -169,3 +169,17 @@ strand inferred from that reference. The rest of the selected fragment remains
 a paired unknown-length interval. The study's own oligo and index geometry
 remains open.
 [Published Figure 2](https://ars.els-cdn.com/content/image/1-s2.0-S109727651830443X-gr2.jpg) · [Murine mature tRNA reference 420](https://genesilico.pl/modomics/sequences/420/)
+
+## Re-enable check — 2026-12-20
+
+Under the 2026-12-20 user rule for standard vendor chemistry, the NEBNext E7300 kit
+edition, standard adapters and SR/index primers no longer need the exact historical
+manual; they can be drawn as inferred with the kit named. The
+`unreviewed_full_chemistry` hold still stays for two reasons. First, the published
+version of record has not been read: only the accepted manuscript is on disk, and the
+cell.com full text returned HTTP 403. Second, the TRAC paragraph applies AlkB treatment
+without its own conditions. The adjacent meRIP paragraph delegates those conditions to
+Zheng et al. (2015), an unread procedural original. Wintermeyer and Zachau (1975) has
+been read. Zueva et al. (1985) is cited beside locally stated reduction and aniline
+conditions, so it is attribution rather than procedural inheritance. The protocol stays
+disabled.

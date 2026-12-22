@@ -38,10 +38,18 @@ def render() -> str:
         '<details><summary>Representative IDH2 sequence and source scope</summary>',
         info(f'The displayed local IDH2 R140Q interval comes from '
              f'<a href="{M.IDH2_REFERENCE}">published IDH2 chromatograms</a>. '
-             'The superRCA study tested this allele. Exact full amplicon, retained '
-             'circle strand and assay oligos remain unresolved. The peer-review '
-             'response cites Supplementary Table S2. The paper also reports microscopy '
+             'The superRCA study tested this allele. The paper also reports microscopy '
              'and independent NGS and ddPCR comparisons.'),
+        '</details>',
+        '<details open><summary>Published discrepancy: promised oligo table</summary>',
+        info('The published peer-review file (MOESM3, reply to reviewer point 12) says '
+             'the PCR primers, ligation template, padlock probes, RCA primers and '
+             'fluorescent probes were added as Supplementary Table S2. The published '
+             'Supplementary Information (MOESM1) contains only Supplementary Table 1, '
+             'a method comparison, and the source-data workbook holds figure data. '
+             'The schematic therefore draws these oligos as roles without bases. '
+             'The full amplicon and the strand that is circularized stay open until '
+             'that table or another author source is available.'),
         '</details>',
         '<details><summary>Full workflow and retained reaction mixture</summary>',
         workflow_panel(M.workflow(), cls="long"), '</details>',

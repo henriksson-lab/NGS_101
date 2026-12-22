@@ -153,3 +153,25 @@ P7 index interval is a physical feature of the library, with its member
 and acquisition unassigned. The supplement reports SE150 and the matched
 archive stores single reads of 151 bases.
 [Published Supporting Information](https://ndownloader.figshare.com/files/12533270?format=pdf) · [SRR6879696](https://www.ncbi.nlm.nih.gov/sra/SRR6879696)
+
+## Published article and publisher SI (read 2026-12-20)
+
+The user supplied the JACS article (`user_click_code_seq_ja8b03715.pdf`) and the publisher
+Supporting Information (`user_click_code_ja8b03715_si_001.pdf`). `tools/scrape_primers.py`
+was run on the source directory.
+
+- 🟢 Article body ("Labeling and Amplifying 8-oxoG in DNA", yeast genome paragraph,
+  Figure 1): Fpg/APE1 excision to a one-nucleotide gap with 3′ OH, Therminator IX fill-in
+  with 3′-O-propargyl dGTP, Cu(I) click ligation of the 5′-azido code, Vent exo− bypass of
+  the triazole; for yeast BY4741 DNA, APE1 pretreatment and ddNTP blocking, streptavidin
+  capture of biotinylated strands, T4 PNK, adapter ligation (Figure S7), indexing and
+  amplification, Illumina MiSeq (about 2 million reads). The library procedure itself is
+  delegated to the SI.
+- 🟢 Every Table S1 oligo in the publisher SI matches the copy used earlier (L-P5-azido,
+  L-P7, L-P7-c, P5-uni, P7-01/02/03, Pr-P5-2nd, Pr-P7-2nd). No new discrepancy.
+- The held item `library_completion` is discharged. The page now uses the shared
+  graph workflow and sequencing readout and carries the completion marker. The
+  per-replicate P7 index member and the index read remain unreported and are shown
+  as the printed whitelist and an unassigned Index 1 role.
+
+No further paper is needed for the drawn route.

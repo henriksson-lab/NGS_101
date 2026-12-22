@@ -6,18 +6,26 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SourceClaim, SourceDiscrepancy, AnnotationSlot, SequencingPlan
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 import illumina as il
 RHP5_SEQUENCE=il.TRUSEQ_READ2[2:]
 P5_BOTTOM = "GATCGGAAGAGCACACGTCTGAACTCCAGTC"
 ND607_URL = "https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf"
 ND607_SCOPE = "Vazyme ND607 manufacturer manual, Fig. 2 and Standard Protocol step 1; study revision unverified"
-PAB_FRAGMENT = Construct([Segment("PAB-treated genomic fragment (symbolic interval)",
-                                  "X" * 24, placeholder=True)], name="Selected reworked genomic fragment")
+GUP = Segment("Upstream genomic interval", "X" * 10, placeholder=True)
+AP_SITE = Segment("PAB-labelled AP site", "X", placeholder=True,
+                  note="Abasic deoxyribose conjugated to the biotinylated PAB probe")
+GDN = Segment("Downstream genomic interval", "X" * 10, placeholder=True)
+PAB_FRAGMENT = Construct([GUP, AP_SITE, GDN], name="Selected PAB-labelled genomic fragment")
+P7_TOP = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCG"
+P7_BOTTOM_FIXED = "CTACACGACGCTCTTCCGATCT"
+I5_PRIMER = il.nebnext_i5_primer("N" * 8)
+I7_PRIMER = il.nebnext_i7_primer("N" * 8)
 PAB_ENDS = repair_and_dA_tail(PAB_FRAGMENT, inferred=True)
 
 def mixture(*species):
@@ -36,53 +44,58 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
     g = protocol_graph()
-    plan = g.sequencing['l_library']
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+    complete = ' data-protocol-complete="true"' if g.publishable else ''
+    left = SequencingReadout('l_library', caption='INFERRED — Left library, Read 1 starts next to the AP site')
+    right = SequencingReadout('r_library', caption='INFERRED — Right library, Read 1 starts next to the AP site')
+    parts = [head(TITLE), '<main class="wrap"' + complete + '><h1>' + html.escape(TITLE) + '</h1>',
+             '<p><a href="' + NOTES + '">Research notes</a> · '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a></p>', info(SOURCE),
+             '<p>DEPACE-seq tags AP sites with a biotinylated probe (PAB), cuts each labelled strand '
+             'next to the AP site with Endonuclease IV, captures the labelled DNA, and makes two '
+             'libraries from the two sides of the cut. The Left library keeps the fragment upstream '
+             'of the cut; the Right library copies the biotinylated fragment downstream of it. '
+             'In both, the P7 adapter is joined to the new 3′ end, so Read 1 begins at the base '
+             'next to the AP site.</p>',
+             info(CAVEAT),
+             '<h2>Labelled fragments to the Left library</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'l_library')),
+             '<h2>Bead-bound downstream fragment to the Right library</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'r_library', stop_steps={'l_release'})),
+             '<section id="sequencing-readout" class="sequencing-run">',
              '<h2>Sequencing readout</h2>',
-             read_spec_table((
-                 read_spec('Read 1', plan.read_lengths['Read 1'], 'Cleavage-proximal alignment for the genomic AP-site call', 'include'),
-                 read_spec('Read 2', plan.read_lengths['Read 2'], 'Second acquired mate', 'not_used'),
-             ), 'The genomic AP-site caller uses filtered Read 1 from each library. '
-                'Acquisition is paired on HiSeq 2000 or DNBSEQ-T7. The sample-specific platform remains open.'),
              info(READOUT),
-             info('The Methods define forward alignments by the orientation of Read 1. '
-                  'The <a href="https://doi.org/10.5281/zenodo.21493391">deposited v2 script</a> '
-                  'selects its forward group by the mate-reverse flag. The diagram follows the '
-                  'Methods for the coordinate interpretation. The effect of that filter difference '
-                  'on the reported calls remains open.'),
-             panel(g.materials['l_library'].state.rows(),
-                   caption='Left library recovered from the alkaline eluate. Index roles are known; '
-                           'their native contacts remain unassigned.'),
-             panel(g.materials['r_library'].state.rows(),
-                   caption='Right library recovered from the residual pellet. The native '
-                           'cleavage-proximal adapter junction remains unresolved.'),
-             '<h2>Release Left DNA and add its terminal adapter</h2>',
-             workflow_panel(workflow_from_protocol_graph(g, 'left', stop_steps={'capture'})),
-             workflow_panel(workflow_from_protocol_graph(g, 'l_p7_product',
-                                                         stop_steps={'l_denature'})),
-             '<h2>Right extension from the residual pellet</h2>',
-             workflow_panel(workflow_from_protocol_graph(g, 'r_extended', stop_steps={'l_release'})),
-             '<details><summary>Full Left and Right preparations and oligo orders</summary>',
-             info('Private incomplete model. ' + CAVEAT),
-             info(f'<a href="{ND607_URL}">Vazyme ND607 manual</a>. {ND607_SCOPE}.')]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend(['</details>', '</main>'])
+             '<p>Naming note: the study calls its adapters “P5” and “P7” by their place in the '
+             'protocol. The custom “P5” adapter carries the Read 2 / i7 side of the final library '
+             'and the custom “P7” adapter carries the Read 1 / i5 side.</p>',
+             '<h3>Left library</h3>', left.render_library(g),
+             '<h3>Right library</h3>', right.render_library(g),
+             render_annotations(g, AnnotationSlot.SEQUENCING),
+             '</section>',
+             '<details><summary>Source oligo orders and the rhP5 activation contact</summary>',
+             info(f'<a href="{ND607_URL}">Vazyme ND607 manual</a>. {ND607_SCOPE}.'),
+             *oligos(), '</details>',
+             '</main>']
     return '\n'.join(parts)
 
 def selftest():
     from checks import Check
     c = Check(); g = protocol_graph()
-    c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
+    c('Graph is publishable', g.publishable, True)
+    c('Page carries the finished marker', 'data-protocol-complete="true"' in render_page(), True)
+    c('Only the Left fragment (3′-OH) receives P7 in the L ligation',
+      g.materials['l_p7_product'].state.strands['unligated'].mod3, 'C3 spacer')
+    c('rhP5 prefix plus re-copied end restores the P5 top sequence',
+      RH_PREFIX.top + RH_COPY.top, RHP5_SEQUENCE)
+    lib = final_library(LEFT_STRAND)
+    c('Left library Read 1 site directly precedes the copied upstream interval',
+      [seg.name for seg in lib][2:4], ['Read 1 site', GUP_C.name])
+    c('P5 adapter end equals the TruSeq Read 2 adapter end', 'A' + P5_BOTTOM + 'AC', revcomp(il.TRUSEQ_READ2))
+    c('P7 top contains the reverse complement of the TruSeq Read 1 site',
+      revcomp(il.TRUSEQ_READ1) in P7_TOP, True)
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c('R release consumes residual pellet after L rather than an independent aliquot',g.steps['r_pellet_wash_step'].inputs[0].material=='residual_pellet')
-    c('RNaseH2/Q5 remnants remain molecular until column cleanup', all(g.materials[mid].kind is not K.WASTE for mid in g.steps['r_activation_extension'].outputs))
     c('L/R amplified libraries remain separate physical outputs', 'l_library' in g.terminals and 'r_library' in g.terminals)
     rh=g.materials['rhp5'];base=''.join(seg.top for seg in rh.state.strands['rhp5'].segs)
     c('rhP5 physicalnucleotides preserve actual riboguanosine',base,rhp5_chemistry()['sequence'])
@@ -102,7 +115,11 @@ PAGE_FILE='depace-seq.html'
 TITLE='DEPACE-seq'
 NOTES='01_depace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18. Conditional cleavage chemistry from <a href="https://doi.org/10.1186/1472-6750-11-80">Dobosy et al., Figure 1</a>.'
-CAVEAT='INFERRED — ND607 end preparation and the printed adapters support the selected P5 junction. The local rhP5 alignment and products after a compatible RNase H2 cut are shown. Actual occupancy and cleavage on the R-library preparation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
+CAVEAT=('INFERRED — the adapter junctions are assembled from the printed Table S1 oligos, the ND607 '
+        'end-preparation geometry and the Methods. The Vazyme i5/i7 primers are not identified and are '
+        'drawn as standard TruSeq-type dual-index primers. Which base, if any, Q5 places opposite the '
+        'PAB-AP end, how the Right strand is made available to the P7 splint without a stated '
+        'denaturation, the carryover between the two eluates, and the index reads are not reported.')
 READOUT = ('The AP coordinate is inferred from the reference base adjacent to the cleavage-proximal '
            'Read 1 alignment boundary. The analysis pairs Left-forward with Right-reverse alignments for negative-strand '
            'AP calls and Left-reverse with Right-forward for positive-strand calls. '
@@ -112,16 +129,16 @@ PREVIEWS=(("L-library route","l_library"),("Sequential residual-pellet R-library
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     current=g.input('dna','source genomic DNA for selected main route; genomic bases unassigned',K.MOLECULAR,state=molecule('source DNA',(role('genomic DNA; coordinates and sequence unassigned'),)),primary=True)
-    reagent=g.input('shear_reagent','Sonicate genomicDNA200–500bp',K.CONDITION)
-    product=g.product('shear_product','Sonicate genomicDNA200–500bp',K.MOLECULAR,state=molecule('source product classes',(role('fragmented genomicDNA with AP sites at unassigned positions'),)))
-    g.react('shear','Sonicate genomicDNA200–500bp',S.FRAGMENTATION,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,))
+    reagent=g.input('shear_reagent','Qsonica sonication to 200–500 bp',K.CONDITION)
+    product=g.product('shear_product','Sonicated genomic DNA fragments',K.MOLECULAR,state=molecule('source product classes',(role('fragmented genomicDNA with AP sites at unassigned positions'),)))
+    g.react('shear','Sonicate genomic DNA into fragments',S.FRAGMENTATION,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,))
     current=product
     reagent=g.input('label_reagent','Source2mMPAB molecular AP-site conjugation reagent; occupancyunassigned',K.MOLECULAR)
     label_conditions=g.input('label_conditions','Source4xPBS overnight20-25C; no reactionyieldassumption',K.CONDITION)
-    product=g.product('label_product','PAB2mM4xPBS overnight room temperature',K.MOLECULAR,state=molecule('source product classes',(role('PAB-AP covalent conjugates on DNA plus unlabelled/background DNA'),)))
-    g.react('label','PAB2mM4xPBS overnight room temperature',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(label_conditions,R.CONDITION)),(product,))
+    product=g.product('label_product','PAB-labelled DNA',K.MOLECULAR,state=molecule('source product classes',(role('PAB-AP covalent conjugates on DNA plus unlabelled/background DNA'),)))
+    g.react('label','Conjugate the biotinylated PAB probe to AP sites',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(label_conditions,R.CONDITION)),(product,))
     current=product
-    current=cleanup(g,'label_clean_product','Source Zymo-Spin cleanup after PAB',current,molecule('recovered DNA',(role('recovered PAB-conjugated and background DNA'),)))
+    current=cleanup(g,'label_clean_product','Zymo-Spin column cleanup after PAB labelling',current,molecule('recovered DNA',(role('recovered PAB-conjugated and background DNA'),)))
     kit = g.input('end_repair_kit', 'VAHTS ND607 v3 End Prep Mix 4',
                   K.CATALYST, source=ND607_SCOPE, inferred=True)
     prepared = g.product('prepared', 'PAB-treated input after end repair and dA tailing',
@@ -131,31 +148,35 @@ def protocol_graph():
             S.END_REPAIR, ((current, R.TEMPLATE), (kit, R.CATALYST)), (prepared,), source=ND607_SCOPE,
             reason='The manual supports the selected end geometry. AP-site location, repair of actual '
                    'individual molecules, and reaction-level product distribution remain open.')
-    current = source_ligation(g, 'p5', 'INFERRED — attach custom P5 at 20 °C for 3 h as reported',
-                             prepared, p5_scene())
+    current = p5_ligation(g, prepared)
     current=cleanup(g,'p5_cleanup','Main1xVAHTS DNA Clean Beads after P5 ligation',current,current.state)
     cleavage_source = 'Published DEPACE-seq Methods, PMC13443447, Endonuclease IV treatment'
     reagent=g.input('cleave_reagent','Source Endonuclease IV',K.CATALYST,source=cleavage_source)
     cleavage_buffer=g.input('cleavage_buffer','Endonuclease IV reaction buffer, 1× final',
                             K.CONDITION,source=cleavage_source)
-    product=g.product('cleave_product','EndoIV37C30min at source PAB-labelled sites',K.MOLECULAR,state=molecule('source product classes',(role('source free3′OH cleavage class and corresponding PAB-associated end fragments, complementary DNA and possible uncleaved DNA; all retained'),)))
-    g.react('cleave','Endonuclease IV cleavage at PAB-labelled sites',
+    product=g.product('cleave_product','Strand cut 5′ of the PAB-labelled AP site',K.MOLECULAR,
+                      state=cleaved_scene(),inferred=True,source=cleavage_source)
+    g.react('cleave','Endonuclease IV cuts 5′ of the PAB-labelled AP site, leaving a 3′-OH',
             S.DIGESTION,((current,R.TEMPLATE),(reagent,R.CATALYST),(cleavage_buffer,R.CONDITION)),
             (product,),source=cleavage_source)
     g.declare_reviewed_scope((cleavage_buffer.id,),cleavage_source)
-    current=product
-    current=cleanup(g,'cleave_clean_product','Source Zymo-Spin cleanup after EndoIV',current,molecule('recovered DNA',(role('recovered cleaved/uncleaved DNA population; fragment recovery unquantified'),)))
+    current=cleanup(g,'cleave_clean_product','Source Zymo-Spin cleanup after EndoIV',product,product.state)
     reagent=g.input('capture_reagent','Prewashed streptavidin beads, binding buffer and six source washes',K.SELECTION)
     blocker=g.input('capture_blocker','Source2ugpoly dI:dC DNAblocker contribution; boundcarryoverunquantified',K.MOLECULAR)
-    product=g.product('captured','Prewashed streptavidin beads, binding buffer and six source washes',K.MOLECULAR,state=molecule('source product classes',(role('captured biotin-associated DNA complexes and possible blocker/background carryover'),)))
+    captured_view = cleaved_scene(label='INFERRED — biotin-PAB complex held on streptavidin beads')
+    product=g.product('captured','Biotin-PAB-bearing duplexes on streptavidin beads',K.MOLECULAR,
+                      state=captured_view,inferred=True)
     other=g.product('capture_other','physically separated source flowthrough/washes; partition unquantified',K.WASTE)
-    g.react('capture','Prewashed streptavidin beads, binding buffer and six source washes',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION),(blocker,R.STRUCTURAL)),(product,other))
+    g.react('capture','Capture biotin-PAB-bearing DNA on streptavidin beads',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION),(blocker,R.STRUCTURAL)),(product,other))
     g.discard(other,'Actual source isolation/washes; no perfect specificity asserted.')
     current=product
     alkali=g.input('alkali','100mMNaOH roomtemperature5min; source magnetic separation',K.CONDITION)
-    left=g.product('left','L-source supernatant after alkaline release',K.MOLECULAR,state=downstream_state('source L-eluate DNA; exact cleavage-side strand/end identity unassembled'))
-    pellet=g.product('residual_pellet','residual bead-associated DNA after L release',K.MOLECULAR,state=downstream_state('source residual biotin-associated DNA; possible residual complementary/background DNA'))
-    g.react('l_release','Sequential L-release: alkaline denaturation then collect supernatant; retain residual pellet for R',S.STRAND_SEPARATION,((current,R.TEMPLATE),(alkali,R.CONDITION)),(left,pellet))
+    left=g.product('left','Alkaline eluate: Left fragment and released complementary strand',K.MOLECULAR,
+                   state=left_eluate_scene(),inferred=True)
+    pellet=g.product('residual_pellet','Bead-bound downstream fragment after alkaline release',K.MOLECULAR,
+                     state=downstream_scene('INFERRED — biotin-PAB downstream fragment left on the beads'),
+                     inferred=True)
+    g.react('l_release','Denature with alkali: collect the unbiotinylated strands, keep the beads',S.STRAND_SEPARATION,((current,R.TEMPLATE),(alkali,R.CONDITION)),(left,pellet))
     l_source = 'Published DEPACE-seq L-library Methods, PMC13443447 line 104'
     acid = g.input('l_neutralization_acid', 'HCl for neutralizing the collected alkaline eluate',
                    K.CONDITION, source=l_source)
@@ -171,14 +192,15 @@ def protocol_graph():
     heat=g.input('l_heat_condition','95C5min then immediate ice',K.CONDITION)
     denatured=g.product('l_denatured','denatured L-eluate DNA',K.MOLECULAR,state=left.state)
     g.react('l_denature','Denature L DNA before customP7 ligation',S.THERMAL_TREATMENT,((left,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
-    left=source_ligation(g,'l_p7','L-P7 Instant Sticky-End ligase25Covernight',denatured,p7_scene())
+    left=p7_ligation(g,'l_p7',denatured,LEFT_STRAND,
+                     'INFERRED — splint-ligate P7 to the 3′-OH left at the cleavage site')
     left=cleanup(g,'l_ligation_cleanup','Main1xVAHTS DNA Clean Beads after L ligation',left,left.state)
-    left=source_pcr(g,'l_pcr','Main VAHTSHiFi/i5/i7PCR15cycles',left)
+    left=index_pcr(g,'l_pcr',left,LEFT_STRAND)
     selected_left = cleanup(g, 'l_size_selected', 'Size-select L amplicons with VAHTS DNA Clean Beads',
                             left, left.state)
     qc = g.product('l_qubit_aliquot', 'L library aliquot for Qubit concentration measurement', K.QC)
     left = g.product('l_library', 'L library retained for sequencing', K.LIBRARY,
-                     state=selected_left.state)
+                     state=selected_left.state, inferred=True)
     g.react('l_qubit_allocation', 'Allocate L library material for the Qubit measurement',
             S.SPLIT, ((selected_left, R.TEMPLATE),), (qc, left))
     qubit = g.input('l_qubit_3', 'Qubit 3.0 fluorometer (Thermo Fisher Scientific)',
@@ -189,11 +211,12 @@ def protocol_graph():
             changes_molecule=False, source=l_source)
     g.mark_terminal(Terminal(concentration.id, Disposition.QC,
                              'Analytical material outside the retained L library.'))
-    washed=cleanup(g,'r_pellet_wash','Residual pellet1xBufferI wash after L release',pellet,pellet.state)
+    washed=cleanup(g,'r_pellet_wash','Wash the residual pellet once with Buffer I',pellet,pellet.state)
     formamide=g.input('formamide','95%formamide10mMEDTA90C3min; magnetic separation',K.CONDITION)
-    right=g.product('r_eluted','R-source formamide-eluted DNA',K.MOLECULAR,state=downstream_state('source R-eluate DNA; tagged-end/adduct partition unassembled'))
-    residual=g.product('final_pellet','residual bead-associated material after R elution',K.MOLECULAR,state=downstream_state('possible residual DNA/blocker/adduct material; final disposal not source-resolved'))
-    g.react('r_release','Formamide release from residual pellet after L',S.STRAND_SEPARATION,((washed,R.TEMPLATE),(formamide,R.CONDITION)),(right,residual))
+    right=g.product('r_eluted','Formamide-released downstream fragment',K.MOLECULAR,
+                    state=downstream_scene('INFERRED — released biotin-PAB downstream fragment'),inferred=True)
+    residual=g.product('final_pellet','residual bead-associated material after R elution',K.MOLECULAR,state=molecule('residual beads',(role('possible residual DNA/blocker/adduct material; final disposal not source-resolved'),)))
+    g.react('r_release','Release the biotinylated fragment from the beads with hot formamide',S.STRAND_SEPARATION,((washed,R.TEMPLATE),(formamide,R.CONDITION)),(right,residual))
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Do not assume complete elution or disposal of residual material.'))
     right=cleanup(g,'r_elution_cleanup','Recover the formamide eluate on a Zymo-Spin IC column',right,right.state)
     primer=g.input('rhp5','source5amine/rG/3C3 blocked rhP5',K.OLIGO,state=rhp5_scene(),chemical_state=rhp5_chemistry())
@@ -204,29 +227,19 @@ def protocol_graph():
                  K.CATALYST, source=activation_source)
     program = g.input('r_extension_program', 'Shared Q5 buffer and R-extension thermal program',
                       K.CONDITION, source=activation_source)
-    activated_view = rhp5_activation_products(primer.state)
-    activated_view.strand('co-carried template', right.state.strands['s0'].segs,
-                          label='Formamide-recovered R template; occupied register unresolved')
-    activated = g.product('r_activation_mixture', 'Conditional activated primer complexes with remnants',
-                          K.MOLECULAR, state=activated_view, inferred=True)
-    g.react('r_activate', 'INFERRED — activate compatible rhP5 complexes in the shared reaction',
+    activated = g.product('r_activation_mixture', 'rhP5 annealed to the P5 end and cut 5′ of its rG',
+                          K.MOLECULAR, state=rhp5_on_template_scene(), inferred=True)
+    g.react('r_activate', 'INFERRED — RNase H2 cuts annealed rhP5 5′ of the rG, removing the blocked tail',
             S.DIGESTION, ((right, R.TEMPLATE), (primer, R.STRUCTURAL),
                           (rnase_h2, R.CATALYST), (program, R.CONDITION)),
             (activated,), source=activation_source)
     extension_nt = g.input('r_extension_dntps', 'Source R-extension dNTPs; per-base or total convention unassigned',
                            K.MOLECULAR, source=activation_source)
-    extension_view = Scene()
-    prefix = activated.state.strands['activated primer']
-    extension_view.strand('s0', [*prefix.segs, role('R extension interval; extent unassigned', inferred=True)],
-                          label='INFERRED — activated rhP5 extension subclass', mod5=prefix.mod5)
-    extension_view.strand('template and remnants', right.state.strands['s0'].segs,
-                          label='Unextended R template and possible reaction companions')
-    extension_view.note('s0', 'The source does not establish a native occupied rhP5 or terminal P7 contact.')
-    extension = g.product('r_extended', 'R-extension mixture with cleaved primer remnants',
-                          K.MOLECULAR, state=extension_view, inferred=True)
-    g.react('r_activation_extension', 'Extend activated primer complexes with Q5 in the same tube',
+    extension = g.product('r_extended', 'Right strand copied up to the AP site',
+                          K.MOLECULAR, state=r_extended_scene(), inferred=True)
+    g.react('r_activation_extension', 'INFERRED — Q5 extends the activated primer up to the PAB-AP end',
             S.EXTENSION, ((activated, R.TEMPLATE), (q5, R.CATALYST),
-                          (extension_nt, R.STRUCTURAL), (program, R.CONDITION)),
+                          (extension_nt, R.NUCLEOTIDES), (program, R.CONDITION)),
             (extension,), source=activation_source)
     g.declare_reviewed_scope(('r_activate', q5.id, program.id), activation_source)
     right=cleanup(g,'r_extension_cleanup','Recover R-extension DNA on a Zymo-Spin IC column after extension',
@@ -235,17 +248,20 @@ def protocol_graph():
         'r_elution_cleanup_condition', 'r_elution_cleanup_step',
         'r_extension_cleanup_condition', 'r_extension_cleanup_step',
     ), 'Published R-library Methods, PMC13443447 PDF lines 316–340.')
-    right=source_ligation(g,'r_p7','R-P7 Instant Sticky-End ligase25Covernight',right,p7_scene())
+    right=p7_ligation(g,'r_p7',right,RIGHT_STRAND,
+                      'INFERRED — splint-ligate P7 to the 3′ end of the copied Right strand')
     right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
-    right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',
-                     right, product_id='r_library')
-    for library in (left, right):
+    right=index_pcr(g,'r_pcr',right,RIGHT_STRAND,product_id='r_library')
+    for library, strand in ((left, LEFT_STRAND), (right, RIGHT_STRAND)):
         g.sequence(library, SequencingPlan(
+            library=final_library(strand),
+            primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
             acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
             read_uses={'Read 1': 'include', 'Read 2': 'not_used'},
             limitation='Main Methods reports paired-end 150 bp on HiSeq 2000 or DNBSEQ-T7. '
                        'The genomic AP-site caller uses only filtered Read 1 alignments. '
-                       'The platform allocation, primer landing and index acquisition remain open.'))
+                       'Read 1 starts at the base next to the AP site. Index reads, the '
+                       'platform used for each library and any DNBSEQ conversion are not reported.'))
     g.declare_reviewed_scope(('dna','shear_reagent','shear','label_reagent','label_conditions','label','end_repair_kit','end_repair','capture_reagent','capture_blocker','capture','rhp5','r_extension_enzymes','r_extension_dntps','r_activation_extension'),SOURCE)
     g.declare_reviewed_scope((
         'l_size_selected_condition', 'l_size_selected_step', 'l_qubit_allocation',
@@ -274,87 +290,224 @@ def protocol_graph():
         'native_terminal_assembly', 'Native P5, P7 and rhP5 molecular occupancy',
         'The original specifies custom oligos and the ND607 kit family. The selected kit '
         'revision, occupied adapter and activation register, and complete native assembly remain open.'))
+    g.cover_source_item(SourceCoverage('native_terminal_assembly', 'modelled', 'l_library'))
     g.add_source_item(SourceItem(
         'capture_strand_partition', 'Native strand and end partition at L and R elution',
         'The original establishes sequential collection of the alkaline eluate and residual '
         'bead-associated formamide eluate. Precise molecular assignment and carryover between '
         'the two populations remain unresolved.'))
+    g.cover_source_item(SourceCoverage('capture_strand_partition', 'modelled', 'l_release'))
     g.add_source_item(SourceItem(
         'native_read_geometry', 'Native selected-platform read and index geometry',
         'The Methods describe acquisition platform alternatives. Exact sample allocation, '
         'occupied read primers and index acquisition remain open.'))
+    g.cover_source_item(SourceCoverage('native_read_geometry', 'modelled', 'r_library'))
+    g.annotate(SourceDiscrepancy(
+        'r_library', 'Read 1 forward-strand filter differs between the Methods and the deposited script',
+        (SourceClaim('Published Methods, Precise localization of AP sites (PMC13443447 line 116)',
+                     'Forward-strand reads are alignments without SAM flag 16 (read reverse strand).'),
+         SourceClaim('Authors’ deposit Zenodo 10.5281/zenodo.21493391, Upstreamanalysis-v2/'
+                     'step1-9_UpstreamAnalysis_v1120.sh lines 185–187 and 498–500',
+                     'The forward Read 1 groups are selected with SAM flag 32 (mate reverse strand).')),
+        'The page interprets AP coordinates by the Methods definition.',
+        'Both statements come from the authors; the script is the deposited v2 analysis.',
+        'How much the two filters change the selected alignments and calls was not quantified.',
+        slot=AnnotationSlot.SEQUENCING))
     return g
 
-def downstream_state(label):
-    return mixture(('source-derived DNA',(role(label),)),('possible carryover',(role('background DNA, residual templates and reaction components; exact recovery unquantified'),)))
+P5_STEM = Segment("P5 adapter top", RHP5_SEQUENCE[:-1], inferred=True)
+P5_T = Segment("P5 adapter 3′ dT", RHP5_SEQUENCE[-1], inferred=True)
+JOINED_DA = Segment("joined 3′ dA", "A", inferred=True)
+P5_BOT = Segment("P5 adapter bottom", P5_BOTTOM, inferred=True)
+AP_STRAND = [P5_STEM, P5_T, GUP, AP_SITE, GDN, JOINED_DA, P5_BOT]
+GUP_C, AP_C, GDN_C = complement_segments([GDN, AP_SITE, GUP])[::-1]
+COMPLEMENT = [Segment("P5 adapter top (opposite end)", RHP5_SEQUENCE[:-1], inferred=True),
+              Segment("P5 adapter 3′ dT (opposite end)", "T", inferred=True),
+              GDN_C, AP_C, GUP_C,
+              Segment("joined 3′ dA (opposite end)", "A", inferred=True),
+              Segment("P5 adapter bottom (opposite end)", P5_BOTTOM, inferred=True)]
+LEFT_STRAND = (P5_STEM, P5_T, GUP)
+DOWNSTREAM = (AP_SITE, GDN, JOINED_DA, P5_BOT)
+RH_PREFIX = Segment("activated rhP5 DNA prefix", RHP5_SEQUENCE[:-5], inferred=True)
+RH_COPY = Segment("copied P5 end (DNA G)", RHP5_SEQUENCE[-5:], inferred=True)
+RIGHT_STRAND = (RH_PREFIX, RH_COPY, GDN_C)
+P7T_A = Segment("P7 adapter top paired interval", P7_TOP[:len(P7_BOTTOM_FIXED)], inferred=True)
+P7T_B = Segment("P7 adapter top continuation", P7_TOP[len(P7_BOTTOM_FIXED):], inferred=True)
+P7_FIXED = Segment("P7 adapter bottom", P7_BOTTOM_FIXED, inferred=True)
+P7_N6 = Segment("P7 bottom N6 splint", "NNNNNN", placeholder=True, inferred=True)
+AP_MOD = "PAB-deoxyribose (biotin)"
 
-def source_ligation(g,ident,label,template,adapter):
-    p7 = ident != 'p5'
-    donor=g.input(ident+'_adapter','Custom P7 adapter' if p7 else 'Custom P5 adapter',
-                  K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if p7 else
-                  {'scope':'Source P5 modified strand inventory; complete junction unassembled'})
-    if p7:
-        source = 'Published DEPACE-seq dual-elution Methods, PMC13443447 lines 104–106'
-        ligase_label = 'NEB Instant Sticky-End Ligase Master Mix (M0370L)'
-    else:
-        source = 'Published DEPACE-seq P5-ligation Methods, PMC13443447 line 96'
-        ligase_label = 'P5 ligation catalyst; specific stock unassigned'
-    ligase=g.input(ident+'_ligase',ligase_label,K.CATALYST,source=source)
+
+def p5_ligated_scene():
+    sc = Scene()
+    sc.strand("AP strand", AP_STRAND, mod5="C6 amino", mod3="C3 spacer",
+              label="INFERRED — P5 adapters joined at both ends; AP site on this strand")
+    sc.anneal("complementary strand", COMPLEMENT, to="AP strand", pair=(GUP_C.name, GUP.name),
+              mod5="C6 amino", mod3="C3 spacer", label="Complementary strand with its own P5 ends")
+    sc.mark("AP strand", AP_SITE.name, "PAB-labelled AP site")
+    return sc
+
+
+def cleaved_scene(label="INFERRED — cut 5′ of the AP site"):
+    sc = Scene()
+    sc.strand("complementary strand", COMPLEMENT, mod5="C6 amino", mod3="C3 spacer",
+              label="Intact complementary strand")
+    sc.anneal("downstream fragment", DOWNSTREAM, to="complementary strand",
+              pair=(GDN.name, GDN_C.name), above=True, mod5=AP_MOD, mod3="C3 spacer",
+              label="Downstream fragment with the biotin-PAB AP end")
+    sc.anneal("Left fragment", LEFT_STRAND, to="complementary strand",
+              pair=(GUP.name, GUP_C.name), above=True, mod5="C6 amino", mod3="OH", label=label)
+    sc.same_line("Left fragment", "downstream fragment", inner_ends=False)
+    return sc
+
+
+def left_eluate_scene():
+    sc = Scene()
+    sc.strand("Left fragment", LEFT_STRAND, mod5="C6 amino", mod3="OH",
+              label="INFERRED — Left fragment, 3′-OH at the cut")
+    sc.strand("complementary strand", COMPLEMENT, mod5="C6 amino", mod3="C3 spacer",
+              label="Released complementary strand; 3′ C3 blocks P7 ligation")
+    return sc
+
+
+def downstream_scene(label):
+    sc = Scene()
+    sc.strand("downstream fragment", DOWNSTREAM, mod5=AP_MOD, mod3="C3 spacer", label=label)
+    return sc
+
+
+def rhp5_on_template_scene():
+    sc = downstream_scene("INFERRED — released downstream fragment")
+    sc.anneal("activated primer", [RH_PREFIX], to="downstream fragment",
+              pair=(RH_PREFIX.name, P5_BOT.name), shift=4, mod5="C6 amino", mod3="OH",
+              label="Activated rhP5 prefix")
+    tail = rhp5_scene().strands["rhp5"].segs
+    sc.strand("released tail", [replace(tail[1], name="released riboguanosine", inferred=True),
+                                replace(tail[2], name="released blocked tail", inferred=True)],
+              mod5="phosphate", mod3="C3 spacer", label="Released rG–ATCT tail")
+    return sc
+
+
+def r_extended_scene():
+    sc = downstream_scene("Downstream fragment template")
+    sc.anneal("Right strand", RIGHT_STRAND, to="downstream fragment", pair=(GDN_C.name, GDN.name),
+              mod5="C6 amino", mod3="OH", label="INFERRED — copied Right strand ending next to the AP site")
+    return sc
+
+
+def p7_ready_scene(strand):
+    sc = Scene()
+    sc.strand("P7 top", [P7T_A, P7T_B], mod5="phosphate", mod3="C3 spacer", label="P7 adapter top")
+    sc.anneal("P7 bottom", [P7_FIXED, P7_N6], to="P7 top", pair=(P7_FIXED.name, P7T_A.name),
+              mod5="C3 spacer", mod3="C6 amino; phosphorothioate between the last two N",
+              label="P7 adapter bottom")
+    last = strand[-1]
+    sc.anneal("recipient", list(strand), to="P7 bottom", pair=(last.name, P7_N6.name),
+              shift=-(len(last.top) - len(P7_N6.top)), mod5="C6 amino", mod3="OH",
+              label="INFERRED — recipient 3′ end on the N6 splint")
+    sc.same_line("P7 top", "recipient", inner_ends=False)
+    sc.ligation_end("P7 top", P7T_A.name, kind="splinted", polarity="5-prime", owner="adapter",
+                    text="5′-phosphate next to the recipient 3′-OH")
+    sc.ligation_end("recipient", last.name, kind="splinted", polarity="3-prime", owner="substrate",
+                    text="recipient 3′-OH")
+    return sc
+
+
+def p7_ligated_scene(strand, extra=None):
+    sc = Scene()
+    sc.strand("ligated strand", [*strand, P7T_A, P7T_B], mod5="C6 amino", mod3="C3 spacer",
+              label="INFERRED — P5 end, genomic copy, P7 joined at the 3′ end")
+    sc.anneal("P7 bottom", [P7_FIXED, P7_N6], to="ligated strand", pair=(P7_FIXED.name, P7T_A.name),
+              mod5="C3 spacer", mod3="C6 amino", label="P7 adapter bottom (not joined)")
+    sc.junction("ligated strand", strand[-1].name, P7T_A.name, "ligation")
+    if extra is not None:
+        sc.strand("unligated", extra, mod5="C6 amino", mod3="C3 spacer",
+                  label="Complementary strand left unligated (3′ C3)")
+    return sc
+
+
+def library_insert(strand):
+    return [GUP_C] if strand is LEFT_STRAND else [GDN]
+
+
+def pcr_template(strand):
+    """The ligated strand's complement orientation, P7 end first (P5 orientation)."""
+    return Construct([Segment("P7 adapter top (complement)", revcomp(P7_TOP), inferred=True),
+                      *library_insert(strand),
+                      Segment("P5 adapter end", "A" + P5_BOTTOM, inferred=True)],
+                     name="Ligated strand in sequencing orientation")
+
+
+def final_library(strand):
+    side = "left" if strand is LEFT_STRAND else "right"
+    return Construct([
+        Segment("P5", il.P5, "p5", inferred=True),
+        Segment("i5 index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                feature=feature(f"depace.{side}.i5", "sample_index", "unknown")),
+        Segment("Read 1 site", il.TRUSEQ_READ1, "r1", inferred=True),
+        *library_insert(strand),
+        Segment("Read 2 site (P5 adapter end)", revcomp(il.TRUSEQ_READ2), "r2", inferred=True),
+        Segment("i7 index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                feature=feature(f"depace.{side}.i7", "sample_index", "unknown")),
+        Segment("P7", il.P7_RC, "p7", inferred=True),
+    ], name=f"INFERRED — {side.capitalize()} library")
+
+
+def p5_ligation(g, prepared):
+    source = 'Published DEPACE-seq P5-ligation Methods, PMC13443447 line 96'
+    donor = g.input('p5_adapter', 'Custom P5 adapter', K.ADAPTER, state=p5_scene(),
+                    chemical_state={'scope': 'Source P5 modified strand inventory (Table S1)'})
+    ligase = g.input('p5_ligase', 'P5 ligation catalyst; specific stock unassigned', K.CATALYST, source=source)
     g.declare_reviewed_scope((donor.id,), SOURCE + " Supplementary Information, adapter preparation and Table S1")
-    if ident == "p5":
-        state = p5_joined_view(template.state, donor.state)
-        geometry = AdapterLigationGeometry.known(
-            "cohesive", template.state, donor.state,
-            statement="The prepared DNA has 5′ phosphates and 3′ dA overhangs. The printed "
-                      "P5 duplex exposes a complementary dT and has a 5′-phosphorylated partner. "
-                      "The diagram shows one compatible junction.")
-    else:
-        recipient = ('Denatured, column-recovered L eluate' if ident == 'l_p7'
-                     else 'Column-recovered R primer-extension preparation')
-        state = mixture(
-            ('source adapter-ligated DNA', template.state.strands['s0'].segs),
-            ('possible unchanged recipient', template.state.strands['s0'].segs),
-            ('other reaction material', (role('Possible free P7 adapter and other reagents'),)),
-        )
-        state.note('s0',
-                   'The carried recipient interval belongs to the ligation-product class. '
-                   'The attached P7 strand and position remain unassigned.')
-        geometry = AdapterLigationGeometry.unavailable(
-            recipient + ' receives the separately prepared P7 adapter. '
-            'The fixed P7 interval pairs in the supplied adapter. Its occupied degenerate '
-            'register, the substrate end and the sealed junction remain unresolved.',
-            template.state, donor.state)
-    out = g.product(ident + '_product', label, K.MOLECULAR, state=state,
-                    inferred=ident == "p5")
-    g.react(ident, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
-                                       (ligase, R.CATALYST)), (out,), geometry=geometry, source=source)
-    if p7:
-        g.declare_reviewed_scope((ligase.id, ident), source)
-        g.annotate(DetailView(
-            ident, 'Fixed P7 duplex interval and degenerate donor window',
-            'Supplementary Table S1 fixes the adapter stem and terminal modifications. '
-            'The degenerate window is shown free because neither the matching recipient '
-            'sequence nor the ligated register is assigned.',
-            state=donor.state))
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", prepared.state, donor.state,
+        statement="The prepared DNA has 5′ phosphates and 3′ dA overhangs. The printed "
+                  "P5 duplex exposes a complementary dT and has a 5′-phosphorylated bottom strand.")
+    out = g.product('p5_product', 'P5 adapters joined at both ends', K.MOLECULAR,
+                    state=p5_ligated_scene(), inferred=True)
+    g.react('p5', 'INFERRED — ligate the custom P5 adapter to both dA-tailed ends', S.LIGATION,
+            ((prepared, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST)), (out,),
+            geometry=geometry, source=source)
     return out
 
-def source_pcr(g,ident,label,template,*,product_id=None):
-    left_library = ident == "l_pcr"
-    primer_names = ("2.5 µL Vazyme i5", "2.5 µL Vazyme i7") if left_library else (
-        "R-library first primer role", "R-library second primer role")
-    intervals = (
-        tuple(role(f'{index} sample index member; order unassigned',
-                   molecular_feature=feature(f'depace.left.{index}', 'sample_index', 'unknown'))
-              for index in ('i5', 'i7'))
-        if left_library else (role('exact study primer unassigned'),) * 2
-    )
-    forward, reverse = (
-        g.input(ident + "_" + direction, name + "; exact ordered member unassigned",
-                K.OLIGO, state=molecule(name, (interval,)))
-        for direction, name, interval in zip(("forward", "reverse"), primer_names, intervals)
-    )
+
+def p7_ligation(g, ident, template, strand, label):
+    source = 'Published DEPACE-seq dual-elution Methods, PMC13443447 lines 104–106'
+    donor = g.input(ident + '_adapter', 'Custom P7 adapter', K.ADAPTER, state=p7_scene(),
+                    chemical_state=p7_chemistry())
+    ligase = g.input(ident + '_ligase', 'NEB Instant Sticky-End Ligase Master Mix (M0370L)',
+                     K.CATALYST, source=source)
+    g.declare_reviewed_scope((donor.id,), SOURCE + " Supplementary Information, adapter preparation and Table S1")
+    geometry = AdapterLigationGeometry.known(
+        "splinted", p7_ready_scene(strand),
+        statement="Table S1 prints a 5′-phosphorylated P7 top strand paired with a bottom strand "
+                  "ending in six random bases. The random bases can pair with the 3′ end of "
+                  "any single strand, placing it next to the P7 5′-phosphate. Strands ending in "
+                  "the P5 adapter's 3′ C3 spacer cannot be joined.")
+    extra = COMPLEMENT if strand is LEFT_STRAND else None
+    out = g.product(ident + '_product', 'P7 joined to the free 3′ end', K.MOLECULAR,
+                    state=p7_ligated_scene(strand, extra), inferred=True)
+    g.react(ident, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
+                                       (ligase, R.CATALYST)), (out,), geometry=geometry, source=source)
+    g.declare_reviewed_scope((ligase.id, ident), source)
+    return out
+
+
+def index_pcr(g, ident, template, strand, *, product_id=None):
     setting_source = 'Published DEPACE-seq Methods, PMC13443447 lines 104 and 106'
-    mix_label = ('25 µL VAHTS HiFi Amplification Mix (ND607)' if left_library else
+    vendor = ('Vazyme i5/i7 primers named without catalogue number; drawn as standard '
+              'TruSeq-type dual-index primers (user rule 2026-12-20)')
+    forward = g.input(ident + '_forward', 'Vazyme i5 index primer (P5–i5–Read 1)', K.OLIGO,
+                      state=molecule('i5 primer', (Segment('P5', il.P5, 'p5', inferred=True),
+                                                    Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True),
+                                                    Segment('Read 1 site', il.TRUSEQ_READ1, 'r1', inferred=True))),
+                      source=vendor, inferred=True)
+    reverse = g.input(ident + '_reverse', 'Vazyme i7 index primer (P7–i7–Read 2)', K.OLIGO,
+                      state=molecule('i7 primer', (Segment('P7', il.P7, 'p7', inferred=True),
+                                                    Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True),
+                                                    Segment('Read 2 site', il.TRUSEQ_READ2, 'r2', inferred=True))),
+                      source=vendor, inferred=True)
+    mix_label = ('25 µL VAHTS HiFi Amplification Mix (ND607)' if ident == 'l_pcr' else
                  'R-library PCR supplies; formulation and dose unassigned')
     supplies = g.input(ident + '_supplies', mix_label, K.MOLECULAR, source=setting_source)
     polymerase = g.product(ident + '_enzyme', 'Catalyst in these PCR supplies', K.CATALYST)
@@ -366,24 +519,19 @@ def source_pcr(g,ident,label,template,*,product_id=None):
                       '60 °C for 15 s and 72 °C for 30 s; 72 °C for 5 min',
                       K.CONDITION, source=setting_source)
     g.declare_reviewed_scope((program.id,), setting_source)
-    amp_state = downstream_state('Source amplicon library with unassigned primer sites')
-    if left_library:
-        for index, interval in zip(('i5', 'i7'), intervals):
-            amp_state.strand(f'L-library {index} region', (interval,),
-                             label='Index role in the selected daughter; position unassigned')
-    amp_state.strand('possible original PCR template',
-                     template.state.strands['s0'].segs,
-                     label='Pre-PCR recipient interval carried into reaction; recovery unassigned')
-    out = g.product(product_id or ident + '_product', label, K.LIBRARY, state=amp_state)
-    g.react(ident, label, S.PCR,
+    library = final_library(strand)
+    out = g.product(product_id or ident + '_product', 'Indexed library', K.LIBRARY,
+                    state=Scene.duplex(list(library), label=library.name), inferred=True)
+    g.react(ident, 'INFERRED — add P5/i5 and P7/i7 ends by index PCR', S.PCR,
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (nts, R.STRUCTURAL), (program, R.CONDITION)),
-            (out,), geometry=PCRGeometry.unavailable(
-                template.state, reason='The L Methods identify Vazyme i5/i7 roles without exact '
-                'orders. The R Methods carry over the L thermal program. Native occupied '
-                'contacts and the actual R primer formulation remain unresolved.'),
+             (polymerase, R.CATALYST), (nts, R.NUCLEOTIDES), (program, R.CONDITION)),
+            (out,), geometry=PCRGeometry.exact(
+                pcr_template(strand), PCRPrimer('i5 primer', I5_PRIMER), PCRPrimer('i7 primer', I7_PRIMER),
+                statement='The i5 primer 3′ end pairs with the P7 adapter top (Read 1 site); the i7 '
+                          'primer 3′ end matches the P5 adapter top (Read 2 site). Index members are unassigned.'),
             source=setting_source)
     return out
+
 
 def p7_scene():
     bottom_fixed = "CTACACGACGCTCTTCCGATCT"
@@ -455,29 +603,6 @@ def p5_scene():
               to="top", pair=("P5 bottom", "P5 paired stem"), label="P5 adapter bottom",
               mod5="phosphate", mod3="C3 spacer")
     sc.ligation_end("top", "P5 3′ dT", kind="cohesive", polarity="3-prime", owner="adapter")
-    return sc
-
-
-def p5_joined_view(prepared, adapter):
-    coding = prepared.strands["top"]
-    complement = prepared.strands["bottom"]
-    *insert, tail = coding.segs
-    *opposite, unused_tail = complement.segs
-    adapter_coding = adapter.strands["top"]
-    adapter_complement = adapter.strands["bottom"]
-    bottom_adapter, adapter_tail = (replace(part, inferred=True) for part in adapter_coding.segs)
-    top_adapter, = (replace(part, inferred=True) for part in adapter_complement.segs)
-    sc = Scene()
-    sc.strand("joined genomic strand", [*insert, tail, top_adapter],
-              mod5=coding.mod5, mod3=adapter_complement.mod3,
-              label="Selected genomic-to-P5 product at one end")
-    sc.anneal("joined complementary strand", [bottom_adapter, adapter_tail, *opposite, unused_tail],
-              to="joined genomic strand", pair=(adapter_tail.name, tail.name), mod5=adapter_coding.mod5,
-              label="Complementary genomic strand and P5 continuation")
-    sc.junction("joined genomic strand", tail.name, top_adapter.name, "Inferred seal")
-    sc.junction("joined complementary strand", adapter_tail.name, opposite[0].name, "Inferred seal")
-    sc.note("joined genomic strand", "The view tracks one compatible end; other-end occupancy, "
-            "partial ligation and PAB-adduct location are unassigned.")
     return sc
 
 

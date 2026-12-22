@@ -18,6 +18,7 @@ from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             Disposition, StepKind, Terminal)
 from protocol_model import molecule, role
+from nanopore_library import LA_BOTTOM as ONT_ADAPTER_BOTTOM, LA_TOP as ONT_ADAPTER_TOP
 from telomere import AffinityCapture, HUMAN_C_REPEAT, TelomereEnd
 
 TITLE = "Telomere Profiling"
@@ -173,6 +174,8 @@ def _tagged_chromosome_scene(precursor):
 
 PVUI_SOURCE = "NEB PvuI-HF R3150, source cut CG↑AT↓CG with a two-base 3′ AT overhang"
 ONT_SOURCE = "ONT SQK-LSK110 genomic DNA guide GDE_9108_v110_revY_11Mar2026, DNA repair/end-prep and adapter ligation"
+ONT_CHTD = ("ONT Chemistry Technical Document CHTD_500 v1 rev AV (24 July 2026), section 15 "
+            "Adapter sequences; current-kit strands, drawn inferred for SQK-LSK110 AMX-F")
 
 
 def _released_telotag_end(retained, *, end_prepared=False):
@@ -219,13 +222,22 @@ def _ont_ligation_reference(substrate):
     tagged = ready.strands["telomere"].segs
     splint = ready.strands["retained splint"].segs
     tail = tagged[-1]
-    dt = Segment("candidate AMX-F 3′ dT", revcomp(tail.top), inferred=True)
-    stem = Segment("AMX-F duplex window", "XXXXXX", placeholder=True)
-    partner, = complement_segments((stem,))
+    # ONT CHTD_500 section 15 prints the adapter DNA of current kits; the same top
+    # strand is shared by the Ligation, Native and Rapid adapters.  It is drawn,
+    # inferred, as the DNA part of the SQK-LSK110 AMX-F (2026-12-20 standard-vendor rule).
+    # ONT's Dorado LSK110 template carries the same CCTG start (class b,
+    # ref/concepts/ont_adapter_disclosure.md).
+    dt = Segment("adapter 3′ dT", ONT_ADAPTER_TOP[-1], "r2", inferred=True)
+    if dt.top != revcomp(tail.top):
+        raise ValueError("the ONT adapter 3' dT must pair with the end-prep 3' dA")
+    stem = Segment("ONT adapter top strand", ONT_ADAPTER_TOP[:-1], "r2", inferred=True)
+    partner = Segment("ONT adapter bottom strand", ONT_ADAPTER_BOTTOM, "r2", inferred=True)
     ready.anneal("reference AMX-F arm", (stem, dt), to="telomere",
-                 pair=(dt.name, tail.name), mod3="OH")
+                 pair=(dt.name, tail.name), mod3="OH",
+                 label="INFERRED ONT adapter top strand (CHTD section 15)")
     ready.anneal("opposite AMX-F arm", (partner,), to="reference AMX-F arm",
-                 pair=(partner.name, stem.name), above=True)
+                 pair=(partner.name, stem.name), above=True,
+                 label="INFERRED ONT adapter bottom strand; motor protein not published")
     ready.ligation_end("reference AMX-F arm", dt.name, kind="cohesive", polarity="3-prime")
 
     joined = Scene()
@@ -234,9 +246,25 @@ def _ont_ligation_reference(substrate):
                   pair=("telomere-complement arm", "G-rich overhang"))
     joined.anneal("C-rich", ready.strands["C-rich"].segs, to="adapted tagged telomere",
                   pair=("duplex telomere'", "duplex telomere"))
-    joined.junction("adapted tagged telomere", tail.name, partner.name, "candidate sealed tag–adapter junction")
-    joined.junction("joined splint strand", dt.name, splint[0].name, "candidate sealed adapter–splint junction")
+    joined.junction("adapted tagged telomere", tail.name, partner.name, "INFERRED sealed tag–adapter junction")
+    joined.junction("joined splint strand", dt.name, splint[0].name, "INFERRED sealed adapter–splint junction")
+    joined.note("adapted tagged telomere", "ONT does not publish the motor protein, the leader and "
+                "spacers 5′ of CCTG, or how the motor is loaded on this adapter DNA.")
     return ready, joined
+
+
+def ont_adapter_stock() -> Scene:
+    """INFERRED DNA part of the SQK-LSK110 AMX-F, from the CHTD section 15 strands."""
+    sc = Scene()
+    sc.strand("adapter top", [Segment("ONT adapter top strand", ONT_ADAPTER_TOP[:-1], "r2", inferred=True),
+                              Segment("adapter 3′ dT", ONT_ADAPTER_TOP[-1], "r2", inferred=True)],
+              label="INFERRED ONT adapter top strand (CHTD section 15)")
+    sc.anneal("adapter bottom", [Segment("ONT adapter bottom strand", ONT_ADAPTER_BOTTOM, "r2", inferred=True)],
+              to="adapter top", pair=("ONT adapter bottom strand", "ONT adapter top strand"),
+              label="INFERRED ONT adapter bottom strand")
+    sc.note("adapter top", "CCTG start also in ONT's Dorado LSK110 template. ONT does not publish the "
+            "motor protein, leader, spacers or bottom-strand tether contact.")
+    return sc
 
 
 def _cleanup(g, substrate, ident, label, beads_label, kept_label, waste_label, why):
@@ -362,50 +390,28 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.CLEANUP, ((end_prepared, InputRole.TEMPLATE), (end_beads, InputRole.SELECTION)),
             (ligation_ready, end_waste), changes_molecule=False, source=ONT_SOURCE)
     g.discard(end_waste, "The reference removes the wash fractions during bead recovery.")
-    motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock (AMX-F in the guide)",
-                    MaterialKind.ADAPTER,
-                    state=molecule("SQK-LSK110 adapter stock", (role("motor-bearing adapter assembly"),)),
-                    source=PUBLISHED)
+    motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter (AMX-F); DNA strands inferred from ONT CHTD",
+                    MaterialKind.ADAPTER, state=ont_adapter_stock(), source=PUBLISHED + "; " + ONT_CHTD,
+                    inferred=True)
     kit = g.input("motor_ligase", "Quick T4 DNA ligase in the SQK-LSK110 reference", MaterialKind.CATALYST,
                   source=ONT_SOURCE, inferred=True)
     ligation_buffer = g.input("motor_ligation_buffer", "SQK-LSK110 reference Ligation Buffer (LNB)",
                               MaterialKind.CONDITION, source=ONT_SOURCE, inferred=True)
-    library_state = Scene()
-    library_state.strand(
-        "retained tagged DNA", ligation_ready.state.strands["telomere"].segs[:-1],
-        label="Representative retained telomere and NB50 sequence interval")
-    library_state.anneal(
-        "retained NB50 splint region", ligation_ready.state.strands["retained splint"].segs,
-        to="retained tagged DNA", pair=("telomere-complement arm", "G-rich overhang"),
-        label="Representative internal splint and tag duplex",
-    )
-    library_state.anneal(
-        "native C-rich region", ligation_ready.state.strands["C-rich"].segs,
-        to="retained tagged DNA", pair=("duplex telomere'", "duplex telomere"),
-        label="Native complementary telomere DNA",
-    )
-    library_state.junction("retained tagged DNA", "G-rich overhang",
-                           "5-prime TeloTag ligating flank", "Retained TeloTag junction")
-    library_state.note("retained tagged DNA", "Motor adapter attachment is reported; "
-                       "the terminal junction and occupied strand remain open.")
+    ready_ref, joined_ref = _ont_ligation_reference(ligation_ready.state)
     library = g.product("library", "Telomere Profiling nanopore library", MaterialKind.LIBRARY,
-                        state=library_state)
-    geometry = AdapterLigationGeometry.unavailable(
-        "The SQK-LSK110 guide supports the representative dA-tailed TeloTag end. The "
-        "historical motor adapter’s exact assembly and the sealed junction remain open.",
-        ligation_ready.state, motor.state)
-    g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
+                        state=joined_ref, inferred=True)
+    adapter_end = next(e for e in ready_ref.ligation_ends if e.owner == "adapter")
+    substrate_end = next(e for e in ready_ref.ligation_ends if e.owner == "substrate")
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready_ref,
+        statement="INFERRED: the SQK-LSK110 guide ligates AMX-F to dA-tailed DNA; ONT CHTD "
+                  "section 15 prints the adapter strands with a 3′ dT that pairs the 3′ dA.",
+        contact_pairs=((adapter_end, substrate_end),))
+    g.react("ligate_motor", "INFERRED — ligate the ONT sequencing adapter to the dA-tailed tag end",
+            StepKind.LIGATION,
             ((ligation_ready, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
              (ligation_buffer, InputRole.CONDITION), (kit, InputRole.CATALYST)),
             (library,), source=PUBLISHED, geometry=geometry)
-    ready_ref, joined_ref = _ont_ligation_reference(ligation_ready.state)
-    g.annotate(DetailView("ligate_motor", "INFERRED — compatible ONT adapter contact",
-        "The SQK-LSK110 guide names AMX-F and uses dA-tailed DNA. The 3′ dT is inferred "
-        "as a compatible partner for the released tag's terminal A. The historical motor tip "
-        "was not independently assigned.", state=ready_ref))
-    g.annotate(DetailView("ligate_motor", "INFERRED — local sealed ONT junctions",
-        "The reference shows both joined strands at the same dA/dT contact. "
-        "The full motor-bearing oligos remain unresolved.", state=joined_ref))
     elution_source = PUBLISHED + " Supplementary Methods p. 5, Nanopore library preparation."
     eluent = g.input("library_eluent", "40 µL Tris-Cl elution buffer",
                      MaterialKind.CONDITION, source=elution_source)

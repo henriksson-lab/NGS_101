@@ -82,3 +82,16 @@ The legacy workflow display now separates MRE11 or antibody–MRE11 complex from
 ### TruSeq ChIP PCR precursor
 
 The [Illumina TruSeq ChIP Sample Preparation Guide 15023092 Rev B](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf#page=25) places the PCR Primer Cocktail contacts at the two adapter ends of the double-ligated fraction. The workflow now marks those regions and represents the two primer components as one supplied cocktail (PPC PN15026786). Single- and zero-adapter fragments are also present in the input population. The physical primer sequences and precise strand contacts remain unresolved.
+
+## 2026-12-20: PCR Primer Cocktail and adapter ends
+
+🟢 The TruSeq ChIP Sample Preparation Guide (15023092 Rev B, p. 25,
+extracted lines 1175–1180) says the PCR Primer Cocktail "anneals to the ends
+of the adapters" and enriches fragments ligated on both ends. 🔴 Illumina
+prints neither the TruSeq ChIP adapter nor the PPC oligos. 🟡 Under the
+2026-12-20 standard-vendor-chemistry rule the doubly ligated fragment is drawn
+with the standard full-length TruSeq universal and indexed adapter arms, and
+the PPC components as the Illumina P5 (`AATGATACGGCGACCACCGAGATCTACAC`) and
+P7 (`CAAGCAGAAGACGGCATACGAGAT`) ends, with exact (inferred) PCR geometry. The
+physical PPC oligo lengths and modifications are not disclosed.
+

@@ -1,4 +1,4 @@
-# LACE-seq: source-access checkpoint
+# LACE-seq
 
 Su, Fan, Cao et al. (2021), **Global profiling of RNA-binding protein target sites by LACE-seq**, Nature Cell Biology23,664–675. [Defining published article](https://doi.org/10.1038/s41556-021-00696-9).
 
@@ -67,3 +67,9 @@ T7-dependent RNA copy, P7-primed DNA and size-selected indexed
 library. Exact IVT endpoints and native sample primer usage remain
 open.
 [Protocol Exchange v1](https://doi.org/10.21203/rs.3.pex-1499/v1)
+
+## Index window, Read 1 primer and representative copy (2026-12-20 review)
+
+🟢 Protocol Exchange v1 (reagent 6) prints the P5 index primer as `AATGATACGGCGACCACCGAGATCTACACNNNNNACACTCTTTCCCTACACGACGCTCTTCCGATCT`, with NNNNN as the index. Step 55 sequences single-end on HiSeq 2500 or NextSeq 500. The published Methods report single-end HiSeq 2500 at Novogene. 🟡 The primer carries the complete TruSeq Read 1 site, so the schematic draws the standard Read 1 primer as inferred vendor chemistry (user decision of 2026-12-20). The schematic keeps the index as a five-base placeholder. No reviewed source assigns index members to samples or says how the index was read. The SRR10173387 filename (AACCC) remains a candidate only. The acquired cycle count is not reported; SRX6895031 stores 58 bases per read.
+
+🟡 The workflow follows one representative full-length copy through P7 reverse transcription and P5/P7 PCR. Which molecules in a preparation carry complete primer contacts cannot be read from the sources and is stated as open on the page.

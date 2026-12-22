@@ -63,17 +63,17 @@ def render() -> str:
                               plan.acquired_roles),
         panel(duplex_rows(plan.library, label="compatible library"), cls="long",
               caption="INFERRED — a compatible prototype library with a vendor N701 example. "
-                      "The complete Read 1 site, barcode boundaries and selected index remain unassigned."),
+                      "The paper does not print the barcode blocks, their splints or the N70x member per library."),
         '<p>The prototype route uses NextSeq 2000. Read 1 measures the bead-derived '
         'identifier and 12-base UMI. Read 2 measures transcript cDNA. Supplementary Table 6 '
-        'gives read lengths for named libraries. The cycle settings for this prototype '
-        'preparation remain unassigned.</p>',
+        'gives read lengths for named libraries; it does not state cycle settings for this '
+        'prototype preparation.</p>',
         '<h2>From the recovered bead primer to the 3′ library</h2>',
         '<p>After the droplets break, the recovered bead primer is extended in bulk. '
         'Template switching adds the distal SMART handle. The same WTA primer supplies '
         'both amplicon ends. The regional Nextera fragment carries the bead-derived '
         'identifier and UMI. The printed P5 primer has one checked contact on this '
-        'fragment. The distal N7xx contact and native adapter join remain open.</p>',
+        'fragment. The N70x contact is shown on a copied bead-end reference.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("switched_cdna", "released_rna"),
             ("wta_cdna", "switched_cdna"),

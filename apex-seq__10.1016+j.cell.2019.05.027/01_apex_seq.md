@@ -85,3 +85,24 @@ The study names the kit family. The exact SKU, manual revision and use of
 optional DNase treatment remain unassigned. [Zymo manual, p. 3](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0db09cef8e53e53ad7e8cdc55e42c2fcbfe2eee8&prid=original&vid=8372d42d2fb275d282dd041873d5366a76ad4340)
 
 The guide-based model separates the dUTP nucleotide supply from the enzyme. Uracil in the second DNA strand stays with the ligated precursor; the amplified daughter depicts the same local adapter–cDNA boundary. Both independently archived NES cytosol targets store fixed 76-base mates on HiSeq 4000, compared with the paper’s reported 75 cycles per end. [Published APEX-seq](https://doi.org/10.1016/j.cell.2019.05.027) [Target 1](https://www.ncbi.nlm.nih.gov/sra/SRR7367284) [Target 2](https://www.ncbi.nlm.nih.gov/sra/SRR7367285)
+
+
+### 2026-12-21 library and source review
+
+The thirteen gated NIHMS supplements are author-manuscript copies of the
+published Cell supplements. Their JATS captions identify them as
+Table S1 (RT-qPCR, IVT-template and 5S gDNA-block primers for validation),
+Tables S2–S6 (mapping and analysis results) and Figures S1–S7. None carries
+library chemistry; the final Cell STAR Methods and the TruSeq Stranded
+mRNA guide cover the library.
+
+The adapters, PCR primer roles and sequencing primers are standard
+Illumina TruSeq Stranded mRNA chemistry. Following the 2026-12-20
+standard-chemistry rule they are drawn 🟡 from Illumina adapter
+documentation (`lib/illumina.py`) with the kit named. The final library
+is copied from the dU-free first strand: P5 and the Read 1 site, the
+adapter-derived T, the cDNA insert, the A followed by the Read 2 site
+and indexed arm, a placeholder six-base index, and P7. Read 1 therefore
+reports the RNA-antisense first strand. The study index member and
+index-read cycles are not reported. The PCR Primer Cocktail oligo order
+is not printed by Illumina, so the PCR footprints stay undrawn.

@@ -38,9 +38,10 @@ def render() -> str:
         '<p>Glucosylation protects the original 5hmC. The illustrated '
         'deamination turns C and 5mC into physical U, which is copied as T. '
         'The retained converted DNA enters the Swift library workflow.</p>',
-        '<p>The study kit revision, actual adapter bodies and primer contacts, '
-        'and sample-index choice remain open. The sources also report different '
-        'conversion-control amounts.</p>',
+        '<p>The truncated adapter arms are inferred from the full-length Swift '
+        'adapters. The study kit revision, truncation boundaries and sample-index '
+        'choice remain open. The sources also report different conversion-control '
+        'amounts.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "amplified_library", stop_steps=frozenset({"fragment"}),
             omit_unchanged=frozenset({"recover_extension_eluate", "clean_ligation", "allocate_cycle_test"})),

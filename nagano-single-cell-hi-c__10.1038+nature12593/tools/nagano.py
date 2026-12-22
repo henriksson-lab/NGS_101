@@ -22,8 +22,8 @@ TITLE = "Nagano single-cell Hi-C — ligate first, isolate nuclei second"
 NOTES = "01_nagano-single-cell-hi-c.html"
 CITATION = 'Defining source: <a href="https://doi.org/10.1038/nature12593">Nagano et al., <i>Nature</i> (2013)</a>; <a href="https://www.nature.com/nature/journal/v502/n7469/extref/nature12593-s1.pdf">original supplementary methods</a>; detailed protocol: <a href="https://doi.org/10.1038/nprot.2015.127">Nagano et al. (2015)</a>.'
 SUMMARY = ("Each 40-base mate starts with a three-base inline cell tag, followed by "
-           "sequence from one side of the captured genomic contact. Separate index "
-           "acquisition remains unassigned.")
+           "sequence from one side of the captured genomic contact. The amplification "
+           "primers carry no index; cells are separated by the inline tags.")
 STEPS = (("Crosslink and digest", "Digest fixed chromatin in intact nuclei with BglII."),
          ("Fill and ligate", "Fill the 5′ overhang with biotin-14-dATP, then proximity-ligate."),
          ("Isolate one nucleus", "Pick individual ligated nuclei under a microscope with mouth-controlled glass capillaries before reversal of crosslinks."),
@@ -31,7 +31,7 @@ STEPS = (("Crosslink and digest", "Digest fixed chromatin in intact nuclei with 
 READOUT = "Each paired read starts with a 3-bp inline identification tag, then reads one genomic fragment flanking the captured contact junction."
 JUNCTION_CAPTION = "BglII-compatible ends form the contact boundary; the experimental junction is selected through the biotin-bearing fill-in. ** marks ligation."
 LIBRARY_CAPTION = "PCR-completed paired-end library with the paper's 3-bp identification tag at each read end. The CAA member of the twelve-adapter set is shown."
-JUNCTIONS = (("locus A; extent unassigned", "contact junction", "proximity ligation"),)
+JUNCTIONS = (("locus A genomic sequence", "contact junction", "proximity ligation"),)
 SEQ_PRIMERS = (
     sp.custom("Read 1", "historical Illumina Read 1", il.TRUSEQ_READ1,
               "Nagano et al. 2013 Supplementary Methods"),
@@ -79,7 +79,7 @@ INLINE_B=feature("cell_inline_b","cell_barcode","whitelist",whitelist="published
 def restriction_scene():
  sc=Scene()
  for k in ("left","right"):
-  body=role(k+" restriction fragment; locus extent unassigned")
+  body=role(k+" restriction fragment; genomic extent varies by molecule")
   sc.strand(k,[Segment(k+"5′GATC",DIGEST.enzyme.overhang),body],label="source restriction5′cohesive end",mod5="p")
   opp=complement_segments([body]);sc.anneal(k+" opposite",opp,to=k,pair=(opp[0].name,body.name),unpaired=(opp[0].name,),label="recessed3′OH; outer end unspecified")
   sc.overhang(k,k+"5′GATC",polarity="5-prime",owner="substrate",text="source restriction overhang")
@@ -89,11 +89,11 @@ def filled_scene():
  sc=Scene()
  for key,parts in (("left",[role("left fragment body"),Segment("left filled end",DIGEST.enzyme.site[:DIGEST.enzyme.bottom_cut])]),("right",[Segment("right filled end",DIGEST.enzyme.site[DIGEST.enzyme.top_cut:]),role("right fragment body")])):
   sc.strand(key,parts,label="blunt filled end; biotin-dA in newly synthesized GATC",mod5="p")
-  opposite=complement_segments(parts);sc.anneal(key+" opposite",opposite,to=key,pair=(opposite[0].name,parts[-1].name),unpaired=tuple(p.name for p in opposite if p.is_role_token()),label="opposite fragment strand; native outer end unassigned",mod5="p")
+  opposite=complement_segments(parts);sc.anneal(key+" opposite",opposite,to=key,pair=(opposite[0].name,parts[-1].name),unpaired=tuple(p.name for p in opposite if p.is_role_token()),label="opposite fragment strand; outer BglII-fragment end not drawn",mod5="p")
  return sc
 
 def contact_product():
- return Construct([role("locus A; extent unassigned"),Segment("contact junction",FILLED.junction),role("locus B; extent unassigned")],name="source filled-end contact reference")
+ return Construct([role("locus A genomic sequence"),Segment("contact junction",FILLED.junction),role("locus B genomic sequence")],name="source filled-end contact reference")
 def contact_scene(*,modified=True):
  sc=Scene();parts=list(contact_product());sc.strand("original top",parts,label="original contact DNA; genomic methylation retained"+("; junction biotin-dA at positions "+str(FILLED.junction_biotin_top) if modified else ""))
  bottom=complement_segments(parts);sc.anneal("original bottom",bottom,to="original top",pair=(bottom[0].name,parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label="opposite strand"+("; junction biotin-dA at drawn positions "+str(FILLED.junction_biotin_bottom) if modified else "; normal daughter DNA; original chemical labels not copied"))
@@ -110,20 +110,20 @@ def native_ligated_scene():
  # The opposite strand is an independent molecule with the same source fork structure.
  opposite=[*parts[:4],*complement_segments(list(contact_product())),*parts[-4:]]
  sc.strand("opposite ligated strand",opposite,label="opposite native5′→3′ strand; full fork alignment not reconstructed")
- for name, flank in (("ligated strand", "locus A; extent unassigned"),
-                     ("opposite ligated strand", "locus B; extent unassigned'")):
+ for name, flank in (("ligated strand", "locus A genomic sequence"),
+                     ("opposite ligated strand", "locus B genomic sequence'")):
   sc.junction(name, "left adapter dT", flank, "adapter 3′ end joined to insert")
   sc.junction(name, "right insert dA", "right reverse tag", "insert 3′ end joined to adapter")
  return sc
 
 def amplified_scene():
  sc=Scene.duplex(list(final_library()),label="source-primer-derived daughter library",unpaired=tuple(p.name+"'" for p in final_library() if p.is_role_token()))
- sc.strand("residual originals",[role("biotinylated original contact templates/other products; physical recovery unresolved")],label="independent original-template lineage; labels not copied")
+ sc.strand("residual originals",[role("biotinylated original contact templates and other products on the beads")],label="independent original-template lineage; labels not copied")
  return sc
 
 def physical_wash(g,key,x,label):
  reagent=g.input(key+"_selection",label,MaterialKind.SELECTION);out=g.product(key+"_out",label+" retained fraction",MaterialKind.MOLECULAR,state=x.state,chemical_state=x.chemical_state);w=g.product(key+"_waste",label+" removed fraction",MaterialKind.WASTE)
- g.react(key,label,StepKind.CLEANUP,((x,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(out,w));g.discard(w,"source physical wash; class-specific purity/depletion unassigned");return out
+ g.react(key,label,StepKind.CLEANUP,((x,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(out,w));g.discard(w,"source physical wash; depletion of each class not measured");return out
 
 def source_adapter_scene():
  sc=Scene();stem=il.TRUSEQ_READ1[19:]
@@ -290,7 +290,7 @@ def protocol_graph() -> ProtocolGraph:
     reverse_contact = first_extension.anneal_nt
     final = final_library()
     library = g.product("amplified", final.name, MaterialKind.MOLECULAR, state=amplified_scene())
-    g.react("library_pcr", "Complete amplification within the published 25-cycle Pfx program",
+    g.react("library_pcr", "Complete amplification with the printed primer pair",
             StepKind.PCR,
             ((second_copy, InputRole.TEMPLATE), (forward_carried, InputRole.STRUCTURAL),
              (reverse_remaining, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
@@ -302,7 +302,7 @@ def protocol_graph() -> ProtocolGraph:
                                      reverse_contact),
                 ),
                 "Local primer contacts on the two representative strands from the preceding copies. "
-                "Paired occupancy and other forked classes remain unresolved.",
+                "Other forked-adapter product classes are not drawn.",
             ), source="Nagano 2013 Supplementary Information pp. 2 and 5, library amplification")
     bead_removal = g.input("streptavidin_removal", "Magnetic separation of carried streptavidin beads",
                            MaterialKind.SELECTION)
@@ -313,7 +313,7 @@ def protocol_graph() -> ProtocolGraph:
     g.react("remove_capture_beads", "Separate the PCR product liquid from streptavidin beads",
             StepKind.CLEANUP, ((library, InputRole.TEMPLATE),(bead_removal, InputRole.SELECTION)),
             (released_pcr,residual_beads), changes_molecule=False)
-    g.discard(residual_beads, "Separated after PCR; retained material on the beads remains unassigned.")
+    g.discard(residual_beads, "Separated after PCR; the source does not analyse material left on the beads.")
     ampure = g.input("ampure", "AMPure XP magnetic beads", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "AMPure-purified contact library in 15 µL 10 mM Tris-HCl (pH 8.5)",
                         MaterialKind.MOLECULAR, state=released_pcr.state)
@@ -323,10 +323,13 @@ def protocol_graph() -> ProtocolGraph:
             (cleaned,cleanup_waste), changes_molecule=False)
     g.discard(cleanup_waste, "Excluded during library recovery; molecular composition remains open.")
     gel = g.input("size_gel", "2% agarose gel, 300–700 bp recovery window", MaterialKind.SELECTION)
+    gel_elution = g.input("size_gel_elution", "Gel elution in 10–20 µL 10 mM Tris-HCl pH 8.5",
+                          MaterialKind.CONDITION)
     selected = g.product("size_selected_library", final.name, MaterialKind.LIBRARY, state=cleaned.state)
     offsize = g.product("offsize", "products outside the recovered gel interval", MaterialKind.WASTE)
-    g.react("size_selection", "Recover 300–700 bp libraries from 2% agarose gel; elute in 10–20 µL Tris-HCl",
-            StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+    g.react("size_selection", "Recover 300–700 bp libraries from the agarose gel",
+            StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION),
+                                 (gel_elution, InputRole.CONDITION)),
             (selected, offsize), changes_molecule=False)
     g.discard(offsize, "outside the recovered 300–700 bp gel interval")
     run_source = "Nagano et al. published Supplementary Information, library preparation pp. 2–3"
@@ -356,10 +359,11 @@ def protocol_graph() -> ProtocolGraph:
     g.sequence(submitted, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                         acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS,
                                         read_uses={role: "extract_then_include" for role in REQUIRED_ROLES},
-                                        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
                                         limitation="The two acquired mates each begin with an inline "
-                                                   "three-base cell tag. Separate index cycles remain unassigned."))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'size_selected_library'), CITATION)
+                                                   "three-base cell tag. The printed amplification primers "
+                                                   "carry no index sequence; the Supplementary Information "
+                                                   "demultiplexes cells by the inline tags alone."))
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_gel_elution', 'size_selection', 'size_selected_library'), CITATION)
     g.declare_reviewed_scope(('library_second_extension',),
                              'Nagano 2013 Supplementary Information pp. 2 and 5, library amplification')
     return g.require_publishable()

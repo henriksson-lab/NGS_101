@@ -30,7 +30,8 @@ def render():
              f'<p class="research-notes"><a href="{model.NOTES}">Research notes</a></p>',
              info(model.SOURCE),
              info("<strong>Direct preview.</strong> The guide provides both final library sequences. "
-                  "The pathway to those products includes inferred intermediates and unresolved joins."),
+                  "The pathway to those products includes inferred intermediates; 10x does not "
+                  "describe the ATAC barcode join."),
              handoff_section(graph)]
     parts.extend((render_annotations(graph, AnnotationSlot.INTRO),
                   '<h2>From the barcoded GEM products to the two libraries</h2>',
@@ -38,8 +39,9 @@ def render():
                        'and tagged DNA acquire the same GEM barcode before joint '
                        'preamplification. The two early routes show inferred intermediates '
                        'anchored by the guide’s printed bead arms. The guide prints the final '
-                       'libraries independently. The ATAC barcode join, native preamp primer '
-                       'contacts and GEX adapter junction remain open.'),
+                       'libraries independently. The GEX adaptor is the same-part PN-2000094 printed '
+                       'in CG000315. 10x does not describe the ATAC barcode join or print the '
+                       'Pre-Amp Primer sequences, so those contacts are not drawn.'),
                   render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
                   protocol_graph_panels(graph, collapse_precursors=True, first_view=(
                       ('barcoded_gem', 'tagged_nucleus'),
@@ -55,7 +57,7 @@ def render():
         parts.append(f'<h3>{name}</h3>')
         parts.append(SequencingReadout(terminal, note=summary, caption=caption).render_library(graph))
     parts.append('</section>')
-    parts.extend(('<details><summary>Guide provenance and unassigned oligo structures</summary>',
+    parts.extend(('<details><summary>Guide provenance and oligos 10x does not print</summary>',
                   info(model.CAVEAT), '</details>',
                   '<details><summary>Multiome oligo orders</summary><seq>',
                   *oligo_rows(model.oligos()), '</seq></details>', '</div>'))

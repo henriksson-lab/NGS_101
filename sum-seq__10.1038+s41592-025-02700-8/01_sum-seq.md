@@ -57,3 +57,7 @@ views persist through physical recovery and mixed preamplification. The
 native gaps, bead-oligo order, opposite strands and founding contacts of
 the mixed PCR remain open.
 [Published Methods and supplementary tables](https://pmc.ncbi.nlm.nih.gov/articles/PMC12165849/)
+
+## Gel-bead oligo and final-PCR inputs (2026-12-20)
+
+🟢 10x CG000209 (Chromium Next GEM Single Cell ATAC v1.1, Rev G, p. 12; copy in the phospho-seq source folder) says the released bead oligo contains an Illumina P5 sequence, a 16-nt 10x Barcode and a Read 1 (Read 1N) sequence. It does not print the bases. 🟡 The bead input is now drawn as P5, a 16-nt barcode from the 737K-cratac-v1 whitelist, and the 5′ 14 nt of Read 1N (`TCGTCGGCAGCGTC`, the Nextera S5 entry shared by every Read 1N adapter). 🔴 10x does not print the bead oligo's full 3′ extent. 🟢 The final-PCR reverse oligos are labelled by their Table 1 names. Table 1 calls the library index optional and prints neither its bases nor its length. 🟡 The Methods name NEBNext HF 2× PCR Master Mix for pre-amplification. The model assumes the same mix for the final PCR, which the Methods do not restate.

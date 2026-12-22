@@ -31,7 +31,8 @@ from adapter_ligation import AdapterLigationGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
 from protocol_model import role
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from seqprimers import custom
 import re
 PAGE_FILE = 'quantm-trnaseq.html'
 TITLE = 'QuantM-tRNA-seq — terminal capture and cDNA closure'
@@ -44,9 +45,19 @@ RT_LEFT=SOURCE_ORDERS['rt'].split('/iSp18/')[0].rsplit('/',1)[-1]
 RT_BIND=SOURCE_ORDERS['rt'].split('/iSp18/')[1]
 FORWARD_CONTACT = RT_LEFT[-25:]
 INDEXED_CONTACT = RT_BIND[:15]
+READ1 = custom('Read 1', 'Inferred RA5-derived Read 1 footprint', TRUSEQ_SMALL_RNA_RA5,
+               'Published Fig. 1a, Fig. 2e, read preprocessing and Supplementary Data 1',
+               'The compatible RA5 contact places the first two read bases at the closure junction. '
+               'The publication does not name the Read 1 sequencing primer loaded on the NextSeq 550.')
 AUTHORITY='PublishedPMC7428014 main59/189/193 andFig1p4; publishedData1MOESM5 actualmodifiedlibraryorders andSI1. UntreatedHEK293 branch; noYAMAT/DM/mim constructor inheritance.'
 CIRCLIGASE_REFERENCE = 'Epicentre CircLigase ssDNA Ligase, EPILIT222 Rev. A (October 2012), §§4–5.'
 SOURCE_OLIGO_EXCEPTIONS={'ad3':'Published Data1 whole order ends /3ddC/, a physical terminal dideoxy-C nucleotide. Model retains that additional C; generic source parser can remove the modification without retaining its nucleotide. Narrow raw-order extraction exception backed by whole original workbook fixture, not a chemistry or source-absence exemption.'}
+PCR_PRIMER_EXCEPTIONS = {
+    'pcr': 'Published Supplementary Data 1 gives the complete fixed flanks of the ordered '
+           'indexed PCR primer around a symbolic [BARCODE]. The selected HEK293 index member '
+           'and the width of that slot are unassigned, so the model keeps the variable-width '
+           'window and checks the published 3′ contact on the first PCR copy.'
+}
 def canon(text):
     # Reuse exact canonical sequences only when present in the source body.
     for x in sorted((P5,P7,TRUSEQ_READ1,TRUSEQ_READ2),key=len,reverse=True):
@@ -63,7 +74,14 @@ def oligo_scene(name):
     elif name=='rt':
         s.strand('oligo', rt_parts(), mod5='P')
     elif name=='pcr_r':
-        left,right=SOURCE_ORDERS[name].split('[BARCODE]');s.strand('oligo',canon(left)+[Segment('sample index','[BARCODE]',placeholder=True,feature=feature('quantm.sample','sample_index','unknown',note='Source template24compatibleindexes; actualvalue/lengthunassigned'))]+canon(right))
+        left, right = SOURCE_ORDERS[name].split('[BARCODE]')
+        s.strand('oligo', (
+            Segment('P7', left),
+            Segment('sample index', '[BARCODE]', placeholder=True,
+                    feature=feature('quantm.sample', 'sample_index', 'unknown',
+                                    note='Published primer family; used value and width unassigned.')),
+            Segment('Indexed arm', right),
+        ))
     else:s.strand('oligo',canon(SOURCE_ORDERS[name]))
     return s
 
@@ -76,31 +94,32 @@ def rt_parts():
     )
 
 
-def indexed_pcr_contact(retained_rt_parts=None, index=None):
-    """Conditional indexed-primer site following the all-DNA arc of the circle."""
+def circle_first_copy(circle):
+    """Represent the forward-primed arc that supplies the indexed primer site."""
     forward = SOURCE_ORDERS['pcr_f']
-    if retained_rt_parts is None:
-        retained_rt_parts = rt_parts()
-    nn, left, _, binding = retained_rt_parts
-    if index is None:
-        index = next(part for part in oligo_scene('pcr_r').strands['oligo'].segs if part.feature)
+    nn, left, _, binding, *cdna = circle.linear.segments
     left_prefix = nn.top + left.top[:-len(FORWARD_CONTACT)]
     copied_left = revcomp(left_prefix)
-    if not (forward + copied_left[:-2]).endswith(TRUSEQ_SMALL_RNA_RA5):
-        raise ValueError('the copied RT handle must end at the small-RNA RA5 motif before NN')
+    if forward + copied_left[:-2] != P5 + TRUSEQ_SMALL_RNA_RA5:
+        raise ValueError('the forward primer and copied RT handle must supply P5 and RA5 before NN')
+    return Construct((
+        Segment('P5', P5),
+        Segment('RA5-derived Read 1 site', TRUSEQ_SMALL_RNA_RA5, 'r1', inferred=True),
+        Segment('Copied junction NN', copied_left[-2:], placeholder=True, inferred=True),
+        *complement_segments(cdna, suffix=''),
+        Segment('Remaining copied RT binding arm', revcomp(binding.top[len(INDEXED_CONTACT):]),
+                inferred=True),
+        Segment('Copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
+    ), name='Conditional DNA copy across the closure junction')
+
+
+def indexed_pcr_contact(first_copy, index):
+    """Conditional indexed-primer site on the opposite RT-derived arm."""
     indexed_prefix, indexed_body = SOURCE_ORDERS['pcr_r'].split('[BARCODE]')
     if not indexed_body.endswith(INDEXED_CONTACT):
         raise ValueError('the indexed primer must contact the complementary copy of the RT priming arm')
     view = Scene()
-    view.strand('conditional first copy', (
-        Segment('Forward PCR primer', forward, inferred=True),
-        Segment('Retained RT-handle bases', copied_left[:-2], inferred=True),
-        Segment('Copied junction NN', copied_left[-2:], placeholder=True, inferred=True),
-        role('Copied tRNA and adapter region; extent variable', inferred=True),
-        Segment('Remaining copied RT binding arm', revcomp(binding.top[len(INDEXED_CONTACT):]),
-                inferred=True),
-        Segment('Copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
-    ), label='INFERRED — conditional forward product across the closure junction')
+    view.strand('conditional first copy', first_copy.segments, label=first_copy.name)
     view.anneal('indexed primer', (
         Segment('Indexed primer fixed 5′ leader', indexed_prefix),
         index,
@@ -109,7 +128,7 @@ def indexed_pcr_contact(retained_rt_parts=None, index=None):
     ), to='conditional first copy', pair=('Indexed primer 3′ contact', 'Copied indexed-primer target'),
                 unpaired=('Indexed primer fixed 5′ leader', 'sample index', 'Indexed primer free tail'))
     view.junction('conditional first copy', 'Copied junction NN',
-                  'Copied tRNA and adapter region; extent variable', 'Copied CircLigase junction')
+                  'Variable tRNA interval to the RT stop', 'Copied CircLigase junction')
     return view
 
 
@@ -155,8 +174,8 @@ def source_oligo(b,key,name):
     if name=='ad3':chem.update({'terminal_nucleotide':'ddC additional C','five_prime':'P','three_prime':'dideoxy'})
     if name=='rt':chem.update({'five_prime':'P','non_nucleotide_parts':[{'identity':'iSp18','after_base':len(RT_LEFT),'bases':False}],'NN_purpose':'closure-junction bias assessment'})
     state = oligo_scene(name)
-    if name == 'pcr_f':
-        chem = Construct(state.strands['oligo'].segs, name='Published QuantM forward primer')
+    if name in ('pcr_f', 'pcr_r'):
+        chem = Construct(state.strands['oligo'].segs, name='Published QuantM PCR primer')
     return b.g.input(key.lower(),'Source whole modified '+name,K.OLIGO,state=state,chemical_state=chem)
 
 def protocol_graph():
@@ -195,7 +214,7 @@ def protocol_graph():
         'Use the explicit Data 1 oligo order for the rGrU stock reference.',
         'Figure 1 identifies the terminal positions as ribonucleotides. '
         'The representative ligation shows the separate rGrA variant.',
-        'The exact oligo ordered for the disputed variant is unassigned.',
+        'Neither source says which spelling matches the oligo actually ordered.',
         slot=AnnotationSlot.INTRO,
     ))
     duplex=g.product('annealed_adapters','ActualRNA+10pmol3adapter/10pmoltotal4member5adapter mixture; occupiedRNA/complexstatesunassembled',K.MOLECULAR)
@@ -220,16 +239,19 @@ def protocol_graph():
              b.cond('rt_anneal_conditions', 'Source primer hybridization and cooled anneal')),
             (annealed, carried_rt), source=rt_source)
     b.x = annealed
-    rtstock=g.input('rt_inventory','SuperScript IV synthesis supplies; packaging and nucleotide dose unassigned',
+    rtstock=g.input('rt_inventory','SuperScript IV reverse transcription supplies',
                     K.MOLECULAR, source=rt_source)
     enzyme=g.product('rt_ssiv','SuperScript IV enzyme contribution',K.CATALYST)
-    nt=g.product('rt_nt','Nucleotide contribution; formulation unassigned',K.MOLECULAR)
+    nt=g.product('rt_nt','dNTPs for cDNA synthesis (concentration not stated in Methods)',K.MOLECULAR)
     g.react('rt_inventory_components','Account for the reverse transcription supplies',
             S.GENERIC,((rtstock,R.TEMPLATE),),(enzyme,nt),changes_molecule=False,source=rt_source)
     g.declare_reviewed_scope(('rt_inventory', 'rt_inventory_components'), rt_source)
     b.op('rt','Reverse-transcribe the RNA using its annealed primer',S.REVERSE_TRANSCRIPTION,
-         inputs=((carried_rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
-    body = Construct((*rt_parts(), role('full-length or truncated cDNA; copied span unassigned')),
+         inputs=((carried_rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),b.cond('rt_program','55 °C for 60 min')),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
+    g.declare_reviewed_scope(('rt_program',), rt_source)
+    copied_start = complement_segments(annealed.state.strands['captured'].segs[3:6], suffix='')
+    body = Construct((*rt_parts(), *(replace(part, inferred=True) for part in copied_start),
+                      role('Variable tRNA interval to the RT stop', inferred=True)),
                      name='Representative RT-primer-bearing cDNA')
     linear_view = Scene()
     linear_view.strand('cDNA', list(body), mod5='P', mod3='OH',
@@ -295,25 +317,25 @@ def protocol_graph():
         f'handle. The indexed primer has a {len(reverse_contact)}-base 3′ match to a complementary '
         'copy of the other handle. That copy can follow the circular DNA arc in the reference '
         'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
-    retained_rt_parts = b.x.chemical_state.linear.segments[:4]
     contact = PCRStrandContact('circle', pf.id, pf.chemical_state, len(forward_contact))
     geometry = StrandPCRGeometry(b.x.chemical_state, (contact,), pcr_contact_scope)
+    first_copy = circle_first_copy(b.x.chemical_state)
     native_index = next(part for part in pr.state.strands['oligo'].segs if part.feature)
-    first_copy_view = indexed_pcr_contact(retained_rt_parts, native_index)
-    junction_nn = next(part for part in first_copy_view.strands['conditional first copy'].segs
-                       if part.name == 'Copied junction NN')
+    first_copy_view = indexed_pcr_contact(first_copy, native_index)
+    second_copy = PrimerExtension(first_copy, pr.chemical_state, len(INDEXED_CONTACT),
+                                 pcr_contact_scope).product('Indexed-primer daughter')
     copied_indexed_primer = tuple(
         replace(segment, inferred=True)
         for segment in complement_segments(pr.state.strands['oligo'].segs)
     )
-    library_view = Scene.duplex([
-        Segment('unassigned copied RT-oligo interval', 'X' * 6, placeholder=True, inferred=True),
-        junction_nn,
-        Segment('unassigned copied tRNA and adapter interval', 'X' * 20, placeholder=True, inferred=True),
-        *copied_indexed_primer,
-    ], label='INFERRED — duplex carrying the incorporated indexed-primer interval',
-       unpaired=tuple(segment.name + "'" for segment in copied_indexed_primer
-                      if segment.is_role_token()))
+    library_construct = Construct((*first_copy.segments[:-1], *copied_indexed_primer),
+                                 name='Inferred QuantM amplicon from a truncated HEK293 cDNA')
+    reciprocal = Construct(complement_segments(second_copy.segments))
+    if not PrimerExtension.matches_reference(reciprocal, library_construct):
+        raise ValueError('The selected QuantM PCR daughters must account for the final library')
+    library_view = Scene.duplex(
+        library_construct.segments, label=library_construct.name,
+        unpaired=tuple(segment.name + "'" for segment in library_construct if segment.is_role_token()))
     library_view.note('top', 'The copied NN is the CircLigase junction-bias probe. '
                       'The ordered PCR sample index is a separate interval.')
     b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=geometry,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
@@ -329,7 +351,8 @@ def protocol_graph():
             source='Published library preparation Methods.')
     g.discard(rest, 'The excised gel slices supply the DNA recovery.')
     b.x = slices
-    b.clean('final_extract', 'Recover DNA from excised gel slices with QIAquick at room temperature')
+    b.clean('final_extract', 'Recover DNA with QIAquick, dissolving the gel at room temperature '
+            'and including the kit’s optional steps')
     b.clean('final_precipitation', 'Ethanol-precipitate the recovered library and resuspend in 10 µL water',
             inputs=(b.stock('glycoblue_final', 'Source GlycoBlue carrier'),))
     qc_source = 'Published Methods, QuantM-tRNA-seq library preparation'
@@ -352,7 +375,7 @@ def protocol_graph():
                 changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(analyzed.id, Disposition.QC,
                                  'Separate analytical material. Source pooling is directed by qPCR.'))
-    q_assay = g.input('quantification_assay', 'Library qPCR assay; oligos and aliquot unassigned',
+    q_assay = g.input('quantification_assay', 'Library qPCR (Methods state only “library multiplexing directed by qPCR”; kit, primers and aliquot not given)',
                       K.CONDITION, source=qc_source)
     measured = g.product('measured_aliquot', 'Analytical material outside the pool', K.QC)
     concentration = g.product('qpcr_pool_input', 'Library quantification used for multiplexing',
@@ -424,17 +447,18 @@ def protocol_graph():
         'The catalog description does not establish exact trim history, the index mask, or stored read length.',
     ))
     g.sequence(lib, SequencingPlan(
+        library=library_construct, primers=(READ1,),
         read_lengths={'Read 1': 110},
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Trim the first two bases and adapter motifs, then align to mature tRNA references'},
+        read_uses={'Read 1': 'include'},
         limitation='Published NextSeq 550 single-end acquisition. The trimming and alignment '
                    'are post-acquisition processing. GSM4202814 links to SRX7267135 for the matched '
-                   'HEK293 NextSeq 550 preparation. Actual sample-index values, index cycles '
-                   'and the occupied sequencing primer site remain unresolved.',
+                   'HEK293 NextSeq 550 preparation. The RA5-derived Read 1 footprint is inferred. '
+                   'The publication names neither the loaded Read 1 primer, the HEK293 sample-index member nor index cycles.',
     ))
     return g
 
-def retained_route(graph, library_rows):
+def retained_route(graph):
     from chemdraw import MolecularState, Workflow, workflow_panel
 
     selected = graph.materials['heated_rna_component']
@@ -443,8 +467,11 @@ def retained_route(graph, library_rows):
     for endpoint, title, note in (
         ('capture_ligation_product', 'Capture both ends of a mature tRNA',
          'The representative tRNA has an inferred U discriminator matched by the rGrA adapter.'),
+        ('rt_anneal_product', 'Anneal the RT primer to the 3′ adapter',
+         'The primer pairs to 18 bases on the adapter. The 5′ phosphate, NN and iSp18 remain on the primer.'),
         ('extract_cdna_kept', 'Copy the ligated RNA and retain its cDNA',
-         'After RNA hydrolysis and PAGE, both full-length and truncated cDNA classes can continue.'),
+         'The selected truncated class retains the copied adapter and mature CCA. Full-length '
+         'cDNA can also continue after RNA hydrolysis and PAGE.'),
     ):
         material = graph.materials[endpoint]
         workflow.react(title, material.state.rows(), name=material.label, note=note)
@@ -452,47 +479,52 @@ def retained_route(graph, library_rows):
     workflow.react('Join the two ends of the retained cDNA', circle.rows(),
                    name='Representative covalently closed cDNA',
                    note='The two degenerate RT-primer bases mark the closure-junction bias assessment.')
-    workflow.react('Amplify, index and select the duplex library', library_rows,
+    indexed_primer = graph.materials['pcr_reverse'].chemical_state
+    index = next(part for part in indexed_primer if part.feature)
+    workflow.react('Copy the circular DNA arc from the forward PCR primer',
+                   indexed_pcr_contact(circle_first_copy(circle), index).rows(),
+                   name='Inferred first PCR copy and indexed-primer contact',
+                   note='The forward primer supplies P5. Copying continues across the closure junction '
+                        'to the RT binding arm, where the indexed primer pairs.')
+    workflow.react('Amplify the indexed duplex by PCR',
+                   graph.materials['pcr_product'].state.rows(),
+                   name='Inferred indexed PCR duplex',
+                   note='The indexed primer supplies the sample index and P7. The copied arc avoids iSp18.')
+    workflow.react('Select and pool the indexed library',
+                   graph.materials['library'].state.rows(),
                    name='Selected contribution to the sequenced pool',
-                   note='PCR adds the sample index. Gel recovery and pooling retain a portion for sequencing.')
+                   note='Gel recovery retains the 100–250 bp fraction. qPCR guides pooling.')
     return workflow_panel(workflow, cls='long')
 
 
 def render_page():
-    import seqprimers as sp
-    from chemdraw import panel
     from page import head
-    from protocol_views import WorkflowSection, assemble_page
+    from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 
     graph = protocol_graph().require_publishable()
-    plan = graph.sequencing['library']
-    rows = graph.materials['library'].state.rows()
     return assemble_page(graph, [
-        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
+        head(TITLE), '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>' + TITLE + '</h1>',
         '<p>Profile mature tRNAs in HEK293 cells using a splint that captures both RNA ends. '
         '<a href="https://doi.org/10.1038/s41467-020-17879-x">Pinkard et al. (2020)</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                                       'tRNA-derived sequence, with the primer-derived regions trimmed',
-                                       'include'),),
-                           'NextSeq 550 single-end. The paper trims two initial bases '
-                           'and adapter motifs before alignment to mature tRNAs. '
-                           'Exact sequencing primer landing and index acquisition remain open.'),
-        panel(rows, cls='long', caption='Representative indexed duplex from the recovered HEK293 library.'),
-        '<p>The two degenerate RT-primer bases assess closure-junction bias and carry no molecule '
-        'identifier. The sample index comes from PCR. The linked GEO summary lists adapter removal '
-        'without mentioning the paper’s initial two-base cut.</p>',
-        AnnotationSlot.SEQUENCING,
+        AnnotationSlot.INTRO,
         '<h2>Retained molecular route</h2>',
-        retained_route(graph, rows),
+        retained_route(graph),
         '<details><summary>Full RNA preparation, cDNA recovery, library workup and QC</summary>',
         WorkflowSection('Complete molecular preparation'),
         '</details>',
         '<details><summary>Capture oligo variants and source evidence</summary>',
-        AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
+        SequencingReadout(
+            'library', caption='Inferred indexed duplex from the selected truncated HEK293 cDNA class',
+            note='The reported NextSeq 550 single-end read fits a Read 1 entry at the RA5-derived site. '
+                 'Its first two bases record the CircLigase junction bias. The PCR sample index is separate.',
+            reads=(SourceRead('Read 1', 110, 'Copied junction NN, then tRNA-derived sequence. '
+                              'Trim the first two bases and adapter motifs before alignment.', 'include'),),
+        ),
+        AnnotationSlot.SEQUENCING,
         '<p class="research-notes"><a href="01_quantm-trnaseq.html">Research notes</a></p></main>',
     ], collapse_detail_views=True)
 
@@ -500,6 +532,7 @@ def render_page():
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
+    from seqprimers import locate
     import zipfile,xml.etree.ElementTree as E
     c=Check();g=protocol_graph();adapter_scene()
     c('PhysicalddCnucleotideretained',len(AD3_BODY)+1,31)
@@ -517,5 +550,13 @@ def selftest():
         for k,v in SOURCE_ORDERS.items():c('Wholemodifiedsourceorder '+k,''.join(v.split())in actual,True)
     c('RT reuses the primer from the annealed mixture',
       g.steps['rt'].inputs[1].material, 'rt_primer_carried')
+    plan = g.sequencing['library']
+    read1_site = locate(plan.library, READ1)
+    c('Read 1 starts at the copied closure-junction degeneracy', read1_site.reads_from,
+      'Copied junction NN')
+    c('Both sequencing boundaries are carried through recovered duplex',
+      (plan.library.top().startswith(P5), plan.library.top().endswith(revcomp(P7))), (True, True))
+    c('Recovered library retains the CCA junction from RNA capture',
+      next(part.top for part in plan.library if part.name == 'mature CCA'), 'CCA')
     c('Publication graph source and material gate',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

@@ -34,13 +34,13 @@ One reader,28October2026; three chemistry originals: article-associated accepted
 
 🟢 Reads begin with eight UMI cycles, then genome-derived sequence. The source removes UMI before alignment and identifies the captured rNMP as the reverse complement of the first aligned read base. A retained ribonucleotide is not chemically replaced by a deoxynucleotide merely because PCR reports its complementary base. For a contiguous rNMP stretch the source states the5′most rNMP is captured; it does not claim independent detection of every base in that stretch.
 
-🟡 Local states declare end chemistry, topology and junction2′phosphate separately. The shared free3′OH ssDNA-circle helper is inappropriate for this AtRNL pathway; no false3′OH parameter is supplied. Exact circular-PCR strand assembly and run-primer acquisition remain unassembled in this capped model. Displaying source-known primers does not itself validate PCR product geometry.
+🟡 The circle remains closed when PCR starts. The authors’ [2015 Protocol Exchange procedure](https://assets-eu.researchsquare.com/files/nprot-3903/v1/09fd11b5-31bd-4bdd-8764-0a20a062a316.pdf?c=1631825087), Reagents and Section I, prints the same relevant adapter and primer orders as Table 8 and directs PCR on the purified Tpt1-treated sample. The inferred linear copies preserve the capture junction. The modeled example leaves the run primer stock, index acquisition and native distribution of amplicons open.
 
 ## Ancestry and deferred work
 
-🟢 The article explicitly cites Schutz, Hesselberth and Fields2010, [Capture and sequence analysis of RNAs with terminal2′,3′cyclic phosphates](https://doi.org/10.1261/rna.1934910), for AtRNL/Tpt1 and related cyclic-phosphate capture. This supports enzyme/terminal-processing ancestry; its complete RNA library preparation is not imported. The predecessor original remains unread within this cap.
+🟢 The article cites Schutz, Hesselberth and Fields for cyclic-phosphate capture. The reviewed Materials and Methods establish the AtRNL ligation and NAD-dependent Tpt1 precedent. The ribose-seq article and detailed procedure specify the DNA circle workflow. [Schutz et al., pp. 621–631](https://doi.org/10.1261/rna.1934910)
 
-Deferred: corrected published article Methods; complete linked-original checklist and second reader; source-specific strand-preservation/AtRNL chemistry validation; exact circular-PCR endpoint and sequencing/index primer mapping; study index assignments. No sequence or reaction detail is claimed absent from the publication.
+The recovered publisher Online Methods confirm PCR on the purified circles, PAGE confirmation, pooling and 50 cycles of single-end MiSeq sequencing. The appended 2019 addendum corrects upstream and downstream coordinates in the analysis. The corrected Supplementary Table 8 gives the oligo orders. The exact run primers and index acquisition remain open. [Publisher PDF with appended addendum](https://link.springer.com/content/pdf/10.1038/nmeth.3259.pdf)
 
 
 ## Public preparation view, 2026-10-30
@@ -62,14 +62,7 @@ of any missing-information claim. Earlier capped-review statements remain histor
 
 ## Primer contacts on the circle and its copy
 
-The study's library-construction Methods and corrected Supplementary Table 8
-identify PCR.2 and four indexed PCR.1 oligos. The first reference view checks
-the 30-base 3′ contact of PCR.2 on the circular Adaptor.L arc. Extension from
-this site crosses the UMI and captured-ribonucleotide junction. A second
-view checks a 27-base 3′ PCR.1 contact on the copied Adaptor.L interval
-outside the first primer's footprint, conditional on PCR.2 reaching that
-interval. Complete extension lengths, occupied sites and the mature
-library remain unresolved.
+The library-construction Methods and corrected Supplementary Table 8 identify PCR.2 and four indexed PCR.1 oligos. The model computes a 30-base 3′ PCR.2 contact on the closed Adaptor.L arc. Extension in this orientation crosses the UMI and captured-ribonucleotide junction and can continue into the far Adaptor.L arc. A computed 27-base 3′ contact on that daughter allows PCR.1 to copy the opposite strand and supply the P7 and index arm. PCR.2 supplies P5. The mature duplex shown is the conditional PCR.1.Index1 example.
 
 The 2010 predecessor shows AtRNL capture of terminal RNA cyclic phosphates
 and NAD-dependent Tpt1 treatment. Ribose-seq uses the related junction
@@ -81,7 +74,7 @@ this DNA workflow's source scope. [Schutz et al., 2010](https://doi.org/10.1261/
 
 ### Connected primer copy reference
 
-The PCR details now trace one continuous reference from the circular PCR.2 contact through the UMI, the captured-ribonucleotide position, and the unknown genomic interval to the far side of Adaptor.L. The computed DNA copy supplies the checked 27-base PCR.1 contact. The circular view retains the captured rNMP. Its complementary position in the daughter is modeled as part of ordinary DNA, with no assigned base. The window ends at the edge of the modeled traversal for display. It leaves native bypass, polymerase stopping position, repeated traversals and the mature product distribution open. [Library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/) · [Corrected Supplementary Table 8](https://doi.org/10.1038/s41592-019-0505-9)
+The PCR details now trace one continuous reference from the circular PCR.2 contact through the UMI, the captured-ribonucleotide position, and the unknown genomic interval to the far side of Adaptor.L. The computed DNA copy supplies the checked 27-base PCR.1 contact. The circular view retains the captured rNMP. Its complementary position in the daughter is modeled as part of ordinary DNA, with no assigned base. The window ends at the edge of the modeled traversal for display. It leaves polymerase stopping positions, repeated traversals and the distribution of native library products open. [Library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/) · [Corrected Supplementary Table 8](https://doi.org/10.1038/s41592-019-0505-9)
 
 Schutz et al. Figure 1 and the Tpt1 results explain the upstream cyclic-phosphate capture and junction phosphate removal. They do not assign ribose-seq’s PCR route. No sequencing files were sampled. [Cited predecessor](https://doi.org/10.1261/rna.1934910)
 
@@ -92,7 +85,4 @@ then imaged under ultraviolet light. Retained PCR material proceeds
 to library purification on its own branch.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/)
 
-The production PCR checks the PCR.2 contact on the Adaptor.L tract of
-the recovered circle. The preparation still shows possible retained
-companion material. PCR.1 binding on the first daughter remains a
-conditional reference because the first-copy endpoint is unresolved.
+The library retains both computed terminal arms through bead recovery, pooling and the loading aliquot. The compatible Read 1 contact gives eight UMI cycles followed by the complementary base from the captured ribonucleotide. The printed Index1 example includes a compatible i7 landing. The source reports single-end MiSeq sequencing and leaves index-cycle timing open. No reads were sampled while the linked version-of-record Methods remained gated.

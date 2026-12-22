@@ -4,7 +4,7 @@ Porter, Miao, Yang et al. (2021), **easyCLIP analysis of RNA-protein interaction
 
 The positive preparation boundary is on-bead ligation of two fluorescent adapter classes, followed by membrane isolation and capture through the adapter's poly(A) tract before RT/direct PCR. This is a physical library-preparation change, not only crosslink-rate quantification. The poly(A) capture tract belongs to the adapter; this does not restrict targets to naturally polyadenylated RNA.
 
-Three originals inspected: published main PMC7946914 Results78–104 and Methods229–231; published supplementary workbook MOESM3/SupplementaryData1 sheetsLysisToRT,RTtolibraries,L5linkers and selectedOtheroligos rows1–68/109–139/168–192; supplementaryMethods/MOESM1 selected method/read-processing source413–434. Primer scraper run during acquisition:214candidate hits in the then-available bundle; final rerun returned231candidate hits/5files with two large files skipped; those large files and their relevance remain unreviewed, not declared irrelevant or sequence-free. Other workbooks, cloning/standard sheets and figures remain unreviewed. Workbook shared-string XML also checked for selected complete precursor/primer values; no source value was manufactured in a text twin. Source reading stops at these three originals, with no linked-protocol followup.
+Three originals inspected: published main PMC7946914 Results78–104 and Methods229–231; published supplementary workbook MOESM3/SupplementaryData1 sheetsLysisToRT,RTtolibraries,L5linkers and selectedOtheroligos rows1–68/109–139/168–192; supplementaryMethods/MOESM1 selected method/read-processing source413–434. Primer scraper run during acquisition:214candidate hits in the then-available bundle; final rerun returned231candidate hits/5files with two large files skipped; those large files and their relevance remain unreviewed, not declared irrelevant or sequence-free. Other workbooks, cloning/standard sheets and figures remain unreviewed. Workbook shared-string XML also checked for selected complete precursor/primer values; no source value was manufactured in a text twin. The 2026-12-21 follow-up added the directly cited Protocol Exchange v1 and the article's L5-labelling Methods (below).
 
 🟢 Main supports two ordering branches: kinase/5′ligation/L5pooling/phosphatase/3′ligation, or phosphatase/3′ligation/L3pooling/kinase/5′ligation. The selected private graph follows the workbook's detailed3′-first path. Main says preparations are typically combined before a single gel lane. Pool membership and any earlier barcode-specific pooling are unassigned; no exact specimen identity is invented.
 
@@ -22,7 +22,7 @@ Selected stock inventories,5′→3′, remain distinct from complete dye-conjug
 - P3solexa: `CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT`.
 - P6solexa: `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCCTTGTGTGTGAAGCGAAGGGTA`.
 
-The model imports canonical P5/PEPCRprimer2/read2 substrings. Selected L5 sample tag and RNA random window have structured meanings in the precursor inventory only. The final dye attachments/end states, full L3 architecture and complete RNA/cDNA/primer landing geometry remain unassembled; no raw azide precursor is silently treated as an already coupled fluorophore reagent. PCR copies do not inherit nucleotide biotin or a fluorophore by default.
+The model imports canonical P5/PE PCR Primer 2.0/Read 2 substrings. The L5 barcode, the seven random positions and the L3 barcode carry structured identifier meanings through RT and PCR. PCR copies do not inherit the biotin or either fluorophore.
 
 Published alternatives and unresolved discrepancies:
 
@@ -30,7 +30,21 @@ Published alternatives and unresolved discrepancies:
 - WorkbookparagraphRT specifies53°C40min/55°C10min/80°C10min, but its adjacentSSIVRTProgram table specifies53°C50min/55°C10min/80°C5min. The selected graph follows the paragraph; main supports40min53°C with or without10min55°C and does not resolve the workbook heat-inactivation difference.
 - The selected L5 precursor handle is `CTTGTGTGTGTGAAGCGAAGGGTA`, while P6/RT-standard inventory uses `CTTGTGTGTGAAGCGAAGGGTA`. The original workbook strings preserve thisTG difference. Which source stock revision was paired is unassigned; the model does not silently delete bases or force perfect PCR annealing. This is an unresolved inventory relationship, not a proved universal publication error.
 
-No public schematic is promoted. A future public rendering must retain all these source locations, values, choices and uncertainties. Remaining work includes exact dye-conjugate/ends, operational PCR and read geometry, run and tube assignments, and directly cited ProtocolExchange revision1 DOI10.21203/rs.3.pex-1333/v1. irCLIP's prior adapter is explicitly listed in the workbook, but this does not authorize importing its full recipe. No source information is confirmed absent, and no complete source/linked-material audit has been performed.
+The schematic page follows the workbook route with these values, sources and uncertainties shown on the page (published discrepancies in the introduction and the RT-schedule note beside the PCR contact). irCLIP's prior adapter is explicitly listed in the workbook, but this does not authorize importing its full recipe.
+
+## 2026-12-21 review: Protocol Exchange, adapter ends and readout
+
+🟢 The directly cited Protocol Exchange v1 (DOI 10.21203/rs.3.pex-1333/v1, posted 25 March 2021) now resolves to a protocols.io import (Version 1, integer ID 122513) that attaches the original Protocol Exchange PDF. Both were fetched with a `protocolsio:` row in `catalogue/extra_sources.tsv` and read in full. Library steps 1–43 and the buffer recipes match the workbook route; the document adds the PCR program (98 °C 10 s, then 98 °C 5 s / 65 °C 5 s / 72 °C 45 s) but no adapter sequence, end group or read layout. Its written RT schedule (53 °C 40 min, 55 °C 10 min, 80 °C 10 min) agrees with the workbook paragraph, not the workbook table.
+
+🟢 Article Methods, "L5 linker labelling": the IDT azide DNA–RNA L5 linkers are clicked to IRDye 680RD DBCO (2 h, 37 °C) with Zymo clean-up before and after. The L5 rows print no 3′ modification, so the L5 3′-terminal rN hydroxyl is the ligating end onto the 5′-phosphorylated RNA (🟡 modelled as a known single-strand end). Fig. 1b shows the 3′ adapter carrying IR800-CW.
+
+🔴 No reviewed source prints the L3 5′ end group or how its internal azide was labelled. The workbook 3′ ligation mix contains no ATP, which suggests a pre-activated adapter as in irCLIP, but this is not stated; the L3 ligation keeps an explicit unavailable end geometry.
+
+🟢 Workbook "Other oligos": the Read 1 primer is P6seq `CACTCTTTCCCCTTGTGTGTGAAGCGAAGGGTA`; the PE Read 2 Sequencing Primer `CGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT` is listed beside it, and each L3 adapter row gives its barcode "as it appears in read 2 reads" (CAG for L3_12_CTG). The P3/P6 primer-dimer note (120 nt; 136 nt with 9 barcode and 7 random positions) fixes the library architecture: P6solexa – L5 barcode – seven random positions – RNA – L3 barcode – L3 arm – P3solexa complement.
+
+🟡 The cDNA and amplified library are inferred from these printed sequences. Read 1 reads the L5 barcode, the seven random positions and the RNA 5′ end; Read 2 reads the L3 barcode and the RNA 3′ end. Cycle numbers and the pooling of the seven PCR tubes are not stated.
+
+Published discrepancies declared on the page and in `catalogue/published_discrepancies.md`: seven rN in the L5 linkers versus the "random hexamer UMI" of the read processing; the written versus tabulated RT schedule; the five-TG-repeat L5 handle versus the four-repeat P6 handle.
 
 ## Local PCR contacts
 

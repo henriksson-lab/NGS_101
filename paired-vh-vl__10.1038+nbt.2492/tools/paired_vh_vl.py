@@ -3,17 +3,26 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+import illumina as il
 from assembly_geometry import OverlapExtension
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel, strand_row, protocol_graph_panels
-from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-    SequencingPlan, Terminal, Disposition, MolecularRelation)
-from pcr import PCRGeometry
-from page import head, caveat
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, panel, protocol_graph_panels
 import seqprimers as sp
-from protocol_views import assemble_page
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+    DepositedReadLayout, SequencingPlan, Terminal, Disposition, MolecularRelation)
+from pcr import PCRGeometry
+from page import head
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 PAGE_FILE='paired_vh_vl.html'
-SOURCE='https://doi.org/10.1038/nbt.2492; Methods memory B-cell pairing; published Supplementary Fig.1/Tables5-6'
+SOURCE=('https://doi.org/10.1038/nbt.2492; healthy-donor IgG+ repertoire Methods '
+        'and cross-referenced linkage workup; published Supplementary Figure 1 and Tables 5–6')
+NESTED_PCR_CYCLES = 35
+MISEQ_READ_LENGTH = 250
+DEPOSITED_LAYOUTS = tuple(
+    DepositedReadLayout(run, (('Read 1', 251), ('Read 2', 251)),
+                        f'https://www.ncbi.nlm.nih.gov/sra/{run}')
+    for run in ('SRR611538', 'SRR611539')
+)
 H_TAIL='TATTCCCATGGCGCGCC'
 L_TAIL='GGCGCGCCATGGGAATA'
 PRIMER_EXAMPLES={
@@ -23,9 +32,19 @@ PRIMER_EXAMPLES={
     'hVK5-fwd-OE':'GGCGCGCCATGGGAATAGCCGAAACGACACTCACGCAGTCTC',
 }
 NESTED={
+    'hIgG-all-rev-OEnested':'ATGGGCCCTGSGATGGGCCCTTGGTGGARGC',
     'hIgM-rev-OEnested':'ATGGGCCCTGGGTTGGGGCGGATGCACTCC',
     'hIgKC-rev-OEnested':'GTGCGGCCGCAGATGGTGCAGCCACAGTTC',
+    'hIgLC-rev-OEnested':'GTGCGGCCGCGAGGGYGGGAACAGAGTGAC',
 }
+# Bounded read check (2026-12-20): first 20,000 spots of each healthy-donor IgG+ run.
+# Read starts carry hIgG-all, hIgKC and hIgLC nested primers (IgA/IgM <= 5 reads each);
+# read-through shows TruSeq-type single-index adapters after an insert-terminal dA.
+OBSERVED_TRUSEQ_INDEX = {'SRR611538': 'CTTGTA', 'SRR611539': 'ACTGAT'}
+READ_EVIDENCE = ('SRA SRR611538/SRR611539, first 20,000 spots each: Read 1 read-through '
+                 'A+GATCGGAAGAGCACACGTCTGAACTCCAGTCAC+6-nt index+ATCTCGTATGCCGTCTTCTGCTTG; '
+                 'Read 2 read-through AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT')
+PCR_PRIMER_EXCEPTIONS = {}
 
 @dataclass(frozen=True)
 class LinkageReference:
@@ -62,10 +81,62 @@ class LinkageReference:
         sc.anneal('light',complement_segments(list(right)),to='heavy',
             pair=("light shared tail'",'heavy tail complement'),label='light opposite strand')
         sc.arrow('heavy', 'Extend along the light-chain template')
-        sc.note('heavy','Only the primer-derived overlap is exact; gene lengths, transcripts and amplification specificity are unassigned')
+        sc.note('heavy','Only the primer-derived overlap is exact; gene lengths, transcripts and amplification specificity are not modelled')
         return sc
 
 LINK=LinkageReference()
+
+
+def primer_segments(name, seq):
+    """Printed primer as segments; IUPAC mixed positions stay labelled placeholders."""
+    parts, run = [], ''
+    for i, base in enumerate(seq):
+        if base in 'ACGT':
+            run += base
+            continue
+        if run:
+            parts.append(Segment(f'{name} {len(parts) + 1}', run))
+            run = ''
+        parts.append(Segment(f'{name} mixed position {i + 1} ({base})', base, placeholder=True))
+    if run:
+        parts.append(Segment(f'{name} {len(parts) + 1}', run))
+    return parts
+
+
+def nested_product(linked):
+    """Kappa example of the nested PCR product: primer-defined ends around the linked interval."""
+    _, vh, overlap, vl, _ = linked
+    return Construct([
+        *primer_segments('hIgG-all-rev-OEnested', NESTED['hIgG-all-rev-OEnested']),
+        Segment('IgG CH1 interval inside the nested site', '[constant context]', placeholder=True, inferred=True),
+        vh, overlap, vl,
+        Segment('kappa constant interval inside the nested site', '[constant context]', placeholder=True, inferred=True),
+        Segment('hIgKC-rev-OEnested complement', revcomp(NESTED['hIgKC-rev-OEnested'])),
+    ], name='Nested PCR product, IgG heavy and kappa light example')
+
+
+def nested_pools():
+    heavy = Construct(primer_segments('hIgG-all-rev-OEnested', NESTED['hIgG-all-rev-OEnested']))
+    light = Scene()
+    for name in ('hIgKC-rev-OEnested', 'hIgLC-rev-OEnested'):
+        if light.strands:
+            light.blank(next(reversed(light.strands)))
+        light.strand(name, primer_segments(name, NESTED[name]), label=name)
+    return heavy, light
+
+
+def sequencing_library(insert):
+    """INFERRED read-backed TruSeq-type single-index library around the nested product."""
+    return Construct((
+        Segment('P5', il.P5, 'p5', inferred=True),
+        Segment('TruSeq Read 1 adapter arm', il.TRUSEQ_READ1[4:], inferred=True),
+        *insert,
+        Segment('insert-terminal dA', 'A', inferred=True),
+        Segment('TruSeq index adapter arm', il.INDEX1_PRIMER, inferred=True),
+        Segment('i7 sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+                feature=feature('sample_index_i7', 'sample_index', 'unknown')),
+        Segment('P7 reverse complement', il.P7_RC, 'p7', inferred=True),
+    ), name='Read-backed healthy-donor linked-repertoire library')
 
 def primer_pool():
     sc=Scene()
@@ -75,7 +146,7 @@ def primer_pool():
 
 def protocol_graph():
     g=ProtocolGraph('Paired VH:VL — linked-repertoire branch',authority=SOURCE,representation='published_instance')
-    cells=g.input('cells','Actual source-prepared memory-B/IM9-control cohort already deposited into 125-pL microwells; no perfect occupancy/pairing claim',K.BIOLOGICAL,primary=True)
+    cells=g.input('cells','Healthy-donor IgG+ B cells with the source IM-9 control in microwells',K.BIOLOGICAL,primary=True)
     lysis=g.input('lysis_buffer','LiCl/Tris +1% lithium dodecyl sulfate, EDTA and DTT; dialysis-covered wells',K.CONDITION)
     lysate=g.product('lysate','Lysed cells within sealed wells',K.MOLECULAR)
     g.react('lysis','Lyse cells under dialysis membrane',S.PERMEABILIZATION,
@@ -105,8 +176,8 @@ def protocol_graph():
                                           placeholder=True)], label=chain + ' first-strand cDNA')
     first = g.product('first_strands', 'Heavy/light first-strand cDNA in bead-containing emulsion compartments',
                       K.MOLECULAR, state=first_view)
-    g.react('rt','Emulsify source bead-reaction stock; RT at55°C for30min then94°C for2min, actual well-array multiplicity unassigned',S.REVERSE_TRANSCRIPTION,
-        ((captured,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),(rt_enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL),(g.input('emulsion_oil','Actual 9 ml mineral-oil phase with4.5% Span80/0.4% Tween80/0.05% TritonX100',K.MOLECULAR),R.STRUCTURAL),(g.input('emulsion_array','Actual 5 min low-speed agitation;100 µl emulsion per PCR well, number of wells unassigned',K.CONDITION),R.CONDITION)),(first,))
+    g.react('rt','Reverse-transcribe heavy and light mRNA on the emulsified beads',S.REVERSE_TRANSCRIPTION,
+        ((captured,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),(rt_enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL),(g.input('emulsion_oil','Actual 9 ml mineral-oil phase with4.5% Span80/0.4% Tween80/0.05% TritonX100',K.MOLECULAR),R.STRUCTURAL),(g.input('emulsion_array','5 min low-speed agitation; 100 µl emulsion per PCR well (well count not stated)',K.CONDITION),R.CONDITION),(g.input('rt_condition','55 °C, 30 min, then 94 °C, 2 min',K.CONDITION),R.CONDITION)),(first,))
     geometry = LINK.geometry()
     heavy = g.product('heavy_copy', 'INFERRED — heavy-chain copy in the emulsion', K.MOLECULAR,
                       chemical_state=geometry.left)
@@ -115,7 +186,7 @@ def protocol_graph():
     g.react('linkage_pcr', 'INFERRED — copy both chains with their Table 5 tails in the emulsion', S.PCR,
             ((first,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),
              (dna_pol,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (heavy, light),
-            geometry=PCRGeometry.unavailable(first.state, reason='Individual V(D)J templates and full pool landing coordinates remain unassigned.'))
+            geometry=PCRGeometry.unavailable(first.state, reason='Table 5 V-region and constant-region primers anneal in receptor bases that differ per cell and are not drawn; only their shared overlap tails are modelled.'))
     pair = g.product('chain_pair', 'INFERRED — annealed heavy/light copies', K.MOLECULAR,
                      state=LINK.annealed(), chemical_state=geometry)
     g.react('anneal_chains', 'Pair the source-derived 3′ tails', S.HYBRIDIZATION,
@@ -145,7 +216,7 @@ def protocol_graph():
          'DNA binding buffer and silica spin column', 'Column-bound cDNA', 'Column loading flow-through'),
         ('wash_silica', 'Wash the silica column twice with wash buffer',
          'Spin-column wash buffer', 'Washed column-bound cDNA', 'Combined column wash flow-through'),
-        ('elute_cdna', 'Elute the recovered cDNA in 40 µL nuclease-free water',
+        ('elute_cdna', 'Elute the recovered cDNA',
          'Nuclease-free elution water', 'Recovered cDNA mixture', 'Spent spin column'),
     )
     for key, label, supply_label, retained_label, excluded_label in workup:
@@ -162,78 +233,96 @@ def protocol_graph():
         recovery_targets.extend((key, recovered.id, waste.id))
         inputs = ((recovered, R.TEMPLATE),)
     g.declare_reviewed_scope(tuple(recovery_targets), SOURCE + '; Methods line 107')
-    heavy_nested=g.input('heavy_nested','Table 6 nested heavy constant-region primer pool',K.OLIGO)
-    light_nested=g.input('light_nested','Table 6 nested light constant-region primer pool',K.OLIGO)
-    chosen=g.product('nested_template','Actual 4 µl selected from 40 µl recovered cDNA for nested PCR',K.MOLECULAR,state=recovered.state, chemical_state=recovered.chemical_state)
+    heavy_state, light_state = nested_pools()
+    heavy_nested=g.input('heavy_nested','Table 6 hIgG-all-rev-OEnested heavy constant-region primer',K.OLIGO,state=heavy_state)
+    light_nested=g.input('light_nested','Table 6 hIgKC/hIgLC-rev-OEnested light constant-region primers',K.OLIGO,state=light_state)
+    chosen=g.product('nested_template','cDNA aliquot selected for nested PCR',K.MOLECULAR,state=recovered.state, chemical_state=recovered.chemical_state)
     rest=g.product('recovered_stock','Nominal 36 µl remaining recovered cDNA stock',K.MOLECULAR,state=recovered.state, chemical_state=recovered.chemical_state)
-    g.react('nested_input','Actual 4-of-40 µl nested-PCR input allocation',S.SPLIT,((recovered,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred recovered source cDNA stock'))
+    g.react('nested_input','Take a cDNA aliquot for nested PCR',S.SPLIT,((recovered,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred recovered source cDNA stock'))
     supply=g.input('nested_supplies','Actual ThermoPol/Taq nested-PCR aggregate supplies; stock count/packaging unassigned',K.MOLECULAR)
     taq=g.product('taq','Actual Taq component from nested-PCR supplies',K.CATALYST)
     nested_nt=g.product('nested_nt','Actual nucleotide component from nested-PCR supplies; no invented dose',K.MOLECULAR)
     nested_buffer=g.product('nested_buffer','Actual ThermoPol buffer class and source 200 µl/400 nM reaction context',K.CONDITION)
     g.react('nested_inventory','Actual nested-PCR supply classes; not a master-mix packaging claim',S.GENERIC,((supply,R.TEMPLATE),),(taq,nested_nt,nested_buffer),changes_molecule=False)
-    readout_source = SOURCE + '; Methods line 107, nested PCR and paired-end readout'
-    programme = g.input('nested_programme', 'Published 39-cycle programme on the selected recovered cDNA',
+    readout_source = SOURCE + '; Methods lines 121 and 125, healthy-donor nested PCR and sequencing'
+    programme = g.input('nested_programme', f'{NESTED_PCR_CYCLES} nested PCR cycles in the healthy-donor workflow',
                         K.CONDITION, source=readout_source)
     g.declare_reviewed_scope((programme.id,), readout_source)
     amplified = g.product('amplified', 'Nested amplification mixture containing linked repertoire DNA',
-                          K.MOLECULAR, state=chosen.state,
+                          K.MOLECULAR, state=nested_product(chosen.state),
                           chemical_state={'source Fig1c_coproduct': 'May persist; no sequence/yield or perfect removal assigned'})
     g.react('nested_pcr', 'Amplify the selected repertoire cDNA aliquot',
             S.PCR, ((chosen, R.TEMPLATE), (heavy_nested, R.STRUCTURAL), (light_nested, R.STRUCTURAL),
                     (taq, R.CATALYST), (nested_nt, R.STRUCTURAL), (nested_buffer, R.CONDITION),
                     (programme, R.CONDITION)), (amplified,), source=readout_source,
             geometry=PCRGeometry.unavailable(chosen.state,
-                reason='The recovered linked repertoire interval enters nested PCR. Exact native '
-                       'chain templates and primer contacts remain unassigned.'))
+                reason='The recovered linked repertoire interval enters nested PCR. The Table 6 '
+                       'primers anneal in IgG CH1 and kappa/lambda constant-region bases, which '
+                       'this model does not draw; the product ends are the primer sequences.'))
     gel=g.input('gel','Agarose gel electrophoresis and band extraction',K.SELECTION)
     selected=g.product('selected','Gel-selected approximately 850 bp product population; exact coproduct partition unassigned',K.MOLECULAR,state=amplified.state,chemical_state=amplified.chemical_state)
     rejected=g.product('gel_rejected','Other DNA bands and unrecovered gel material',K.WASTE)
     g.react('gel_select','Gel-purify linked-size product',S.CLEANUP,
         ((amplified,R.TEMPLATE),(gel,R.SELECTION)),(selected,rejected))
     g.discard(rejected,'Excluded by band selection; no assertion that the Fig.1c class is quantitatively removed')
-    finished=g.product('finished_repertoire','Actual linked-repertoire preparation; whole finishing and residual coproduct classes unassembled',K.MOLECULAR,state=amplified.state,chemical_state=amplified.chemical_state)
+    # The nested primers carry no Illumina sequence, and the article names no library kit. The
+    # deposited reads (READ_EVIDENCE) show TruSeq-type single-index adapters joined to an
+    # insert-terminal dA, with both chain orientations at Read 1; one orientation is drawn.
+    final = sequencing_library(selected.state)
+    finished=g.product('finished_repertoire','INFERRED — read-backed TruSeq-type linked-repertoire library',K.MOLECULAR,
+                       state=final, chemical_state=selected.chemical_state, inferred=True)
     g.react('sequencing_handoff','Source-limited library preparation handoff',S.MAGIC,
-        ((selected,R.TEMPLATE),),(finished,),reason='The inspected workflow ends at gel extraction and submission for MiSeq. Exact sequencing-adapter construction/primer geometry remains unreviewed; no ligation or kit recipe is invented.')
+        ((selected,R.TEMPLATE),),(finished,),
+        reason='The healthy-donor Methods report MiSeq sequencing of the gel-selected linked product '
+               'but name no library kit or steps. Deposited reads show TruSeq-type single-index '
+               'adapters after an insert-terminal dA, so the article does not support drawing the '
+               'end repair, ligation or enrichment reactions individually.', source=readout_source + '; ' + READ_EVIDENCE)
     instrument=g.input('miseq_loading_context','Illumina MiSeq paired-end acquisition',K.CONDITION)
-    lib=g.product('library','Linked-repertoire preparation submitted for MiSeq',K.LIBRARY,
-                  chemical_state=finished.chemical_state)
+    lib=g.product('library','Linked-repertoire library acquired on MiSeq',K.LIBRARY,
+                  state=finished.state, chemical_state=finished.chemical_state)
     g.react('load_miseq','Deliver the prepared repertoire library to the MiSeq',
             S.GENERIC,((finished,R.TEMPLATE),(instrument,R.CONDITION)),(lib,),changes_molecule=False)
-    g.declare_reviewed_scope((instrument.id,'load_miseq'),SOURCE+'; Methods line 107')
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':250,'Read 2':250},
-        limitation='2×250 paired-end MiSeq interrogates CDR-H3/CDR-L3 at opposite outer portions. Sequencing adapters/priming sites and exact cycle coordinates remain unassigned in this pass.'))
+    g.declare_reviewed_scope((instrument.id,'load_miseq'),readout_source)
+    g.sequence(lib,SequencingPlan(library=final, primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
+        acquired_roles=('Read 1','Read 2'),
+        read_lengths={'Read 1':MISEQ_READ_LENGTH,'Read 2':MISEQ_READ_LENGTH},
+        deposited_reads=DEPOSITED_LAYOUTS,
+        limitation='The TruSeq-type adapters are inferred from read-through in the deposited reads; the article '
+                   'names no library kit. Either chain can lie at the Read 1 end; one orientation is drawn. '
+                   'The published acquisition is 2×250. The archive reports 251 bases per '
+                   'mate for each healthy donor. The source does not assign the reconciliation '
+                   'of those counts or the native mate-to-chain order.'))
     g.declare_reviewed_scope(('cells','lysis_buffer','lysate','lysis','poly_dt','captured','unbound','capture',
         'ch_amplifier','cl_amplifier','linkage_primers','one_step_mix','first_strands','rt','linked','byproduct','linkage_pcr','anneal_chains','extend_chains',
         'heavy_nested','light_nested','taq','amplified',
         'nested_pcr','gel','selected','gel_rejected','gel_select','library','sequencing_handoff'),SOURCE)
-    g.declare_reviewed_scope(('emulsion_oil','emulsion_array','blocked_membrane', 'one_step_inventory', 'nested_input', 'nested_supplies', 'nested_inventory'),'Same source Methods103–107 and publishedFig1/Table 5–6: prepared blocked membrane/2.85ml RT-PCR reaction mixture withBSA andcopresent primer components,4-of40ul cDNA nested template, actual source supply classes. No extra primer doses or pure-product separation implied.')
+    g.declare_reviewed_scope(('emulsion_oil','emulsion_array','rt_condition','blocked_membrane', 'one_step_inventory', 'nested_input', 'nested_supplies', 'nested_inventory'),'Same source Methods103–107 and publishedFig1/Table 5–6: prepared blocked membrane/2.85ml RT-PCR reaction mixture withBSA andcopresent primer components,4-of40ul cDNA nested template, actual source supply classes. No extra primer doses or pure-product separation implied.')
     return g.require_publishable()
 
 def render_page():
     g = protocol_graph()
     plan = g.sequencing['library']
+    readout = SequencingReadout(
+        'library',
+        caption='INFERRED — selected approximately 850 bp linked product (IgG/kappa example) between read-backed TruSeq-type adapters',
+        reads=tuple(
+            SourceRead(role, plan.read_lengths[role],
+                       'One outer region of the linked product, covering one chain’s CDR3', 'include')
+            for role in plan.acquired_roles
+        ),
+        after_html='<p>The analysis pairs productive heavy- and light-chain assignments by '
+                   'Illumina read ID.</p>',
+    )
     return assemble_page(g, (
         head('Paired VH:VL'),
         '<main class="wrap" data-protocol-complete="true"><h1>Paired VH:VL</h1>',
-        '<p>The repertoire library physically links heavy- and light-chain cDNA from '
-        'microwell-isolated B cells. Mate pairs carry the corresponding chain information.</p>',
+        '<p>The healthy-donor IgG+ library physically links heavy- and light-chain cDNA '
+        'from microwell-isolated B cells.</p>',
         '<p><a href="https://doi.org/10.1038/nbt.2492">DeKosky et al. (2013)</a> · '
         '<a href="01_paired_vh_vl.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        panel((strand_row(g.materials['linked'].state),),
-              caption='INFERRED — linked VH:VL interval in the selected approximately 850 bp product'),
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of the linked product, covering one chain’s CDR3 region', 'include')
-             for role in plan.acquired_roles),
-            plan.limitation + ' The analysis pairs productive VH and VL assignments by the '
-            'shared Illumina read ID. The native mate-to-chain assignment remains open.'),
-        caveat('INFERRED — the displayed overlap uses the source-known primer tails. '
-               'Individual occupied receptor sequences and full finishing remain open. Source scope '
-               'combines the author manuscript with the published supplement.'),
         '<h2>Link the chain copies and select the repertoire library</h2>',
-        protocol_graph_panels(g, first_view=(('linked', 'chain_pair'), ('selected', 'nested_template'))),
+        protocol_graph_panels(g, first_view=(('library', 'chain_pair'),)),
+        readout.render(g),
         '<details><summary>Source primer examples</summary>',
         panel(primer_pool().rows(), caption='Four published Table 5 representative oligos'),
         '</details>', '</main>',
@@ -264,5 +353,15 @@ def selftest():
           step.geometry.template is g.materials[step.inputs[0].material].state, True)
     c('Remaining recovered stock not sequenced',g.terminals['recovered_stock'].disposition,Disposition.UNRESOLVED)
     c('Occupied receptor context defaults inferred',all(seg.inferred for seg in LINK.product()),True)
+    plan = g.sequencing['library']
+    c('Healthy-donor nested PCR uses its source-specific cycle count',
+      '35 nested PCR cycles' in g.materials['nested_programme'].label, True)
+    c('Molecular handoff retains the selected linked interval through acquisition',
+      tuple(plan.library)[2:-4], tuple(g.materials['selected'].state))
+    c('Archived read lengths stay separate from the reported cycle count',
+      (tuple(plan.read_lengths.values()), tuple(layout.reads for layout in plan.deposited_reads)),
+      ((250, 250), ((('Read 1', 251), ('Read 2', 251)),) * 2))
+    c('Read-backed adapter inference remains explicit in the open readout',
+      'inferred from read-through in the deposited reads' in render_page(), True)
     c('Normal publication gate',g.publication_problems(),[])
     c.report()

@@ -7,16 +7,25 @@ published DOI; the bioRxiv preprint doi:10.1101/2023.03.27.534442 (which named i
 2026-10-17) is superseded and no longer supplies
 active claims; earlier source-review passes that read it are history.
 
-## Sources read (bounded pass 2026-10-17)
+## Sources for the selected preparation
 
-- PMC11794950 JATS Methods, text lines 213–217 (antibody conjugation and pooling, tag
-  oligos), 241–245 (Phospho-seq staining, 10x scATAC v1.1 modifications, tag PCR),
-  251 (ASAP-seq comparison), 255 (sequencing), 281–287 (Phospho-seq-multi and its run).
-  The hash-oligo poly(A) count was cross-checked in the article PDF text line 1948.
-- Cited ASAP-seq article (Mimitou et al. 2021, PMC8763625) JATS line 234 and MOESM1
-  lines 253–256 for the BOA/BOB sequences that Phospho-seq names but does not reprint.
-- `scrape_primers.py` run on the published JATS text; `--find` for BOA/BOB in the ASAP-seq
-  bundle (three exact hits each).
+- Published PMC11794950 Methods, JATS text lines 213–217 (tag orders), 241–245
+  (scATAC v1.1 modifications and tag PCR) and 255 (mixed-library sequencing).
+  The article PDF text line 1948 confirms the hash poly(A) count.
+  [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11794950/)
+- Cited ASAP-seq Methods, JATS text line 234 and MOESM1 text lines 253–256,
+  print the inherited 3′-blocked BOA and BOB orders.
+  [ASAP-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC8763625/)
+- The November 3, 2023 Phospho-seq ATAC companion, pp. 4–6, confirms the
+  manufacturer’s v1.1 route, the split of the retained material, separate
+  tag PCRs and 34/8/16/34 run. The old paper link now returns 404. The
+  author’s current ATAC page links the same printed edition.
+  [ATAC companion](https://phospho-seq.com/post/protocol_3/PhosphoSeq_Protocol.pdf)
+- 10x CG000209 Rev G pp. 36–37 (cleanup), step 4 (sample-index PCR and
+  double-sided size selection), p. 45 (sequencing) and Appendix A1 p. 52
+  (transposition, bead and index-PCR oligos and products). This edition
+  documents the named kit PN-1000175. The study guide revision is unassigned.
+  [CG000209 Rev G](https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf)
 
 ## Molecular boundary
 
@@ -47,83 +56,81 @@ aside and split into TotalSeq-A and TotalSeq-B PCRs: 50 µl 2× KAPA HotStart Re
 - 🟢 (ASAP-seq) BOA `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAGNNNNNNNNNVTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT/3InvdT/`; BOB `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAGTTGCTAGGACCGGCCTTAAAGC/3InvdT/`.
 - 🟢 Phospho-seq-multi only: HTO additive `CCTTGGCACCCGAGAATT*C*C`, ADT additive `GTGACTGGAGTTCAGACGTGTGC*T*C`, SI-PCR P5 `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGC*T*C`.
 
-Model corrections in this pass: the hashing-tag poly(A) was drawn as 30 A + `*A*A`
-(published: 28 A + `*A*A`) and the blocking oligo as 30 N + `/3ddC/` (published: 29 N +
-`/3ddC/`). These were repository transcription errors, not publication discrepancies.
+The author companion prints the same RPxx and D7xx families. Its generic
+P5 is `AATGATACGGCGACCACCGAGA` (22 bases), with 12–16 cycles. The published
+Methods print the 20-base P5 given above and 14–18 cycles. Both orders are
+prefixes of the full 29-base bead P5. The graph uses the published tag-PCR
+order and models the companion as a documented alternate.
+[ATAC companion, pp. 5–6](https://phospho-seq.com/post/protocol_3/PhosphoSeq_Protocol.pdf)
+
+## How the sequencing termini are formed
+
+- The retained mixed-end ATAC fragment carries Read 1N and Read 2N
+  transposition arms. GEM fill and bead extension produce a strand
+  with P5, the 16-base 10x cell barcode, Read 1N, accessible DNA and the
+  Read 2N complement. The first SPRI split puts this population on
+  beads. In the ATAC index PCR the kit reverse primer binds the Read 2N
+  complement. This first P7-bearing copy creates the P5-side template
+  for the reciprocal primer, SI-PCR Primer B. The indexed amplicon
+  carries both flow-cell ends into the kit’s double-sided SPRI cleanup.
+- BOA’s T30 fits the hash tag’s A30, including its two terminal
+  phosphorothioate-linked A bases. The V at the end of N9V can pair with
+  the adjacent B anchor. The hash copy carries an N9V bridging identifier,
+  dT30, the complementary 15-base hash barcode, and the TruSeq Small RNA
+  handle. This bridging identifier comes from BOA. In the separate
+  hash PCR, RPxx binds the 21-base handle complement and adds 12 upstream
+  bases, the 8-base i7 word and P7.
+- BOB’s 22-base capture tract is the reverse complement of the printed
+  antibody tag’s `GCTTTAAGGCCGGTCCTAGC*A*A` interval. The inferred copy
+  carries the BOB-binding interval, the 9-base UMI part, the 15-base
+  antibody barcode, the 10-base UMI part and the TruSeq DNA handle.
+  D7xx binds 23 bases of that copied handle and adds its i7 and P7.
+  The original tag order carries both UMI parts.
+- Both tag products have the PN-2000210-compatible P5, cell barcode
+  and Read 1N end because the bridge carries the rest of the Read 1N
+  region. In both tag PCRs, the first indexed copy exposes the
+  complementary P5 region. Extension from the published short P5
+  order reconstitutes the full bead-derived end. SPRI selection
+  retains the indexed products. Both aliquots come from the mixed
+  42 µL plus 3 µL pool, and each drawing tracks the tag type amplified
+  by its corresponding P7 primer. Exact bridge occupancy and the yield
+  of any individual tag from either contribution remain open.
 
 ## Sequencing
 
-🟢 Pooled 25% ADT, 10% HTO, 65% ATAC; NextSeq 550, 75-cycle High Output: 34 bp Read 1,
-8 bp i7, 16 bp i5, 34 bp Read 2. ATAC by CellRanger-ATAC v2.0.0; tags by alevin.
+The published NextSeq 550 run pools 65% ATAC, 25% ADT and 10% HTO.
+Its Read 1/i7/i5/Read 2 cycle order is 34/8/16/34. The serially acquired
+read positions are source-compatible inferences in the diagram.
 
-🟢 Phospho-seq-multi (10x Multiome; not drawn): only BOB is spiked in (TSA tags are captured
-by direct poly(A) capture); additives in pre-amplification; ATAC/ADT libraries 50 bp Read 1,
-8 bp i7, 86 bp Read 2, 16 bp i5 (8 dark cycles); cDNA 40/8/44.
+- ATAC Read 1 and Read 2 enter opposite ends of the accessible-DNA
+  fragment. Cell Ranger ATAC consumes the paired genomic reads and cell
+  barcode.
+- In the compatible ADT layout, Read 2 cycles 1–10 cover one UMI
+  component, cycles 11–25 cover the antibody barcode, and cycles 26–34
+  cover the other UMI component. Read 1 begins from the BOB-capture side.
+- The compatible HTO Read 1 first covers the 10-base bridging identifier
+  and then dT. The opposite-end sequence carries the hash barcode.
+  The mixed-run cycle counts and RPxx order do not establish the
+  native HTO i7 and Read 2 sequencing oligos. The physical i7 interval
+  and both termini are still fixed by the PCR product.
+- The compatible i5 route reads the 16-base cell barcode in all three
+  views. Instrument orientation determines how i5 appears in the data.
+  Exact i7 members for a selected pool remain open. The study matches
+  tag reads to tag references using alevin.
 
-## Remaining questions
+Phospho-seq-multi uses separate preparation and readout. Its published
+Methods report BOB without BOA, TSA capture by direct poly(A) priming,
+additives during preamplification, 50/8/16/86 ATAC and ADT sequencing
+with eight dark i5 cycles, and 40/8/44 cDNA readout. The ATAC-only map
+here follows the three libraries above.
+[Published Methods, Phospho-seq-multi](https://pmc.ncbi.nlm.nih.gov/articles/PMC11794950/)
 
-- 🟡 The tag-library cell-barcode end and the bridge-capture junctions depend on the 10x
-  scATAC v1.1 gel-bead oligo, which is not printed; the role order drawn is inferred.
-- The 10x scATAC v1.1 user guide (steps 3.1o, 3.2d and the ATAC library) and the author
-  step-by-step PDFs (phospho-seq.com protocol_2 and protocol_3; manifest rows record curl
-  error 6) were not read.
-- The CITE-seq hyper-conjugation PDF (conjugation chemistry only) was not read.
-- Model correction: earlier versions of this page and note cited "Chung et al."; both the
-  preprint and the published article list John D. Blair as first author (Satija lab).
+## Remaining source questions
 
-## Local validation migration (2026-10-18)
-
-Re-read published PMC11794950 Methods lines 211–245 (printed tags, blocking oligo
-and separate TotalSeq-A/B PCRs) and the cited ASAP-seq PMC8763625 Results lines
-122, 132, Methods line 234 and Extended Data Fig. 1b legend line 332. Ran the bundle
-oligo scraper and verified the printed nucleotide/modification passages.
-
-🟢 The two tag endpoints now retain different identifier provenance. The printed
-TotalSeq-B tag has a 15-base antibody barcode between a 10-base and a 9-base UMI
-component, represented as one multipart molecular identifier. The TotalSeq-A
-hashing tag has a 15-base hash barcode and no intrinsic UMI; its captured library
-acquires the 10-base BOA-derived unique bridging identifier (UBI). This inherited
-BOA mechanism is explicitly scoped to the bridge method Phospho-seq cites, rather
-than supplying a generic antibody UMI to every endpoint. The blocking oligo's
-terminal `/3ddC/` is included as its C nucleotide with a blocked end annotation.
-
-🟡 Tag/bead junction and kit ATAC geometry remain unassembled; each PCR limitation
-uses its actual incoming branch template. Source coverage is an explicit local
-inventory of the inspected Methods' operations and named kit delegations, never
-created by iterating graph IDs. The vendor guide itself remains uninspected.
-Candidate non-library tagmentation and empty/ambiguous GEM outcomes have unresolved
-physical fates. This migration is not a completed chemistry/source-absence audit.
-
-
-## Visible antibody tags and historical 10x guide
-
-The hashing, staining and tagmentation panels now retain the two tag molecules printed in the published Methods. The hash tag carries its 15-base barcode and 30-A tail, including the final two phosphorothioate-linked bases. The antibody tag has separate 10- and 9-base UMI segments around its 15-base feature barcode. The 5′ attachment is shown as antibody-linked after conjugation; the ordering instructions for each modification remain listed above.
-
-The 10x v1.1 guide CG000209 Rev G covers PN-1000175. Its step 3.1o confirms the 40.5 µl baseline elution and step 3.2d covers removal of the first SPRI supernatant that Phospho-seq retains for tags. The appendix prints a PN-2000210 bead-oligo architecture for this kit family. The paper does not identify a study guide revision, and the complete occupied bridge–tag–bead configurations and study primer landing remain open. [10x CG000209 Rev G, pp. 36–37 and oligonucleotide appendix](https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf)
-
-### Tag-library input after SPRI
-
-The main SPRI split puts the represented ATAC DNA on beads and carries the
-represented tag classes in the saved supernatant. The 42 µL tag eluate then
-joins the 3 µL material reserved before that split. The two tag-PCR inputs
-retain this mixed pool. The drawings do not assign the recovery of
-individual species from either contribution.
-[Published Methods, Phospho-seq library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC11794950/)
-
-🟡 The published TotalSeq-B tag order and indexed P7 order support a local
-contact on an inferred full tag copy. The guide-based BOB capture produces a
-copy oriented toward the tag’s printed 5′ handle. The P7 primer’s 3′ arm can
-pair over that copied interval. The study bead’s P5-side contact, full junction
-and which molecules copy to the end remain unresolved.
-
-## Mixed-library sequencing assignment
-
-The published Sequencing Methods (PMC11794950 JATS line 255) specify
-the NextSeq 550 cycle order 34/8/16/34 and distinguish genomic alignment of
-ATAC reads from matching ADT and HTO reads to tag references. Read 1 and
-Read 2 are the genomic mates for ATAC. The study also prints the indexed
-P7 tag primer families (lines 241–245). The same-kit 10x scATAC v1.1 user
-guide CG000209 Rev G, sequencing chapter, p. 45 (text line 3223), places the
-16-base 10x cell barcode in the i5 read. The page labels this compatible
-assignment and leaves the exact study kit revision, primer contacts, and
-ADT/HTO mate-specific cycle boundaries unassigned.
+The study does not identify a historical revision or lot for every
+10x stock used. The guide supports the depicted compatible kit structure,
+and the bridge topology is inferred from the source-printed oligos rather than
+a study-specific structural assay. The direct CITE-seq conjugation protocol
+cited in the article remains unavailable at its original WordPress URL.
+Its scope is preparation of the antibody–oligo conjugate before this
+diagram’s selected input. No missing-information claim is accepted.

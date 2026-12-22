@@ -49,21 +49,27 @@ The ten-base PCR barcode is separate from BC1 and BC2; its placeholder is
 now represented as a sample index. No acquired index read is inferred from
 its presence. The graph gives Illumina F its source-derived exact input state.
 
-🟡 A published junction difference remains unresolved: the reverse PCR primer
-on rendered supplement p22 begins its template arm `TGACTGG...` after the
-barcode, while the workbook SeqShort_BC1_LO end `...TCCAGTCAC` corresponds
-to `GTGACTGG...`. The canonical complete Read-2 arm formerly drawn without
-qualification is now inferred. The public page names both locations/values,
-the model choice and remaining uncertainty; no source oligo is silently
-repaired, and no exact PCR product is claimed from the printed pair. The
-existing main-overview versus detailed-protocol digestion-order notice is
-retained; steps6–12 were not newly re-read in this pass.
+🟢/🟡 Right-arm PCR junction (2026-12-20 pass). The printed Barcoded Illumina R
+3′ arm `TGACTGGAGTTCAGACGTGTGCT` (rendered supplement p22) is the reverse
+complement of the SeqShort_BC1_LO interval `AGCACACGTCTGAACTCCAGTCA`
+(Supplementary Spreadsheet 1); the LO 3′-terminal C has no partner in the
+primer. The model now uses this printed pair directly: the PCR product carries
+the LO sequence `{{= scihic.R2_ARM_FROM_PRIMER }}` immediately before the
+ten-base PCR barcode, and the graph checks both primer contacts (13 bases of
+Illumina F on the LO stem, 23 bases of Barcoded Illumina R on the LO tail). A
+standard TruSeq Read 2 primer lands with its 5′-terminal G unpaired. This is a
+difference from the canonical TruSeq index-adapter arm, not a conflict between
+two sources; whether the authors intended a `GTGACTGG...` arm is not stated,
+so it is not entered in the published-discrepancy register. The individual
+ten-base PCR barcodes are not printed in the article, supplement or workbook
+(sheets checked: bridge forward/reverse and Illumina Y adaptor), and no index
+read is reported. The main-overview versus detailed-protocol digestion-order
+conflict is now a graph `SourceDiscrepancy` and appears in the central register.
 
 Deferred: protocol sections6–12 outside this pass; complete barcode families
 and author code barcode-list originals; Protocol Exchange identity/version and
 predecessor/vendor originals; internal biotin geometry and phosphorylation
-propagation; carrier plasmid, wash and final recovery/QC states; right-arm
-PCR junction and sample-specific ten-base index/acquisition. This is one
+propagation; carrier plasmid, wash and final recovery/QC states; sample-specific ten-base index members/acquisition. This is one
 capped pass, not complete molecular validation or accepted source absence.
 
 ## Conserved ligating ends across the two index families
@@ -82,7 +88,7 @@ The published supplementary protocol, steps 13.1–13.10, performs three
 library PCR reactions, pools their products, and repeatedly cleans the
 pool with AMPure before final EB elution. The graph follows one modeled
 PCR product and the other two contributions into the purified sequencing
-pool. The right-arm primer discrepancy and QC allocation remain open.
+pool. The right-arm primer junction now follows the printed oligos (see above); QC allocation remains open.
 [Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4155/MediaObjects/41592_2017_BFnmeth4155_MOESM254_ESM.pdf)
 
 ### Purification before library PCR

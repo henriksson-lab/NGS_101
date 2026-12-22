@@ -98,3 +98,13 @@ the standard capture as a comparator. The actual entry point in the study
 remains open.
 [Illumina reference guide, pp. 5 and 8–12](https://support.illumina.com/downloads/truseq-stranded-mrna-reference-guide-1000000040498.html)
 [Later author chapter, §3.3](https://pmc.ncbi.nlm.nih.gov/articles/PMC12333437/)
+
+## PacBio route review for publication (2026-12-20)
+
+🟢 The author-hosted version of record (Methods, STAMP editing and Direct cDNA PacBio sequencing) names Iso-Seq Express with 300 ng total RNA, prints both PCR primers, and converts each sample's cDNA with SMRTbell Express Template Prep Kit 2.0 using a separate Barcoded Overhang Adapter. Equimolar pooling and a rebalance from barcode counts precede Sequel II sequencing over five SMRT Cell 8M.
+
+🟡 SMRTbell Express 2.0 and the Barcoded Overhang Adapter Kits are standard PacBio chemistry. Under the 2026-12-20 rule they are drawn from PacBio PN 101-742-600 v04 (November 2021), marked inferred. That overview lists damage repair, end repair/A-tailing, barcoded adapter ligation and pooling. It names Kits 8A/8B (bc1001–bc1022, with Sequencing Primer v4). Its Sequel_16_Barcodes_v3 listing (p. 32) gives a 16-base barcode followed by the adapter T overhang. The model therefore shows the adapter 3′ dT meeting each cDNA 3′ dA. The adapter body is not drawn.
+
+🔴 The study does not state which barcode member each sample received. Iso-Seq Express template-switch and RT oligo internals are not drawn; the model uses only the printed study primers.
+
+TruSeq, KAPA RiboErase, Chromium 3′ v3 and SQK-DCS109 belong to the separately described bulk, single-cell and nanopore branches. These branches stay unpublished and keep their hold. eCLIP is an independent validation assay.

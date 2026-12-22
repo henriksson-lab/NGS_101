@@ -398,19 +398,19 @@ def protocol_graph() -> ProtocolGraph:
     clean = _cleanup(graph, reviewed, "library_spri", "Purify the library (0.6× SPRI)", library,
                      "AMPure SPRI 0.6×, 13 µL elution", "Seq-Well sequencing library (650–750 bp average)",
                      material=MaterialKind.LIBRARY)
-    qc_source = "Seq-Well Master Protocol (June 2019), final library analysis, p. 23."
+    qc_source = f"{MASTER}, final library purification and analysis, p. 26, steps 2–5."
     retained_library = graph.product("retained_library", "Library retained for sequencing",
                                      MaterialKind.LIBRARY, state=final)
-    assay = graph.product("final_size_aliquot", "Reference 1 µL fragment-sizing aliquot",
-                          MaterialKind.QC, inferred=True, source=qc_source)
-    graph.react("allocate_final_qc", "INFERRED from the later guide — withdraw final sizing material",
+    assay = graph.product("final_size_aliquot", "1 µL aliquot for BioAnalyzer sizing",
+                          MaterialKind.QC, source=qc_source)
+    graph.react("allocate_final_qc", "Withdraw a sizing aliquot before sequencing",
                 StepKind.SPLIT, ((clean, InputRole.TEMPLATE),), (retained_library, assay),
                 changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC,
-                                 "Reference BioAnalyzer HS chip or D1000 High Sensitivity ScreenTape."))
+                                 "BioAnalyzer High Sensitivity Chip on a separate aliquot."))
     graph.declare_reviewed_scope(("allocate_final_qc", retained_library.id), qc_source)
     lengths = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
-    loading_source = "Original Seq-Well Master Protocol v1.0, pp. 26–27, NextSeq 500 lead-in."
+    loading_source = f"{MASTER}, NextSeq 500 loading, p. 27."
     alkali = graph.input("library_denaturant", "Sodium hydroxide for library denaturation",
                          MaterialKind.CONDITION, source=loading_source)
     strand_pair = Scene()
@@ -461,7 +461,8 @@ def protocol_graph() -> ProtocolGraph:
     custom_read1 = graph.input("custom_nextseq_read1", "Custom NextSeq Read 1 primer",
                                MaterialKind.OLIGO,
                                state=Construct([Segment("Seq-Well Read 1", CUSTOM_R1)]),
-                               source=loading_source)
+                               source="Seq-Well Supplementary Table 1, oligo 5, and Illumina "
+                                      "15057456 v01, pp. 5–8, custom Read 1 cartridge position.")
     loaded = graph.product("nextseq_library", "Seq-Well library presented for NextSeq acquisition",
                            MaterialKind.LIBRARY, state=loading_stock.state)
     graph.react("submit_nextseq_library", "Present the diluted library and separate custom Read 1 primer",

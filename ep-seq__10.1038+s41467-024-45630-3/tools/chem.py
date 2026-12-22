@@ -4,7 +4,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
 from protocol_model import Drawing, role
 import seqprimers as sp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,
+                            SourceClaim,SourceDiscrepancy,DepositedReadLayout,SequencingPlan,Terminal,Disposition)
 
 def add(g,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):
     return (g.input(key,label,kind,**kw),role)
@@ -24,7 +25,8 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
 def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.QC);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
-from nextera import ADAPTOR_S5,ADAPTOR_S7
+from nextera import ADAPTOR_S5,ADAPTOR_S7,S5,S7,n5xx_primer,n7xx_primer
+from illumina import P5,P7
 from pcr import PCRGeometry, PCRPrimer
 TITLE='EP-Seq: published selected activity-label/FACS-bin sequencing preparation'
 AUTHORITY='Published PMC10902396 Methods 176–206, Supplementary Table 3 and authors’ Zenodo v2 Illumina reference (8388902, ill_ref.fa).'
@@ -71,12 +73,38 @@ def representative_amplicon():
 
 
 
+INDEX_LENGTH = 10   # both index reads in the deposited FASTQ headers are 10 bases
+DEPOSIT = 'https://zenodo.org/records/8388902'
+I5 = feature('ep.i5', 'sample_index', 'unknown', note='Bin-specific i5 index; member not assigned.')
+I7 = feature('ep.i7', 'sample_index', 'unknown', note='Bin-specific i7 index; member not assigned.')
+
+
+def index_primers():
+    """INFERRED Nextera-style dual-index PCR primers with 10-base index positions."""
+    i5 = Construct((Segment('P5', P5, inferred=True),
+                    Segment('i5 index', 'N' * INDEX_LENGTH, placeholder=True, feature=I5),
+                    Segment('S5 entry', S5, inferred=True)), name='Nextera-style i5 index primer')
+    i7 = Construct((Segment('P7', P7, inferred=True),
+                    Segment('i7 index', 'N' * INDEX_LENGTH, placeholder=True, feature=I7),
+                    Segment('S7 entry', S7, inferred=True)), name='Nextera-style i7 index primer')
+    if i5.top() != n5xx_primer('N' * INDEX_LENGTH) or i7.top() != n7xx_primer('N' * INDEX_LENGTH):
+        raise ValueError('Index primers must follow the standard Nextera layout')
+    return i5, i7
+
+
+def indexed_library(amplicon):
+    """Indexed bin library: the amplicon between the inferred P5/i5 and i7/P7 ends."""
+    i5, i7 = index_primers()
+    return Construct((*i5.segments[:2], *amplicon.segments,
+                      Segment('i7 index complement', 'N' * INDEX_LENGTH, placeholder=True,
+                              feature=I7, inferred=True),
+                      Segment('P7 complement', revcomp(P7), inferred=True)),
+                     name='Representative indexed EP-Seq bin library')
+
+
 def indexed_reference(amplicon):
-    scene = Scene.duplex(amplicon.segments[1:-1],
-                         label='Representative internal EP-Seq library interval')
-    scene.note('top', 'The study adds unique Nextera indexes before pooling. '
-               'Indexed termini and index reads are unassigned.')
-    return scene
+    return Scene.duplex(list(indexed_library(amplicon).segments),
+                        label='INFERRED — representative indexed bin library')
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -111,7 +139,8 @@ def protocol_graph():
         cat=g.product(k+'_pcr_enzyme','SamepreparedPCRcatalystcomponent',K.CATALYST);nt=g.product(k+'_pcr_nt','SamepreparedPCRnucleotidecomponent',K.MOLECULAR);f=g.product(k+'_forward_pool','Samepreparedsource4-memberforwardpool',K.OLIGO,state=primer_pool('F'));r=g.product(k+'_reverse_pool','Samepreparedsource4-memberreversepool',K.OLIGO,state=primer_pool('R'));buf=g.product(k+'_pcr_buffer','SamepreparedPCRbuffer',K.CONDITION)
         g.react(k+'_pcr_components','Copresentcomponentsofonepreparedreagentstock, notfreshduplicateadditions',S.GENERIC,((bulk,R.TEMPLATE),),(cat,nt,f,r,buf),changes_molecule=False)
         amplified=g.product(k+'_amplicon','Sourceclone-tagampliconmixture; representative F3/R3 product with other stagger classes and unresolved residuals',K.MOLECULAR,state=representative_amplicon(),chemical_state={'identifier_meaning':'Source15NclonevariantID preserved; fixedstaggerbasesnotUMI'})
-        g.react(k+'_pcr','SourceENTIRE15ulDNAelute+35ulPCRreagents,18cycles98C10s/72C30s/72C2minthenfinal72C2min, literalprogramme',S.PCR,((part,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=representative_pcr(part.state));part=amplified
+        prog=g.input(k+'_pcr_program','Entire 15 µL plasmid eluate with 35 µL PCR reagents; 98 °C 30 s, 18 cycles of 98 °C 10 s, 72 °C 30 s, 72 °C 2 min; final 72 °C 2 min',K.CONDITION)
+        g.react(k+'_pcr','Amplify the clone-tag region with the staggered Nextera-tailed primer pools',S.PCR,((part,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION),(prog,R.CONDITION)),(amplified,),geometry=representative_pcr(part.state));part=amplified
         agarose = g.input(k+'_agarose', '1% agarose gel for visualizing sequencing amplicons',
                           K.SELECTION)
         selected_band = g.product(k+'_gel_band', 'Source-selected amplicon gel material',
@@ -133,8 +162,27 @@ def protocol_graph():
         ):
             part = cleanup(g, k + suffix, label, part)
             g.declare_reviewed_scope((k + suffix, k + suffix + '_condition'), clean_reference)
-        part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),),
-                    state=indexed_reference(part.state))
+        prep = g.input(k+'_index_preparation', 'Nextera indexing reagents; kit and index members '
+                       'not reported', K.MOLECULAR)
+        i5_order, i7_order = index_primers()
+        i5 = g.product(k+'_index_i5', 'INFERRED — Nextera-style i5 index primer', K.OLIGO,
+                       state=i5_order, inferred=True)
+        i7 = g.product(k+'_index_i7', 'INFERRED — Nextera-style i7 index primer', K.OLIGO,
+                       state=i7_order, inferred=True)
+        ipol = g.product(k+'_index_polymerase', 'INFERRED — polymerase in the indexing reagents',
+                         K.CATALYST, inferred=True)
+        g.react(k+'_index_components', 'Identify the index primers and polymerase in the indexing reagents',
+                S.GENERIC, ((prep, R.TEMPLATE),), (i5, i7, ipol), changes_molecule=False)
+        indexed = g.product(k+'_index_product', 'Indexed bin library', K.MOLECULAR,
+                            state=indexed_reference(part.state), inferred=True)
+        g.react(k+'_index', 'INFERRED — index PCR adds P5/i5 and i7/P7 to the Nextera-compatible ends',
+                S.PCR, ((part, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL), (ipol, R.CATALYST)),
+                (indexed,), geometry=PCRGeometry.exact(
+                    part.state, PCRPrimer('i5 index primer', i5_order.top(), len(S5)),
+                    PCRPrimer('i7 index primer', i7_order.top(), len(S7)),
+                    statement='Standard Nextera index primers prime on the S5 and S7 tails that the '
+                              'F3–F6 and R3–R6 primers added. Index members are not reported.'))
+        part = indexed
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))
     run_source = 'Published PMC10902396, Methods: DNA prep for Illumina sequencing, line 206'
     pool_rows = []
@@ -162,65 +210,129 @@ def protocol_graph():
             'Published PMC10902396 Methods line 206, selected stored yeast aliquots, '
             'Zymolyase and GeneJET extraction for Illumina readout.')
         g.declare_reviewed_scope(
-            tuple(prefix + suffix for suffix in ('_pcr_stock', '_pcr_components', '_pcr')),
+            tuple(prefix + suffix for suffix in ('_pcr_stock', '_pcr_components', '_pcr_program', '_pcr')),
             'Published PMC10902396 Methods line 206 and Supplementary Table 3, '
             'F3–F6 and R3–R6 pools with Q5 master mix for the existing clone-tag readout.')
         g.declare_reviewed_scope(
             tuple(prefix + suffix for suffix in (
                 '_agarose', '_gel_select', '_gel', '_gel_condition', '_quant',
-                '_index_preparation', '_index', '_pool_input')),
+                '_index_preparation', '_index_components', '_index', '_pool_input')),
             'Published PMC10902396 Methods line 206, gel recovery, concentration assessment, '
             'second purification and unique Nextera indexing before pooling; precise indexing stock remains open.')
     g.declare_reviewed_scope((lib.id,), run_source)
     g.sequence(lib, SequencingPlan(
-        acquired_roles=('Read 1',),
-        read_lengths={'Read 1': 100},
-        read_uses={'Read 1': 'Sequence containing the pre-existing 15-base clone tag'},
-        limitation='The activity Results refer to the SE100 NovaSeq 6000 acquisition described '
-                   'for the expression bins. Exact index reads and the primer used remain open.',
+        library=indexed_library(representative_amplicon()),
+        primers=(sp.NEXTERA['R1'], sp.NEXTERA['I1'], sp.NEXTERA['I2']),
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)'),
+        read_lengths={'Read 1': 100, 'Index 1 (i7)': INDEX_LENGTH, 'Index 2 (i5)': INDEX_LENGTH},
+        read_uses={'Read 1': 'extract', 'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'},
+        limitation='The Results report SE100 NovaSeq 6000 sequencing. The 10-base i7 and i5 index '
+                   'reads are observed in the deposited FASTQ headers (Zenodo 8388902), which also '
+                   'show 101 recorded Read 1 cycles. The index kit and members are not reported. '
+                   'Read 1 starts in the forward primer stagger and target arm and reaches the clone tag.',
+        deposited_reads=(DepositedReadLayout(
+            'Zenodo 8388902 2309_Illumina_seq.zip',
+            (('Read 1', 101), ('Index 1 (i7)', INDEX_LENGTH), ('Index 2 (i5)', INDEX_LENGTH)),
+            DEPOSIT),),
     ))
-    g.add_source_item(SourceItem('unassembled','Upstream clone library preparation and PacBio lookup, exact sample indexes and study pool members remain unassembled. The Zenodo Illumina target is covered independently.','Proximityfluorescencenotquantitativechemicalyieldproof.'));return g
+    g.declare_reviewed_scope(
+        ('induced_library', 'anti_his', 'primary_bsa', 'primary_conditions', 'primary_stain',
+         'primary_wash', 'primary_wash_carrier', 'primary_wash_condition', 'secondary_af594',
+         'secondary_bsa', 'secondary_conditions', 'secondary_stain', 'secondary_wash',
+         'secondary_wash_carrier', 'secondary_wash_condition'),
+        'Published PMC10902396 Methods line 190, DAOx variant library expression and display '
+        '(induction, anti-6xHis and Alexa Fluor 594 secondary staining with PBS/BSA washes).')
+    g.declare_reviewed_scope(
+        ('activity_input', 'tyramide_488', 'hrp', 'd_alanine', 'alginate', 'activity_conditions',
+         'activity_label', 'activity_pellet', 'activity_pellet_condition', 'activity_wash',
+         'activity_wash_carrier', 'activity_wash_condition'),
+        'Published PMC10902396 Methods line 194, single-cell tyramide/peroxidase proximity labeling '
+        '(25 M cells, Alexa 488 tyramide, HRP, D-alanine, alginate; pellet and PBS/BSA/Tween washes).')
+    g.declare_reviewed_scope(
+        ('facs', 'facs_receiving', 'gates'),
+        'Published PMC10902396 Methods line 200, activity-level sorting into four bins on FACSMelody.')
+    g.declare_reviewed_scope(
+        tuple(f'bin{n}{s}' for n in range(1, 5)
+              for s in ('_pellet', '_pellet_condition', '_regrow', '_growth_medium')),
+        'Published PMC10902396 Methods line 202, merging, pelleting and 48 h regrowth of each bin.')
+    g.add_source_item(SourceItem('unassembled','Upstream clone library preparation and PacBio lookup, exact sample indexes and study pool members remain unassembled. The Zenodo Illumina target is covered independently.','Proximityfluorescencenotquantitativechemicalyieldproof.'))
+    g.cover_source_item(SourceCoverage('unassembled', 'excluded', reason=UNASSEMBLED_REVIEW))
+    g.annotate(SourceDiscrepancy(
+        'bin1_pcr', 'Deposited reads show almost no forward-primer stagger',
+        (SourceClaim('Published Methods, DNA prep for Illumina sequencing (PMC10902396 line 206)',
+                     'An equimolar mixture of four staggered primers (F3–F6, R3–R6) gives different '
+                     'starting nucleotides at both amplicon ends'),
+         SourceClaim('Authors’ deposit Zenodo 8388902, 2309_Illumina_seq.zip, activity replicate 1 '
+                     'bins 1–2 Read 1 FASTQ',
+                     f'{STAGGER_CHECK}')),
+        'The page draws the no-stagger F3/R3 member as the representative amplicon and keeps all '
+        'eight published primer orders in the reagent inventory.',
+        'Both the Methods and the deposit come from the authors. The reads are untrimmed 101-base '
+        'records with dual 10-base indexes in their headers.',
+        'Whether the staggered primers were omitted, under-represented or removed before deposit '
+        'cannot be decided from the published text.'))
+    return g
 
+UNASSEMBLED_REVIEW = (
+    'Reviewed 2026-12-20: published PMC10902396 Methods lines 176–206 (mutant library construction '
+    'and barcoding, PacBio long-read sequencing, expression and display, tyramide labeling, FACS, '
+    'DNA prep for Illumina sequencing), Results line 82, Supplementary Tables 2–3 and the Zenodo '
+    '8388902 file list. The nicking-mutagenesis/F1–R1 barcoding/HiFi assembly route and the PacBio '
+    'SMRTbell lookup prepare the starting yeast library and a separate long-read map; they do not '
+    'act on the Illumina activity-bin molecules and are summarized in the notes. The Methods name '
+    'only "unique Nextera indexing sequences": standard Nextera-style dual-index primers are drawn '
+    'inferred under the 2026-12-20 standard-chemistry rule, with the 10-base index length observed '
+    'in the deposited FASTQ headers. Index kit, members and the full pool membership are not '
+    'reported and are shown as open.')
+STAGGER_CHECK = ('Bounded check of the first 1,628,560 (bin 1) and 531,523 (bin 2) records: 98.6% '
+                 'and 98.7% of reads begin with the F3 target arm (GGCCTTTTGC); reads beginning '
+                 'with the T, AT or CAT stagger plus the arm total 0.10% in each file')
 PAGE_FILE = 'ep-seq.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import SequencingReadout, assemble_page
+    from protocol_graph import AnnotationSlot
 
     graph = protocol_graph()
-    selected = graph.materials['bin1_pool_input_chosen']
-    pooled = workflow_from_protocol_graph(
-        graph, 'indexed_pool',
-        stop_steps={f'bin{number}_pool_input' for number in range(1, 5)})
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_ep-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', 100,
-                                        'Sequence spanning the inherited 15-base clone tag.',
-                                        'extract'),),
-                           'The activity results refer to the NovaSeq 6000 single-end acquisition. '
-                           'The clone tag is used to look up the variant associated with each read. '
-                           'Nextera sample indexes identify bin contributions. The acquired index '
-                           'cycles and actual sequencing primer remain unassigned.'),
-        panel(selected.state.rows(), caption='INFERRED — representative internal interval in one '
-              'indexed bin contribution, based on the deposited Illumina reference'),
-        '<h2>From indexed barcode amplicons to the sequencing pool</h2>',
-        '<p>Each contribution carries the same clone-tag interval and its bin-specific sample '
-        'index. Pooling preserves those identifiers.</p>',
-        workflow_panel(pooled),
-        '<details><summary>Pre-index F3/R3 amplicon and candidate read-primer contact</summary>',
-        sp.diagram(representative_amplicon(), (sp.NEXTERA['R1'],),
-                   caption='INFERRED — candidate Nextera Read 1 site on the F3/R3 amplicon'),
-        info('The contact is computed on the recovered amplicon before indexing. The observed '
-             'acquisition leaves the actual sequencing primer and index order unassigned.'),
+    route = workflow_from_protocol_graph(
+        graph, 'library', stop_steps={'bin1_plasmid'},
+        omit_unchanged={'bin1_gel', 'bin1_quant', 'bin1_dna_bind', 'bin1_dna_wash',
+                        'bin1_dna_clean', 'bin1_pool_input', 'load'})
+    return assemble_page(graph, [
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>EP-Seq</h1>',
+        '<p>EP-Seq displays a barcoded enzyme-variant library on yeast, labels active cells '
+        'through a tyramide–peroxidase reaction and sorts them into four activity bins. Each '
+        'variant plasmid carries a 15-base clone tag. Plasmid DNA from each bin is amplified '
+        'across the tag with Nextera-tailed primers, indexed and sequenced, so tag counts per '
+        'bin report variant activity. <a href="#sequencing-readout">Jump to the sequencing '
+        'readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1038/s41467-024-45630-3">Vanella et al., Nature '
+        'Communications (2024)</a> · <a href="01_ep-seq.html">Research notes and source evidence</a></p>',
+        info('The tag-amplicon primers are printed in Supplementary Table 3 and the tag interval '
+             'comes from the authors’ deposited Illumina reference. The index PCR uses standard '
+             'Nextera-style dual-index primers drawn as inferred; the 10-base index length is seen '
+             'in the deposited reads, but the index kit and members are not reported. The upstream '
+             'barcoded library construction and PacBio tag-to-variant map are summarized in the notes.'),
+        AnnotationSlot.INTRO,
+        '<h2>From bin 1 plasmid DNA to the sequencing pool</h2>',
+        workflow_panel(route),
+        '<details><summary>Yeast display, activity labeling and sorting</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'bin1_plasmid_product')),
         '</details>',
-        '<details><summary>Sequencing platform and pool submission</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'pool_bins'})),
+        '<details><summary>Full preparation of all four bins</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — representative indexed bin library with Nextera read and index primers',
+            note=('Read 1 runs from the forward-primer stagger through the target arm into the '
+                  '15-base clone tag, which is looked up in the PacBio tag-to-variant table. The '
+                  'two index reads assign each read to its activity bin.')),
         '</main>',
-    ))
+    ])
 
 
 def selftest():
@@ -244,6 +356,7 @@ def selftest():
       [TAG.feature.id])
     c('Indexing and sampling preserve the chosen internal barcode reference',
       g.materials['bin1_pool_input_chosen'].state, g.materials['bin1_index_product'].state)
-    c('Privatepartial', bool(g.publication_problems()), True)
+    c('Publication gate accounts for every source item', g.publication_problems(), [])
+    c('Finished page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
     c.report()
 if __name__=='__main__':selftest()

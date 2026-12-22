@@ -7,12 +7,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import human_net_seq as M
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "human-net-seq.html"
 
@@ -21,38 +20,41 @@ def render() -> str:
     graph = M.protocol_graph().require_publishable()
     terminal, = graph.sequencing
     plan = graph.sequencing[terminal]
-    library = plan.library
-    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+    readout = SequencingReadout(
+        terminal, caption=M.FINAL_CAPTION,
+        note="The published oLSC006 primer first reads the six-base molecular barcode, "
+             "then cDNA from the nascent RNA 3′ end. The first aligned base reports the "
+             "polymerase position. The analysis uses the barcode and mapped position to identify PCR duplicates.",
+        reads=(SourceRead("Read 1", plan.read_lengths["Read 1"],
+                          "Six-base molecular barcode, then nascent-RNA-end cDNA",
+                          "extract_then_include"),),
+    ).render(graph)
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS,
-                           "Selected NextSeq 500 single-read 75-cycle run. The same Methods "
-                           "also describe a HiSeq 2000 single-read 50-cycle run."),
-        panel(duplex_rows(library, label="2015 human NET-seq library", unpaired=unpaired),
-              caption=M.FINAL_CAPTION),
-        info("After removing the six-base molecular barcode, the first aligned base reports "
-             "the nascent RNA 3′ end. The analysis uses the barcode and mapped position "
-             "together to identify PCR duplicates. Index acquisition remains unassigned."),
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From the native RNA 3′ end to the selected library</h2>',
         info(M.SUMMARY),
-        info("The 2015 depletion step targets mature RNA-derived circles. The exact Table S1 "
-             "probe orders remain open. The 2016 successor probe set is a separate comparison."),
+        info("Depletion probes bind complementary mature RNA-derived circles. Streptavidin "
+             "captures probe-bound circles while the supernatant supplies PCR."),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("selected_rna", "nascent_rna"),
             ("cdna", "selected_rna"),
             ("circle", "selected"),
             ("depletion_supernatant", "circle_aliquot"),
-            ("selected_library", "depleted"),
+            ("final_library_stock", "depleted"),
         )),
-        '<details><summary>Full oligo orders and custom primer placement</summary>',
+        readout,
+        '<details><summary>Original modified linker and RT primer orders</summary>',
         '<seq>', *oligo_rows(M.oligos()), '</seq>',
-        sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
-                   show_read_content=False, intro=M.SEQUENCING_INTRO),
         '</details>',
-        '<details><summary>2015 depletion scope, primer provenance and read filtering</summary>',
+        '<details><summary>Table S1 depletion probe orders</summary>',
+        '<p>Table S1 lists twenty HPLC-purified probes with 5′ biotin-TEG. The Methods describes '
+        'nineteen targeted mature RNAs. <a href="' + M.DEPLETION_SOURCE + '">Original Table S1</a></p>',
+        '<seq>', *oligo_rows(f"{target} (5′→3′): /5Biotin-TEG/{sequence}"
+                            for target, sequence in M.DEPLETION_OLIGOS), '</seq></details>',
+        '<details><summary>PCR primer provenance and read filtering</summary>',
         info(M.CAVEAT), AnnotationSlot.AFTER_WORKFLOW,
         '</details></div>',
     ))

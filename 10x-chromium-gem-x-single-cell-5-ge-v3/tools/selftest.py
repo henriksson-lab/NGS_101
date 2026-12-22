@@ -32,6 +32,10 @@ if have(check, predecessor, label="catalog-linked cDNA primer originals"):
     text = predecessor.path.read_text()
     for primer in V.cdna_primers():
         check(primer.name + " source transcription", "5’-" + primer.top() + "-3’" in text)
+    check("predecessor Poly-dT RT Primer PN-2000007 transcription",
+          "5’-" + "".join(p.top for p in V.inferred_rt_primer()[:2]) + "VN-3’" in text)
+    check("predecessor Adaptor Oligos PN-2000094 long strand", "5’-" + V.ADAPTOR_LONG + "-3’" in text)
+    check("predecessor Adaptor Oligos PN-2000094 short strand", "3’-" + V.ADAPTOR_SHORT[::-1] + "-5" in text)
 index_graph = V.protocol_graph()
 tt_primers = V.tt_index_primers()
 check("index PCR uses the two assigned TT Set A primer families",

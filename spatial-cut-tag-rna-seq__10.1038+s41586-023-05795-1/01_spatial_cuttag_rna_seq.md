@@ -36,7 +36,7 @@
 ## Open questions
 
 - 🔴 Which "P5 PCR primer" (and "new P5 PCR primer" in the qPCR) the DNA PCR used is named but not sequence-identified beyond the Table 4 N501 entry; the model uses N501.
-- 🔴 Which P5 and indexed P7 primers the RNA Nextera XT 12-cycle PCR used is not printed, so the RNA final library stays role-level and its tagmentation off-product fate unresolved.
+- 🔴 Which P5 and indexed P7 primers the RNA Nextera XT 12-cycle PCR used is not printed. 🟡 (2026-12-20) The RNA library now draws standard Nextera XT parts as inferred: the ATM adapters S5–ME (`TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG`) and S7–ME (`GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG`), each with the 5′-phosphorylated ME complement, and Nextera XT N501 (`TAGATCGC`) / N701 (`TCGCCTTA`) as representative index primers. The Tagment DNA buffer and 55 °C / 5 min step are now a separate condition input. Its tagmentation off-product fate remains unresolved.
 - 🟡 Candidate A–A / non-B-tagged transposition products stay with the DNA branch (no physical separation); fate not observed in the source.
 - Deferred: 2025 Nature Protocols main text; DBiT-seq predecessor (doi:10.1016/j.cell.2020.10.026); Diagenode Tn5/pA-Tn5 assembly guidelines; Nextera XT kit primers.
 

@@ -101,3 +101,22 @@ in vitro RNA copy of the contact DNA. No reads were sampled.
 ### Representative upstream viewpoint in the sequenced RNA
 
 Supplementary Data 4 row B75 gives the upstream probe arm after the T7 promoter in the source order. The inferred local SbfI product retains that arm with the promoter on the released DNA. The productive RNA therefore carries the downstream arm with physical U, and the final regional RNA drawing retains it. The model leaves the exact T7 start and native genomic sequence beyond the arm open. This branch demonstrates how a viewpoint sequence reaches Read 1 and leaves the remaining native panels and exact RNA002 RMX junction open.
+
+## RNA002 adapter hold discharged — 2026-12-20
+
+🟢 Published Methods (PMC10497529, line 245) use SQK-RNA002 "according to the
+manufacturer’s instructions with minor modifications": 15-minute adapter ligations,
+reverse transcription at 50 °C for 30 min with added SUPERaseIn, and a 24 µL final bead
+cleanup. None of these changes the adapter chemistry.
+🟡 Under the 2026-12-20 user rule for standard vendor chemistry, the RTA poly(A) contact
+is drawn as an inferred vendor reference (ONT DRS_9080 v2 revR) with the kit named. No
+exact study-era guide revision is required. Oxford Nanopore does not disclose the RMX
+adapter strands, so the second ligation remains an explicit unavailable-geometry state.
+The graph's `rna002_native_contacts` item is covered on that ligation. The page now
+shows the workflow before the graph-driven readout.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The RTA free ends are relabelled: RTA A 3′ overhang = RMX ligation contact (Smith et al. 2019, class d) and RTA B 5′ tail = probable tether site (class d).
+
+🔴 Still not published by ONT (class e): the RNA sequencing adapter strands (RMX for RNA001/002; RLA beyond the basecalled stretch for RNA004), the motor and the ligation register. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

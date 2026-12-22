@@ -20,10 +20,14 @@ def retained_route(graph):
     states = graph.materials
     barcoded = states["dual_barcoded_cdna"]
     route = Workflow(MolecularState(barcoded.label, tuple(barcoded.state)), track_graph=False)
-    route.react("Prepare the opposite read end on the recovered cDNA",
-                [Row(chunks=[("[cDNA with both cell tags and a tagmented read end]", None, False)])],
-                name="Recovered, enriched and tagmented cDNA",
-                note="Read 2 enters from the tagmented end. Its exact adapter junction remains unresolved.")
+    route.react("Enrich with P5 partial and SMRT_PCR",
+                duplex_rows(M.ENRICHMENT_TEMPLATE, label="Enriched cDNA"),
+                name="Recovered and enriched cDNA")
+    route.react("INFERRED — Tagment with Nextera XT to create the opposite read end",
+                duplex_rows(M.TAGMENTED_FRAGMENT, label="Tagmented fragment"),
+                name="Fragment retaining the bead end and a Tn5 end",
+                note="INFERRED — Read 2 enters through the standard Nextera XT mosaic-end/S7 arm "
+                     "left by Tn5; the article names the kit but does not print its adapters.")
     route.react("Add the sample index and complete the sequencing library",
                 duplex_rows(states["indexed_pcr"].state, label="Indexed cDNA"),
                 name="Indexed product retained after cleanup")

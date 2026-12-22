@@ -4,7 +4,7 @@ Arnold CD et al. (2013).
 [Genome-wide quantitative enhancer activity maps identified by STARR-seq](https://doi.org/10.1126/science.1232542).
 Science 339:1074–1077.
 
-## Current evidence boundary
+## Initial acquisition history
 
 A limited author-deposit graph is now implemented below; this is not a completed chemistry review.
 The defining article's published title, authors and DOI have been identified.
@@ -223,3 +223,39 @@ junction remains unresolved, so the first PCR still has no assigned exact geomet
 ### Reporter RNA handoff
 
 The corrected supplement p. 7 separates OSC electroporation, 24 h expression and RNeasy Maxi total-RNA extraction (75162). The schematic follows those operations and shows the inferred local reporter sequence without assigning an exact transcript or splice boundary. The same source specifies poly(A) selection, Turbo DNase, and pooling into RNeasy MinElute cleanup (74204) to inactivate DNase and concentrate the RNA. The recovered RNA feeds reporter-specific reverse transcription on p. 8.
+
+🟡 Reporter RNA 3′ region, 2026-12-20. The RNA states now carry the inferred transcript of the source-matched DSCP tail: the 15-base right homology arm, the two-base interval, the shared first-PCR reverse site and the RT-site continuation, written as RNA. The published RT primer anneals to the 3′ end of that interval through `Scene.anneal`, and the first-strand diagram is that RNA–cDNA hybrid. The basis is the reporter DNA context already verified in the author-linked DSCP record and the RT primer's complementarity to it; transcription across this interval is inferred from the reporter design. The transcript 5′ end, the mhc16 splice and the polyadenylated 3′ end remain unassigned because the supplement and author record do not fix them.
+
+## Sequenced ends of the original OSC reporter and input libraries
+
+The corrected supplement p. 6 names the Illumina Multiplexing Sample
+Preparation Oligonucleotide Kit adapter PE-400-1001. A contemporaneous
+description of that exact stock prints the long and 5′-phosphorylated
+short oligos and uses them on dA-tailed fragments. Pairing those published
+oligos gives a fork with a 12-base stem and a 3′ dT. The open cloning
+route shows the inferred dA/dT ligation interfaces on each side and the
+cloning PCR extensions supplying the two 15-base In-Fusion arms. The
+exact revision of the E6000L reagent instructions applied by the authors
+remains open. [Contemporaneous PE-400-1001 use and oligos](https://doi.org/10.1186/1471-2164-11-641)
+
+The version 2.0 February 2013 E7335S/L manual, pp. 7–9, supplies the
+universal forward and one of twelve six-base indexed reverse orders.
+The nested PCR contacts lie within the cloning handles on the RNA and
+input first-PCR products. The forward primer adds the P5 side. The
+reverse primer’s terminal T pairs to the inferred retained dA. Its
+5′ portion adds P7 and one i7 index. The resulting P5 and P7 ends flank
+the endogenous genomic fragment and support the two 36-base read entries.
+The reporter first-PCR splice contact remains unresolved. The model
+derives the nested contacts on the selected first-PCR daughter, whose
+outer reporter-specific primer sequences are removed in the nested PCR.
+The selected index member and index-read acquisition are unassigned.
+[NEB E7335S/L version 2.0, pp. 7–9](https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs)
+
+The input-control first PCR undergoes agarose gel selection and
+QIAquick recovery. The reporter first and second PCR products are each
+cleaned with 0.8× AMPure XP. The post-index reporter pool is concentrated
+and separately checked with KAPA qPCR and the Agilent DNA1000 chip.
+The original deposits match paired runs SRR569904 for OSC reporter and
+SRR569906 for input. ENA lists archive-generated pairs and no submitted
+FASTQ files. No raw read sampling was performed in this pass.
+[Corrected supplement and original paper](https://doi.org/10.1126/science.1232542)

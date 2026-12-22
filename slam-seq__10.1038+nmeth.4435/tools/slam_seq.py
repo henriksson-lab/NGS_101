@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from base_conversion import BasePath
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+import illumina as il
 from protocol_model import role
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -16,24 +17,33 @@ def slam_path(*, labelled: bool) -> BasePath:
 TITLE='SLAM-seq — thiol-linked metabolic RNA sequencing'
 NOTES='01_slam-seq.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nmeth.4435">Herzog et al., Nature Methods (2017)</a>, published Online Methods.'
-SUMMARY = ("QuantSeq Read 1 reports the transcript 3′ end. Labelled U can appear as C in "
-           "sequence reads. The main series used 50-base reads and the Fig. 3 series used "
-           "100-base reads. The opening recovered RNA retains the pulse-incorporated 4sU "
-           "after IAA alkylation, shown in the full preparation. Native index acquisition "
-           "and primer positions remain open.")
 KIT_GUIDE='https://www.lexogen.com/wp-content/uploads/2017/02/015UG009V0220_QuantSeq-Illumina.pdf'
-CAVEAT=(f'<a href="{KIT_GUIDE}">Lexogen’s 2017 QuantSeq FWD guide</a> supports the library '
-        'operation order and the local poly(A)/oligo(dT) window. Exact study kit revision, '
-        'primer orders, index assignments and occupied library ends remain open. '
-        'Physical IAA-s4U is an RNA modification whose sequencing readout can be T-to-C.')
+KIT_SOURCE = "Lexogen QuantSeq 015UG009V0220, §5.1–5.2 and Appendix I p. 29"
+CAVEAT = (f'<a href="{KIT_GUIDE}">Lexogen’s 2017 guide</a> prints the complete finished '
+          'catalog 015 FWD library with six-base i7. The displayed ends follow that '
+          'compatible configuration. The actual study kit revision, primer stocks, '
+          'index member and use of the optional i5 add-on remain open.')
 ALKYLATION={'IAA_mM':10,'DMSO_percent':50,'phosphate_mM':50,'pH':8,'temperature_C':50,'minutes':15}
-FINAL_LIBRARY=Construct([role('QuantSeq native end A; sequence unassigned'),role('3′-end DNA insert; labelled-site readout C or unconverted T'),role('QuantSeq native end B; sequence unassigned')],name='SLAM-seq source-limited QuantSeq endpoint')
-SEQ_PRIMERS=()
-FINAL_CAPTION='Native kit-end roles; no standard TruSeq sites assigned. T>C detection is probabilistic and does not mean every labelled position converts.'
-SEQUENCING_INTRO='HiSeq2500 SR50; Fig.3 transcriptional-output experiments SR100. Index acquisition is unassigned.'
-SEQUENCING_ENDING=SEQUENCING_INTRO
-SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1','50; 100 for Fig.3','3′ transcript read; reference-U positions can report C','include'),sp.read_spec('Index 1 (i7)',None,'Index geometry and cycle allocation unassigned','undetermined'))
+P5_ARM = (
+    Segment("P5 extension", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
+    Segment("Read 1 priming site", il.TRUSEQ_READ1, "r1", inferred=True),
+)
+P7_ARM = (
+    Segment("Read 2 arm copy", revcomp(il.TRUSEQ_READ2), "r2", inferred=True),
+    Segment("i7", "N" * 6, "cbc", inferred=True, feature=feature(
+        "slam.quantseq.i7", "sample_index", "whitelist", whitelist=KIT_SOURCE)),
+    Segment("P7 copy", revcomp(il.P7), "p7", inferred=True),
+)
+READ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"])
+FINAL_CAPTION = "Inferred QuantSeq FWD library ends · catalog 015 i7 reference"
+PCR_PRIMER_EXCEPTIONS = {
+    "index_library": "Lexogen 015UG009V0220 §5.2 identifies the PCR mix and the separate i7 "
+                     "primer. Appendix I prints both product arms and sequencing primers. "
+                     "The exact ordered PCR substrates and their contacts on the two "
+                     "partial pre-PCR handles remain unassigned.",
+}
+
+
 def mixture(label):
  sc = Scene()
  sc.strand('labelled', [role(label)], label='RNA carrying pulse-incorporated 4sU')
@@ -74,7 +84,7 @@ def protocol_graph():
                           'Published Online Methods, SLAM-seq in mESCs (PMC5712218 JATS line 134).')
  iaa=g.input('iaa','10 mM IAA, 50% DMSO, 50 mM sodium phosphate pH8',MaterialKind.CONDITION)
  alk=g.product('alkylated','IAA-reacted total RNA',MaterialKind.MOLECULAR,state=mixture('RNA bearing carboxyamidomethyl-s4U; conversion yield unassigned'))
- g.react('alkylate','Typical 5 µg total RNA: 50°C for 15 min',StepKind.CHEMICAL_CONVERSION,((total,InputRole.TEMPLATE),(iaa,InputRole.CONDITION)),(alk,))
+ g.react('alkylate','Attach the carboxyamidomethyl group to incorporated 4sU',StepKind.CHEMICAL_CONVERSION,((total,InputRole.TEMPLATE),(iaa,InputRole.CONDITION)),(alk,))
  dtt=g.input('dtt','excess DTT',MaterialKind.CONDITION)
  quenched=g.product('quenched','quenched total RNA reaction',MaterialKind.MOLECULAR,state=alk.state)
  g.react('quench','Quench excess IAA with DTT',StepKind.QUENCHING,((alk,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(quenched,))
@@ -84,19 +94,19 @@ def protocol_graph():
  g.react('precipitate','Ethanol precipitate RNA after alkylation',StepKind.CLEANUP,((quenched,InputRole.TEMPLATE),(ethanol,InputRole.CONDITION)),(recovered,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  cdna_sc=Scene()
- tail=Segment('window into RNA poly(A)', 'AAAAAA')
- primer=Segment('window into primer oligo(dT)', 'TTTTTT')
+ tail=Segment('window into RNA poly(A)', 'AAAAAA', inferred=True)
+ primer=Segment('window into primer oligo(dT)', 'TTTTTT', inferred=True)
  cdna_sc.strand('RNA', [Segment('alkylated RNA transcript body', 'XXX', placeholder=True), tail], label='RNA template')
- cdna_sc.anneal('cDNA', [role('unassigned 5′ primer handle'), primer,
+ cdna_sc.anneal('cDNA', [role('partial Read 2 handle from the oligo(dT) primer'), primer,
                          Segment('first-strand cDNA', 'xxx', placeholder=True)],
                 to='RNA', pair=(primer.name, tail.name), label='First-strand cDNA; G may be incorporated opposite IAA-s4U')
  cdna=g.product('cdna','first-strand RNA/cDNA reaction',MaterialKind.MOLECULAR,state=cdna_sc)
- rtp=g.input('rt_primer','QuantSeq oligo(dT) RT primer; native ends unassigned',MaterialKind.OLIGO)
+ rtp=g.input('rt_primer','QuantSeq oligo(dT) RT primer bearing a partial Read 2 handle',MaterialKind.OLIGO)
  rtenz=g.input('rt_enzyme','QuantSeq RT enzyme',MaterialKind.CATALYST)
  g.react('reverse_transcribe','QuantSeq oligo(dT) reverse transcription',StepKind.REVERSE_TRANSCRIPTION,((recovered,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rtenz,InputRole.CATALYST)),(cdna,))
  # The authors' protocol identifies FWD catalog 015. The period guide supplies
  # operation order, while exact study stock, end chemistry and individual sites stay open.
- reagent_source = 'Herzog et al. Protocol Exchange (2017), catalog 015; Lexogen 015UG009V0220, §§5.1–5.2.'
+ reagent_source = KIT_SOURCE
  removal = g.input('rna_removal', 'QuantSeq RNA-removal reagent supply', MaterialKind.CONDITION)
  first_strand_state = Scene()
  first_strand_state.strand(
@@ -115,14 +125,14 @@ def protocol_graph():
  second_polymerase = g.input('second_strand_polymerase', 'QuantSeq second-strand enzyme stock',
                              MaterialKind.CATALYST)
  handle, oligo_dt, copied_body = first_strand.state.strands['first cDNA'].segs
- second_end = role('second-strand primer end and register open')
+ second_end = role('copy of the partial Read 1 handle from the random primer')
  paired_interior = Scene.duplex(
      [handle, oligo_dt, copied_body, second_end],
      unpaired=tuple(part.name + "'" for part in (handle, second_end)),
-     label='INFERRED — regional duplex from the QuantSeq FWD reference',
+     label='Partial QuantSeq FWD duplex with opposite primer-derived handles',
  )
  paired_interior.note('top', 'The representative fully copied window includes the retained '
-                      'RT-primer dT interval. Second-strand reach and both PCR contacts remain open.')
+                      'RT-primer dT interval. Exact adaptor footprints and random-priming register remain open.')
  duplex = g.product('second_strand_duplex', 'Double-stranded cDNA with primer-derived handle regions',
                      MaterialKind.MOLECULAR, state=paired_interior, inferred=True)
  g.react('make_second_strand', 'Make the second cDNA strand from the FWD random primer',
@@ -132,7 +142,7 @@ def protocol_graph():
 
  def recover_beads(key, label, material, *, name, kind=MaterialKind.MOLECULAR):
   beads = g.input(key + '_beads', 'QuantSeq magnetic bead purification', MaterialKind.SELECTION)
-  kept = g.product(name, label, kind, state=material.state)
+  kept = g.product(name, label, kind, state=material.state, chemical_state=material.chemical_state, inferred=material.inferred)
   waste = g.product(key + '_waste', 'Separated magnetic bead purification fractions', MaterialKind.WASTE)
   g.react(key, label, StepKind.CLEANUP, ((material,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
           (kept,waste), source=reagent_source)
@@ -141,8 +151,7 @@ def protocol_graph():
 
  captured = recover_beads('purify_second_strand', 'Retain the double-stranded cDNA on beads',
                           duplex, name='purified_duplex')
- elution_source = ('Lexogen QuantSeq user guide 015UG009V0215, steps 24–28, '
-                   'period catalog 015 kit-family reference')
+ elution_source = 'Lexogen QuantSeq 015UG009V0220, steps 24–25'
  eb = g.input('cdna_elution_buffer','QuantSeq magnetic-bead Elution Buffer',
               MaterialKind.CONDITION,inferred=True,source=elution_source)
  purified = g.product('pcr_eluate','Recovered double-stranded cDNA in the kit-family reference',
@@ -153,7 +162,7 @@ def protocol_graph():
          reason='The period guide transfers cleared cDNA eluate to endpoint PCR. '
                 'The study kit subrevision and actual elution volume remain unassigned.')
  g.declare_reviewed_scope((eb.id,'elute_second_strand'),elution_source)
- pcr_source = 'Lexogen QuantSeq 015UG009V0220, §5.2 steps 25–27, kit-family reference.'
+ pcr_source = KIT_SOURCE
  pcr_stock = g.input('library_pcr_stock', 'QuantSeq PCR Mix tube', MaterialKind.MOLECULAR,
                      inferred=True, source=pcr_source)
  e3_stock = g.input('library_e3_stock', 'QuantSeq Enzyme Mix 3 tube', MaterialKind.MOLECULAR,
@@ -176,18 +185,17 @@ def protocol_graph():
                    MaterialKind.OLIGO, inferred=True, source=pcr_source)
  _, copied_dt, copied_insert, _ = purified.state.strands['top'].segs
  sense_insert = complement_segments((copied_dt, copied_insert), suffix=' sense copy')
- left, _, right = FINAL_LIBRARY
- amplified_state = Construct((left, *sense_insert, right), name=FINAL_LIBRARY.name)
+ amplified_state = Construct(
+     (*P5_ARM, *sense_insert, *P7_ARM), name="FWD QuantSeq library, Appendix I i7 example",
+ )
  amplified = g.product('amplified_library', 'Indexed QuantSeq PCR products', MaterialKind.MOLECULAR,
-                        state=amplified_state)
+                        state=amplified_state, chemical_state=amplified_state, inferred=True)
  g.react('index_library', 'Amplify the cDNA library and add the i7 index',
          StepKind.PCR, ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                         (reverse,InputRole.STRUCTURAL),(pcr_enzyme,InputRole.CATALYST),
                         (components,InputRole.STRUCTURAL)),
          (amplified,), geometry=PCRGeometry.unavailable(
-             purified.state, reason='The guide gives the amplification role. Study primer orders, '
-                                    'i5 configuration and occupied contacts remain unresolved. The drawn sense '
-                                    'copy of the dT window is a molecular interval with unassigned read-cycle placement.'),
+             purified.state, reason=PCR_PRIMER_EXCEPTIONS["index_library"]),
          source=pcr_source)
  g.declare_reviewed_scope(('library_pcr_stock','library_e3_stock','prepare_library_pcr_mix',
                            'library_pcr_mix_inventory'), pcr_source)
@@ -199,10 +207,11 @@ def protocol_graph():
      'library_forward', 'library_reverse', 'library_pcr_enzyme', 'index_library',
      'purify_library_beads', 'purify_library', 'library',
  ), reagent_source)
- g.sequence(library,SequencingPlan(library=library.state, acquired_roles=('Read 1',),
-                                   read_uses={'Read 1': 'include'},
-                                   limitation='HiSeq 2500 single-read mode: SR50 in the general series and '
-                                              'SR100 for Fig. 3 transcriptional-output libraries. Exact native '
-                                              'primer and index acquisition remain unassigned.'))
+ g.sequence(library, SequencingPlan(
+     library=library.chemical_state, primers=READ_PRIMERS, acquired_roles=("Read 1",),
+     unassigned_roles=("Index 1 (i7)",), read_uses={"Read 1": "include"},
+     limitation="Appendix I supplies Read 1 and candidate i7 contacts. The study reports "
+                "barcode demultiplexing. The exact index recipe and physical primer stocks remain open.",
+ ))
  g.declare_reviewed_scope(('rnap','rt_primer','rt_enzyme','cells','s4u','pulse_label','pulse','trizol','isolate_rna','total_rna','iaa','alkylate','alkylated','dtt','quench','quenched','ethanol','precipitate','recovered','reverse_transcribe','cdna'),SOURCE)
  return g.require_publishable()

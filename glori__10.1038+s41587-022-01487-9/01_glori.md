@@ -73,11 +73,8 @@ Data 8 (MOESM9) and the 2024 Supplementary Tables 1–2 (MOESM3 XLSX, in
   github.com/liucongcas/GLORI-tools, lines 26–35) accepts only single-end, A-to-G-converted
   reads and trims a 5′ UMI (`fastx_trimmer -f {length(5′UMI)+1nt}`) after UMI-based
   duplicate removal.
-- 🟡 Derived: the deposited single-end read begins with the UMI and is RNA-sense, which
-  matches the read primed from the Read 2 site of the DNA adaptor in the model. Whether
-  a Read 1 was also sequenced but not deposited was open before the 2023 Methods were read:
-  they state 2 × 150 paired-end runs with only R2 analysed.
-- 🔴 (not printed in the inspected texts; not confirmed absent) the bases of the 2023 "P5 and Illumina-indexed P7 primers" and the 2024 NEBNext Universal/Index primers, and the sequencing primers. The final outer arms and index of the 2023 preparation remain inferred placeholders. The E7335 guide supplies a reference architecture for the 2024 procedure.
+- The deposited reads are compatible with the study’s Read 2 analysis, which begins with a 10-base UMI. The 2023 archive does not identify a stored mate or assign a construction method to each sample. Liu’s paper reports paired-end acquisition and Read 2 analysis directly.
+- E7335 Set 1 primer orders specify the reference outer arms. The study paper names P5 and indexed P7. The authors’ 2024 protocol uses the same three adapter/RT sequences and specifies the E7335S universal and indexed primers. Exact 2023 oligo lots and acquisition settings remain open. [NEB E7335 manufacturer guide v8.0_6/24, p. 5](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5)
 
 ## Oligo source boundary
 
@@ -89,12 +86,16 @@ print the same three sequences, with `-3SpC3` on the linker and the UMI adapter.
 now uses the 2023 strings with their modifications. The 2024 table omits the 3′ blocks, but
 its Reagents text states them, so this is not a source conflict.
 
-🔴 The complete modified-eCLIP library PCR oligo bases remain unprinted in the inspected texts (named only as P5 / Illumina-indexed P7, and NEBNext primers in 2024). The detailed
-protocol names NEBNext Small RNA and SMARTer kit alternatives, but the defining branch is
-modified eCLIP; those kit oligos cannot be substituted for it. Raw FASTQ from GSE210563
-could support a read-visible adapter consensus and UMI boundary, but cannot establish an
-ordered oligo's end modifications or unsequenced tail. Keep only the unverified outer
-library arms inferred.
+The E7335S primer family is evidence for an inferred route through the 2023 modified-eCLIP preparation. The named small-RNA kit and SMARTer kit alternatives use different construction paths. The detailed 2024 protocol also adds alkaline RNA hydrolysis and gives its own PCR recipe. The diagram retains the selected 2023 production order.
+
+| E7335 Set 1 PCR component | 5′→3′ reference order |
+|---|---|
+| Universal primer | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T` |
+| Indexed-primer family | `CAAGCAGAAGACGGCATACGAGATNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T` |
+
+The terminal star marks the phosphorothioate bond. The indexed primer binds 22 bases on the cDNA adapter and copies the UMI, insert and RT-primer interval. The universal primer binds that daughter across 20 bases copied from the RT primer. The resulting duplex has P5 and P7 ends and an inferred six-base i7 interval. The UMI is distinct from the kit sample index. The computed Read 2 primer places the UMI in cycles 1–10 before the RNA-sense insert. [Shen 2024 Step 92](https://doi.org/10.1038/s41596-023-00937-1) · [NEB E7335 v8.0_6/24, p. 5](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5)
+
+The 2023 archive combines descriptions of three library routes and stores one read per spot. The archive cannot resolve the study-specific index choice or unsequenced outer ends. This bounded pass used the original Methods, the authors’ detailed procedure and the named kit documentation.
 
 ## Construct logic
 
@@ -159,16 +160,16 @@ product; subsequent precipitation/Silane purification are separate operations.
 The graph declares both acquired 150-base reads. R1 is explicitly acquired but unused
 for site analysis. R2 is RNA-sense; its initial ten-base UMI supports deduplication
 and is then trimmed. The local source test compares acquisition and analysis to the
-original Methods. Exact selected PCR/sequence-primer members and index read length
-remain unassigned; PCR uses the incoming UMI-tagged cDNA. All chemical relations
+original Methods. Liu 2023 does not print its P5/indexed-P7 sequences, the index used
+per sample or the index read length; the model draws the E7335S primers named in Shen
+2024 Step 92 as an inferred stand-in (2026-12-20 standard-vendor rule). PCR uses the
+incoming UMI-tagged cDNA. All chemical relations
 still need their scoped molecular validation; no source-absence claim is accepted.
 
 The [E7780 oligo guide](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf) provides a conditional indexed-primer
 comparison. The listed family’s 3′ suffix pairs to the published cDNA
-adapter on the tagged single strand. The specific 2023 primer and later
-paired PCR geometry remain unresolved.
-
-The [E7335 manufacturer guide](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5), Set 1 primer table, and Shen 2024 step 92 support a conditional example of the first two extensions. The indexed primer has a 22-base contact on the printed cDNA adapter arm. Its product copies the UMI, insert and full printed RT primer. The universal primer's 20-base contact then lands on that derived first copy. A complete second extension retains the P5 tail and the copied P7 arm, sample-index window and UMI. The six-base index window belongs to the reviewed E7335 family. The 2023 primer members and resulting amplicon remain unassigned.
+adapter on the tagged single strand. Liu 2023 names its primers only as P5 and
+Illumina-indexed P7, so the page uses the E7335S primers (inferred) instead.
 
 ## Physical recovery between conversion and library preparation
 

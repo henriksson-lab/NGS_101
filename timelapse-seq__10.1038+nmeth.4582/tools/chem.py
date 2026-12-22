@@ -1,9 +1,9 @@
 """Source-owned K562 total-RNA TimeLapse route with dated-kit scope explicit."""
 from copy import deepcopy
 
-from chemdraw import Construct, Scene, Segment, feature
-from illumina import P5, P7_RC
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from illumina import P5, P7, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -14,28 +14,43 @@ SOURCE = '<a href="https://doi.org/10.1038/nmeth.4582">Schofield et al., Nature 
 SUMMARY = 'Pulse-labelled RNA contains 4sU. Periodate/TFEA chemistry creates a cytidine analogue C*, whose altered pairing produces apparent U-to-C transitions after RT and sequencing; C* is not ordinary RNA cytidine.'
 CAVEAT = ('Published pulse discrepancy: original Supplementary Protocol step 2 prints 100 mM for the K562 four-hour pulse, while the original main article K562-mRNA section and Supplementary Note report 100 µM; the Note gives a successful 10 µM–1 mM range. This page follows the reported 100 µM experiment and leaves pulse concentration unassigned in the graph; the intended Protocol entry remains uncertain. '
           'This page represents the non-enriched K562 total-RNA route. Targeted Actb/Gapdh/MYC assays, MEF experiments and the MTS-biotin-enriched TT-TimeLapse branch are distinct source variants. '
-          'INFERRED — kit stages below use the dated 2016 SMARTer Pico manual as a conditional implementation of the named kit. The study-specific revision, input-dependent fragmentation choice, exact RT/TSO/primer oligos and selected indexes remain unassigned. '
+          'INFERRED — kit stages below use the dated 2016 SMARTer Pico manual as a conditional implementation of the named kit. The study names the kit but not its revision, fragmentation option or indexes. Takara does not print the SMART Pico N6 primer or LNA template-switch oligo; the TruSeq HT adapter bodies and the F1/R1 example indexes follow the manual statement that the kit installs Illumina TruSeq HT indexes and Read 1/Read 2 primer sites. '
           'The PCR2 section carries intact and cut cDNA in the same reaction until physical recovery. Recoding and depletion yields remain unassigned.')
-I5 = feature('kit_i5','sample_index','unknown')
-I7 = feature('kit_i7','sample_index','unknown')
-# Takara manual 112216 Figure 2 identifies the P5 and P7 ends on the
-# PCR1 product. Only these invariant flow-cell segments use canonical bases.
-FINAL_LIBRARY = Construct((Segment('conditional P5 flow-cell end', P5, 'p5', inferred=True),
-    role('conditional kit i5 index; selected member/width unassigned',molecular_feature=I5,inferred=True),
-    role('RNA-derived cDNA; sequence and length unassigned'),
-    role('conditional kit i7 index; selected member/width unassigned',molecular_feature=I7,inferred=True),
-    Segment('conditional P7 flow-cell end', P7_RC, 'p7', inferred=True)),
+I5 = feature('kit_i5','sample_index','fixed',note='manual 112216 F1 member shown as an example')
+I7 = feature('kit_i7','sample_index','fixed',note='manual 112216 R1 member shown as an example')
+KIT_MANUAL = 'SMARTer Stranded Total RNA-Seq Kit Pico Input Mammalian manual 112216'
+# Manual 112216 Table II prints the Indexing Primer Set HT barcodes and states that F1-F8 and
+# R1-R12 correspond to TruSeq HT D501-D508 and D701-D712; Figure 2 shows P5, i5, Read 1 and
+# Read 2 primer regions, i7 and P7 on the final library; Section VII says the first three
+# Read 1 bases derive from the template-switching oligo. The adapter bodies are the
+# standard TruSeq HT sequences (inferred, 2026-12-20 vendor-chemistry rule).
+F1_I5 = 'TATAGCCT'
+R1_I7 = 'ATTACTCG'
+TSO_BASES = Segment('three TSO-derived bases (Takara does not disclose)', 'NNN',
+                    placeholder=True, inferred=True)
+FINAL_LIBRARY = Construct((Segment('P5', P5, 'p5', inferred=True),
+    Segment('i5 index (example F1 = D501)', F1_I5, 'cbc', inferred=True, feature=I5),
+    Segment('TruSeq Read 1 primer site', TRUSEQ_READ1, 'r1', inferred=True),
+    TSO_BASES,
+    role('RNA-derived cDNA insert (sense strand)'),
+    Segment('TruSeq Read 2 / Index 1 primer site', revcomp(TRUSEQ_READ2), 'r2', inferred=True),
+    Segment('i7 index (example R1 = D701)', R1_I7, 'cbc', inferred=True, feature=I7),
+    Segment('P7 complement', P7_RC, 'p7', inferred=True)),
     name='INFERRED — dated SMARTer Pico implementation of TimeLapse library')
-FINAL_CAPTION = 'INFERRED — canonical P5/P7 flow-cell end sequences for the dated kit (Figure 2), with the intervening adapter bases and study-selected indexes unassigned. Both unlabelled transcripts and transcripts with pulse-incorporated marks can contribute; recoding is a molecular mark rather than an affinity selection.'
-SEQ_PRIMERS = ()
+PCR1_FORWARD = 'AATGATACGGCGACCACCGAGATCTACAC' + 'N' * 8 + TRUSEQ_READ1
+PCR1_REVERSE = P7 + 'N' * 8 + TRUSEQ_READ2
+PCR2_P5 = PCRPrimer('P5 terminal primer', P5, anneal_nt=len(P5), inferred=True)
+PCR2_P7 = PCRPrimer('P7 terminal primer', P7, anneal_nt=len(P7), inferred=True)
+FINAL_CAPTION = ('INFERRED — TruSeq HT dual-index structure stated for the dated kit (manual 112216, '
+                 'Figure 2), with the F1/R1 example indexes. The three TSO-derived bases at the start '
+                 'of Read 1 are not disclosed by Takara. Both unlabelled transcripts and transcripts with '
+                 'pulse-incorporated marks can contribute; recoding is a molecular mark rather than an '
+                 'affinity selection.')
+SEQ_PRIMERS = tuple(sp.TRUSEQ[r] for r in ('R1', 'I1', 'R2', 'I2'))
 SEQUENCING_ENDING = 'The original K562 four-hour total-RNA experiment used paired-end 150-base sequencing on HiSeq 4000; separate MEF and targeted assays used other runs.'
-SEQUENCING_UNAVAILABLE = 'Exact kit oligos, selected indexes and physically loaded run primers are unassigned. No complete sequencing-primer geometry is declared.'
-READ_SPECS = (
-    sp.read_spec('Read 1','150 in represented K562 experiment','transcript-derived sequence with possible apparent T-to-C conversions','include'),
-    sp.read_spec('Read 2','150 in represented K562 experiment','paired transcript-derived sequence','include'),
-    sp.read_spec('Index 1 (i7)','unassigned','sample index in conditional dated-kit implementation','demultiplex'),
-    sp.read_spec('Index 2 (i5)','unassigned','sample index in conditional dated-kit implementation','demultiplex'),
-)
+SEQUENCING_UNAVAILABLE = ('Read primers are the standard TruSeq primers implied by the kit structure. '
+                          'The study does not report which indexes were used or whether index reads were acquired. '
+                          'Takara instructs trimming the three TSO-derived bases from Read 1.')
 
 def rna_pool(mark):
     """RNA classes distinguished by pulse incorporation, without a whole-transcript age claim."""
@@ -117,7 +132,7 @@ def protocol_graph():
                 ((ready,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
     graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced kit input."))
     conditioning_source = "SMARTer Pico Input Mammalian manual 112216, §V.A options 1 and 2"
-    primer=graph.input('random_primer','conditional dated-kit N6/random primer mix; exact oligo unassigned',
+    primer=graph.input('random_primer','SMART Pico N6 primer mix (sequence not disclosed by Takara)',
                        MaterialKind.OLIGO,inferred=True,source=conditioning_source)
     setup=graph.product('kit_oligo_setup','RNA and added SMART Pico Oligos Mix before heating',
                         MaterialKind.MOLECULAR,state=aliquot.state,inferred=True)
@@ -143,19 +158,25 @@ def protocol_graph():
                        'selects fragmentation by RNA integrity. The study revision, option and '
                        'fragmentation extent remain unassigned.')
     graph.declare_reviewed_scope((heat_choice.id,), conditioning_source)
-    tso=graph.input('lnatso','conditional dated-kit LNA template-switch oligo mix; exact oligo unassigned',MaterialKind.OLIGO,inferred=True)
+    tso=graph.input('lnatso','SMART Pico LNA template-switch oligo (sequence not disclosed by Takara)',MaterialKind.OLIGO,inferred=True)
     rt=graph.input('rt','SMARTScribe RT in dated-kit implementation',MaterialKind.CATALYST,inferred=True)
     cdna=graph.product('cdna','INFERRED — random-primed/template-switched cDNA',MaterialKind.MOLECULAR,
         state=Construct((role('random-primer-derived end',inferred=True),role('RNA-derived cDNA; C* readout depends on RT',inferred=True),role('template-switch-derived end',inferred=True)),name='conditional kit cDNA'),inferred=True)
     graph.react('reverse_transcribe','INFERRED — dated-kit random priming and LNA template switching',StepKind.REVERSE_TRANSCRIPTION,
         ((conditioned,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
-    f1=graph.input('pcr1_forward','conditional kit indexed forward primer; exact sequence unassigned',MaterialKind.OLIGO,inferred=True)
-    r1=graph.input('pcr1_reverse','conditional kit indexed reverse primer; exact sequence unassigned',MaterialKind.OLIGO,inferred=True)
+    f1=graph.input('pcr1_forward','Forward PCR Primer HT (P5–i5–Read 1; inferred TruSeq HT body)',MaterialKind.OLIGO,inferred=True,
+                   source=KIT_MANUAL,state=Construct((Segment('P5',P5,'p5',inferred=True),
+                       Segment('i5 window','N'*8,'cbc',placeholder=True,feature=I5),
+                       Segment('TruSeq Read 1 arm',TRUSEQ_READ1,'r1',inferred=True)),name='Forward PCR Primer HT'))
+    r1=graph.input('pcr1_reverse','Reverse PCR Primer HT (P7–i7–Read 2; inferred TruSeq HT body)',MaterialKind.OLIGO,inferred=True,
+                   source=KIT_MANUAL,state=Construct((Segment('P7',P7,'p7',inferred=True),
+                       Segment('i7 window','N'*8,'cbc',placeholder=True,feature=I7),
+                       Segment('TruSeq Read 2 arm',TRUSEQ_READ2,'r2',inferred=True)),name='Reverse PCR Primer HT'))
     pol=graph.input('pcr_polymerase','dated-kit PCR enzyme mix',MaterialKind.CATALYST,inferred=True)
     indexed=graph.product('indexed_cdna','INFERRED — PCR1 indexed cDNA pool',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
     graph.react('pcr1','INFERRED — dated-kit PCR1 adds indexed adapters',StepKind.PCR,
         ((cdna,InputRole.TEMPLATE),(f1,InputRole.STRUCTURAL),(r1,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(indexed,),
-        geometry=PCRGeometry.unavailable(cdna.state,reason='Exact dated-kit primer/RT/TSO sequences and study-specific revision are not declared.'))
+        geometry=PCRGeometry.unavailable(cdna.state,reason='The primers carry the TruSeq HT P5/i5/Read 1 and P7/i7/Read 2 bodies (inferred from manual 112216 Figure 2 and its TruSeq HT index statement). Their 3′ ends anneal to the LNA template-switch oligo and N6-primer tails, which Takara does not disclose, so the contact bases cannot be drawn.'))
     kit_beads=graph.input('kit_cleanup_beads','dated-kit AMPure cleanup reagent',MaterialKind.SELECTION,inferred=True)
     indexed_clean=graph.product('indexed_clean','INFERRED — purified PCR1 cDNA',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
     kit_wash1=graph.product('kit_wash1','PCR1 cleanup wash material',MaterialKind.WASTE)
@@ -182,10 +203,12 @@ def protocol_graph():
                                (probes,InputRole.STRUCTURAL)),(depleted,))
     mix=graph.input('pcr2_master_mix','Fresh dated-kit PCR2 master mix added to the ZapR tube',
                     MaterialKind.MOLECULAR,inferred=True)
-    f2=graph.product('pcr2_forward','Universal forward primer in the PCR2 Primer Mix',
-                     MaterialKind.OLIGO,inferred=True)
-    r2=graph.product('pcr2_reverse','Universal reverse primer in the PCR2 Primer Mix',
-                     MaterialKind.OLIGO,inferred=True)
+    f2=graph.product('pcr2_forward','Inferred P5 terminal primer in the PCR2 Primer Mix',
+                     MaterialKind.OLIGO,inferred=True,
+                     state=Construct((Segment(PCR2_P5.name,PCR2_P5.sequence,'p5',inferred=True),),name=PCR2_P5.name))
+    r2=graph.product('pcr2_reverse','Inferred P7 terminal primer in the PCR2 Primer Mix',
+                     MaterialKind.OLIGO,inferred=True,
+                     state=Construct((Segment(PCR2_P7.name,PCR2_P7.sequence,'p7',inferred=True),),name=PCR2_P7.name))
     pol2=graph.product('pcr2_polymerase','Fresh SeqAmp polymerase contribution to PCR2',
                        MaterialKind.CATALYST,inferred=True)
     pcr2_buffer=graph.product('pcr2_buffer','SeqAmp PCR Buffer in the added mix',
@@ -208,10 +231,10 @@ def protocol_graph():
         StepKind.PCR,((depleted,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),
                       (pol2,InputRole.CATALYST),(pcr2_buffer,InputRole.CONDITION),
                       (pcr2_water,InputRole.CONDITION)),(library,),
-        geometry=PCRGeometry.unavailable(depleted.state,
-            reason='The dated vendor guide sends the full ZapR treatment mixture into PCR2. It contains '
-                   'intact indexed cDNA and co-present cleavage fragments. The study guide edition, '
-                   'universal primer orders and occupied contacts remain open.'))
+        geometry=PCRGeometry.exact(FINAL_LIBRARY, PCR2_P5, PCR2_P7,
+            statement='INFERRED — the manual describes PCR2 primers universal to all libraries after PCR1 '
+                      'has installed full adapters, so the P5 and P7 terminal sequences are drawn. ZapR-cleaved '
+                      'fragments lack one adapter end and are not exponentially amplified.'))
     final_clean=graph.product('final_clean',FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                               state=selected_duplex,inferred=True)
     kit_wash2=graph.product('kit_wash2','final library cleanup wash material',MaterialKind.WASTE)
@@ -228,7 +251,8 @@ def protocol_graph():
     graph.react('transfer_to_hiseq','Hand off prepared library for HiSeq 4000 sequencing',StepKind.GENERIC,
                 ((final_clean,InputRole.TEMPLATE),(sequencer,InputRole.CONDITION)),(loaded,),
                 changes_molecule=False)
-    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),
+    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),
+                        unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
                         read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label',
         'harvest_conditions','harvest_cells','rna_extraction',

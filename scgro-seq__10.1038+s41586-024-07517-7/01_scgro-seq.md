@@ -55,3 +55,117 @@ reaction. Both classes enter as part of the same cleaned PCR preparation.
 The final PCR takes the surviving library and the cleaved empty-adapter
 fragments together. Guide ordering, target occupancy and the native PCR
 primer contacts remain unresolved.
+
+## Design 3 read directions and sequencing records
+
+The 43-nt design 3 sense strand in Supplementary Fig. 3b puts the
+template-switch side at the left and the cell-barcode side at the right.
+Read 1 traverses the cell barcode and UMI toward the RNA-derived insert.
+In a short molecule, its published trim motif `CCCCTGTCTCTTATACACAT` is the
+prefix of the reverse complement of the TSO footprint followed by `GGG`.
+Read 2 traverses the insert from the template-switch side toward the copied
+barcode adaptor arm, whose sequence starts with the published Read 2 trim
+motif `AGATCGGAAGAGCGTCGTGT`. The two motifs locate read-through sequence
+on opposite arms. The exact first-cycle entry points, complete primer
+orders and physical library termini remain unresolved. Figure 3b ends its
+regional sketch with ellipses on both sides.
+
+The defining Methods report a NovaSeq SP100 recipe with Read 1 at 64 cycles,
+Read 2 at 43 and two eight-cycle index reads. Both pre-amplification and
+the post-DASH PCR use unique dual-index primers. The Methods identify the
+polymerase mix and Supplementary Tables 8 and 9 give the programs. The
+study-selected dual-index pair, primer orders and any changes of indexed
+stocks between PCR rounds remain open. No purification between the
+DASH reaction and the final PCR is reported. The retained library view depicts
+the productive duplex from that mixture.
+
+The [source deposit GSE242176](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE242176)
+includes multiple workflows and run configurations. One paired scGRO-seq
+NovaSeq 6000 record is mESC Exp261_c15 (GSM7750442 / SRX21592894 /
+[SRR25872243](https://www.ebi.ac.uk/ena/browser/view/SRR25872243)). Its original SRA
+metadata name `scGROseq_Exp261_c15_R1.fastq.gz` and `scGROseq_Exp261_c15_R2.fastq.gz`
+as the submitted mate files. Both have 792,232 records. The mean lengths are
+40.06 and 41.43 bases, with standard deviations 12.75 and 3.43 bases.
+The inventory lists no separate index-read file. These aggregate statistics
+establish variable stored lengths. The acquisition cycles, clipping history
+and exact adaptor design for this run remain open.
+[Original SRA experiment package](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR25872243&rettype=full&retmode=xml)
+The early mESC Exp93b_c04 (GSM7750382 / SRX21592850 /
+[SRR25872287](https://www.ebi.ac.uk/ena/browser/view/SRR25872287)) is a single-end
+NextSeq 500 run in the archive, although the GEO sample reproduces the
+generic paired-end preprocessing paragraph. The records do not establish that
+every experiment used design 3, or that deposited sequence lengths equal
+the reported instrument recipe.
+
+Read sampling remains gated by the cited 5′-azide oligo preparation source
+Miller and Kool (2004), whose publisher PDF returned HTTP 403. The original
+Click-Code-Seq reference illustrates triazole formation in a separate DNA
+assay. Its supplement was checked in prior passes. The scGRO-seq Methods
+specify the actual click conditions locally.
+
+## Design-3 adaptor precursor follow-up
+
+The scGRO-seq Methods describe replacing the 5′ iodide on the synthesized
+DNA adaptor with azide. Supplementary Table 7 gives the design-3 adaptor
+with its 3′ C3 block, barcode window, UMI and constant arm. The graph
+now tracks the 5′ iodo-dT precursor into the active azido adaptor. In the
+clicked RNA–DNA conjugate the azide has reacted to form the triazole. Free
+azido adaptor remains a separate possible carried species. The C3 block
+remains on the original adaptor. [Mahat et al., Methods, Single-cell
+barcoded DNA adaptors and CuAAC](https://doi.org/10.1038/s41586-024-07517-7)
+
+The original Miller and Kool Supporting Information is archived with its
+publisher checksum. Table S1 characterizes model 5′ azido oligonucleotides.
+Table S2 gives a separate sulfur-functionalization procedure. The full
+article remains the missing delegated original for the 5′ azidation
+step, under manual request #200. The recovered supplement supplies no
+study-specific indexed primer or final library terminus. The readout
+continues to show the verified internal segment and the reported read
+directions. Both native library ends and both entry sites remain open.
+No raw reads were sampled. [Miller and Kool Supporting Information](https://ndownloader.figshare.com/files/5183449) ·
+[Full ACS article](https://pubs.acs.org/doi/10.1021/jo035765e)
+
+## Miller and Kool azidation original and inferred library ends — 2026-12-20
+
+🟢 The Miller and Kool (2004) version of record is now on disk (manual
+request #200). It is the delegated original for one step only: converting
+the 5′ iodide to an azide. Its Experimental Section, "5′-Iodide to Azide",
+treats the still-protected, CPG-bound 5′-iodo oligonucleotide with
+saturated NaN3 in anhydrous DMF. The solution is passed between syringes,
+sealed and shaken for 1 h at 60 °C, then washed with DMF and CH2Cl2. The
+paper's other procedures deprotect and cleave in concentrated NH4OH for
+17 h at 60 °C. Trimer conversion is complete in 1 h, and heptamer yields
+are 56–83%. The scGRO-seq Methods restate the 60 °C, 1 h sodium-azide step
+without a deviation. The paper prints no adaptor, primer, index or library
+sequence, so it has no bearing on the library ends. The graph's azide
+condition now names the solid-support DMF procedure. [Miller and Kool 2004](https://doi.org/10.1021/jo035765e)
+
+🟡 The final library is now drawn with **inferred** outer ends:
+
+- Barcode side: the published 22-nt design-3 arm
+  `{{= chem.ARM }}` is the 3′ part of the TruSeq Read 1 site. Read 1
+  reports the cell barcode and UMI first, so a Read 1 primer must land
+  there. The drawing completes the site with `{{= chem.TRUSEQ_R1_OUTER }}`,
+  then an 8-nt i5 and P5.
+- Template-switch side: the published TSO footprint
+  `{{= chem.TSO_FOOTPRINT }}` matches the 3′ 22 nt of the Nextera Read 2
+  site. Supplementary Fig. 3b prints it with leading ellipses, so the TSO
+  continues 5′. The drawing adds `{{= chem.NEXTERA_R2_OUTER }}`, then an
+  8-nt i7 and P7.
+
+The sequencing primers (TruSeq Read 1 and Index 2, Nextera Read 2 and
+Index 1) now land on this construct by computation. The Methods name
+"unique dual index" PCR primers in both PCR rounds but print neither them,
+the TSO nor the RT primer. Which oligo supplies each outer base, the
+selected indexes and any change of primer set between the two PCR rounds
+therefore remain open.
+
+Bounded read check, now that the cited procedural originals are read:
+{{= chem.READ_THROUGH_SAMPLE }}, kept outside the repository. The deposit
+is pre-processed. Adapters are mostly clipped and the barcode/UMI pair
+appears in the read name. Twelve Read 1 records keep read-through past the
+ME complement into `CCGAGCCCACGAGAC` (Nextera S7 complement), some followed
+by index-like bases. This observed sequence supports the Nextera Read 2
+entry bases 5′ of the footprint. It does not say whether the TSO or the i7
+primer supplies them. Read 2 (43 cycles) cannot extend past the 22-nt arm,
+so the TruSeq Read 1 completion is not observed in reads.

@@ -150,7 +150,7 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  rna=g.input('rna','DNA-free purified mRNA or rRNA-depleted RNA; Section4',M.BIOLOGICAL,state=ss('source RNA',(role('source RNA'),)),primary=True)
  buffer=g.input('fragment_buffer','First Strand Synthesis Reaction Buffer',M.CONDITION)
- primer_stock=g.input('random_primers','Kit Random Primers; length/sequence unassigned',M.OLIGO)
+ primer_stock=g.input('random_primers','NEBNext Random Primers (E7422); NEB manual E7760/E7765 does not print their length or sequence',M.OLIGO)
  fragments=g.product('fragmented','Fragmented and primed RNA',M.MOLECULAR,
                      state=ss('primed RNA',(role('RNA fragments with unassigned boundaries'),)))
  primer=g.product('carried_random_primers','Random Primers carried into first-strand synthesis',
@@ -158,10 +158,11 @@ def protocol_graph():
  g.react('fragment','Fragment and prime source RNA §4.1',K.FRAGMENTATION,
          ((rna,I.TEMPLATE),(buffer,I.CONDITION),(primer_stock,I.STRUCTURAL)),
          (fragments,primer),source=SOURCE+' §4.1–4.2')
- ssr=g.input('strand_reagent','source StrandSpecificityReagent; composition unassigned',M.CONDITION)
- rt=g.input('rt','FirstStrandSynthesisEnzymeMix;25C10min/42C15min/70C15min',M.CATALYST)
+ ssr=g.input('strand_reagent','NEBNext Strand Specificity Reagent (E7766); NEB does not disclose its composition',M.CONDITION)
+ rt=g.input('rt','NEBNext First Strand Synthesis Enzyme Mix',M.CATALYST)
+ rt_program=g.input('rt_program','25 °C 10 min, 42 °C 15 min, 70 °C 15 min (§4.2)',M.CONDITION)
  first=g.product('first','RNA plus actual first-strand cDNA',M.MOLECULAR,state=reaction_state('first'))
- g.react('rt_copy','Synthesize first-strand cDNA §4.2',K.REVERSE_TRANSCRIPTION,((fragments,I.TEMPLATE),(primer,I.STRUCTURAL),(ssr,I.CONDITION),(rt,I.CATALYST)),(first,))
+ g.react('rt_copy','Synthesize first-strand cDNA §4.2',K.REVERSE_TRANSCRIPTION,((fragments,I.TEMPLATE),(primer,I.STRUCTURAL),(ssr,I.CONDITION),(rt,I.CATALYST),(rt_program,I.CONDITION)),(first,))
  second_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.3'
  dutp=g.input('dutp_buffer','Second Strand Synthesis Reaction Buffer with dUTP Mix',
              M.MOLECULAR,source=second_source)
@@ -172,10 +173,11 @@ def protocol_graph():
  g.react('inventory_second_strand_stock','Identify the dUTP and buffer contributions in the same stock',
          K.GENERIC,((dutp,I.TEMPLATE),),(second_nt,second_buf),changes_molecule=False,source=second_source)
  g.declare_reviewed_scope(('inventory_second_strand_stock',), second_source)
- enzyme=g.input('second_enzyme','SecondStrandSynthesisEnzymeMix;16C60min',M.CATALYST)
+ enzyme=g.input('second_enzyme','NEBNext Second Strand Synthesis Enzyme Mix',M.CATALYST)
+ second_program=g.input('second_program','16 °C 60 min (§4.3)',M.CONDITION)
  second=g.product('second','normal firstDNA and physical dU-bearing secondDNA',M.MOLECULAR,state=reaction_state('second'))
  g.react('second_copy','Synthesize second-strand DNA using source dUTPMix §4.3',K.EXTENSION,((first,I.TEMPLATE),(second_nt,I.STRUCTURAL),(second_buf,I.CONDITION),
-           (enzyme,I.CATALYST)),(second,),source=second_source)
+           (enzyme,I.CATALYST),(second_program,I.CONDITION)),(second,),source=second_source)
  clean1=recover(g,'ds_cleanup',second,'§4.4 1.8X144µl beads; twoEtOH washes; recover50µl')
  end_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.5'
  er = g.input('endprep', 'Ultra II End Prep Enzyme Mix', M.CATALYST, source=end_source)
@@ -201,7 +203,8 @@ def protocol_graph():
  recipient = next(end for end in tailed.state.overhangs if end.strand == "top")
  g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST),(enhancer,I.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
          'cohesive', tailed.state, contact, contact_pairs=((hairpin_tip, recipient),), statement='The selected E7335 3′ dT supports a complementary cDNA 3′ dA reference. The local junction window omits the distal hairpin loop.'))
- user=g.input('user','source3µlUSER in ligationtube;37C15min',M.CATALYST)
+ user=g.input('user','NEBNext USER Enzyme added to the ligation tube',M.CATALYST)
+ user_program=g.input('user_program','3 µl USER, 37 °C 15 min (§4.6.5–6)',M.CONDITION)
  opened = reaction_state('user', True)
  mixture = reaction_state('user', True)
  mixture.strand('adapter cleavage companions', [
@@ -210,7 +213,7 @@ def protocol_graph():
  treated = g.product('user_treated', 'USER-treated mixture with first-strand DNA, dU-derived classes and RNA',
                      M.MOLECULAR, state=mixture, inferred=True)
  g.react('user_treat', 'INFERRED molecular cleavage scope — USER treatment §4.6.5–6',
-         K.DIGESTION, ((adapted, I.TEMPLATE), (user, I.CATALYST)), (treated,))
+         K.DIGESTION, ((adapted, I.TEMPLATE), (user, I.CATALYST), (user_program, I.CONDITION)), (treated,))
  clean2 = recover(g, 'ligation_cleanup', treated,
                   '§4.7: recover the USER-treated ligation with 0.9× beads', state=opened)
  f=g.input('forward','E7335 universal PCR primer',M.OLIGO,state=UNIVERSAL,source=OLIGOS)
@@ -241,4 +244,4 @@ def protocol_graph():
  sequence(g,final)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_copy','dutp_buffer','second_enzyme','second_copy','ds_cleanup_selection','ds_cleanup','endprep','endprep_buffer','end_repair','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','pcr_bead_wash_selection','pcr_bead_wash','pcr_elution_buffer','pcr_elute','sample_library_qc','retain_library','library')
+REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_program','rt_copy','dutp_buffer','second_enzyme','second_program','second_copy','ds_cleanup_selection','ds_cleanup','endprep','endprep_buffer','end_repair','adapter','ligase','ligate','user','user_program','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','pcr_bead_wash_selection','pcr_bead_wash','pcr_elution_buffer','pcr_elute','sample_library_qc','retain_library','library')

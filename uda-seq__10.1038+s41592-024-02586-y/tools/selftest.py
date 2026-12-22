@@ -69,8 +69,12 @@ contact = P.rna_i7_copy_contact()
 c("The library primer's contact occupies the copied s7 interval",
   contact.site(), (len(P.nx.ME), len(P.nx.ME) + len(P.nx.S7)))
 page = measure(render())
-c("One connected primary workflow supports the visible sequence gate",
-  (page["visible_workflows"], page["split_graph_flows"]),
-  (1, []))
+c("The RNA route and the two ATAC views carry visible production sequence",
+  (page["visible_workflows"], page["split_graph_flows"], page["visible_placeholder_outputs"]),
+  (3, [], []))
+c("The final PCRs install the library sequences before size selection",
+  [graph.materials[amplified].state is graph.materials[library].state
+   for amplified, library in (("rna_amplified", "rna_library"), ("atac_amplified", "atac_library"))],
+  [True, True])
 c("The primary reaction diagram passes the sequence gate", page["visible_sequence_gate"], True)
 c.report()

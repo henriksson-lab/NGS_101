@@ -3,18 +3,18 @@ from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex,dA_tailed_scene
-from pcr import PCRGeometry, PrimerExtension
-from illumina import NEBNEXT_UNIVERSAL_PRIMER
+from pcr import PCRGeometry, PCRPrimer
+from assembly_geometry import pcr_product
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from topology import HairpinTopology
 import seqprimers as sp
 TITLE='TrAEL-seq — native DNA3′-end sequencing'
 NOTES='01_trael-seq.html'
 SOURCE='Kara et al., PLOS Biology2021, <a href="https://doi.org/10.1371/journal.pbio.3000886">doi:10.1371/journal.pbio.3000886</a>; published Methods199–225/S2File; NEB E7645 manual v6.1_5/20.'
 SUMMARY='TdT adds a variable1–4rA tail; activated biotin hairpin1 captures the native3′OH. Hairpin extension, fragmentation, streptavidin capture, on-bead end preparation/hairpin2 ligation and USER elution precede sample-index PCR.'
-CAVEAT='The paper calls UltraII EndPrep blunting/polishing; the same named kit manual v6.1_5/20 explicitly describes end repair,5′phosphorylation and dA-tailing. The historical guide revision/lot used in each experiment is not identified, so the TA-compatible junction is a revision-qualified interpretation, not a publication-error claim. The dA drawing remains inferred. The USER panel shows the inferred arms for a fully cleaved target. Exact library indexes, physical termini and PCR landing remain unassigned; E7335S is only a source example. Chemical rA range1–4 and computational removal of up to3T are different statements.'
+CAVEAT='The paper calls UltraII EndPrep blunting/polishing; the same named kit manual v6.1_5/20 explicitly describes end repair,5′phosphorylation and dA-tailing. The historical guide revision/lot used in each experiment is not identified, so the TA-compatible junction is a revision-qualified interpretation, not a publication-error claim. The dA drawing remains inferred. The USER panel shows the inferred arms for a fully cleaved target. The E7335S example supports a candidate full-ended library and productive primer contacts. The exact study index set, member and USER cleavage mixture remain open. Chemical rA range1–4 and computational removal of up to3T are different statements.'
 UMI_FEATURE=feature('umi','umi','random')
-INDEX_FEATURE=feature('trael_sample','sample_index','unknown',note='Native NEBNext index member/set/width unassigned; E7335S only source example.')
+INDEX_FEATURE=feature('trael_sample','sample_index','unknown',note='Kara et al. do not report the NEBNext index set or member; drawn with the E7335S Set 1 six-base window.')
 ADAPTER2 = "GATCGGAAGAGCACACGTCTGAACTCCAGTCUUUUGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 ADAPTER1 = ("NNNNNNNNAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTU"
             "GCGCAGGCCATTGGCCTGCGCUACACTCTTTCCCTACACGACGCT")
@@ -27,21 +27,24 @@ ADAPTER2_TOPOLOGY = HairpinTopology(
 def oligos():
     return ["<b>TrAEL adapter 1</b> — 5′-[rApp]NNNNNNNNAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTUGCGCAGGCCATTGGCC[BtndT]GCGCUACACTCTTTCCCTACACGACGCT-3′",f"<b>Adapter 2</b> — 5′-[Phos]{ADAPTER2[:-1]}*{ADAPTER2[-1]}-3′"]
 
-FINAL_LIBRARY=Construct([role('native adapter1/NEBNext primer-derived end'),Segment('copied UMI','N'*8,'umi',placeholder=True,feature=UMI_FEATURE),role('T tract copied from variable1–4rA tail; length unassigned'),role('genomic complement of captured3′ end'),role('native adapter2/indexed end; exact USER/PCR boundary unassigned',molecular_feature=INDEX_FEATURE)],name='TrAEL native source-limited endpoint')
-SEQ_PRIMERS=()
-FINAL_CAPTION='Source-directed read strand: UMI8, variable T tract, then genomic complement. Outer native ends and index width remain unassigned.'
-SEQUENCING_INTRO='MiSeq50-base single-read or NextSeq500 high-output75-base single-end. Read1 reports UMI8/T tract/antisense genomic sequence; index acquisition allocation remains unassigned.'
-SEQUENCING_ENDING=SEQUENCING_INTRO
-SHOW_READ_CONTENT=False
+INDEX_REFERENCE = "NEB E7335S Set 1 primer table, Version 8.0_6/24 p. 5"
+FORWARD = Construct((
+    Segment("Universal primer P5 arm", NEBNEXT_UNIVERSAL_PRIMER[:-len(TRUSEQ_READ1)],
+            "p5", inferred=True),
+    Segment("Read 1 priming arm", TRUSEQ_READ1, "r1", inferred=True),
+), name="NEBNext Universal PCR primer E7336A")
+REVERSE = Construct((
+    Segment("Index primer P7 arm", P7, "p7", inferred=True),
+    Segment("E7335S Set 1 i7 window", "N" * 6, "cbc", placeholder=True, inferred=True,
+            feature=INDEX_FEATURE),
+    Segment("Reverse primer annealing region", TRUSEQ_READ2, "r2", inferred=True),
+), name="NEBNext E7335S representative index primer")
+RA_TAIL = Segment("Representative TdT 3′ tail", "AAA", inferred=True,
+                  note="Three riboadenosines in the source-supported 1–4 distribution")
+T_COPY = Segment("Copy of the representative TdT tail", "TTT", inferred=True)
+ENDPREP_TAIL = Segment("Kit-compatible 3′ dA tail", "A", inferred=True)
+FINAL_CAPTION = "Candidate E7335S amplicon of an unbarcoded capture adapter, with Read 1 entry"
 READ_USES = {"Read 1": "extract_then_include"}
-READ_SPECS = (
-    sp.read_spec("Read 1", "50 MiSeq; 75 NextSeq 500",
-                 "Eight-base UMI, variable T tract, then complement of the captured genomic strand",
-                 READ_USES["Read 1"]),
-    sp.read_spec("Index 1 (i7)", "unassigned", "Native sample index acquisition and extent unassigned", "undetermined"),
-    sp.read_spec("Index 2 (i5)", "unassigned", "Index acquisition unassigned", "undetermined"),
-    sp.ReadContent("Read 2", "—", "not acquired", "No — not sequenced"),
-)
 READ_SPECS_NOTE = (
     "The pipeline moves the first eight bases into the read identifier and removes up to three "
     "subsequent leading T bases before trimming and mapping. The first informative genomic "
@@ -75,11 +78,11 @@ def adapter2_scene():
  return sc
 
 def end_state(*,tailed=False,tagged=False):
- sc=Scene();parts=[role('genomic DNA upstream of native3′OH')]
- if tailed:parts.append(role('TdT-added1–4rA tail; exact count unassigned'))
+ sc=Scene();parts=[role('genomic DNA upstream of native 3′ OH')]
+ if tailed:parts.append(RA_TAIL)
  if tagged:parts.extend(adapter1_parts())
  sc.strand('captured strand',parts,label='native capture strand',mod3='OH' if not tagged else '')
- if tagged:sc.junction('captured strand','TdT-added1–4rA tail; exact count unassigned','UMI','RNA-ligase capture')
+ if tagged:sc.junction('captured strand',RA_TAIL.name,'UMI','RNA-ligase capture')
  elif tailed:sc.ligation_end('captured strand',parts[-1].name,kind='single-strand',
                             polarity='3-prime',owner='substrate',text='Terminal 3′ OH on variable rA tail')
  return sc
@@ -88,28 +91,36 @@ def extended_state(*,fragmented=False):
  sc=Scene()
  span = 'Retained original genomic interval' if fragmented else 'Original genomic strand'
  complement = 'Retained genomic complementary copy' if fragmented else 'New genomic complementary copy'
- parts=[role(span),role('variable1–4rA tail'),*adapter1_parts(),Segment('copied adapter1 prefix',revcomp(ADAPTER1[8:18])),Segment('copied UMI','N'*8,'umi',placeholder=True,feature=UMI_FEATURE),role('T copy of variable rA tail'),role(complement)]
+ parts=[role(span),RA_TAIL,*adapter1_parts(),Segment('copied adapter1 prefix',revcomp(ADAPTER1[8:18])),Segment('copied UMI','N'*8,'umi',placeholder=True,feature=UMI_FEATURE),T_COPY,role(complement)]
  sc.strand('hairpin-connected DNA',parts,label='One covalent path through the original, hairpin 1 and Bst copy')
  return sc
 
-def endprep_state():
- product=EndPreparedDuplex(Construct([role('biotin-hairpin1-tagged genomic fragment'),Segment('retained UMI lineage','N'*8,'umi',placeholder=True,feature=UMI_FEATURE)]),five_prime_phosphate=None,three_prime_overhang='A',overhang_inferred=True)
- sc=dA_tailed_scene(product,label='INFERRED—TA-compatible kit EndPrep; historical revision unassigned')
- sc.strand('carrier',[role('independent salmon-sperm carrier DNA; end geometry/partition unassigned')],label='carrier molecule population, not genomic capture strand')
- return sc
+def endprep_state(captured):
+    prepared = Scene()
+    capture = captured.strands["hairpin-connected DNA"].segs
+    prepared.strand("hairpin-connected DNA", [*capture, ENDPREP_TAIL],
+                    label="Retained capture molecule with inferred 3′ dA on the copied strand")
+    prepared.ligation_end("hairpin-connected DNA", ENDPREP_TAIL.name, kind="cohesive",
+                          polarity="3-prime", owner="substrate", text="Inferred 3′ dA")
+    prepared.strand("carrier", [role("Independent salmon-sperm carrier DNA")],
+                    label="Separate carrier population")
+    return prepared
 
-def dual_state(fragment):
- sc=Scene()
- capture=fragment.strands['hairpin-connected DNA'].segs
- tail=Segment('Kit-compatible 3′ dA tail','A',inferred=True)
- adapter=adapter2_parts()
- sc.strand('capture construct',[*capture,tail,*adapter],
-           label='INFERRED — representative covalent path through both hairpins')
- sc.junction('capture construct',tail.name,adapter[0].name,'Inferred copied-strand junction')
- sc.note('capture construct','The printed stem-loop bodies are shown as a continuous path. '
-         'Opposite-strand sealing and the full native fold remain unassigned.')
- sc.strand('carrier',[role('independent carrier/ligation background; recovery unassigned')],label='carrier DNA population')
- return sc
+
+def dual_state(prepared):
+    scene = Scene()
+    capture = prepared.strands["hairpin-connected DNA"].segs
+    adapter = adapter2_parts()
+    scene.strand("capture construct", [*capture, *adapter],
+                 label="Inferred covalent path through both hairpins")
+    scene.junction("capture construct", ENDPREP_TAIL.name, adapter[0].name,
+                   "Inferred copied-strand junction")
+    scene.note("capture construct", "The printed stem-loop bodies are shown as a continuous path. "
+               "Opposite-strand sealing and the full native fold remain unassigned.")
+    scene.strand("carrier", [role("Independent carrier and ligation background")],
+                 label="Separate carrier population")
+    return scene
+
 
 def opened_state():
     """Trace the two target strands after excision of both adapter loops."""
@@ -121,7 +132,7 @@ def opened_state():
         Segment("adapter 2 arm ending in dT", adapter2_right, "r2", inferred=True,
                 note="The source oligo has a terminal C*T phosphorothioate bond."),
         role("original genomic strand toward native 3′ end"),
-        role("variable 1–4 rA tail"),
+        RA_TAIL,
         Segment("retained UMI", "N" * 8, "umi", placeholder=True, feature=UMI_FEATURE),
         Segment("adapter 1 arm before first dU", adapter1_left[8:], "r1", inferred=True),
     ], label="inferred released strand carrying the native 3′ end")
@@ -131,12 +142,12 @@ def opened_state():
         Segment("adapter 1 arm beyond second dU", adapter1_right, "r1", inferred=True),
         Segment("copy of unpaired adapter 1 prefix", prefix_copy, inferred=True),
         Segment("copied UMI", "N" * 8, "umi", placeholder=True, feature=UMI_FEATURE),
-        role("variable T tract"),
+        T_COPY,
         role("genomic complementary copy"),
-        Segment("kit-compatible 3′ dA tail", "A", inferred=True),
+        ENDPREP_TAIL,
         Segment("adapter 2 arm before dU4", adapter2_left, "r2", inferred=True),
     ], label="inferred released copy and readout lineage")
-    sc.junction("copied target", "kit-compatible 3′ dA tail",
+    sc.junction("copied target", ENDPREP_TAIL.name,
                 "adapter 2 arm before dU4", "inferred ligation boundary")
     sc.note("native target", "Separate strand paths of one candidate duplex after "
                              "USER removal of adapter 1's biotin-bearing loop and "
@@ -147,17 +158,30 @@ def opened_state():
     return sc
 
 
-def post_pcr_state(opened):
-    retained = opened.strands["copied target"].segs[2:5]
-    amplicon = Construct((FINAL_LIBRARY.segments[0], *retained, FINAL_LIBRARY.segments[-1]),
-                         name=FINAL_LIBRARY.name)
+def primer_geometry(opened):
+    copied = opened.strands["copied target"].segs
+    template = Construct(copied, name="Inferred USER-opened target duplex")
+    return PCRGeometry.exact(
+        template, PCRPrimer(FORWARD.name, FORWARD.top(), anneal_nt=len(TRUSEQ_READ1), inferred=True),
+        PCRPrimer(REVERSE.name, REVERSE.top(), anneal_nt=32, inferred=True),
+        statement="Positive contacts on the two USER-opened hairpin arms for the E7335S example. "
+                  "The universal primer pairs through 33 bases on the original strand. The indexed "
+                  "primer contacts the 31-base adapter 2 arm and the adjacent copied-strand dA, leaving its 5′ GT "
+                  "and the index/P7 tail outside the annealed interval.",
+    )
+
+
+def post_pcr_state(opened, geometry):
+    amplicon = pcr_product(geometry, FORWARD, REVERSE,
+                           name="Inferred E7335S TrAEL amplicon", whole_placeholders=True)
     view = Scene.duplex(
-        list(amplicon), label="Expected amplified capture library with the retained target interval",
+        list(amplicon), label="Full-ended E7335S example from the retained target",
         unpaired=tuple(part.name + "'" for part in amplicon if part.is_role_token()))
     for strand in opened.strands.values():
         view.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
                     label="Possible PCR carryover: " + strand.label)
     return view, amplicon
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -180,7 +204,8 @@ def protocol_graph():
  a1=g.input('adapter1','source5′adenylated internal-biotin hairpin1',MaterialKind.ADAPTER,state=adapter1_scene())
  rl=g.input('rna_ligase','T4 RNA ligase2 truncatedKQ/PEG',MaterialKind.CATALYST)
  tagged=g.product('tagged','adapter1-linked native capture strand',MaterialKind.MOLECULAR,state=end_state(tailed=True,tagged=True))
- g.react('ligate1','Ligate activated hairpin1 at25°C overnight',StepKind.LIGATION,((ligation_ready,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.known('single-strand',ligation_ready.state,a1.state,statement='Source rA-tailed3′OH joins activated5′App hairpin1.'))
+ ligate1_condition=g.input('ligate1_condition','25 °C overnight',MaterialKind.CONDITION)
+ g.react('ligate1','Ligate the activated hairpin 1 to the rA-tailed 3′ end',StepKind.LIGATION,((ligation_ready,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),(rl,InputRole.CATALYST),(ligate1_condition,InputRole.CONDITION)),(tagged,),geometry=AdapterLigationGeometry.known('single-strand',ligation_ready.state,a1.state,statement='Source rA-tailed3′OH joins activated5′App hairpin1.'))
  wash=g.input('plug_wash','three Tris washes plus overnight plug wash',MaterialKind.SELECTION)
  washed=g.product('washed','washed capture-tagged plug DNA',MaterialKind.MOLECULAR,state=tagged.state);waste=g.product('free_a1','unligated adapter1/plug-wash material',MaterialKind.WASTE)
  g.react('wash_plug','Wash plug extensively after capture ligation',StepKind.CLEANUP,((tagged,InputRole.TEMPLATE),(wash,InputRole.SELECTION)),(washed,waste));g.discard(waste,'Source plug-wash fraction; no complete depletion claim.')
@@ -204,10 +229,10 @@ def protocol_graph():
  g.react('capture','Bind biotin fragments and wash with salt/TE',StepKind.AFFINITY_CAPTURE,((fragmented,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,uncaptured));g.discard(uncaptured,'Source binding supernatant/washes; exact species partition unassigned.')
  prep=g.input('endprep_mix','NEBNext UltraII EndPrep named in paper; v6.1_5/20 kit interpretation',MaterialKind.CATALYST)
  carrier=g.input('carrier','1ng sonicated salmon-sperm carrier DNA',MaterialKind.MOLECULAR)
- prepared=g.product('prepared','INFERRED—TA-compatible on-bead end-prepared DNA plus carrier',MaterialKind.MOLECULAR,state=endprep_state())
+ prepared=g.product('prepared','INFERRED—TA-compatible on-bead end-prepared DNA plus carrier',MaterialKind.MOLECULAR,state=endprep_state(captured.state))
  g.react('endprep','On-bead EndPrep20°C30min/65°C30min; historical kit revision unassigned',StepKind.END_REPAIR,((captured,InputRole.TEMPLATE),(prep,InputRole.CATALYST),(carrier,InputRole.SPIKE_IN)),(prepared,))
  a2=g.input('adapter2','source5′P hairpin2 with dU4 and terminal*T',MaterialKind.ADAPTER,state=adapter2_scene());ligase=g.input('ligase2','UltraII ligation mix/enhancer',MaterialKind.CATALYST)
- dual=g.product('dual','bead-bound two-hairpin capture DNA plus ligation mixture',MaterialKind.MOLECULAR,state=dual_state(captured.state),inferred=True)
+ dual=g.product('dual','bead-bound two-hairpin capture DNA plus ligation mixture',MaterialKind.MOLECULAR,state=dual_state(prepared.state),inferred=True)
  g.react('ligate2','INFERRED—TA-compatible adapter2 ligation20°C30min',StepKind.LIGATION,((prepared,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known('cohesive',prepared.state,a2.state,statement='Source adapter2 has one3′T outside its31bp stem. Source-named kit EndPrep dA activity described by May2020 manual; exact historical kit revision remains unassigned.'))
  salt=g.input('bead_wash','source salt and0.1×TE bead washes',MaterialKind.SELECTION)
  clean=g.product('clean','washed bead-bound two-adapter material',MaterialKind.MOLECULAR,state=dual.state);dimers=g.product('ligation_waste','ligation supernatant/adapter2 homodimer-containing wash fraction',MaterialKind.WASTE)
@@ -251,12 +276,14 @@ def protocol_graph():
  g.declare_reviewed_scope((program.id,),pcr_source)
  pcr_reagents = {}
  for branch, primer_volume, mix_volume in (('test', '0.4', '5'), ('main', '2', '25')):
-  forward = g.input(branch+'_forward', f'{primer_volume} µl NEBNext Universal primer',
-                    MaterialKind.OLIGO, source=pcr_source)
-  reverse = g.input(branch+'_reverse', f'{primer_volume} µl NEBNext Index primer; member unassigned',
-                    MaterialKind.OLIGO, source=pcr_source)
-  mix = g.input(branch+'_q5', f'{mix_volume} µl Ultra II Q5 PCR master mix',
+  forward = g.input(branch+'_forward', 'NEBNext Universal PCR primer',
+                    MaterialKind.OLIGO, state=FORWARD, inferred=True, source=f"{pcr_source}; {INDEX_REFERENCE}")
+  reverse = g.input(branch+'_reverse', 'NEBNext Index primer (Set 1 family; the paper does not report which member)',
+                    MaterialKind.OLIGO, state=REVERSE, inferred=True, source=f"{pcr_source}; {INDEX_REFERENCE}")
+  mix = g.input(branch+'_q5', 'Ultra II Q5 PCR master mix',
                 MaterialKind.MOLECULAR, source=pcr_source)
+  volumes = g.input(branch+'_volumes', f'{primer_volume} µl of each primer and {mix_volume} µl master mix',
+                    MaterialKind.CONDITION, source=pcr_source)
   enzyme = g.product(branch+'_q5_enzyme', 'Polymerase in this master mix aliquot',
                      MaterialKind.CATALYST)
   components = g.product(branch+'_q5_components', 'Other components of this master mix aliquot',
@@ -265,14 +292,18 @@ def protocol_graph():
   g.react(inventory, 'Identify co-present Q5 master mix contributions', StepKind.GENERIC,
           ((mix,InputRole.TEMPLATE),),(enzyme,components),changes_molecule=False,
           source=pcr_source)
-  g.declare_reviewed_scope((forward.id,reverse.id,mix.id,inventory),pcr_source)
+  g.declare_reviewed_scope((forward.id,reverse.id,mix.id,volumes.id,inventory),pcr_source)
   pcr_reagents[branch] = ((forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
-                         (enzyme,InputRole.CATALYST),(components,InputRole.STRUCTURAL))
- test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=post_pcr_state(test_input.state)[0])
- g.react('test_pcr','Test PCR for 18 cycles',StepKind.PCR,
+                         (enzyme,InputRole.CATALYST),(components,InputRole.STRUCTURAL),
+                         (volumes,InputRole.CONDITION))
+ test_geometry = primer_geometry(test_input.state)
+ test_cycles=g.input('test_pcr_cycles','18 cycles',MaterialKind.CONDITION,source=pcr_source)
+ g.declare_reviewed_scope((test_cycles.id,),pcr_source)
+ test_amp=g.product('test_amp','Test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=post_pcr_state(test_input.state, test_geometry)[0])
+ g.react('test_pcr','Amplify a test aliquot to choose the cycle count',StepKind.PCR,
          ((test_input,InputRole.TEMPLATE),*pcr_reagents['test'],
-          (program,InputRole.CONDITION)),(test_amp,),
-         geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
+          (program,InputRole.CONDITION),(test_cycles,InputRole.CONDITION)),(test_amp,),
+         geometry=test_geometry)
  test_beads=g.input('test_beads','AMPure XP test cleanup',MaterialKind.SELECTION)
  test_clean=g.product('test_clean','Purified test PCR eluate',MaterialKind.MOLECULAR,state=test_amp.state)
  test_waste=g.product('test_waste','Non-retained test PCR cleanup fraction',MaterialKind.WASTE)
@@ -296,25 +327,13 @@ def protocol_graph():
          StepKind.GENERIC,((test_sample,InputRole.TEMPLATE),(test_chip,InputRole.CONDITION)),
          (trace,choice),changes_molecule=False)
  g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
- amplified_view, amplified_reference = post_pcr_state(main_input.state)
+ main_geometry = primer_geometry(main_input.state)
+ amplified_view, amplified_reference = post_pcr_state(main_input.state, main_geometry)
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=amplified_view)
- g.react('indexed_pcr','Main PCR at 98/65 °C using the selected cycle count',StepKind.PCR,
+ g.react('indexed_pcr','Add the sample index and flow-cell ends by PCR',StepKind.PCR,
          ((main_input,InputRole.TEMPLATE),*pcr_reagents['main'],(program,InputRole.CONDITION),
           (choice,InputRole.CONDITION)),(amp,),
-         geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The test product itself is not a production template. The chosen index member and full first-cycle geometry remain open.'))
- native_strand = main_input.state.strands["native target"]
- candidate = PrimerExtension(
-     Construct(native_strand.segs, name="Representative USER-opened native strand"),
-     Construct((Segment("NEBNext Universal primer reference",
-                        NEBNEXT_UNIVERSAL_PRIMER, inferred=True),)),
-     len(ADAPTER1.split("U", 1)[0]) - 8,
-     "The shared Universal primer sequence pairs to the adapter 1 arm in both "
-     "the test and production USER eluate aliquots. The Methods name the same "
-     "primer family for both reactions and cite E7335S as an example. The exact "
-     "historical stock, opposed occupancy and cleavage variants remain open.",
- )
- g.annotate(DetailView("indexed_pcr", "INFERRED — Universal primer on the opened adapter 1 arm",
-                       candidate.statement, state=candidate.rows()))
+         geometry=main_geometry)
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
  clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=amp.state);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','First40µlAMPure cleanup; elute26µl',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical first cleanup fraction.')
@@ -345,7 +364,7 @@ def protocol_graph():
                     MaterialKind.QC, state=eluate.state)
  quantity = g.product('quantity_aliquot', 'Analytical material for KAPA qPCR quantification',
                       MaterialKind.QC, state=eluate.state)
- library = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=eluate.state)
+ library = g.product('library', amplified_reference.name, MaterialKind.LIBRARY, state=eluate.state)
  g.react('allocate_final_qc', 'Reserve analytical material for final library QC', StepKind.SPLIT,
          ((eluate, InputRole.TEMPLATE),), (sizing, quantity, library), changes_molecule=False)
  for key, aliquot, assay in (
@@ -371,8 +390,10 @@ def protocol_graph():
          StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
          (submitted,), changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
- g.sequence(submitted,SequencingPlan(library=amplified_reference,primers=(),acquired_roles=('Read 1',),
+ g.sequence(submitted,SequencingPlan(library=amplified_reference,
+                                 primers=(sp.SeqPrimer("Read 1", "Compatible TruSeq Read 1", TRUSEQ_READ1),),
+                                 acquired_roles=("Read 1",),
                                  read_uses=READ_USES,
-                                 limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
- g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
+                                 limitation='The paper reports 50-base MiSeq or 75-base NextSeq 500 single-end sequencing. The compatible Read 1 contact and the E7335S build are inferred. Exact sequencing-primer stock, i7 member and index acquisition remain open.'))
+ g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','ligate1_condition','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

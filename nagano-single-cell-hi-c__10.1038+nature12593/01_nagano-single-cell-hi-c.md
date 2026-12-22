@@ -19,7 +19,10 @@ phosphate and `*` is a terminal phosphorothioate linkage, as defined by the supp
 These modifications belong to the ligation oligos; the final PCR product is drawn as
 ordinary DNA. The two printed library-amplification primers also end with a terminal
 phosphorothioate linkage. The paper reports 2 × 40 bp reads beginning with the inline
-identification tag, with separate index acquisition unassigned.
+identification tag. 🟢 The printed amplification primers carry no index
+sequence, and Supplementary Information "De-multiplexing and mapping"
+separates the cells of a lane by the 3 bp tags alone (2026-12-20 recheck),
+so the model declares no index read.
 
 ## 3. Distinguishing chemistry
 
@@ -49,7 +52,7 @@ The two printed library primers, each with a terminal phosphorothioate
 linkage, now have source-derived graph states. PCR is followed by removal
 of streptavidin beads, AMPure XP purification and 300–700 bp recovery from a
 2% agarose gel. The graph carries forward the PCR product liquid after streptavidin removal, then the AMPure eluate and gel-recovered library as separate fractions. Both
-source-stated 40-base reads are declared, with separate index acquisition unassigned.
+source-stated 40-base reads are declared; the library has no index read.
 
 🟡 The local CAA adapter and historical paired-end shell are unchanged.
 Known adapter geometry does not validate the heterogeneous pre-PCR contact

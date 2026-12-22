@@ -240,3 +240,29 @@ preparation and archive lengths have separate disclosures. The archived run leng
 do not establish the acquisition mask or lane-to-run crosswalk.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2944787/)
 [Selected blood experiment](https://www.ncbi.nlm.nih.gov/sra/SRX019589)
+
+## Standard PE chemistry and publication review (2026-12-20)
+
+The remaining graph hold (`native_library_geometry`) asked for the exact
+historical adapter stock, occupied PCR sites and run settings. Skene et al.
+2010 Supplemental Experimental Procedures (lines 149–174, re-read) name
+"Ilumina Paired end adaptors", PCR "with primers complementary to the adaptor
+sequences" and "the standard Illumina protocol" on the Genome Analyzer. These
+are standard vendor components. Under the 2026-12-20 project rule the model
+now draws them from the standard Illumina paired-end oligos (`lib/illumina.py`),
+marked 🟡 inferred with the Illumina PE kit named:
+
+- 🟡 Every adapter-bearing state from ligation to the gel-selected library now
+  carries the full inferred PE fork on both ends (PE adapter 1 arm with its
+  3′ dT, PE adapter 2 donor after the insert dA).
+- 🟡 PE PCR Primer 1.0 and 2.0 remain the closed primer views; the sequencing
+  plan now declares the PE Read 1 sequencing primer on the reference amplicon.
+- 🟢 The bounded SRR040506 observation (A + PE adapter 2 donor body in 1,277 of
+  10,000 spots) is consistent with Read 1 running through short inserts into the
+  opposite adapter; it is corroborating, not a junction assignment.
+- The lane-to-run mapping in Table S1 is a deposit detail; each archived run's
+  fixed length is shown separately. The hg18 versus NCBIm37 processing-field
+  conflict stays declared as a `SourceDiscrepancy` on the page.
+
+The page now renders the workflow before the sequencing readout and carries the
+graph-completion marker.

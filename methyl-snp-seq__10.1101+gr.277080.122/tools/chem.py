@@ -11,7 +11,10 @@ from dumbbell import Dumbbell
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,
                             MaterialKind as K, InputRole as R, StepKind as S, SourceItem,
-                            SequencingPlan, Terminal, Disposition)
+                            SequencingPlan, Terminal, Disposition, SourceClaim, SourceCoverage,
+                            SourceDiscrepancy)
+from illumina import P5, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_I5_SET1, NEBNEXT_I7_SET1
+import seqprimers as sp
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
@@ -43,7 +46,7 @@ def open_duplex_end(*, tailed=False, region=None):
     return view
 
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None,output_kind=K.MOLECULAR):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None,output_kind=K.MOLECULAR,adapter_state=None,ligation_geometry=None):
     inputs=[(x,R.TEMPLATE)];kwargs={}
     if kind==S.FRAGMENTATION:
         conditions=g.input(key+'_reagent',reagent,K.CONDITION);inputs.append((conditions,R.CONDITION))
@@ -57,12 +60,14 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
             molecules=g.product(key+'_molecules',nt_label,K.MOLECULAR);conditions=g.product(key+'_conditions',label+'; actualsourcebuffer/conditions',K.CONDITION)
             parts=[enzyme,molecules,conditions]
             if kind==S.LIGATION:
-                adapter=g.product(key+'_adapter','Actualsource1ul7.5uMmethylatedadapter fromsameaddedreagentgroup; fullhistoricalendsunassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter full geometry unassembled]'));parts.append(adapter);inputs.append((adapter,R.STRUCTURAL))
+                adapter=g.product(key+'_adapter','Methylated adapter E7165 from the same added reagent group',K.ADAPTER,state=adapter_state or scene(key+'_adapter','[source adapter full geometry unassembled]'),inferred=adapter_state is not None);parts.append(adapter);inputs.append((adapter,R.STRUCTURAL))
             g.react(key+'_components','Actualaddedrecipefunctions; notextra freshdoses orunreportedcommercialpremix',S.GENERIC,((group,R.TEMPLATE),),parts,changes_molecule=False)
             inputs.extend(((enzyme,R.CATALYST),(molecules,R.STRUCTURAL),(conditions,R.CONDITION)))
         else:inputs.append((group,R.STRUCTURAL))
     if kind==S.MAGIC:kwargs['reason']='Sourceoperation established; occupiedmolecules/historicalgeometryunassembled, no sourceabsenceclaim.'
-    if kind == S.LIGATION:
+    if kind == S.LIGATION and ligation_geometry is not None:
+        kwargs['geometry'] = ligation_geometry(x.state, adapter.state)
+    elif kind == S.LIGATION:
         kwargs['geometry'] = AdapterLigationGeometry.unavailable(
             'The supplementary recipe specifies E7165 in E7140. Main Methods name E7536, '
             'which the manufacturer lists separately. The single 3′ dA end is on the '
@@ -160,27 +165,75 @@ def selected(g,key,x,label):
     take=g.product(key+'_selected',label,x.kind,state=x.state,chemical_state=x.chemical_state);rest=g.product(key+'_remainder','Untransferredsource stock; laterfateunassigned',x.kind,state=x.state,chemical_state=x.chemical_state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferredactualsource stock.'));return take
 
+ADAPTER_SOURCE = ('Published Supplemental Protocol Step 5 (NEB methylated adapter E7165 from E7140) and '
+                  'main Methods (Y-shaped methylated Illumina adapter). INFERRED arms: standard TruSeq-type '
+                  'NEBNext adapter sequences (lib/illumina.py); NEB does not print the E7165 oligos or the '
+                  'joining loop or fork.')
+LANE_IDENTIFIER = 'ATTACTCGCCTATCCT'   # Supplemental Materials, BAM header PU for SRR19719032
+if revcomp(NEBNEXT_I7_SET1['i701']) + NEBNEXT_I5_SET1['i503'] != LANE_IDENTIFIER:
+    raise ValueError('lane identifier no longer matches the NEBNext i701/i503 index reads')
+I5 = feature('sample_i5', 'sample_index', 'unknown')
+I7 = feature('sample_i7', 'sample_index', 'unknown')
+READ1_ARM = TRUSEQ_READ1                 # 3′-dT adapter strand, read 1 side
+READ2_ARM = revcomp(TRUSEQ_READ2)[1:]    # phosphorylated adapter strand after the dA
+
+
+def y_adapter_view(*, joined=None):
+    """INFERRED standard Y-adapter end; with ``joined`` the local sealed junction."""
+    stem = Segment('adapter 5′ strand stem', READ2_ARM[:12], inferred=True)
+    arm = Segment('adapter 5′ strand Read 2-side arm', READ2_ARM[12:], inferred=True)
+    partner_arm = Segment('adapter 3′ strand Read 1-side arm', READ1_ARM[:-13], inferred=True)
+    partner_stem = Segment('adapter 3′ strand stem', READ1_ARM[-13:-1], inferred=True)
+    dt = Segment('adapter 3′ dT', READ1_ARM[-1], inferred=True)
+    sc = Scene()
+    if joined is None:
+        sc.strand('adapter 5′ strand', [stem, arm], mod5='phosphate',
+                  label='INFERRED — phosphorylated methylated-adapter strand')
+        sc.anneal('adapter 3′ strand', [partner_arm, partner_stem, dt], to='adapter 5′ strand',
+                  pair=(partner_stem.name, stem.name), unpaired=(partner_arm.name,),
+                  label='INFERRED — methylated-adapter strand with 3′ dT')
+        sc.ligation_end('adapter 3′ strand', dt.name, kind='cohesive', polarity='3-prime',
+                        owner='adapter')
+        return sc
+    tail = Segment('ligated dA', 'A', inferred=True)
+    sc.strand('top', [joined, tail, stem, arm], label='INFERRED — open end sealed to the adapter')
+    sc.anneal('bottom', [partner_arm, partner_stem, dt, *complement_segments([joined])], to='top',
+              pair=(partner_stem.name, stem.name), unpaired=(partner_arm.name,),
+              label='INFERRED — adapter strand joined to the opposite DNA strand')
+    sc.junction('top', tail.name, stem.name, 'inferred seal')
+    sc.note('top', 'The hairpin closes the other end, outside this regional view. '
+                   'The loop or fork joining the adapter arms is not printed.')
+    return sc
+
+
 def linked_library_state(*, amplified: bool, duplex: bool = True) -> Scene:
     """Track the selected topology shown in main Fig. 1A and Supplemental Fig. 1A."""
     parts = [
-        role("P5-side adapter region; exact sequence unassigned", inferred=True),
+        Segment('Read 1-side adapter arm', READ1_ARM, inferred=True),
         role(
             "DNA descendant of converted original region" if amplified
             else "original DNA region with bisulfite-derived U and retained 5mC",
             inferred=True,
         ),
-        role("retained hairpin-derived junction; boundaries unassigned", inferred=True),
+        role("retained hairpin-derived junction", inferred=True),
         role(
             "DNA descendant of protected copy" if amplified
             else "synthetic protected DNA copy with 5mC",
             inferred=True,
         ),
-        role("P7-side adapter region; exact sequence unassigned", inferred=True),
+        Segment('Read 2-side adapter arm', 'A' + READ2_ARM, inferred=True),
     ]
+    if amplified:
+        parts = [Segment('P5', P5, 'p5', inferred=True),
+                 Segment('i5 index', 'N' * 8, 'cbc', feature=I5, placeholder=True, inferred=True),
+                 *parts,
+                 Segment('i7 index', 'N' * 8, 'cbc', feature=I7, placeholder=True, inferred=True),
+                 Segment('P7 complement', P7_RC, 'p7', inferred=True)]
     if amplified and duplex:
         sc = Scene.duplex(
-            [replace(part, top="XXX...XXX") for part in parts],
-            label="selected indexed PCR duplex")
+            [replace(part, top="XXX...XXX") if part.placeholder and part.feature is None else part
+             for part in parts],
+            label="INFERRED — indexed PCR duplex")
         sc.labels("top")
     else:
         sc = Scene()
@@ -189,6 +242,12 @@ def linked_library_state(*, amplified: bool, duplex: bool = True) -> Scene:
     sc.strand("other", [role("other recovered molecules and reaction products; amounts unassigned")],
               label="other material may remain")
     return sc
+
+
+def final_library():
+    """Top strand of the inferred indexed library used for the readout."""
+    segs = linked_library_state(amplified=True).strands['top'].segs
+    return Construct(segs, name='INFERRED Methyl-SNP-seq indexed library')
 
 
 def graph_for_scope(targeted=False):
@@ -315,18 +374,16 @@ def graph_for_scope(targeted=False):
         'a_tail_reagent', 'a_tail_components', 'a_tail', 'tail_cooling', 'cool_tailed_dna',
         'tail_cleanup_condition', 'tail_cleanup',
     ), tail_source)
-    adapted_state = Scene.duplex(
-        [Segment('Retained paired genomic interval adjacent to the methylated adapter',
-                 'X' * 24, placeholder=True)],
-        label='Selected duplex interior after methylated Y-adapter ligation',
-    )
-    adapted_state.note('top', 'The methylated adapter joins the open dA-tailed side. The opposite '
-                       'side remains a hairpin. The duplex window shows neither junction at base '
-                       'resolution, and the supplier identity discrepancy remains open.')
-    x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,
+    adapted_state = y_adapter_view(joined=x.state.strands['top'].segs[0])
+    def y_geometry(substrate, adapter):
+        return AdapterLigationGeometry.known(
+            'cohesive', adapter, substrate,
+            statement='INFERRED — the standard methylated-adapter 3′ dT pairs with the single '
+                      '3′ dA at the open end. ' + ADAPTER_SOURCE)
+    x=op(g,'y_adapter',x,'INFERRED — ligate the methylated Y adapter to the open dA-tailed end',S.LIGATION,
          reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',
-         product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled',
-         state=adapted_state)
+         product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes',
+         state=adapted_state, adapter_state=y_adapter_view(), ligation_geometry=y_geometry)
     dilution_source = "Published Supplemental protocol, Step 5, Ligation to the methylated Illumina adapter"
     adjustment = g.input('ligation_volume_adjustment', 'Adjust the ligation mixture volume to 50 µL',
                          K.CONDITION, source=dilution_source)
@@ -396,22 +453,34 @@ def graph_for_scope(targeted=False):
     g.react('pcr_mix_inventory', 'Identify the co-present master-mix components', S.GENERIC,
             ((mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
             source=pcr_source, changes_molecule=False)
-    forward = g.input('pcr_forward', 'Study indexing PCR forward contribution; order unresolved',
-                      K.OLIGO, source=pcr_source)
-    reverse = g.input('pcr_reverse', 'Study indexing PCR reverse contribution; order unresolved',
-                      K.OLIGO, source=pcr_source)
+    index_source = (pcr_source + ' INFERRED standard NEBNext dual-index primer family '
+                    '(P5–i5–TruSeq Read 1 and P7–i7–TruSeq Read 2, lib/illumina.py); the study names '
+                    'neither primer, and E7140 supplies EM-seq index primers with the E7165 adapter.')
+    forward = g.input('pcr_forward', 'INFERRED — i5 indexing primer (P5, i5, Read 1 site)',
+                      K.OLIGO, source=index_source, inferred=True,
+                      state=Construct([Segment('P5', P5, 'p5', inferred=True),
+                                       Segment('i5 index', 'N' * 8, 'cbc', feature=I5,
+                                               placeholder=True, inferred=True),
+                                       Segment('Read 1 site', TRUSEQ_READ1, inferred=True)]))
+    reverse = g.input('pcr_reverse', 'INFERRED — i7 indexing primer (P7, i7, Read 2 site)',
+                      K.OLIGO, source=index_source, inferred=True,
+                      state=Construct([Segment('P7', revcomp(P7_RC), 'p7', inferred=True),
+                                       Segment('i7 index', 'N' * 8, 'cbc', feature=I7,
+                                               placeholder=True, inferred=True),
+                                       Segment('Read 2 site', TRUSEQ_READ2, inferred=True)]))
     program = g.input('pcr_program', 'Eight study library amplification cycles',
                       K.CONDITION, source=pcr_source)
     amplified = g.product('pcr_product', 'Indexed PCR descendants and reaction remnants', K.LIBRARY,
-                          state=linked_library_state(amplified=True))
+                          state=linked_library_state(amplified=True), inferred=True)
     g.react('pcr', 'Amplify the bisulfite-converted library using the reported M0597 mix',
             S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
                     (program, R.CONDITION)), (amplified,), source=pcr_source,
             geometry=PCRGeometry.unavailable(
-                x.state, reason='The indexed PCR uses separately supplied primers. Their study '
-                                'orders and contacts on the converted adapter-bearing strands '
-                                'remain open. The supplement reports eight cycles.'))
+                x.state, reason='INFERRED standard index primers. The first contacts on the converted '
+                                'adapter-bearing strand depend on the adapter cytosine methylation, '
+                                'which NEB does not print, so they are not drawn. The supplement '
+                                'reports eight cycles.'))
     g.declare_reviewed_scope((mix.id, forward.id, reverse.id, program.id,
                               'pcr_mix_inventory', 'pcr'), pcr_source)
     x = amplified
@@ -441,7 +510,8 @@ def graph_for_scope(targeted=False):
         g.react('target_pcr_primer_inventory', 'Track unresolved primer roles in the reported supply',
                 S.GENERIC, ((unresolved_primers,R.TEMPLATE),), (p5_role,p7_role),
                 changes_molecule=False, source=capture_source)
-        state = Scene.duplex([replace(part, top="XXX...XXX") for part in x.state.strands["linked"].segs],
+        state = Scene.duplex([replace(part, top="XXX...XXX") if part.placeholder and part.feature is None else part
+                              for part in x.state.strands["linked"].segs],
                              label="INFERRED — representative postcapture PCR duplex")
         amplified = g.product('target_pcr_product', 'Amplified exome library', K.LIBRARY,
                               state=state, inferred=True)
@@ -508,29 +578,62 @@ def graph_for_scope(targeted=False):
                     else 'Whole-genome NA12878 replicate 1, lane 1 (GSM6248710) is archived as '
                          'paired-end SRR19719032. The archive stores two fixed 100-base reads '
                          'per spot, matching the Methods. '
-                         'The supplement records ATTACTCGCCTATCCT in this lane’s header. '
-                         'Its physical index positions and acquisition orientation remain open.')
-    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                         'The supplement records ' + LANE_IDENTIFIER + ' in this lane’s header. '
+                         'Its halves equal the index reads of the NEBNext i701 and i503 primers; '
+                         'the study does not name its index primers.')
+    g.sequence(submitted, SequencingPlan(library=final_library(),
+                               primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['I2'], sp.TRUSEQ['R2']),
+                               acquired_roles=('Read 1', 'Read 2'),
+                               unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
                                read_lengths={'Read 1':100, 'Read 2':100}, read_uses=read_uses,
                                deposited_reads=() if targeted else (NA12878_WGS_DEPOSIT,),
-                               limitation='Human NovaSeq 6000. ' + sample_scope + ' The native '
-                                          'sequencing-primer landing and index acquisition remain open. '
-                                          + NAME_BOUNDARY))
+                               limitation='Human NovaSeq 6000. ' + sample_scope + ' INFERRED — '
+                                          'standard TruSeq sequencing primers on the standard adapter '
+                                          'arms; index read lengths are not reported.'))
     g.add_source_item(SourceItem(
         'pending', 'Historical NEB adapter/end preparation and incision, Abcam revision and optional Twist capture',
         'The Abcam product-family workup is supported by a candidate booklet. The actual study revision '
         'and full hairpin, Y-adapter, primer and read geometry remain open.'))
+    # 2026-12-21 review: the hairpin is printed in full (main Methods, SI Step 3); E7546 end prep,
+    # M0367 ligation, M0280/M0304 incision and M0597 PCR are unmodified standard NEB reagents, and
+    # the E7165 adapter arms and index primers are standard NEBNext/TruSeq chemistry drawn as
+    # inferred (user rule 2026-12-20). The Abcam workup is the kit's own column procedure; the
+    # Twist capture is the separate exome branch, not this whole-genome route.
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'pcr'))
+    for target, title, claims, choice, evidence, uncertainty in (
+        ('y_adapter', 'Methylated adapter catalogue identity',
+         (SourceClaim('Main Methods, library preparation (PMC9808626 line 156)',
+                      'Y-shape methylated Illumina adapter (NEB methylated adapter, E7536)'),
+          SourceClaim('Supplemental Protocol Step 5 (p. 8)',
+                      'NEB methylated adapter (NEB E7165 included in the E7140 kit)')),
+         'The drawing follows the supplementary Step 5 at the dA-tailed end, with standard TruSeq-type arms.',
+         'The NEB E7140 specification lists E7165 as the NEBNext EM-seq Adaptor; NEB lists E7536 in the '
+         'older E7535 kit. Both carry the standard Illumina adapter arms used for the readout.',
+         'Which adapter was used, and the loop or fork joining its arms, remain unresolved.'),
+        ('nick', 'Endonuclease at the hairpin uracil',
+         (SourceClaim('Main Methods, library preparation (PMC9808626 line 156)', 'EndoVI (NEB, M0304)'),
+          SourceClaim('Supplemental Protocol Step 4 (p. 8)', 'Endonuclease IV (NEB M0304)')),
+         'The model uses Endonuclease IV.',
+         'NEB catalogue number M0304 is Endonuclease IV; "EndoVI" is not an NEB product name.',
+         'None for the drawn incision; the main-text name is taken as a typographical slip.'),
+        ('bisulfite', 'Bisulfite kit catalogue number',
+         (SourceClaim('Main Methods, library preparation (PMC9808626 line 156)',
+                      'Abcam Fast Bisulfite conversion kit (Abcam, ab117127)'),
+          SourceClaim('Supplemental Protocol Step 6 (p. 8)', 'Fast Bisulfite Conversion kit (Abcam ab11727)')),
+         'The model uses ab117127 and its booklet for the column workup.',
+         'Abcam sells the Fast Bisulfite Conversion Kit as ab117127; the supplement drops one digit.',
+         'The exact booklet revision used is not stated.'),
+    ):
+        g.annotate(SourceDiscrepancy(target, title, claims, choice, evidence, uncertainty))
     return g
 
 def protocol_graph():return graph_for_scope()
 PAGE_FILE = 'methyl-snp-seq.html'
 
 def render_page():
-    import seqprimers as sp
-    from protocol_views import render_annotations
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
-    plan = graph.sequencing['submitted_library']
+    graph = protocol_graph().require_publishable()
     title = 'Methyl-SNP-seq'
     states = graph.materials
     ready = states['end_repair_product']
@@ -543,45 +646,53 @@ def render_page():
          'UDG and Endonuclease IV create the incision used for copying.'),
         ('nick_translate_product', 'Copy the genomic strand with protected cytosines',
          'The copied strand preserves the base information from the original DNA.'),
-        ('y_adapter_product', 'Attach a methylated adapter at the opened end',
-         'The opposite end retains its hairpin. The native adapter junction remains open.'),
+        ('a_tail_product', 'Add a single dA at the open end',
+         'The opposite end keeps its hairpin.'),
+        ('y_adapter_product', 'INFERRED — attach the methylated adapter at the open end',
+         'Standard adapter arms; the loop or fork joining them is not printed.'),
         ('desulfonated_dna', 'Recover the two linked channels after bisulfite treatment',
-         'Original unprotected cytosines become uracil. The protected copy retains its C bases.'),
-        ('submitted_library', 'Copy and recover the linked library',
-         'The indexed DNA carries both channels for sequencing.'),
+         'Original unprotected cytosines become uracil. The protected copy and the methylated '
+         'adapter arms retain their C bases.'),
+        ('pcr_product', 'INFERRED — copy the linked strand with index primers',
+         'The indexed DNA carries both channels between P5 and P7.'),
     ):
         output = states[key]
         route.react(action, output.state.rows(), name=action, note=note)
-    return "\n".join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_methyl_snp.html">Research notes</a></p>',
-        info('Private preview of the human whole-genome library.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'Converted original-strand sequence for methylation calls', 'include'),
-             sp.read_spec('Read 2', plan.read_lengths['Read 2'],
-                          'Protected copy for sequence comparison and variant calls', 'include')),
-            plan.limitation),
-        info('The NA12878 archive stores both 100-base mates. The published analysis '
-             'trims the adapter families and drops the final base from each mate. At a '
-             'shared genomic position, T on the converted original and C on the '
-             'protected copy support an unmethylated C. C on both supports 5mC.'),
-        panel(graph.materials['submitted_library'].state.rows(),
-              caption='INFERRED — selected indexed library topology. The hairpin links '
-              'descendants of the original genomic strand and protected copy in the same '
-              'library molecule. Native sequencing and index contacts remain unresolved.'),
+    readout = SequencingReadout(
+        'submitted_library',
+        caption='INFERRED — indexed Methyl-SNP-seq library with standard TruSeq read primers',
+        note='Read 1 reads the converted original strand for methylation calls; Read 2 reads the '
+             'protected copy for sequence and variant calls. The published analysis trims the adapter '
+             'and hairpin motifs and drops the final base of each mate. At a shared genomic position, '
+             'T on the converted original and C on the protected copy support an unmethylated C; C on '
+             'both supports 5mC.')
+    return assemble_page(graph, (
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p><a href="01_methyl_snp.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>Hairpins close both ends of each human genomic fragment. Nick translation from the hairpin '
+        'uracil copies one genomic strand with 5-methyl-dCTP, leaving a molecule with one hairpin and '
+        'one open end. A methylated adapter joins the open end, bisulfite converts only the original '
+        'strand, and PCR copies the linked original and protected strands into one indexed library. '
+        'The example is the NA12878 whole-genome library.</p>',
+        info('INFERRED — the adapter arms, index primers and read primers follow standard NEBNext/TruSeq '
+             'sequences; the study names the adapter but neither index primer. The hairpin sequence is '
+             'published. Index read lengths and the joining loop or fork of the adapter are not reported.'),
+        AnnotationSlot.INTRO,
         '<h2>From the genomic fragment to paired methylation and sequence reads</h2>',
         workflow_panel(route),
-        info('Main Methods name NEB E7536 for the methylated adapter. Supplemental Step 5 '
-             'names E7165 from E7140. The drawing follows the latter at the dA-tailed end. '
-             'Main Methods name Abcam ab117127 and Supplemental Step 6 prints ab11727. '
-             'The ab117127 booklet supports the conditional column workup.'),
         '<details><summary>Full whole-genome preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
+        '</details>',
+        '<details><summary>Hairpin and adapter contacts</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        readout.render_library(graph),
+        AnnotationSlot.SEQUENCING,
+        '</section>',
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -604,6 +715,15 @@ def selftest():
     c('WGS lane stores fixed 100-base mates',
       tuple((item.accession, item.reads) for item in wgs_plan.deposited_reads),
       (('SRR19719032', (('Read 1', 100), ('Read 2', 100))),))
+    c('Reviewed source holds are accounted for', g.publication_problems(), [])
+    c('Final library carries the Read 1 arm before the converted original',
+      [s.name for s in final_library().segments][2:4],
+      ['Read 1-side adapter arm', 'DNA descendant of converted original region'])
+    supp = Source(sources_root()/'methyl-snp-seq__10.1101+gr.277080.122'/'gr.277080.122_supp_supp_gr.277080.122_Supplemental_Materials.pdf.txt','get_sources --slugs methyl-snp-seq__10.1101+gr.277080.122')
+    if have(c, supp, label='published supplement'):
+        text = supp.path.read_text()
+        c('lane identifier printed in the supplement', LANE_IDENTIFIER in text, True)
+        c('supplement names E7165 from E7140', 'NEB E7165 included in the E7140 kit' in text, True)
     c('WGS deposit does not transfer to the targeted library',
       graph_for_scope(True).sequencing['submitted_library'].deposited_reads, ())
     q=Source(sources_root()/'methyl-snp-seq__10.1101+gr.277080.122'/'gr.277080.122_PMC9808626.xml.txt','get_sources --slugs methyl-snp-seq__10.1101+gr.277080.122')

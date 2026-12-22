@@ -9,7 +9,7 @@ from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
                             InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
-                            SourceItem, StepKind as S, Terminal)
+                            SourceItem, SourceCoverage, SourceClaim, SourceDiscrepancy, StepKind as S, Terminal)
 
 CONTROLS={'GC30': 'CAATTTGTGTTAGAATCGTTTGATTATACATAGTTTTCTGCTAATGACTCAACATATGCTATCTTTCTATATTCAGAGTCACCTTCATAATTGTCTATCATAGTTCGTATTATACAGTATATTAGTCGTGACTATTAATGTGGAATACCA', 'GC40': 'CCTATTCTCCTACGATACTATATATGATCCGCGTTATGGAACGTCCATATAAGTAGAAGTAAGTAGTTGATTGGTACTACGTAGAGCCAAGTGTCCGTTATACCCGAACGTGCTACACTTGCACATCAGGTAATTATAGAACGTCATTAA', 'GC50': 'CCTCATAGATACTTGTCCTTGCGAGGAAGTTTCGTTCGCTTGGCTTCTGCAAGAAGGCCGAAGCGCGCCTTAGCTAAGTTGTATCGGGGTCTTATACCTTGTAGCGACGGATAATGTGCGCACTAAGCAATAACGTTGCAACGACCCTAG', 'GC60': 'CGGCTACCGCTGCCATGCCGTATTATCGATAGGAACACGGGTCAGGGAGGACCTGCTCCACTGCCACGTTTGCAGCGACATCTCGGTCGTCGTCGCATAGGGTTGCTTCGGTTAGCGCCTACTGTGCGCTATTCCAAGTTCGCCGCCGAG', 'GC70': 'CGGCGGAATTGCCAGCACCGCGTGGGCTCTGGGAGCTTCACCCGCCCAACACGGTCACGCCGCCGGATACTGCGTGGATTGGCTCGGCCAGCGCTCCACCGGCTCCCTGCTGCCCGCGGTTGGGTTTTGTGGCTGCGCGGTGAGGCCAGA'}
 SOURCE='PublishedDeaton2016 eLife15316v2 mainMethods349–355/385, originalPDFp18 units; publishedS5wholeworkbook. Only source0hr H3.3ESC arm here; othertimes/variantsnotanotherprotocol.'
@@ -22,6 +22,8 @@ BARCODED_PRIMER_END = 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
 A_U1 = 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 A_U2 = 'GATCGGAAGAGCACACGTCTGAACTCCAGTCAC'
 PCR_U = 'AATGATACGGCGACCACCGAGATCT' + A_U1
+import seqprimers as sp
+SEQ_PRIMERS = (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
 PE50_ARCHIVE = DepositedReadLayout('SRR3203856', (('Read 1', 50), ('Read 2', 50)),
                                     'https://www.ncbi.nlm.nih.gov/sra/SRR3203856')
 
@@ -54,44 +56,34 @@ def selected_ligation(insert, adapter):
 
 
 def render_page():
- from page import head
- from protocol_views import deposited_read_layouts, render_annotations
- from seqprimers import read_spec, read_spec_table
+ from page import head, info
+ from protocol_views import SequencingReadout, assemble_page, deposited_read_layouts
 
- graph = protocol_graph()
+ graph = protocol_graph().require_publishable()
  plan = graph.sequencing['submitted']
- start = graph.materials['quantified']
- route = Workflow(MolecularState('Recovered 0 h ESC chromatin DNA', tuple(start.state.rows())),
+ start = graph.materials['bowman_tail_cleanup_kept']
+ route = Workflow(MolecularState('End-polished, dA-tailed time-zero ChIP DNA', tuple(start.state.rows())),
                   track_graph=False)
  for key, title, caption in (
-     ('bowman_blunt', 'Polish the genomic duplex ends',
-      'The cited method gives the selected duplex blunt ends with a 5′ phosphate on each strand.'),
-     ('bowman_tailed', 'Add the compatible 3′ dA ends',
-      'The selected duplex acquires one 3′ dA at each end.'),
      ('bowman_adapted', 'Join the universal adapters',
-      'The cited Bowman oligo table supports the paired stem and the dT junction. '
-      'The two fork arms remain separate until copying.'),
+      'The Bowman adapter seals its 3′ dT to each dA end. The two fork arms remain separate until copying.'),
      ('bowman_amplified', 'Add the sample index during amplification',
       'The indexed primer places a six-base sample barcode in the copied library. '
       'The actual barcode member used for this sample remains open.'),
  ):
   output = graph.materials[key]
   route.react(title, output.state.rows(), name=title, note=caption)
- return '\n'.join((
-     head(graph.name), '<main class="wrap"><h1>time-ChIP</h1>',
-     '<p><a href="01_time-chip.html">Research notes</a></p>',
-     '<p>The 0 h mouse ESC library measures DNA associated with the pulse-labeled H3.3 cohort.</p>',
-     '<h2 id="sequencing-readout">Sequencing readout</h2>',
-     read_spec_table((
-         read_spec('Read 1', plan.read_lengths['Read 1'],
-                   'Genomic fragment from one end, or synthetic normalization DNA', 'include'),
-         read_spec('Read 2', plan.read_lengths['Read 2'],
-                   'Genomic fragment from the opposite end, or the corresponding spike-in mate', 'include'),
-     ), plan.limitation),
-     '<p>Spike-in pairs measure normalization counts. The study does not specify when the '
-     'synthetic control entered library preparation. The printed wash-buffer value of '
-     '500 M NaCl is unresolved.</p>',
-     '<h2>From the recovered chromatin DNA to the indexed library</h2>',
+ return assemble_page(graph, (
+     head(graph.name), '<main class="wrap" data-protocol-complete="true"><h1>time-ChIP</h1>',
+     info('time-ChIP biotin-labels a pulse of SNAP-tagged H3.3 in living cells, captures the '
+          'labelled nucleosomes after MNase digestion and sequences their DNA. The time-zero mouse ESC '
+          'library measures DNA associated with the freshly labelled H3.3 cohort. '
+          '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+     info('INFERRED — the library steps follow the cited Bowman et al. (2013) method. The synthetic '
+          'spike-in is drawn entering before end polishing; the paper says only that it was added '
+          'to each library. The printed wash-buffer value of 500 M NaCl is unresolved.'),
+     AnnotationSlot.INTRO,
+     '<h2>From the dA-tailed ChIP DNA to the indexed library</h2>',
      workflow_panel(route),
      '<details><summary>Full 0 h capture, library preparation and submission</summary>',
      workflow_panel(workflow_from_protocol_graph(graph, 'submitted')),
@@ -99,9 +91,14 @@ def render_page():
      '<details><summary>Synthetic normalization control mixture</summary>',
      workflow_panel(workflow_from_protocol_graph(graph, 'spike_aliquot'), reference=True),
      '</details>',
-     '<details><summary>Bowman contacts and matched run</summary>',
-     render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-     deposited_read_layouts(plan), '</details>',
+     '<details><summary>Bowman contacts</summary>',
+     AnnotationSlot.AFTER_WORKFLOW, '</details>',
+     SequencingReadout('submitted', note=(
+         'Paired 50-base reads map the two ends of each genomic or spike-in insert. Spike-in pairs '
+         'give the normalization counts between time points.'),
+         caption='INFERRED — Bowman indexed library and read directions'),
+     '<details><summary>Matched 0 h run</summary>', deposited_read_layouts(plan), '</details>',
+     '<p class="research-notes"><a href="01_time-chip.html">Research notes</a></p>',
      '</main>',
  ))
 
@@ -187,6 +184,15 @@ def protocol_graph():
  g.mark_terminal(Terminal(spikerest.id, Disposition.UNRESOLVED, 'Unused stock amount and fate unassigned.'))
  bowman='Bowman et al. 2013, doi:10.1186/1471-2164-14-466, Methods: End preparation and adapter ligation; Library amplification by qPCR'
  insert=Construct([insert_segment])
+ spiked_state = Scene.duplex([insert_segment], label='Selected recovered ChIP DNA')
+ spiked_state.strand('GC50 control', [Segment('GC50', CONTROLS['GC50'][:24]),
+                                      Segment('rest of GC50', 'X' * 8, placeholder=True)],
+                     label='Representative synthetic control fragment (one of five)')
+ spiked = g.product('spiked_dna', 'ChIP DNA with the synthetic control added before library preparation',
+                    K.MOLECULAR, state=spiked_state, inferred=True, source=SOURCE)
+ g.react('spike_in_pool', 'INFERRED — add the synthetic control before end polishing', S.POOL,
+         ((retained, R.TEMPLATE), (spike, R.TEMPLATE)), (spiked,), source=SOURCE)
+ retained = spiked
  end_mix=g.input('bowman_end_mix','T4 DNA polymerase, Klenow polymerase and T4 PNK in the cited method',
                  K.CATALYST,source=BOWMAN_WORKUP)
  blunt=g.product('bowman_blunt','Representative blunt ChIP DNA',K.MOLECULAR,
@@ -267,11 +273,9 @@ def protocol_graph():
                        state=second_copy.rows()))
  recovered=cleanup(g,'bowman_pcr_cleanup',amplified,'Bowman 1.0× SPRI recovery after amplification')
  library=g.product('library','Source time-ChIP library containing spike-in DNA',K.LIBRARY,
-                   state=recovered.state)
- g.react('library_preparation','Represent the reported spike-in contribution with timing unresolved',
-         S.MAGIC,((recovered,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),
-         reason='The spike is a dependency of the reported library. Its addition stage and processing '
-                'relative to the inherited molecular steps remain unassigned.')
+                   state=second_copy.product('INFERRED — indexed time-ChIP library'))
+ g.react('library_identity','Retain the recovered indexed library with its spike-in copies',S.GENERIC,
+         ((recovered,R.TEMPLATE),),(library,),changes_molecule=False,source=BOWMAN_WORKUP)
  run_source = 'Published eLife.15316 v2, Illumina HiSeq library preparation and sequencing'
  instrument = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
  submitted = g.product('submitted', 'Selected time-ChIP library at sequencing submission',
@@ -281,10 +285,10 @@ def protocol_graph():
          changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
  g.sequence(submitted,SequencingPlan(
-         acquired_roles=('Read 1', 'Read 2'),
+         library=submitted.state, primers=SEQ_PRIMERS,
+         acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)',),
          read_lengths={'Read 1': 50, 'Read 2': 50},
-         read_uses={'Read 1': 'Map one end of the genomic or spike-in insert',
-                    'Read 2': 'Map the opposite end of the same insert'},
+         read_uses={'Read 1': 'include', 'Read 2': 'include'},
          deposited_reads=(PE50_ARCHIVE,),
          limitation='Matched 0 h H3.3 ESC run SRR3203856 records two fixed 50-base reads '
                     'on HiSeq 2500. The inferred sample index comes from the delegated '
@@ -314,14 +318,36 @@ def protocol_graph():
  g.declare_reviewed_scope((*[stock.id for stock in stocks], 'controls_pool', 'spike_allocation'),
                           'Published eLife.15316 v2 line 385 and Supplementary file 5. '
                           'The controls and scaling rule are reported; addition stage stays open.')
- g.declare_reviewed_scope(('library_preparation',),
-                          'Published eLife.15316 v2 line 385 establishes the control contribution '
-                          'and leaves its physical transfer relative to Bowman library preparation open.')
+ g.declare_reviewed_scope(('spike_in_pool', 'library_identity'),
+                          'Published eLife.15316 v2 line 385: the control is added to each library and '
+                          'is sequenced and mapped, so it must enter before adapter ligation; addition '
+                          'before Bowman end polishing is inferred.')
  g.add_source_item(SourceItem('pending','Native control transfer and selected sample index',
                               'Bowman Additional files 1 and 2 supply the oligo family and '
                               'reference workup. Native spike-in addition and end chemistry, '
                               'actual occupied sites and selected index remain open.'))
+ g.cover_source_item(SourceCoverage('pending', 'modelled', 'spike_in_pool', reason=PENDING_REVIEW))
+ g.annotate(SourceDiscrepancy(
+     'bead_wash1', 'NaCl concentration of the bead wash buffer',
+     (SourceClaim('Published eLife.15316 v2, Materials and methods, time-ChIP pulldown (line 353; PDF p. 18)',
+                  'Wash buffer: 20 mM Hepes pH 7.7, 20 mM KCl, 500 M NaCl, 3 mM CaCl2, 5 mM EGTA, 0.5% NP40'),
+      SourceClaim('Same paragraph, nuclei digestion buffer and DNA elution buffer',
+                  'The chromatin and elution buffers print 300 mM and 100 mM NaCl')),
+     'The model keeps the printed value as unresolved and does not normalize it.',
+     'A 500 M NaCl solution is physically impossible (NaCl saturates near 6 M); every other '
+     'component is printed in mM, so a unit error such as 500 mM is likely.',
+     'The intended concentration is not stated elsewhere in the paper.'))
  return g
+
+
+PENDING_REVIEW = (
+    'Reviewed 2026-12-21: published eLife.15316 v2 Methods lines 349–355 and 383–395, '
+    'Supplementary file 5, and Bowman et al. 2013 Additional files 1–2 (already read). '
+    'Line 385 adds an equal spike-in amount to each library at 1/10,000 of the 0 h DNA; the '
+    'synthetic 150 bp fragments are sequenced and mapped, so they must enter before adapter '
+    'ligation, and addition before end polishing is drawn as an inference (polishing makes '
+    'the control ends irrelevant). The PCR primer family and Bowman adapter are printed; the '
+    'selected six-base index member is a read limitation, not a missing reaction.')
 
 def selftest():
  from checks import Check,Source,have
@@ -329,7 +355,8 @@ def selftest():
  import re
  import zipfile,xml.etree.ElementTree as ET
  c=Check();g=protocol_graph()
- c('KnownNaClsourceambiguitynotpromotedtofinishedgraph',bool(g.publication_problems()),True)
+ c('Graph passes the publication contract',g.publication_problems(),[])
+ c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
  c('Actual400ultransferhasseparatestockfate','supernatant_rest'in g.terminals,True)
  c('Otherphysicaltimecohortisnotdiscarded',g.terminals['chase_cohort'].disposition,Disposition.UNRESOLVED)
  src=Source(sources_root()/'time-chip__10.7554+eLife.15316'/'eLife.15316_elife-15316-supp5-v2.xlsx','OriginalS5Sheet1controlrows')
@@ -368,7 +395,7 @@ def selftest():
    g.steps['bowman_pcr'].geometry.template is g.materials['bowman_ligation_cleanup_kept'].state,
    True)
  c('Selected sequenced duplex retains the six-base sample index',
-   [(part.feature.id, len(part.top)) for part in g.materials['submitted'].state.strands['top'].segs if part.feature],
+   [(part.feature.id, len(part.top)) for part in g.materials['submitted'].state.segments if part.feature],
    [('time_chip_sample_index', 6)])
  c('The selected repair product carries both 5′ phosphates before A-tailing',
    tuple(strand.mod5 for strand in g.materials['bowman_blunt'].state.strands.values()),

@@ -98,3 +98,14 @@ historical Thermo preparations still require review before read sampling.
 The later author protocol prints the RT primer and separates recovery of fragmented, end-processed, RNA-adapted and cDNA-adapted material from the associated bead washes. The graph shows the local conditional RT contact on the retained RNA adapter and carries the candidate primer segment into the first cDNA and stop-side linker ligation. The exact occupied native primer and original cDNA extent remain open. The follow-up places its analytical spike-in before rhodamine labeling. Whether every selected study preparation used that exact allocation remains open.
 
 [Published Finet article](https://www.lafontainelab.com/wp-content/uploads/Finet2022.pdf) · [Authors’ STAR Protocols method](https://doi.org/10.1016/j.xpro.2022.101369)
+
+## Hold review (2026-12-20)
+
+The published STAR Methods (Rho-seq library preparation) combine Engreitz et
+al. 2013 and Shishkin et al. 2015, and ribodeplete *S. pombe* RNA with Thermo
+A15020 and K155005 using a “modified protocol provided by the manufacturer”.
+That modified protocol is not public, so the ribodepletion step stays open.
+The Engreitz et al. 2013 supplement (RAP RNA sequencing) confirms the RiL-19
+adapter, AR17 RT primer, 3Tr3 DNA adapter and SILANE clean-up framework; its
+Table S5 oligo file is separate and not on disk. Shishkin et al. 2015 is in PMC
+(PMC4712044) and is the next source to read. The `selected` hold stays.

@@ -1,13 +1,39 @@
 # HDST — research notes
 
-## Production indexing primer contact
+## Post-release library finishing
 
-The HDST Methods specify Jemt et al. for processing the released libraries.
-Jemt's Methods direct readers to the Ståhl et al. supplementary oligo table.
-The InPE1.0 primer has a checked 3′ contact on the copied HDST capture-primer
-handle in the retained second cDNA. Ståhl's indexing mixture also includes
-InPE2.0 and an index primer. The native opposite contacts and chosen index
-remain open. [Ståhl et al. supplementary methods](https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-00193%2F1019#page=8)
+The HDST paper explicitly follows Jemt et al. after USER release. Jemt gives the
+reaction order and cleanup changes for the workstation and directs readers to
+Ståhl's supplementary Methods for the oligo specifications. The post-release
+HDST passage states no competing oligo orders. The model uses the delegated
+orders as a supported reconstruction for the mouse olfactory-bulb preparation.
+[HDST Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6765407/)
+[Jemt Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5111054/)
+[Ståhl supplementary Methods, PDF pp. 7–9](https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-00193%2F1019#page=8)
+
+| Delegated oligo | Order, 5′→3′ |
+|---|---|
+| Ligation adapter | `[rApp]AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC[ddC]` |
+| Second RT primer | `GTGACTGGAGTTCAGACGTGTGCTCTTCCGA` |
+| InPE1.0 | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
+| InPE2.0 | `GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT` |
+| PCR Index | `CAAGCAGAAGACGGCATACGAGATXXXXXXGTGACTGGAGTTC` |
+
+Truncated T4 RNA ligase 2 joins the adapter's preadenylated 5′ end to the
+T7 RNA's 3′ hydroxyl. The second RT primer binds 31 bases of the adapter and
+copies its three remaining 5′ bases as `TCT` before copying the transcript.
+That creates the full 34-base InPE2.0/Read 2 arm. InPE1.0 pairs with the
+20-base copied capture handle and adds P5. The indexed primer pairs through
+its 13-base 3′ tail within the new Read 2 arm on the InPE1.0 daughter and
+adds P7 and the sample index. Reciprocal copying gives both outer boundaries
+of the retained duplex. InPE2.0 also fits the full Read 2 arm on the InPE1.0
+daughter. The original specifies a separate analytical qPCR to choose the
+production PCR cycle count.
+
+The inferred primer contacts place Read 1 at the spatial-barcode end and
+Read 2 at the transcript end. The delegated index primer specifies six
+variable bases. The historical index member and acquisition remain open.
+The study's physical and computational barcode dimensions are given separately below.
 
 ## Bead ligation follow-up, 2026-12-03
 
@@ -18,8 +44,7 @@ bead product. Its exact nick within the 16-base joined bridge stays open.
 
 The [Ståhl 2016 Science supplement](https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-00193%2F1019#page=6) was located in a public facsimile.
 Its cDNA library preparation methods give the predecessor adenylated,
-dideoxy-blocked ligation adapter and second RT and PCR primers. Their applicability
-to the HDST implementation remains open pending component-by-component comparison.
+dideoxy-blocked ligation adapter and second RT and PCR primers. The production section above records the later component-by-component comparison.
 
 ## Active native migration, 2026-10-18
 
@@ -83,12 +108,36 @@ therefore map every bead to an x–y well before tissue is applied.
 4. 🟢 In the cited Jemt et al. Spatial Transcriptomics workflow, released cDNA undergoes
    second-strand synthesis, end repair and T7 in vitro transcription (JATS lines 49–53;
    Fig. 1 caption, lines 308–310).
-5. 🟢 Jemt et al. then ligate a sequencing adapter to the amplified RNA, synthesize cDNA
-   again and add sample indexes by PCR. Jemt's Methods (line 89) delegate the exact
-   adapter and primer sequences to the supplementary information of Ståhl et al.
-   (2016), doi:10.1126/science.aaf2403. That original supplement remains inaccessible;
-   these steps do not establish the exact final HDST adapter junction. The graph keeps
-   them as one warned unresolved operation before the indexing PCR.
+5. 🟢 Jemt et al. ligate a sequencing adapter to the amplified RNA, synthesize cDNA
+   again and add sample indexes by PCR. Jemt's Methods delegate component orders to
+   the Ståhl supplement. The post-release finishing section gives the matching
+   contacts and inferred final library.
+
+The recovered Salmén version of record shows RNA annealing to immobilized
+poly(dT) before first-strand copying. HDST uses bead-linked poly(dT) for
+the same contact. In the original microarray procedure, step 27B is the
+mouse olfactory-bulb option and uses
+exonuclease I buffer with BSA before pepsin. Steps 30B–31 remove the pepsin
+and wash before SuperScript III copying at 42 °C. Step 30A uses a fluorescent
+optimization mix. HDST specifies its own bead array, 10-minute pepsin
+treatment and first-strand mixture, including 1% DMSO. Its independent
+breast-tumor preparation uses collagenase I before pepsin. The drawn RNA
+shows a representative paired poly(A) window. The actual tail length and
+the RNA sequence opposite the VN anchor remain open.
+[Salmén et al., Nature Protocols 13, 2501–2534, Fig. 1b and steps 27B–31](https://link.springer.com/content/pdf/10.1038/s41596-018-0045-2.pdf#page=19) ·
+[Vickovic et al., RNA-Seq library preparation and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6765407/)
+
+Salmén’s tissue-optimization probe prints the same fixed leader, T7
+promoter, partial Illumina handle and dT20VN tail found in the HDST
+capture construct. It has a distinct N8 interval. The diagram retains
+the split-pool barcodes and five-base UMI specified by Vickovic.
+[Salmén et al., Reagent Setup, p. 2513](https://link.springer.com/content/pdf/10.1038/s41596-018-0045-2.pdf#page=13)
+
+The Salmén procedure strips tissue while retaining the first-strand cDNA
+on its slide, then collects USER-released cDNA. HDST specifies its own
+proteinase K treatment and USER cleavage at a bead-linked dU tract. The
+exact HDST released 5′ boundary remains open.
+[Salmén et al., steps 32–45](https://link.springer.com/content/pdf/10.1038/s41596-018-0045-2.pdf#page=21)
 
 ## Reads
 
@@ -103,9 +152,7 @@ specifies barcode pools of 15/14/15 bases, ligated bridges of 14 and 16 bases, a
 1–15, 31–45, 61–76 and 77–82, which are 15/15/16 barcode bases and a **six-base UMI**.
 The model uses the explicitly described oligo synthesis lengths and printed bridge
 bases for its physical construct, while the page quotes the published read mask separately.
-The coordinate offset is unresolved; neither source value is silently repaired. The
-compatible final Illumina shell remains inferred because the cited library construction
-does not give an exact HDST-specific end sequence.
+The coordinate offset is unresolved; neither source value is silently repaired. The inferred library arms follow the cited finishing method and checked primer contacts.
 
 🟡 The authors' earlier bioRxiv v2 Methods introduce a third UMI length: the bead
 production passage (PDF text lines 220–235) says **seven bases**, whereas its own

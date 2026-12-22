@@ -63,6 +63,20 @@ the 35-nt primer-derived spacer and the 5-nt UMI. 🟢 This matches
 the Methods: "Read 2 sequenced the cell barcode (bases 1–8) and UMI (bases 44–48)".
 The earlier model placed the UMI next to the Read 2 primer; corrected.
 
+🟡 Library PCR contacts (modelled 2026-12-20). The productive ligated strand
+carries the Truseq-P5-index strand joined to the sheared 5′ end and the P*
+Y-complement joined after the 3′ dA at the handle end. Adapter-PCR (the 5′ 23
+bases of Adapter-DSC) pairs with the copied handle on that strand; its copy runs
+through the P5-index arm and creates the Illumina-P5 site, so the first PCR
+product is P5-index arm–insert–UMI–spacer–cell barcode–reverse complement of
+the full Adapter-DSC. The ligated Y-complement beyond the handle is lost because
+Adapter-PCR primes inside it. DSN leaves single strands of that amplicon; the
+full Adapter-DSC order then pairs with the handle end in the enrichment PCR,
+and Truseq-P7 uses its 17 3′ bases (`GTGTGCTCTTCCGATCT`) on the copied handle.
+Productive ligation at the sheared end needs a 5′ phosphate there; the paper
+describes no end repair, so only fragments with such ends can carry the P5-index
+strand.
+
 🟢 In the custom run (NextSeq 500), Read 1 reads the captured RNA and Read 2 reads the
 UMI; the analysis takes the UMI as the first five bases of Read 2.
 

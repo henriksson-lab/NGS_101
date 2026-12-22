@@ -2,9 +2,10 @@
 
 **Defining source:** Fiskin E. et al., "Single-cell profiling of proteins and chromatin
 accessibility using PHAGE-ATAC", *Nature Biotechnology* 40, 374 (2022),
-doi:10.1038/s41587-021-01065-5. Read as the author manuscript PMC10549956 (JATS XML from
-the PMC Cloud bucket) and the published Supplementary Information PDF (Springer
-`41587_2021_1065_MOESM1_ESM.pdf`). The bioRxiv preprint (doi:10.1101/2020.10.01.322420)
+doi:10.1038/s41587-021-01065-5. Read as the published version of record (typeset PDF,
+`source_pdf_3584551824b65674004c.pdf`, fetched 2026-12-21) and the published Supplementary
+Information PDF (Springer `41587_2021_1065_MOESM1_ESM.pdf`). The author manuscript
+PMC10549956 was read earlier and agrees on the passages used. The bioRxiv preprint (doi:10.1101/2020.10.01.322420)
 is superseded and no longer supplies active claims; earlier review entries that read it
 are history.
 
@@ -62,17 +63,32 @@ hashtags PH-C and PH-D.
 demultiplexed with CellRanger-ATAC mkfastq into R1/R2/R3; PDT counts by kallisto|bustools
 with a dummy poly(A) UMI (phages have no UMI). Index-read cycles are not stated.
 
+## PAC-tag orientation and the PDT library (2026-12-21)
+
+🟢 EF77 (Supplementary Table 1) inserts `{{= chem.PAC_SENSE }}` between the Nb cloning arm and the
+HA-tag arm. That is Nextera Read 1 written antisense to the Nb–p3 reading frame.
+
+🟡 The 10x gel-bead oligo ends in s5 (`{{= nextera.S5 }}`), so it pairs with the PAC tag and extends
+toward the nanobody's N-terminal side: through FR4 and the CDR3 to the EF79 FR3 handle. EF91's 3′
+21 bases are that handle, so EF91 copies the barcoded strand and adds the mosaic end and s7
+(`{{= nextera.S7 }}`); EF147 is the first 22 bases of P5. The model stages these primer
+extensions and the 10x sample-index PCR and checks that they reproduce the drawn PDT library.
+The PDT library therefore has the same ends as a 10x scATAC library: Read 2 starts in the FR3
+handle and continues into the CDR3, matching Supplementary Table 4.
+
+🟡 The 10x gel-bead oligo, SI-PCR Primer B (`{{= chem.tenx.SI_PCR_PRIMER_B }}`, identical to EF147)
+and i7 sample-index primer are standard Chromium Single Cell ATAC parts, drawn from CG000168
+Rev A (v1) under the 2026-12-20 standard-vendor-chemistry rule.
+
+🟢 Sequencing: 2 × 34 cycles plus the 16-base cell-barcode read (archive SRR12588803 stores R1,
+R2 and R3 fields of 34, 16 and 34 bases). Index 1 cycles are not stated.
+
 ## Remaining questions
 
-- 🔴 in the paper: sequences of the 10x ATAC gel-bead oligo, Amp-Mix, SI-PCR Primer B and
-  i7 sample-index primers; the version-matched Chromium Single Cell ATAC guide is a named
-  follow-up, not read here.
-- Exact PDT template junctions after bead capture of the PAC-tag RD1 (depends on the
-  bead oligo).
-- The PMC "Integrated supplementary information" PDF is download-gated; the publisher
-  MOESM1 was read instead. MOESM2/MOESM3 (image-only/near-empty text) not inspected.
-- The ATAC library steps after the split follow the vendor protocol and are drawn at role
-  level only.
+- Clone-specific CDR3 and FR4 sequences are not drawn (Supplementary Tables list them per clone).
+- The i7 sample-index member and its cycle count are not stated.
+- The cloning junction between the Nb C-terminus and the PAC tag after SapI cloning is not drawn.
+- MOESM2/MOESM3 (image-only/near-empty text) not inspected; they are source-data files.
 
 ## Archived human PBMC chromatin readout
 

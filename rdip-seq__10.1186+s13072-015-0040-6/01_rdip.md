@@ -133,3 +133,21 @@ index cycles. An exact NCBI SRA EFetch check independently confirmed
 [Illumina TruSeq ChIP Rev. B, Tables 4–5](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf#page=39)
 [Illumina Index Adapter 19](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
 [NCBI SRA XML for SRR2028291](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR2028291&rettype=full&retmode=xml)
+
+## TruSeq library rebuilt under the vendor-chemistry rule, 20 December 2026
+
+The adapter evidence is the main Methods ("Illumina Tru-Seq strand-specific adaptors"), Additional file 1 step 4 ("TruSeq adapters") and Table S4 (TruSeq index numbers). Under the 20 December 2026 user rule, these standard Illumina adapters are drawn from Illumina's single-index reference, marked inferred, without an exact historical revision. The reference is on disk as `illumina_SingleIndexes.htm` and its MANIFEST row.
+
+- 🟢 Illumina prints the TruSeq Universal Adapter `{{= rdip.TRUSEQ_P5_FULL }}`.
+- 🟢 Illumina prints Index Adapter 19 (Table S4 member for IMR-90 RDIP) as `{{= rdip.INDEX19_ADAPTER }}`. The selftest checks both against the original.
+- 🟡 The representative hybrid is the telomeric TERRA R-loop that the Results use to confirm RDIP enrichment, with a (TTAGGG)n dot blot. The original DNA strand window is `{{= rdip.TERRA_DNA }}` and the RNA is `{{= rdip.TERRA_RNA }}`. The dUTP copy carries U in place of T.
+- 🟡 Route:
+  1. End repair leaves blunt, 5′-phosphorylated ends.
+  2. A 3′ dA is added. The main Methods report adenosine tails; the supplement's printed 1 mM ATP stays a declared discrepancy.
+  3. The Universal Adapter's 3′ T pairs with each dA.
+  4. UNG and heat destroy the dU strand, leaving the original strand (universal adapter – insert – dA – index adapter) as the only template.
+  5. Outer P5/P7 primers amplify it, so Read 1 reads the original DNA strand, the complement of the hybrid RNA.
+- 🔴 The supplement names "10 µM forward/reverse primer" without sequences. The drawn primers are therefore the inferred P5 and P7 orders that leave the adapter-built ends unchanged.
+- New declared discrepancy: the main Methods say "barcoded PCR primers", while Table S4 assigns indices to "TruSeq Illumina indexed adaptors". The model follows Table S4. If the primers carried a further barcode, the index position would differ.
+
+Index-read cycles are not reported. SRR2028291 archives 2 × 101 bases against the reported PE150, which remains a declared discrepancy. The hold `unreviewed_geometry` is discharged as modelled on this basis.

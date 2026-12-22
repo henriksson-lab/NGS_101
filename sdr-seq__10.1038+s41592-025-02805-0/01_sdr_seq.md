@@ -2,6 +2,14 @@
 
 **Defining paper:** Lindenhofer et al., *Nature Methods* (2025), doi:10.1038/s41592-025-02805-0. The open article (PMC12510883 JATS) and detailed methods were read; the associated detailed protocol is doi:10.17504/protocols.io.6qpvr9q43vmk/v1.
 
+## Sequenced ends of the V2 iPSC libraries
+
+The open workflow represents the published 120-target panel benchmark in unperturbed human iPS cells. Supplementary Table 3 names `RT_primer_1_8` among its per-well RT oligos. The `S502` and `N701` library PCR primers are representative members of the V2 order sets. The sources checked leave the exact library index assignments and performed run cycles open. The read lengths come from the separate detailed protocol’s recommendations. [Published Methods, Extended Data Fig. 3e and Supplementary Tables 2–3](https://pmc.ncbi.nlm.nih.gov/articles/PMC12510883/)
+
+The named S502 forward primer supplies P5 and i5 on the cell-barcode side of each library. The N701 reverse primer supplies P7 and i7 at the other end. The DNA primer contacts the copied Nextera R2N prefix and the RNA primer contacts the copied TruSeq R2 prefix. Each amplicon already carries the rest of its modality-specific Read 2 arm from droplet PCR. The diagram shows both PCR contacts and traces the full indexed ends through the subsequent cleanup to the readout. The commercial guide independently places the bead-derived R1 arm next to the cell barcode, with P5 transferred by PCR on that side. The assay’s 14-base R1N PCR contact is shown as an inferred bead interval. The complete sequencing Read 1 footprint and instrument-specific i5 primer register remain open. [Tapestri V2 original guide, Fig. 2 and §§5–8](https://crtp.ccr.cancer.gov/wp-content/uploads/2023/10/Tapestri_Single-Cell_DNA_Sequencing_V2_User_Guide_PN_3354G.pdf)
+
+The two aliquots come from the same amplicon mixture. Recovered DNA and cDNA remain together through aqueous phase extraction, digestion and the first AMPure XP cleanup. The modality-specific PCRs produce the enriched library classes. The exact kit cleanup enzyme and bead primer composition remain open. The RNA molecules retain their RT sample barcode, UMI and oligo(dT)-derived tract. [Detailed protocol v1, steps 8–11](https://doi.org/10.17504/protocols.io.6qpvr9q43vmk/v1)
+
 ## Molecular boundary
 
 🟢 Fixed permeabilized cells undergo in-situ RT with custom poly(dT) primers that add a UMI, sample barcode and capture sequence to cDNA. gDNA remains in the same cell.
@@ -47,7 +55,22 @@ Deferred scope: ExactnativeTapestribeadbases/linker/photo-releasechemistry/PCRen
 
 Verification: 4 originalV2primer tests;17steps/20unresolved0contradictory. Allfourpages build; sourceguard17checked/0failed/9unassigned; pairing0; review schema checked. No sourceabsence/status upgrade follows.
 
-The detailed v1 protocol names emulsion breaking before PCR product cleanup (primer section and step 8), then directs readers to the Tapestri v2 guide for indexed-library cleanup (step 10.3). The graph preserves the mixed molecular state during emulsion breaking and distinguishes cleanup waste from the retained mixture. The chemistry of the native workup and the composition of its fractions are outside the modeled scope. Quantification and normalization follow indexed-library cleanup.
+The detailed v1 protocol names emulsion breaking before PCR product cleanup (primer section and step 8), then directs readers to the Tapestri v2 guide for indexed-library cleanup (step 10.3). The graph preserves the mixed molecular state during emulsion breaking and distinguishes cleanup waste from the retained mixture. The Tapestri V2 original names the aqueous elution, kit digestion and AMPure XP recovery. The composition of its fractions remains open. Quantification and normalization follow indexed-library cleanup.
 
 
 Step 10.3 of the cited SDR-seq protocols.io v1 shows a Bioanalyzer trace for each cleaned library. The graph allocates analytical aliquots from each modality and carries the retained stocks to sequencing. Aliquot volumes, normalization targets and the historical Tapestri UV linker chemistry remain open.
+
+## Constant linker drawn as the common sequence (2026-12-20)
+
+Round `2026-12-20-unresolved-primers`. The 15-base constant linker after cell BC2 is now
+drawn as the common sequence `GTACTCGCAGTAGTC` (🟡 inferred) instead of an unassigned
+placeholder. Basis: Methods "SDR-seq data analysis" gives a 15-bp constant linker after
+BC2; Tapestri V2 User Guide PN 3354G Figure 2 (p.9) draws the bead oligo as R1–BC–CS and
+the product with one CS between barcode and gene-specific forward arm; every V1/V2
+droplet forward primer and RT handle starts with this 15-nt CS (Supplementary Tables
+1–3). The RNA copy therefore continues CS → V2 spacer `GACACGTC` → sample BC → UMI. The
+Methods wording places the sample BC directly after the 15-bp linker, which matches V1
+RT primers; in V2 the 8-nt spacer intervenes (a version difference, not a published
+error). Open: the Mission Bio bead bases between the R1N contact and the CS and both
+cell-barcode widths (proprietary bead oligo; not printed by the study or the Tapestri
+guide).

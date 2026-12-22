@@ -271,3 +271,40 @@ E6441AVIAL as the unique dual-index primer pair component of E6440S
 lot 10014398. This dated lot documents the packaging nomenclature.
 The individual primer bodies and selected study well remain unresolved.
 [NEB lot certificate](https://www.neb.com/en-us/-/media/catalog/certificates-of-analysis/e/6/e6440s_v1_10014398.pdf?hash=FAFCFB40D9F3E861AC823A37CDC59F9A&rev=04bfb2d40cb14bbb911b256d06675f60)
+
+## Version-of-record review (2026-12-20)
+
+The user supplied the published article and its supplements
+(`user_etam_s41587-022-01587-6.pdf`, `user_etam_41587_2022_1587_MOESM1/3/4_ESM`).
+`tools/scrape_primers.py` was run on the source directory.
+
+- 🟢 The published Methods, "Library preparation for eTAM-seq", match the accepted
+  manuscript step by step: oligo-dT/RNase H poly(A) removal, zinc fragmentation, T4 PNK,
+  ligation of `/5rApp/AGATCGGAAGAGCGTCGTG/3Bio/`, deadenylase and RecJf cleanup,
+  C1 bead capture, FTO (FTO+ arm), three TadA8.20 rounds (53, 44 and 44 °C, 1 h each),
+  RT, SDS release, Zymo cleanup, ligation of `/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTG/3SpC3/`,
+  Zymo cleanup, NEBNext Ultra II Q5 (M0544X) with E6440S primers for typically
+  10–11 cycles and AMPure XP purification.
+- 🟢 "Data preprocessing of eTAM-seq": Cutadapt, then the 6-nt random barcode at the 5′ end
+  of R2 is extracted with UMI-tools; R2 reads longer than 39 nt are mapped with HISAT-3N
+  (`--rna-strandness F`).
+- 🔴/🟡 **Published discrepancy.** The published Methods print the RT primer as
+  `AGACGTGTGCTCTTCCGATCT`, the same order as the GSM6463599 deposit, whereas the
+  accepted manuscript (PMC10625715, Methods line 211) prints `ACACGACGCTCTTCCGATCT`.
+  The published order is the 3′ end of TruSeq Read 2, the same arm family as the printed
+  cDNA adapter; with it both library ends would carry Read 2 sequence and the E6440S i5
+  (Read 1) primer would have no site. The accepted-manuscript order is the 3′ end of
+  TruSeq Read 1 and pairs over 19 bases with the RNA adapter. The model uses the
+  accepted-manuscript order and declares the conflict as `SourceDiscrepancy('rt_primer')`.
+- 🟡 E6440S primers are drawn as the standard NEBNext dual-index architecture
+  (P5–i5–TruSeq Read 1, P7–i7–TruSeq Read 2) with an unassigned 8-base index, under the
+  2026-12-20 standard-vendor-chemistry rule. The study's index pair is not reported.
+- Supplementary Table 10 lists primers for the separate amplicon assay; Supplementary
+  Table 2 gives read statistics. Neither gives a run mask or index-read settings for the
+  transcriptome libraries. The page shows the deposited 60/160 base mates and leaves
+  the index reads unassigned.
+
+The three held source items (published library methods, historical index primer orders,
+native acquisition mask) are discharged on these grounds. No further paper is needed for
+the drawn route; the upstream poly(A) depletion, fragmentation and RNA-adapter ligation
+remain summarised in the starting-state label rather than drawn as separate reactions.

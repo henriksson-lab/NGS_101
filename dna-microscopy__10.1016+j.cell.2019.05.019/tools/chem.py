@@ -1,12 +1,11 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
 from dataclasses import dataclass, replace
-from copy import deepcopy
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from assembly_geometry import OverlapExtension
+from assembly_geometry import OverlapExtension, pcr_product
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry, PCRPrimer
@@ -16,12 +15,6 @@ from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as K, MolecularRelation, ProtocolGraph,
     SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal,
 )
-
-
-def unknown(label):
-    scene = Scene()
-    scene.strand('preparation', [Segment('Unresolved region', '[' + label + ']', placeholder=True)])
-    return scene
 
 
 def op(graph, key, material, label, kind, reagent):
@@ -60,18 +53,20 @@ def pcr_inputs(graph, key, primers, polymerase):
     return (*((primer, R.STRUCTURAL) for primer in stocks), (enzyme, R.CATALYST))
 
 
-def pcr(graph, key, material, label, primers, product_state, program, geometry=None):
+def pcr(graph, key, material, label, primers, product_state, program, geometry=None, *, product_chemistry=None):
     inputs = pcr_inputs(graph, key, primers, 'Platinum Taq HiFi DNA polymerase')
     amplification_source = "Published DNA microscopy STAR Methods, Library preparation, p. e3"
     conditions = graph.input(key + "_conditions", program,
                              K.CONDITION, source=amplification_source)
     graph.declare_reviewed_scope((conditions.id,), amplification_source)
     product = graph.product(key + '_product', 'Amplified DNA with PCR mixture', K.MOLECULAR,
-                            state=product_state)
+                            state=product_state, chemical_state=product_chemistry)
     geometry = geometry or PCRGeometry.unavailable(
         material.state,
-        reason='The figure omits portions of the transcript and stagger regions, so full '
-               'operational primer placement and product lengths are unresolved.',
+        reason='Both primers are printed in Table S2. Figure S1D does not print the transcript '
+               'interval between each gene-specific primer and its RT site or the full stagger '
+               'regions, so the strand between the two primer contacts and the product lengths '
+               'cannot be drawn base by base.',
     )
     graph.react(key, label, S.PCR,
                 ((material, R.TEMPLATE), *inputs, (conditions, R.CONDITION)),
@@ -87,24 +82,24 @@ def oligo_scene(name, seq, mod3=''):
 
 def finish(g, recovered):
     library = g.product('library', 'Recovered indexed concatemer library', K.LIBRARY,
-                        state=recovered.state)
+                        state=recovered.state, chemical_state=recovered.chemical_state)
     g.react('library_identity', 'Identify the recovered material for sequencing', S.GENERIC,
             ((recovered, R.TEMPLATE),), (library,), changes_molecule=False)
     g.sequence(library, SequencingPlan(
+        library=library.chemical_state, primers=READ_PRIMERS,
         acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_lengths={'Read 1': R1_CYCLES, 'Index 1 (i7)': INDEX_CYCLES, 'Read 2': R2_CYCLES},
         read_uses={'Read 1': 'extract', 'Index 1 (i7)': 'demultiplex',
                    'Read 2': 'extract_then_include'},
-        limitation='Figure S1D establishes the region order. STAR Methods identifies SBS3/SBS12 '
-                   'and the 8-nt sample barcode. Table S1 gives run lengths and sample IDs. '
-                   'Omitted transcript and stagger sections prevent exact cycle coordinates; '
-                   'the complete rev-ill-X body and sample-specific index bases remain unresolved. '
-                   'Published parsing filters on the mean quality of both mates before checking '
-                   'the primer and stagger intervals.'))
+        limitation='The published post-amplification figure labels the reverse strand rev-ill-214. '
+                   'The final indexing reaction uses rev-ill-X. The inferred model carries the '
+                   'same fixed P7 and SBS12 arms. Table S1 names the sample 1 barcode i388 but does not print '
+                   'its eight bases, so the i7 is drawn as N. '
+                   'The unshown transcript and stagger intervals leave exact UMI and UEI cycles open.'))
     return cover_source(g)
 
 
-SOURCE='Weinstein et al., Cell (2019), version of record, Fig. 1, STAR Methods pp. e2–e4 and Fig. S1D. Selected fourplex RNA-transcript assay; Tables S1/S2 supply RT and amplification oligos; final index-primer geometry remains open.'
+SOURCE='Weinstein et al., Cell (2019), version of record, Fig. 1, STAR Methods pp. e2–e4 and Fig. S1D. Selected fourplex RNA-transcript assay; Tables S1/S2 supply RT and amplification oligos.'
 
 # Published Table S2. Lowercase records the authors' read-parsing tolerance.
 OE1A_OVERLAP = 'tattcccatggcgcgcca'
@@ -179,6 +174,16 @@ SAMPLE1_RT = (
 BEACON_UMI = feature('dna_microscopy_beacon', 'umi', 'random')
 TARGET_UMI = feature('dna_microscopy_target', 'umi', 'random')
 SAMPLE_INDEX = feature('dna_microscopy_sample', 'sample_index', 'fixed')
+BARCODING_FORWARD = Construct((
+    Segment("P5 extension", P5[:-4], "p5"),
+    Segment("SBS3", TRUSEQ_READ1, "r1"),
+), name="for-ill-sbs3")
+BARCODING_REVERSE = Construct((
+    Segment("P7", P7, "p7", inferred=True),
+    Segment("Sample index", "N" * INDEX_CYCLES, "cbc", feature=SAMPLE_INDEX, inferred=True),
+    Segment("SBS12", TRUSEQ_READ2, "r2", inferred=True),
+), name="Inferred rev-ill-X family (sample 1 barcode i388; bases not printed)")
+READ_PRIMERS = (TRUSEQ["R1"], TRUSEQ["I1"], TRUSEQ["R2"])
 
 
 def rt_parts(prefix, suffix, identifier):
@@ -315,67 +320,42 @@ def overlap_scene(*, annealed, geometry=None):
 
 
 def barcoding_geometry(recovered):
-    template = Construct(recovered.strands["concatemer"].segs,
-                         name="Recovered concatemer duplex")
-    ordered = P5[:-4] + TRUSEQ_READ1
+    template = recovered.chemical_state
+    ordered = BARCODING_FORWARD.top()
     anneal_nt = next(length for length in range(len(SBS3LC), 0, -1)
                      if SBS3LC.endswith(ordered[-length:]))
-    return PCRGeometry.regional(
-        template, PCRPrimer("for-ill-sbs3", ordered, anneal_nt),
-        reverse_pool="rev-ill-X", reverse_region="SBS12 site",
-        statement="The terminal for-ill-sbs3 interval pairs to the recovered "
-                  "SBS3LC copy. STAR Methods identifies SBS12 beside the "
-                  "rev-ill-X index, but Table S2 does not print that full order.")
+    return PCRGeometry.exact(
+        template, PCRPrimer(BARCODING_FORWARD.name, ordered, anneal_nt),
+        PCRPrimer(BARCODING_REVERSE.name, BARCODING_REVERSE.top(), len(TRUSEQ_READ2), inferred=True),
+        statement="The printed for-ill-sbs3 binds the copied SBS3LC contact. The "
+                  "compatible rev-ill-X model uses the SBS12 contact shown in STAR "
+                  "Methods and the P7 architecture of the Figure S1D PCR product.",
+        amplicon_id="barcode_pcr_product",
+    )
 
 
-def library_scene(stage, joined):
-    sample_marker = Segment('Sample index', 'N' * INDEX_CYCLES,
-                            placeholder=True, feature=SAMPLE_INDEX)
-    layout = list(joined)
-    if stage == 'indexed':
-        layout = [Segment('P5 extension', P5[:-4], 'p5'), Segment('SBS3 site', TRUSEQ_READ1), *layout,
-                  Segment('SBS12 site', revcomp(TRUSEQ_READ2)), sample_marker,
-                  Segment('P7-side region', '[P7 side]', placeholder=True)]
-    elif stage == 'recovered':
-        layout = [Segment('SBS3LC end', SBS3LC), *layout,
-                  Segment('SBS12 site', revcomp(TRUSEQ_READ2)),
-                  Segment('Intermediate index remnant', revcomp('AGGATCTA')),
-                  Segment('P7 end', revcomp(P7), 'p7')]
+def recovered_concatemer(joined):
+    return Construct((
+        Segment("SBS3LC end", SBS3LC), *joined,
+        Segment("SBS12 site", revcomp(TRUSEQ_READ2), "r2"),
+        Segment("Intermediate index remnant", revcomp("AGGATCTA")),
+        Segment("P7 end", revcomp(P7), "p7"),
+    ), name="Recovered concatemer duplex")
+
+
+def library_scene(stage, layout):
     scene = Scene()
-    scene.strand('concatemer', layout, label='Beacon → target library strand')
-    if stage != 'joined':
-        bottom = complement_segments(layout)
-        scene.anneal('complement', bottom, to='concatemer',
-                     pair=("left: 3′ overlap'", 'left: 3′ overlap'),
+    scene.strand("concatemer", layout, label="Beacon → target library strand")
+    overlap = next(part.name for part in layout if part.name.endswith("left: 3′ overlap"))
+    if stage != "joined":
+        bottom = complement_segments(tuple(layout))
+        scene.anneal("complement", bottom, to="concatemer", pair=(overlap + "'", overlap),
                      unpaired=tuple(part.name for part in bottom if part.placeholder),
-                     label='Complementary PCR strand')
-    scene.mark('concatemer', 'left: 3′ overlap', 'Overlap-extension join')
-    if stage == 'joined':
-        scene.mark('concatemer', 'right: Target UEI block 1', 'Copied from target template', through='right: Target UMI')
-    if stage == 'indexed':
-        region_map = Construct(layout, 'Fourplex indexed concatemer region map')
-        for role, expected_site, expected_strand, label in (
-            ('R1', 'SBS3 site', 'bottom', 'R1 →'),
-            ('R2', 'SBS12 site', 'top', '← R2'),
-        ):
-            landing = locate(region_map, TRUSEQ[role])
-            if not landing or landing.covers != (expected_site,) or landing.free5 or landing.strand != expected_strand:
-                raise ValueError(f'{role} does not match the published inward-facing sequencing site')
-            scene.mark('concatemer', landing.covers[0], label)
-        scene.mark('concatemer', 'Sample index', '8-nt sample index')
-    return scene
-
-
-def sequencing_sites(indexed):
-    scene = deepcopy(indexed)
-    for role, strand, anchor in (
-        ('R1', 'complement', "SBS3 site'"),
-        ('R2', 'concatemer', 'SBS12 site'),
-    ):
-        primer = TRUSEQ[role]
-        scene.anneal(role, [Segment(primer.name, primer.seq)], to=strand,
-                     pair=(primer.name, anchor), label=role + ' sequencing primer')
-        scene.arrow(role, f'{role} extension')
+                     label="Complementary PCR strand")
+    scene.mark("concatemer", overlap, "Overlap-extension join")
+    if stage == "joined":
+        scene.mark("concatemer", "right: Target UEI block 1", "Copied from target template",
+                   through="right: Target UMI")
     return scene
 
 
@@ -449,7 +429,8 @@ def protocol_graph():
                 (beacon, target, gel_polymerase, gel_nucleotides), source=gel_source,
                 geometry=PCRGeometry.unavailable(
                     gel.state, reason='The tagged cDNA in the polymerized gel is the PCR precursor. '
-                    'The overlap-ready copied strands are products. Complete native primer contacts remain open.'))
+                    'The overlap-ready copied strands are products. All primers are printed (Table S2), but Figure S1D '
+                    'does not print the transcript intervals that carry their contacts on the in-gel cDNA.'))
     pair = graph.product('overlap_pair', 'INFERRED — annealed copies', K.MOLECULAR,
                          state=overlap_scene(annealed=True, geometry=geometry), chemical_state=geometry)
     graph.react('anneal_copies', 'Pair the two copied 3′ ends within the same gel', S.HYBRIDIZATION,
@@ -464,7 +445,7 @@ def protocol_graph():
     )
     displayed.note('retained precursor classes',
                    'The extension join does not consume every molecular class. '
-                   'Their recovery after gel dissolution and bead cleanup remains unassigned.')
+                   'The source does not report how much of them survives gel dissolution and bead cleanup.')
     amplified = graph.product('in_situ_overlap_product', 'Beacon–target concatemer in the gel', K.MOLECULAR,
                               state=displayed, chemical_state=joined)
     graph.react('extend_overlap', 'Extend across the paired copies in the same thermal program', S.EXTENSION,
@@ -482,27 +463,32 @@ def protocol_graph():
                  S.GENERIC, '55 µl of 10 mM Tris-HCl pH 8')
     transferred, remainder = split(graph, 'plate_transfer', diluted,
                                    ('85 µl transferred to a new PCR plate', 'Untransferred mixture'))
-    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred fraction is unassigned.'))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'STAR Methods do not state a use for the untransferred fraction.'))
     eluate = cleanup(graph, 'ampure1', transferred,
                      'Clean up at 0.65× AMPure XP, wash twice with 70% ethanol and elute in 35 µl Tris')
     pcr_input, remainder = split(graph, 'ex_situ_allocation', eluate,
                                  ('Eluate used at a 1:2 dilution in the PCR', 'Any unused eluate'))
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                                 'The absolute PCR allocation volume is unassigned.'))
+                                 'STAR Methods give only the 1:2 dilution, not the absolute volume used in the PCR.'))
+    recovery_product = recovered_concatemer(pcr_input.chemical_state)
     recovered = pcr(graph, 'interference_pcr', pcr_input,
-                    'Re-amplify existing joins for 20 cycles with the two interference oligos',
-                    recovery_primers(), library_scene('recovered', pcr_input.chemical_state),
-                    'Initial denaturation followed by 20 cycles of denaturation and extension')
+                    'Re-amplify existing joins with the two interference oligos',
+                    recovery_primers(), library_scene('recovered', recovery_product),
+                    'Initial denaturation followed by 20 cycles of denaturation and extension',
+                    product_chemistry=recovery_product)
     eluate = cleanup(graph, 'ampure2', recovered, 'Clean up at 0.65× AMPure XP and elute in 40 µl Tris')
     pcr_input, remainder = split(graph, 'barcode_allocation', eluate,
                                  ('10 µl eluate used in indexing PCR', '30 µl untransferred eluate'))
-    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The remaining eluate is unassigned.'))
-    indexed = pcr(graph, 'barcode_pcr', pcr_input, 'Amplify with the final adapters and sample index', (
-        ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
-        ('rev-ill-X', unknown('Sample-specific 8-nt index and full primer unresolved')),
-    ), library_scene('indexed', joined),
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'STAR Methods do not state a use for the remaining eluate.'))
+    contacts = barcoding_geometry(pcr_input)
+    indexed_product = pcr_product(contacts, BARCODING_FORWARD, BARCODING_REVERSE,
+                                  name="Indexed ACTB–GAPDH concatemer", whole_placeholders=True)
+    indexed = pcr(graph, 'barcode_pcr', pcr_input, 'Complete the library and add the sample index', (
+        ('for-ill-sbs3', BARCODING_FORWARD),
+        ('rev-ill-X inferred family', BARCODING_REVERSE),
+    ), library_scene('indexed', indexed_product),
         'Five cycles with annealing followed by one to five denaturation and extension cycles',
-        geometry=barcoding_geometry(pcr_input.state))
+        geometry=contacts, product_chemistry=indexed_product)
     recovered = cleanup(graph, 'ampure_final', indexed, 'Clean up the final library at 0.7× AMPure XP')
     return finish(graph, recovered)
 
@@ -634,7 +620,8 @@ def overlap_readout_walkthrough(graph):
         ('Re-amplify existing joins and recover the product', 'ampure2_kept',
          'Interference oligos suppress new joins during this PCR.'),
         ('Add sequencing ends and recover the indexed library', 'library',
-         'The sample index lies next to SBS12. Its exact bases are unassigned.'),
+         'The forward primer adds P5 and completes SBS3. The inferred rev-ill-X family '
+         'carries P7 and an 8-base sample index immediately 5′ of SBS12.'),
     )
     for action, material_id, note in stages:
         material = graph.materials[material_id]
@@ -651,30 +638,27 @@ def rendered_oligos(named_scenes):
 
 
 def render_page():
-    from chemdraw import panel, workflow_panel
+    from chemdraw import workflow_panel
     from page import caveat, head, table
-    from protocol_views import WorkflowSection, assemble_page
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 
     graph = protocol_graph()
-    sequencing = graph.sequencing['library']
     pool = sample1_pool()
     oligos = list(rendered_oligos((name, pool) for name, _, _ in SAMPLE1_RT))
     oligos += list(rendered_oligos((
         *amplification_primers(), *recovery_primers(),
         ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
     )))
-    read_specs = (
-        read_spec('Read 1', sequencing.read_lengths['Read 1'],
-                  f'SBS3 ({TRUSEQ["R1"].seq}). Begins on the beacon-UMI side, '
-                  'reading inward toward the beacon side of the event code.', 'extract'),
-        read_spec('Index 1 (i7)', sequencing.read_lengths['Index 1 (i7)'],
-                  'Sample index beside SBS12 on the reverse primer. Sample 1 is i388.',
-                  'demultiplex'),
-        read_spec('Read 2', sequencing.read_lengths['Read 2'],
-                  f'SBS12 ({TRUSEQ["R2"].seq}). Begins on the target-UMI side, '
-                  'reading inward through the target-side event sequence and target cDNA.',
-                  'extract_then_include'),
+    readout = SequencingReadout(
+        'library', caption='NextSeq 550 indexed ACTB–GAPDH concatemer',
+        note='Fourplex sample 1, i388.',
+        reads=(
+            SourceRead('Read 1', R1_CYCLES, 'From SBS3 at the beacon-UMI side, inward toward '
+                       'the beacon portion of the event code.', 'extract'),
+            SourceRead('Index 1 (i7)', INDEX_CYCLES, 'Sample index next to SBS12.', 'demultiplex'),
+            SourceRead('Read 2', R2_CYCLES, 'From SBS12 at the target-UMI side, inward across '
+                       'the target portion of the event code and target cDNA.', 'extract_then_include'),
+        ),
     )
     return assemble_page(graph, [
         head('DNA microscopy — fourplex spatial transcript imaging'),
@@ -683,24 +667,14 @@ def render_page():
         'the published mixed fourplex preparation. Paired reads recover the joined cDNA '
         'from both transcripts. Distinct joining events provide links for spatial reconstruction.</p>',
         '<p><a href="https://doi.org/10.1016/j.cell.2019.05.019">Weinstein et al., Cell (2019)</a> · '
-        '<a href="01_chem.html">Research notes and source evidence</a></p>',
-        '<h2 id="sequencing-readout">NextSeq 550 readout</h2>',
-        read_spec_table(read_specs, 'Run lengths are from Table S1. R1 and R2 face inward. '
-                        'Exact cycle offsets depend on the complete sample-specific template.'),
-        panel(sequencing_sites(graph.materials['library'].state).rows(),
-              caption='SBS3 and SBS12 primers on the indexed concatemer region map'),
-        '<p>After demultiplexing, the authors parse both transcript UMIs and the two OE-derived '
-        'parts of the event identifier. They cluster these identifiers and count distinct events '
-        'linking each beacon–target pair for spatial reconstruction.</p>',
-        '<p>The local join is inferred from Figure S1D and Table S2. Exact sample index '
-        'bases and complete read coordinates remain open.</p>',
-        '<p><strong>Final indexing evidence.</strong> STAR Methods assigns rev-ill-214 to '
-        're-amplification and rev-ill-X to final indexing. Figure S1D labels the reverse '
-        'post-amplification oligo rev-ill-214. The final model retains the 8-base barcode '
-        'position with unspecified bases.</p>',
+        '<a href="01_chem.html">Research notes and source evidence</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>How the concatemer records a joining event</h2>',
         workflow_panel(overlap_readout_walkthrough(graph),
                        caption='Tagged cDNA in the gel to the indexed concatemer library'),
+        readout.render(graph),
+        '<p>The authors count distinct event identifiers linking each pair of transcript UMIs '
+        'for spatial reconstruction.</p>',
         '<details><summary>Bead-plate setup and preparation conditions</summary>',
         '<h2>Bead-plate setup</h2><p>For sample 1, the authors acid-washed 3 mm glass beads in 1 M HCl '
         'at 50–60°C for 4–5 h and stored them in 90% ethanol. They rinsed the beads in acetone, treated '
@@ -719,7 +693,7 @@ def render_page():
         '<details><summary>Sample 1 oligo orders and mixed-target scope</summary>',
         caveat('The source pool includes ACTB, GAPDH, GFP and RFP. The bead-plate workflow '
                'shows the selected endogenous contact and the source pool retains all members. '
-               'The complete rev-ill-X order remains open.'),
+               'Table S2 does not print the final rev-ill-X order; it is drawn as P7, an eight-base sample index (bases not printed) and SBS12 (inferred).'),
         '<h2>Sample 1 oligos</h2><p>Table S1 gives the RT pool. Table S2 gives the amplification primers. '
         'The lowercase stretches retain the authors’ read-parsing tolerance notation.</p>',
         table(('Oligo', 'Published 5′→3′ sequence'), oligos),
@@ -749,8 +723,19 @@ def selftest():
  indexed_input=g.materials['barcode_allocation_0'].state.strands['concatemer'].segs
  c('Indexing geometry uses the retained re-amplified concatemer',
    tuple(g.steps['barcode_pcr'].geometry.template), tuple(indexed_input))
+ plan = g.sequencing['library']
  c('Both biological reads and the sample index are declared for acquisition',
-   g.sequencing['library'].acquired_roles, ('Read 1', 'Index 1 (i7)', 'Read 2'))
+   plan.acquired_roles, ('Read 1', 'Index 1 (i7)', 'Read 2'))
+ c('Readout is the retained indexing PCR product',
+   plan.library is g.materials['barcode_pcr_product'].chemical_state, True)
+ c('Indexing completes P5 and P7 ends on the same duplex',
+   (plan.library.top().startswith(P5), plan.library.top().endswith(revcomp(P7))), (True, True))
+ landings = tuple(locate(plan.library, primer) for primer in plan.primers)
+ c('Reads enter the beacon and target intervals and Index 1 enters the sample index',
+   tuple((site.strand, site.reads_from, site.free5) if site else None for site in landings),
+   (('bottom', 'template: left: Beacon template regions', 0),
+    ('bottom', "reverse copy: Sample index'", 0),
+    ('top', 'template: right: Target template regions', 0)))
  src=Source(sources_root()/'dna-microscopy__10.1016+j.cell.2019.05.019'/'cell_S0092867419305471_published.pdf.txt','Cell version of record, Fig. 1 Results and STAR Methods pp. e3–e4')
  if have(c,src,label='Published Cell source'):
   t=''.join(src.path.read_text().split());c('Whole canonical sequencing primer bodies verified',all(s in t for s in (TRUSEQ_READ1,TRUSEQ_READ2)),True);c('UEI20nt explicit in overview, not inferred diversity','new20-ntUEI' in t,True);c('Mixed-degeneracy UMI composition verified','[4=20and[2=9' in t,True)

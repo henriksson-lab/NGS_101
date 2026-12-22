@@ -1,33 +1,78 @@
 """scGRO-seq source-owned clickedRNA, nativeSS RT and actual mixed PCR inputs."""
-from dataclasses import replace
-
 from chemdraw import Construct,Scene,Segment,feature,complement_segments,revcomp
 from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import AnnotationSlot,DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,SourceDiscrepancy,StepKind,Terminal,Disposition
+from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,SourceDiscrepancy,StepKind,Terminal,Disposition
+from protocol_views import SourceRead
+import illumina as il
+import nextera as nx
 import seqprimers as sp
-TITLE='scGRO-seq — single-cell nascentRNA byclick chemistry'
+TITLE='scGRO-seq — single-cell nascent RNA sequencing'
 NOTES='01_scgro-seq.html'
-SOURCE='<a href="https://doi.org/10.1038/s41586-024-07517-7">Mahat etal.,Nature2024</a>; publishedMethods andSupplementaryTables7–9.'
-SUMMARY = ('Read 1 carries the cell barcode and UMI along with nascent RNA sequence. '
-           'Both identifiers already occur on the opening fragments because the barcode '
-           'oligo was attached to labelled RNA in each well before pooling and fragmentation.')
-CAVEAT='SelectedpublishedTable7design3: physical5′azideT plusACAGG,N5UMI,J10cellbarcode,sourcearm andphysical3′SpC3 block. Designs1 and2 are separate alternatives (10/6 and12/4 barcode/UMI); nohairpin primer inheritance into design3. SourceRTprimer,TSO,indexprimerstrands andcompletefirst-cycle/nativeendgeometry remain unassignedwithinboundedpass. Chemicalazide/triazole/SpC3 residues belongtooriginaltemplate, notnewDNAcopies. Source2×runonbuffer concentrations are notfinal concentrations. PublishedTable9sixcycles isselectedwhileMethodstwo-step wording remainsqualified.'
+SOURCE='<a href="https://doi.org/10.1038/s41586-024-07517-7">Mahat et al., Nature (2024)</a>'
+CAVEAT=('The diagram follows the 43-nt 5′-AzScBc design 3 from Supplementary Table 7. '
+        'Design 2 has a self-priming hairpin and EagI site. The selected design uses a separate '
+        'RT primer and a 3′ C3 block. The chemical triazole linkage and C3 block are features '
+        'of the original RNA–DNA template. The complete RT, template-switch and PCR primer '
+        'orders remain unassigned.')
 CELL=feature('scgro.cell','cell_barcode','whitelist',whitelist='sourceperwell5AzScBc set3')
 UMI=feature('scgro.umi','umi','random')
-I5=feature('scgro.i5','sample_index','unknown',note='unique dualindex; physicalwidthunassigned, sourceacquired8cycles')
-I7=feature('scgro.i7','sample_index','unknown',note='unique dualindex; physicalwidthunassigned, sourceacquired8cycles')
 ARM='AGATCGGAAGAGCGTCGTGTAG'
 TSO_FOOTPRINT='CGGAGATGTGTATAAGAGACAG'
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
-SHOW_READ_CONTENT=False
-SEQUENCING_ENDING=('The NovaSeq SP100 run used 64 cycles in Read 1, 43 in Read 2 and eight in each index read. '
-                   'Processing trims the adapter intervals before extracting the Read 1 cell barcode and UMI. '
-                   'The exact native primer boundaries remain unassigned.')
-READ_SPECS=tuple(sp.read_spec(r,n,'cellbarcode/UMI+nascentRNA' if r=='Read 1' else 'nascentRNA' if r=='Read 2' else 'sampledualindex','extract_then_include' if r=='Read 1' else 'include' if r=='Read 2' else 'demultiplex') for r,n in [('Read 1',64),('Read 2',43),('Index 1 (i7)',8),('Index 2 (i5)',8)])
-def azide_parts():return [Segment('physicalazideT','T'),Segment('DASHdesignACAGG','ACAGG'),Segment('N5UMI','N'*5,feature=UMI),Segment('J10cellbarcode','N'*10,feature=CELL),Segment('sourceDNAarm',ARM),role('physical3′SpC3; nonDNAblock')]
-def copied_ids():return [role('copiedcellbarcode; nativeorientation/positionbounded',length_bp=10,molecular_feature=CELL),role('copiedUMI',length_bp=5,molecular_feature=UMI)]
+READ1_TRIM = 'CCCCTGTCTCTTATACACAT'
+READ2_TRIM = 'AGATCGGAAGAGCGTCGTGT'
+ARCHIVED_PAIRED_RUN = 'SRR25872243'
+ARCHIVED_PAIRED_SOURCE = (
+    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi'
+    '?db=sra&id=SRR25872243&rettype=full&retmode=xml'
+)
+ARCHIVED_PAIRED_MEAN_LENGTHS = ('40.06', '41.43')
+I5 = feature('scgro.i5', 'sample_index', 'unknown')
+I7 = feature('scgro.i7', 'sample_index', 'unknown')
+# Bases 5′ of the published 22-nt TSO footprint (Supplementary Fig. 3b prints "5′ . . CGGAG...").
+# Residual read-through in a bounded SRR25872243 Read 1 sample continues past the trimmed
+# ME-complement into CCGAGCCCACGAGAC, the complement of the Nextera S7 entry site.
+NEXTERA_R2_OUTER = nx.S7[:-3]
+assert NEXTERA_R2_OUTER + TSO_FOOTPRINT == nx.READ2_PRIMER
+# The 22-nt published arm is the 3′ part of the TruSeq Read 1 site; Read 1 reports the cell
+# barcode first, so a TruSeq Read 1 primer must land on the completed 33-nt site.
+TRUSEQ_R1_OUTER = il.INDEX2_PRIMER_RC[len(ARM):]
+assert ARM + TRUSEQ_R1_OUTER == il.INDEX2_PRIMER_RC
+READ_THROUGH_SAMPLE = ('SRR25872243 mates 1 and 2, first 100,000 read pairs of the ENA FASTQ files '
+                       '(already clipped, barcode and UMI moved to the read name)')
+SEQ_PRIMERS = (sp.TRUSEQ['R1'], sp.NEXTERA['I1'], sp.TRUSEQ['I2'], sp.NEXTERA['R2'])
+SEQUENCING_ENDING = ('INFERRED outer ends. The Read 1 side completes the published TruSeq Read 1 '
+                     'arm and the Read 2 side completes the published TSO footprint to the Nextera '
+                     'Read 2 site, followed by standard i5/P5 and i7/P7. The study names unique '
+                     'dual-index primers but prints neither their sequences nor the TSO; which '
+                     'oligo supplies each outer base and the selected index sequences remain open.')
+READ_SPECS = (
+    SourceRead('Read 1', 64, 'Cell barcode and UMI, then the RNA-derived insert from the clicked end.',
+               'extract_then_include'),
+    SourceRead('Read 2', 43, 'RNA-derived insert from the template-switch side.', 'include'),
+    SourceRead('Index 1 (i7)', 8, 'Sample index', 'demultiplex'),
+    SourceRead('Index 2 (i5)', 8, 'Sample index', 'demultiplex'),
+)
+PCR_PRIMER_EXCEPTIONS = {
+    'pre_amplify': 'The published RT and pre-amplification Methods specify unique dual-index '
+                   'primers. Supplementary Fig. 3b shows the internal products and Table 8 gives '
+                   'cycling. The ordered primer strands, selected indexes and landing spans are open.',
+    'library_pcr': 'The published PCR amplification and NGS Methods specify unique dual-index '
+                   'primers after DASH. Supplementary Table 9 gives cycling. The drawn product '
+                   'completes the TruSeq Read 1 and Nextera Read 2 sites with i5/P5 and i7/P7 as '
+                   'an inference; the primer orders, their 3′ ends on the pre-amplified arms and '
+                   'the selected indexes are not printed.',
+}
+def adaptor_parts(terminal_name):
+    return [Segment(terminal_name, 'T'), Segment('DASH design ACAGG', 'ACAGG'),
+            Segment('N5 UMI', 'N'*5, feature=UMI), Segment('J10 cell barcode', 'N'*10, feature=CELL),
+            Segment('Published DNA arm', ARM), role('3′ SpC3 non-DNA block')]
+
+
+def adaptor_stock(terminal_name):
+    sc = Scene()
+    sc.strand('adaptor', adaptor_parts(terminal_name), label='Design-3 adaptor, with 3′ SpC3 block')
+    return sc
 
 
 def preamp_core(empty):
@@ -50,8 +95,7 @@ def preamp_state(stage):
         sc.strand('daughter', first_strand,
                   label='first-strand cDNA, Figure 3b core in reverse complement')
     else:
-        parts=[role('indexed PCR end, native extent unassigned'),*core,
-               role('other indexed PCR end, native extent unassigned')]
+        parts=[role('RNA-side indexed end'), *core, role('Barcode-side indexed end')]
         sc.strand('sense',parts,label='published sense strand, Supplementary Figure 3b')
         complement=complement_segments(parts)
         sc.anneal('antisense',complement,to='sense',
@@ -63,23 +107,42 @@ def preamp_state(stage):
     return sc
 
 
+def library_ends():
+    left = (Segment('P7 flow-cell arm', il.P7, tag='p7', inferred=True),
+            Segment('i7 sample index', 'N'*8, placeholder=True, inferred=True, feature=I7),
+            Segment('Nextera Read 2 site, outer bases', NEXTERA_R2_OUTER, inferred=True))
+    right = (Segment('TruSeq Read 1 site, outer bases', TRUSEQ_R1_OUTER, inferred=True),
+             Segment('i5 sample index', 'N'*8, placeholder=True, inferred=True, feature=I5),
+             Segment('P5 flow-cell arm', il.P5_RC, tag='p5', inferred=True))
+    return left, right
+
+
+def indexed_state(core):
+    left, right = library_ends()
+    parts = (*left, *core, *right)
+    region = Scene.duplex(parts, on='TSO-derived footprint',
+                          unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()),
+                          label='INFERRED — indexed library ends, in the orientation of Supplementary Fig. 3b')
+    return region
+
+
 def native_state(stage):
  sc=Scene()
  if stage in ('raw','runon'):
   sc.strand('RNA',[role('engagednascentRNAwithphysicalU'),role('terminal3′OpropargylNMP;chainterminated' if stage=='runon' else 'originalnascentRNA3end')],label='originalRNA')
   sc.strand('DNA',[role('originalgenomicDNA')],label='independentDNA');sc.strand('protein',[role('independentnuclearproteins')],label='independentprotein');sc.strand('otherRNA',[role('independentotherRNA')],label='otherRNA');return sc
- if stage=='unclicked':sc.strand('azide',azide_parts(),label='originaldesign3 unclickedDNA;3′SpC3 retained');return sc
+ if stage=='unclicked':return adaptor_stock('5′ azido-dT')
  if stage in ('clicked','fragmented'):
-  sc.strand('RNA-DNA',[role('originalnascentRNA;physicalU'+(';Znfragmentedextentunassigned' if stage=='fragmented' else '')),role('sourceRNA3′O–triazole–DNA5′azideTlinkage'),*azide_parts()],label='originalclickedRNA–DNA, not a copiedDNA strand')
-  sc.strand('unclicked',azide_parts(),label='possibleoriginalunclickedDNA carriedthroughcleanup');input_residuals(sc);return sc
+  rna = 'Original nascent RNA fragment' if stage == 'fragmented' else 'Original nascent RNA'
+  sc.strand('RNA-DNA',[role(rna),role('RNA 3′ O–triazole–DNA 5′ linkage'),
+                       *adaptor_parts('Triazole-linked dT')], label='Original clicked RNA–DNA')
+  input_residuals(sc);return sc
  if stage in ('SS','emptySS','amplified','emptyamp'):
   sc=preamp_state(stage)
  else:
-  parts=[role('nativeRTprimer/firstcopyend'),role('copiedsourceDNAarm; fullnativeprimerextentunassigned'),*copied_ids(),role('copiedACAGG/azideTbasecontext; triazolechemicalbondnotcopied'),*([] if stage=='cut' else [role('antisensenascentcDNA copiedthroughtriazole')]),role('sourceTSO-derivedDNA footprint; switchjunctionextentunassigned; SpC3notcopied')]
-  if stage in ('dashed','indexed'):parts += [role('installedi5primerlineage',molecular_feature=I5),role('installedi7primerlineage',molecular_feature=I7)]
-  sc.strand('daughter',parts,label=('Cas9cleavedemptyDNAfragments; breakextentunassigned' if stage=='cut' else 'actual '+stage+' DNA'))
+  sc.strand('daughter', [role('Cleaved empty-adapter amplicon fragments')],
+            label='Cleaved empty-adapter DNA; break extent unassigned')
  sc.strand('residuals',[role('independentoriginalclickedRNA/unclickedDNA/RToligos/earliercopies orprocessingproducts; recoveryunassigned')],label='copying/nonamplificationnotphysicaldisposal')
- if stage in ('dashed','indexed'):sc.strand('cleavedclasses',[role('possibleCas9cleavedDNA fragments anduncleavedemptyamplicons; nointerveningphysicalseparation')],label='independentDASHclasses')
  input_residuals(sc)
  return sc
 
@@ -126,7 +189,22 @@ def protocol_graph():
     unsorted = graph.product('unsorted_suspension', 'cells and nuclei left in the sorted suspension', MaterialKind.MOLECULAR)
     graph.react('sort_cells', 'FACS-sort single cells or nuclei into 96 wells containing 2.5 µl 8 M urea', StepKind.PARTITION, ((washed, InputRole.TEMPLATE),), (sorted_cell, unsorted))
     graph.mark_terminal(Terminal(unsorted.id, Disposition.UNRESOLVED, 'Unallocatedsourcecells notassumedphysicallydestroyed.'))
-    click_oligo = graph.input('click_oligo', 'source5′azideT/3′SpC3 DNA, one cellbarcode perwell (design3)', MaterialKind.ADAPTER, source=source + ' (Supplementary Table 7, design 3)', state=native_state('unclicked'))
+    adaptor_source = source + ', Single-cell barcoded DNA adaptors and Supplementary Table 7 design 3'
+    iodo_adaptor = graph.input('iodo_adaptor', 'Solid-supported 5′ iodo-dT design-3 adaptor',
+                              MaterialKind.ADAPTER, source=adaptor_source,
+                              state=adaptor_stock('5′ iodo-dT'))
+    azide_source = (adaptor_source + '; delegated procedure: Miller & Kool, J. Org. Chem. 69, 2404 '
+                    '(2004), Experimental Section, 5′-Iodide to Azide')
+    azide = graph.input('adaptor_azide_reagent',
+                        'Sodium azide, 1 h at 60 °C (Methods); saturated NaN3 in anhydrous DMF '
+                        'passed through the CPG-bound 5′-iodo oligo before cleavage (Miller & Kool)',
+                        MaterialKind.CONDITION, source=azide_source)
+    click_oligo = graph.product('click_oligo', '5′ azido-dT / 3′ SpC3 adaptor, one cell barcode per well',
+                                MaterialKind.ADAPTER, state=native_state('unclicked'))
+    graph.react('azidate_adaptor', 'Replace the 5′ iodide with azide', StepKind.CHEMICAL_CONVERSION,
+                ((iodo_adaptor, InputRole.TEMPLATE), (azide, InputRole.CONDITION)), (click_oligo,),
+                source=adaptor_source)
+    graph.declare_reviewed_scope((iodo_adaptor.id, azide.id, 'azidate_adaptor'), adaptor_source)
     copper = graph.input('cuaac_catalyst', 'CuAAC catalyst: 1 mM CuSO4, 800 mM sodium ascorbate, 5 mM BTTAA ligand', MaterialKind.CATALYST)
     cuaac_condition = graph.input('cuaac_condition', '15% PEG 8000, 2.66 M urea, 2 h at 50 °C', MaterialKind.CONDITION)
     clicked = graph.product('clicked_rna', 'barcoded clicked nascent RNA', MaterialKind.MOLECULAR, state=native_state('clicked'))
@@ -203,7 +281,9 @@ def protocol_graph():
     rev_primer = graph.input('index_pcr_reverse', '0.5 µM P7-side indexed PCR primer (unique dual index)', MaterialKind.OLIGO, inferred=True, source=source + ' (native orderingsequence unassigned in inspectedscope)')
     pre_library = graph.product('pre_library', 'pre-amplified barcoded cDNA', MaterialKind.LIBRARY, state=native_state('amplified'))
     empty_amplicon = graph.product('empty_amplicon', 'pre-amplified empty-adaptor amplicon (ACAGG target)', MaterialKind.LIBRARY, state=native_state('emptyamp'))
-    graph.react('pre_amplify', 'Pre-amplify to dsDNA: 6 cycles, 98/60/72 °C (Supplementary Table 8)', StepKind.PCR, ((selected, InputRole.TEMPLATE), (residual_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (pre_library, empty_amplicon), geometry=PCRGeometry.unavailable(pcr_input(selected.state, residual_empty.state), reason='Gel-recovered cDNA and co-recovered empty species supply separate molecular populations in one PCR. Supplementary Figure 3b identifies their internal amplicon intervals; the duplex sense strand copies the retained first-strand core and keeps the same barcode and UMI feature identities. Ordered primers and first-copy landing boundaries remain open.'))
+    preamp_program = graph.input('preamp_pcr_program', 'Supplementary Table 8: 6 cycles, 98/60/72 °C', MaterialKind.CONDITION, source=source + ', Supplementary Table 8')
+    graph.declare_reviewed_scope((preamp_program.id,), source + ', Supplementary Table 8')
+    graph.react('pre_amplify', 'Pre-amplify the selected cDNA to double-stranded DNA', StepKind.PCR, ((selected, InputRole.TEMPLATE), (residual_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST), (preamp_program, InputRole.CONDITION)), (pre_library, empty_amplicon), geometry=PCRGeometry.unavailable(pcr_input(selected.state, residual_empty.state), reason='Gel-recovered cDNA and co-recovered empty species supply separate molecular populations in one PCR. Supplementary Figure 3b identifies their internal amplicon intervals; the duplex sense strand copies the retained first-strand core and keeps the same barcode and UMI feature identities. Ordered primers and first-copy landing boundaries remain open.'))
     clean_rule=graph.input('preamp_clean_rule','NativeprePCR cleanup referenced ascleanedPCR reaction; reagent/ratio unassigned',MaterialKind.SELECTION)
     clean_pre=graph.product('cleaned_pre_library','recoveredpreampnascentcopies class; samephysicalpoolasemptyclass',MaterialKind.LIBRARY,state=pre_library.state)
     clean_empty=graph.product('cleaned_empty_amplicon','co-recoveredemptyamplicons; samephysicalpool, notpurifiedbranch',MaterialKind.LIBRARY,state=empty_amplicon.state)
@@ -243,24 +323,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((final_q5.id, final_forward.id, final_reverse.id,
                                   final_program.id), final_source)
     precursor = dash_library.state.strands["sense"]
-    indexed = Scene()
-    index_parts = [
-        role("i5 primer-derived end; exact index member unassigned", molecular_feature=I5),
-        *precursor.segs[1:-1],
-        role("i7 primer-derived end; exact index member unassigned", molecular_feature=I7),
-    ]
-    indexed.strand("indexed copy", index_parts,
-                   label="Expected indexed daughter carrying the pre-amplified core")
-    for strand in dash_library.state.strands.values():
-        indexed.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
-                       label="Possible carryover: " + strand.label)
-    empty_parent = cut_empty.state.strands["daughter"]
-    indexed.strand("DASH background", empty_parent.segs,
-                   mod5=empty_parent.mod5, mod3=empty_parent.mod3,
-                   label="Possible carryover of empty-adaptor fragments")
+    indexed = indexed_state(precursor.segs[1:-1])
     library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=indexed)
     graph.react(
-        'library_pcr', 'Add sample indexes by PCR after empty-adapter cleavage', StepKind.PCR,
+        'library_pcr',
+        'INFERRED ends — reamplify the retained library with dual-index primers that complete both Illumina ends', StepKind.PCR,
         ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE),
          (final_forward, InputRole.STRUCTURAL), (final_reverse, InputRole.STRUCTURAL),
          (final_q5, InputRole.CATALYST), (final_program, InputRole.CONDITION)),
@@ -275,28 +342,19 @@ def protocol_graph():
     flow_cells = graph.input('novaseq_sp100', 'Illumina NovaSeq SP100 flow cells',
                              MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product('loaded_library', 'Indexed native scGRO-seq sequencing input',
-                           MaterialKind.LIBRARY, state=library.state)
+                           MaterialKind.LIBRARY, state=indexed_state(precursor.segs[1:-1]))
     graph.react('submit_library', 'Submit the indexed library for NovaSeq acquisition',
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (flow_cells, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((flow_cells.id, 'submit_library', loaded.id),
                                  acquisition_source)
     graph.sequence(loaded, SequencingPlan(
-        read_lengths={'Read 1': 64, 'Read 2': 43, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8},
-        acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
-        read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include',
-                   'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'},
+        library=Construct(indexed.strands['top'].segs, name='Indexed design 3 library'),
+        primers=SEQ_PRIMERS,
+        read_lengths={read.role: read.cycles for read in READ_SPECS},
+        acquired_roles=tuple(read.role for read in READ_SPECS),
+        read_uses={read.role: read.use for read in READ_SPECS},
         limitation=SEQUENCING_ENDING))
-    daughter = loaded.state.strands["indexed copy"]
-    readout_view = Scene()
-    readout_view.strand("retained core", [replace(segment, inferred=True) for segment in daughter.segs],
-                        label=daughter.label)
-    graph.annotate(DetailView(
-        loaded.id, "INFERRED — retained sequence in the staged library",
-        "The indexed copy retains the core from Supplementary Fig. 3b. The terminal "
-        "primer contacts and selected dual-index primer sequences remain unassigned.",
-        state=readout_view, slot=AnnotationSlot.SEQUENCING,
-    ))
     graph.annotate(SourceDiscrepancy(
         'library_pcr', 'Final library PCR wording and program',
         (SourceClaim('Published Methods, PCR amplification and NGS',

@@ -5,9 +5,9 @@ from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 import seqprimers as sp
-from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE, RA5
+from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE, RA5, T7_END
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
-from illumina import P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
 from protocol_graph import InputRole
 from protocol_graph import MaterialKind
 from protocol_graph import ProtocolGraph
@@ -17,57 +17,54 @@ from protocol_graph import SequencingPlan
 DEFINITION = SimpleNamespace(
     title="BLISS — breaks labeling in situ and sequencing", doi="10.1038/ncomms15058",
     source_label="Yan et al., Nature Communications (2017)",
-    summary="The walkthrough starts with blunted native DNA break ends. In situ ligation adds the T7/RA5 adapter, which contributes the UMI and sample barcode copied during transcription. Most study libraries were single-end. The representative A1 Read 1 starts with the UMI, then the A1 barcode and break-adjacent DNA. The exact primer site and acquired cycle count remain unassigned.",
-    sequencing="For the representative classic A1 adapter, Read 1 begins with the 8-nt UMI and 8-nt sample barcode, then break-adjacent DNA. Most study libraries were single-end. Exact sequencing primer sites, acquired cycles and the chosen RPI member remain unassigned.",
+    sequencing="The study specifies custom oligos based on the named Illumina family. The inferred geometry leaves the ordered end modifications, selected RPI member and loaded sequencing oligo open.",
 )
 
 
 
 from bliss_chem import oligos as bliss_oligos
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, SourceClaim, SourceDiscrepancy, Terminal
 from protocol_model import molecule, role
 from endprep import blunt_duplex_scene
 
-PAPER = "Yan et al. 2017 Nat. Commun. (PMC5437291)"
-PROTEX = ("authors' Protocol Exchange method, Research Square revision v2 "
-          "(doi:10.21203/rs.2.1448/v2, posted 2019); the article cites "
-          "protex.2017.018; the original RNA finishing and PCR sections were checked separately")
+PROTEX = "authors' original Protocol Exchange v1 (doi:10.1038/protex.2017.018)"
 PCR_ORIGINAL = "Cited Protocol Exchange v1, doi:10.1038/protex.2017.018, Library indexing and amplification"
 RNA_FINISH_ORIGINAL = ("Cited Protocol Exchange v1, doi:10.1038/protex.2017.018, "
                        "RA3 Illumina adapter ligation and Reverse transcription")
+RTP_SEQUENCE = "G" + revcomp(TRUSEQ_SMALL_RNA_RA3)
+RP1_ARM = RA5[:-5]
+PCR_SCOPE = "Inferred contacts for the named TruSeq Small RNA oligo family on a complete A1-derived first strand."
+READ1 = sp.custom("Read 1", "RA5-derived Read 1 footprint", RA5,
+                  "BLISS classic A1 and named TruSeq Small RNA primer family",
+                  "Inferred 3′ footprint. The exact loaded sequencing primer is unassigned.")
+
+
+def pcr_primers():
+    rp1 = Construct((Segment("P5", P5, "p5", inferred=True),
+                     Segment("RP1 contact within RA5", RP1_ARM, "r1", inferred=True)),
+                    name="Illumina RP1 reference")
+    rpi = Construct((
+        Segment("RPI P7 tail", P7, "p7", inferred=True),
+        Segment("Technical RPI index", "N" * 6, "idx", placeholder=True, inferred=True,
+                feature=feature("bliss_rpi_index", "sample_index", "unknown")),
+        Segment("RPI common 3′ arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ), name="Illumina RPI family reference")
+    return rp1, rpi
 
 
 def _oligos():
-    return (*bliss_oligos(), oligo("RA3 RNA 3′ adapter (custom-synthesized TruSeq Small RNA sequence)",
-                                  [Segment("RA3", TRUSEQ_SMALL_RNA_RA3)]))
+    rp1, rpi = pcr_primers()
+    return (*bliss_oligos(),
+            oligo("RA3 RNA 3′ adapter reference", [Segment("RA3", TRUSEQ_SMALL_RNA_RA3)]),
+            oligo("RTP reference", [Segment("RTP", RTP_SEQUENCE)]),
+            oligo("RP1 reference", list(rp1)),
+            oligo("RPI family reference", list(rpi)))
 
 
-# Classic A1 is an explicit source-selected variant, not a generic payload size.
-FINAL_LIBRARY = Construct([
-    role("RP1-derived library end; exact geometry unassigned"),
-    role("RA5-side sequencing entry; exact primer unassigned"),
-    Segment("8-nt UMI", "N" * 8, "umi", feature=feature("umi", "umi", "random")),
-    Segment("A1 sample barcode", A1_BARCODE, "cbc", feature=feature(
-        "sample_barcode", "sample_index", "whitelist", whitelist="BLISS Supplementary Data 1 A1")),
-    role("break-adjacent DNA"),
-    role("RA3/RPI-derived indexed library end; chosen RPI and exact geometry unassigned"),
-], name="BLISS classic A1 endpoint (finishing geometry unassigned)")
 SPEC = SimpleNamespace(
     TITLE=DEFINITION.title, NOTES="01_bliss.html",
-    SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>; classic adapter A1 from Supplementary Data 1; the authors’ Protocol Exchange methods cover library preparation and finishing.',
-    SUMMARY=DEFINITION.summary,
-    CAVEAT="Exact A1 break-adapter strands are source-transcribed. The precise native RP1/RPI geometry remains unresolved. The conditional PCR and recovered library references use Illumina’s documented primer family. The article-cited version supplies RA3 ligation, RT and PCR. Earlier detailed operations are attributed to the 2019 v2 revision.",
-    FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), FINAL_CAPTION=DEFINITION.sequencing,
-    SEQUENCING_INTRO=DEFINITION.sequencing, READ_LENGTHS=None,
-    SEQUENCING_ENDING=DEFINITION.sequencing, SEQUENCING_UNAVAILABLE=DEFINITION.sequencing,
-    READ_SPECS=(
-        sp.read_spec("Read 1", "unassigned",
-                     f"8-nt UMI, 8-nt A1 sample barcode {A1_BARCODE}, then break-adjacent DNA",
-                     "extract_then_include"),
-    ),
-    READ_SPECS_NOTE=("Source-reported order on the representative classic adapter. "
-                     "The exact primer binding site, acquired cycles and chosen RPI member remain open."),
+    SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>; classic adapter A1 from Supplementary Data 1 and library preparation from Protocol Exchange v1.',
     oligos=_oligos,
 )
 
@@ -83,39 +80,34 @@ def _state(label, *names, junctions=()):
                                                       whitelist="BLISS Supplementary Data 1 A1")))
         elif n == "RA3":
             parts.append(Segment(n, TRUSEQ_SMALL_RNA_RA3))
-        elif n == "RA3 complement":
-            parts.append(Segment(n, revcomp(TRUSEQ_SMALL_RNA_RA3)))
+        elif n == "RTP":
+            parts.append(Segment(n, RTP_SEQUENCE, inferred=True))
+        elif n == "RA5 complement":
+            parts.append(Segment(n, revcomp(RA5), inferred=True))
+        elif n == "RA5":
+            parts.append(Segment(n, RA5, "r1"))
+        elif n == "T7 promoter":
+            parts.append(Segment(n, T7_END, "t7"))
         else:
             parts.append(role(n))
     return molecule(label, tuple(parts), junctions=junctions)
 
 
-def _conditional_pcr_contacts(cdna):
-    """Reference contacts on successive copies from one complete A1-derived first strand."""
-    first_strand = Construct([
-        *cdna.strands["molecule"].segs[:-1],
-        Segment("Complete copied RA5", revcomp(RA5), inferred=True),
-    ], name="Selected completed A1 cDNA")
-    rp1_sequence = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
-    rp1_footprint = next(n for n in range(len(RA5), 0, -1) if rp1_sequence.endswith(RA5[:n]))
-    rp1 = Construct([Segment("Vendor RP1", rp1_sequence, inferred=True)],
-                    name="Illumina RP1 reference")
-    first_copy = PrimerExtension(
-        first_strand, rp1, rp1_footprint,
-        "RP1 can pair to the copied RA5 interval of a completed first strand.",
-    )
-    daughter = first_copy.product("Representative RP1 extension product")
-    rpi = Construct([
-        Segment("Vendor RPI P7 tail", P7, inferred=True),
-        Segment("Vendor-family index window", "N" * 6, "idx", placeholder=True, inferred=True,
-                feature=feature("bliss_rpi_index", "sample_index", "unknown")),
-        Segment("Vendor RPI common 3′ arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
-    ], name="Illumina RPI family reference")
-    opposite_copy = PrimerExtension(
-        daughter, rpi, len(TRUSEQ_SMALL_RNA_RA3),
-        "The common RPI 3′ terminus pairs to the RA3 copy regenerated by extending RP1.",
-    )
-    return first_copy, opposite_copy
+def pcr_products(cdna, rp1, rpi):
+    """Derive both DNA strands by extending the source-family primer contacts."""
+    template = Construct(cdna.strands["molecule"].segs, name="Selected completed A1 cDNA")
+    first = PrimerExtension(template, rp1, len(RP1_ARM), PCR_SCOPE)
+    daughter = first.product("Representative RP1 extension product")
+    opposite = PrimerExtension(daughter, rpi, len(TRUSEQ_SMALL_RNA_RA3), PCR_SCOPE)
+    antisense = opposite.product()
+    sense = PrimerExtension(antisense, rp1, len(RP1_ARM), PCR_SCOPE).product()
+    if Construct(complement_segments(list(sense))).top().upper() != antisense.top().upper():
+        raise ValueError("The complete RP1/RPI products must be complementary")
+    names = ("P5", "RP1 contact within RA5", "RA5 suffix", "8-nt UMI", "A1 sample barcode",
+             "break-adjacent DNA", "RA3 and RPI arm", "Technical RPI index", "P7 complement")
+    final = Construct([replace(part, name=name) for part, name in zip(sense, names, strict=True)],
+                      name="BLISS classic A1 library, inferred TruSeq Small RNA finishing")
+    return first, opposite, final
 
 
 def ivt_mixture_scene(rna_parts, dna_parts, dna_label):
@@ -128,7 +120,7 @@ def ivt_mixture_scene(rna_parts, dna_parts, dna_label):
     return scene
 
 
-def _local_graph(d, final, primers):
+def _local_graph(d):
     source = f"{d.source_label}; doi:{d.doi}"
     protex = f"{source}; {PROTEX}"
     graph = ProtocolGraph(d.title, authority=source)
@@ -279,46 +271,48 @@ def _local_graph(d, final, primers):
                 ((rna, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
                  (rna_ligase, InputRole.CATALYST)), (ligated_rna,),
                 geometry=ra3_geometry, source=RNA_FINISH_ORIGINAL)
-    rtp = graph.input("rtp", "RTP reverse-transcription primer (custom TruSeq Small RNA sequence)",
-                      MaterialKind.OLIGO, state=_state("RTP", "RA3 complement"), source=RNA_FINISH_ORIGINAL)
+    rtp = graph.input("rtp", "RTP reverse-transcription primer (custom TruSeq Small RNA family)",
+                      MaterialKind.OLIGO, state=_state("RTP", "RTP"), source=RNA_FINISH_ORIGINAL)
+    primed = Scene()
+    primed.strand("RNA", ligated_rna.state.strands["molecule"].segs, label="RA3-ligated RNA")
+    primed.anneal("RTP", (Segment("Unpaired RTP 5′ base", RTP_SEQUENCE[0], inferred=True),
+                          Segment("RTP contact", RTP_SEQUENCE[1:], inferred=True)),
+                  to="RNA", pair=("RTP contact", "RA3"), label="Inferred RTP binding",
+                  unpaired=("Unpaired RTP 5′ base",))
+    annealed = graph.product("rtp_annealed", "RA3-ligated RNA with RTP bound",
+                             MaterialKind.MOLECULAR, state=primed, inferred=True)
+    graph.react("anneal_rtp", "Pair RTP with the ligated RA3 end", StepKind.HYBRIDIZATION,
+                ((ligated_rna, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL)),
+                (annealed,), source=RNA_FINISH_ORIGINAL)
     rt = graph.input("rt_enzyme", "SuperScript III reverse transcriptase, 1 h at 50 °C",
                      MaterialKind.CATALYST, source=RNA_FINISH_ORIGINAL)
     cdna = graph.product("cdna", "first-strand cDNA of the RA3-ligated IVT RNA",
                          MaterialKind.MOLECULAR,
-                         state=_state("BLISS cDNA", "RA3 complement", "break-adjacent DNA",
-                                      "sample barcode complement", "UMI", "RA5 complement"))
+                         state=_state("Inferred complete BLISS cDNA", "RTP", "break-adjacent DNA",
+                                      "sample barcode complement", "UMI", "RA5 complement",
+                                      "copied 5′ leader boundary unassigned"))
     graph.react("rt", "Reverse-transcribe from RTP", StepKind.REVERSE_TRANSCRIPTION,
-                ((ligated_rna, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
-                 (rt, InputRole.CATALYST)), (cdna,), source=RNA_FINISH_ORIGINAL)
-    rp1 = graph.input("rp1", "RP1 forward PCR primer (custom TruSeq Small RNA sequence)",
-                      MaterialKind.OLIGO, source=PCR_ORIGINAL)
-    rpi = graph.input("rpi", "chosen RPI index primer (member not specified by the source)",
-                      MaterialKind.OLIGO, source=PCR_ORIGINAL)
+                ((annealed, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,), source=RNA_FINISH_ORIGINAL)
+    rp1_order, rpi_order = pcr_primers()
+    rp1 = graph.input("rp1", "RP1 forward primer, inferred TruSeq Small RNA order",
+                      MaterialKind.OLIGO, state=rp1_order, source=PCR_ORIGINAL, inferred=True)
+    rpi = graph.input("rpi", "RPI index primer, inferred TruSeq Small RNA family",
+                      MaterialKind.OLIGO, state=rpi_order, source=PCR_ORIGINAL, inferred=True)
     polymerase = graph.input("pcr_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix; 10–16 cycles",
                              MaterialKind.CATALYST, source=PCR_ORIGINAL)
+    _, opposite_copy, final = pcr_products(cdna.state, rp1_order, rpi_order)
     pcr = graph.product("pcr_product", "BLISS indexed PCR product", MaterialKind.MOLECULAR,
-                        state=final)
+                        state=final, inferred=True)
     graph.react("pcr", "Index and amplify the BLISS library", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (pcr,), source=PCR_ORIGINAL,
-                geometry=PCRGeometry.unavailable(
-                    cdna.state, reason="The transferred RT mixture contains first-strand cDNA. "
-                                       "The vendor RP1 reference depends on a complete RA5-derived interval, "
-                                       "and the RPI reference uses its daughter. Study occupancy and the chosen "
-                                       "RPI member remain open."))
-    first_copy, opposite_copy = _conditional_pcr_contacts(cdna.state)
+                geometry=StrandPCRGeometry(cdna.state,
+                    (PCRStrandContact("molecule", rp1.id, rp1_order, len(RP1_ARM)),), PCR_SCOPE))
     graph.annotate(DetailView(
-        "pcr", "INFERRED — RP1 on a complete RA5-derived first strand",
-        "The cited original names custom primers based on TruSeq Small RNA. The Illumina RP1 "
-        "order pairs to the copied classic A1 RA5 interval if the first strand includes it.",
-        first_copy,
-    ))
-    graph.annotate(DetailView(
-        "pcr", "INFERRED — RPI on the representative RP1 daughter",
-        "Extending RP1 through the RTP-derived end regenerates the RA3 base sequence at "
-        "the far side. The vendor RPI family has a common 3′ tract that pairs there. "
-        "The study RPI member, custom orders, and native occupied contacts remain open.",
+        "pcr", "Inferred RPI contact on the RP1 daughter",
+        "The RPI primer contacts the copied RA3 sequence on the complementary DNA. "
+        "The extra 5′ G of RTP is outside this contact.",
         opposite_copy,
     ))
     beads = graph.input("ampure_library", "AMPure XP 0.8×", MaterialKind.SELECTION, source=protex)
@@ -346,20 +340,8 @@ def _local_graph(d, final, primers):
     graph.mark_terminal(Terminal(measured.id, Disposition.QC,
                                  "Measurement leaves the production library in a separate tube."))
     graph.declare_reviewed_scope((assay.id, "measure_library_concentration"), PCR_ORIGINAL)
-    conditional_daughter = opposite_copy.product("Representative completed RP1/RPI product")
-    read_oriented = complement_segments(conditional_daughter.segments)
-    copy_view = Scene.duplex(
-        read_oriented, label="INFERRED — recovered A1 product in RP1-side orientation",
-        unpaired=tuple(part.name + "'" for part in read_oriented if part.is_role_token()),
-    )
-    graph.annotate(DetailView(
-        retained.id, "INFERRED — A1 barcode and UMI in a recovered reference product",
-        "The authors clean up the amplified product and remove only the Qubit aliquot. "
-        "The reference duplex follows successive vendor RP1 and RPI copies and retains "
-        "the A1 sample barcode and UMI. Its vendor index window is conditional.",
-        state=copy_view,
-    ))
-    graph.sequence(retained, SequencingPlan(library=final, acquisition="unspecified", limitation=d.sequencing))
+    graph.sequence(retained, SequencingPlan(library=final, primers=(READ1,),
+                                          acquired_roles=("Read 1",), limitation=d.sequencing))
     graph.annotate(SourceDiscrepancy(
         "break_adapter", "Two classic adapters print the same sample barcode",
         (SourceClaim("Supplementary Data 1, classic adapter A3 (top/bottom rows)",
@@ -374,13 +356,13 @@ def _local_graph(d, final, primers):
                 "extract", "dna_cleanup", "purify_dna", "sonication", "shear",
                 "ampure_concentrate", "concentrate", "t7_polymerase", "transcribe", "dnase",
                 "remove_gdna", "rnaclean", "rna_cleanup", "ra3_adapter", "rna_ligase",
-                "ligate_ra3", "rtp", "rt_enzyme", "rt", "rp1", "rpi", "pcr_polymerase",
+                "ligate_ra3", "rtp", "anneal_rtp", "rt_enzyme", "rt", "rp1", "rpi", "pcr_polymerase",
                 "pcr", "pcr_product", "ampure_library", "library_cleanup", "library", "allocate_qubit", "retained_library"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 
 
 def protocol_graph():
-    return _local_graph(DEFINITION, SPEC.FINAL_LIBRARY, SPEC.SEQ_PRIMERS)
+    return _local_graph(DEFINITION)
 
 SPEC.protocol_graph = protocol_graph

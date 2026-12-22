@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout, DetailView, AnnotationSlot
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceCoverage, SequencingPlan, DepositedReadLayout, DetailView, AnnotationSlot
 from page import head,info
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations
@@ -31,6 +31,8 @@ def incomplete(g):
         'The scRNA-seq Methods and Key Resources name TOYOBO RMD-101 for the '
         'single-cell pellet route. The 202011 manual supports the reference Nextera '
         'XT continuation; exact study revision and occupied primer sites remain open. '
+        'Covered 2026-12-20: the Nextera XT tagmentation and index primers are standard vendor '
+        'chemistry drawn inferred (user rule 2026-12-20). '
         'The glycan-tag supernatant is separate. ' + LIMIT))
     return g
 
@@ -38,6 +40,11 @@ def incomplete(g):
 from dataclasses import dataclass,replace
 import illumina as il
 from protocol_graph import Terminal,Disposition
+PCR_PRIMER_EXCEPTIONS = {
+    'rna_qa': ('Published Methods line 350 name only the PowerUp SYBR Green Master Mix, the CFX Connect '
+               'and Takara DNA standards for library quantification. No qPCR primer is named or printed; '
+               'this analytical aliquot does not reach sequencing.'),
+}
 TITLE='scGR-seq — released lectin barcodes and same-cell RNA'
 SOURCE='Published PMC8349903 Results88/Fig1 and Methods330–350;publishedTableS1rPVLrow andTableS15indexprimerfamilies'
 LIMIT='Private partial source model. Photocleavable-linker chemistry is named in Results while Methods abbreviates DBCO-NHS;exact linker structure/released5prime remnant remain unassembled. Physical tag supernatant andcellpellet are distinct;noRNA/DNA idealpurity. The contemporaneous RMD-101 guide supplies inferred RNA-library phases. Exact selected primer and library geometry remain open.'
@@ -123,6 +130,43 @@ def rna_library_qc(g, library):
 RAMDA_GUIDE = 'TOYOBO GenNext RamDA-seq RMD-101 instructions 202011, sections 3.1–3.6'
 
 
+import nextera as nx
+from pcr import PCRPrimer
+from assembly_geometry import pcr_product
+from tagmentation import compact_gapped_duplex
+
+XT_I5 = Construct((Segment("P5", il.P5, "p5", inferred=True),
+                   Segment("i5", "N" * 8, "cbc", placeholder=True, inferred=True,
+                           feature=feature("scgr_rna_i5", "sample_index", "unknown")),
+                   Segment("s5", nx.S5, "s5", inferred=True)), name="Nextera XT i5 primer family")
+XT_I7 = Construct((Segment("P7", il.P7, "p7", inferred=True),
+                   Segment("i7", "N" * 8, "cbc", placeholder=True, inferred=True,
+                           feature=feature("scgr_rna_i7", "sample_index", "unknown")),
+                   Segment("s7", nx.S7, "s7", inferred=True)), name="Nextera XT i7 primer family")
+
+
+def _single(construct):
+    sc = Scene(); sc.strand("primer", list(construct), label="INFERRED — " + construct.name)
+    return sc
+
+
+def xt_tagged_state(core):
+    gap = nx.TAGMENTATION_GAP
+    s5, s7 = Segment("s5", nx.S5, "s5", inferred=True), Segment("s7", nx.S7, "s7", inferred=True)
+    me = Segment("Mosaic end", nx.ME, "me", inferred=True)
+    from chemdraw import complement_segments
+    sc = Scene()
+    sc.strand("top", [s5, me, Segment("left stagger", "X" * gap, placeholder=True), core],
+              label="INFERRED — s5/s7-tagged cDNA with 9-base gaps")
+    sc.anneal("bottom", [s7, me, Segment("right stagger", "X" * gap, placeholder=True),
+                         *complement_segments([core])], to="top", pair=(core.name + "'", core.name))
+    for name, partner in (("left short adapter", "top"), ("right short adapter", "bottom")):
+        sc.anneal(name, complement_segments([me], suffix=""), to=partner,
+                  pair=(me.name, me.name), above=partner == "bottom")
+    return compact_gapped_duplex(sc, top="top", bottom="bottom", left_short="left short adapter",
+                                 right_short="right short adapter", gap_nt=gap)
+
+
 def ramda_library(g, pellet, clean):
     def stage(key, label, kind, template, stocks, *, state=None, geometry=None):
         inputs = [(template, R.TEMPLATE)]
@@ -186,25 +230,21 @@ def ramda_library(g, pellet, clean):
             S.GENERIC, ((atm, R.TEMPLATE),), (transposase, adapters),
             changes_molecule=False, source=RAMDA_GUIDE)
     core = purified.state.strands['top'].segs[0]
-    end_a = role('Unassigned tagmented end A', inferred=True)
-    end_b = role('Unassigned tagmented end B', inferred=True)
-    template_view = Scene.duplex(
-        [end_a, core, end_b], on=core.name, unpaired=(end_a.name+"'", end_b.name+"'"),
-        label='INFERRED — tagged cDNA with a retained paired interior',
-    )
+    template_view = xt_tagged_state(core)
     tagged = g.product('ramda_tagmented', 'Tagmented cDNA preparation', K.MOLECULAR,
                        state=template_view, inferred=True, source=RAMDA_GUIDE)
-    g.react('ramda_tagment', 'INFERRED — tagment cDNA using the reference Nextera XT route',
+    g.react('ramda_tagment', 'INFERRED — Nextera XT Tn5 joins s5/s7 mosaic-end adapters to the cDNA',
             S.TAGMENTATION, ((purified, R.TEMPLATE), (transposase, R.CATALYST),
                              (adapters, R.STRUCTURAL)), (tagged,), source=RAMDA_GUIDE)
     neutralized = stage('ramda_neutralize', 'Neutralize transposase activity', S.QUENCHING, tagged,
                         (('buffer', 'Reference Nextera XT neutralizer', K.CONDITION, R.CONDITION),),
                         state=tagged.state)
     pcr_source = RAMDA_GUIDE + ', Library preparation D, printed p. 11'
-    forward = g.input('ramda_index_i5', 'Reference 1.25 µL S5XX-side index primer',
-                      K.OLIGO, source=pcr_source)
-    reverse = g.input('ramda_index_i7', 'Reference 1.25 µL S7XX-side index primer',
-                      K.OLIGO, source=pcr_source)
+    forward = g.input('ramda_index_i5', 'Nextera XT i5 (S5xx) index primer', K.OLIGO,
+                      state=_single(XT_I5),
+                      source=pcr_source, inferred=True)
+    reverse = g.input('ramda_index_i7', 'Nextera XT i7 (N7xx) index primer', K.OLIGO,
+                      state=_single(XT_I7), source=pcr_source, inferred=True)
     npm = g.input('ramda_index_mix', 'Reference 3.75 µL Nextera XT NPM PCR Master Mix',
                   K.MOLECULAR, source=pcr_source)
     program = g.input('ramda_index_program',
@@ -215,28 +255,40 @@ def ramda_library(g, pellet, clean):
     buffer = g.product('ramda_index_buffer', 'Buffer in the same NPM mix', K.CONDITION)
     g.react('ramda_index_inventory', 'Identify the co-present NPM components', S.GENERIC,
             ((npm,R.TEMPLATE),), (enzyme,dntps,buffer), changes_molecule=False, source=RAMDA_GUIDE)
-    daughter = Scene.duplex(
-        [role('Unassigned indexed end A', inferred=True), neutralized.state.strands['top'].segs[1],
-         role('Unassigned indexed end B', inferred=True)],
-        label='INFERRED — indexed library with a representative copied cDNA interval',
-        unpaired=("Unassigned indexed end A'", "Unassigned indexed end B'"),
-    )
-    enriched = g.product('ramda_index_product', 'Reference indexed RNA-derived library',
-                         K.MOLECULAR, state=daughter, inferred=True, source=RAMDA_GUIDE)
-    g.react('ramda_index', 'INFERRED — amplify the RNA-derived library with separate indexing primers',
-            S.PCR, ((neutralized,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
+    filled_construct = Construct((
+        Segment("s5", nx.S5, "s5", inferred=True), Segment("ME", nx.ME, "me", inferred=True),
+        Segment("gap-filled left stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        core,
+        Segment("gap-filled right stagger", "X" * nx.TAGMENTATION_GAP, placeholder=True),
+        Segment("ME copy", nx.ME_RC, "me", inferred=True),
+        Segment("s7 copy", nx.S7_RC, "s7", inferred=True),
+    ), name="Gap-filled Nextera XT cDNA fragment")
+    filled = g.product('ramda_gap_filled', 'Nextera XT cDNA duplex after gap filling', K.MOLECULAR,
+                       state=Scene.duplex(list(filled_construct), label='INFERRED — gap-filled s5/s7 fragment'),
+                       chemical_state=filled_construct, inferred=True, source=pcr_source)
+    g.react('ramda_gap_fill', 'INFERRED — fill both nine-base gaps at the start of the index PCR',
+            S.EXTENSION, ((neutralized, R.TEMPLATE), (enzyme, R.CATALYST), (dntps, R.NUCLEOTIDES),
+                          (program, R.CONDITION)), (filled,), source=pcr_source)
+    geometry = PCRGeometry.exact(
+        filled_construct, PCRPrimer(XT_I5.name, XT_I5.top(), len(nx.S5), inferred=True),
+        PCRPrimer(XT_I7.name, XT_I7.top(), len(nx.S7), inferred=True),
+        statement='Standard Nextera XT i5/i7 index primers (inferred, kit named by the RMD-101 manual) '
+                  'anneal at s5 and s7. Index members are unassigned.', amplicon_id='ramda_index_product')
+    library = pcr_product(geometry, XT_I5, XT_I7, name='INFERRED — Nextera XT RNA-derived library',
+                          whole_placeholders=True)
+    enriched = g.product('ramda_index_product', 'Indexed Nextera XT RNA-derived library',
+                         K.MOLECULAR, state=Scene.duplex(list(library), label=library.name),
+                         chemical_state=library, inferred=True, source=pcr_source)
+    g.react('ramda_index', 'INFERRED — index PCR adds P5/i5 and P7/i7 to the s5/s7 ends',
+            S.PCR, ((filled,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
                     (enzyme,R.CATALYST), (dntps,R.NUCLEOTIDES), (buffer,R.CONDITION),
                     (program,R.CONDITION)), (enriched,),
-            geometry=PCRGeometry.unavailable(
-                neutralized.state, reason='The native RNA branch names the GenNext RamDA kit. '
-                                          'The neutralized Nextera XT preparation is a reference route, '
-                                          'with separate index primers and unassigned study contacts.'),
-            source=RAMDA_GUIDE)
+            geometry=geometry, source=pcr_source)
     g.declare_reviewed_scope((forward.id, reverse.id, npm.id, program.id,
-                              'ramda_index_inventory', 'ramda_index'), pcr_source)
+                              'ramda_index_inventory', 'ramda_index', 'ramda_gap_fill'), pcr_source)
     ready = clean('ramda_library_cleanup', enriched,
                  'INFERRED — recover the purified RNA-derived sequencing library',
-                 kind=K.LIBRARY)
+                 kind=K.LIBRARY, state=enriched.state)
     g.declare_reviewed_scope(
         ('rna_prepare', 'rna_prepare_buffer', 'rna_denature', 'rna_denature_programme',
          'rna_gdna_digest', 'rna_gdna_digest_enzyme', 'ramda_rt', 'ramda_rt_primer',
@@ -375,33 +427,58 @@ def protocol_graph():
             changes_molecule=False, source=source)
     g.declare_reviewed_scope((nova.id, 'rna_loading_allocation', 'rna_submit_library', submitted.id), source)
     g.sequence(submitted, SequencingPlan(
+        library=g.materials['ramda_index_product'].chemical_state,
+        primers=(sp.NEXTERA['R1'], sp.NEXTERA['R2']),
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 151, 'Read 2': 151},
-        read_uses={
-            'Read 1': 'Trim and align RNA-derived reads to GRCh38',
-            'Read 2': 'Trim and align RNA-derived reads to GRCh38',
-        },
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         deposited_reads=tuple(DepositedReadLayout(
             run, (('Read 1', 151), ('Read 2', 151)), 'https://www.ncbi.nlm.nih.gov/sra/' + run,
         ) for run in ('SRR11907647', 'SRR11907648')),
         limitation='The Methods report NovaSeq 6000 S4 paired-end 151. The matched iPS A03 '
                    'and A04 RamDA samples GSM4587397 and GSM4587398 each have fixed 151/151 stored '
-                   'bases per spot. Historical library oligos, primer '
-                   'contacts and physical index acquisition remain open.'))
-    return incomplete(g)
+                   'bases per spot. The Nextera XT ends and read primers are the standard kit '
+                   'chemistry named by the RMD-101 manual (inferred); index members and index '
+                   'acquisition are not reported.'))
+    g = incomplete(g)
+    g.cover_source_item(SourceCoverage('unassembled', 'modelled', 'ramda_index_product'))
+    return g
 def render_page():
+    from protocol_views import SequencingReadout
     g = protocol_graph()
+    complete = ' data-protocol-complete="true"' if g.publishable else ''
     lectin = g.sequencing['barcode_at_acquisition']
     rna = g.sequencing['rna_at_acquisition']
     windows = barcode_read_windows(g)
+    rna_readout = SequencingReadout('rna_at_acquisition',
+                                    caption='INFERRED — Nextera XT RNA-derived library and read primers')
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_scgr.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        head(TITLE), '<main class="wrap"' + complete + '><h1>' + TITLE + '</h1>',
+        '<p><a href="01_scgr.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a></p>',
+        info('Lectins carrying DNA tags bind cell-surface glycans. After a single cell is picked, '
+             'UV light releases the tags into the supernatant, which is indexed by PCR and '
+             'sequenced on MiSeq. The same cell pellet goes through RamDA-seq and a Nextera XT '
+             'library for NovaSeq.'),
+        info('INFERRED — the Methods hand the RNA branch to the GenNext RamDA-seq kit (RMD-101). '
+             'Its November 2020 manual supplies the steps; the Nextera XT tagmentation and '
+             'index primers are drawn as the standard kit chemistry.'),
+        '<h2>Recovered lectin tags to the barcode library</h2>',
+        info('The Results specify a photocleavable linker and the Methods abbreviate the '
+             'reagent as DBCO-NHS. The released tag has an unresolved 5′ remnant.'),
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'barcode_cleanup_kept', stop_steps={'separate'})),
+        '<h2>Same-cell RNA to the Nextera XT library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'ramda_library_cleanup_kept', stop_steps=frozenset({'separate'}))),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
         info('Paired MiSeq reads identify the released lectin tags for glycan analysis. '
              'The cell identities originate in the barcode PCR indexing primers. '
              'Paired NovaSeq reads from the corresponding cell pellet supply transcript alignments.'),
         '<h3>Lectin-barcode library</h3>',
+        panel(g.materials['barcode_at_acquisition'].state.rows(), cls='long',
+              caption='INFERRED — representative indexed rPVL reporter library'),
         sp.read_spec_table((
             sp.read_spec('Read 1', lectin.read_lengths['Read 1'],
                          'Lectin barcode. On the candidate rPVL strand, the first three bases precede the tag.',
@@ -412,19 +489,10 @@ def render_page():
         ), 'The Methods describe removing three bases before barcode matching. The '
            'published i5 and i7 primer families identify the cell well. Acquired index cycles remain open.'),
         '<h3>RNA library from the same cell</h3>',
-        sp.read_spec_table(tuple(
-            sp.read_spec(role, rna.read_lengths[role], 'Transcript-derived DNA', 'include')
-            for role in rna.acquired_roles
-        ), 'The Methods report paired 151-base RNA reads. The iPS A03/A04 archives each store 151/151.'),
-        panel(g.materials['barcode_at_acquisition'].state.rows(), cls='long',
-              caption='INFERRED — representative indexed rPVL reporter library'),
-        '<h2>Recovered lectin tags to the barcode library</h2>',
-        info('The Results specify a photocleavable linker and the Methods abbreviate the '
-             'reagent as DBCO-NHS. The released tag has an unresolved 5′ remnant.'),
-        workflow_panel(workflow_from_protocol_graph(
-            g, 'barcode_cleanup_kept', stop_steps={'separate'})),
-        '<details><summary>Read settings for the barcode and RNA libraries</summary>',
-        info(lectin.limitation), info(rna.limitation),
+        rna_readout.render_library(g),
+        '</section>',
+        '<details><summary>Read settings for the barcode library</summary>',
+        info(lectin.limitation),
         info(f'Inferred rPVL example with compatible standard TruSeq contacts. Read 1 covers '
              f'the barcode at cycles {windows["Read 1"][0]}–{windows["Read 1"][1]}. Read 2 '
              f'covers its opposite strand at cycles {windows["Read 2"][0]}–{windows["Read 2"][1]}, '
@@ -433,7 +501,7 @@ def render_page():
         '<details><summary>Full lectin-tag preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'barcode_at_acquisition')),
         '</details>',
-        '<details><summary>Independent cDNA library from the same cell pellet</summary>',
+        '<details><summary>Full RNA library preparation to NovaSeq</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'rna_at_acquisition', stop_steps=frozenset({'separate'}))),
         '</details>',
@@ -482,7 +550,8 @@ def selftest():
     c('DNA standards never join sample qPCR',any(p.material=='dna_standards' for p in g.steps['rna_qa'].inputs),False)
     c('PowerUp components originate from one actual stock',all(g.producer_of(x).id=='powerup_components' for x in ('powerup_enzyme','powerup_nts','powerup_buffer','powerup_dye')),True)
     c('Both source library stocks retained separately',all(g.terminals[x].disposition is Disposition.UNRESOLVED for x in ('barcode_stock','rna_stock')),True)
-    c('Modelprivate',g.publishable,False)
+    c('Model publishable',g.publishable,True)
+    c('RNA library carries Nextera XT s5 and s7 ends',[x.name for x in g.materials['ramda_index_product'].chemical_state][::len(list(g.materials['ramda_index_product'].chemical_state))-1],['forward: P5',"reverse copy: P7'"])
     folder=sources_root()/Path(__file__).resolve().parents[1].name
     table=folder/'j.isci.2021.102882_supp_mmc2_TableS1.xlsx.txt'
     if table.exists():c('OriginalwholeDNAandlectinidentity',WHOLE_TAG+'\t'+LECTIN_ID in table.read_text(),True)

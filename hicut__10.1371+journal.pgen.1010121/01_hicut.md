@@ -120,3 +120,37 @@ unknown native post-fill sequence and contact geometry.
 [Published HiCuT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)
 
 The original Methods distinguish each fixation from its glycine quench, and SDS permeabilization from its Triton quench. These are now separate operations. T4-mediated joining of filled DNA ends is represented as proximity ligation, with the exact native contacts unresolved. [Published Methods, cell fixation and in situ contact generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)
+
+
+## Source-supported indexed library
+
+🟡 The preparation names preloaded 20× CUTANA pAG–Tn5. The period data sheet
+for 15-1117 lot 20142001-C1 gives the canonical S5 and S7 prefixes, the
+19-base mosaic end and its 5′-phosphorylated partner. The A prefix is
+`TCGTCGGCAGCGTC`. This corrects the former A-arm transcription. The
+diagram follows one inferred contact-bearing molecule with one of each
+arm. The two nine-base recesses are calculated from the displayed
+stagger and the gap-fill product carries both ends into PCR.
+
+Both reported S4 primers match this filled fragment at their 3′ ends
+through the corresponding handle and partial mosaic-end sequence. The
+universal i5 contact includes the first ten mosaic-end bases and the
+indexed i7 contact includes seven. Reciprocal copying produces the
+displayed P5 and P7 library ends. The compatible Read 1 and Read 2 sites
+are computed on the recovered library. The depicted insert length and
+contact location are illustrative. The historical Tn5 lot, actual loaded
+read primers and selected i7 member and acquisition remain open.
+[Published HiCuT Methods and S4 Table](https://doi.org/10.1371/journal.pgen.1010121)
+[Period EpiCypher data sheet](https://d1lqgfmy9cwjff.cloudfront.net/bio/pdf/admin/ep_15-1117_datasheet.pdf)
+
+## Analytical qPCR primers and PCR conditions (2026-12-20)
+
+🟡 The Methods quantify the library by "qPCR against Illumina primers" (published Library
+amplification, JATS line 157) without printing them. Under the 2026-12-20 standard-chemistry
+rule the model draws them as the standard Illumina library-quantification primers, the 5′ parts
+of the flow-cell sequences: `{{= illumina.KAPA_LIBRARY_QUANTIFICATION_PRIMERS[0] }}` (P5) and
+`{{= illumina.KAPA_LIBRARY_QUANTIFICATION_PRIMERS[1] }}` (P7), with exact geometry on the
+analytical aliquot of the indexed library. The Methods report no qPCR kit, assay volume or
+cycling program. The PCR primer amounts, fill-in holds and cycling program are now condition
+inputs rather than reaction or primer labels. The study still does not report which Table S4
+i7 member each sample used.

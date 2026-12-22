@@ -5,13 +5,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
                             Terminal, ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, SourceItem, SequencingPlan)
+                            StepKind as S, SourceClaim, SourceCoverage, SourceDiscrepancy,
+                            SourceItem, SequencingPlan)
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 import seqprimers as sp
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule, role
-from protocol_views import deposited_read_layouts, render_annotations
+from protocol_views import SequencingReadout, deposited_read_layouts, render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -30,7 +31,32 @@ def operations(g):
 
 def incomplete(g,protein_present):
     g.declare_reviewed_scope(COMMON_SCOPE+(('protein','equilibrate')if protein_present else ()),SOURCE)
-    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
+    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT))
+    g.annotate(SourceDiscrepancy(
+        'rt', 'Printed RT primer versus the printed RNA 3′ flank',
+        (SourceClaim('Published Supplemental Methods §1.2, p. 4',
+                     'RNA pool 3′ flank UGGAAUUCUCGGGUGUCAAGG; T7 template CCTTGACACCCGAGAATTCCA'),
+         SourceClaim('Published Supplemental Methods §1.3, pp. 4–5',
+                     'RBNS RT primer GCCTTGGCACCCGAGAATTCCA; RPI arm ending CCTTGGCACCCGAGAATTCCA')),
+        'The model keeps both printed sequences. The RT primer pairs with the flank over its '
+        '15 3′-terminal bases; the distal base and the extra 5′ G are drawn unpaired.',
+        'The printed RT primer and RPI arm read GTGCCAAGG where the RNA flank and T7 template '
+        'give GTGTCAAGG; the primer also has one extra 5′ base.',
+        'Whether the study oligos match the printed RT primer or the printed flank is not stated. '
+        'The library ends are drawn from the RT primer, which the RPI primers then copy.',
+        slot=AnnotationSlot.INTRO))
+    g.cover_source_item(SourceCoverage(
+        'unassembled', 'modelled', 'pcr',
+        'Reviewed 2026-12-20. The published article (Molecular Cell 54, 887–900, journal PDF '
+        'mmc3, Experimental Procedures, RBNS) delegates the library steps to Supplemental '
+        'Experimental Procedures §§1.2–1.3, which give the RNA pool, T7 template, RT primer, '
+        'RP1 and RPI1–RPI10. Supplementary Table S1 (mmc2) holds R values; Tables S2 and S3 '
+        'are cited for SKA robustness and CLIP comparison and contain no library chemistry. '
+        'SuperScript III is standard vendor chemistry (2026-12-20 rule); the stand-alone and '
+        'First-Strand guides were read and their RNase H difference is stated. The graph '
+        'follows one full-length copy through the sequential RP1 and RPI contacts, marked '
+        'inferred; the flank mismatch is declared as a published discrepancy.'))
+    return g
 
 
 from dataclasses import dataclass,replace
@@ -63,22 +89,21 @@ def render_page():
         output = graph.materials[key]
         route.react(title, output.state.rows(omit=('extent unassigned',) if key == 'rt_product' else ()),
                     name=title, note=caption)
+    readout = SequencingReadout(
+        LANE, caption='INFERRED — representative CELF1 library with standard small RNA Read 1 and index primers',
+        after_html=(
+            '<p>Reads from the CELF1 sample report the composition of recovered RNA. The input '
+            'library measures starting composition, and the zero-protein control estimates '
+            'background from the recovery. The six-base RPI index identifies each library in the '
+            'shared lane; which RPI each library used is not reported.</p>'
+            + '<details><summary>Matched stored read layouts</summary>' + deposited_read_layouts(plan)
+            + '</details>'))
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec('Sequencing output', 'unassigned',
-                          'The randomized 40-base RNA interval in each recovered library.',
-                          'include'),),
-            plan.limitation),
-        '<p>Reads from the CELF1 sample report the composition of recovered RNA. The input '
-        'library measures starting composition, and the zero-protein control estimates '
-        'background from the recovery. The physical six-base RPI index identifies its '
-        'library in the pool. Index acquisition remains unassigned.</p>',
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p><a href="01_chem.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered RNA to the indexed cDNA</h2>',
         workflow_panel(route),
-        '<details><summary>Matched stored read layouts</summary>', deposited_read_layouts(plan), '</details>',
         '<details><summary>Full CELF1 selection and shared sequencing pool</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, LANE)), '</details>',
         '<details><summary>Separate input-RNA comparator library</summary>',
@@ -89,9 +114,9 @@ def render_page():
         '<details><summary>RT and PCR contacts and reagent scope</summary>', info(LIMIT),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</details>',
+        readout.render(graph),
         '</main>',
     ))
-
 
 TITLE='RNA Bind-n-Seq — CELF1 selection and library preparation'
 SOURCE=('Associated author manuscript PMC4142047, Experimental Procedures and design overview; '
@@ -105,7 +130,8 @@ ENDPOINT='gel_cleanup_kept'
 LANE='hiseq_lane_loading'
 READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '
          'sequenced together in an Illumina HiSeq 2000 lane. Per-library index assignments, '
-         'read cycles and sequencing-primer landing sites remain open. The 40-base randomized RNA '
+         'read cycles and the loaded primers are not reported; the standard small RNA Read 1 and '
+         'index primers are inferred from RP1 and the RPI orders. The 40-base randomized RNA '
          'interval is the target of sequencing. A selected CELF1 run and its input '
          'comparator each store one forward application read of 40 bases.')
 ARCHIVES = tuple(
@@ -119,8 +145,31 @@ RNA_3P_FLANK = 'UGGAAUUCUCGGGUGUCAAGG'
 RT_PRIMER = 'GCCTTGGCACCCGAGAATTCCA'
 RP1 = P5 + TRUSEQ_SMALL_RNA_RA5
 RPI_ARM = 'GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
+READ1 = sp.custom('Read 1', 'Inferred TruSeq Small RNA Read 1 footprint (RA5)', TRUSEQ_SMALL_RNA_RA5,
+                  'Published Supplemental Methods §1.3, RP1 order',
+                  'RP1 carries the RA5 sequence next to the insert. The loaded primer is not reported.')
+INDEX_READ = sp.custom('Index 1 (i7)', 'Inferred TruSeq Small RNA index read footprint',
+                       revcomp(RPI_ARM),
+                       'Published Supplemental Methods §1.3, RPI1–RPI10 orders',
+                       'The libraries were pooled in one lane, so an index read is implied; '
+                       'its acquisition is not reported.')
 RPI_INDEXES = ('CGTGAT', 'ACATCG', 'GCCTAA', 'TGGTCA', 'CACTGT',
                'ATTGGC', 'GATCTG', 'TCAAGT', 'CTGATC', 'AAGCTA')
+
+
+def sequenced_library(state):
+    """The P7-to-P5 strand of the representative indexed duplex."""
+    names = {'Selected index': 'RPI sample index', 'published RPI common arm': 'RPI arm'}
+    segments = []
+    for segment in state.strands['top'].segs:
+        if 'random RNA insert' in segment.name:
+            segment = replace(segment, name='Copied random 40-base RNA insert')
+        elif 'RP1' in segment.name:
+            segment = replace(segment, name='RP1-derived end')
+        else:
+            segment = replace(segment, name=names.get(segment.name, segment.name))
+        segments.append(segment)
+    return Construct(segments, name='INFERRED — representative RBNS library')
 
 
 def rt_contact():
@@ -362,8 +411,11 @@ def protein_graph(protein_present=True):
     g.react('load_lane', 'Submit the pooled libraries for the reported lane',
             S.GENERIC, ((lane, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=input_scope)
-    g.sequence(loaded, SequencingPlan(acquisition='unspecified', limitation=READOUT,
-                                      deposited_reads=ARCHIVES))
+    g.sequence(loaded, SequencingPlan(
+        library=sequenced_library(lib.state), primers=(READ1, INDEX_READ),
+        acquired_roles=('Read 1',), unassigned_roles=('Index 1 (i7)',),
+        read_uses={'Read 1': 'include', 'Index 1 (i7)': 'demultiplex'},
+        limitation=READOUT, deposited_reads=ARCHIVES))
     g.declare_reviewed_scope(('input_rt', 'input_index', 'input_pcr', 'input_gel_selection',
                               'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', 'hiseq_lane_pool', instrument.id, 'load_lane', LANE),
                              input_scope)
@@ -391,4 +443,4 @@ def selftest():
     c('Protein capture follows RNA binding',g.steps['capture'].inputs[0].material,'bind_product')
     c('Extractionusesactualcollectedeluate',g.steps['rna_extract'].inputs[0].material,'eluate')
     c('Input RNA comparator reaches the sequencing pool', g.steps['pool_lane'].inputs[1].material, 'input_library')
-    c('Source-limited geometry prevents promotion',g.publishable,False);c.report()
+    c('Graph is publishable',g.publication_problems(),[]);c.report()

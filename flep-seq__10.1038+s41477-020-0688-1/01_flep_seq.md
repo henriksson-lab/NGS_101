@@ -182,3 +182,37 @@ fall for a tailed transcript. The motor-adapter depiction still comes
 from the historical LSK109 comparison and remains inferred for
 SRR10538401. The cited PacBio pilot PCR procedure is PN 101-070-200
 Version 05. The manufacturer URL did not provide that original.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The `AMX strand continuation` placeholder is replaced by the 22-nt partner on the cDNA strand and the AATGT + arm on the adapter strand (disabled page).
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.
+
+## Source obligations closed for the MinION route (2026-12-21)
+
+🟡 SMARTer kit chemistry. The study used Takara 634926 "with minor
+modifications" and replaced only the CDS primer. The printed replacement
+primer begins with the same `AAGCAGTGGTATCAACGCAGAGTAC` SMART handle as
+the kit's switch oligo, so a single PCR primer of the 5′ PCR Primer II A
+family can prime from both ends of the cDNA. The page draws the primer as
+`AAGCAGTGGTATCAACGCAGAGT`, inferred from the Clontech Super SMART manual
+PT3656-1, p. 9. This is standard vendor chemistry, so the exact kit
+revision is not required (user rule, 2026-12-20). Clontech does not
+disclose the 3′ terminal bases of the SMARTer II A oligo. They remain a
+labelled open component. Two retries on 2026-12-21 for the 634926 manual
+(Takara x33052 and the device.report mirror) returned HTTP 403. The
+earlier reading of PT4097-1 v040114 recorded above is still the kit
+reference.
+
+The Iso-Seq PN 101-070-200 Version 05 checklist only sets the pilot PCR
+cycle count. That count is a reaction condition and does not change the
+drawn molecule. The study does not modify vendor chemistry here, so the
+unavailable Version 05 (HTTP 404) is not needed. The production cycle
+count is unreported.
+
+The Methods write "T4 RNA ligase 2, truncated K227Q (NEB, M0242)". NEB
+sells M0242 as T4 RNA ligase 2, truncated, and lists the K227Q variant as
+a separate product. The page and `catalogue/published_discrepancies.md`
+record this conflict. Both enzymes join the preadenylated linker to the
+RNA 3′ end, so the drawn product does not change.

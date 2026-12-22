@@ -39,3 +39,13 @@ sampled.
 [Published article and SI](https://escholarship.org/content/qt1hn8k2ff/qt1hn8k2ff.pdf) ·
 [Illumina Adapter Sequences v01, pp. 17 and 19](https://eurofinsgenomics.eu/media/1610545/illumina-adapter-sequences.pdf#page=17) ·
 [Historical End-It instructions](https://studyres.com/doc/22634942/protocol-for-end-it%E2%84%A2-dna-end-repair-kit)
+
+## Publication review, 2026-12-21
+
+Under the 2026-12-20 vendor-chemistry rule the TruSeq adapters named in the SI
+are drawn as the full Illumina TruSeq DNA LT/HT universal and indexed adapter
+orders (Adapter Sequences #1000000002694 v01, pp. 17 and 19), marked inferred.
+The final library therefore carries the P5/Read 1 arm at one end and the
+Read 2/index/P7 arm at the other. 🔴 The study's index member, the ordered oligos
+of the TruSeq PCR primer mix (Illumina does not print them) and the analytical
+qPCR reagents are not given; the page labels them unassigned.

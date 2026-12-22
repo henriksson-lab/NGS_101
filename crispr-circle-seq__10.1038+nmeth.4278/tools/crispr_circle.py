@@ -2,11 +2,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+import illumina as il
+import seqprimers as sp
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, circle_rows, complement_segments
+from chemdraw import Construct, Scene, Segment, circle_rows, complement_segments, feature
 from circular import CircularizationGeometry
 from hairpin import Hairpin
-from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Disposition, Terminal)
 from protocol_model import Drawing, molecule, role
@@ -16,9 +19,10 @@ TITLE = "CRISPR CIRCLE-seq — in-vitro off-target cleavage"
 NOTES = "01_crispr-circle-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.4278">Tsai et al., <i>Nature Methods</i> (2017)</a>; published Supplementary Protocol.'
 SUMMARY = "Random genomic fragments are converted to covalently closed duplex circles. Cas9–guide cleavage re-creates ends that accept sequencing adapters after residual linear DNA has been digested."
-CAVEAT = ('This protocol is distinct from naturally occurring eccDNA Circle-Seq. Source-printed adapter sequences are reference reagents; the historical physical E7601A kit lot is unverified. '
-          '<b>Published adapter discrepancy:</b> Supplementary Protocol step 21 prints a 64-nt E7601A sequence with ACACTCTTTCCTACACGACG; the later NEB E7600 Set 1 manual prints 65 nt with ACACTCTTTCCCTACACGACG and records a November 2017 sequence correction. '
-          'This model uses the defining protocol’s printed 64-nt reference, with physical ligation geometry unresolved. The differing C is in the loop, outside the paired stem. Exact historical i5/i7 primers, chosen indexes, index lengths and final primer sites remain unassigned.')
+CAVEAT = ('This protocol is distinct from naturally occurring eccDNA Circle-Seq. '
+          '<b>Published adapter discrepancy:</b> Supplementary Protocol step 21 prints a 64-nt E7601A sequence with ACACTCTTTCCTACACGACG; the NEB E7600 Set 1 manual prints 65 nt with ACACTCTTTCCCTACACGACG and records a November 2017 sequence correction. '
+          'The ligation and USER views draw the defining protocol’s printed 64-nt sequence. The differing C lies in the loop, outside the paired stem and 3′T end, and the i5 primer replaces that interval during PCR. '
+          'INFERRED — the i5/i7 primers are the canonical NEBNext Dual Index Primers Set 1 architectures named by the protocol; the selected index pair and index read lengths are not reported, so both indexes stay placeholders.')
 # Supplementary Protocol pp.1,6; terminal * is the final internucleotide linkage.
 STEM_LOOP = "CGGTGGACCGATGATCUATCGGTCCACCGT"
 PUBLISHED_LIBRARY_ADAPTER = "GATCGGAAGAGCACACGTCTGAACTCCAGTCUACACTCTTTCCTACACGACGCTCTTCCGATCT"
@@ -66,18 +70,50 @@ def circle_state():
     return Drawing(tuple(circle_rows(top, "closed genomic strand 1") + circle_rows(opposite, "closed genomic strand 2")))
 
 
-FINAL_LIBRARY = Construct([
-    role("NEBNext i5-primer-derived library end; exact primer/index unassigned"),
-    role("Cas9-cut-to-circularization-junction flank A"),
-    role("original circularization junction; exact sequence unassigned"),
-    role("circularization-junction-to-Cas9-cut flank B"),
-    role("NEBNext i7-primer-derived library end; exact primer/index unassigned"),
-], name="CIRCLE-seq source-limited dual-index endpoint")
-SEQ_PRIMERS = ()
-FINAL_CAPTION = "The two adapter-facing ends flank the same Cas9 cleavage site in the original circle. Their insert path passes through the original intramolecular circularization junction. Exact physical library arms are unassigned."
-SEQUENCING_INTRO = "The defining Methods state 150-bp paired-end MiSeq sequencing. Index acquisition and exact sequencing-primer sites remain unassigned."
-SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = "Source-declared paired 150-bp reads are retained without inventing exact historical primer sites or acquired index cycles."
+OPENED_LIBRARY_ADAPTER = LIBRARY_MODEL.user_open_at(31)
+
+
+def circle_library():
+    """NEBNext Set 1 dual-index product read outward from one Cas9 cleavage site."""
+    lib = Construct([
+        Segment("P5", il.P5, "p5"),
+        Segment("i5", "I"*8, "cbc", placeholder=True, inferred=True,
+                feature=feature("sample_index_i5", "sample_index", "unknown")),
+        Segment("Read 1 arm", il.TRUSEQ_READ1, "r1"),
+        role("Cas9-cut-to-circularization-junction flank A"),
+        role("original circularization junction; exact scar unassigned"),
+        role("circularization-junction-to-Cas9-cut flank B"),
+        Segment("dA junction", "A"), Segment("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
+        Segment("i7 reverse complement", "I"*8, "cbc", placeholder=True, inferred=True,
+                feature=feature("sample_index_i7", "sample_index", "unknown")),
+        Segment("P7 reverse complement", il.P7_RC, "p7")], name="CIRCLE-seq NEBNext Set 1 dual-index library")
+    primers = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["I2"], sp.TRUSEQ["R2"])
+    errors = sp.verify(lib, primers, required_roles=tuple(p.role for p in primers))
+    if errors:
+        raise ValueError("CIRCLE-seq library: " + "; ".join(errors))
+    return lib, primers
+
+
+def tailed_cut_product():
+    return dA_tailed_scene(EndPreparedDuplex(
+        Construct([role("Cas9-cut duplex containing the original circularization junction")], name="Cas9-linearized circle"),
+        five_prime_phosphate=None, three_prime_overhang="A", overhang_inferred=False), label="dA-tailed Cas9-cleaved circle")
+
+
+def opened_adapter_template():
+    return Construct([Segment("USER-opened Read 1 arm (printed 64-nt reference)", OPENED_LIBRARY_ADAPTER.right_arm, "r1"),
+                      role("Cas9-cut circle-derived insert"), Segment("dA junction", "A"),
+                      Segment("USER-opened truncated Read 2 arm", OPENED_LIBRARY_ADAPTER.left_arm, "r2")],
+                     name="USER-opened adapter-bearing Cas9 fragment")
+
+
+FINAL_LIBRARY, SEQ_PRIMERS = circle_library()
+FINAL_CAPTION = ("One strand of the Cas9-linearized product is shown. Read 1 and Read 2 enter genomic DNA from the two ends of the same Cas9 cleavage site, "
+                 "and the insert path passes through the original intramolecular circularization junction. The i5 and i7 indexes are placeholders.")
+SEQUENCING_INTRO = ("The defining Methods report 150-bp paired-end MiSeq reads. Standard TruSeq Read 1 and Read 2 primers fit the NEBNext-derived ends. "
+                    "The source reports neither the index pair nor index read lengths, so index acquisition stays unassigned.")
+SEQUENCING_ENDING = ""
+SEQUENCING_UNAVAILABLE = ""
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
 
 
@@ -131,37 +167,45 @@ def protocol_graph():
     g.mark_terminal(Terminal(uncut.id, Disposition.UNRESOLVED, "Uncleaved circles are not assigned a physical removal; they lack the fresh ends selected by adapter ligation."))
     tail2 = g.input("post_cut_tailing", "KAPA A-tailing enzyme/buffer, 30 °C 30 min", MaterialKind.CATALYST)
     datp2 = g.input("post_cut_datp", "dATP for post-cut A-tailing", MaterialKind.MOLECULAR)
-    cut_tailed = g.product("cut_da_tailed", "dA-tailed Cas9-created ends", MaterialKind.MOLECULAR, state=tailed_state("dA-tailed Cas9-cleaved circle", "Cas9-cut duplex containing original circle-closure junction"))
+    cut_tailed = g.product("cut_da_tailed", "dA-tailed Cas9-created ends", MaterialKind.MOLECULAR, state=tailed_cut_product())
     g.react("tail_cut", "Add 3′ dA to Cas9-created ends", StepKind.TAILING, ((cut,InputRole.TEMPLATE),(datp2,InputRole.STRUCTURAL),(tail2,InputRole.CATALYST)), (cut_tailed,))
-    adapter = g.input("library_adapters", "source-printed 64-nt E7601A reference; physical historical lot unverified", MaterialKind.ADAPTER,
+    adapter = g.input("library_adapters", "NEBNext Adaptor for Illumina (E7601A), printed 64-nt sequence", MaterialKind.ADAPTER,
                       state=hairpin_reagent(LIBRARY_MODEL), chemical_state=LIBRARY_TOPOLOGY)
     ligase3 = g.input("library_ligase", "KAPA T4 DNA ligase/buffer, 20 °C 1 h", MaterialKind.CATALYST)
     ligated = g.product("adapter_ligated", "hairpin-adapted Cas9-cut DNA before USER", MaterialKind.MOLECULAR,
-                        state=molecule("hairpin-capped cleavage product; historical geometry unassigned", (role("un-opened E7601A hairpin"),role("Cas9-cut circle-derived DNA"),role("opposite un-opened E7601A hairpin"))))
-    from adapter_ligation import AdapterLigationGeometry
+                        state=molecule("hairpin-capped cleavage product", (role("un-opened E7601A hairpin"),role("Cas9-cut circle-derived DNA"),role("opposite un-opened E7601A hairpin"))))
     g.react("ligate_library", "Ligate the named NEBNext hairpin adapter", StepKind.LIGATION, ((cut_tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable("dA substrate and 3′T adapter are source-described, but the 64/65-nt published discrepancy leaves historical physical adapter identity/complete geometry unresolved."))
+            geometry=reported_adapter_end("E7601A printed reference", kind="cohesive", polarity="3-prime", terminal_sequence="T", substrate_scenes=(cut_tailed.state,),
+                statement="Step 21 prints the adapter with a phosphorothioate-linked 3′T, and step 20 dA-tails the Cas9 ends. The 64/65-nt discrepancy is in the loop, not at this end."))
     opener = g.input("post_ligation_user", "USER enzyme, supplementary protocol step 23", MaterialKind.CATALYST)
     addressable = g.product("user_opened_library", "USER-opened adapter-bearing DNA entering PCR", MaterialKind.MOLECULAR,
-                           state=ds_state("actual USER-opened pre-PCR DNA", "opened NEBNext adapter-derived end", "Cas9-cut circle-derived insert", "opposite opened adapter-derived end"))
+                           state=opened_adapter_template())
     g.react("open_library_adapter", "Open adapter dU with USER before PCR", StepKind.DIGESTION, ((ligated,InputRole.TEMPLATE),(opener,InputRole.CATALYST)), (addressable,))
-    f = g.input("pcr_forward", "NEBNext Dual Index Set 1 i5 primer, member and physical sequence unassigned", MaterialKind.OLIGO)
-    r = g.input("pcr_reverse", "NEBNext Dual Index Set 1 i7 primer, member and physical sequence unassigned", MaterialKind.OLIGO)
+    forward_seq = il.nebnext_i5_primer("N"*8)
+    reverse_seq = il.nebnext_i7_primer("N"*8)
+    f = g.input("pcr_forward", "NEBNext Set 1 i5 primer architecture", MaterialKind.OLIGO,
+                state=Construct([Segment("i5 primer", forward_seq)]), inferred=True,
+                source="Supplementary Protocol reagent list and step 25 name NEBNext Dual Index Primers Set 1; canonical vendor primer architecture")
+    r = g.input("pcr_reverse", "NEBNext Set 1 i7 primer architecture", MaterialKind.OLIGO,
+                state=Construct([Segment("i7 primer", reverse_seq)]), inferred=True,
+                source="Supplementary Protocol reagent list and step 25 name NEBNext Dual Index Primers Set 1; canonical vendor primer architecture")
     pol = g.input("pcr_polymerase", "KAPA HiFi HotStart ReadyMix, 22 cycles", MaterialKind.CATALYST)
     amplified = g.product("pcr_product", "dual-index CIRCLE-seq amplicons", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    g.react("library_pcr", "Amplify USER-opened DNA with i5/i7 primers", StepKind.PCR, ((addressable,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(addressable.state, reason="The actual USER-opened DNA is the PCR template; historical physical i5/i7 primer identities and final junction geometry are unassigned in this source scope."))
+    g.react("library_pcr", "INFERRED — amplify USER-opened DNA with NEBNext Set 1 i5/i7 primers", StepKind.PCR, ((addressable,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)), (amplified,),
+            geometry=PCRGeometry.exact(addressable.state, PCRPrimer("Set 1 i5", forward_seq), PCRPrimer("Set 1 i7", reverse_seq),
+                statement="Kit-qualified primer architectures on the actual USER-opened adapter template. The selected index members are unassigned."))
     beads = g.input("post_pcr_beads", "0.7× AMPure XP cleanup, supplementary protocol step 26", MaterialKind.SELECTION)
     library = g.product("sequencing_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     wash = g.product("post_pcr_waste", "post-PCR cleanup supernatant and washes", MaterialKind.WASTE)
     g.react("post_pcr_cleanup", "Purify PCR library on AMPure beads", StepKind.CLEANUP, ((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)), (library,wash)); g.discard(wash,"removed during stated bead cleanup")
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Read 1","Read 2"), read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1","Read 2"),
+                                        unassigned_roles=("Index 1 (i7)","Index 2 (i5)"), read_lengths=READ_LENGTHS))
     g.annotate(SourceDiscrepancy("library_adapters", "Historical E7601A adapter sequence is unresolved",
         (SourceClaim("Published Supplementary Protocol step 21", "64 nt; ACACTCTTTCCTACACGACG"),
          SourceClaim("Later NEB E7600 Set 1 manual, adaptor overview/revision history", "65 nt; ACACTCTTTCCCTACACGACG; correction dated November 2017")),
-        "Draw the defining protocol’s 64-nt printed reference; do not assign exact historical physical lot or PCR-end geometry.",
-        "Discrepancy retained from prior source review; the vendor manual was not re-read in this bounded pass.",
-        "The physical kit lot used in the study is unverified."))
+        "Draw the defining protocol’s 64-nt printed sequence for the adapter and its USER-opened arm. The final library ends come from the canonical i5/i7 primers, which replace the loop interval.",
+        "Second source pass (2026-10-16) read the NEB E7600 manual adaptor overview and revision history; the protocol predates the November 2017 correction.",
+        "Whether the 2017 study lot carried the 64- or 65-nt loop is not established; the final library sequence is unaffected."))
     reviewed = ("genomic_dna","shearing","shear","repair_mix","end_repair","tailing_polymerase","datp","da_tail","stem_loop","stem_ligase","ligate_stem","lambda_exo","exo_select","user_enzyme","open_stem","circle_ligase","circularize","exonuclease","digest_linear","guide_rna","cas9","cas9_cut","post_cut_tailing","post_cut_datp","tail_cut","library_adapters","library_ligase","ligate_library","post_ligation_user","open_library_adapter","pcr_forward","pcr_reverse","pcr_polymerase","library_pcr","pcr_product","post_pcr_beads","post_pcr_cleanup","sequencing_library")
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

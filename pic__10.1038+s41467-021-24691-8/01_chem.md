@@ -12,7 +12,12 @@ Honda et al. (2021), **High-depth spatial transcriptome analysis by photo-isolat
 
 🟡 A PCR-eligible randomhexRT copy can retain a complementary interval from the uncaged first RT oligo. The model pairs the 16-base terminal interval of RNA PCR1 to that copy and pairs the 21-base terminal interval of RNA PCR2 to a complementary daughter interval of the randomhexRT handle. The contacts are conditional on retention and copying of the corresponding regions. The aRNA fragment boundaries and full amplicon remain open.
 
-The main explicitly adapts CEL-seq2 amplification (overview56/64), but the graph declares its own source reagents/order and imports no whole CEL-seq2 constructor. Exact RNA, actual pooled specimen assignments, final source states and linked historical kit originals remain open. No complete chemical validation, public promotion or source absence is claimed.
+The main explicitly adapts CEL-seq2 amplification (overview56/64), but the graph declares its own source reagents/order and imports no whole CEL-seq2 constructor. Exact RNA, actual pooled specimen assignments and random aRNA fragment ends remain open. No complete chemical validation or source absence is claimed.
+
+## Source-scope review (2026-12-20)
+
+The pending “historical kit originals” hold was re-reviewed against the published Methods (PMC8292322, lines 136–176) and the MOESM1 Supplementary Table. The Methods give every library reagent, volume and program and do not delegate any step to CEL-seq2 or another procedure; CEL-seq2 (refs. 23/27/28 context, overview lines 56–64) is cited for comparison and design background, not as a procedural source. MOESM2 (reporting summary), MOESM3 (peer-review file) and MOESM4 (source data) contain no library chemistry. The named kits (SuperScript II, MinElute, MEGAscript T7, TURBO DNase, ExoSAP-IT, Phusion, AMPure XP, RNAClean XP, Clontech quantification) are used in their standard roles. The final P5/P7 arms are standard Illumina TruSeq Small RNA chemistry, with the study's own primer orders printed in the table, so no historical vendor manual revision is required under the 2026-12-20 rule. The hold is recorded as not applicable; sequencing-primer landing and the per-run index mask remain stated read limitations on the page rather than claims of source absence. Step labels now carry actions only; temperatures, times and amounts are condition inputs.
+
 
 ## Conditional indexed amplicon
 

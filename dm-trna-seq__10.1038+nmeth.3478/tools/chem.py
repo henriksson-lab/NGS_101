@@ -20,25 +20,36 @@ NOTES = '01_dm_trna_seq.html'
 SOURCE = 'Zheng et al., Nature Methods (2015); <a href="https://doi.org/10.1038/nmeth.3478">doi:10.1038/nmeth.3478</a>.'
 CAVEAT = ('INFERRED — The complementary DNA starter below is a minimal reconstruction: '
           'full pairing to the printed 41-nt RNA plus the source-specified single 3′ T. '
+          'The cited predecessor preparation (Katibah et al. 2014 SI Methods) specifies a 42-nt '
+          'complementary DNA primer for the same 41-nt RNA, consistent with this minimal length; '
+          'the 2015 Methods do not state the DNA length. '
           'Additional DNA extensions and the position of the reported 32P label are not assigned. '
-          'The final library remains a role-level endpoint; exact circular-template PCR assembly '
-          'and the authors’ loaded HiSeq sequencing reagents are not declared in this model. '
+          'Reciprocal copies give one inferred product of the source PCR. The outer arms '
+          'are fixed by the study’s primers. The loaded HiSeq primer remains unassigned. '
           'Published arithmetic discrepancy: Methods, Demethylation reactions (PDF lines 278–280; JATS86), '
           'estimates 40 pmol tRNA and calls the total-RNA D135S dose both 4× and 200 pmol. '
           'Four times that estimate is 160 pmol; the intended ratio or amount is unresolved. '
           'This model specifies the enzymes and incubation but leaves dose unassigned rather than choosing a correction.')
-SEQUENCING_ENDING = 'The 2015 Methods give both PCR primers and Illumina HiSeq sequencing. The loaded run-primer reagent is not assigned here.'
-SEQUENCING_UNAVAILABLE = 'This model does not declare an exact circular-template PCR product or loaded HiSeq run-primer set; no exact sequencing landing geometry is asserted.'
-SEQUENCING_INTRO = ''
-SEQ_PRIMERS = ()
-READ_LENGTHS = None
-READ_SPECS = (
-    sp.read_spec("Sequencing output", "unassigned",
-                 "Indexed tRNA-derived cDNA on an Illumina HiSeq", "include"),
+KATIBAH_SI = ('https://pmc.ncbi.nlm.nih.gov/articles/instance/4143023/bin/'
+              '1412842111_pnas.201412842SI.pdf')
+# Cited older TGIRT preparation (Katibah et al. 2014 PNAS SI Methods) versus the
+# selected 2015 Methods. Comparison only: nothing below is imported into the graph.
+TGIRT_COMPARISON = (
+    ('RNA starter', '41-nt RNA with /3SpC3/, same bases', 'same'),
+    ('DNA starter', '32P-labeled 42-nt DNA; equimolar A, C, G or T 3′ overhang',
+     '32P-labeled DNA; single 3′ T overhang; length not stated'),
+    ('Reverse transcriptase', 'TeI4c-MRF with C-terminal truncation (TGIRT)',
+     'GsI-IIC MalE rigid fusion RT'),
+    ('Input', 'IFIT5-bound RNA or synthetic miRNA control', 'demethylated tRNA or total RNA'),
+    ('cDNA selection', 'gel pools excluding the 83-nt cDNA from switches to Read1,2 RNA',
+     'denaturing 6% gel; interval not stated'),
+    ('PCR primers', 'same multiplex and BARCODE primers', 'same'),
+    ('PCR cycles', '15', '12'),
+    ('Sequencing', 'MiSeq paired-end; only read 1 analysed', 'HiSeq; one forward read archived'),
 )
-READ_SPECS_NOTE = ("The study names the sequencer. The loaded run primers, acquired "
-                   "cycles and physical barcode width remain unassigned.")
-FINAL_CAPTION = 'Role-level library after the source-published PCR. Index width, selected barcode and complete product assembly are unassigned model data.'
+GEO_SAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1624820'
+RUN_RECORD = 'https://www.ebi.ac.uk/ena/browser/api/xml/SRR1836125'
+FINAL_CAPTION = 'INFERRED — indexed DM-tRNA library for the treated tRNA sample'
 
 RNA_SEQUENCE = 'AGAUCGGAAGAGCACACGUCUAGUUCUACAGUCCGACGAUC'
 DM_TEMPLATE = Segment('blocked RNA starter', RNA_SEQUENCE, 'rna')
@@ -51,6 +62,10 @@ REVERSE_PARTS = (Segment('P7', il.P7, 'p7'), INDEX,
 # primer bases are 5-prime tails, so full-primer containment is not required.
 FORWARD_ANNEAL = il.TRUSEQ_SMALL_RNA_RA5[-20:]
 REVERSE_ANNEAL = il.TRUSEQ_READ2[-21:]
+READ1_FOOTPRINT = sp.custom(
+    'Read 1', 'Compatible RA5-side footprint', il.TRUSEQ_SMALL_RNA_RA5,
+    'Zheng et al. 2015 Methods, blocked starter and multiplex PCR primer',
+    'Candidate template contact. The source does not name the loaded oligo.')
 if RNA_SEQUENCE.replace('U', 'T') != revcomp(REVERSE_ANNEAL) + FORWARD_ANNEAL:
     raise ValueError('DM starter no longer partitions into the published PCR binding regions')
 
@@ -85,21 +100,23 @@ def starter_scene(*, extended=False):
     sc.note('dna', '32P label reported; position unassigned')
     return sc
 
-FINAL_LIBRARY = Construct((role('P5 flow-cell end'), role('starter-derived PCR entry'),
-                           role('tRNA-derived insert'), INDEX, role('P7 flow-cell end')),
-                          name=TITLE)
-
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=f'{CITATION}; doi:{DOI}; Methods, TGIRT and sequencing')
     trna = graph.input('trna', 'deacylated mature tRNA', MaterialKind.BIOLOGICAL,
                        state=molecule('deacylated tRNA', (role('structured tRNA'),
-                                                         Segment('free 3-prime CCA', 'CCA', 'rna'))), primary=True)
+                                                         Segment('mature 3-prime CCA', 'CCA', 'rna'))), primary=True)
     alkb = graph.input('alkb', 'wild-type AlkB plus AlkB-D135S', MaterialKind.CATALYST)
     demethylated = graph.product('demethylated_trna', 'demethylated tRNA', MaterialKind.MOLECULAR,
         state=molecule('demethylated tRNA', (role('structured tRNA with relieved RT blocks'),
-                                           Segment('free 3-prime CCA', 'CCA', 'rna'))))
+                                           Segment('mature 3-prime CCA', 'CCA', 'rna'))))
     graph.react('demethylate', 'Demethylate with wt/D135S AlkB (room temperature, 2 h)', StepKind.CHEMICAL_CONVERSION,
                 ((trna, InputRole.TEMPLATE), (alkb, InputRole.CATALYST)), (demethylated,))
+    pnk = graph.input('pnk', 'T4 polynucleotide kinase', MaterialKind.CATALYST, source=GEO_SAMPLE)
+    rt_ready_trna = graph.product('rt_ready_trna', 'Demethylated tRNA treated to ensure a free 3′ hydroxyl',
+                                  MaterialKind.MOLECULAR, state=demethylated.state, source=GEO_SAMPLE)
+    graph.react('prepare_rt_ends', 'Treat the selected tRNA with T4 PNK before template switching',
+                StepKind.CHEMICAL_CONVERSION, ((demethylated, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)),
+                (rt_ready_trna,), source=GEO_SAMPLE)
     starter = graph.input('starter_duplex', 'blocked RNA / 32P-labeled DNA starter', MaterialKind.OLIGO,
                            state=starter_scene())
     tgirt = graph.input('tgirt', 'GsI-IIC MalE rigid fusion RT', MaterialKind.CATALYST)
@@ -107,7 +124,7 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR, state=starter_scene(extended=True))
     graph.react('template_switch', 'INFERRED — DNA reconstruction extended by source-reported TGIRT switching',
                 StepKind.TEMPLATE_SWITCHING,
-                ((demethylated, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL),
+                ((rt_ready_trna, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL),
                  (tgirt, InputRole.CATALYST)), (intermediate,))
     alkali = graph.input('alkali', 'NaOH; neutralization with HCl', MaterialKind.CONDITION)
     cdna_state = molecule('INFERRED — minimal starter-derived DNA', dna_parts())
@@ -225,7 +242,12 @@ def protocol_graph():
                 (indexed, *(reagent for reagent, _ in continued)), geometry=reverse_copy)
     retained_forward = continued[0][0]
     retained_reverse = continued[1][0]
-    library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    completed_copy = PrimerExtension(
+        indexed_strand, retained_forward.state, len(forward_body),
+        'The multiplex primer copies the modeled indexed daughter back to its P7 end.')
+    complete_library = completed_copy.product('Inferred reciprocal DM-tRNA PCR product')
+    library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY,
+                            state=complete_library, inferred=True)
     graph.react('pcr', 'Complete amplification within the source 12-cycle Phusion HF program',
                 StepKind.PCR,
                 ((indexed, InputRole.TEMPLATE), (recovered, InputRole.TEMPLATE),
@@ -237,8 +259,11 @@ def protocol_graph():
                      PCRStrandContact('first forward copy', retained_reverse.id, retained_reverse.state,
                                       len(REVERSE_ANNEAL))),
                     'The contacts are checked on the two copied strands. Original circles '
-                    'remain a separate template input; later products and the selected index remain open.',
+                    'remain a separate template input. The retained library shows one reciprocal PCR product.',
                     template_id=indexed.id))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+    graph.sequence(library, SequencingPlan(
+        library=complete_library, primers=(READ1_FOOTPRINT,), acquired_roles=('Read 1',),
+        limitation='The matched HiSeq 1000 archive describes one forward application read. '
+                   'The full loaded primer, cycle mask and separate index acquisition remain open.'))
     graph.declare_reviewed_scope(tuple(graph.steps) + tuple(graph.materials), graph.authority)
     return graph.require_publishable()

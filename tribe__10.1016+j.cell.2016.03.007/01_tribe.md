@@ -45,3 +45,28 @@ baseline for sequence variation. In the edited sample, inosine can
 produce a G call after orienting reads to the RNA reference. Native
 adapter geometry and sample-index acquisition remain unresolved.
 [Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC5027142/) · [RNA archive](https://www.ncbi.nlm.nih.gov/sra/SRR3177674) · [DNA archive](https://www.ncbi.nlm.nih.gov/sra/SRR3177714)
+
+## Published version and remaining holds (2026-12-21)
+
+The published Cell versions are now on disk from the publisher CDN: the article (`mmc7`), the
+complete Supplemental Experimental Procedures (`mmc1`) and Tables S1–S5 (`mmc2`–`mmc6`). They replace
+the gated NIHMS767511 author-manuscript supplements.
+
+🟢 Published Experimental Procedures: S2 RNA-seq libraries were "constructed using the standard Illumina
+Truseq Kit protocol". Sorted-neuron libraries follow Abruzzi et al. (2015): oligo(dT) bead mRNA, RT with
+T7-promoter dT and random primers, one round of MEGAscript IVT, then TruSeq RNA. Nascent RNA is extracted
+as in Khodor et al. (2011), rRNA-depleted as in Pennington et al. (2013), then subjected to two rounds of
+oligo(dT) poly(A) depletion. The published SI prints oligos only for the separate HITS-CLIP assay.
+Tables S1–S5 are data tables (targets, GO terms, read counts, sites).
+
+Still held: Khodor 2011 ([10.1101/gad.178962.111](https://doi.org/10.1101/gad.178962.111)) and
+Pennington 2013 ([10.1073/pnas.1221712110](https://doi.org/10.1073/pnas.1221712110)) could not be
+retrieved (no PMC Cloud copy; publisher PDFs returned HTTP 403). They are on the download list. The page
+also still needs a modelled S2 mRNA TruSeq route (standard TruSeq RNA chemistry, drawn as inferred) with a
+visible sequence-bearing reaction and a final library with known ends.
+
+## Pennington 2013 read; Khodor 2011 still needed (2026-12-22)
+
+🟢 The user-supplied published Pennington et al. 2013 PNAS article and SI PDF were read. Its Nascent-Seq Methods deplete ribosomal RNA from 6 µg nascent RNA with 950 pmol of biotinylated rRNA oligos bound to MagneSphere streptavidin beads (2× SSC, 10 mM EDTA; 68 °C, then 25 °C, then 2 h on ice) and keep the supernatant plus one wash. The oligo sequences are in SI Table S3, a separate file; the supplied SI PDF prints only its caption, so the probes are not drawn. Pennington delegates nascent RNA isolation to Khodor et al. 2011 (its ref. 30).
+
+🟢 GEO GSE78065 (SRX1592031 library construction protocol) states that the S2 nascent RNA libraries were prepared according to Khodor et al. (2011), and the S2 mRNA libraries with Illumina TruSeq kits per the manufacturer's protocol. Khodor 2011 is therefore needed for both extraction and library construction of the nascent branch (NonA/Hrp48-TRIBE nascent RNA, Fig. 5). 🔴 It remains unread, so the protocol stays disabled; the Pennington Table S3 file is also requested. The S2 mRNA route drawing is still to do.

@@ -3,15 +3,43 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow, feature, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
+import seqprimers as sp
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceClaim,SourceDiscrepancy,SequencingPlan,DepositedReadLayout,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceItem, SourceClaim, SourceCoverage, SourceDiscrepancy,
+                            SequencingPlan, DepositedReadLayout, Terminal, Disposition)
 
 FIGURE_INTERVAL = 'CTACTCGAAGGGAGGCGGG'
 FIGURE_ALIGNED_READ = 'TTATTTGAAGGGAGGTGGG'
 FIGURE_SOURCE = 'Published eLife v2 Figure 1—figure supplement 1A, RPPH1 reference and example read'
+PICO_END_SOURCE = ('Published eLife v2 Methods, DNA library preparation, line 588: random priming adds '
+                   'indexes compatible with Illumina TruSeq. Zymo D5455/D5456 manual v1.2.0, '
+                   'Specifications (TruSeq compatibility) and Appendix items 6–8 (non-directional '
+                   'library, leading-base trimming, six TruSeq i7 index motifs). Standard TruSeq '
+                   'ends from Illumina Adapter Sequences.')
+PCR_PRIMER_EXCEPTIONS = dict.fromkeys(('libraryamp', 'index_pcr'),
+    'Zymo manual v1.2.0 §§4–5 name the LibraryAmp Primers and the single Index Primer stock used here. '
+    'Its appendix lists six TruSeq i7 index motifs, and the study states the indexes are TruSeq-compatible. '
+    'The product ends are inferred from that interface. The proprietary primer bodies, the study-selected '
+    'index and the exact annealing registers are not disclosed.')
+
+
+def pico_library():
+    """INFERRED TruSeq-compatible single-index library carrying the RPPH1 example interval."""
+    return Construct([
+        Segment('P5 and TruSeq Read 1 site', TRUSEQ_P5_FULL, inferred=True),
+        Segment('Random-primer-derived bases', 'N' * 6, placeholder=True, inferred=True),
+        Segment('Copied RPPH1 interval in reference orientation', FIGURE_ALIGNED_READ, inferred=True),
+        Segment('Random-primer-derived bases ', 'N' * 6, placeholder=True, inferred=True),
+        Segment('TruSeq Read 2 and index-read site', revcomp(TRUSEQ_READ2), inferred=True),
+        Segment('Kit i7 sample index', 'NNNNNN', placeholder=True, inferred=True,
+                feature=feature('bisdrip.sample_index', 'sample_index', 'unknown')),
+        Segment('P7', P7_RC, inferred=True),
+    ], name='INFERRED — TruSeq-compatible Pico Methyl-Seq library')
 
 @dataclass(frozen=True)
 class SelectedDeamination:
@@ -232,12 +260,18 @@ def protocol_graph():
                 source=kit_reference)
         mix = g.input(key + '_mix', 'LibraryAmp Master Mix', K.CATALYST, source=kit_reference)
         product_name = 'Indexed library DNA' if key == 'index_pcr' else 'LibraryAmp amplicons'
-        product_view = Scene.duplex([
-            Segment('Copied RPPH1 interval in reference orientation',
-                    witness.selected_reported_reference(), inferred=True),
-        ], label='INFERRED — regional duplex from ' + product_name)
-        product_view.note('top', 'The copied region represents the published local alignment. '
-                                  'The complete library ends and primer contacts remain open.')
+        if key == 'index_pcr':
+            product_view = Scene.duplex(list(pico_library()),
+                                        label='INFERRED — TruSeq-compatible indexed library')
+            product_view.note('top', 'The TruSeq ends follow the kit and study compatibility '
+                                      'statements. The study index and random-primer lengths are open.')
+        else:
+            product_view = Scene.duplex([
+                Segment('Copied RPPH1 interval in reference orientation',
+                        witness.selected_reported_reference(), inferred=True),
+            ], label='INFERRED — regional duplex from ' + product_name)
+            product_view.note('top', 'The copied region represents the published local alignment. '
+                                      'Which ends LibraryAmp adds before index PCR is not disclosed.')
         product = g.product(key + '_product', label + ' products and reaction companions',
                             K.MOLECULAR, state=product_view)
         g.react(key, label, S.PCR,
@@ -292,19 +326,23 @@ def protocol_graph():
             ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), run_source)
+    library = pico_library()
     g.sequence(submitted, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),
+        library=library,
+        primers=sp.standard_primers(library, ('Read 1', 'Index 1 (i7)', 'Read 2')),
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_lengths={'Read 1': 100, 'Read 2': 100},
         deposited_reads=(DepositedReadLayout(
             'SRR5547798', (('Mate 1', 101), ('Mate 2', 101)),
             'https://www.ncbi.nlm.nih.gov/sra/SRR5547798'),),
-        read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment,
-                   'Index 1 (i7)': 'Identify multiplexed samples'},
-        limitation='HiSeq 2500 paired-end 100-base reads and a single sample index are published. '
+        read_uses={'Read 1': 'include', 'Read 2': 'include', 'Index 1 (i7)': 'demultiplex'},
+        limitation=paired_alignment + '. HiSeq 2500 paired-end 100-base reads and a single sample index are published. '
                    'The matched MCF-7 control SRR5547798 has two fixed stored read fields '
                    'of 101 bases. Its exact SRA XML leaves the individual read direction '
                    'unassigned. '
-                   'Index cycle count and actual Pico-MethylSeq primer and adapter contacts remain open. '
+                   'The TruSeq Read 1, Index 1 and Read 2 contacts are inferred from the kit and study '
+                   'compatibility statements. Index cycle count, the study index and the proprietary '
+                   'Pico Methyl-Seq primer bodies remain open. '
                    'The discarded read bases do not establish an observed adapter or index footprint.'))
     g.annotate(SourceDiscrepancy(
         submitted.id, 'Published acquisition and archive spot layout',
@@ -313,7 +351,8 @@ def protocol_graph():
                      'Two fixed 101-base stored fields.')),
         'Keep the published acquisition setting and deposited layout distinct.',
         'The deposited layout does not establish exact instrument cycle counts or index cycles.',
-        'The relation between the reported acquisition and the extra deposited base interval remains open.'))
+        'The relation between the reported acquisition and the extra deposited base interval remains open.',
+        slot=AnnotationSlot.SEQUENCING))
     g.declare_reviewed_scope((
         'cells', 'cell_wash', 'cell_wash_condition', 'bisulfite_lysis', 'bisulfite_lysis_stock',
         'lysis_tube', 'initial_conversion', 'initial_conversion_stock', 'concentrated_conversion',
@@ -338,18 +377,34 @@ def protocol_graph():
     ), kit_reference)
     g.declare_reviewed_scope({'rpph1_interval': 'complete_conversion_product'}, FIGURE_SOURCE)
     g.add_source_item(SourceItem('pending','Exact Pico-MethylSeq study revision, primers, index and end geometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
+    # 2026-12-20 review: the study follows the unmodified kit library steps (only the kit
+    # bisulfite step is omitted), so the v1.2.0 manual serves as the vendor reference.
+    # Ends are TruSeq-compatible per Methods line 588 and the manual; drawn as inferred.
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'index_pcr'))
+    for key, label, source, coverage in (
+        ('ginno_2012_ip', 'Ginno 2012 DRIP S9.6 capture basis',
+         'Ginno et al. 2012, PMC3319272, Experimental Procedures',
+         SourceCoverage('ginno_2012_ip', 'modelled', 'ip_bind')),
+        ('hayatsu_2004_bisulfite', 'Hayatsu 2004 ammonium bisulfite solution preparation',
+         'Hayatsu et al. 2004, Proc. Jpn. Acad. B 80:189, Materials and methods',
+         SourceCoverage('hayatsu_2004_bisulfite', 'modelled', 'concentrated_conversion')),
+        ('yu_2003_background', 'Yu 2003 non-denaturing bisulfite R-loop mapping',
+         'eLife v2 lines 66, 70, 167 and 516 cite it for rationale',
+         SourceCoverage('yu_2003_background', 'not applicable',
+                        reason='Cited for the conceptual basis and strand-asymmetry criterion; '
+                               'bisDRIP-seq states its own lysis-bisulfite procedure.')),
+    ):
+        g.add_source_item(SourceItem(key, label, source))
+        g.cover_source_item(coverage)
     return g
 
 PAGE_FILE = 'bisdrip-seq.html'
 
 
 def render_page():
-    from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
-    plan = graph.sequencing['submitted_pool']
+    graph = protocol_graph().require_publishable()
     states = graph.materials
     route = Workflow(MolecularState('Published RPPH1 reference interval',
                                     tuple(states['cells'].state.rows())), track_graph=False)
@@ -360,35 +415,42 @@ def render_page():
     route.react('Copy the converted interval during PrepAmp',
                 states['prepamp_first_cycle'].state.rows(),
                 note='A first copy has A opposite each U. The native random-primer contact remains open.')
-    route.react('Retain the copied interval in the indexed library',
+    route.react('Amplify and index the copied interval',
                 states['submitted_pool'].state.rows(),
-                note='The aligned read reports T at these positions. The index sequence and physical primer contacts remain open.')
-    return '\n'.join((
-        head('bisDRIP-seq'), '<main class="wrap"><h1>bisDRIP-seq</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private schematic. The selected mammalian DNA analysis and kit-derived terminal views '
-             'remain source-limited. The published RPPH1 example does not identify a run or mate.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>Both mates provide sequence for alignment. C-to-T calls on exposed genomic DNA support '
-        'strand-specific inference of R-loops. The single index identifies multiplexed samples.</p>',
-        read_spec_table((
-            read_spec('Read 1', 100, 'Genomic sequence for paired alignment after computational trimming.', 'include'),
-            read_spec('Read 2', 100, 'Genomic sequence for paired alignment after computational trimming.', 'include'),
-            read_spec('Index 1 (i7)', None, 'Identify multiplexed samples.', 'demultiplex'),
-        ), 'Reported instrument settings. The matched archive stores 101 bases per field.'),
-        '<h2>From the exposed strand to the sequenced interval</h2>',
+                note='INFERRED — the kit adds TruSeq-compatible ends and one of six i7 indexes. '
+                     'The study index and the random-primer-derived bases remain open.')
+    readout = SequencingReadout(
+        'submitted_pool',
+        caption='INFERRED — TruSeq-compatible library with Read 1, Index 1 and Read 2 contacts',
+        note='Both mates read genomic DNA after random-primer-derived bases; the study trims ten '
+             'leading bases from each mate before paired alignment. C-to-T calls confined to one '
+             'strand mark the exposed DNA of an R-loop. The single index identifies multiplexed '
+             'samples. The ends follow the kit and study TruSeq-compatibility statements.')
+    return assemble_page(graph, (
+        head('bisDRIP-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>bisDRIP-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>Bisulfite added during non-denaturing lysis deaminates cytosines on single-stranded '
+        'DNA, such as the displaced strand of an R-loop. S9.6 then captures the RNA–DNA hybrids, '
+        'and the Pico Methyl-Seq library steps copy the recovered DNA without a second bisulfite '
+        'treatment. The example follows the published RPPH1 alignment in an MCF-7 standard IP.</p>',
+        info('INFERRED — the uracils are deduced from the published C-to-T calls, and the library '
+             'ends from the TruSeq-compatibility statements in the study and the Zymo manual. '
+             'The study index member, random-primer lengths and proprietary kit primer bodies are open.'),
+        '<h2>From the exposed strand to the indexed library</h2>',
         workflow_panel(route),
-        '<details><summary>Trimming, alignment and archive evidence</summary>',
-        '<p>The analysis trims ten leading bases before paired alignment. Separate alignment '
-        'passes can recover some reads that do not map as pairs.</p>',
-        sequencing_limitation(plan), deposited_read_layouts(plan),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        '</details>',
         '<details><summary>Full capture, library preparation and other outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        readout.render_library(graph),
+        AnnotationSlot.SEQUENCING,
+        '</section>',
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -398,13 +460,20 @@ def selftest():
         try:SelectedDeamination('ACGCC',pos);bad=False
         except ValueError:bad=True
         c('Invalid conversion coordinate rejected '+str(pos),bad,True)
-    g=protocol_graph();c('RNAcleavage followschemicalcompletionandneutralization',g.steps['rnase_i'].inputs[0].material,'neutralize_product');c('RNaseHsubstrate retains RNaseIreaction',g.steps['rnase_h'].inputs[0].material,'rnase_i_product');c('Source20ugallocationleavesphysicalremainder',g.terminals['ip_input_rest'].disposition,Disposition.UNRESOLVED);c('ActualmatrixremovedonlyafterPKelution',g.steps['supernatant'].inputs[0].material,'elute_pk_product');c('Incomplete kit geometry leaves the protocol private',bool(g.publication_problems()),True)
+    g=protocol_graph();c('RNAcleavage followschemicalcompletionandneutralization',g.steps['rnase_i'].inputs[0].material,'neutralize_product');c('RNaseHsubstrate retains RNaseIreaction',g.steps['rnase_h'].inputs[0].material,'rnase_i_product');c('Source20ugallocationleavesphysicalremainder',g.terminals['ip_input_rest'].disposition,Disposition.UNRESOLVED);c('ActualmatrixremovedonlyafterPKelution',g.steps['supernatant'].inputs[0].material,'elute_pk_product');c('Reviewed source holds are accounted for',g.publication_problems(),[])
     c('RPPH1 local figure alignment differs at just the shown C calls',
       figure_conversion().positions, (0, 3, 5, 15))
     c('PrepAmp represents the complementary copy of the converted span',
       g.materials['prepamp_first_cycle'].state.strands['copies'].segs[0].top,
       revcomp(figure_conversion().dna_product()))
     c('Regional library and published aligned sequence agree',
-      g.materials['submitted_pool'].state.strands['top'].segs[0].top, FIGURE_ALIGNED_READ)
+      g.materials['libraryamp_product'].state.strands['top'].segs[0].top, FIGURE_ALIGNED_READ)
+    plan = g.sequencing['submitted_pool']
+    c('Read 1 enters random-primer-derived bases on the inferred TruSeq library',
+      sp.locate(plan.library, sp.TRUSEQ['R1']).reads_from, 'Random-primer-derived bases')
+    c('Index 1 reads the unassigned kit index', sp.locate(plan.library, sp.TRUSEQ['I1']).reads_from,
+      'Kit i7 sample index')
+    from presentation_audit import sequencing_end_problems
+    c('The open route ends at both readout library ends', sequencing_end_problems(render_page()), [])
     c.report()
 if __name__=='__main__':selftest()

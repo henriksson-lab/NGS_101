@@ -71,19 +71,26 @@ a 3′-extension arrow; it now marks 5′-end ligation. On the drawn rolony, tha
 transcript copy, which is consistent with the Science paper's mCherry transcription-start-site
 reads (Results lines 137–146). This direction is derived; it is not stated as a strand map.
 
-🟢 Published discrepancy shown on the page: Box 1 lists start positions 1-6-11-16-**20**-26-31
-for primer N and 2-7-12-**16**-22-27-32 for primer N-4, while primer N-1 is 0-5-10-15-20-25-30
-and the text describes a five-base stride. A strict stride predicts 21 and 17. The model draws
-no per-position read map, so it does not choose between them.
+🟢 Figure 4a and Box 1 use different origins for their position labels. Figure 4a
+labels primer N at 2, 7, 12, 17, 22, 27 and 32 and primer N−4 at 3, 8, 13, 18, 23,
+28 and 33. Subtracting one aligns the coordinate origins. Two Box 1 entries
+still differ. The figure gives 21 for the fifth N position and 17 for the fourth
+N−4 position in Box 1 coordinates, consistent with the stated five-base stride.
+The gray boxes in the figure indicate the initial cycles with no image for N−2,
+N−3 and N−4. Figure 4a illustrates the detailed-protocol acquisition scheme.
+[Original Figure 4a](https://pmc.ncbi.nlm.nih.gov/articles/PMC4327781/figure/F4/).
 
-🟢 Read length: the Science abstract says "30-base reads from 8,742 genes" (line 76), while
-the fibroblast Results report "sequencing reads of 27 bases" for 4,171 genes (line 150);
-the Nature Protocols sequencing section is timed "for 30 cycles". These may describe
-different datasets. No acquired read length is modelled.
+🟢 The recovered 2014 supplement specifies the positions retained for the first
+fibroblast experiment in **Bowtie read alignment**. Template positions 1–25, 28 and
+29 after the sequencing primer have calls. Positions 26 and 27 are missing. The
+readout marks the two called intervals on the same repeat used in the production
+route, with numbering from the primer’s probe-ligation end. The study also shows
+a 30-base imaging series in Figure S5 and Movie S6. The longer series and the
+2015 detailed procedure carry their own acquisition scope.
+[Original Science supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC4140943/NIHMS574721-supplement-Supplementary_Material.docx).
 
 🔴 Not modelled: the Science paper's partition sequencing with pre-extended sequencing
-primers (Results lines 118–124; Fig. 2A). The extended primer sequences are not printed in
-the inspected text.
+primers (Results lines 118–124; Fig. 2A). The recovered supplement describes the extended primer families. Their distinct partition readouts stay outside the selected first-fibroblast route.
 
 This is SOLiD-style imaging chemistry on a rolony, not an Illumina flow-cell library. The
 schematic therefore shows these five published sequencing primers at their actual repeated
@@ -102,7 +109,9 @@ The workflow keeps the RNA paired to the representative first-strand cDNA throug
 The detailed procedure rinses away the RNase reaction before circularization. A PBS wash then removes the circularization mix before primer annealing. The primer-bound specimen goes through a warm hybridization-buffer wash and successive SSC and PBS washes before Phi29 amplification. [Lee et al., Procedure Steps 6–13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4327781/).
 
 
-The aminoallyl-bearing RCA product retains its repeated primer-bearing
-sequence in the PBS wash, cross-linking reaction and post-crosslink
-quench. These are separate operations in the published procedure
-steps 15–16.
+The single-stranded aminoallyl-bearing RCA product retains its repeated
+primer-bearing sequence in the PBS wash, cross-linking reaction and
+post-crosslink quench. These are separate operations in the published
+procedure steps 15–16. The illustrated copies have no assigned physical
+termini. The relevant sequencing boundaries are the retained probe
+positions within each repeat.

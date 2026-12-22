@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Scene, Segment, annotation_rows
+from chemdraw import Construct, Row, Scene, Segment, annotation_rows, complement_segments
+import nanopore_library as ont
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from protocol_model import molecule, role as molecular_role
@@ -22,9 +23,11 @@ SOURCE = ('Commercial defining source: Oxford Nanopore '
 SUMMARY = ("A transposase fragments high-molecular-weight genomic DNA while installing "
            "rapid-attachment tags; the motor-loaded Rapid Adapter then attaches without "
            "ligase and presents one tagged strand to a nanopore.")
-CAVEAT = ("The attachment view shows the published Rapid Adapter strand and tagged DNA "
-          "as components of the adapted library. The FRA tag sequence, molecular junction "
-          "and exact motor-bearing strand remain open. The kit loads the reaction directly "
+CAVEAT = ("The attachment view shows the published Rapid Adapter strand and the tagged DNA "
+          "as components of the adapted library. INFERRED — the tag bases come from ONT's Dorado "
+          "RAD114 template read after the adapter; their 3′ 50 nt are the MuA transposon end. "
+          "ONT does not publish the Rapid Adapter–tag attachment chemistry, the motor or the "
+          "tag's complementary strand. The kit loads the reaction directly "
           "after adapter attachment, with potential carryover from tagmentation.")
 # Explicit local assignment from the ONT Chemistry Technical Document,
 # CHTD_500 v1 rev AV (24 July 2026), section 15, Rapid Adapter top strand.
@@ -36,13 +39,17 @@ CHEMISTRY_SOURCE = "https://nanoporetech.com/document/chemistry-technical-docume
 def rapid_adapter_strand() -> Construct:
     return Construct([Segment("published RA top strand", RAPID_ADAPTER, "r2")],
                      name="Rapid Adapter: source-printed strand only")
-TAGGED = Construct([role("left transposase tag", "[transposase tag]", "me"),
-                    role("genomic DNA", "[genomic DNA fragment]"),
-                    role("right transposase tag", "[transposase tag]", "me")],
-                   name="transposase-tagged genomic DNA")
+# INFERRED FRA tag (ref/concepts/ont_adapter_disclosure.md): Dorado v0.7.0 searches for
+# GCTTGGGTGTTTAACC + the MuA transposon end directly after the adapter in RAD114/ULK114 reads
+# (class b).  The MuA end's transferred 3'-CA joins the genomic DNA (class d).  The tag's
+# complementary strand and the attachment joint are not published (class e).
+TAG = ont.rapid_tag_segments("SQK-RAD114", prefix="FRA tag")
+GENOMIC = role("genomic DNA", "[genomic DNA fragment]")
+TAGGED = Construct([*TAG, GENOMIC], name="transposase-tagged genomic DNA (one tagged strand)")
+JOINT = role("RA–tag joint", ont.RAPID_JOINT_NOT_PUBLISHED, "r2")
 FINAL_LIBRARY = Construct([
-    role("motor-associated Rapid Adapter", "[motor-associated Rapid Adapter]", "r2"),
-    role("the tagged genomic fragment", "[transposase-tagged genomic DNA]"),
+    Segment("published RA top strand", RAPID_ADAPTER, "r2"),
+    JOINT, *TAG, GENOMIC,
 ], name="SQK-RAD114 logical sequencing endpoint")
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
@@ -50,10 +57,13 @@ MOTOR_ADAPTER_NAME = "Rapid Adapter"
 SEQUENCING_ENDING = ("After adapter attachment, the reaction enters the loading mix. "
                      "The motor feeds one tagged genomic strand through the pore from its "
                      "adapter-bearing end. The first base retained after processing is unassigned.")
-ATTACHMENT_LIMITATION = ("ONT reports the Rapid Adapter top strand. Its placement in the "
-                          "complete motor-bearing assembly and the FRA junction remain unresolved.")
-FINAL_CAPTION = ("Regional view of the Rapid Adapter and tagged DNA in the adapted library. "
-                 "The molecular junction and motor-bearing strand remain open.")
+ATTACHMENT_LIMITATION = ("ONT prints the Rapid Adapter top strand (CHTD_500 rev AV section 15). "
+                          "INFERRED — Dorado's RAD114 template places GCTTGGGTGTTTAACC and the MuA "
+                          "end after it in reads. ONT does not publish the attachment chemistry, "
+                          "which RA and tag bases meet at the joint, or the motor.")
+FINAL_CAPTION = ("Rapid Adapter top strand (printed by ONT) and one INFERRED FRA-tagged genomic strand "
+                 "in the adapted library. ONT does not publish the attachment joint, the motor or "
+                 "the tag's complementary strand.")
 FRAGMENTATION_PROGRAM = ((30, 2), (80, 2))
 RAPID_ATTACHMENT_MIN = 5
 # RSE_9177_v114 Rev Q section 3: 1.5 ul RA + 3.5 ul ADB, then 1 ul of that dilution
@@ -62,9 +72,7 @@ RA_DILUTION_UL = (1.5, 3.5)
 
 
 def sections():
-    sc = Scene.duplex(list(TAGGED), label="tagged fragment",
-                      unpaired=("left transposase tag'", "genomic DNA'",
-                                "right transposase tag'"))
+    sc = tagged_scene()
     return [
         ("Fragment and tag genomic DNA", sc.rows(),
          "Fragmentation Mix cuts the input and transfers transposase tags in the same "
@@ -82,13 +90,29 @@ def sections():
     ]
 
 
+def tagged_scene() -> Scene:
+    """Both strands of a tagged fragment; each carries the INFERRED tag at its 5' end."""
+    right_tag = ont.rapid_tag_segments("SQK-RAD114", prefix="opposite FRA tag")
+    sc = Scene()
+    sc.strand("tagged genomic DNA", list(TAGGED),
+              label="INFERRED — FRA tag joined to the genomic 5′ end")
+    sc.anneal("opposite tagged strand", [*right_tag, *complement_segments([GENOMIC])],
+              to="tagged genomic DNA", pair=("genomic DNA'", "genomic DNA"),
+              unpaired=("genomic DNA'",),
+              label="opposite strand with its own tag (tag complement not published)")
+    sc.junction("tagged genomic DNA", "FRA tag MuA transposon end", "genomic DNA",
+                "INFERRED MuA 3′-CA transfer")
+    return sc
+
+
 def adapted_components() -> Scene:
     """Show the known adapter region without drawing bonds at the unknown junction."""
     scene = Scene()
     scene.strand("rapid adapter", list(rapid_adapter_strand()),
-                 label="Published Rapid Adapter strand in the adapted component")
+                 label="Published Rapid Adapter strand in the adapted component",
+                 mod5=ont.MOTOR_NOT_PUBLISHED, mod3=ont.RAPID_JOINT_NOT_PUBLISHED)
     scene.strand("tagged genomic DNA", list(TAGGED),
-                 label="FRA-tagged genomic DNA; molecular attachment boundary open")
+                 label="INFERRED — FRA-tagged genomic strand; attachment joint not published")
     return scene
 
 
@@ -126,14 +150,15 @@ def protocol_graph():
             (selected, remainder), changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
     g.declare_reviewed_scope(("allocate_input_quant", "input_qubit", "measure_input", "select_input_dna"), qc_source)
-    tags = g.input("tag_complex", "Fragmentation Mix loaded tagging complex",
+    tags = g.input("tag_complex", "Fragmentation Mix loaded tagging complex (MuA-type tag inferred)",
                    MaterialKind.ADAPTER, inferred=True,
-                   source=SOURCE + " (tag bases and loading structure unverified)")
+                   state=molecule("FRA transferred tag strand", tuple(TAG)),
+                   source=SOURCE + "; tag bases INFERRED from " + ont.RAD_TAG_LOCATOR)
     transposase = g.input("transposase", "Fragmentation Mix transposase",
                           MaterialKind.CATALYST)
     tagged = g.product("tagged", "transposase-tagged genomic fragments",
-                       MaterialKind.MOLECULAR, state=TAGGED, inferred=True,
-                       source=SOURCE + " (tag bases unverified)")
+                       MaterialKind.MOLECULAR, state=tagged_scene(), inferred=True,
+                       source=SOURCE + "; tag bases INFERRED from " + ont.RAD_TAG_LOCATOR)
     off_products = g.product("off_products",
                              "candidate tagmentation products without a productive attachment end",
                              MaterialKind.MOLECULAR, inferred=True)
@@ -199,4 +224,6 @@ def protocol_graph():
 
 
 def oligos():
-    return [f"Rapid Adapter strand: 5′-{RAPID_ADAPTER}-3′"]
+    return [f"Rapid Adapter strand: 5′-{RAPID_ADAPTER}-3′ (CHTD_500 rev AV section 15)",
+            f"INFERRED FRA tag strand read after the adapter: 5′-{ont.RB_LEADER}{ont.MUA_END}-3′ "
+            "(Dorado v0.7.0 RAD template; 3′ 50 nt = MuA transposon end)"]

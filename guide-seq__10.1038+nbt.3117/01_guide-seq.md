@@ -225,11 +225,17 @@ versioned manufacturer documentation above.
 - A01 and P701 are source-printed representatives. The completed library retains
   variable index windows rather than assigning them to an unspecified experimental
   sample. This is an unselected model value, not an assertion of publication absence.
-- The current declaration does not assemble the strand-resolved PCR 1 template or
-  sequential products of the three-primer PCR 2 reaction. All ordered library
-  primers are source-positive; varying genomic flank lengths do not make their
-  relative binding geometry inherently impossible. The structured PCR limitations
-  describe model work still to do.
+- 🟢/🟡 Since 2026-12-20 both orientations have exact PCR geometry from the printed
+  primers (Supplementary Table 4). PCR 1 uses the representative single-tail capture
+  strand: GSP1 pairs inside the integrated tag (22 bases for +, 29 for −) and P5_1 at
+  the P5 start; P5_1 can pair only on the GSP1 copy because the half-functional
+  adapter's P5 arm is single-stranded. The three-primer PCR 2 is drawn as two
+  sequential reactions in the same tube: GSP2 + P5_2 on the PCR 1 product add the
+  inner P7-arm tail, then P7_# (P701 shown; 22 bases paired with the GSP2-derived
+  tail) and P5_2 complete the library. The strand-A product keeps 22 tag bases and
+  the strand-B product the first 28 bases of strand B (`ATACCGTTATTAACATATGACAACTCAA`).
+  Genomic flank lengths remain placeholders. SPRI ratios/elution volumes, shearing
+  input and pooling normalization are now input labels, not step titles.
 - The two discovery orientations are separate reactions. The graph pools their
   products after nested PCR, following the protocol's later library-normalization
   and pooling section; it does not prove an earlier experimental pooling time.

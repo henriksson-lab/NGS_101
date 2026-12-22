@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Segment, Scene, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceCoverage,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from restriction import RestrictionEnzyme
@@ -16,7 +16,9 @@ TITLE = 'hiCLIP — STAU1 RNA duplex library'
 CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 P5_SOLEXA = il.NEBNEXT_UNIVERSAL_PRIMER
 P3_SOLEXA = il.PE_PCR_PRIMER_2
-SOURCE='Sugimoto et al.DOI10.1038/nature14280; accepted manuscript PMC4376666 Methods104–140,160–174; published-version applicability unverified'
+SOURCE=('Sugimoto et al. 2015, Nature 519:491–494, DOI 10.1038/nature14280: published Methods '
+        '(hiCLIP sections, High-throughput DNA sequencing); the accepted manuscript PMC4376666 '
+        'Methods 104–140 and 160–174 carry the same oligos and steps')
 A_RNA=revcomp(il.PE_READ2_ARM)[:20].replace('T','U')
 # Source-specific bridging linker; no inherited recipe.
 B_RNA='CUGUAGGCACCAUACAAUG'
@@ -437,7 +439,8 @@ def protocol_graph():
             ((stopped, R.TEMPLATE), (ethanol, R.SELECTION)), (prec, supernatant))
     g.discard(supernatant, 'Removed during source precipitation and wash.')
 
-    pcr_source = 'Accepted manuscript PMC4376666 Methods, PCR amplification of cDNA library.'
+    pcr_source = ('Published Methods, hiCLIP (PCR amplification of cDNA library); '
+                  'accepted manuscript PMC4376666 identical.')
     water = g.input('pellet_resuspension_water', '11 µL water', K.CONDITION, source=pcr_source)
     stock_cdna = g.product('resuspended_cdna', 'Linearized cDNA resuspended for PCR',
                            K.MOLECULAR, state=prec.state)
@@ -496,14 +499,15 @@ def protocol_graph():
     later = 'Sugimoto et al. 2017, nprot.2016.188 accepted version, steps 119 and 122–124'
     g.annotate(SourceDiscrepancy(
         'high_rnase_rt_primer', 'High- and low-RNase barcode assignments',
-        (SourceClaim('2015 accepted manuscript, Methods line 164',
+        (SourceClaim('2015 published Methods, hiCLIP (Reverse transcription); accepted manuscript line 164',
                      'High: ordered TATT (read AATA). Low: ordered AACC (read GGTT).'),
          SourceClaim(later, 'High: read GGTT. Low: read AATA.')),
         'The graph keeps the explicit 2015 high-RNase Rt15clip order.',
         'Both sources specify the two barcode sequences, but disagree on their condition labels.',
         'Native assignment of the condition to the deposited read bins remains unresolved.',
     ))
-    run_source = 'Associated 2015 hiCLIP manuscript, Methods lines 174 and 206'
+    run_source = ('2015 published Methods, PCR amplification and High-throughput DNA sequencing; '
+                  'accepted manuscript lines 174 and 206')
     recovered = g.product('hiclip_ready_for_submission', 'Native hiCLIP library prepared for submission',
                           K.LIBRARY, state=library.state, inferred=True)
     g.react('hiclip_post_pcr_handoff', 'Unresolved — post-PCR handling before hiCLIP sequencing',
@@ -514,7 +518,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('hiclip_post_pcr_handoff',), run_source + '; bounded handoff only')
     g.annotate(SourceDiscrepancy(
         recovered.id, 'Instrument metadata for the hiCLIP readout differs',
-        (SourceClaim('2015 accepted manuscript, High-throughput DNA sequencing',
+        (SourceClaim('2015 published Methods, High-throughput DNA sequencing',
                      'MiSeq with reagent kit v2 MS-102-2002, run for 196 cycles.'),
          SourceClaim('ENA ERX562029, linked to the LUs27 library',
                      'Illumina HiSeq 2500; SINGLE layout.')),
@@ -530,22 +534,31 @@ def protocol_graph():
             S.GENERIC, ((recovered, R.TEMPLATE), (run, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((run.id, 'submit_hiclip_library', submitted.id), run_source)
+    reference = Construct(submitted.state.strands['top'].segs,
+                          name='Selected daughter duplex retained at submission')
+    # Standard vendor chemistry (user decision 2026-12-20): P5Solexa carries the full
+    # TruSeq Read 1 primer site, so the MiSeq v2 kit's standard Read 1 primer is
+    # drawn as inferred; no study-specific sequencing primer is reported.
+    read1 = sp.TRUSEQ['R1']
+    if sp.locate(reference, read1, n=9, min_anneal=len(read1.seq)) is None:
+        raise ValueError('Illumina Read 1 no longer pairs with the selected daughter duplex')
     g.sequence(submitted, SequencingPlan(
+        library=reference, primers=(read1,),
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
-        read_uses={'Read 1': 'Extract inline identifiers, then trim and locate hybrid arms '
-                            'on each side of the internal adapter'},
+        read_uses={'Read 1': 'extract_then_include'},
         deposited_reads=(DepositedReadLayout(
             'ERR605257', (('Read 1', 196),), 'https://www.ncbi.nlm.nih.gov/sra/ERR605257'),),
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
-                   'In High-throughput DNA sequencing, the manuscript reports 196 cycles on '
+                   'In High-throughput DNA sequencing, the published Methods report 196 cycles on '
                    'MiSeq with reagent kit v2 MS-102-2002. Illumina guide 15034097 Rev. A identifies '
-                   'this as the 300-cycle cartridge. The 196 cycles are the manuscript setting. '
+                   'this as the 300-cycle cartridge. The 196 cycles are the published setting. '
                    'Its separate 50-cycle HiSeq statement '
                    'covers ribosome profiling and mRNA-seq. The archive identifies the '
                    'LUs27 run as HiSeq 2500 and reports one 196-base read per spot. '
-                   'Exact instrument assignment for that accession, read mask and separate '
-                   'index layout remain open.'))
+                   'The standard Read 1 primer is inferred from the P5Solexa sequence and the '
+                   'named MiSeq kit. No index read is reported; samples are separated by the '
+                   'inline barcode. The instrument assignment for that accession remains open.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
         'captured_duplex', 'first_pnk', 'first_dephosphorylation', 'first_repair_wash',
@@ -572,51 +585,31 @@ def protocol_graph():
         'solexa_mix', 'solexa_components', 'pcr_supermix', 'pcr_supermix_inventory',
         'pcr_water', 'library_pcr', 'library',
     ), SOURCE)
-    reference = Construct(submitted.state.strands['top'].segs,
-                          name='Selected daughter duplex retained at submission')
-    read1 = sp.TRUSEQ['R1']
-    contact = sp.locate(reference, read1, n=9, min_anneal=len(read1.seq))
-    if contact is None:
-        raise ValueError('Illumina reference Read 1 no longer pairs with the selected daughter duplex')
-    spans = sp.feature_spans(reference, (read1,), {'Read 1': 196})
-    barcode, = (span for span in spans if span.feature.role == 'inline_barcode')
-    umi = ', '.join(str(span.cycles) for span in spans if span.feature.role == 'umi')
-    g.annotate(DetailView(
-        'submit_hiclip_library', 'INFERRED — standard Read 1 on the retained reference',
-        f'The standard primer compatibility view places the sample barcode at cycles '
-        f'{barcode.cycles} and the two UMI intervals at cycles {umi}. '
-        'The manuscript reports experimental barcode positions 3–6 and random barcode positions '
-        '1–2 and 7–9. Keep the manuscript coordinates for demultiplexing. '
-        'The actual primer and sequencing start remain unresolved.',
-        state=PCRGeometry.single_contact(
-            reference, PCRPrimer(read1.name, read1.seq, len(read1.seq)),
-            strand=contact.strand, statement='Standard Illumina compatibility only.',
-        ).rows(),
-    ))
     g.add_source_item(SourceItem(
         'unreviewed_final_vor', 'Final published hiCLIP Methods and local library geometry',
-        'The Nature preview supplies the published Extended Data Fig. 1a caption. The direct '
-        'publisher PDF route returns that preview, and the final procedural body remains '
-        'unverified. Step 6 specifically delegates cDNA library preparation and sequencing '
-        'to König et al. 2010 (10.1038/nsmb.1838). Its published Supplementary Methods '
-        'confirm the opening oligo and both PCR primer orders in the hiCLIP manuscript, '
-        'which separately specifies different PCR chemistry and acquisition. The expanded '
-        '2017 hiCLIP protocol has its own scope. Final applicability and exact '
-        'occupied PCR and sequencing contacts remain open.'))
+        'Reviewed 2026-12-20 from the user-supplied Nature version of record '
+        '(user_hiclip_nature14280.pdf; Methods hiCLIP sections, High-throughput DNA sequencing, '
+        'read pre-processing; Extended Data Fig. 1a). Adaptors A and B, Rt15clip, Cut_oligo, '
+        'P5Solexa and P3Solexa, the 100–300 nt gel window, CircLigase II, BamHI reopening, '
+        'the 5 µL of 11 µL PCR allocation, 24 cycles and MiSeq v2 196 cycles match the '
+        'accepted manuscript. Extended Data Fig. 1a step 6 refers to the iCLIP design of '
+        'König et al. 2010 (reviewed); the hiCLIP Methods specify their own oligos. P5Solexa '
+        'pairs to the reopened strand and P3Solexa to its copy; P5Solexa carries the standard '
+        'Read 1 site, so Read 1 is the inferred standard MiSeq primer. The published '
+        'read-processing section places the experimental barcode at positions 3–6 and '
+        'random barcodes at 1–2 and 7–9, consistent with that start.'))
+    g.cover_source_item(SourceCoverage('unreviewed_final_vor', 'modelled', 'hiclip_submitted_library'))
     return g
 
 def render_page():
     from page import head, info
-    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
+    from protocol_views import SequencingReadout, render_annotations
 
     graph = protocol_graph()
-    plan = graph.sequencing['hiclip_submitted_library']
+    complete = not graph.publication_problems()
     _, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
                                       graph.materials['p5_solexa'].state,
                                       graph.materials['p3_solexa'].state)
-    library = graph.materials['hiclip_submitted_library']
-    duplex = Scene.duplex(library.state.strands['top'].segs,
-                          label='INFERRED — one copied molecule selected for the readout')
     start = graph.materials['bound_duplex']
     retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for key, title, note in (
@@ -631,40 +624,41 @@ def render_page():
         ('linearize_cdna_product', 'Reopen the cDNA at the BamHI site',
          'The linear copy retains the former circle junction.'),
         ('hiclip_submitted_library', 'Amplify the reopened cDNA for sequencing',
-         'The library retains both arms and their internal Adapter B boundary.'),
+         'P5Solexa and P3Solexa add the flow-cell ends. The library retains both arms '
+         'and their internal Adapter B boundary.'),
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=note)
+    marker = ' data-protocol-complete="true"' if complete else ''
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_hiclip.html">Research notes</a></p>',
-        info('The selected library links RNA arms recovered with STAU1 in HEK293 cells.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec(
-            'Read 1', plan.read_lengths['Read 1'],
-            'The experimental barcode occupies bases 3–6. The split molecular barcode uses bases '
-            '1–2 and 7–9. Internal Adapter B separates the two RNA-derived arms.',
-            'extract_then_include',
-        ),), 'The manuscript reports 196 cycles on MiSeq. The matched LUs27 archive '
-             'has one fixed 196-base read and lists HiSeq 2500. Separate index acquisition remains open.'),
-        panel(duplex.rows(), caption='INFERRED — final hiCLIP duplex with two RNA-derived arms'),
-        '<p>In the reported analysis, a hybrid read has one Adapter B and at least 17 nucleotides '
-        'on each arm after trimming. The arms are mapped independently.</p>',
-        '<p>The 2015 manuscript and 2017 protocol assign the high- and low-RNase barcodes differently. '
-        'The molecular view follows the 2015 primer order. The condition identity of the '
-        'deposited read bins remains unresolved.</p>',
+        head(TITLE), f'<main class="wrap"{marker}><h1>{TITLE}</h1>',
+        '<p><a href="01_hiclip.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('The selected library links RNA arms recovered with STAU1 in HEK293 cells. '
+             'The sequences come from the published Methods; the Read 1 primer is the '
+             'standard Illumina primer, inferred from P5Solexa and the named MiSeq kit.'),
         '<h2>From the RNA duplex to the sequencing library</h2>',
         workflow_panel(retained),
         '<details><summary>Full RNA processing, circularization and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'hiclip_submitted_library')),
         '</details>',
-        '<details><summary>Acquisition evidence and PCR primer contacts</summary>',
-        deposited_read_layouts(plan),
-        sequencing_limitation(plan),
-        render_annotations(graph, AnnotationSlot.INTRO),
+        SequencingReadout(
+            'hiclip_submitted_library',
+            caption='INFERRED — final hiCLIP library with the standard Read 1 primer',
+            after_html=(
+                '<p>Read 1 begins with two random bases, the four-base experimental barcode '
+                'and three more random bases. It then reads the left RNA arm, Adapter B and '
+                'the right arm. A hybrid read has one Adapter B and at least 17 nucleotides '
+                'on each arm after trimming; the arms are mapped independently.</p>'
+                '<p>The 2015 article and the 2017 protocol assign the high- and low-RNase '
+                'barcodes differently. The molecular view follows the 2015 primer order. '
+                'The condition identity of the deposited read bins remains unresolved.</p>'),
+        ).render(graph),
+        '<details><summary>PCR primer contact on the first copy</summary>',
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
+        render_annotations(graph, AnnotationSlot.INTRO),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -696,7 +690,15 @@ def selftest():
       tuple(part.name for part in reopened[1:6]),
       ("Copied adapter A 5′ segment", 'Unassigned RNA-derived cDNA', 'UMI part1',
        'sample barcode', 'UMI part2'))
-    c('Only the remaining published source and preparation scope blocks promotion',
-      graph.publication_problems(), ["authoritative source item 'unreviewed_final_vor' is not accounted for"])
+    c('Published Methods review leaves no publication hold', graph.publication_problems(), [])
+    vor = Source(sources_root()/'hiclip__10.1038+nature14280'/'user_hiclip_nature14280.pdf.txt',
+                 'published Nature Methods, hiCLIP sections')
+    if have(c, vor, label='published oligos'):
+        text = ''.join(vor.path.read_text().split())
+        for name, sequence in (('adapter A', '/5Phos/'+''.join('r'+x for x in A_RNA)+'/3ddC/'),
+                               ('adapter B', '/5Phos/'+''.join('r'+x for x in B_RNA)+'/3Phos/'),
+                               ('Rt15clip', '/5Phos/NNTATTNNN'+RT_BODY), ('Cut_oligo', CUT_OLIGO),
+                               ('P5Solexa', P5_SOLEXA), ('P3Solexa', P3_SOLEXA)):
+            c('Published Methods print ' + name, sequence in text, True)
     c.report()
 if __name__=='__main__':selftest()

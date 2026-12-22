@@ -2,7 +2,7 @@
 
 ## Current source scope
 
-- 🟢 Ginno *et al.*, “R-loop formation is a distinctive characteristic of unmethylated human CpG island promoters,” *Molecular Cell* (2012), DOI `10.1016/j.molcel.2012.01.017`. The defining published article was read as PMC3319272 JATS, especially Experimental Procedures, “Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq,” line 113.
+- 🟢 Ginno *et al.*, “R-loop formation is a distinctive characteristic of unmethylated human CpG island promoters,” *Molecular Cell* (2012), DOI `10.1016/j.molcel.2012.01.017`. The defining article was read in the PMC3319272 author-manuscript JATS, especially Experimental Procedures, “Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq,” line 113.
 - 🟢 The publisher's supplementary PDF **mmc1** is now available in the source bundle. This pass inspected **Figure S5 caption, lines 73–87**. S5A describes an **in-vitro validation**: transcribed R-loop substrate mixed with dsDNA, S9.6 capture on agarose A/G beads, washes and proteinase K/phenol–chloroform recovery. Those validation reagents are not assigned wholesale to genomic DRIP-seq.
 - 🟢 The publisher's **mmc2 ZIP** is also available. Its original `molcel_4184_mmc2.xlsx` workbook was inspected **in memory**, without copying source material into the checkout. The sheet identities and first header rows describe all GC-skewed regions, promoters with positive GC skew, and gene ontology classifications, including Hg18 coordinate annotations. This is a limited workbook identity/header check, not a complete cell-by-cell inspection or an accepted source-absence finding.
 - The older PMC NIHMS supplement endpoints were gated. That historical route failure does not mean the published supplements are unavailable: the publisher originals above are on disk. Complete mmc1 inspection, including its OCR-bearing page 8, remains deferred. Equivalence of the old PMC package names to individual publisher files is not assumed.
@@ -13,14 +13,14 @@
 - 🟢 HindIII, EcoRI, BsrGI, XbaI and SspI fragment the DNA. RNase H pretreatment is a **parallel control**, not an RNA-removal operation applied to the experimental captured population.
 - 🟢 Genomic DRIP uses S9.6 immunoprecipitation following the cited MeDIP procedure **without denaturation**. The model represents the cited Weber *et al.* (2005) bead support, washes and recovery as inferred for DRIP.
 - The model retains the **RNA:DNA hybrid and displaced DNA through immunoprecipitation**. Capturing a hybrid does not physically remove its RNA component. After sonication, the model records hybrid integrity and RNA fate as unresolved.
-- 🟢 The pulled-down material, RNase H control and input DNA were **sonicated, size-selected and ligated to Illumina barcoded adaptors**, then sequenced on **GAIIx and HiSeq**. No numeric size window, adapter geometry, primer assignment or acquired read/index mask is supplied by this model.
-- The transition from hybrid-associated material to the DNA library substrate is an explicit unresolved boundary. It does not select an RNA-destruction enzyme, an end-repair/dA-tailing route or a library PCR program. The adaptor-ligation state has unavailable physical end geometry.
+- 🟢 The pulled-down material, RNase H control and input DNA were **sonicated, size-selected and ligated to Illumina barcoded adaptors**, then sequenced on **GAIIx and HiSeq**. The model retains the reported order. The inferred legacy PE adapter geometry is described below.
+- The transition leaves the captured RNA’s later fate open. The diagram shows one inferred Y-adapter route with compatible DNA ends and PCR contacts. The paper does not describe its end-treatment or PCR stocks beyond “Illumina barcoded adaptors”.
 
 ## Protocol boundaries and model corrections
 
-The authors' Sanz and Chédin *Nature Protocols* (2019) method, DOI `10.1038/s41596-019-0159-1`, remains a **separate later protocol**. Earlier notes had inspected that method, but the preceding model incorrectly included its end-repair, dA-tailing and PCR steps inside the 2012 graph while describing them as separate in prose. Those imported steps are now removed. The 2019 primer sequences do not establish the 2012 library ends.
+The authors' Sanz and Chédin *Nature Protocols* (2019) method, DOI `10.1038/s41596-019-0159-1`, remains a **separate later protocol**. Earlier notes had inspected that method, but the preceding model incorrectly included its end-repair, dA-tailing and PCR steps inside the 2012 graph while describing them as separate in prose. Those imported steps are now removed. The archived 2012 reads and the period legacy PE comparator supply the current inference.
 
-The earlier Affymetrix Prep2Seq and single-end assignments were unsupported by the inspected 2012 passage and remain unassigned. The replacement graph also removes the generic 18-base adapters and 26-base insert shell; unspecified molecular regions use role tokens with unknown lengths. A final PCR is not invented merely to reach a familiar Illumina construct.
+The earlier Affymetrix Prep2Seq assignment was unsupported. The archive establishes the single-read layouts of two matched 2012 runs. The replacement graph also removes the generic 18-base adapters and 26-base insert shell; unspecified molecular regions use role tokens with unknown lengths. A final PCR is not invented merely to reach a familiar Illumina construct.
 
 ## Remaining work
 
@@ -103,6 +103,55 @@ The SRA per-read statistics show 41 deposited bases with standard
 deviation zero for SRR393964 and 58 with standard deviation zero
 for SRR393965. These are run-specific spans. The formal platform field
 for SRR393964 says Genome Analyzer II and the run alias says GAIIx.
-Instrument cycles, any index acquisition and native adapter geometry
-remain unassigned. No read sequences were sampled.
+Instrument cycles and separate index acquisition are not reported. The bounded read sampling below supports the adapter-family inference.
 [SRR393964](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR393964&rettype=full&retmode=xml) · [SRR393965](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR393965&rettype=full&retmode=xml)
+
+
+### Barcode-phased adapter evidence from the original deposits
+
+The original experiment descriptors for SRR393964 and SRR393965
+identify `CACAGT` as the DRIP barcode. SRR393964 also lists
+`ATGGCT` for the RNase H control from the same run. Both experiments
+describe NT2 DNA and the restriction digest, enrichment, sonication
+and adapter-ligation order. Their deposited single reads include
+barcode-bearing reads and short adapter-rich sequences, which gives
+sequence evidence even though the archive does not report the complete
+instrument mask.
+
+The first 4,096 reads of each run were decoded from a two-megabyte
+HTTP byte range of its ENA FASTQ. Counts used exact matching in the
+logged orientation and did not retain any human sequence in the
+checkout. The 41- and 58-base spans matched the run statistics. The
+following counts describe these initial subsets only. [SRR393964 FASTQ](https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR393/SRR393964/SRR393964.fastq.gz) · [SRR393965 FASTQ](https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR393/SRR393965/SRR393965.fastq.gz)
+
+| Exact prefix or motif | SRR393964 | SRR393965 |
+| --- | ---: | ---: |
+| `CACAGT` at the start | 61 | 383 |
+| `ATGGCT` at the start | 436 | 0 |
+| `CACAGT` + `ACTGTG` + first 17 bases of the legacy PE arm at the start | 8 | 146 |
+| Same start followed by the full legacy PE arm and nine P7-complement bases | 0, too short | 89 |
+| TruSeq-specific `AGATCGGAAGAGCACACGTCT` anywhere | 0 | 0 |
+
+The 58-base examples establish the adjacent sequence `ACTGTG` +
+`AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAGACCG` + `ATCTCGTAT`,
+following `CACAGT`. The two six-base windows are reverse complements.
+The short patterns are compatible with adapter dimers. Their observed
+positions and the distinct DRIP and RNase H barcodes support an inline
+barcode and a legacy Illumina PE-derived arm. Among reads that began
+with `CACAGT` and lacked the shared adapter stem, the next base was
+T in 41/49 and 177/215 reads, respectively. That enrichment is
+consistent with the candidate ligation T. It does not establish
+the exact 2012 end-preparation enzymes or assign every read to that
+geometry.
+
+The depicted molecule uses the Y-adapter design from Wong, Jin and
+Moqtaderi as a comparator. Their published BA1 arm places the barcode
+and a ligating T after the Read 1 footprint. BA2 carries the barcode
+complement and the legacy PE arm seen in the deposits. That geometry
+permits the P7 primer to copy the ligated strand before the P5 primer
+uses the resulting complementary copy. Only the read-through portion
+of P7 is directly observed. The complete P5 and P7 ends, adjoining A/T
+junctions and PCR order are inferred from the matching design.
+The article gives no study-specific primer stocks, amplification
+program, exact adapter modifications or independent index reads.
+[Comparator, Table 7.11.1](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1556784/download-documents?artifactId=xknmPkCgk78Hnak49M9MZ1YtUC04ZuVRjsGf-IWc_D63fhL9f1hhhmA#page=4)

@@ -73,7 +73,7 @@ The local graph owns the named reagents, source order, physical branch decisions
 
 ## Implementation read-table correction — 2026-10-18
 
-The local read table explicitly retains source PE150 for both branches and the conditional DNA read1 start. Each index row says acquisition/cycles unassigned and handling Undetermined; omitting an index-primer geometry no longer produces a negative acquisition assertion in the table. Physical index feature identities and R1/R2 binding geometry remain intact. This implementation-only correction references the existing three-original migration scope; no originals were re-read.
+The local read table explicitly retains source PE150 for both branches and the conditional DNA read1 start. Each index row gives the physical index length from the printed primer, the Fig. S1 legend's index 1/index 2 assignment, and that index-read cycle counts are not printed (handling Undetermined); omitting an index-primer geometry no longer produces a negative acquisition assertion in the table. Physical index feature identities and R1/R2 binding geometry remain intact. This implementation-only correction references the existing three-original migration scope; no originals were re-read.
 
 ## Local Hi-C P5 cap and preamplification site
 
@@ -91,3 +91,8 @@ Nextera-P5-pre-primer on the representative capped strand. Native
 blocker placement, reciprocal sealing, the opposite preamplification
 site on that same contact molecule and the subsequent tagmented
 pre-index ends remain open.
+
+### Index PCR geometry (2026-12-20)
+
+🟡 The printed Supplementary Table 1 index primers end in Nextera S5 (Nextera-P5-2A) and TruSeq Read 2 (TruSeq-8bp-R1) for contact DNA, and TruSeq Read 1 (TruSeq-F-L-1) and Nextera S7 (Nextera-P7-6A) for RNA. 🟢 The Fig. S1 legend (MOESM1) assigns read 1/index 2 to the Nextera i5 end and read 2/index 1 to the TruSeq i7 end of the scHi-C library, and read 1/index 2 to the TruSeq i5 end of the RNA library. The model therefore draws the retained tagmented fragment with the barcode end and one Tn5 end of the matching type (S5 for contact DNA, S7 for RNA), the non-transferred ME strand and the 9-nt gap; the initial 72 °C hold of the printed index programme fills the gap and copies the adapter, and both index PCRs now have exact primer geometry on that inferred gap-filled template. 🔴 Neither the Methods nor the supplements print index-read cycle counts.
+

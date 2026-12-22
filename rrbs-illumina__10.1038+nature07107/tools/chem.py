@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, panel, oligo, revcomp
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
                             ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal)
+                            SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, Terminal)
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -46,73 +46,32 @@ def qc_stock(g,ident,stock,label):
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actual source assay aliquot; quantity unassigned, not sequencing material.'))
     return remaining
 
+SEQUENCING_INTRO = ('Illumina 1G (Genome Analyzer) reads 36 bases from the MspI fragment end next to the primer 1.1-derived adapter. '
+                    'The C/T call at an original genomic cytosine supplies the methylation signal; fill-in and adapter cytosines are 5mC library features. '
+                    'INFERRED — the sequencing primer is the standard Illumina genomic-DNA sequencing primer of the named kit family.')
+
+
 def render_page():
-    from protocol_views import assemble_page, deposited_read_layouts
-    from page import head,info
-    from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
-    import html
-    g=protocol_graph()
-    # Intentionally private: the original required source item remains unmet.
-    assert not g.publishable
-    states = g.materials
-    submitted = states['submitted_library']
-    library = submitted.chemical_state
-    library_view = Scene.duplex(list(library), label='Conditional legacy-primer duplex')
-    route = Workflow(MolecularState('Mouse genomic DNA with representative MspI sites',
-                                    tuple(states['dna'].state.rows())), track_graph=False)
-    route.react('MspI cleavage exposes 5′ CG overhangs on the selected fragments',
-                states['select_dna'].state.rows(), name='Size-selected restriction fragment')
-    route.react('Fill the MspI overhangs with methylated C and add 3′ dA',
-                states['end_cleanup_dna'].state.rows(), name='Protected fill-in cytosines')
-    route.react('Attach methylated Illumina adapters to the genomic duplex',
-                states['ligation_cleanup_dna'].state.rows(), name='Adapter-bearing DNA duplex')
-    route.react('Bisulfite conversion and desulfonation turn unmodified C into U',
-                states['epitect_elute_dna'].state.rows(), name='Eluted single-stranded DNA with physical U',
-                note='These are two representative starting-base classes. The filled-site sequence '
-                     'in the conditional library follows the methylated nucleotide mix.')
-    route.react('Copy uracil as T in the amplified library and recover one selected size class',
-                library_view.rows(), name='Conditional recovered RRBS library')
-    return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
-        '<p><a href="'+NOTES+'">Research notes</a></p>', info(SOURCE),
-        '<h2 id="sequencing-readout">Sequencing readout</h2><p>Illumina 1G reads 36 bases from an MspI fragment end. '
-        'The C/T call at an original genomic cytosine supplies the methylation signal. '
-        'The methylated bases supplied by end fill-in or adapters are library features. '
-        'Exact occupied strands, study stock revisions and physical run-primer sites remain open.</p>',
-        sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
-        sp.diagram(library, (GENOME_ANALYZER_REFERENCE_PRIMER,),
-                   caption='INFERRED — historical reference primer and Read 1 direction at the copied MspI boundary'),
-        info(CAVEAT), AnnotationSlot.INTRO,
-        '<h2>From MspI fragments to the bisulfite library</h2>',
-        workflow_panel(route),
-        '<details><summary>Archived mouse fibroblast runs</summary>',
-        deposited_read_layouts(g.sequencing['submitted_library']), '</details>',
-        '<details><summary>Full reaction graph</summary>',
-        workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),
-        '</details>',
-        '<details><summary>Fill-in, primer contacts and gel-size comparisons</summary>',
-        AnnotationSlot.AFTER_WORKFLOW, '</details>',
-        '<details><summary>Analytical PCR and selection of preparative cycles</summary>',
-        workflow_panel(workflow_from_protocol_graph(
-            g, 'assessed_titration_products', stop_steps={'pcr_allocation'}), reference=True),
-        '</details>',
-        '<details><summary>Historical kit documents</summary>',
-        info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
+    import batch_page
+    from page import info
+    return batch_page.render(sys.modules[__name__], compact_first_view=True, link_readout=True,
+                             collapse_precursors=True,
+                             first_view=(('submitted_library', 'select_dna'),),
+                             supporting_sections=(
+        '<details><summary>Historical kit documents</summary>' +
+        info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.') +
         info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
              f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
-             'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
-        '</details>',
-        '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
+             'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.') +
+        '</details>',))
+
 
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();page=render_page();ports=lambda i:tuple(p.material for p in g.steps[i].inputs)
-    c('Specific source obligations remain unmet', g.publication_problems(), [
-        "authoritative source item 'historical_adapter_revision' is not accounted for",
-        "authoritative source item 'native_preparative_pcr' is not accounted for",
-        "authoritative source item 'native_ga_run_priming' is not accounted for",
-    ])
-    c('no complete marker emitted','data-protocol-complete=' in page,False)
+    c('Vendor-chemistry source items are accounted for', g.publication_problems(), [])
+    c('complete marker emitted','data-protocol-complete="true"' in page,True)
     c('end processing has molecular nucleotide supply','repair_nucleotides' in ports('end_processing'),True)
     c('ligation catalyst supply explicit','ligation_catalysts' in ports('ligate'),True)
     c('bisulfite is actual molecular reagent','bisulfite_reactive' in ports('conversion'),True)
@@ -200,8 +159,14 @@ class BisulfiteState:
             flanks = (Segment('Genomic flank before base', 'NNNN', placeholder=True),
                       Segment('Genomic flank after base', 'NNNN', placeholder=True))
             parts = [flanks[0], Segment('physical base ' + value, value), flanks[1]]
-            if self.adapters:
-                parts = [role('copied source adapter-derived end; chemistry unassembled' if self.stage == 'copied' else 'source methylated adapter; exact polymer unassembled')] + parts + [role('opposite source adapter-derived end')]
+            if self.adapters and self.stage == 'copied':
+                parts = [Segment('Primer 1.1-derived end', PCR_FORWARD, inferred=True)] + parts + [
+                    Segment('dA and primer 2.1-derived end', 'A' + ADAPTER_PHOSPHORYLATED, inferred=True)]
+            elif self.adapters:
+                parts = [Segment('Methylated long adapter strand', ADAPTER_LONG, inferred=True,
+                                 note='C denotes 5mC in the study adapter')] + parts + [
+                    Segment('dA and methylated phosphorylated adapter strand', 'A' + ADAPTER_PHOSPHORYLATED,
+                            inferred=True, note='C denotes 5mC in the study adapter')]
             name = str(n)
             sc.strand(name, parts, label=label + ' starting class')
             if self.stage == 'input':
@@ -211,7 +176,7 @@ class BisulfiteState:
                           pair=(complement[1].name, core[1].name),
                           label='Complementary genomic strand')
                 if self.adapters:
-                    sc.note(name + ' complement', 'Adapter structures and junctions are unresolved.')
+                    sc.note(name + ' complement', 'The complementary genomic strand carries the same adapter arrangement at its own ends; it is not drawn.')
             chemical = '5mC' if n == 1 and self.stage != 'copied' else value
             if self.stage == 'sulfonated' and n == 0:
                 chemical = 'sulfonated uracil before column desulfonation'
@@ -222,13 +187,14 @@ class BisulfiteState:
         if self.debris:
             sc.strand('carryover', [role('reaction components; not covalently joined to DNA')], label='same tube until cleanup')
         return sc.rows()
-FINAL_LIBRARY = Construct((role('unassembled source Illumina PCR end'), role('RRBS genomic copy; U-derived T, retained-C-derived C'), role('opposite source PCR end')), name='RRBS library roles')
-FINAL_CAPTION = 'Source-positive library components; exact original polymer assembly and run primer landing sites remain unassigned.'
-SEQ_PRIMERS = ()
-SEQUENCING_UNAVAILABLE = (
+FINAL_CAPTION = ('INFERRED — one strand of the RRBS library after PCR, with the Illumina genomic-DNA primer 1.1 and 2.1 ends. '
+                 'A native unmethylated C at the MspI boundary is read as T (TGG); the Klenow fill-in 5mC stays C at the opposite end. '
+                 'Genomic bases between the boundaries are schematic.')
+SEQUENCING_UNAVAILABLE = ''
+SEQUENCING_DEPOSIT = (
     'The five Genome Analyzer runs for the mouse embryonic fibroblast example GSM278888 '
     'record a single deposited 36-base read with zero length standard deviation, consistent with the '
-    'published Methods. The exact adapter, loaded primer and index architecture remain open.'
+    'published Methods. No index read is used.'
 )
 MEF_ARCHIVE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX000295&rettype=full&retmode=xml'
 MEF_RUNS = ('SRR001307', 'SRR001671', 'SRR001672', 'SRR001673', 'SRR001674')
@@ -574,28 +540,28 @@ def protocol_graph():
         'windows on different materials. They do not measure an exact adapter length.',
         stained.state))
     library = cleanup(g, 'final', 'Recover library DNA from the excised slice with QIAquick',
-                      gel_slice, FINAL_LIBRARY, library=True)
+                      gel_slice, full_copy, library=True)
     g.annotate(DetailView(
         'final', 'INFERRED — reference duplex carried into the recovered size class',
         'The two successive primer copies establish the depicted adapter-arm order. '
         f'The Genome Analyzer comparator primer has a full {len(GENOME_ANALYZER_REFERENCE_PRIMER.seq)}-base '
         'contact and starts reading the adjacent genomic flank. The library gel selects the '
         'study size class. Actual historical adapter stock and instrument primer remain open.',
-        Scene.duplex(list(library.chemical_state),
+        Scene.duplex(list(full_copy),
                      label='INFERRED — full legacy-primer reference duplex'),
     ))
     acquisition_source = "Study sample GSM278888; matched SRA experiment SRX000295"
     analyzer = g.input('genome_analyzer', 'Illumina Genome Analyzer for the selected MEF runs',
                        K.CONDITION, source=acquisition_source)
     submitted = g.product('submitted_library', 'Selected MEF library at single-end acquisition',
-                          K.LIBRARY, state=library.state, chemical_state=library.chemical_state)
+                          K.LIBRARY, state=full_copy, chemical_state=full_copy)
     g.react('submit_library', 'Send the recovered library to Genome Analyzer acquisition',
             S.GENERIC, ((library, R.TEMPLATE), (analyzer, R.CONDITION)),
             (submitted,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope(('genome_analyzer', 'submit_library', 'submitted_library'),
                              acquisition_source)
     g.sequence(submitted, SequencingPlan(
-        library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE +
+        library=full_copy, primers=(GENOME_ANALYZER_REFERENCE_PRIMER,), limitation=SEQUENCING_DEPOSIT +
         ' Supplementary Figure S1 describes 36-base reads from MspI fragment 5′ ends. '
         'Supplementary Table S2 uses that width for theoretical coverage. The analysis '
         'compares them to an MspI-derived reduced-representation reference for the selected '
@@ -638,6 +604,15 @@ def protocol_graph():
         'The final Online Methods describe 36-base MspI reference ends and sequence the '
         'C-poor strand. GEO supports single-end deposition. The vendor primer comparison '
         'does not establish native loading.'))
+    vendor_rule = ('Standard Illumina genomic-DNA chemistry named by the published Online Methods; under the '
+                   '2026-12-20 vendor-chemistry rule it is drawn from the Illumina oligonucleotide documents '
+                   'as inferred, without an exact historical revision.')
+    g.cover_source_item(SourceCoverage('historical_adapter_revision', 'modelled', 'ligate', vendor_rule +
+        ' The study-specific change, 5mC in place of C, is drawn on the adapter.'))
+    g.cover_source_item(SourceCoverage('native_preparative_pcr', 'modelled', 'pcr', vendor_rule +
+        ' Primers 1.1 and 2.1 are named for the analytical PCR; the same kit primers build both library ends.'))
+    g.cover_source_item(SourceCoverage('native_ga_run_priming', 'modelled', 'submitted_library', vendor_rule +
+        ' The genomic-DNA sequencing primer reads 36 bases from the converted MspI boundary, matching the deposited single 36-base read.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel')

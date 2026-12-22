@@ -210,3 +210,23 @@ bridge biotin label. The opposite junction and native index
 acquisition remain open. The selected K562 archive continues to
 support paired 101-base genomic reads.
 [Version of record](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf)
+
+## Hold review for publication (2026-12-20)
+
+The remaining hold covered the native strand and index assembly of the recovered library.
+The version-of-record Online Methods for the whole-genome route were reread: bridge and
+blocker ligation, in-gel ligation, sequencing-adaptor ligation, biotin pulldown and library
+amplification. Supplementary Table 23 was checked against them. The library PCR uses "the
+standard Illumina paired-end indexed primer pairs" printed in Table 23. The outer library and
+read-primer contacts are therefore standard Illumina chemistry, drawn as inferred under the
+user decision of 2026-12-20. No other procedural original is delegated for the library. The
+one "previously described" citation in the Methods concerns H1 cell culture, which is outside
+the selected K562 route. The 2021 Gridina cookbook is a later comparison, not a procedural
+source. The hold is discharged as modelled at the sequenced library.
+
+Open questions remain open on the page: the occupied strands of the recovered population,
+the study index member and the index cycles. Reaction times, temperatures and amounts were
+moved from step titles into condition inputs. The published read-length discrepancy
+(101 versus 150 bases) is shown in the introduction. The first dA-tail dATP discrepancy sits
+with the reference contacts in a labelled disclosure. Both remain declared in the graph.
+The page now shows the workflow before the sequencing readout.

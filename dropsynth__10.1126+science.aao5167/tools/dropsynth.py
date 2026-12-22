@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, StepKind as S, Terminal
 from protocol_model import Drawing, closed_circle, role
 from protocol_views import OligoEntry, OligoSection, WorkflowSection, assemble_page
@@ -30,10 +30,73 @@ SOURCE_OLIGO_EXCEPTIONS = {
 }
 
 
+POOL_OLIGOS = {
+    # Published SI Table S8 (workbook aao5167_plesa-sm-tables-s8-s14.xlsx, sheet S8_DHFR_oligos),
+    # library 1, constructs 1 and 2: four 230-nt array oligos per gene.
+    "a": (  # construct 1, microbead barcode cp12mer-1 (E. coli DHFR)
+        "CGCAGGGTCCAGAGTGCTCTTCGCATATCAACGCCCGAAGAGCATGCATGGCAGTGATCGGGGATGGTAACTAACGCATATGAAGCTGTCGCTGATGGTTGCTATCAGTAAAAATGGCGTCATCGGTAACGGTCCGGATATTCCATGGAGCGCGAAAGGTGAACAGCTGCTGTTTAAAGCTATTACTTATAATCAGTGGCTGCTGGTTGCACTGCTTCCTTCGCGCGAAC",
+        "CGCAGGGTCCAGAGTGCTCTTCGCATATCAACGCCCGAAGAGCATGCATGCAGCAGTGATCAGTGGCTGCTGGTTGGTCGCAAGACCTTTGAGTCGATGGGCGCGCTGCCGAACCGCAAATACGCAGTAGTGACCCGTTCGAGCTTCACTAGCGACAACGAAAACGTGCTGATCTTTCCGAGTATCAAAGACGCGCTGACCAATCTGAACACTGCTTCCTTCGCGCGAAC",
+        "CGCAGGGTCCAGAGTGCTCTTCGCATATCAACGCCCGAAGAGCATGGCAGTGCGCGCTGACCAATCTGAAAAAGATCACCGATCATGTGATCGTGAGCGGCGGTGGCGAAATTTACAAGTCGCTGATTGATCAGGTAGACACGCTGCATATCAGTACCATTGATATCGAACCGGAAGGCGATGTCTATTTTCCGGAAATTCCGTCGAACCACTGCTTCCTTCGCGCGAAC",
+        "CGCAGGGTCCAGAGTGCTCTTCGCATATCAACGCCCGAAGAGCATGCATGCATGCATGCGCAGTGTCCGGAAATTCCGTCGAACTTCCGTCCGGTGTTCACCCAAGATTTTGCCAGCAACATCAACTATAGTTACCAAATTTGGCAGAAAGGTTAAGGTACCCCCCGAACAAGACACGCACTGTTTCGCACCAACGGACAATCAGCTATCACTGCTTCCTTCGCGCGAAC",
+    ),
+    "b": (  # construct 2, microbead barcode cp12mer-2 (M. pneumoniae DHFR)
+        "CGCAGGGTCCAGAGTGCTCTTCGTGTAGTGTTCCCCGAAGAGCATGCATGGCAGTGATCGGGGATGGTAACTAACGCATATGGTCAAAGCGATTTGGGCGATGGACCAAAACGGCCTGATTGGTAACGGTAACAGCCTGCCGTGGCGTATTAAAGCCGAGCTGCAGCACTTCCGTCAGACCACCCTGCATCAAGACGTTCTGATGGGTACACTGCTTCCTTCGCGCGAAC",
+        "CGCAGGGTCCAGAGTGCTCTTCGTGTAGTGTTCCCCGAAGAGCATGCAGCAGTGTCAAGACGTTCTGATGGGTAGCGCTACCTACCTGAGCCTGCCTCCGGTGTTTAGCGAGCGCAATGTATACATCCTGACCCGCAACCTGAACTTTAATCCGCCGGATAAAGGCTGTCTGACGAAAGTGATTCATGAATACGAGAATTTCATCCAGCCACTGCTTCCTTCGCGCGAAC",
+        "CGCAGGGTCCAGAGTGCTCTTCGTGTAGTGTTCCCCGAAGAGCATGCATGCAGTGGAATACGAGAATTTCATCCAGCCTTACCTGCACCATCCAGACAAACACCTGTACATCTGTGGCGGTGCGCAAGTGTACGAACAGCTGATTCCGCGTTGCGATGCACTGATTGTTTCGACGATTTTCGGTAAGTACACGGGTGATAAGTACCTGACACTGCTTCCTTCGCGCGAAC",
+        "CGCAGGGTCCAGAGTGCTCTTCGTGTAGTGTTCCCCGAAGAGCATGCATGCAGCAGTGACACGGGTGATAAGTACCTGAAAGTCGATTTTAGTCCGTTTGAACTGACGAAAGAAATCAGCTTCGCTGAGTTTAAGGTCGCGTATTATCACAAAATTGCCCGTTAAGGTACCATACCACAAGGAGCGGAGACCAACGGACAATCAGCTATCACTGCTTCCTTCGCGCGAAC",
+    ),
+}
+# Layout of every pool oligo (SI "Oligo design", Fig. S23A): 15-mer pool primer site,
+# Nt.BspQI site + 1 nt, 12-mer capture barcode, Nt.BspQI site (other strand), ATGC padding,
+# BtsI site, assembly fragment, BtsI site (other strand), 15-mer pool primer site.
+NICK_SITE_5 = "GCTCTTCG"
+NICK_SITE_3 = "CGAAGAGC"
+RELEASE_SITE_5 = "GCAGTG"
+RELEASE_SITE_3 = "CACTGC"
+# Pool amplification primers of library 1 (repository ampprimers-skpp15: skpp15-6-F and
+# skpp15-6-R) equal the first 15 bases and the reverse complement of the last 15 bases of
+# every library-1 oligo; the SI says each 384-gene pool has one 15-mer primer pair.
+POOL_FORWARD = "CGCAGGGTCCAGAGT"
+POOL_REVERSE = "GTTCGCGCGAAGGAA"
+# 20-mer assembly primers (repository asmprimers-skpp20: skpp-504-F and skpp-504-R, "mod504"
+# DHFR set).  The SI places them immediately outside NdeI and, behind the buffer, KpnI.
+ASSEMBLY_FORWARD = "ATCGGGGATGGTAACTAACG"
+ASSEMBLY_REVERSE = "ATAGCTGATTGTCCGTTGGT"
+BARCODE_NAMES = {"a": "cp12mer-1", "b": "cp12mer-2"}
+
+
+@dataclass(frozen=True)
+class OligoParts:
+    pool_forward: str
+    nick5: str
+    barcode: str
+    nick3: str
+    padding: str
+    release5: str
+    body: str
+    release3: str
+    pool_reverse_site: str
+
+
+def parse_oligo(sequence):
+    """Split a Table S8 oligo by its published layout; reject any oligo that deviates."""
+    if sequence[15:23] != NICK_SITE_5 or sequence[35:43] != NICK_SITE_3:
+        raise ValueError("pool oligo does not carry the two Nt.BspQI sites around the capture barcode")
+    i = sequence.find(RELEASE_SITE_5, 43)
+    j = sequence.rfind(RELEASE_SITE_3)
+    if i < 0 or j < i:
+        raise ValueError("pool oligo does not carry both BtsI sites")
+    parts = OligoParts(sequence[:15], sequence[15:23], sequence[23:35], sequence[35:43],
+                       sequence[43:i], sequence[i:i + 6], sequence[i + 6:j], sequence[j:j + 6], sequence[j + 6:])
+    if parts.pool_forward != POOL_FORWARD or revcomp(parts.pool_reverse_site) != POOL_REVERSE:
+        raise ValueError("pool oligo ends are not the library-1 15-mer primer pair")
+    return parts
+
+
 def bead_barcode(group):
-    return (Segment("bead " + group.identifier + " complementary capture barcode", "N" * 12,
-        placeholder=True, feature=group.barcode.feature,
-        note="TableS6 specifies the reverse complement of the fragment capture barcode. Values remain unknown; this is a declared group association, not a sequence equality or binding proof."),
+    return (Segment("bead " + group.identifier + " complementary capture barcode", revcomp(group.barcode.top),
+        "cbc", feature=group.barcode.feature,
+        note="Table S6 specifies the reverse complement of the fragment capture barcode."),
         Segment("bead " + group.identifier + " common arm", BEAD_COMMON))
 
 
@@ -63,24 +126,47 @@ def bead_geometry(groups, *, sealed=False, phosphorylated=False):
                 text="source5-prime phosphate at splinted nick")
             sc.ligation_end(name + " barcode", barcode[-1].name, kind="splinted", polarity="3-prime", owner="substrate",
                 text="source barcode3-prime end at splinted nick")
-        sc.note(name + " anchor", "Common arms pair exactly; unknown12mer remains unpaired. Bead occupancy and physical capture of gene fragments are unassigned.")
+        sc.note(name + " anchor", "The 12-nt barcode region extends beyond the anchor and is the part that captures a pool oligo.")
     return sc
-
-
-def capture_feature(group):
-    return Segment("unplaced capture barcode " + group, "N" * 12, placeholder=True,
-        feature=feature("dropsynth.capture." + group, "feature_barcode", "unknown", group=group,
-            note="Logical assembly-group capture feature. Bases, strand and position on the oligo remain unassigned; equal unknown strings do not establish sequence identity or binding."))
 
 
 @dataclass(frozen=True)
 class Fragment:
     identifier: str
     capture: Segment
+    oligo: str
 
     def __post_init__(self):
         if not self.identifier.strip() or self.capture.feature is None or len(self.capture.top) != 12:
             raise ValueError("fragment class needs an identity and its structured twelve-base capture feature")
+        if parse_oligo(self.oligo).barcode != self.capture.top:
+            raise ValueError("fragment oligo does not carry its declared capture barcode")
+
+    @property
+    def parts(self):
+        return parse_oligo(self.oligo)
+
+    def segments(self):
+        """The complete pool oligo, 5'->3', as named regions."""
+        p, n = self.parts, self.identifier
+        return (Segment(n + " pool forward primer site", p.pool_forward),
+                Segment(n + " Nt.BspQI site 1", p.nick5),
+                Segment(n + " capture barcode", p.barcode, "cbc", feature=self.capture.feature),
+                Segment(n + " Nt.BspQI site 2", p.nick3),
+                Segment(n + " padding", p.padding),
+                Segment(n + " BtsI site 1", p.release5),
+                Segment(n + " assembly fragment", p.body),
+                Segment(n + " BtsI site 2", p.release3),
+                Segment(n + " pool reverse primer site", p.pool_reverse_site))
+
+    def construct(self):
+        return Construct(self.segments(), self.identifier + " pool oligo")
+
+    def released_segments(self):
+        """After BtsI GCAGTG(2/0): top starts 2 nt into the fragment; each end leaves a 2-nt 3' overhang."""
+        body, n = self.parts.body, self.identifier
+        return (Segment(n + " released 5' two bases", body[:2]), Segment(n + " released core", body[2:-2]),
+                Segment(n + " released 3' two bases", body[-2:]))
 
 
 @dataclass(frozen=True)
@@ -98,16 +184,35 @@ class CaptureGroup:
         ids = [f.identifier for f in self.fragments]
         if len(set(ids)) != len(ids):
             raise ValueError("a fragment class cannot be counted twice in one capture group")
-        if any(f.capture.feature != identity for f in self.fragments):
+        if any(f.capture.feature != identity or f.capture.top != self.barcode.top for f in self.fragments):
             raise ValueError("a declared capture group cannot silently accept another group's feature")
 
 
 def schematic_groups():
-    # A/B are schematic identities, not published barcode values or target genes.
-    # Four-fragment model assemblies are shown in original Figure1D.
-    return tuple(CaptureGroup(name, capture_feature(name), tuple(
-        Fragment(name + ".fragment" + str(i), capture_feature(name)) for i in range(1, 5)))
-        for name in ("a", "b"))
+    """Two real library-1 DHFR genes of Table S8 (a: construct 1, b: construct 2)."""
+    groups = []
+    for name, oligos in POOL_OLIGOS.items():
+        barcode = parse_oligo(oligos[0]).barcode
+        feat = feature("dropsynth.capture." + name, "feature_barcode", "fixed", group=name,
+            note="Table S8 barcode " + BARCODE_NAMES[name] + ": twelve-base bead capture feature shared by all oligos of one gene.")
+        group_barcode = Segment("capture barcode " + name, barcode, "cbc", feature=feat)
+        groups.append(CaptureGroup(name, group_barcode, tuple(
+            Fragment(name + ".fragment" + str(i + 1), group_barcode, oligo) for i, oligo in enumerate(oligos))))
+    return tuple(groups)
+
+
+def assemble_body(group):
+    """Overlap-join the four assembly fragments of one group (longest end/start overlap)."""
+    bodies = [f.parts.body for f in group.fragments]
+    joined = bodies[0]
+    for nxt in bodies[1:]:
+        overlap = max((k for k in range(60, 14, -1) if joined.endswith(nxt[:k])), default=0)
+        if overlap < 15:
+            raise ValueError("group " + group.identifier + " fragments do not overlap by at least 15 bases")
+        joined += nxt[overlap:]
+    if not joined.startswith(ASSEMBLY_FORWARD) or not joined.endswith(revcomp(ASSEMBLY_REVERSE)):
+        raise ValueError("assembled insert does not carry both 20-mer assembly primer sites")
+    return joined
 
 
 @dataclass(frozen=True)
@@ -132,41 +237,64 @@ class SeparateFragments:
         for group in self.groups:
             for fragment in group.fragments:
                 label = fragment.identifier + ": " + self.phase
-                part = role(fragment.identifier + " molecular layout unassigned")
-                parts = (part,)
-                if self.exposed_capture:
-                    overhang = Segment(fragment.identifier + " source5-prime capture overhang", group.barcode.top,
-                        placeholder=True, feature=group.barcode.feature,
-                        note="SI p3–4: twelve-base exposed top-strand capture region; unknown bases do not establish binding or identity across groups.")
-                    parts = (overhang, part)
-                sc.strand(fragment.identifier, parts, label=label, mod5="biotin" if self.forward_biotin else "")
-                if self.duplex:
-                    bottom = complement_segments((part,))
+                biotin = "biotin" if self.forward_biotin else ""
+                if not self.capture_present:
+                    first, core, last = fragment.released_segments()
+                    sc.strand(fragment.identifier, (core, last), label=label)
+                    bottom = complement_segments((first, core))
                     sc.anneal(fragment.identifier + " bottom", bottom, to=fragment.identifier,
-                        pair=(bottom[0].name, part.name), unpaired=(bottom[0].name,))
+                        pair=(core.name + "'", core.name))
+                    continue
+                segs = fragment.segments()
+                if self.exposed_capture:
+                    sc.strand(fragment.identifier, segs[2:], label=label)
+                    bottom = complement_segments(segs[3:])
+                    sc.anneal(fragment.identifier + " bottom", bottom, to=fragment.identifier,
+                        pair=(segs[3].name + "'", segs[3].name))
+                    continue
+                sc.strand(fragment.identifier, segs, label=label, mod5=biotin)
+                if self.duplex:
+                    bottom = complement_segments(segs)
+                    sc.anneal(fragment.identifier + " bottom", bottom, to=fragment.identifier,
+                        pair=(segs[0].name + "'", segs[0].name))
         return sc
 
     def rows(self):
         rows = self.scene().rows()
         for group in self.groups:
-            meaning = (("exposed5-prime capture feature " if self.exposed_capture else "contains unplaced capture feature ") + group.barcode.feature.id
-                       if self.capture_present else "capture identity is provenance, not a retained DNA feature")
-            rows.append(Row(chunks=[("Group " + group.identifier + ": " + meaning + "; binding geometry/occupancy unassigned", None, False)]))
+            meaning = ("exposed 5-prime capture barcode " + group.barcode.top
+                       if self.exposed_capture else "carries capture barcode " + group.barcode.top
+                       if self.capture_present else "capture barcode stays on the bead side of the BtsI cut")
+            rows.append(Row(chunks=[("Group " + group.identifier + ": " + meaning, None, False)]))
         return rows
 
 
+def short_strand_scene(groups):
+    """Nt.BspQI cleavage leaves the biotinylated 23-nt top piece paired to the 35-nt bottom piece."""
+    sc = Scene()
+    for group in groups:
+        segs = group.fragments[0].segments()
+        top = segs[:2]
+        sc.strand(group.identifier + " short top", top, label="group " + group.identifier + " biotinylated short strand", mod5="biotin")
+        bottom = complement_segments(segs[:3])
+        sc.anneal(group.identifier + " short bottom", bottom, to=group.identifier + " short top",
+            pair=(top[0].name + "'", top[0].name), label="group " + group.identifier + " short bottom piece")
+    return sc
+
+
 def bead_state(groups):
-    # Only unplaced barcode-feature annotations are shown, not a fabricated bead
-    # oligo sequence, attachment polarity or duplex with an unknown N-mer.
+    # Bead-attached capture strands after BtsI release; the cut-off oligo ends stay hybridized.
     return Drawing(tuple(Row(chunks=[(
-        "Bead group " + g.identifier + ": intended complementary 12-nt capture region; sequence/attachment geometry unassigned",
+        "Bead group " + g.identifier + ": capture strand 5'-" + revcomp(g.barcode.top) + "-" + BEAD_COMMON + "-" + BEAD_LIGATION
+        + "-3' remains bead-bound, still hybridized to the pool-oligo ends cut away by BtsI",
         None, False)]) for g in groups))
 
 
 def expected_assembly(group):
-    # Unknown overlaps prevent concatenating fragment strings or counting their
-    # lengths as a gene length. This is the intended assembly class only.
-    return Construct((role("group " + group.identifier + " intended assembly; sequence and overlaps unassigned", inferred=True),),
+    body = assemble_body(group)
+    return Construct((Segment("forward assembly primer site " + group.identifier, ASSEMBLY_FORWARD, inferred=True),
+                      Segment("assembled gene body " + group.identifier, body[20:-20], inferred=True),
+                      Segment("reverse assembly primer site " + group.identifier, body[-20:], inferred=True)),
                      "group " + group.identifier + " intended assembled DNA")
 
 
@@ -178,38 +306,47 @@ def clone_barcode():
 
 def expected_clone():
     # Order is an explicitly inferred drawing arrangement, not a vector map.
-    return Construct((role("assembled insert; exact position unassigned", inferred=True), clone_barcode(),
-        role("source expression-plasmid context; order/junctions unassigned", inferred=True)),
-        "intended barcode-bearing expression-plasmid class")
+    insert = expected_assembly(schematic_groups()[0])
+    return Construct((*insert.segments, clone_barcode(),
+        role("expression-vector backbone (pEV_CMR; its sequence is not printed in the SI)", inferred=True)),
+        "intended barcode-bearing expression-plasmid class (group a insert)")
 
 
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE, required_output=Disposition.CONSTRUCT,
-        representation="illustrative_example", example_description="Two invented A/B group labels illustrate the published four-fragment assembly class. Barcode values, target genes, overlaps and recipient arrangement are unassigned; this is not a reconstruction of a particular experimental clone.")
+        representation="illustrative_example", example_description="Two real genes of the published DHFR pool (Table S8, library 1, constructs 1 and 2; four oligos each) illustrate the four-fragment assembly class. Pool oligos, capture barcodes, pool and assembly primers are the printed or repository-listed sequences; the pooled library is not tracked per clone, and the expression-vector backbone sequence is not printed in the SI.")
     groups = schematic_groups()
+    representative = groups[0].fragments[0].construct()
     initial = SeparateFragments(groups, "synthesis pool", False)
     pool = g.input("pool", "source oligo pool; two schematic capture groups", K.OLIGO, state=initial, primary=True)
-    forward = g.input("pool_f", "source pool-amplification forward reagent; identity unassigned", K.OLIGO)
-    reverse = g.input("pool_r", "source pool-amplification reverse reagent; identity unassigned", K.OLIGO)
+    forward = g.input("pool_f", "pool amplification forward primer (library-1 15-mer skpp15-6-F)", K.OLIGO,
+        state=Construct((Segment("pool forward primer", POOL_FORWARD),), "pool forward primer"))
+    reverse = g.input("pool_r", "pool amplification reverse primer (library-1 15-mer skpp15-6-R)", K.OLIGO,
+        state=Construct((Segment("pool reverse primer", POOL_REVERSE),), "pool reverse primer"))
     polymerase = g.input("pool_polymerase", "KAPA HiFi for oligo-pool amplification", K.CATALYST)
     amplified_state = SeparateFragments(groups, "amplified oligo class", True)
     amplified = g.product("amplified", "amplified oligo classes remain separate molecules", K.MOLECULAR, state=amplified_state)
     g.react("amplify", "Amplify the array-derived oligo pool", S.PCR,
         [(pool, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)], [amplified],
-        geometry=PCRGeometry.unavailable(initial.scene(), reason="Published SI p4 and detailed protocol Step2 specify initial subpool amplification. Selected15mer primer values, initial strand conversion and full oligo states remain unassigned."))
-    bulk_f = g.input("bulk_f", "5-prime biotinylated subpool forward primer; selected bases unassigned", K.OLIGO)
-    bulk_r = g.input("bulk_r", "subpool reverse primer; selected bases unassigned", K.OLIGO)
+        geometry=PCRGeometry.exact(representative, PCRPrimer("pool forward", POOL_FORWARD, anneal_nt=15),
+            PCRPrimer("pool reverse", POOL_REVERSE, anneal_nt=15),
+            statement="SI p4 and detailed protocol Step 2: library-1 15-mer primer pair on the printed Table S8 oligo; the same pair binds every library-1 oligo (checked by parse_oligo)."))
+    bulk_f = g.input("bulk_f", "5-prime biotinylated subpool forward primer (skpp15-6-F)", K.OLIGO,
+        state=Construct((Segment("biotinylated pool forward primer", POOL_FORWARD),), "5-prime biotinylated pool forward primer"))
+    bulk_r = g.input("bulk_r", "subpool reverse primer (skpp15-6-R)", K.OLIGO,
+        state=Construct((Segment("pool reverse primer, second PCR", POOL_REVERSE),), "pool reverse primer"))
     bulk_state = SeparateFragments(groups, "bulk-amplified oligo; biotin on source forward end", True, forward_biotin=True)
     bulk = g.product("bulk", "bulk-amplified biotinylated oligo classes", K.MOLECULAR, state=bulk_state)
     g.react("bulk_amplify", "Bulk amplify with the biotinylated forward primer", S.PCR,
         [(amplified, R.TEMPLATE), (bulk_f, R.STRUCTURAL), (bulk_r, R.STRUCTURAL), (polymerase, R.CATALYST)], [bulk],
-        geometry=PCRGeometry.unavailable(amplified_state.scene(), reason="SI p4 and detailed emulsion protocol Step3 distinguish the second PCR and biotinylated forward end. Exact selected subpool primers and end coordinates remain unassigned; no qPCR-derived cycle count or yield is inferred."))
-    nickase = g.input("nickase", "Nt.BspQI; exact selected-oligo cut coordinates unassigned", K.CATALYST)
-    exposed_state = SeparateFragments(groups, "source5-prime capture region exposed; exact cut bases unassigned", True, exposed_capture=True)
+        geometry=PCRGeometry.exact(representative, PCRPrimer("biotinylated pool forward", POOL_FORWARD, anneal_nt=15),
+            PCRPrimer("pool reverse", POOL_REVERSE, anneal_nt=15),
+            statement="SI p4 and detailed emulsion protocol Step 3: the second PCR uses the same 15-mer pair with a 5-prime biotin on the forward primer; the product therefore carries biotin on the top strand 5-prime end."))
+    nickase = g.input("nickase", "Nt.BspQI (nicks the top strand before the barcode and the bottom strand after it)", K.CATALYST)
+    exposed_state = SeparateFragments(groups, "capture barcode exposed as a 12-nt 5-prime overhang", True, exposed_capture=True)
     exposed = g.product("exposed", "oligo classes with exposed capture regions", K.MOLECULAR, state=exposed_state)
-    short_state = Scene(); short_state.strand("short", (role("displaced short-strand class"),), mod5="biotin")
-    short = g.product("short_strands", "short displaced strand classes; geometry unassigned", K.MOLECULAR,
-                      state=short_state)
+    short = g.product("short_strands", "biotinylated 23-nt top piece with its 35-nt bottom piece", K.MOLECULAR,
+                      state=short_strand_scene(groups))
     g.react("expose", "Nick and expose the capture region", S.DIGESTION,
         [(bulk, R.TEMPLATE), (nickase, R.CATALYST)], [exposed, short])
     short_capture = g.input("short_capture", "streptavidin M270 Dynabeads for biotinylated short-strand removal", K.SELECTION)
@@ -256,27 +393,29 @@ def protocol_graph():
         [(processed, R.TEMPLATE), (beads, R.STRUCTURAL), (capture_ligase, R.CATALYST)], [associated])
     oil = g.input("emulsion", "Bio-Rad Droplet Generation Oil; compartment membership schematic", K.CONDITION)
     droplets = [g.product("droplet_" + group.identifier, "schematic droplet class " + group.identifier,
-        K.MOLECULAR, state=SeparateFragments((group,), "assigned droplet class; actual occupancy unresolved", True, exposed_capture=True)) for group in groups]
-    bsa = g.input("bsa", "BSA in the source emulsion assembly mixture; dose unassigned", K.MOLECULAR)
-    mix = g.input("pca_polymerase", "Actual KAPA2G Robust Mastermix supply; class-level allocations unassigned", K.MOLECULAR)
+        K.MOLECULAR, state=SeparateFragments((group,), "droplet class (bead occupancy not tracked)", True, exposed_capture=True)) for group in groups]
+    bsa = g.input("bsa", "BSA in the source emulsion assembly mixture", K.MOLECULAR)
+    mix = g.input("pca_polymerase", "Actual KAPA2G Robust Mastermix supply", K.MOLECULAR)
     pca = g.product("pca_enzyme", "Polymerase component of that same KAPA2G supply", K.CATALYST)
     nts = g.product("pca_nt", "Nucleotide component of that same KAPA2G supply", K.MOLECULAR)
     buf = g.product("pca_buffer", "Buffer component of that same KAPA2G supply", K.CONDITION)
     g.react("pca_components", "Expose components of the one named assembly Mastermix", S.MAGIC,
         [(mix, R.TEMPLATE)], [pca, nts, buf], changes_molecule=False,
-        reason="Inventory decomposition of the actual source Mastermix, not three fresh additions. Exact formulation, total amounts and allocations among schematic droplet classes are unassigned.")
+        reason="Inventory decomposition of the actual source Mastermix, not three fresh additions. The SI does not give the formulation or the allocation among droplets.")
     g.react("partition", "Place the source assembly mixture into schematic compartments", S.PARTITION,
         [(associated, R.TEMPLATE), (oil, R.CONDITION), (bsa, R.STRUCTURAL), (nts, R.STRUCTURAL), (buf, R.CONDITION)], droplets, changes_molecule=False,
-        reason="SI p4 mixes captured beads with Mastermix, primers, BSA and BtsI before emulsification. Reagent ports on the ensuing release/PCA are co-present inventory views, not additions to sealed droplets; quantitative distribution and occupancy remain unassigned.")
-    nuclease = g.input("release_enzyme", "Co-present BtsI in source emulsion mix; cut coordinates unassigned", K.CATALYST)
-    assembly_f = g.input("assembly_f", "Co-present source20mer assembly forward primer; selected bases unassigned", K.OLIGO)
-    assembly_r = g.input("assembly_r", "Co-present source20mer assembly reverse primer; selected bases unassigned", K.OLIGO)
+        reason="SI p4 mixes captured beads with Mastermix, primers, BSA and BtsI before emulsification. Reagent ports on the ensuing release/PCA are co-present inventory views, not additions to sealed droplets; the SI does not state the distribution among droplets or bead occupancy.")
+    nuclease = g.input("release_enzyme", "Co-present BtsI in source emulsion mix (cuts GCAGTG 2 nt downstream on the top strand and at the site on the bottom strand)", K.CATALYST)
+    assembly_f = g.input("assembly_f", "Co-present 20-mer assembly forward primer (skpp-504-F)", K.OLIGO,
+        state=Construct((Segment("assembly forward primer", ASSEMBLY_FORWARD),), "assembly forward primer"))
+    assembly_r = g.input("assembly_r", "Co-present 20-mer assembly reverse primer (skpp-504-R)", K.OLIGO,
+        state=Construct((Segment("assembly reverse primer", ASSEMBLY_REVERSE),), "assembly reverse primer"))
     break_reagent = g.input("break_reagent", "chloroform for emulsion break", K.CONDITION)
     recovered = []
     for group, droplet in zip(groups, droplets):
         name = group.identifier
         released = g.product("released_" + name, "separate released fragments " + name, K.MOLECULAR,
-            state=SeparateFragments((group,), "released fragment; overlap geometry unassigned", True, False))
+            state=SeparateFragments((group,), "BtsI-released fragment with 2-nt 3-prime overhangs", True, False))
         residual = g.product("residual_" + name, "bead/capture remnants " + name, K.MOLECULAR, state=bead_state((group,)))
         g.react("release_" + name, "Release DNA within droplet class " + name, S.DIGESTION,
             [(droplet, R.TEMPLATE), (nuclease, R.CATALYST)], [released, residual])
@@ -285,7 +424,7 @@ def protocol_graph():
         g.react("pca_" + name, "INFERRED intended product — polymerase cycling assembly " + name, S.EXTENSION,
             [(released, R.TEMPLATE), (assembly_f, R.STRUCTURAL), (assembly_r, R.STRUCTURAL), (pca, R.CATALYST)], [assembled])
         recovered.append(g.product("recovered_" + name, "INFERRED recovered assembly class " + name, K.MOLECULAR, state=product))
-        remainder = g.product("recovery_remainder_" + name, "recovery remainder; physical fate unresolved " + name, K.MOLECULAR)
+        remainder = g.product("recovery_remainder_" + name, "recovery remainder " + name, K.MOLECULAR)
         inputs = [(assembled, R.TEMPLATE), (residual, R.TEMPLATE), (break_reagent, R.CONDITION)]
         g.react("recover_" + name, "INFERRED intended product — emulsion break/recovery " + name, S.EXTRACTION,
             inputs, [recovered[-1], remainder], changes_molecule=False)
@@ -305,10 +444,12 @@ def protocol_graph():
     reamplified = g.product("reamplified", "INFERRED re-amplified assembly classes", K.MOLECULAR, state=selected.state)
     g.react("reamplify", "INFERRED intended products — re-amplify recovered assemblies", S.PCR,
         [(selected, R.TEMPLATE), (assembly_f, R.STRUCTURAL), (assembly_r, R.STRUCTURAL), (polymerase, R.CATALYST)], [reamplified],
-        geometry=PCRGeometry.unavailable(Scene(), reason="SI p4 and detailed emulsion protocol Step10 name assembly-primer re-amplification with KAPA HiFi. Selected primer sequences, assembled product spans and exact binding coordinates remain unassigned. The two schematic classes remain independent molecules."))
+        geometry=PCRGeometry.exact(expected_assembly(groups[0]), PCRPrimer("assembly forward", ASSEMBLY_FORWARD, anneal_nt=20),
+            PCRPrimer("assembly reverse", ASSEMBLY_REVERSE, anneal_nt=20),
+            statement="SI p4 and detailed emulsion protocol Step 10: assembly-primer re-amplification on the assembled insert of group a; the same 20-mer pair flanks group b (assemble_body checks both ends)."))
     recipient = g.input("recipient", "source expression-plasmid recipient with random twenty-base clone barcode", K.MOLECULAR,
-        state=Construct((role("INFERRED recipient drawing flank; placement unassigned", inferred=True), clone_barcode(),
-            role("INFERRED remaining recipient context; placement unassigned", inferred=True))))
+        state=Construct((role("expression-vector backbone before the barcode (pEV_CMR; sequence not printed in the SI)", inferred=True), clone_barcode(),
+            role("expression-vector backbone after the barcode (pEV_CMR; sequence not printed in the SI)", inferred=True))))
     expected = expected_clone()
     cloned = g.product("constructed", "INFERRED intended barcode-bearing construct class", K.MOLECULAR,
         state=closed_circle(expected.name, tuple(expected)), chemical_state=expected)
@@ -338,11 +479,11 @@ def render_page():
         info('<a href="https://doi.org/10.1126/science.aao5167">Plesa et al., Science (2018)</a>'),
         "<h2>From pooled oligos to separate gene constructs</h2>",
         "<p>DropSynth gathers the fragments for each intended gene on a matching barcoded bead, separates the captured material into water-in-oil compartments, then releases and assembles the fragments. The emulsion is broken and recovered assemblies are amplified and cloned into expression plasmids.</p>",
-        info("ILLUSTRATIVE CONSTRUCTION EXAMPLE: A/B are invented group labels within the published four-fragment model class, not experimental target genes or barcode values. The endpoint is a source-expected DNA construct class, not a sequencing-ready library. The full workflow exposes unresolved chemistry and material fates; its typed construct endpoint does not establish sequence correctness, clone recovery or yield."),
+        info("ILLUSTRATIVE CONSTRUCTION EXAMPLE: groups a and b are two real genes of the published DHFR pool (Table S8, library 1, constructs 1 and 2). The endpoint is a source-expected DNA construct class, not a sequencing-ready library; it does not establish sequence correctness, clone recovery or yield."),
         "<h2>What is known and what remains open</h2>",
-        "<p>The published bead oligos, their end modifications and common-arm pairing are explicit below. Initial, bulk and recovery amplification stay separate. The assembly mix includes BSA and components of the same named KAPA2G Mastermix before partitioning; distribution among droplets is unassigned. Selected gene sequences, fragment overlaps, release coordinates, primer bodies and cloning junctions remain unassembled.</p>",
+        "<p>The published bead oligos, their end modifications and common-arm pairing are explicit below. Initial, bulk and recovery amplification stay separate. The assembly mix includes BSA and components of the same named KAPA2G Mastermix before partitioning; distribution among droplets is unassigned. The pool oligos, both pool primers and both 20-mer assembly primers are printed or listed in the source repository and drawn in full; the intended assembly is the computed overlap join of each gene\'s four fragments. The expression-vector backbone sequence is not printed in the SI, so the cloning junctions are not drawn.</p>",
         "<p>The twelve-base capture barcode groups fragments for assembly. A distinct random twenty-base barcode later tracks clones. Neither is assigned as a sequencing sample index. The source sequencing and functional assays are outside this construction view; no read lengths or sequencing-primer geometry are invented.</p>",
-        info("INFERRED: intended assembled products, clone arrangement and donor junctions are marked. Capture association, compartment membership and covalent assembly remain separate. No equal-N comparison proves binding; no graph step establishes droplet occupancy, specificity, coverage, abundance, protein function or yield. Full oligo layouts, nick/release sites and cloning geometry remain unassigned."),
+        info("INFERRED: intended assembled products, clone arrangement and donor junctions are marked. Capture association, compartment membership and covalent assembly remain separate. No equal-N comparison proves binding; no graph step establishes droplet occupancy, specificity, coverage, abundance, protein function or yield. The vector backbone and cloning junctions are not drawn because the SI does not print them."),
         WorkflowSection("Construct endpoint from the recovered preparation", paths=(("pca_enzyme", ()), ("beads", ()), ("associated", ()),
             ("recovered_a", ("capture",)), ("recovered_b", ("capture",)),
             ("constructed", ("recover_a", "recover_b"))),
@@ -351,10 +492,14 @@ def render_page():
             OligoEntry("anchor (5-prime dual biotin)", (Segment("anchor", BEAD_ANCHOR),)),
             OligoEntry("ligation oligo (5-prime phosphate;3-prime biotin)", (Segment("ligation", BEAD_LIGATION),)),
             OligoEntry("barcode common3-prime arm (preceded by source12mer reverse-complement barcode)", (Segment("common barcode arm", BEAD_COMMON),)),
-        ), note_html="Published SI TableS6, original p52. Unknown barcode values are schematic; source anchor and ligation modifications are retained. T4 PNK is applied after common-arm ligation as specified by the detailed bead protocol."),
-        OligoSection("Unplaced identifier features", tuple(OligoEntry("capture group " + group.identifier,
-            (group.barcode,)) for group in schematic_groups()) + (OligoEntry("later clone barcode", (clone_barcode(),)),),
-            note_html="These are feature annotations, not orderable full bead oligos or fragment sequences. The twelve-base capture feature groups input fragments; the later random twenty-base barcode tracks clones. Neither is assigned as a sequencing sample index."),
+        ), note_html="Published SI TableS6, original p52. The 12-mer reverse-complement barcode on each bead oligo is the reverse complement of the Table S8 capture barcode of that group; source anchor and ligation modifications are retained. T4 PNK is applied after common-arm ligation as specified by the detailed bead protocol."),
+        OligoSection("Pool oligos and primers", (
+            OligoEntry("pool oligo, group a fragment 1 (Table S8, library 1, construct 1, oligo 1)", schematic_groups()[0].fragments[0].segments()),
+            OligoEntry("pool forward primer (skpp15-6-F)", (Segment("forward", POOL_FORWARD),)),
+            OligoEntry("pool reverse primer (skpp15-6-R)", (Segment("reverse", POOL_REVERSE),)),
+            OligoEntry("assembly forward primer (skpp-504-F)", (Segment("forward", ASSEMBLY_FORWARD),)),
+            OligoEntry("assembly reverse primer (skpp-504-R)", (Segment("reverse", ASSEMBLY_REVERSE),)),
+        ), note_html="Oligo: published SI Table S8 workbook. Primers: the pool pair equals the first 15 bases and the reverse complement of the last 15 bases of every library-1 oligo, and the assembly pair equals the 20 bases flanking NdeI/KpnI in every DHFR design; both pairs are listed in the repository files ampprimers-skpp15/skpp15-*_select_mod.faa and asmprimers-skpp20/asm*_selected_mod504.fasta cited by the article (pool pair numbering from those files). The later random twenty-base clone barcode tracks clones and is not a sequencing sample index.", ),
         "</div>",
     ))
 
@@ -368,8 +513,9 @@ def selftest():
     check("no contradictory molecular claims in the scoped construction graph", [c for c in check_graph(graph) if c.status is Status.CONTRADICTORY], [])
     # Identical unknown strings must not merge distinct logical capture groups.
     state = SeparateFragments(groups, "fixture", False)
-    check("unknown barcode values preserve eight separate fragment classes", len(state.scene().strands), 8)
-    wrong = Fragment("foreign", groups[1].barcode)
+    check("real group barcodes keep eight separate fragment classes", len(state.scene().strands), 8)
+    check("the two groups carry different capture barcodes", groups[0].barcode.top != groups[1].barcode.top, True)
+    wrong = Fragment("foreign", groups[1].barcode, POOL_OLIGOS["b"][0])
     for label, fragments in (("foreign capture feature", (wrong,)),
         ("duplicate fragment class", (groups[0].fragments[0], groups[0].fragments[0]))):
         try: CaptureGroup("a", groups[0].barcode, fragments)
@@ -401,8 +547,18 @@ def selftest():
             "12-mer microbead barcode reverse complement +" in table, True)
         check("source table explicitly retains end modifications",
             all(value in table for value in ("3’ biotin", "5’ phosphorylation", "5' dual biotin")), True)
+    for group in groups:
+        check("group " + group.identifier + " fragments overlap-join to a 550-base insert flanked by both assembly primers",
+            len(assemble_body(group)), 550)
+    check("pool primers frame every library-1 oligo in the workbook", all(parse_oligo(o).pool_forward == POOL_FORWARD and revcomp(parse_oligo(o).pool_reverse_site) == POOL_REVERSE for oligos in POOL_OLIGOS.values() for o in oligos), True)
+    workbook = Source(sources_root() / Path(__file__).resolve().parents[1].name / "aao5167_plesa-sm-tables-s8-s14.xlsx.txt",
+        "Published SI workbook S8 to S14 (user-supplied)")
+    if have(check, workbook, label="published pool oligos"):
+        text = workbook.path.read_text()
+        check("every transcribed Table S8 oligo occurs in the published workbook",
+            all(o in text for oligos in POOL_OLIGOS.values() for o in oligos), True)
     check("only the intended construct endpoint is required", graph.required_output, Disposition.CONSTRUCT)
-    check("invented group labels are declared illustrative", graph.representation, "illustrative_example")
+    check("the two-gene example is declared illustrative", graph.representation, "illustrative_example")
     check("BSA enters the mixture before compartmentalization", any(port.material == "bsa" for port in graph.steps["partition"].inputs), True)
     check("named Mastermix is decomposed once, not three fresh supplies", [port.material for port in graph.steps["pca_components"].inputs], ["pca_polymerase"])
     check.report()

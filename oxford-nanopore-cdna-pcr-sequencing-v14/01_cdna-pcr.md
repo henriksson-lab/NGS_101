@@ -111,3 +111,22 @@ The reference cPRM reverse primer from CHTD_500 section 15 is checked
 against the copied SSPII end on the selected retained cDNA. Each PCR
 receives an aliquot of the same upstream preparation. Actual primer
 occupancy and the first complementary strand remain open.
+
+## Visible-text pass, 2026-12-20
+
+The PCR caption now states both cPRM sites. The reverse primer pairs with the
+copied SSPII handle at the 3′ end of the first-strand cDNA. The forward primer's
+3′ end repeats the RTP 5′ region (`{{= cdna_pcr.FORWARD_ANNEAL }}` nt), so it
+pairs with the RTP complement made when the reverse primer copies the cDNA. A
+closed reference view on PCR1 draws both sites on the derived duplex.
+🔴 CHTD_500 rev AV section 15 prints only the Rapid Adapter top strand (RAP T).
+ONT does not print its bottom strand, the motor protein or the enzyme-free chemistry
+that joins it to the cPRM 5′ tag. ONT also does not print the CRTA poly(T)-overhang
+strand. The page labels now name these vendor omissions. Reaction times and
+temperatures moved from step labels into condition inputs.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 Wording only: the RA top strand (RAP T, CHTD class a) was already drawn; the motor-boundary label now states precisely that ONT does not publish the attachment chemistry, the RA bottom strand or the motor.
+
+🔴 Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

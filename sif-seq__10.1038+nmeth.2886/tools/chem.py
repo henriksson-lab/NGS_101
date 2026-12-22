@@ -79,8 +79,48 @@ def cloning_reference():
     """Conditional two-ended reference; heterogenous genomic molecules are not assigned."""
     return Construct([Segment('left_source_adapter_context',A,inferred=True),Segment('unknown_BAC_insert','[BAC fragment]',placeholder=True,inferred=True,note='Actualfragmentsequence/bothoriginalendsunassigned; intendedligationcontextonly'),Segment('right_source_adapter_context',B,inferred=True)],'INFERRED source-derived intendedcloning-templateclass')
 
+# Integrated LR product (inferred).  The SI prints the study vector pSKB1-Venus-H19 with
+# attR1 (...GAGATCAGCTTATC|ACAAGTTTGTACAAAAAAG...) and attR2 (...CTTTCTTGTACAAAGTGGT|
+# GATCCTGCAGGTCGAC...).  BP then LR recombination within the identical core sequences
+# regenerates attB1/attB2 between these vector flanks and the adaptor-derived insert
+# ends; the four 5′ G of each adaptor are not retained.  The bases are vector and
+# adaptor sequence printed by the study; the recombined junction is inferred.
+VECTOR_ATTR1_FLANK = 'GAGATCAGCTTATC'
+VECTOR_ATTR2_FLANK = 'GATCCTGCAGGTCGAC'
+ATTB_PRIMER_ANNEAL = len(F) - 4
+
+
+PCR_PROGRAM_SOURCE = 'Dickel et al. Methods, PMC4008384 JATS line 145'
+
+
+def integrated_template():
+    return Construct([
+        Segment('pSKB1-Venus-H19 flank before attB1', VECTOR_ATTR1_FLANK, inferred=True),
+        Segment('attB1 (LR product)', A[4:29], inferred=True),
+        Segment('adaptor-attB1 remainder', A[29:], inferred=True),
+        Segment('integrated BAC fragment', '[BAC fragment]', placeholder=True, inferred=True,
+                note='Selected BAC fragment; sequence and length vary between integrations'),
+        Segment('adaptor-attB2 remainder', B[:13], inferred=True),
+        Segment('attB2 (LR product)', B[13:-4], inferred=True),
+        Segment('pSKB1-Venus-H19 flank after attB2', VECTOR_ATTR2_FLANK, inferred=True),
+    ], 'INFERRED integrated Gateway expression cassette at Hprt')
+
+
+def recovery_pcr_geometry():
+    return PCRGeometry.exact(
+        integrated_template(), PCRPrimer('attB1F', F, anneal_nt=ATTB_PRIMER_ANNEAL),
+        PCRPrimer('attB2R', REV, anneal_nt=ATTB_PRIMER_ANNEAL),
+        statement='INFERRED — attB1F and attB2R anneal by their 3′ 25 nt to the regenerated attB1 '
+                  'and attB2 sites; their 5′ GGGG tails do not match the vector flanks.')
+
+
 def recovery_reference():
-    return Construct([Segment('primer_derived_forward_end',F,inferred=True),Segment('unknown_integrated_amplicon','[integrated insert]',placeholder=True,inferred=True,note='WholeGateway/genomicjunctions notborrowedfromreferencevector'),Segment('primer_derived_reverse_end',revcomp(REV),inferred=True)],'INFERRED primer-derivedampliconends; wholeintegratedinsertunassembled')
+    return Construct([Segment('attB1F primer', F, inferred=True),
+                      Segment('adaptor-attB1 remainder', A[29:], inferred=True),
+                      Segment('integrated BAC fragment', '[BAC fragment]', placeholder=True, inferred=True),
+                      Segment('adaptor-attB2 remainder', B[:13], inferred=True),
+                      Segment('attB2R primer complement', revcomp(REV), inferred=True)],
+                     'INFERRED recovery amplicon from the integrated cassette')
 
 def initial_reverse_binding_scene(ligated: Scene):
     retained = ligated.strands['BAC–attB2 strand'].segs
@@ -210,7 +250,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('source_version','PublishedmainFunction-based identification of mammalian enhancers using site-specific integration; actualreadmainisassociatedAMEMS57097/PMC4008384.','FinalPDFreturnedHTML. Wholefinal/AMequivalenceunverified. PublishedSI19sourceoligos/Noterolesusedlocally, no fullvendor/Gateway/SMRTrecipe inherited.'))
     g.add_source_item(SourceItem('known_interface','PublishedTableS2attB1PSbeforeterminalT/attB25P; whole43/42ntYorders,14bpcore,28/28ntunpairedarms/one3T.','Onlyintendedtwo-endedreferencecontextinferredbydefault; exactprimerlandingscomputedlocally. No uniforminsert/ligationpurityorpropagationofadaptorPSontonewPCRbackbones.'))
     g.add_source_item(SourceItem('selection_scope','AMsource10transfections/library and5genomicPCRreactions/sample, actualpoolingaftereacharray.','Templateallocatedbeforeeachrealreaction. HATtargetsintendedHprt-restoredsingle-copyclasses; exactgenomicjunctions/offtargets/copydistributionunassembled. SourceYFP/inputlibrariesnotphysicallypooledtogether.'))
-    g.add_source_item(SourceItem('source_literals','AMMethods137prints1percentw/vsaline and0.4umstrainer; actualpublishedmainunread.','Preserveliteralstrainerspecification/executeddeviceunassigned, no40umrepair/publicationerrorclaim. No4percentPFAfromdifferentiatedbranchimportedintoselectedESpreparation.'))
+    g.add_source_item(SourceItem('source_literals','AMMethods137prints1percentw/vsaline and0.4umstrainer; publishedmainVORnowreadandprintsthesame.','Preserveliteralstrainerspecification/executeddeviceunassigned, no40umrepair/publicationerrorclaim. No4percentPFAfromdifferentiatedbranchimportedintoselectedESpreparation.'))
     g.add_source_item(SourceItem('ngs_boundary','AMPCRAmplifyingInsertsandSequencing145positivelystates5PCRproducts/sample pooled/AMPure/PacBioRS.','UpstreamplasmidconstructionandFACSnotsequencing. ActualSMRTfinishing/adapter/readprimer/polymerasedoses/barcodes/readlengthunassembled; do notinventmodernSMRTbellkit.'))
     # Source stocks, with actual PCR-use allocations rather than reuse of one whole bottle.
     primers={}
@@ -315,11 +355,9 @@ def protocol_graph():
     g.react('facs','SourceInflux/Spigot6.1.10physicalYFPsorting; controlcalibrationoutsideproductiontrace',S.PARTITION,((b.x,R.TEMPLATE),b.inp('facs_conditions','Actualsourcegatecalibratedpositive/negativecontrols, numericgateunassigned')),(yfp,neg));g.mark_terminal(Terminal(neg.id,Disposition.UNRESOLVED,'NonselectedcellfractionnotNGSinputforselectedsortedbranch'))
     for group,population in [('sorted',yfp),('input',unsorted)]:
         b.x = recover_genomic_dna(g, group, population)
-        genomic_view = Scene()
-        genomic_view.strand("genomic recovery precursor", [
-            Segment("genomic DNA carrying integrated inserts",
-                    "[integration junctions and occupied primer sites unresolved]", placeholder=True),
-        ], label=group + " genomic DNA")
+        genomic_view = Scene.duplex(list(integrated_template()),
+                                    label=group + ' genomic DNA: integrated cassette (inferred)',
+                                    unpaired=("integrated BAC fragment'",))
         aliquots = [
             g.product(group + '_dna_' + str(i), 'Up to 100 ng genomic DNA for one 50 µL recovery PCR',
                       K.MOLECULAR, state=genomic_view)
@@ -332,7 +370,8 @@ def protocol_graph():
             tag=group+str(i);sup=b.components(tag+'_pcr_supplies','Actual50ulPlatinumTaqHFPCRsuppliesaggregate; packaging/stockcountunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'ActualPlatinumTaqHighFidelityenzymeclass'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotidecomponentclass; dosesunassigned'),('buffer',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
             product=g.product(tag+'_pcr_product','ActualindependentrecoveryPCRproductclass; primer-endviewinferred, wholegenomicinsert/offproductsunassembled',K.MOLECULAR,state=recovery_reference(),chemical_state={'reference_scope':'INFERRED primer-derivedDNAends, notwholeintegratedtemplate','sample_group':group})
-            g.react(tag+'_pcr','INFERRED — primer-derived product-end view; source50ul/up100nggDNA/94C2min/30x94C30s55C30s68C90s',S.PCR,((dna,R.TEMPLATE),(primers[('forward',tag)],R.STRUCTURAL),(primers[('reverse',tag)],R.STRUCTURAL))+sup,(product,),geometry=PCRGeometry.unavailable(dna.state,reason='KnownwholeattBprimers/sourceactualgenomicPCR; integratedGateway/genomictemplatejunctions/fulloccupiedsitesnotassembled, no vectorrecipeinheritance.'));products.append(product)
+            prog=b.inp(tag+'_program','50 µL with up to 100 ng gDNA; 94 °C 2 min, then 30 cycles of 94 °C 30 s, 55 °C 30 s, 68 °C 90 s')
+            g.react(tag+'_pcr','INFERRED — amplify the integrated inserts from the attB sites',S.PCR,((dna,R.TEMPLATE),(primers[('forward',tag)],R.STRUCTURAL),(primers[('reverse',tag)],R.STRUCTURAL))+sup+(prog,),(product,),geometry=recovery_pcr_geometry(),source=PCR_PROGRAM_SOURCE);g.declare_reviewed_scope((prog[0].id,),PCR_PROGRAM_SOURCE);products.append(product)
         pool=g.product(group+'_pcr_pool','Actualphysicalpoolof5independentsame-samplePCRproducts',
                        K.MOLECULAR,state=products[0].state,
                        chemical_state={'reference_scope':'Representative primer-derived interval carried from one of the pooled products','sample_group':group})
@@ -417,9 +456,10 @@ def render_page():
         head('SIF-seq — enhancer selection and sequencing'),
         '<div class="wrap" data-protocol-complete="true"><h1>SIF-seq</h1>',
         info('Source: <a href="https://doi.org/10.1038/nmeth.2886">Dickel et al.</a>. '
-             'The associated manuscript and published supplement supply the modeled '
-             'sections. Full final/manuscript equivalence remains unverified.'),
-        info('The manuscript prints <strong>1% w/v saline</strong> and a '
+             'The published article (Methods, p. 8 of the Nature Methods PDF) and its '
+             'supplement supply the modeled sections; the associated manuscript agrees '
+             'on every preparation step used here.'),
+        info('The article prints <strong>1% w/v saline</strong> and a '
              '<strong>0.4 µm strainer</strong>. The actual strainer specification '
              'remains unverified.'),
         '<h2>Sequencing readout</h2>',

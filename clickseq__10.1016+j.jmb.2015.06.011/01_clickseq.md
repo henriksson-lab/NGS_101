@@ -43,3 +43,18 @@ archived as SRR25803796 with one fixed 75-base read. That archive verifies
 the later comparison. The original molecule, historical primer landing
 and index acquisition remain open. No reads were sampled.
 [Original associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4523409/) · [Fly transcriptome study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11182014/) · [Fly RNA comparison archive](https://www.ncbi.nlm.nih.gov/sra/SRR25803796)
+
+## Published supplement read — 2026-12-21
+
+The published Elsevier supplement (mmc1.docx, pii S0022283615003514) was retrieved and
+read. 🟢 Supplementary Table 1: Primer #1 `GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCTNNNNNN`;
+Oligo #2 `5′ Hexynyl-NNNNAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT`;
+Primer #3 `AATGATACGGCGACCACCGAG`; Primer #4
+`CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGT`. The Supplementary Methods give
+SuperScript II RT with 1:20 AzNTP:dNTP, Cu(II)-TBTA/vitamin C click overnight, OneTaq PCR
+(15 cycles), AMPure, 300–500 bp gel selection, and HiSeq single-read 101 nt plus 7 index
+cycles; the first 6 read bases are trimmed for the random Oligo #2 bases (Table S1 prints 4 N).
+
+The published main article (version of record) is still unavailable through automated
+routes, and the author manuscript is not accepted as a substitute. The model has not
+been rebuilt; the protocol stays disabled until the main article is read.

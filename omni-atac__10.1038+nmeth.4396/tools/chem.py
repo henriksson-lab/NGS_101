@@ -18,14 +18,14 @@ VARIANT = SimpleNamespace(
         title="Omni-ATAC — low-background chromatin accessibility sequencing",
         source='<a href="https://doi.org/10.1038/nmeth.4396">Corces et al., Nature Methods (2017)</a> and Supplementary Protocol 1.',
         summary="NP-40, digitonin and Tween permeabilize cells, a Tween wash removes mitochondria, and PBS is retained during Tn5 transposition; the resulting accessible-DNA fragments enter the original single-index ATAC-seq amplification.",
-        caveat="This page follows the defining 2017 Omni-ATAC implementation: an in-house Tn5 transposase (Picelli et al. 2014, produced by an author for all experiments) in a home-made DMF-containing TD buffer, and the original Ad1/Ad2 single-index primers. The article does not print the Tn5 loading oligos; the S5/S7 mosaic-end adapter geometry is inferred from the Ad1/Ad2 primer 3' ends. Later commercial-TDE1 or dual-index implementations are not folded into this construct.",
+        caveat="This page follows the defining 2017 Omni-ATAC implementation: an in-house Tn5 transposase (produced by an author for all experiments \"as described previously\", citing Picelli et al. 2014) in a home-made DMF-containing TD buffer, and the original Ad1/Ad2 single-index primers. The article itself does not print the Tn5 loading oligos; the loaded adapters are drawn as the Tn5ME-A, Tn5ME-B and Tn5MErev oligos printed in the cited Picelli et al. 2014 production method (INFERRED to apply to this preparation; consistent with the Ad1/Ad2 primer 3' ends). Later commercial-TDE1 or dual-index implementations are not folded into this construct.",
         first_step="Lyse 50,000 cells in multi-detergent ATAC-RSB",
         first_state="washed, permeabilized nuclei",
         first_note="The defining recipe uses 0.1% NP-40, 0.1% Tween-20 and 0.01% digitonin for 3 minutes on ice, followed by a 0.1% Tween-20 wash before pelleting.",
         transposition_action="Transpose accessible chromatin in the PBS-containing Omni mix",
         transposition_note="The 50-microlitre reaction contains 25 microlitres home-made 2x TD buffer, 2.5 microlitres in-house Tn5 (100 nM final), 16.5 microlitres PBS, 0.01% digitonin and 0.1% Tween-20; incubate 30 minutes at 37 degrees C with 1,000-rpm mixing.",
         cleanup_note="A Zymo DNA Clean & Concentrator-5 column stops transposition. NEBNext 2x Master Mix with Ad1/Ad2 fills the nine-base Tn5 gaps (72 degrees C, 5 min) and pre-amplifies for five cycles; qPCR on a 10% aliquot determines the minimum additional cycles.",
-        sequencing_intro="All deep sequencing in the defining article used 2 x 75-bp paired-end reads on a HiSeq4000 (low-depth runs: 2 x 75 bp on a MiSeq), so the two reads enter accessible genomic DNA from opposite mosaic ends. The eight-base Ad2 sample index is molecular content; the Methods leave Index 1 acquisition and cycle count unassigned.",
+        sequencing_intro="All deep sequencing in the defining article used 2 x 75-bp paired-end reads on a HiSeq4000 (low-depth runs: 2 x 75 bp on a MiSeq), so the two reads enter accessible genomic DNA from opposite mosaic ends. The eight-base Ad2 sample index is molecular content; the Methods do not state the Index 1 cycle count used to read it.",
         read_lengths={"Read 1": 75, "Read 2": 75},
     )
 TITLE = VARIANT.title
@@ -33,7 +33,7 @@ NOTES = "01_omni_atac.html"
 SOURCE = VARIANT.source
 SUMMARY = ("The selected deep and low-depth runs each use paired 75-base reads that enter "
            "accessible genomic DNA from opposite mosaic ends. The physical Ad2 index is "
-           "eight bases, with the acquired Index 1 mask unassigned. The opening tagmented "
+           "eight bases; the article does not state its Index 1 cycle count. The opening tagmented "
            "DNA carries the inferred S5/S7 geometry from the earlier Tn5 transfer, shown "
            "in the full preparation.")
 CAVEAT = VARIANT.caveat
@@ -42,6 +42,30 @@ CAVEAT = VARIANT.caveat
 ATAC_AD1_NOMX=il.P5+nx.S5+nx.ME[:7]
 ATAC_AD2_1=il.P7+"TCGCCTTA"+nx.S7+nx.ME[:6]
 ATAC_INDEX_1="TAAGGCGA"
+# Corces 2017 Online Methods: transposase "produced and prepared as described
+# previously" (ref. 26, Picelli et al. 2014, doi:10.1101/gr.177881.114).  Picelli 2014
+# Methods (PMC4248319) print the Illumina-system loading oligos below; they are
+# inherited for the in-house Tn5 of this study (applicability inferred).
+TN5ME_A = nx.S5 + nx.ME
+TN5ME_B = nx.S7 + nx.ME
+PICELLI_SOURCE = ('Picelli et al., Genome Res 2014 (doi:10.1101/gr.177881.114), Methods, '
+                  'Tn5 transposome assembly: Tn5ME-A, Tn5ME-B and Tn5MErev')
+
+
+def loaded_adapters():
+    """INFERRED in-house Tn5 loading duplexes, inherited from the cited Picelli 2014 oligos."""
+    sc = Scene()
+    for key, handle, tag, name in (("A", nx.S5, "s5", "S5"), ("B", nx.S7, "s7", "S7")):
+        top = f"Tn5ME-{key}"
+        me = Segment(f"Tn5ME-{key} mosaic end", nx.ME, "me", inferred=True)
+        rev = Segment(f"Tn5MErev ({key})", nx.ME_RC, "me", inferred=True)
+        if sc.strands:
+            sc.blank(next(reversed(sc.strands)))
+        sc.strand(top, [Segment(f"{name} handle of Tn5ME-{key}", handle, tag, inferred=True), me],
+                  label=f"INFERRED — Tn5ME-{key} (Picelli 2014)")
+        sc.anneal(f"Tn5MErev {key}", [rev], to=top, pair=(rev.name, me.name),
+                  label="INFERRED — 5′-phosphorylated Tn5MErev", mod5="p")
+    return sc
 
 
 def final_library():
@@ -94,12 +118,14 @@ SEQUENCING_UNAVAILABLE = ""
 
 
 def oligos():
-    """Displayed oligos; the Tn5 loading oligos are not printed by the defining article."""
+    """Displayed oligos; Tn5 loading oligos come from the cited Picelli et al. 2014 method."""
     return (
         f"Ad1_noMX — 5′-{ATAC_AD1_NOMX}-3′",
         f"Ad2.1_TAAGGCGA (example Ad2 member) — 5′-{ATAC_AD2_1}-3′",
         f"Ad2.1 sample-sheet Index 1 value — 5′-{ATAC_INDEX_1}-3′",
-        f"19-bp Tn5 mosaic end at each genomic junction (in-house Tn5 loading oligos not printed) — 5′-{nx.ME}-3′",
+        f"Tn5ME-A (inherited from cited Picelli et al. 2014) — 5′-{TN5ME_A}-3′",
+        f"Tn5ME-B (inherited from cited Picelli et al. 2014) — 5′-{TN5ME_B}-3′",
+        f"Tn5MErev (inherited from cited Picelli et al. 2014) — 5′-[phos]{nx.ME_RC}-3′",
     )
 
 def protocol_graph():
@@ -131,11 +157,11 @@ def protocol_graph():
     # (ref 26) for the transposase; Author Contributions (line 898) state that S.W.C.
     # produced the Tn5 used in all experiments.  2x TD buffer is the home-made
     # Tris/MgCl2/20% DMF recipe of Supplementary Protocol 1.
-    transposome = graph.input("transposome", "In-house adapter-loaded Tn5 preparation",
-                              MaterialKind.MOLECULAR)
+    transposome = graph.input("transposome", "In-house Tn5 loaded with Tn5ME-A/B:Tn5MErev duplexes",
+                              MaterialKind.MOLECULAR, source=PICELLI_SOURCE)
     tde1 = graph.product("tde1_adapter",
-                         "Inferred S5/S7 mosaic-end arms of the same preparation",
-                         MaterialKind.ADAPTER, inferred=True)
+                         "Tn5ME-A and Tn5ME-B loading duplexes of the same preparation (inherited from Picelli 2014)",
+                         MaterialKind.ADAPTER, inferred=True, state=loaded_adapters(), source=PICELLI_SOURCE)
     tn5 = graph.product("tn5", "Tn5 activity of the same preparation (100 nM in the transposition reaction)",
                         MaterialKind.CATALYST)
     graph.react("transposome_roles", "Identify adapter and catalyst roles of the transposome",
@@ -166,18 +192,21 @@ def protocol_graph():
                                  "Class-specific column recovery and later amplification remain open."))
     ad1 = graph.input("ad1_primer", "Ad1_noMX amplification primer reference", MaterialKind.OLIGO,state=primer_states()[0],inferred=True)
     ad2 = graph.input("ad2_primer", "indexed Ad2 amplification primer reference", MaterialKind.OLIGO,state=primer_states()[1],inferred=True)
-    polymerase = graph.input("polymerase", "NEBNext 2x Master Mix (72 °C 5 min gap fill, then 98/63/72 °C cycles)",
+    polymerase = graph.input("polymerase", "NEBNext 2x Master Mix",
                             MaterialKind.CATALYST)
+    gap_fill_condition = graph.input("gap_fill_condition", "72 °C, 5 min", MaterialKind.CONDITION)
+    preamp_condition = graph.input("preamp_condition", "98 °C, then 5 cycles of 98 °C, 63 °C, 72 °C",
+                                   MaterialKind.CONDITION)
     production_mix = ((ad1, InputRole.STRUCTURAL), (ad2, InputRole.STRUCTURAL),
                       (polymerase, InputRole.CATALYST))
     extended=graph.product("gap_filled","gap-filled accessible-DNA template",MaterialKind.MOLECULAR,state=gap_filled_template(),inferred=True)
-    graph.react("gap_fill","INFERRED —72°C5min extension of transposition-end reference",StepKind.EXTENSION,
-        ((purified,InputRole.TEMPLATE), *production_mix),(extended,))
+    graph.react("gap_fill","INFERRED — extension fills the nine-base gaps opposite each transferred strand",StepKind.EXTENSION,
+        ((purified,InputRole.TEMPLATE), *production_mix,(gap_fill_condition,InputRole.CONDITION)),(extended,))
     forward,reverse=("".join(x.top for x in con) for con in primer_states())
     preamp = graph.product("preamp", "five-cycle pre-amplified ATAC library",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("pre_amplify", "INFERRED — five-cycle preamplification of the end-reference template", StepKind.PCR,
-                ((extended, InputRole.TEMPLATE), *production_mix),
+                ((extended, InputRole.TEMPLATE), *production_mix, (preamp_condition, InputRole.CONDITION)),
                 (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."), relations=(MolecularRelation.PCR_PRODUCT,))
     remainder = graph.product("preamp_remainder", "remaining 45 µl pre-amplified reaction",
@@ -219,7 +248,7 @@ def protocol_graph():
                  (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (extra_cycles, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.exact(remainder.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."), relations=(MolecularRelation.PCR_PRODUCT,))
+                    statement="Continued PCR uses the actual preamplified remainder with the same Ad1 and indexed Ad2 primers. The study does not report which Ad2 index member each library received."), relations=(MolecularRelation.PCR_PRODUCT,))
     final_column = graph.input("final_column", "second Zymo DCC-5 column (20 µl water elution)",
                                MaterialKind.SELECTION)
     final = graph.product("library", "column-purified Omni-ATAC library",
@@ -317,7 +346,7 @@ def protocol_graph():
         "cells", "permeabilization_mix", "permeabilize", "nuclei_wash_buffer",
         "wash_nuclei", "transposome", "transposome_roles", "tde1_adapter", "tn5",
         "transposition_mix", "tagment", "cleanup_beads", "cleanup", "ad1_primer", "ad2_primer",
-        "polymerase", "gap_fill", "pre_amplify", "split_qpcr", "qpcr_ad1", "qpcr_ad2",
+        "polymerase", "gap_fill_condition", "preamp_condition", "gap_fill", "pre_amplify", "split_qpcr", "qpcr_ad1", "qpcr_ad2",
         "qpcr_polymerase", "qpcr_dye", "choose_cycles", "library",
         "preamp_remainder", "extra_cycles", "amplified", "final_amplify",
         "final_column", "final_column_waste", "final_cleanup", "page_gel",

@@ -222,3 +222,27 @@ GSM2186611/SRR3623538 identifies two fixed 48-base reads. This resolves the
 previous aggregate 96-base spot description. The acquisition cycle mask,
 mate-specific lesion-boundary primer contact, and original SI Appendix
 remain open. [SRR3623538](https://www.ncbi.nlm.nih.gov/sra/SRR3623538)
+
+## NEBNext indexed library and publication review (2026-12-20)
+
+The graph hold `native_indexed_library` asked for the production index primers
+and occupied read sites. SI Appendix (Damage-seq preparation, text lines
+~1085–1145 and the Sequencing section ~1400–1560, re-read) names NEBNext Q5 Hot
+Start HiFi PCR Master Mix with "NEBNext Multiplex Oligos for Illumina" for 11–13
+cycles, E7350S Universal/Index 1 for the Ad2 QC PCR, HiSeq 2500, ≤4 multiplexed
+samples per lane and paired-end 50-nt reads. These are standard vendor primers;
+under the 2026-12-20 rule they are drawn from `lib/illumina.py` as 🟡 inferred:
+
+- 🟡 NEBNext Universal PCR Primer (P5 + Read 1 site) anneals to the Ad2 donor
+  (Ad2 donor = reverse complement of the Read 1 site) on either retained class.
+- 🟡 NEBNext Index Primer = P7 + 6-nt i7 window + Read 2 arm; its 3′ part matches
+  Bio3 (Bio3 = Read 2 site without its first G), so it primes on the first copy.
+- 🟡 Final library: P5–Read 1–genomic interval (template sense)–Read 2–i7–P7.
+  Read 1 starts at the Ad2-derived end, so the lesion lies immediately 5′ of the
+  aligned Read 1 start; unblocked products begin Read 1 with Ad1 (Pu) sequence,
+  which matches the SI cutadapt filter on Pu.
+- The i7 read is implied by multiplexing but its cycles are not reported; it is
+  declared as an unassigned role. The archive stores 48 bases per mate.
+
+The page now shows the workflow before the sequencing readout and carries the
+graph-completion marker.

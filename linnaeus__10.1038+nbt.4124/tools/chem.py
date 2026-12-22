@@ -13,9 +13,9 @@ from page import head
 from seqprimers import read_spec, read_spec_table
 PAGE_FILE='chem.html'
 TITLE='LINNAEUS — transcriptome and RFP-scar recovery'
-SOURCE='Conditional accepted-manuscript PMC5942543 Methods82–90,plus separately identified publishedSI MOESM11 Table1 originalPDFpage41;publishedmainHTML is subscriptionpreview,not finalMethods verification'
+SOURCE='Published Online Methods (version of record, read 2026-12-22; agrees with accepted manuscript PMC5942543 Methods82–90) plus published SI MOESM11 Table 1 original PDF page 41'
 GUIDE='10x Genomics CG00026 Rev B, PN-120233, introduction and Steps 4–5'
-LIMIT='Private model. CG00026 Rev B supports the transcriptome kit-family end preparation and identifier widths. The exact study revision, full oligos, final-version methods and study-specific primer placement remain open. The scar PCR views show inferred primer-defined ends of successful amplicons.'
+LIMIT='Private model. The published Methods name Chromium PN-120233 (v1; CG00026 Rev B bead primer carries P7/Read 2), but the published scar reverse primer is the 3′ end of TruSeq Read 1, which has no site on unfragmented v1 cDNA. Until reads or another source resolve the bead chemistry, the scar amplicon, its read layout and the transcriptome kit architecture stay open. The scar PCR views show inferred primer-defined ends of successful amplicons.'
 TABLE='nbt.4124_41587_2018_BFnbt4124_MOESM11_ESM.pdf.txt'
 RFP1='CGGCACGCTGATCTACAAGG'
 RFP2=il.TRUSEQ_READ2+'GAGTTCAAGACCATCTACATGGCC'

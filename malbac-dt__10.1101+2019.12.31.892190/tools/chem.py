@@ -1,8 +1,10 @@
 """Published2022 MALBAC-DT: source-owned original and automated plate routes."""
 from chemdraw import Construct,Scene,Segment,feature
 from protocol_model import role
-from protocol_graph import (ProtocolGraph,StepKind,MaterialKind,InputRole,SequencingPlan,
+from protocol_graph import (DepositedReadLayout,ProtocolGraph,StepKind,MaterialKind,InputRole,SequencingPlan,
                             Terminal,Disposition,Highlight)
+from illumina import P5, P7_RC
+from nextera import ME, S5, READ1_PRIMER
 from pcr import PCRGeometry
 import seqprimers as sp
 
@@ -12,7 +14,8 @@ SOURCE='<a href="https://doi.org/10.1073/pnas.2206938119">Chapman, Lee et al., P
 SUMMARY = ("The view starts with the first-strand mixtures from the separate original and "
            "automated plate experiments. Earlier poly(T)-primed reverse transcription supplies "
            "the barcode and UMI roles. Native primer strands and their exact identifier order "
-           "remain open. The workflows end at the first finished libraries after kit-specific PCR.")
+           "remain open. The original route follows the selected PCR library through "
+           "inferred recovery to its matched HiSeq acquisition.")
 CAVEAT = ("The original-plate RT panel shows a local poly(A)/oligo(dT) window. "
           "Complete native primer strands, tracts, junctions and index geometry remain unassigned. "
           "The 20-base consensus UMI pattern comes from sequence processing and does not resolve "
@@ -23,12 +26,44 @@ AUTOMATED_WORKUP_REFERENCE = (
     "conditional reference from a separate automated preparation using TruePrep."
 )
 
+GAT_SOURCE = "Chapman 2015, PLOS ONE e0120889, Primer sequences; cited as reference 4 by PNAS 2022."
+NEXTERA_SOURCE = "Illumina Adapter Sequences, Nextera DNA and S5XX/Nextera XT index table."
+TRU2_LAYOUT_SOURCE = (
+    "PNAS original MALBAC-DT Methods and WO2018222548 A1 Figure 3 and Examples II–IV. "
+    "The same-inventor indexed library establishes role order, with stock and run settings open for U2OS 210_1."
+)
+ORIGINAL_FINISH_SOURCE = (
+    "PNAS original MALBAC-DT Methods; WO2018222548 A1 Figure 3 and Example III; "
+    "Illumina Nextera DNA 15027987 v01, Clean Up Libraries, as supporting evidence "
+    "for the inferred retained route."
+)
+U2OS_RUN = (
+    "The HiSeq 2500 archive records for U2OS 210_1 and 210_6 each have 151 bases per mate. "
+    "Both runs contain a TruSeq-class technical fragment with the complete P7 cap. Its link "
+    "to the native Ix-Tru2 product is unassigned."
+)
+U2OS_RUN_XML = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR19197940&rettype=full&retmode=xml"
+U2OS_RUN_FILE_STEM = "PR10_XXL_801_S1_L001"
+U2OS_DEPOSIT = DepositedReadLayout("SRR19197940", (("Read 1", 151), ("Read 2", 151)), U2OS_RUN_XML)
+GAT_COMMON = "GTGAGTGATGGTTGAGGTAGTGTGGAG"
+GAT_RANDOM_STOCK = Construct([Segment("Inherited GAT common handle", GAT_COMMON, inferred=True),
+                              Segment("GAT-7N random tail", "N" * 7, placeholder=True)], name="GAT-7N")
+GAT_COMMON_STOCK = Construct([Segment("Inherited GAT common handle", GAT_COMMON, inferred=True)],
+                              name="GAT-COM")
+S5_ARM = Segment("Nextera short 5′ S5 handle", S5, "r1", inferred=True)
+S5_ME = Segment("Nextera transferred mosaic end", ME, "r1", inferred=True)
+S5_PARTS = (S5_ARM, S5_ME)
+S5_PRIMER = Construct([
+    Segment("Nextera P5 flow-cell arm", P5, "p5", inferred=True),
+    Segment("S5XX index", "N" * 8, "cbc", placeholder=True, inferred=True),
+    S5_ARM,
+], name="Compatible S5XX stock")
 WELL='malbac_dt_well'
 INNER=feature('malbac_inner','cell_barcode','unknown',group=WELL,part='inner RT3-An row/well barcode')
 OUTER=feature('malbac_outer','cell_barcode','unknown',group=WELL,part='outer Tru2-Gn-RT column barcode; automated uses one member')
 UMI=feature('malbac_umi','umi','degenerate',note='Published consensus(HBDV)5, excluding RT-Bn(VDBH)5 similarity; physical primer pattern/orientation unassigned')
-I5=feature('malbac_kit_index','sample_index','unknown',note='Original S5XX named; automated TruePrep native index architecture unassigned')
-IX=feature('malbac_ix','sample_index','unknown',note='Original Ix-Tru2 named; selected member/physical site unassigned')
+I5=feature('malbac_kit_index','sample_index','unknown',note='Eight-base candidate S5XX family on the original plate; native TruePrep index on automated plate unassigned')
+IX=feature('malbac_ix','sample_index','unknown',note='Original Ix-Tru2 index role inferred from WO2018222548 A1 Figure 3; selected member and acquired cycles unassigned')
 UMI_LENGTH=len('HBDV'*5)
 
 
@@ -38,13 +73,28 @@ def identity_regions(outer=False):
     return regions
 
 
-def state(label,*,outer=False,rna=False,other=False,tagged=False):
+def original_identifier_side():
+    # Figure 3 shows this from the Tru2-bearing strand; our displayed strand runs from the S5 end.
+    inner, umi, outer = identity_regions(True)
+    return (
+        role("Local poly(A)/poly(dT) tract; native length open", inferred=True),
+        umi, inner,
+        role("RT3 interval; native order bases open", inferred=True),
+        outer,
+        role("Read 2 priming region; exact occupied contact open", inferred=True),
+    )
+
+
+def state(label,*,outer=False,rna=False,other=False,tagged=False,cdna_parts=None):
     sc=Scene()
-    parts=[role(label+' native cDNA/handle assembly unassigned',inferred=True),*identity_regions(outer)]
-    if tagged:parts.append(role('source-kit transferred end/gaps; native arrangement unassigned',inferred=True))
+    parts = cdna_parts
+    if parts is None:
+        parts = [role(label + ' native cDNA/handle assembly unassigned', inferred=True), *identity_regions(outer)]
+        if tagged:
+            parts.append(role('source-kit transferred end/gaps; native arrangement unassigned', inferred=True))
     sc.strand('cDNA',parts,label='INFERRED display order; identifier-bearing cDNA lineage')
     if rna:sc.strand('RNA',[role('independent RNA templates; hybrid geometry unassigned')])
-    if other:sc.strand('other',[role('independent excess primers, hydrolysis products and non-target copies; partition unassigned')])
+    if other:sc.strand('other',[role('carried excess primers, Exo I hydrolysis products and non-target copies; no cleanup separates them, amounts not reported')])
     return sc
 
 
@@ -66,20 +116,43 @@ def original_rt_hybrid():
     return scene
 
 
+P7_CAP = Segment("P7-side flow-cell cap", P7_RC, "p7", inferred=True)
+
+
 def final(name,auto=False):
-    return Construct([role(('native TruePrep end region' if auto else 'native S5XX-associated Nextera end region')+'; full strand/index geometry unassigned',inferred=True,molecular_feature=I5),role('transcript-derived cDNA'),*identity_regions(True),role(('native automated Tru2-associated opposite end' if auto else 'native Ix-Tru2-associated opposite end')+'; selected primer/end geometry unassigned',inferred=True,molecular_feature=IX)],name=name)
+    # Both termini are inferred. Original plate: complete P7 occurs in the U2OS archive reads and the
+    # P5 arm follows the Nextera/S5XX family. Automated plate: the Vazyme TruePrep V2 library structure
+    # (TD501 manual, Library Structure) ends in the standard P5 and P7 caps; the orientation of the
+    # Tru2-bearing side relative to them is assumed from the original plate.
+    left = (
+        S5_PRIMER.segments[0],
+        Segment("Nextera S5XX i5 window" if not auto else "TruePrep N5XX i5 window",
+                "N" * 8, "cbc", placeholder=True, inferred=True, feature=I5),
+        *S5_PARTS,
+    )
+    right = (*identity_regions(True), role("Native automated Tru2-side end", inferred=True, molecular_feature=IX),
+             P7_CAP) if auto else (
+        *original_identifier_side(),
+        role("Ix-Tru2 sample-index region; selected member open", inferred=True, molecular_feature=IX),
+        P7_CAP,
+    )
+    return Construct([*left, role("Transcribed endogenous insert"), *right], name=name)
 
 ORIGINAL=final('original U2OS/HEK293T plate library')
 AUTOMATED=final('automated K562 plate library',True)
 FINAL_LIBRARY=ORIGINAL
 SEQ_PRIMERS=()
-FINAL_LIBRARIES=(('Original plate library',ORIGINAL,(),'INFERRED native regions — original Nextera/S5XX plus Ix-Tru2 route. Internal order and full primer junctions unassigned.','Original acquired run layout unassigned.'),('Automated plate library',AUTOMATED,(),'INFERRED native regions — distinct VazymeTruePrep route. Kit-end geometry is not inherited from original Nextera.','Published NovaSeq paired2×150 with customRead2 primer; physical sites unassigned.'))
+FINAL_LIBRARIES=(('Original plate library',ORIGINAL,(),'INFERRED native regions — original Nextera/S5XX plus Ix-Tru2 route. The P7 cap is inferred from complete P7 in the archive reads. Internal order and full primer junctions unassigned.','The matched U2OS example is paired HiSeq 2500.'),('Automated plate library',AUTOMATED,(),'INFERRED native regions — distinct VazymeTruePrep route. Outer P5 and P7 caps follow the Vazyme TD501 library structure; the Tru2-side orientation is assumed from the original plate and the index words are unassigned.','Published NovaSeq paired2×150 with customRead2 primer; physical sites unassigned.'))
 SEQUENCING_UNAVAILABLE='Native kit/read/index primer geometry remains unassigned; custom Read2 is source-positive for automated plate but no sequence is supplied to this model.'
 READ_SPECS={name:tuple(sp.read_spec(read,150 if name=='Automated plate library' and read in ('Read 1','Read 2') else 'unassigned','Transcript signal' if read=='Read 1' else 'Tru2-side cell barcode/UMI signal; exact entry unassigned' if read=='Read 2' else 'Index acquisition/cycles unassigned','include' if read=='Read 1' and name=='Automated plate library' else 'extract' if read=='Read 2' and name=='Automated plate library' else 'undetermined') for read in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)')) for name,*_ in FINAL_LIBRARIES}
-READ_SPECS_NOTE='Only automated plate2×150 is assigned. Kit/index presence does not assign acquired index cycles or original-plate read configuration.'
+READ_SPECS_NOTE='The matched original U2OS example is paired HiSeq 2500. The automated plate reports 2 × 150. Kit/index presence does not assign acquired index cycles or original-plate read configuration.'
 
 def oligos():
-    return ("RT-An for the original plate: source-specified poly(dT) priming region; complete sequence and tract length unassigned.",)
+    return (
+        "Local RT-An oligo(dT); complete stock order open.",
+        f"Inferred GAT-7N from the source-named predecessor — {GAT_RANDOM_STOCK.top()}",
+        f"Inferred GAT-COM from the source-named predecessor — {GAT_COMMON_STOCK.top()}",
+    )
 
 
 def protocol_graph():
@@ -103,18 +176,30 @@ def protocol_graph():
             processed = Scene()
             processed.strand("cDNA", (*ORIGINAL_RT_PARTS, role("first-strand cDNA")),
                              label="INFERRED display of retained first-strand cDNA")
-            processed.strand("other", (role("RNA and primer digestion mixture; physical fates unassigned"),),
+            processed.strand("other", (role("RNA templates and Exo I hydrolysis products of unextended RT primers; carried into PCR without separation, amounts not reported"),),
                              label="Separate reaction components")
         digested=g.product(key+'_digested','cDNA plus carried RNA/primer hydrolysis products',MaterialKind.MOLECULAR,state=processed)
         g.react(key+'_exo_digest','Digest excess RT primers without a physical separation',StepKind.DIGESTION,((cdna,InputRole.TEMPLATE),(exo,InputRole.CATALYST),(bn,InputRole.STRUCTURAL if key=='original' else InputRole.CONDITION)),(digested,))
-        random=g.input(key+'_gat7n','GAT-7N random/common primer role; native species unassigned' if key=='original' else 'automatedPCRmix first primer role; speciesunassigned',MaterialKind.OLIGO)
-        common=g.input(key+'_gatcom','GAT-COM common primer role; native species unassigned' if key=='original' else 'automatedPCRmix opposite primer role; speciesunassigned',MaterialKind.OLIGO)
+        original = key == "original"
+        random = g.input(key + "_gat7n", "GAT-7N, inferred predecessor order" if original else
+                         "Automated PCR mix first primer role", MaterialKind.OLIGO,
+                         state=GAT_RANDOM_STOCK if original else None, inferred=original,
+                         source=GAT_SOURCE if original else SOURCE)
+        common = g.input(key + "_gatcom", "GAT-COM, inferred predecessor order" if original else
+                         "Automated PCR mix opposite primer role", MaterialKind.OLIGO,
+                         state=GAT_COMMON_STOCK if original else None, inferred=original,
+                         source=GAT_SOURCE if original else SOURCE)
         pol=g.input(key+'_pol','DeepVentexo− in original; automated master mix source-delegated',MaterialKind.CATALYST)
         malbac_state = state('MALBAC-derived', rna=True, other=True)
         if key == 'original':
             looped_state = state('looping-cycle', rna=True, other=True)
             original_parts = processed.strands["cDNA"].segs
             for view in (looped_state, malbac_state):
+                view.strand("GAT-initiated copy", (
+                    Segment("GAT-COM handle present in GAT-7N", GAT_COMMON, inferred=True),
+                    Segment("Random primer-derived copied boundary", "N" * 7, placeholder=True),
+                    role("Transcript-derived sequence; founding site unassigned"),
+                ), label="Inferred primer-derived handle on one copied cDNA class")
                 view.strand("retained first strand candidate", original_parts,
                             label="INFERRED — original RT-An cDNA retains its local oligo(dT) window")
             looped=g.product('original_looped','source10loopingcycle product population; native loop/copy geometry unassigned',MaterialKind.MOLECULAR,state=looped_state)
@@ -125,8 +210,15 @@ def protocol_graph():
                       MaterialKind.MOLECULAR,state=malbac_state)
         g.react(key+'_malbac','Original subsequent PCR: printed Goto13 seventeen times' if key=='original' else 'Automated15PCRcycles',StepKind.PCR,((looped,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(common,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(looped.state,reason='Actual incoming looping-cycle population (original) or Exomix-treated cDNA (automated). Native primer/copy/loop geometry unassigned; no completed duplex substituted.'))
         tru2=g.input(key+'_tru2','Tru2-Gn-RT12column members original; one Tru2-G-RT automated; native species unassigned',MaterialKind.OLIGO)
-        finished_state = state('Tru2-primer-derived', outer=True, rna=True, other=True)
+        finished_state = state(
+            'Tru2-primer-derived', outer=True, rna=True, other=True,
+            cdna_parts=(*reversed(original_identifier_side()), role("Transcribed endogenous insert"),
+                        role("GAT-side amplification interval")) if original else None,
+        )
         if key == 'original':
+            gat_copy = amp.state.strands["GAT-initiated copy"]
+            finished_state.strand(gat_copy.name, gat_copy.segs,
+                                  label="Possible retained GAT-bearing copy after Tru2 PCR")
             retained = amp.state.strands["retained first strand candidate"]
             finished_state.strand(
                 "retained first strand candidate", retained.segs,
@@ -210,20 +302,108 @@ def protocol_graph():
                 'automated_pool_allocate', 'automated_other_wells', 'automated_pool',
                 'automated_cleanup_allocate', 'automated_beads', 'automated_pool_cleanup',
             ), AUTOMATED_WORKUP_REFERENCE)
-        adapter=g.input(key+'_transposome','VazymeTruePrep native loaded adapter' if key=='automated' else 'original Nextera native loaded adapter',MaterialKind.ADAPTER)
-        tn5=g.input(key+'_tn5','source-kit Tn5',MaterialKind.CATALYST)
-        tagged=g.product(key+'_tagged','native pre-PCR tagged barcode-retaining cDNA classes',MaterialKind.MOLECULAR,state=state('source-kit tagged',outer=True,rna=True,other=True,tagged=True))
-        other=g.product(key+'_other_ends','internal/nonselected tagmentation classes',MaterialKind.MOLECULAR)
-        g.react(key+'_tagment','Prepare source-specific tagged cDNA',StepKind.TAGMENTATION,((recovered,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,other))
-        g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Lacking Tru2 amplification compatibility does not physically discard molecules; later recovery is unassigned.'))
-        forward=g.input(key+'_library_f','nativeTruePrep forward primer unassigned' if key=='automated' else 'NexteraS5XX; selected member/index width unassigned',MaterialKind.OLIGO)
-        reverse=g.input(key+'_library_r','nativeautomated Tru2-side kit/index completion primer unassigned' if key=='automated' else 'Ix-Tru2 replacesS7XX; native strand/selected member unassigned',MaterialKind.OLIGO)
+        adapter_state = Construct(S5_PARTS, name="Inferred Nextera S5 transferred strand") if original else None
+        adapter = g.input(key + "_transposome", "Original Nextera transposome" if original else
+                          "Vazyme TruePrep transposome", MaterialKind.ADAPTER, state=adapter_state,
+                          inferred=original, source=NEXTERA_SOURCE if original else SOURCE)
+        tn5 = g.input(key + "_tn5", "Source-kit Tn5", MaterialKind.CATALYST)
+        tagged_view = state(
+            "source-kit tagged", outer=True, rna=True, other=True, tagged=True,
+            cdna_parts=(
+                *S5_PARTS, role("Transcribed endogenous insert"), *original_identifier_side(),
+            ) if original else None,
+        )
+        tagged = g.product(key + "_tagged", "Pre-PCR tagged barcode-retaining cDNA classes",
+                           MaterialKind.MOLECULAR, state=tagged_view)
+        other = g.product(key + "_other_ends", "Internal or nonselected tagmentation classes",
+                          MaterialKind.MOLECULAR)
+        g.react(key + "_tagment", "Tagment cDNA from the source-specific pool",
+                StepKind.TAGMENTATION if original else StepKind.FRAGMENTATION,
+                ((recovered, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (tn5, InputRole.CATALYST)), (tagged, other),
+                reason="The original Nextera view assigns the S5 transfer on one retained strand. "
+                       "The opposite strand, placement of the local gaps and other orientations remain open.")
+        g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                                 "Lack of Tru2 amplification compatibility leaves physical fate open."))
+        forward = g.input(key + "_library_f", "Compatible Nextera S5XX primer" if original else
+                          "Automated TruePrep forward primer", MaterialKind.OLIGO,
+                          state=S5_PRIMER if original else None, inferred=original,
+                          source=NEXTERA_SOURCE if original else SOURCE)
+        reverse=g.input(key+'_library_r','nativeautomated Tru2-side kit/index completion primer unassigned' if key=='automated' else 'Ix-Tru2 replaces S7XX and anneals on the retained Tru2 side; native order and member open',MaterialKind.OLIGO,
+                        inferred=original, source=TRU2_LAYOUT_SOURCE if original else SOURCE)
         pcr=g.input(key+'_library_pol','source-kit PCR polymerase/cycles unassigned',MaterialKind.CATALYST)
-        library=g.product(key+'_library',heading,MaterialKind.LIBRARY,state=endpoint,inferred=True)
+        pcr_template = tagged
+        if original:
+            pcr_template = g.product(
+                "original_repaired", "Barcode-retaining cDNA after inferred tagmentation-gap repair",
+                MaterialKind.MOLECULAR, state=tagged.state, inferred=True, source=ORIGINAL_FINISH_SOURCE,
+            )
+            g.react("original_repair_gap", "INFERRED — fill the tagmentation-side gap before index PCR",
+                    StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), (pcr, InputRole.CATALYST)),
+                    (pcr_template,), source=ORIGINAL_FINISH_SOURCE,
+                    reason="The inventor's Figure 3 places repair before index-primer annealing. "
+                           "The displayed strand tracks the retained S5 and cDNA intervals. "
+                           "The copied local bases and exact gap placement remain open.")
+        pcr_library_id = "original_prepared_library" if original else key + "_library"
+        library=g.product(pcr_library_id,heading,MaterialKind.LIBRARY,state=endpoint,inferred=True)
         carried=g.product(key+'_carried_species','carried RNA/primer/nontarget populations after libraryPCR; native recoveryunassigned',MaterialKind.MOLECULAR,state=state('carried nonselected species',outer=True,rna=True,other=True))
-        g.react(key+'_library_pcr','Complete source-specific library from actual native input',StepKind.PCR,((tagged,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),(library,carried),geometry=PCRGeometry.unavailable(tagged.state,reason='The original and automated library routes consume their own tagged cDNA preparations. Neither the published route-specific primer assignments nor the final library views locate the founding contacts on those retained strands.'))
-        g.mark_terminal(Terminal(carried.id,Disposition.UNRESOLVED,'PCR does not itself physically remove carriedRNA, primers or nonselected copies. Subsequent kit recovery is not reconstructed from inspected source scope.'))
-        g.sequence(library,SequencingPlan(library=endpoint,acquired_roles=('Read 1','Read 2') if key=='automated' else (),read_lengths={'Read 1':150,'Read 2':150} if key=='automated' else {},limitation=SEQUENCING_UNAVAILABLE))
+        g.react(key+'_library_pcr',
+                "Complete the S5XX and Ix-Tru2 ends by library PCR" if original else
+                "Complete the automated library from its tagged cDNA",
+                StepKind.PCR, ((pcr_template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                               (reverse,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),
+                (library,carried), geometry=PCRGeometry.unavailable(
+                    pcr_template.state, reason="Figure 3 places gap repair on the transposed side before "
+                    "the opposed S5XX and Read 2 index PCR. The U2OS library is inferred to retain "
+                    "the earlier Tru2 priming region and gain the sample-index side during that PCR. "
+                    "The reciprocal base register and repair settings remain open." if original else
+                    "The native TruePrep duplex and primer contacts remain open."))
+        if original:
+            run_source = "Chapman et al. published MALBAC-DT Methods and matched NCBI run SRR19197940 (U2OS 210_1)."
+            beads = g.input("original_post_pcr_beads", "Post-PCR bead recovery; stock and ratio open",
+                            MaterialKind.SELECTION, source=ORIGINAL_FINISH_SOURCE)
+            recovered = g.product("original_recovered_library", "Library retained after inferred post-PCR recovery",
+                                  MaterialKind.LIBRARY, state=library.state, inferred=True,
+                                  source=ORIGINAL_FINISH_SOURCE)
+            waste = g.product("original_post_pcr_excluded", "Material outside the retained library fraction",
+                              MaterialKind.WASTE, inferred=True)
+            g.react("original_recover_library", "INFERRED — recover the completed library from the PCR mixture",
+                    StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (carried, InputRole.TEMPLATE),
+                                       (beads, InputRole.SELECTION)), (recovered, waste),
+                    source=ORIGINAL_FINISH_SOURCE,
+                    reason="The inventor example and the Nextera guide recover the PCR library using "
+                           "beads. The selected U2OS procedure leaves the bead stock, ratio and "
+                           "exact distribution of other molecules open.")
+            g.discard(waste, "Material outside the modeled retained fraction.")
+            instrument = g.input("original_hiseq_2500", "Illumina HiSeq 2500 for U2OS 210_1",
+                                 MaterialKind.CONDITION, source=run_source)
+            loaded = g.product("original_library", "Original U2OS library at the sequencing handoff",
+                               MaterialKind.LIBRARY, state=recovered.state, inferred=True, source=run_source)
+            g.react("original_library_to_hiseq", "Carry the selected library to HiSeq 2500",
+                    StepKind.GENERIC, ((recovered, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                    (loaded,), changes_molecule=False, source=run_source)
+            g.declare_reviewed_scope(("original_repair_gap", pcr_template.id, beads.id,
+                                      "original_recover_library", recovered.id, waste.id),
+                                     ORIGINAL_FINISH_SOURCE)
+            g.declare_reviewed_scope((instrument.id, "original_prepared_library", "original_library_to_hiseq"), run_source)
+            library = loaded
+        else:
+            g.mark_terminal(Terminal(carried.id, Disposition.UNRESOLVED,
+                                     "PCR does not remove carried RNA, primers or nonselected copies. "
+                                     "The subsequent TruePrep recovery remains open."))
+        primer = sp.SeqPrimer("Read 1", "Compatible Nextera Read 1", READ1_PRIMER)
+        original_read2 = sp.read_spec("Read 2", None,
+                                    "Inferred entry from the Tru2 side toward the column barcode, "
+                                    "row barcode and UMI; native contact open", "extract")
+        g.sequence(library, SequencingPlan(
+            library=endpoint, primers=(primer,) if original else (), acquired_roles=("Read 1", "Read 2"),
+            read_lengths={} if original else {"Read 1": 150, "Read 2": 150},
+            deposited_reads=(U2OS_DEPOSIT,) if original else (),
+            unplaced_reads=(original_read2,) if original else (),
+            limitation=(U2OS_RUN + " The displayed S5 window and compatible Read 1 contact are inferred. "
+                        "The inferred Tru2 order uses the inventor disclosure. Exact Read 2 contact, "
+                        "Ix-Tru2 order, the junction between the index region and the inferred P7 cap, and instrument cycles remain open."
+                        if original else SEQUENCING_UNAVAILABLE)))
     g.annotate(Highlight('original_malbac','Printed loop/PCR schedule remains source-qualified','Original program says Goto2 ten times and Goto13 seventeen times; the exact iteration interpretation is unresolved rather than silently choosing17or18PCRcycles. Automated15+5cycles is a distinct positive source statement.'))
     g.annotate(Highlight(
         'automated_pool', 'Published automated-protocol reference',
@@ -236,3 +416,17 @@ def protocol_graph():
     return g.require_publishable()
 
 REVIEWED=('cells','source_routes','original_rt_primer','original_rt','original_reverse_transcribe','original_exo','original_rt_bn','original_exo_digest','original_gat7n','original_gatcom','original_pol','original_looping','original_malbac','original_tru2','original_tru2_pcr','original_pool_allocate','original_other_wells','original_beads','original_pool','original_pool_cleanup','original_transposome','original_tn5','original_tagment','original_library_f','original_library_r','original_library_pol','original_library_pcr','original_library','automated_rt_primer','automated_rt','automated_reverse_transcribe','automated_exo','automated_rt_bn','automated_exo_digest','automated_gat7n','automated_gatcom','automated_pol','automated_malbac','automated_tru2','automated_tru2_pcr','automated_transposome','automated_tn5','automated_tagment','automated_library_f','automated_library_r','automated_library_pol','automated_library_pcr','automated_library')
+
+
+PCR_PRIMER_EXCEPTIONS = {
+    "original_tru2_pcr": "PNAS original-plate Methods names the column-specific Tru2-Gn-RT family. "
+                        "Full order and native register remain open. The cited GAT-COM order is inferred.",
+    "original_library_pcr": "PNAS original-plate Methods replaces Nextera S7XX with Ix-Tru2. "
+                            "The compatible S5XX family is shown. Exact Ix-Tru2 order remains open.",
+    "automated_malbac": "PNAS Automated MALBAC-DT names the PCR master mix. "
+                        "The formulation and the role of the misdirected ref. 33 remain open.",
+    "automated_tru2_pcr": "PNAS Automated MALBAC-DT names its Tru2 extension. "
+                           "Its exact order and companion oligo remain open for the K562 preparation.",
+    "automated_library_pcr": "PNAS identifies TruePrep and the custom Read 2 acquisition. "
+                             "The historical kit edition and indexing primer orders remain open.",
+}

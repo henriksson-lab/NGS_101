@@ -6,19 +6,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
 import illumina as il
 import nextera as nx
 import seqprimers as sp
+import re
 
 R1_HANDLE = "ACTGTGG"
 R1_BARCODE = "ACTCGTAA"
 SPLIT_R1_HANDLE = "AGGCCAGAGCATTCG"
 SPLIT_R1_BARCODE = "AACGTGAT"  # Supplementary Table S12, Round1_01
+SPLIT_HEXAMER_EXAMPLE = "GATAGACA"  # Supplementary Table S12, Round1_49
 R2_HEAD = "CATCGGCGTACGACT"
 R2_BARCODE = "AACGTGAT"
 R2_TAIL = "ATCCACGTGCTTGAG"
@@ -46,13 +48,27 @@ SPLIT_LINK2 = "CGAATGCTCTGGCCTCTCAAGCACGTGGAT"  # BC_0215
 SPLIT_LINK3 = "AGTCGTACGCCGATGCGAAACATCGGCCAC"  # BC_0060
 MICRO_SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 
+SPLIT_SEQ_PRIMERS = (
+    sp.custom("Read 1", "Inferred Nextera entry", nx.READ1_PRIMER,
+              "Rosenberg et al. Supplementary Table S12, BC_0118"),
+    sp.custom("Read 2", "Inferred barcode-side entry", il.TRUSEQ_READ2,
+              "Rosenberg et al. Supplementary Table S12, BC_0076"),
+    sp.TRUSEQ["I1"],
+)
+SPLIT_METHODS = "Rosenberg et al. 2018, published Science Supplementary Materials"
+SPLIT_CUT_SOURCE = (
+    f"{SPLIT_METHODS} p. 5, Tagmentation and Table S12 (BC_0062, BC_0118, "
+    "BC_0076–BC_0083). The selected S5-ended product is inferred."
+)
+SPLIT_READ_LENGTHS = {"Read 1": 66, "Read 2": 94, "Index 1 (i7)": 6}
+
 BC1_FEATURE=feature("cell_barcode_round1","cell_barcode","combinatorial",group="cell_barcode",part="RT round")
 BC2_FEATURE=feature("cell_barcode_round2","cell_barcode","combinatorial",group="cell_barcode",part="ligation round 2")
 BC3_FEATURE=feature("cell_barcode_round3","cell_barcode","combinatorial",group="cell_barcode",part="ligation round 3")
 UMI_FEATURE=feature("umi","umi","random")
 SPLIT_I5_FEATURE = feature(
     "split_seq_fixed_n501", "sample_index", "fixed",
-    note="Fixed N501 oligo bases from Table S12; acquisition of Index 2 is unassigned.")
+    note="Fixed N501 oligo bases from Table S12. The study reports one six-base sublibrary index read.")
 SPLIT_I7_FEATURE = feature(
     "split_seq_sublibrary_i7", "sample_index", "whitelist",
     whitelist="TSBC07-TSBC14 in Supplementary Table S12")
@@ -195,12 +211,6 @@ def splint_ligation_scene(round_no: int) -> Scene:
     return sc
 
 def final_boundary(protocol: str) -> Construct:
-    inferred = protocol == "SPLiT-seq"
-    inner = [_s("cDNA", "XXXXXXXX...XXXXXXXX", placeholder=True),
-             _s("barcode 1", "B" * 8, "cbc", placeholder=True, inferred=inferred),
-             _s("barcode 2", "B" * 8, "cbc", placeholder=True),
-             _s("barcode 3", "B" * 8, "cbc", placeholder=True),
-             _s("UMI", "N" * R3_UMI_NT, "umi", placeholder=True)]
     if protocol == "microSPLiT":
         first_strand = barcoded_first_strand(protocol, 3)
         variable_barcodes = [
@@ -223,14 +233,65 @@ def final_boundary(protocol: str) -> Construct:
         if problems:
             raise ValueError("invalid microSPLiT library: " + "; ".join(problems))
         return final
-    return Construct([_s("unpublished left library arm", "[LEFT ARM]", inferred=True,
-                         placeholder=True), *inner,
-                      _s("unresolved right handle boundary", "[RIGHT HANDLE]", inferred=True,
-                         placeholder=True),
-                      _s("TSBC07 reverse complement", revcomp(SPLIT_I7), "cbc",
-                         inferred=True, feature=SPLIT_I7_FEATURE),
-                      _s("BC_0076-derived P7 reverse complement", il.P7_RC, "p7",
-                         inferred=True)], name=f"{protocol} final library boundary")
+    if protocol == "SPLiT-seq":
+        return protocol_graph().materials["library"].state
+    raise ValueError(protocol)
+
+
+def split_seq_terminal_fragment(amplicon: Scene) -> Scene:
+    """One barcode-retaining terminal fragment with S5 transfer across the cut."""
+    parent = Construct(amplicon.strands["top"].segs)
+    head = parent.segments[0]
+    if head.top != BC_0062 or not SPLIT_LIBRARY_REV.endswith(head.top):
+        raise ValueError("The original BC_0062 head must provide the BC_0076 3′ contact")
+    insert_window = barcoded_first_strand("SPLiT-seq", 3).segments[-1].top
+    insert, = (part for part in parent if part.placeholder and part.top == insert_window)
+    retained = list(parent.slice(head.name, insert.name))
+    retained[-1] = replace(retained[-1], top="N" * len(insert), name="Retained transcript window")
+    opposite = complement_segments(retained)
+    handle = _s("Transferred S5 handle", nx.S5, "s5", inferred=True)
+    mosaic = _s("Transferred mosaic end", nx.ME, "me", inferred=True)
+    stagger = _s("Nine-base insert window at the stagger", "N" * nx.TAGMENTATION_GAP,
+                 placeholder=True, inferred=True)
+    partner, = complement_segments((mosaic,))
+    scene = Scene()
+    scene.strand("round-3 end", retained, label="Barcode-retaining strand")
+    scene.anneal("S5 transfer", [handle, mosaic, stagger, *opposite],
+                 to="round-3 end", pair=(opposite[-1].name, head.name), label="S5-transferred strand")
+    scene.anneal("S5 short partner", [partner], to="S5 transfer", pair=(partner.name, mosaic.name))
+    scene.same_line("round-3 end", "S5 short partner", inner_ends=False)
+    if scene.strands["S5 short partner"].col - scene.strands["round-3 end"].end() != nx.TAGMENTATION_GAP:
+        raise ValueError("The selected SPLiT-seq cut must leave the canonical nine-base stagger")
+    scene.footer("Inferred selected product · nine-base gap at the cut", "round-3 end")
+    return scene
+
+
+def split_seq_indexed_copies(template, forward, reverse):
+    """Check the ordered BC_0076 and BC_0118 contacts on real precursor strands."""
+    contacts = StrandPCRGeometry(
+        template, (PCRStrandContact("S5 transfer", reverse.id, reverse.state, len(BC_0062)),),
+        "The 3′ end of BC_0076 can copy the S5-transferred strand from its retained round-3 end.",
+    )
+    first_copy, = contacts.bindings()
+    daughter = first_copy.product("Inferred BC_0076 daughter")
+    reciprocal = PrimerExtension(
+        daughter, forward.state, len(nx.ADAPTOR_S5),
+        "BC_0118 can copy the BC_0076 daughter from the complementary S5–mosaic-end arm.",
+    )
+    copied = reciprocal.product("Inferred SPLiT-seq library (TSBC07 representative)")
+    final = Construct(
+        tuple(replace(part, name=re.sub(r"^(?:(?:5′|site) / )+", "", part.name).rstrip("'"))
+              for part in copied), name=copied.name,
+    )
+    # A subsequent reverse copy completes the complement of the new P5/i5 tail.
+    completed = PrimerExtension(final, reverse.state, len(il.TRUSEQ_READ2),
+                                "Copy the BC_0118 daughter from the full barcode-side handle.")
+    if not PrimerExtension.matches_reference(
+            completed.product(), Construct(complement_segments(final.segments))):
+        raise ValueError("The indexed daughters must define a complementary library")
+    return final, contacts, reciprocal
+
+
 
 def _validate():
     rt_scene("SPLiT-seq").rows(); rt_scene("microSPLiT").rows()
@@ -250,9 +311,9 @@ def switched_split_strand():
     ], name="template-switched SPLiT-seq native single strand")
 
 
-def copy_view(construct):
+def copy_view(construct, *, mod5=""):
     sc = Scene()
-    sc.strand("tracked strand", list(construct), label=construct.name)
+    sc.strand("tracked strand", list(construct), label=construct.name, mod5=mod5)
     return sc
 
 
@@ -329,7 +390,7 @@ def graph_for(protocol: str):
                         source=source+(" Supplementary Table S12" if protocol=="SPLiT-seq" else ""))
     allocation_scope = []
     original = protocol == "SPLiT-seq"
-    split_source = "Rosenberg et al. 2018, main text and Fig. 1A, split-pool barcoding"
+    split_source = f"{SPLIT_METHODS} pp. 2–4 and main text Fig. 1A"
     if original:
         selected_well = graph.product("round1_selected_well", "Cells allocated to the selected RT well",
                                       MaterialKind.BIOLOGICAL, state=cells.state)
@@ -342,10 +403,28 @@ def graph_for(protocol: str):
                                      "This branch follows one RT well; other wells run separately."))
         cells = selected_well
         allocation_scope.append("distribute_round1")
+    rt_inputs = ((cells, InputRole.TEMPLATE), (rt_oligo, InputRole.STRUCTURAL),
+                 (rt, InputRole.CATALYST))
+    rt_products = (first,)
+    if original:
+        hexamer = graph.input(
+            "round1_hexamer", "Barcoded random hexamer family, representative 5′-phosphorylated Round1_49 order",
+            MaterialKind.OLIGO,
+            state=Construct([_s("round-1 handle", SPLIT_R1_HANDLE),
+                             _s("hexamer barcode example", SPLIT_HEXAMER_EXAMPLE),
+                             _s("hexamer", "N" * 6, placeholder=True)]),
+            source=f"{SPLIT_METHODS} p. 2 and Table S12",
+        )
+        other_rt = graph.product("random_primed_cdna", "Concurrently generated random-primed cDNAs",
+                                 MaterialKind.MOLECULAR)
+        rt_inputs += ((hexamer, InputRole.STRUCTURAL),)
+        rt_products += (other_rt,)
+        allocation_scope.append(hexamer.id)
     graph.react("reverse_transcribe","Install barcode 1 during in-cell reverse transcription",
-                StepKind.REVERSE_TRANSCRIPTION,
-                ((cells,InputRole.TEMPLATE),(rt_oligo,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST)),(first,))
+                StepKind.REVERSE_TRANSCRIPTION, rt_inputs, rt_products)
+    if original:
+        graph.mark_terminal(Terminal(other_rt.id, Disposition.UNRESOLVED,
+                                     "The main route illustrates one oligo-dT cDNA."))
     ligase=graph.input("dna_ligase","DNA ligase",MaterialKind.CATALYST)
     current=first
     for n,adapter_parts in ((2,round2()),(3,round3())):
@@ -401,14 +480,27 @@ def graph_for(protocol: str):
                     statement=(f"Table S12 prints the 5′-phosphorylated prior-round oligo, the "
                                f"round-{n} barcode oligo and the 30-nt linker "
                                f"{'BC_0215' if n==2 else 'BC_0060'}; the linker is computed to pair "
-                               f"with both full 15-nt arms across the nick. Annealing and ligation "
-                               f"conditions are in the unavailable methods supplement.")))
+                               f"with both full 15-nt arms across the nick. The paper describes pre-annealing "
+                               f"the splint and barcode and blocking in each well after ligation.")))
         graph.react(f"ligate_round{n}",f"Ligate split-pool barcode round {n}",
                     StepKind.LIGATION,
                     ((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                      (splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
                     (product,),geometry=geometry)
         current=product
+        if original:
+            blocker_name = "BC_0216" if n == 2 else "BC_0066"
+            linker = SPLIT_LINK2 if n == 2 else SPLIT_LINK3
+            block_source = f"{SPLIT_METHODS} pp. 3–4, Preparing Oligonucleotides for Ligations, and Table S12"
+            blocker = graph.input(f"round{n}_blocker", blocker_name, MaterialKind.OLIGO,
+                                  state=Construct([_s(blocker_name, revcomp(linker))]), source=block_source)
+            blocked_well = graph.product(f"round{n}_blocked_well", f"Round-{n} well after blocking",
+                                         MaterialKind.MOLECULAR, state=current.state)
+            graph.react(f"block_round{n}", "Block residual unligated barcodes before pooling",
+                        StepKind.BINDING, ((current, InputRole.TEMPLATE), (blocker, InputRole.STRUCTURAL)),
+                        (blocked_well,), source=block_source, changes_molecule=False)
+            allocation_scope.extend((blocker.id, f"block_round{n}", blocked_well.id))
+            current = blocked_well
     if original:
         other_wells = graph.input("other_round3_wells", "Barcoded cells or nuclei from the other round-3 wells",
                                   MaterialKind.MOLECULAR, primary=True)
@@ -425,16 +517,29 @@ def graph_for(protocol: str):
                     ((pooled, InputRole.TEMPLATE),), (selected, others), changes_molecule=False)
         graph.mark_terminal(Terminal(others.id, Disposition.UNRESOLVED,
                                      "Separate sublibraries sit outside the selected preparation."))
-        current = selected
-        allocation_scope.extend(("other_round3_wells", "pool_round3", "split_sublibraries"))
-    beads=graph.input("streptavidin","streptavidin capture beads",MaterialKind.SELECTION)
+        lysis_source = f"{SPLIT_METHODS} p. 4, Lysis and Sublibrary Generation"
+        proteinase = graph.input("lysis_proteinase", "Proteinase K with SDS lysis and crosslink reversal",
+                                  MaterialKind.CATALYST, source=lysis_source)
+        lysate = graph.product("sublibrary_lysate", "Released three-barcode cDNA in the selected lysate",
+                               MaterialKind.MOLECULAR, state=selected.state)
+        graph.react("lyse_sublibrary", "Release the selected sublibrary cDNA and reverse crosslinks",
+                    StepKind.CHEMICAL_CONVERSION,
+                    ((selected, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)),
+                    (lysate,), source=lysis_source)
+        current = lysate
+        allocation_scope.extend(("other_round3_wells", "pool_round3", "split_sublibraries",
+                                 proteinase.id, "lyse_sublibrary", lysate.id))
+    capture_source = f"{SPLIT_METHODS} p. 4, Purification of cDNA" if original else source
+    beads=graph.input("streptavidin",
+                      "Dynabeads MyOne Streptavidin C1 in binding and wash buffer" if original
+                      else "streptavidin capture beads", MaterialKind.SELECTION, source=capture_source)
     captured=graph.product("captured_cdna","captured round-3-biotinylated cDNA",
                            MaterialKind.MOLECULAR,
                            state=current.state)
     uncaptured=graph.product("uncaptured","uncaptured cellular material",MaterialKind.WASTE)
     graph.react("capture","Capture biotinylated barcoded cDNA",StepKind.AFFINITY_CAPTURE,
                 ((current,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
-                (captured,uncaptured),changes_molecule=False,
+                (captured,uncaptured),changes_molecule=False, source=capture_source,
                 relations=(MolecularRelation.STRAND_ORDER,))
     graph.discard(uncaptured,"material not linked to the biotinylated round-3 oligo is washed away")
     tso=graph.input("tso","template-switch oligo",MaterialKind.OLIGO,
@@ -443,7 +548,7 @@ def graph_for(protocol: str):
     native_switched = switched_split_strand() if original else None
     switched=graph.product("switched_cdna","template-switched three-barcode cDNA",
                            MaterialKind.MOLECULAR, inferred=original,
-                           state=copy_view(native_switched) if original else None,
+                           state=copy_view(native_switched, mod5="biotin") if original else None,
                            chemical_state=native_switched)
     graph.react("template_switch","INFERRED — install the distal amplification handle"
                 if original else "Install the distal amplification handle",
@@ -458,7 +563,9 @@ def graph_for(protocol: str):
         "preamp_reverse","template-switch-handle cDNA amplification primer",MaterialKind.OLIGO,
         state=Construct([_s("BC_0108", MICRO_PREAMP_REV)]),
         source=source+(" Supplementary Table S3" if protocol=="microSPLiT" else " Supplementary Table S12"))
-    preamp_pol=graph.input("preamp_polymerase","cDNA PCR polymerase",MaterialKind.CATALYST)
+    preamp_pol=graph.input("preamp_polymerase",
+                          "Kapa HiFi HotStart Master Mix" if original else "cDNA PCR polymerase",
+                          MaterialKind.CATALYST)
     if original:
         preamp_input, preamp_state, preamp_geometry, stocks, preamp_scope = prepare_original_preamp(
             graph, switched, preamp_fwd, preamp_rev, preamp_pol)
@@ -471,39 +578,47 @@ def graph_for(protocol: str):
         preamp_scope = ()
     amplified=graph.product("amplified_cdna","amplified three-barcode cDNA",
                             MaterialKind.MOLECULAR,state=preamp_state)
-    graph.react("cdna_pcr","Amplify the representative cDNA duplex" if original else
+    graph.react("cdna_pcr","Amplify, remove capture beads and monitor remaining PCR to plateau" if original else
                 "Amplify captured template-switched cDNA",StepKind.PCR,
                 ((preamp_input,InputRole.TEMPLATE),(preamp_fwd,InputRole.STRUCTURAL),
                  (preamp_rev,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
-                (amplified,),geometry=preamp_geometry)
+                (amplified,), geometry=preamp_geometry,
+                source=f"{SPLIT_METHODS} p. 5, PCR" if original else source)
     if protocol=="SPLiT-seq":
-        transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
-        tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-        parental_strand = Construct(amplified.state.strands["top"].segs)
-        first_identity, = (part for part in parental_strand if part.feature == UMI_FEATURE)
-        insert_window = barcoded_first_strand(protocol, 3).segments[-1].top
-        insert, = (part for part in parental_strand
-                   if part.placeholder and part.top == insert_window)
-        retained = parental_strand.slice(first_identity.name, insert.name)
-        tagged_view = Scene()
-        tagged_view.strand("retained barcode-bearing candidate", [
-            role("unassigned native tagmentation boundary", inferred=True),
-            *retained,
-            role("unassigned distal fragment boundary", inferred=True),
-        ], label="INFERRED — fragment class retaining the cDNA barcodes")
-        tagged_view.note("retained barcode-bearing candidate", "The insert window is schematic. "
-                         "The barcode and UMI intervals follow the representative amplified cDNA. "
-                         "The native tagmentation junctions and opposite strand remain open.")
-        tagged_view.strand("other fragment classes", [
-            Segment("Other cDNA fragments", "[barcodes and adapter geometry unresolved]",
-                    placeholder=True, inferred=True),
-        ], label="Independent co-carried tagmentation products")
-        pcr_template=graph.product("tagged_cdna","tagmented three-barcode cDNA mixture",
-                                   MaterialKind.MOLECULAR,state=tagged_view)
-        graph.react("tagment","Tagment amplified barcoded cDNA",StepKind.TAGMENTATION,
-                    ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                     (tn5,InputRole.CATALYST)),(pcr_template,))
-        downstream_scope=("transposome","tn5","tagment")
+        preamp_beads = graph.input("preamp_spri", "0.8× SPRI for amplified cDNA",
+                                    MaterialKind.SELECTION, source=SPLIT_CUT_SOURCE)
+        cleaned_cdna = graph.product("cleaned_cdna", "Purified three-barcode cDNA duplex",
+                                     MaterialKind.MOLECULAR, state=amplified.state)
+        preamp_waste = graph.product("preamp_spri_waste", "Discarded preamp cleanup fraction",
+                                     MaterialKind.WASTE)
+        graph.react("clean_preamp", "Recover amplified cDNA by 0.8× SPRI",
+                    StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (preamp_beads, InputRole.SELECTION)),
+                    (cleaned_cdna, preamp_waste), source=SPLIT_CUT_SOURCE, changes_molecule=False)
+        graph.discard(preamp_waste, "Discarded fraction from preamp cleanup.")
+        transposome=graph.input("transposome","Nextera XT transferred adapter",
+                                MaterialKind.ADAPTER, source=SPLIT_CUT_SOURCE)
+        tn5=graph.input("tn5","Nextera XT Amplicon Tagment enzyme",MaterialKind.CATALYST,
+                       source=SPLIT_CUT_SOURCE)
+        tagged_view = split_seq_terminal_fragment(cleaned_cdna.state)
+        tagged=graph.product("tagged_cdna", "S5-tagged fragment retaining the round-3 end",
+                             MaterialKind.MOLECULAR, state=tagged_view, inferred=True,
+                             source=SPLIT_CUT_SOURCE)
+        other_fragments = graph.product("other_tagged_cdna", "Other tagmented fragment classes",
+                                        MaterialKind.MOLECULAR)
+        graph.react("tagment","INFERRED — tagment cDNA and track one barcode-retaining fragment",
+                    StepKind.TAGMENTATION,
+                    ((cleaned_cdna,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
+                     (tn5,InputRole.CATALYST)),(tagged, other_fragments), source=SPLIT_CUT_SOURCE)
+        stop = graph.input("tagment_neutralizer", "Nextera XT neutralization buffer",
+                           MaterialKind.CONDITION, source=SPLIT_CUT_SOURCE)
+        pcr_template = graph.product("neutralized_cdna", "Selected product in the neutralized mixture",
+                                     MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
+        graph.react("neutralize_tagment","Neutralize the tagmentation mixture",
+                    StepKind.QUENCHING, ((tagged,InputRole.TEMPLATE),
+                    (other_fragments,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),
+                    (pcr_template,), source=SPLIT_CUT_SOURCE, changes_molecule=False)
+        downstream_scope=(preamp_beads.id, "clean_preamp", cleaned_cdna.id, "transposome", "tn5",
+                          "tagment", stop.id, "neutralize_tagment")
     else:
         fragmentation=graph.input("fragmentation_mix","WGS enzymatic fragmentation mix",
                                   MaterialKind.CATALYST)
@@ -563,40 +678,51 @@ def graph_for(protocol: str):
                     state=Construct(reverse_parts, name="BC_0076 / TSBC07"),
                     source=source+(" Supplementary Table S3" if exact_micro
                                    else " Supplementary Table S12, General Oligonucleotides, BC_0076"))
-    pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    final = final_boundary(protocol)
-    if not exact_micro:
-        retained_strand = pcr_template.state.strands["retained barcode-bearing candidate"]
-        inner = complement_segments(retained_strand.segs[1:-1])
-        p7, i7, _ = rev.state.segments
-        copied_i7, copied_p7 = complement_segments((p7, i7))
-        final = Construct((
-            final.segments[0], *inner, final.segments[-3],
-            replace(copied_i7, name="TSBC07 reverse complement", inferred=True),
-            replace(copied_p7, name="BC_0076-derived P7 reverse complement", inferred=True),
-        ), name=final.name)
+    pol=graph.input("pcr_polymerase","Nextera PCR mix" if original else "library PCR polymerase",
+                    MaterialKind.CATALYST)
+    if exact_micro:
+        final = final_boundary(protocol)
+        geometry = PCRGeometry.exact(
+            final, PCRPrimer("BC_0027", MICRO_LIBRARY_FWD),
+            PCRPrimer("BC_0076 / TSBC07", MICRO_LIBRARY_REV),
+            statement="Supplementary Table S3 prints the complete terminal PCR pair.",
+        )
+    else:
+        final, geometry, reciprocal = split_seq_indexed_copies(pcr_template.state, fwd, rev)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                           inferred=not exact_micro,
                           source=source+(" Supplementary Table S3" if exact_micro
-                                        else " (full geometry not yet reconstructed)"))
+                                        else " Table S12 and inferred S5-retaining fragment"))
     graph.react("library_pcr","Build the indexed sequencing library",StepKind.PCR,
                 ((pcr_template,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
-                geometry=(PCRGeometry.exact(
-                    final, PCRPrimer("BC_0027", MICRO_LIBRARY_FWD),
-                    PCRPrimer("BC_0076 / TSBC07", MICRO_LIBRARY_REV),
-                    statement="Supplementary Table S3 prints the complete terminal PCR pair.")
-                    if exact_micro else PCRGeometry.unavailable(
-                        pcr_template.state,
-                        reason="Table S12 identifies BC_0076 as the selected representative TSBC07 primer. "
-                               "A successful copy contributes its adjacent P7 and i7 intervals to the "
-                               "library. The selected PCR product also retains the complementary barcode-bearing "
-                               "interval from the actual input. The prior BC_0062-derived round-3 "
-                               "head shares a 3′ suffix with BC_0076, but the retained candidate "
-                               "starts at the UMI. Table S12 does not locate the native fragment "
-                               "boundary relative to that head. Both occupied contacts on the "
-                               "incoming tagmented DNA remain open.")))
+                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,), geometry=geometry,
+                source=SPLIT_CUT_SOURCE if original else source)
+    if not exact_micro:
+        graph.annotate(DetailView("library_pcr", "Reciprocal BC_0118 primer contact",
+                                  reciprocal.statement, state=reciprocal))
+    retained_library = library
     if protocol=="SPLiT-seq":
+        cleanup = graph.input("library_spri", "0.7× SPRI for the indexed PCR aliquot",
+                              MaterialKind.SELECTION, source=SPLIT_CUT_SOURCE)
+        retained_library = graph.product("recovered_library", "Recovered indexed sublibrary",
+                                         MaterialKind.LIBRARY, state=library.state)
+        aliquot = graph.product("library_cleanup_aliquot", "40 µL indexed PCR aliquot",
+                                MaterialKind.LIBRARY, state=library.state)
+        residual = graph.product("library_residual_pcr", "Residual indexed PCR mixture",
+                                  MaterialKind.LIBRARY, state=library.state)
+        graph.react("allocate_final_cleanup", "Take 40 µL of the indexed PCR for purification",
+                    StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, residual),
+                    source=SPLIT_CUT_SOURCE, changes_molecule=False)
+        graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                                     "The source follows only the 40 µL aliquot."))
+        final_waste = graph.product("library_spri_waste", "Discarded library cleanup fraction",
+                                    MaterialKind.WASTE)
+        graph.react("recover_library", "Recover the indexed duplex from the PCR aliquot",
+                    StepKind.CLEANUP, ((aliquot, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                    (retained_library, final_waste), source=SPLIT_CUT_SOURCE, changes_molecule=False)
+        graph.discard(final_waste, "Discarded fraction from library cleanup.")
+        downstream_scope += (cleanup.id, "allocate_final_cleanup", aliquot.id, residual.id,
+                             "recover_library", retained_library.id)
         graph.annotate(SourceDiscrepancy(
             "pcr_reverse","Number of round-4 sublibrary index primers",
             (SourceClaim("Rosenberg et al. 2018 main text, Introduction (PMC7643870 JATS line 72)",
@@ -607,21 +733,22 @@ def graph_for(protocol: str):
                          "eight indexed Nextera tagmentation PCR primers, BC_0076-BC_0083 (TSBC07-TSBC14), all used with the single forward primer BC_0118 (N501)")),
             model_choice="The graph draws BC_0076 (TSBC07) as a representative reverse primer and does not choose a full index set.",
             evidence="Table S12 prints only eight distinct i7 primers and one i5 primer; the main text describes 24 possible and 14 used sublibrary barcodes.",
-            uncertainty="The gated methods supplement may list further index primers or explain the sublibrary indexing; it has not been read."))
+            uncertainty="The recovered Supplementary Materials p. 5 also names BC_0076–BC_0083. "
+                        "The additional orders and their sublibrary assignments remain open."))
     lengths=({"Read 1":74,"Read 2":86,"Index 1 (i7)":6}
-             if protocol=="microSPLiT" else {})
-    graph.sequence(library,SequencingPlan(
-        library=final if exact_micro else None,
-        primers=MICRO_SEQ_PRIMERS if exact_micro else (),
-        acquired_roles=(("Read 1","Read 2","Index 1 (i7)") if exact_micro else ("Read 1","Read 2")),
+             if protocol=="microSPLiT" else SPLIT_READ_LENGTHS)
+    graph.sequence(retained_library,SequencingPlan(
+        library=final,
+        primers=MICRO_SEQ_PRIMERS if exact_micro else SPLIT_SEQ_PRIMERS,
+        acquired_roles=("Read 1", "Read 2", "Index 1 (i7)") if exact_micro
+                       else ("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths=lengths,
-        read_uses={"Read 1":"include","Read 2":"extract",
-                   **({"Index 1 (i7)": "demultiplex"} if exact_micro else {})},
+        read_uses={"Read 1": "include", "Read 2": "extract", "Index 1 (i7)": "demultiplex"},
         limitation=("" if exact_micro else
-                    "The cultured-cell comparison sample GSM3017262 links to paired NextSeq 550 run SRR6750056. "
-                    "Its deposited mates are fixed at 66 and 94 bases, respectively. The published "
-                    "assay combines three cDNA barcode rounds with a fourth barcode introduced by PCR. "
-                    "Instrument cycles, fourth-barcode acquisition and native primer contacts remain unassigned.")))
+                    "The Supplementary Materials report MiSeq or NextSeq paired-end acquisition, "
+                    "with 66-base Read 1, 94-base Read 2 and a six-base sublibrary index read. "
+                    "The fixed N501 i5 is carried on the molecule. The depicted sequencing "
+                    "contacts are inferred from the representative indexed product.")))
     graph.declare_reviewed_scope(("fixed_cells","round1_primer","reverse_transcriptase",
       "reverse_transcribe","dna_ligase","round2_adapter","round2_splint","ligate_round2",
       "round3_adapter","round3_splint","ligate_round3",*allocation_scope,"streptavidin","capture","tso",

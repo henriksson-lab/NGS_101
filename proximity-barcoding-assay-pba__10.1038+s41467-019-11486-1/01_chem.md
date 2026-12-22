@@ -56,3 +56,59 @@ Figure 1c describes transfer of a standard amplification motif after complexTag.
 ## Local blocker contact
 
 The published Methods describe annealing the blocker to RCA products before reporter extension, and Supplementary Table 1 specifies its 20-base DNA core and five terminal 2′-O-methyl U residues. The core matches the last 20 bases of the source padlock and pairs to their reverse-complement window in the RCA product. The schematic now aligns the blocker and Ab1 reporter to the same representative repeat. The modified tail extends beyond the excerpt. Tail pairing, occupancy and the final polymerase stop remain unresolved. [Published PBA article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710248/)
+
+## Serum exosome library and read boundaries
+
+The representative human serum library uses compatible **unstarred**
+oligos from original Supplementary Table 1, pp. 10–11. The Methods
+give three stages with different primer names. The published sequences
+and selected archived reads support the following assignments as
+inferences. Ab1 illustrates the reporter structure. Its antibody
+identity and occurrence in this serum read file remain open.
+
+- Table 1 Universal primer 1 can copy the extended reporter from
+  its copied motif on the complexTag side. Universal primer 2 can
+  extend the resulting strand from the common antibody-conjugate
+  side. The two copies complete the TruSeq Read 1 and Read 2 arms.
+- The reported two-cycle indexing PCR is consistent with the unstarred
+  P5-D506 and P7-D703 orders. These add the full outer P5 and P7 regions
+  and their eight-base index words. The 15-cycle library PCR can prime
+  within the installed ends using the full P5 and P7 orders listed
+  after the Universal primers. Pooling and QIAquick recovery carry the
+  indexed duplex to the sequencer. The source does not establish
+  an additional fresh polymerase in this last mix.
+
+The published Data availability statement identifies Figshare
+10.6084/m9.figshare.7956023. The selected file is
+Serum_exosomes_#2.fastq.gz, file 14808791. In the first 20,000
+records from compressed bytes 0–2,097,151, all Read 1 sequences are
+76 bases, with instrument/run/flow cell NB501365:226:H75YJBGX7.
+18,230 headers carry CGCTCATT+TAAGATTA, the reverse complements of
+printed P7-D703 AATGAGCG and P5-D506 TAATCTTA. The header records the
+index values. Exact sequencing primer orders and instrument cycle
+masks remain inferential.
+
+18,024 of the 20,000 reads have the exact 21-base common reporter
+capture arm immediately after the 15-base complexTag. Among those
+18,024, 16,897 have the exact 24-base opposite reporter contact and
+first four copied adapter bases starting at base 53. 17,406 have the
+exact AGAT at bases 73–76. This places the compatible moleculeTag
+at bases 37–44 and proteinTag at bases 45–52. The 76-base register is
+an archive observation. The complete physical ends and primer
+identities are inferred from the unstarred orders, the PCR route and
+the compatible deposited intervals. Readout from the separate MiSeq
+run remains open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710248/)
+[Official original FASTQ deposit](https://figshare.com/articles/dataset/FASTQ_files/7956023)
+
+## Round 2026-12-20 prose review (unresolved-primers queue)
+
+🟢 The RCA primer is fully specified: the published Methods (PMC6710248 line 167)
+state that the RCA primer is "the same oligonucleotide used as ligation template",
+whose whole Table 1 sequence the model already uses. What the Methods do not report
+is how much template oligo survives the Exo I/Exo III treatment, and therefore how
+much primer is added to bring it to 100 nM; the page now says exactly that instead
+of "unassigned". The graph labels, which had been written without spaces, were
+rewritten as readable text, and temperatures, times and amounts were moved from
+step and reagent labels into condition inputs (exonuclease, RCA, UNG, PCR program
+and T4 extension steps). Table 1 does not say which antibody carries the Ab1 tag.

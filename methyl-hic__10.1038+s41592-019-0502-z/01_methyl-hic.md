@@ -87,3 +87,130 @@ supernatant to a column, treating the retained beads with the named
 buffers, and combining the column eluate with the beads for PCR.
 The graph follows these paths explicitly. The main Methods’ shorter
 description does not resolve class-specific bead or column recovery.
+
+## Bulk contact daughter and matched sequencing deposit
+
+The published bulk protocol fills two recessed DpnII ends with Klenow and biotin-14-dATP in the nucleotide mix. The compatible blunt ends can ligate to create one GATCGATC contact. The diagram shows one inferred strand carrying both local adapter junctions. Its left T comes from the compatible adapter and its right A comes from dA-tailing. Those bases and the contact region carry through conversion and PCR. The representative converted contact contains physical U where unprotected C converted. The copied library shows T at those positions. The PCR output also retains possible conversion templates and lambda-control products before the size-selection window. [Published Supplementary Protocol, Biotin Fill-in, Adapter Ligation, Conversion and Final PCR](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-019-0502-z/MediaObjects/41592_2019_502_MOESM1_ESM.pdf)
+
+GSE119171 identifies F123 bulk Methyl-HiC Rep1 as GSM3359960 and SRX4626250. All 48 extraction records repeat the same cytosine-methylated TruSeq sentence verbatim, including GSM3359970, whose published single-cell preparation instead uses indexed random priming and Adaptase. The replicated sentence leaves the bulk adapter’s subtype, protection, index and complete ends unresolved. The bulk supplement independently establishes a ligated indexed Illumina adapter and TruSeq-named PCR primers. [Original GEO source record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3359960) · [GEO family SOFT](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE119nnn/GSE119171/soft/GSE119171_family.soft.gz)
+
+The matched experiment deposits two application reads for each spot in HiSeq 2500 runs SRR7770795–SRR7770797. Their respective mean mate lengths are 99.51 and 99.48, 99.02 and 99.05, and 99.03 and 99.06 bases. The archive reports different lengths within each run. The supplement’s 2 × 100 preparation reference and the deposited statistics leave exact instrument cycles and index acquisition open. The Methods report balanced-library or PhiX co-sequencing for bisulfite libraries and paired-end sequencing across the study. Only metadata was inspected in this round pending review of the still-unresolved applicable adapter source chain. [SRA experiment and run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7770795&rettype=full&retmode=xml) · [Published Methods, Sequencing of DNA libraries](https://doi.org/10.1038/s41592-019-0502-z)
+
+ENA independently links the same three runs to BioSample SAMN09930050 and
+SRA sample SRS3727784. In SRR7770795, the nominal 200-base spot lists forward
+and reverse application read starts at bases 1 and 101. The run report lists
+two archive-generated FASTQs per run and leaves the submitted-file fields
+empty. The original NCBI experiment package identifies paired submitted
+files for the three runs with stems `JL_D3_1`, `JL_D3_3` and `JL_D3_4`, each
+followed by `.R1.fastq.bz2` or `.R2.fastq.bz2`. These are useful identifiers
+for a sample-sheet lookup. The file names contain no interpretable index
+sequence and the archive package lists no separate index file.
+[ENA run original XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7770795) ·
+[ENA experiment file report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX4626250&result=read_run) ·
+[NCBI original experiment package](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR7770795&rettype=full&retmode=xml)
+
+MOESM1 gives NEB Quick Ligase M2200 for the contact DNA’s on-bead adapter
+ligation. The control route uses independent unmethylated lambda DNA
+(Promega D1501). The main Methods report sonication, ligation with the same
+adapter stock and a 0.5% spike-in before conversion. The lambda-specific end
+preparation, ligase and occupied contacts remain open.
+[Published MOESM1, Adapter Ligation and Bisulfite Conversion](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-019-0502-z/MediaObjects/41592_2019_502_MOESM1_ESM.pdf)
+
+The bulk supplement specifies double AMPure selection after PCR. It reports
+a bead ratio notation of 0.6–0.15 and a product range mainly 400–700 bp.
+The model shows the inferred two-sided fraction path. The representative
+copied duplex remains in the first supernatant and is recovered from the
+second bead fraction. The supplement leaves the ratio denominator and
+fraction recoveries open. It subsequently calls for qPCR and fragment
+analysis to assess the selected library. The main Methods identify the
+fragment analyzer as an Agilent TapeStation. The model routes measurements
+from an analytical aliquot to the pooling step and carries the same selected
+duplex in the retained aliquot. The exact allocation, acceptance thresholds
+and loading quantity for this replicate remain open. The bulk protocol says
+to start the preceding uracil-tolerant PCR at 10 cycles. It does not report
+the executed count for this replicate.
+[Published MOESM1, Final PCR Amplification and Purification steps 2–3](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-019-0502-z/MediaObjects/41592_2019_502_MOESM1_ESM.pdf)
+
+The study pools bisulfite-converted libraries with at least 50% balanced
+libraries or PhiX. SRX4626250 identifies the HiSeq 2500 for the selected
+F123 replicate. The pool preserves the selected contact duplex. The
+particular balancing material is unassigned for its three runs. The study
+reports flow-cell clustering after pooling and before sequencing. The
+diagram carries the known F123 sequence window into a representative
+cluster strand. The surface contact, cluster mode and exact reagent kit
+remain open. The
+published Bhmem analysis trims adapters and low-quality bases with
+Trimmomatic after acquisition. The paper does not establish that this
+analysis step produced the variable lengths in the deposited files.
+[Published Methods, Sequencing of DNA libraries and Methyl-HiC read mapping by Bhmem](https://doi.org/10.1038/s41592-019-0502-z)
+
+The March 2018 HiSeq 2500 System Guide distinguishes High Output clustering
+on a cBot from Rapid Run options and provides a sample-sheet field for indexed
+runs. Its recipe distinguishes the cycles performed from the bases analyzed.
+The F123 archive records do not specify which run mode, recipe or index
+settings were used. [Illumina 15035786 v02, printed pp. 5–6 and 50–51](https://acmerevival.com/wp-content/uploads/2021/09/08-Illumina-HiSeq-2500-DNA-Sequencing-Laboratory-System-Manual.pdf)
+
+## Bulk F123 follow-up — conversion and the TruSeq family
+
+The main bulk Methods name EZ DNA Methylation-Gold D5005. The combined
+supplement inventory also lists the EZ-96 Methylation-Direct deep-well kit
+D5023, and the separately headed single-cell procedure directs readers to
+the EZ96 Direct manual. The period Zymo catalogue lists these as different
+products. The validated D5005 revision 2.1.5 (2021-07-28) recovers
+bisulfite-treated DNA on a spin column and uses M-Desulphonation Buffer
+before elution. The diagram uses that operation as a same-SKU inference
+for the bulk column route. The historical manual revision remains open.
+The supplement's separate retained-bead treatment says “dephos buffer”.
+Its exact identity and chemistry remain open, as does fraction-specific
+recovery. [Published Methods](https://doi.org/10.1038/s41592-019-0502-z) ·
+[Zymo Gold D5005/D5006 manual, pp. 8–9](https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf) ·
+[Zymo 2017–2018 catalogue, pp. 14–15](https://files.zymoresearch.com/pdf/2017_2018_Catalog.pdf)
+
+The 2015 Illumina v00 sequence reference provides two positive comparators.
+The HT group (p. 15) has separate D501–D508 i5 and D701–D712 i7 adapter arms
+with eight-base indexes. The LT/v1/v2 group (p. 16) has a universal arm and a
+six-base indexed arm. Their fixed P5/P7 and genomic-read regions are shared
+commercial reference intervals. The bulk supplement's generic indexed
+adapter and TruSeq-named primers leave the actual ligated stock, PCR primer
+orders, cytosine protection and resulting sequencing contacts open. The
+separate WGBS and single-cell orders supply no missing bulk arm. [Illumina
+Adapter Sequences #1000000002694 v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+
+The full Rao predecessor's bibliography identifies its step-60 reference as
+*Preparing Samples for Sequencing Genomic DNA Using the Genomic DNA Sample
+Prep Oligo Only Kit*, Illumina 1003492 Rev. A (2007). It is distinct from
+the separately reviewed ChIP guide, part 11257047 Rev. A. The recovered 1003492 Rev. A lists Genomic Adapter Oligo Mix 1000521 and
+PCR Primers 1.1 and 2.1 (1000537 and 1000538). Rao cites it in step 60 for
+PCR with local changes, and introduces an unspecified indexed adapter in
+step 54. Li names TruSeq PCR primers and uses KAPA Uracil+ after conversion.
+The matched F123 adapter and primer orders, distal ends and sequencing
+contacts remain open. No reads were sampled.
+[Recovered Illumina 1003492 Rev. A, pp. 3–5 and 12–15](https://web.archive.org/web/20150511051555id_/http://support.illumina.com/content/dam/illumina-support/documents/myillumina/ee4267b1-4dc8-4692-b7db-ac55b8637de3/genomic_dna_sample_prep_oligoonly_1003492_rev_a.pdf)
+
+## Inferred methylated TruSeq library ends — 2026-12-20
+
+Under the project decision that standard Illumina adapters and primers need no exact
+study revision, the bulk schematic now draws the library ends as 🟡 inferred standard
+TruSeq chemistry:
+
+- 🟢 MOESM1 bulk Adapter Ligation step 19 adds an “Illuminar Adapter”; step 18 uses a
+  different adapter index for each split; the reagent list names “TruSeq PCR Primers”
+  and KAPA HiFi HotStart Uracil+. The article's WGBS Methods and the GEO extraction
+  protocol describe cytosine-methylated Illumina TruSeq adapters.
+- 🟡 Adapter: TruSeq Universal Adapter `{{= illumina.TRUSEQ_P5_FULL }}` (3′ dT) and the
+  5′-phosphorylated indexed strand `{{= illumina.CANONICAL_ARM_READ2 }}` + i7 +
+  `{{= illumina.P7_RC }}` (Illumina Adapter Sequences 1000000002694 v00, TruSeq LT),
+  drawn with 5-methyl-dC. Conversion precedes PCR, so the TruSeq primers can only
+  anneal if the adapter cytosines are protected. The i7 is a
+  {{= methyl_hic.INDEX_PLACEHOLDER_NT }}-position placeholder with an `unknown` feature.
+- 🟡 Conversion changes only the drawn junction cytosines (unprotected); the arms keep
+  their sequence.
+- 🟡 PCR: TruSeq-compatible P5 primer `{{= illumina.TRUSEQ_P5_FULL }}` and P7 primer
+  `{{= methyl_hic.P7_PRIMER }}` on the converted contact strand (`PCRGeometry.exact`).
+- 🟡 Readout: TruSeq Read 1, Index 1 and Read 2 contacts land on the daughter library;
+  index acquisition is declared unassigned.
+
+No published discrepancy surfaced: the bulk supplement names TruSeq primers for this
+route. Still open: the F123 adapter stock (LT or HT), i7 member and width, index
+acquisition and primer stocks. A matching sample sheet or index-read FASTQ for the
+JL_D3 stems would resolve the i7 interval.

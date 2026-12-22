@@ -1,10 +1,11 @@
 """HiRES joint Hi-C and RNA library, as described by the author protocol."""
-from dataclasses import replace
-
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from copy import deepcopy
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement_segments
 from protocol_model import role
-from protocol_graph import AnnotationSlot, DetailView, Terminal, Disposition
+from protocol_graph import Terminal, Disposition
+import illumina as il
+import nextera as nx
 import seqprimers as sp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE = 'HiRES — single-cell Hi-C and RNA-seq'
@@ -14,16 +15,20 @@ SUMMARY = ('The same paired 150-base read layout supplies DNA-contact and transc
            'Both start in the same sorted nucleus. MboI digestion and proximity ligation '
            'create the joined DNA, and GAT5-RT attaches the handle and UMI to the cDNA '
            'before the nucleus is sorted.')
-CAVEAT = "This schematic follows the authors' Bio-protocol (doi:10.21769/BioProtoc.4886) and GEO GSE223917 sample records. The Science full text and supplement are pending source review. INFERRED — the RNA-P7 enrichment view shows the 23-base landing computed from the published RNA-P7 and GAT5-RT sequences, on a transcript-derived strand that retains this interval. Native TruePrep oligos, the opposite i5 landing, selected index-member bases and acquired index cycles remain unresolved. The two read classes come from one physical library."
-UMI_FEATURE = feature('hires_umi', 'umi', 'random', note='GAT5-RT N8; sourceGEO deduplication association, not GAT5-7N priming window')
-I5_FEATURE = feature('hires_i5', 'sample_index', 'unknown', note='well-specificUD primer; member/physicalwidth unassigned')
-I7_FEATURE = feature('hires_i7', 'sample_index', 'unknown', note='well-specificUD primer; member/physicalwidth unassigned')
-CONTACT = Construct([role('native TruePrep/PCR endA'), role('MboI-derived DNAcontact insert'), role('native i5 endcontext', molecular_feature=I5_FEATURE), role('native i7 endcontext', molecular_feature=I7_FEATURE)], name='HiRES contact read-class reference')
-RNA = Construct([role('native RNA-P7/PCR endA'), role('GAT5-RT N8UMI lineage', length_bp=8, molecular_feature=UMI_FEATURE), role('RNA-derived insert'), role('native i5 endcontext', molecular_feature=I5_FEATURE), role('native i7 endcontext', molecular_feature=I7_FEATURE)], name='HiRES transcript read-class reference')
-FINAL_LIBRARY = None
-FINAL_LIBRARIES = (('Contact read-class reference', CONTACT, (), 'Computational class from one physicaljointlibrary; native strandassembly unassigned.', 'PE150; native index acquisition unassigned.'), ('Transcript read-class reference', RNA, (), 'Computational class from samejointlibrary; native RNA-P7junction unassigned.', 'RNA reads recognized by sourceGAT5RT arm nearRead2; RNARead1aligned.'))
-SEQ_PRIMERS = ()
-SHOW_READ_CONTENT = False
+CAVEAT = (
+    "This model follows the original authors’ Bio-protocol and endogenous mouse study record. "
+    "The named Illumina UD stock families support both fixed flow-cell ends in the representative contact "
+    "and transcript products. TruePrep loaded oligo orders, exact well members and native index acquisition "
+    "remain open. The Science article and supplementary-methods PDF remain blocked; its Tables S1–S2 "
+    "list per-cell read counts and metadata but no library oligos or run settings."
+)
+UD_SOURCE = ("Illumina DNA/RNA UD Tagmentation sets A–D (20091654/56/58/60), "
+             "product listing and official Illumina UD Indexes adapter sequence table")
+TRUEPREP_SOURCE = "Vazyme TruePrep TD501/502/503 V2 manual, Workflow and Library Structure, pp. 2 and 5"
+UMI_FEATURE = feature("hires_umi", "umi", "random", note="Eight bases inherited from GAT5-RT.")
+I5_FEATURE = feature("hires_i5", "sample_index", "unknown", note="10-base well index; member open.")
+I7_FEATURE = feature("hires_i7", "sample_index", "unknown", note="10-base well index; member open.")
+SEQ_PRIMERS = (sp.NEXTERA["R1"], sp.NEXTERA["R2"])
 JOINT_READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
 JOINT_READ_USES = {"Read 1": "include", "Read 2": "extract_then_include"}
 JOINT_READ_CONTENT = {
@@ -72,28 +77,59 @@ def mixture(stage):
         dna = [Segment('MboI5′GATC', 'GATC'), role('restrictionfragmentbody; independentopposite fragments unassigned')]
     elif stage == 'copied':
         dna = [role('original nuclear genomicDNA; not yet digested or randomly primed')]
-    elif stage in ('ligated', 'lysed'):
-        dna = [role('locusA'), Segment('unfilled MboI religation junction', 'GATC'), role('locusB')]
+    elif stage in ('ligated', 'lysed', 'amplified', 'tagged', 'extended', 'enriched', 'indexed'):
+        dna = [role('locus A'), Segment('MboI proximity ligation junction', 'GATC'), role('locus B')]
     else:
         dna = [role('native random-primer-derived contactDNA; full strand/endassembly unassigned')]
 
-    if stage in ('enriched','indexed'): dna.append(role('native i5-bearing DNA/carryover classes',molecular_feature=I5_FEATURE))
-    if stage == 'indexed': dna.append(role('native i7-bearing DNA/carryover classes',molecular_feature=I7_FEATURE))
     sc.strand('DNA', dna, label='actual DNA/contact lineage; ' + stage)
     if stage == 'digested':
         opposite=complement_segments([dna[1]])
         sc.anneal('DNA opposite',opposite,to='DNA',pair=(opposite[0].name,dna[1].name),unpaired=(opposite[0].name,),mod5='p',label='opposite restriction strand; native extents unassigned')
         sc.overhang('DNA',dna[0].name,polarity='5-prime',owner='substrate',text='sourceMboI5′GATC cohesive end')
     cdna = [*rt_parts(), role('antisense transcript cDNA')]
-    if stage in ('tagged', 'extended', 'enriched', 'indexed'):
-        cdna.append(role('native TruePrep/RNA-P7extension footprint; gap/strand/retention unassigned'))
-    if stage in ('enriched', 'indexed'):
-        cdna.append(role('installed i5 primer lineage; member/extent unassigned', molecular_feature=I5_FEATURE))
-    if stage == 'indexed':
-        cdna.append(role('installed i7 primer lineage; member/extent unassigned', molecular_feature=I7_FEATURE))
     sc.strand('cDNA', cdna, label='independent RNAderivedDNA/copy population; ' + stage)
     sc.strand('originals', [role('possible original RNA, genomic/cDNAtemplates, randomprimers and nonproductive tag products; recovery unresolved')], label='independent residualorigins; copying/nonamplification not disposal')
     return sc
+
+def _index_primer(side):
+    is_i5 = side == "i5"
+    return Construct([
+        Segment("P5" if is_i5 else "P7", il.P5 if is_i5 else il.P7),
+        Segment(side + " well index", "N" * 10, "cbc", placeholder=True,
+                feature=I5_FEATURE if is_i5 else I7_FEATURE),
+        Segment(side + " recognition handle", nx.S5 if is_i5 else nx.S7),
+    ], name=f"Illumina {side} UD primer family")
+
+
+def _template_classes():
+    left = [Segment("s5 recognition handle", nx.S5, inferred=True),
+            Segment("s5 mosaic end", nx.ME, inferred=True)]
+    right = [Segment("s7 recognition handle", nx.S7, inferred=True),
+             Segment("s7 mosaic end", nx.ME, inferred=True)]
+    locus_a = Segment("contact locus A", "X" * 14, placeholder=True)
+    locus_b = Segment("contact locus B", "X" * 14, placeholder=True)
+    contact = Construct([
+        *left, locus_a, Segment("MboI proximity ligation junction", "GATC"),
+        locus_b, *complement_segments(right),
+    ], name="Representative gap-completed contact fragment")
+    rt = [Segment("GAT5-RT classifier", RNA_P7_SITE), *rt_parts()[1:],
+          Segment("transcript-derived insert", "X" * 28, placeholder=True)]
+    transcript = Construct([*left, *complement_segments(rt)],
+                           name="Representative transcript template for RNA-P7")
+    return contact, transcript
+
+
+def _remember_duplex(scene, name, template):
+    scene.strand(name, list(template), label=template.name)
+    mate = complement_segments(list(template))
+    scene.anneal(name + " opposite strand", mate, to=name,
+                 pair=(mate[-1].name, template.segments[0].name))
+
+
+def _finish_copy(template, primer, anneal_nt, statement, name):
+    return PrimerExtension(template, primer, anneal_nt, statement).product(name)
+
 
 def protocol_graph():
     source = 'Chen et al. 2023: https://doi.org/10.21769/BioProtoc.4886'
@@ -124,7 +160,8 @@ def protocol_graph():
     gat5_7n = g.input('gat5_7n', 'published GAT5-7N primer', MaterialKind.OLIGO, state=_oligo('GAT5-7N', GAT5_7N))
     polymerase = g.input('polymerase', 'Deep Vent (exo-) polymerase, ThermoPol buffer', MaterialKind.CATALYST)
     amplified = g.product('amplified', 'joint single-nucleus amplicons', MaterialKind.MOLECULAR, state=mixture('amplified'))
-    g.react('preamp', 'Amplify contact DNA and transcript cDNA in one well (9 stepped random-priming cycles, then 14 cycles)', StepKind.PCR, ((lysed, InputRole.TEMPLATE), (gat5, InputRole.STRUCTURAL), (gat5_7n, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(lysed.state, reason='Actualmixed contactDNA/ss-cDNA/possibleRNA precursor; native randompriming/firstcycle geometry bounded.'))
+    preamp_program = g.input('preamp_program', '9 stepped random-priming cycles, then 14 cycles', MaterialKind.CONDITION)
+    g.react('preamp', 'Amplify contact DNA and transcript cDNA in one well', StepKind.PCR, ((lysed, InputRole.TEMPLATE), (gat5, InputRole.STRUCTURAL), (gat5_7n, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST), (preamp_program, InputRole.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(lysed.state, reason='Actualmixed contactDNA/ss-cDNA/possibleRNA precursor; native randompriming/firstcycle geometry bounded.'))
     transposome = g.input('transposome', 'TruePrep V2 TTE Mix V50 in TTBL', MaterialKind.ADAPTER, inferred=True, source=source + ' (native adapter oligos unassigned)')
     tn5 = g.input('tn5', 'TruePrep transposase (55 °C 10 min; 0.2% SDS stop)', MaterialKind.CATALYST)
     water = g.input('preamplification_diluent', 'Water for dilution of the per-well PCR product', MaterialKind.CONDITION)
@@ -142,9 +179,17 @@ def protocol_graph():
             changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Use of the remaining stock is unassigned.'))
     g.declare_reviewed_scope(('preamplification_diluent', 'dilute_preamplification', 'allocate_tagment_input'), source)
+    contact_template, transcript_template = _template_classes()
+    tagged_view = mixture("tagged")
+    for direction, arm in (("s5", nx.S5), ("s7", nx.S7)):
+        tagged_view.strand("inferred " + direction + " transfer", [
+            Segment(direction + " recognition arm", arm, inferred=True),
+            Segment("mosaic-end window", nx.ME, inferred=True),
+            role("linked interior DNA from either original class"),
+        ], label="TruePrep-compatible transfer window; cut register open")
     tagged = g.product('tagged', 'Tagmentation mixture containing candidate joint library products',
                        MaterialKind.MOLECULAR, inferred=True,
-                       source=source + ' (native adapter oligos unassigned)', state=mixture('tagged'))
+                       source=source + '; ' + TRUEPREP_SOURCE, state=tagged_view)
     g.react('tagment', 'Tagment the selected aliquot', StepKind.TAGMENTATION,
             ((selected, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
              (tn5, InputRole.CATALYST)), (tagged,))
@@ -166,8 +211,8 @@ def protocol_graph():
     g.react('enrichment_mix_inventory', 'Identify the constituents of the prepared RNA-P7 master mix',
             StepKind.GENERIC, ((enrichment_mix, InputRole.TEMPLATE),),
             (rna_p7, pcr_pol, nucleotides, pcr_buffer), changes_molecule=False, source=pcr_source)
-    i5 = g.input('i5', 'Well-specific i5 UD index primer', MaterialKind.OLIGO,
-                 source=pcr_source, inferred=True)
+    i5 = g.input("i5", "Well-specific Illumina i5 UD primer family", MaterialKind.OLIGO,
+                 state=_index_primer("i5"), inferred=True, source=UD_SOURCE)
     prepared = g.product('prepared_enrichment_mix', 'SDS-stopped DNA with the assembled i5/RNA-P7 mix',
                          MaterialKind.MOLECULAR, state=tagged.state)
     g.react('assemble_enrichment_mix', 'Add i5 and the RNA-P7 master mix to the retained well',
@@ -177,61 +222,71 @@ def protocol_graph():
             (prepared,), changes_molecule=False, source=pcr_source)
     thermal = g.input('enrichment_initial_extension', 'Reported pre-cycle extension at 72 °C for 3 min',
                       MaterialKind.CONDITION, source=pcr_source)
-    extended_view = mixture('extended')
-    retained_cdna = prepared.state.strands['cDNA'].segs
-    local_region = retained_cdna[:len(rt_parts()) + 1]
-    extended_view.strand('RNA-P7 target', complement_segments(local_region),
-                         label='INFERRED — retained complementary transcript-derived strand')
-    extended = g.product('extended', 'Same enrichment mixture after the pre-cycle extension',
+    extended_view = mixture("extended")
+    _remember_duplex(extended_view, "contact template", contact_template)
+    _remember_duplex(extended_view, "RNA-P7 target", transcript_template)
+    extended = g.product("extended", "Same enrichment mixture after the pre-cycle extension",
                          MaterialKind.MOLECULAR, state=extended_view, inferred=True)
-    g.react('initial_extension', 'Run the pre-cycle extension in the assembled enrichment reaction',
+    g.react("initial_extension", "Complete the compatible inner contacts in the initial extension",
             StepKind.EXTENSION, ((prepared, InputRole.TEMPLATE), (thermal, InputRole.CONDITION),
-                                 (pcr_pol, InputRole.CATALYST)),
-            (extended,), source=pcr_source)
-    g.declare_reviewed_scope((enrichment_mix.id, 'enrichment_mix_inventory', 'assemble_enrichment_mix',
+                                 (pcr_pol, InputRole.CATALYST)), (extended,),
+            source=pcr_source + "; " + TRUEPREP_SOURCE)
+    g.declare_reviewed_scope((enrichment_mix.id, "enrichment_mix_inventory", "assemble_enrichment_mix",
                               thermal.id), pcr_source)
-    def rna_p7_contact(template):
-        return StrandPCRGeometry(
-            template.state, (PCRStrandContact('RNA-P7 target', rna_p7.id, rna_p7.state,
-                                               len(RNA_P7_SITE)),),
-            'The printed RNA-P7 3′ arm pairs to the GAT5-RT-derived portion of a '
-            'retained transcript copy. Native TruePrep boundaries and the '
-            'opposing index-primer contacts remain open.', template_id=template.id)
-
-    enrichment_geometry = rna_p7_contact(extended)
-    rna_p7_copy = enrichment_geometry.bindings()[0].product('RNA-P7-derived copy')
-    enriched_view = mixture('enriched')
-    enriched_view.strand('RNA-P7 product', rna_p7_copy.segments,
-                         label='INFERRED — RNA-P7 copy, one class in the mixture')
-    enriched_view.strand('RNA-P7 target', extended.state.strands['RNA-P7 target'].segs,
-                         label='INFERRED — possible retained parent of the RNA-P7 copy')
-    enriched = g.product('enriched', 'i5-extended products with RNA-P7-enriched cDNA reads',
-                         MaterialKind.MOLECULAR, inferred=True, source=pcr_source,
-                         state=enriched_view)
-    g.react('enrich_pcr', 'INFERRED — RNA-P7 landing during five-cycle RNA-P7/i5 enrichment',
+    enrichment_statement = (
+        "The kit-matched i5 primer contacts the s5 side. The printed RNA-P7 primer contacts "
+        "the exact 23-base GAT5-RT region of the complementary transcript template."
+    )
+    enrichment_geometry = StrandPCRGeometry(extended.state, (
+        PCRStrandContact("contact template opposite strand", i5.id, i5.state, len(nx.S5)),
+        PCRStrandContact("RNA-P7 target", rna_p7.id, rna_p7.state, len(RNA_P7_SITE)),
+    ), enrichment_statement, template_id=extended.id)
+    contact_copy, transcript_copy = enrichment_geometry.bindings()
+    dna_i5 = contact_copy.product("P5-bearing contact intermediate")
+    rna_p7_copy = transcript_copy.product("RNA-P7-derived transcript copy")
+    rna_i5 = _finish_copy(rna_p7_copy, i5.state, len(nx.S5), enrichment_statement,
+                          "P5-bearing transcript intermediate")
+    enriched_view = mixture("enriched")
+    _remember_duplex(enriched_view, "contact after i5 PCR", dna_i5)
+    _remember_duplex(enriched_view, "transcript after i5 PCR", rna_i5)
+    enriched = g.product("enriched", "i5-amplified classes with opposite s7 recognition sites",
+                         MaterialKind.MOLECULAR, inferred=True, source=pcr_source, state=enriched_view)
+    g.react("enrich_pcr", "Enrich the transcript class and install P5 on compatible products",
             StepKind.PCR, ((extended, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL),
                            (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
             (enriched,), source=pcr_source, geometry=enrichment_geometry)
-    i7 = g.input('i7', 'well-specific i7 UD index primer', MaterialKind.OLIGO, inferred=True, source=source + ' (index member bases unavailable)')
-    indexing_mix = g.product('prepared_indexing_mix',
-                             'Enrichment reaction with i7 added to the same well',
+    i7 = g.input("i7", "Well-specific Illumina i7 UD primer family", MaterialKind.OLIGO,
+                 state=_index_primer("i7"), inferred=True, source=UD_SOURCE)
+    indexing_mix = g.product("prepared_indexing_mix", "Same enrichment reaction plus the i7 index primer",
                              MaterialKind.MOLECULAR, state=enriched.state)
-    g.react('assemble_indexing_mix', 'Add the well-specific i7 primer to the enrichment reaction',
+    g.react("assemble_indexing_mix", "Add the well-specific i7 primer to the enrichment reaction",
             StepKind.GENERIC, ((enriched, InputRole.TEMPLATE), (i7, InputRole.STRUCTURAL)),
             (indexing_mix,), changes_molecule=False, source=pcr_source)
-    g.declare_reviewed_scope(('assemble_indexing_mix',), pcr_source)
-    indexed_view = mixture('indexed')
-    rna_p7_product = indexing_mix.state.strands['RNA-P7 product']
-    indexed_view.strand('RNA-P7 product', rna_p7_product.segs,
-                        label='INFERRED — RNA-P7-derived interval retained in the per-well mixture')
-    indexed = g.product('indexed', 'per-well dual-indexed HiRES library', MaterialKind.LIBRARY,
-                        inferred=True, source=source + ' (TruePrep adapter bases unavailable)',
+    g.declare_reviewed_scope(("assemble_indexing_mix",), pcr_source)
+    index_statement = (
+        "The two representative i5 products share an s7 target for i7. The contact fragment inherits "
+        "that target from TruePrep. RNA-P7 supplies it for the selected transcript fragment."
+    )
+    index_geometry = StrandPCRGeometry(indexing_mix.state, (
+        PCRStrandContact("contact after i5 PCR", i7.id, i7.state, len(nx.S7)),
+        PCRStrandContact("transcript after i5 PCR", i7.id, i7.state, len(nx.S7)),
+    ), index_statement, template_id=indexing_mix.id)
+    indexed_view = mixture("indexed")
+    contact_bottom, transcript_bottom = (binding.product() for binding in index_geometry.bindings())
+    contact_library = _finish_copy(contact_bottom, i5.state, len(nx.S5), index_statement,
+                                   "HiRES contact DNA library class")
+    transcript_library = _finish_copy(transcript_bottom, i5.state, len(nx.S5), index_statement,
+                                      "HiRES transcript DNA library class")
+    _remember_duplex(indexed_view, "contact DNA library", contact_library)
+    _remember_duplex(indexed_view, "transcript DNA library", transcript_library)
+    indexed = g.product("indexed", "Per-well dual-indexed HiRES library",
+                        MaterialKind.LIBRARY, inferred=True, source=source + "; " + UD_SOURCE,
                         state=indexed_view)
-    g.react('index_pcr', 'Run 5 index PCR cycles with i5, RNA-P7 and KAPA HiFi carried over',
+    g.react("index_pcr", "Install P7 through the shared s7 contacts in the same well",
             StepKind.PCR, ((indexing_mix, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                            (i7, InputRole.STRUCTURAL), (rna_p7, InputRole.STRUCTURAL),
                            (pcr_pol, InputRole.CATALYST)), (indexed,),
-            geometry=rna_p7_contact(indexing_mix), source=pcr_source)
+            geometry=index_geometry, source=pcr_source)
     pool_source = "Authors' Bio-protocol 4886, Procedure H, step 15"
     peer_view = Scene()
     peer_view.strand("peer libraries", [
@@ -239,35 +294,23 @@ def protocol_graph():
     ], label="Separate library contributions with their own well indexes")
     others = g.input('other_well_libraries', 'Other independently indexed wells',
                      MaterialKind.LIBRARY, state=peer_view, source=pool_source)
-    pool_view = Scene()
-    for stock in (indexed, others):
-        for name, strand in stock.state.strands.items():
-            pool_view.strand(name, strand.segs, label=strand.label)
+    pool_view = deepcopy(indexed.state)
+    for name, strand in others.state.strands.items():
+        pool_view.strand(name, strand.segs, label=strand.label)
     pooled = g.product('pooled', 'Same sequencing pool contains independently indexed well libraries',
                        MaterialKind.LIBRARY, state=pool_view)
     g.react('pool_wells', 'Pool indexed wells', StepKind.POOL,
             ((indexed, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pooled,),
             changes_molecule=False, source=pool_source)
     ampure = g.input('ampure', '0.6x then 0.15x AMPure XP double-sided selection', MaterialKind.SELECTION)
-    joint = g.product('joint_library', 'pooled, size-selected joint HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=pooled.state)
+    joint = g.product('joint_library', 'pooled, size-selected joint HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + '; ' + UD_SOURCE, state=pooled.state)
     size_waste = g.product('size_waste', 'fragments outside the bead size window and leftover primers', MaterialKind.WASTE)
     g.react('pool_select', 'Size-select the indexed well pool with AMPure XP', StepKind.CLEANUP,
             ((pooled, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
             (joint, size_waste), changes_molecule=False, source=pool_source)
     g.discard(size_waste, 'removed by the double-sided AMPure selection')
     g.sequence(joint, SequencingPlan(
-        acquired_roles=tuple(JOINT_READ_LENGTHS), read_lengths=JOINT_READ_LENGTHS,
-        read_uses=JOINT_READ_USES, limitation=SEQUENCING_ENDING))
-    readout_region = Scene()
-    retained_rna = joint.state.strands['RNA-P7 product']
-    readout_region.strand('retained RNA class',
-                          [replace(segment, inferred=True) for segment in retained_rna.segs],
-                          label='RNA-P7 copy represented in the pooled library')
-    g.annotate(DetailView(
-        joint.id, 'INFERRED — retained transcript-derived interval',
-        'The retained RNA-P7 copy illustrates the transcript arm. The outer TruePrep '
-        'ends, occupied sequencing sites and full index layout remain unresolved.',
-        state=readout_region, slot=AnnotationSlot.SEQUENCING,
-    ))
-    g.declare_reviewed_scope(('cells', 'formaldehyde', 'fix_permeabilize', 'gat5_rt', 'rt', 'reverse_transcribe', 'mboi', 'digest', 'ligase', 'proximity_ligate', 'facs', 'sort', 'qiagen_protease', 'lyse', 'gat5', 'gat5_7n', 'polymerase', 'preamp', 'transposome', 'tn5', 'tagment', 'sds_stop', 'stop_tagment', 'rna_p7', 'i5', 'pcr_polymerase', 'initial_extension', 'enrich_pcr', 'i7', 'index_pcr', 'other_well_libraries', 'pool_wells', 'ampure', 'pool_select', 'joint_library'), source)
+        library=contact_library, primers=SEQ_PRIMERS, acquired_roles=tuple(JOINT_READ_LENGTHS),
+        read_lengths=JOINT_READ_LENGTHS, read_uses=JOINT_READ_USES, limitation=SEQUENCING_ENDING))
+    g.declare_reviewed_scope(('cells', 'formaldehyde', 'fix_permeabilize', 'gat5_rt', 'rt', 'reverse_transcribe', 'mboi', 'digest', 'preamp_program', 'ligase', 'proximity_ligate', 'facs', 'sort', 'qiagen_protease', 'lyse', 'gat5', 'gat5_7n', 'polymerase', 'preamp', 'transposome', 'tn5', 'tagment', 'sds_stop', 'stop_tagment', 'rna_p7', 'i5', 'pcr_polymerase', 'initial_extension', 'enrich_pcr', 'i7', 'index_pcr', 'other_well_libraries', 'pool_wells', 'ampure', 'pool_select', 'joint_library'), source)
     return g.require_publishable()

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage,SourceDiscrepancy,SourceClaim,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -208,6 +208,30 @@ def protocol_graph():
         'selected_geometry', 'Native library occupancy and delegated preparation',
         'The original supplement and correction support the compatible geometry. '
         'The exact End-It revision, physical occupancy and assignment of the study index remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'selected_geometry', 'modelled', 'adapter_ligate',
+        'Reviewed 2026-12-21 against the published Methods, mmc1 DAP-seq library section, '
+        'mmc5 and the p. 1598 correction. End-It is a standard T4 polymerase/PNK end-repair kit; '
+        'its blunt 5′-phosphorylated product does not depend on the kit revision (vendor rule '
+        '2026-12-20). Ligation and PCR occupancy are drawn as scoped inferences from the corrected '
+        'orders. The per-sample six-base index is a source-declared NNNNNN family, kept as a '
+        'labelled sample-index placeholder.'))
+    g.annotate(SourceDiscrepancy(
+        'truncated_truseq', 'Adaptor B 5′ phosphate in the supplement and the correction',
+        (SourceClaim('Original Supplemental Experimental Procedures (mmc1), DAP-seq library',
+                     'Adapter B: GATCGGAAGAGCACACGTCTG, printed without a 5′ modification.'),
+         SourceClaim(CORRECTION, 'Adaptor B: 5′ P-GATCGGAAGAGCACACGTCTG.')),
+        'The model uses the corrected 5′-phosphorylated Adaptor B.',
+        'The correction states that the phosphate required for ligation was omitted from the supplement.',
+        'None for the drawn sequence; the authors corrected the printed order.'))
+    g.annotate(SourceDiscrepancy(
+        'indexed_reverse', 'TruSeq Index primer orientation in the supplement and the correction',
+        (SourceClaim('Original Supplemental Experimental Procedures (mmc1), DAP-seq library',
+                     '5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-NNNNNN-ATCTCGTATGCCGTCTTCTGCTTG.'),
+         SourceClaim(CORRECTION, '5′-CAAGCAGAAGACGGCATACGAGAT-NNNNNN-GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC.')),
+        'The model uses the corrected primer orientation.',
+        'The correction states that the supplement printed the reverse complement of the primer used.',
+        'The six-base index of each sample remains a placeholder.'))
     return g
 
 PAGE_FILE = 'dap-seq.html'
@@ -221,6 +245,7 @@ def render_page():
     from seqprimers import diagram, read_spec, read_spec_table, TRUSEQ
 
     graph = protocol_graph()
+    graph.require_publishable()
     title = 'Native Arabidopsis DAP-seq library preparation'
     start = graph.materials['repair_cleanup_kept']
     workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
@@ -241,17 +266,9 @@ def render_page():
         workflow.react(action, output.state.rows(), name=action, note=note)
     return '\n'.join((
         head(title),
-        '<main class="wrap"><h1>' + title + '</h1>',
+        '<main class="wrap" data-protocol-complete="true"><h1>' + title + '</h1>',
         '<p><a href="01_dap-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', 100, 'Genomic sequence from the selected affinity fraction',
-                                   'include'),),
-                        'The paper reports HiSeq 2500 single-end sequencing. The native Col-0 '
-                        'MYB98 run SRR2926557 stores one fixed 100-base read. The six-base sample '
-                        'index is present in the library. Its acquisition settings remain open.'),
-        f'<p><a href="{DEPOSIT_EXAMPLE}">Native Arabidopsis archive example</a></p>',
-        diagram(Construct(graph.materials['library'].state.strands['top'].segs),
-                (TRUSEQ['R1'],), caption='INFERRED — indexed library and candidate Read 1 site'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From native DNA to the indexed capture library</h2>',
         workflow_panel(workflow),
         '<details><summary>Full affinity capture and library preparation</summary>',
@@ -259,6 +276,16 @@ def render_page():
         '<details><summary>TruSeq primer contacts before and after the first copy</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        diagram(Construct(graph.materials['library'].state.strands['top'].segs),
+                (TRUSEQ['R1'],), caption='INFERRED — indexed library and candidate Read 1 site'),
+        read_spec_table((read_spec('Read 1', 100, 'Genomic sequence from the selected affinity fraction',
+                                   'include'),),
+                        'The paper reports HiSeq 2500 single-end sequencing. The native Col-0 '
+                        'MYB98 run SRR2926557 stores one fixed 100-base read. The six-base sample '
+                        'index is present in the library. Its acquisition settings remain open.'),
+        f'<p><a href="{DEPOSIT_EXAMPLE}">Native Arabidopsis archive example</a></p>',
+        '</section>',
         '</main>',
     ))
 
@@ -288,5 +315,5 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1016/j.cell.2016.04.038')):
         t=p.read_text();c('OriginalnativeDNAplusseparatewheatgermTF','truncated Illumina TruSeq adaptor' in t and 'in vitro wheat germ system' in t,True)
         c('OriginalsourceHiSeqSRmask','HiSeq 2500 with 100-bp SR reads' in t,True)
-    c('Privatepartialremainsunready',bool(g.publication_problems()),True);c.report()
+    c('Publishable graph',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

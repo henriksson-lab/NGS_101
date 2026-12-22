@@ -14,33 +14,42 @@
 
 ## Library evidence and model boundary
 
-🟢 Kasinathan 2014 Supplementary Fig. 1c shows end repair, A-addition, “Illumina Tru-seq adapters”, PCR and paired-end sequencing. Henikoff 2011 Methods names Illumina PE-930-1001 and modified cleanup. These are cited predecessor implementations, not a selected 2017 adapter/index/ordered-primer assignment.
+🟢 Kasinathan 2014 Supplementary Fig. 1c shows end repair, A-addition, Illumina TruSeq adapters, PCR and paired-end sequencing. The recovered Henikoff 2011 Supporting Information uses PE-930-1001, separate end repair and A-tailing, post-ligation and post-PCR AMPure recovery, and Illumina Primer 1.0 and Primer 2.0 with Phusion. CUT&RUN follows the KAPA preparation with combined end repair and A-tailing and omits size selection for the soluble fraction. The selected 2017 adapter, index and primer orders remain open. [Henikoff et al. 2011 Supporting Information, p. 1 steps 1–6](https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf)
 
-🟡 The amplified product includes an inferred Read 1 adapter interval. The
-cited Kasinathan source specifies TruSeq, and the cited Henikoff source
-names Illumina PE-930-1001. Illumina's October 2015 oligo reference
-(1000000002694 v00, *Oligonucleotide Sequences for Paired End (PE) DNA*
-and *TruSeq Universal Adapter*) shows the same 33-base interval in both
-families. The same Illumina reference prints different PE and Multiplexing
-Read 2 primers on pp. 30–31. Their common 13-base 3′ suffix supports the
-complementary window on the opposite arm of the representative PCR product.
-The model leaves its physical register relative to the insert unresolved.
-The June 2016 KAPA Hyper Prep data sheet (KR0961 v5.16), checked
-at *Adapter Design*, *Library Amplification* and the kit workflow, supports
-the A-tailing/ligation and amplification route and permits user-selected
-adapters. The December 2015 KAPA technical data sheet (KR0961 v4.15,
-pp. 1–2 and 11) establishes the combined end repair and A-tailing
-reaction, 5′-phosphorylated and 3′ dA-tailed duplex substrate, and
-compatible double-stranded adapter with a 3′ dT overhang. The ligation
-view marks the two types of ends. The selected product shows the
-inferred seal from the adapter 3′ dT to the insert 5′ phosphate.
-The full ordered adapters, opposite backbone, PCR primer binding geometry
-and index acquisition remain open.
-[KAPA Hyper Prep technical data sheet, December 2015](https://digitalassets.avantorsciences.com/adaptivemedia/rendition/id_070b5510524af241f00747a33af5b5d8fad650fe/vid_070b5510524af241f00747a33af5b5d8fad650fe/prid_original/clid_SAPDAM)
-[Illumina Adapter Sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
-[KAPA Hyper Prep technical data sheet, June 2016](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+## Inferred shared sequencing boundaries
 
- It asserts the source's 25/25 acquired reads without a fabricated index width or member. Earlier repository claims of an established generic TruSeq shell and eight-base single index were modelling errors, not publication errors. The paper's KAPA URL currently returns an unrelated Solix FAST qPCR shop page. The period data sheet linked above is a matching product-family original from the vendor archive.
+The cited Kasinathan source specifies TruSeq, and the cited Henikoff
+source names Illumina PE-930-1001. The October 2015 Illumina oligo
+reference (1000000002694 v00, pp. 16–17 and 30–31) gives matching
+outer termini for these preparations. The full PE PCR Primer 1.0 and
+TruSeq Universal Adapter share the P5/Read 1 interval. At the opposite
+end, the reverse complement of the PE PCR Primer 2.0 begins at the
+same P7 complement found at the end of the TruSeq indexed adapter
+strand. In the top 5′→3′ orientation, the shared amplicon ends are
+`AATGATACGGCGACCACCGAGATCTACAC` and `ATCTCGTATGCCGTCTTCTGCTTG`.
+These bases describe a common reference structure for the two cited
+families. The study-selected adapter orders, index region and exact
+origin of each complete outer arm remain open. [Illumina Adapter Sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
+
+The published KAPA workflow and historical technical sheets support
+combined end repair and 3′ dA tailing followed by ligation to 3′ dT
+adapters. The two cited Illumina families share the same 12-base duplex
+stem immediately next to dT. The ligated product shows one inferred
+dT-to-5′ phosphate seal at each side while leaving the two opposite
+backbones open. The period kit instructions support cleanup after
+ligation and amplification. The study omits size selection for the
+soluble branch and does not specify whether full-length adapter
+strands or PCR primers supplied the terminal arms. The paper's legacy
+KAPA URL now leads to an unrelated product. The historical data sheet
+is a product-family reference. [December 2015 technical sheet](https://digitalassets.avantorsciences.com/adaptivemedia/rendition/id_070b5510524af241f00747a33af5b5d8fad650fe/vid_070b5510524af241f00747a33af5b5d8fad650fe/prid_original/clid_SAPDAM) · [June 2016 technical sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
+
+The 33-base Read 1 footprint can be placed at the insert boundary.
+The legacy PE and multiplexing Read 2 primers share a 13-base 3′
+suffix, which defines the complementary interval on the opposite
+arm. That suffix also occurs in the Read 1 primer. It cannot locate
+the native Read 2 primer independently. The Methods report paired
+25-base reads on HiSeq 2500. The ordered Read 2 primer, index member
+or acquisition and exact ordered PCR primers remain unassigned.
 
 ## Deposited protocol differences
 
@@ -50,7 +59,7 @@ The extract RTF adds its Drosophila spike after separation; Appendix 2 offers a 
 
 ## Source checklist and remaining work
 
-The located two-reader checklist is maintained in `catalogue/source_reviews/cut-run__10.7554+eLife.21856.json`. Current originals include eLife v3, its appendices, Kasinathan's original supplement, Henikoff's original main article, GEO metadata and all seven deposited RTFs. Henikoff's identified original SI remains route-blocked. The period KAPA manual was found separately from the article's migrated URL. GEO's cross-link extraction filename, actual analysis-repository children and comparative dataset scope remain explicit linked obligations. No missing-information claim is accepted from these incomplete source checks.
+The located two-reader checklist is maintained in `catalogue/source_reviews/cut-run__10.7554+eLife.21856.json`. Current originals include eLife v3, its appendices, Kasinathan’s original supplement, Henikoff’s original article and Supporting Information, GEO metadata and all seven deposited RTFs. The period KAPA manual was found separately from the article’s migrated URL. GEO’s cross-link extraction filename, analysis-repository files and comparative dataset scope remain explicit linked obligations. No missing-information claim is accepted from these incomplete source checks.
 
 No public sequencing reads were examined during this source review.
 

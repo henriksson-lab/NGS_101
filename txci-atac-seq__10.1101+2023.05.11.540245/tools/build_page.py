@@ -59,8 +59,8 @@ def render() -> str:
         '<p>Indexed tagmentation installs the Tn5 well barcode. Adaptor A '
         'supplies the s5 end where the bead oligo adds the GEM barcode after gap '
         'fill. PCR adds the sample index before final size selection. The cited '
-        '10x Rev D guide prints the bead oligo and forward index-PCR primer; '
-        'complete precursor geometry remains unresolved.</p>',
+        '10x Rev D guide prints the bead oligo and forward index-PCR primer; with the '
+        'published Short SBS and P7.S701 primers they define both PCRs on the A/B fragment.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("tagged_a", "tn5_well_a"),
                                           ("gem_barcoded", "productive_gems"),

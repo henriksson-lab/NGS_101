@@ -58,3 +58,7 @@ remain open.
 ## Cited predecessor scope
 
 The cited Smart-seq2 original (Picelli et al., 2014, “Reverse transcription”, steps 8–10) uses a template-switching first-strand procedure. The SHERRY supplement (“mRNA/DNA hybrid formation”) specifies local changes including removal of the ISPCR tract from the RT primer. The displayed SHERRY handoff is an RNA/DNA hybrid.
+
+## Index-PCR primers (round 2026-12-20-unresolved-primers)
+
+Published SI p.3 names the scSHERRY index PCR primers as "indexed common primers (Vazyme, Cat.No.TD202)" and the bulk route (p.3–4) as "indexed common primers" without a catalogue number. TD202 is the Vazyme TruePrep Index Kit V2 for Illumina, a Nextera-type N5xx/N7xx set. 🟡 The graph therefore declares the standard Nextera-type primers, P5–[i5]–`TCGTCGGCAGCGTC` and P7–[i7]–`GTCTCGTGGGCTCGG`, as inferred standard vendor chemistry with the kit named. The index windows are eight bases, as in Figure S2. The N7xx-type S7 3′ end pairs with the copied Read 2–ME region at the 3′ end of the selected cDNA. The N5xx-type S5 end matches the transferred adaptor A and primes the first copied strand. 🔴 The SI does not print the index members used per sample or the index read cycles.

@@ -27,35 +27,29 @@ def render() -> str:
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>',
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        '<p>The motor guides one DNA strand through the pore. Its variable-length '
-        'read carries genomic sequence and an inline barcode for assigning the '
-        'read to a sample.</p>',
-        panel(library.rows(omit=("DCS control", "other samples", "motor association")),
-              cls="long", caption="INFERRED — one regional genomic strand with the published NB01 barcode."),
-        sp.nanopore_read_content_table(plan.library, M.MOTOR_ADAPTER_NAME, role=role,
-                                      handling=plan.read_uses[role]),
-        '<p>The barcode offset, strand-entry polarity and exact attachment to '
-        'the motor-bearing Native Adapter remain unassigned.</p>',
+        '<p>A different native barcode is ligated to each genomic DNA sample. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From dA-tailed samples to the barcoded pool</h2>',
-        '<p>Each sample receives its own barcode before pooling. The pooled barcode '
-        'ends provide the hooks for the motor-bearing Native Adapter.</p>',
+        '<p>End preparation gives the insert a 3′ dA at each end. The matching dT '
+        'of the barcode adapter binds each prepared end. Pooling preserves the '
+        'sample barcodes, and the exposed barcode hooks accept the motor-bearing Native Adapter.</p>',
         workflow_panel(workflow, cls="long",
-                       caption="End-prepared DNA through barcode addition, pooling and Native Adapter ligation"),
+                       caption="End-prepared DNA through NB01 addition, pooling and Native Adapter ligation"),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        panel(library.rows(omit=("other samples", "residual classes")), cls="long",
+              caption="Inferred NB01 genomic DNA with Native Adapters on both ends"),
+        sp.read_spec_table((sp.ReadContent(role, "Not fixed",
+                           "Genomic sequence after the leading inline NB01. Reads spanning the insert can reach the distal barcode.",
+                           plan.read_uses[role]),),
+                           "A motor on the Native Adapter feeds a DNA strand through the pore."),
+        f'<p>{plan.limitation}</p></section>',
         '<details><summary>Full preparation, library fractions and flow-cell loading</summary>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True),
         '</details>',
-        '<details><summary>Conditional barcode-hook pairing</summary>',
-        '<p>The published barcode analysis flanks allow this candidate alignment. '
-        'Their reverse context ends in six bases complementary to the published '
-        'Native Adapter overhang. The forward context leaves one terminal dT. '
-        'The alignment tests sequence compatibility. The physical barcode adapter '
-        'strands and occupied junction remain unresolved.</p>',
-        panel(M.barcode_analysis_contact().rows(), cls="long",
-              caption="INFERRED — local contact from the NB01 analysis contexts and the native-adapter DNA strands"),
-        '</details>',
         '<details><summary>Barcode sequences and source manuals</summary>',
-        info(M.SOURCE), '<seq>', *M.oligos(), '</seq>',
+        info(M.SOURCE),
+        f'<p><a href="{M.WORKFLOW_FIGURE}">Native Barcoding Kit 24 V14 workflow figure</a></p>',
+        '<seq>', *M.oligos(), '</seq>',
         '</details>', '</div>',
     ))
 

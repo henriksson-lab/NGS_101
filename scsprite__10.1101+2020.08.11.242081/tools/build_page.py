@@ -7,65 +7,75 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import scsprite as M
-import seqprimers as sp
-from chemdraw import MolecularState, Scene, Workflow, panel, workflow_panel
+from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page, sequencing_limitation
+from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 
 OUT = HERE.parent / "scsprite.html"
 
 
 def retained_route(graph):
-    states = graph.materials
-    route = Workflow(MolecularState("Prepared genomic DNA ends in intact nuclei",
-                                    tuple(states["washed_tailed_nuclei"].state.rows())),
-                     track_graph=False)
-    route.react("Attach the three nucleus tags", states["cell_barcoded_nuclei"].state.rows(),
-                name="Cell barcode retained on tagged DNA",
-                note="Each nucleus stays intact through the DPM, Odd and Even rounds.")
-    route.react("Release and immobilize the crosslinked complexes",
-                states["immobilized_complexes"].state.rows(), name="Tagged DNA on a bead-associated spatial complex",
-                note="Separate DNA fragments remain associated in a complex after nuclear lysis.")
-    route.react("Extend the retained tags with Odd, Even and Y-even",
-                states["six_tagged_complexes"].state.rows(), name="INFERRED — retained six-tag strand interval",
-                note="The extra three tags assign the bead-associated fragments to the same cluster. "
-                     "The selected strand carries the first three tags through both spatial ligations. The Y-even junction remains open.")
-    route.react("Release, amplify and recover the six-tag library",
-                states["library"].state.rows(), name="Regional library after crosslink reversal",
-                note="Crosslink reversal releases individual tagged DNA fragments. "
-                     "Amplification and gel selection recover the sequencing library.")
+    route = workflow_from_protocol_graph(
+        graph, "library", stop_steps={"digest"},
+        omit_unchanged={
+            "wash_digest", "allocate_tailing", "stop_tailing", "wash_tailed",
+            "remove_coupling_flow", "quench_nhs", "wash_nhs_complexes",
+            "cleanup_spatial_odd", "cleanup_spatial_even", "final_tag_cleanup",
+            "allocate_reversal_tubes", "collect_reversal_liquid", "pool_reversal_liquids",
+            "column_cleanup", "dilute_for_gel", "allocate_library_qc",
+        },
+    )
     return workflow_panel(route, cls="long")
 
 
 def render() -> str:
     graph = M.protocol_graph()
-    plan, = graph.sequencing.values()
-    order = Scene()
-    order.strand("identifier order", plan.library.segments,
-                 label="Logical tag order on one scSPRITE molecule")
     return assemble_page(graph, (
-        head(M.TITLE), '<main class="wrap" data-protocol-complete="true">',
+        head(M.TITLE), '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true">',
         f'<h1>{M.TITLE}</h1>',
         '<p>Map genomic fragments to their parent nucleus and to a crosslinked spatial complex '
         'within that nucleus.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 carries the DPM tag and genomic sequence. Read 2 carries '
-        'the other five tags. The first three parts identify the nucleus. '
-        'All six identify a spatial complex within that nucleus.</p>',
-        sp.read_spec_table(M.READ_SPECS, M.SEQUENCING_INTRO),
-        panel(order.rows(), cls="long", caption=M.FINAL_CAPTION),
-        '<p>Each read pair reports one tagged fragment. After mapping, the analysis groups separate '
-        'fragments that share all six tags. Their joint membership in a recovered complex supports '
-        'proximity inference.</p>',
-        '<p>The published Methods specify six tags. The pipeline image shows five and its '
-        'experimental scope is unassigned. The diagram follows the Methods.</p>',
         '<h2>Retained molecular route</h2>',
+        '<p>The paper calls the PCR reagent a 2× Q5 Hot Start master mix and gives M0493S. '
+        'The NEB catalogue lists M0493S for the standalone enzyme and M0494S for the mix. '
+        'The diagram follows the reported formulation, with the exact stock unresolved.</p>',
         retained_route(graph),
         '<details><summary>Full in-nucleus tagging, complex recovery and library preparation</summary>',
         WorkflowSection("Complete molecular preparation"), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Read 1 carries the DPM tag and genomic sequence. Read 2 carries '
+        'the other five tags. The first three parts identify the nucleus. '
+        'All six identify a spatial complex within that nucleus.</p>',
+        SequencingReadout(
+            "library", caption="Inferred P7-side and tag-bearing library interval",
+            reads=(
+                SourceRead("Read 1", "Unassigned", f'At least {M.READ_MINIMUMS["Read 1"]} bases specified. '
+                           "DPM tag followed by genomic DNA", "extract_then_include"),
+                SourceRead("Read 2", "Unassigned", f'At least {M.READ_MINIMUMS["Read 2"]} bases specified. '
+                           "Y-even, Even, Odd, Even and Odd tags", "extract"),
+            ),
+        ).render_library(graph),
+        '<p>The matched mouse stem-cell run submitted two FASTQ mates from NovaSeq 6000, '
+        'each with 150 stored bases. '
+        'The archive leaves instrument '
+        'cycles and pre-deposit trimming open. The published analysis trims Read 1 '
+        'to 100 bases before alignment.</p>',
+        '<p>Each read pair reports one tagged fragment. After mapping, the analysis groups separate '
+        'fragments that share all six tags. Their joint membership in a recovered complex supports '
+        'proximity inference.</p>',
+        '<p>Both adapter arms occur together in short deposited pairs. Those pairs lack '
+        'the complete tag chain, so the P5-side attachment in this diagram remains open.</p>',
+        '<p>The published Methods specify six tags. The pipeline image shows five and its '
+        'experimental scope is unassigned. The diagram follows the Methods.</p>',
+        '<p>A later reanalysis of this exact run also looks for the 16-base interval immediately '
+        'before DPM when Read 2 reaches it. That interval belongs to the DPM oligo. '
+        '<a href="https://github.com/ZhengmzLab/ScSmOP/blob/a8c86101fa08c30e3c1cb2697b80f07e4280c369/'
+        'ConfigFiles/scsprite_config.json.gz">ScSmOP barcode-chain reference</a>.</p>',
+        '</section>',
         '<details><summary>Source tag orders, local contacts and parser scope</summary>',
-        info(M.SOURCE), info(M.CAVEAT), sequencing_limitation(plan),
+        info(M.SOURCE), info(M.CAVEAT),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING, '</details>',
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p></main>',

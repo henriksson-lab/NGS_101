@@ -62,9 +62,11 @@ cores during construction.
 The local model selects the paper's commercial end-repair/dA-tail baseline,
 CODEC ligation with added 5′-deadenylase, phi29 extension, and KAPA amplification
 with the named xGen 1077677 primer mix. It does not inherit NanoSeq restrictive
-repair or the optional Duplex-Repair route. Ordered xGen primer strands and a
-contiguous amplified product remain unassigned model data; this does not assert
-that a relevant source omits them.
+repair or the optional Duplex-Repair route. The Methods name IDT xGen Library
+Amplification Primer Mix 1077677 without printing its strands. 🟡 The graph draws the
+standard Illumina P5 (`AATGATACGGCGACCACCGA`) and P7 (`CAAGCAGAAGACGGCATACGA`)
+amplification primers as inferred vendor chemistry (2026-12-20 rule; the IDT kit is
+named), with the P7 contact checked on the 3′ end of the linked strand.
 
 The displayed set 1 has three `N` positions followed by the 18-base inline sample
 index and a terminal T. Supplementary Text and Extended Data Figure 1f also show
@@ -76,7 +78,7 @@ NovaSeq SP. The graph uses that sample and readout. The same sample’s
 ddBTP-blocked preparation uses 166 bases per mate on NovaSeq S4. Its separate
 Duplex-Repair preparation also uses 260 on NovaSeq SP. The illustrated set 1
 adapter geometry remains representative. The adapter set used for the SPM
-run remains unassigned.
+run is not stated in Supplementary Table 1.
 
 Extended Data Figure 2 describes putative blank-ligation, double-ligation and
 intermolecular-extension mechanisms. The graph includes these off-products by
@@ -131,8 +133,8 @@ adapter arms. The product view pairs these bases with the opposed insert 3′ dA
 tails and marks each adapter 3′ to insert 5′ bond. The genomic duplex is
 symbolic. The bridge strands are shown in the adapter inventory, and their full
 three-dimensional arrangement is outside this junction view. The complete
-post-extension chain boundaries and ordered xGen 1077677 primer sequences
-remain open.
+post-extension strand is not printed as one sequence; see the computed bridge
+below.
 
 
 ## Adapter assembly before genomic DNA ligation
@@ -142,3 +144,35 @@ Table 5 before diluting the assembled adapter for ligation. The graph
 now shows the four set 1 stocks entering annealing, followed by
 dilution of the assembled stock from 5 µM to 500 nM. The same
 sequence-checked quadruplex flows into ligation.
+
+## Retained native donor library and sequencing ends
+
+The selected Supplementary Table 1 **CODEC WGS** row is the 20 ng commercial
+end-repair/dA-tailing preparation of healthy donor SPM sperm genomic DNA.
+It used the NovaSeq SP 260-base paired-end run. The separate SPM Duplex-Repair
+and ddBTP-blocked rows describe other preparations.
+
+The published Fig. 1b and Extended Data Fig. 1c use the same colors as
+Supplementary Table 5. In the 5′→3′ orientation with the Read 2 contact on
+the left, the distal left arm is purple P5 followed by the orange outer
+SID5 ligation arm. The distal right arm is the teal P7 complement preceded
+by the complementary outer SID7 ligation arm. Both distal arms include their
+ligated terminal dT or its complement. At the central bridge, Read 2 moves
+left through UMI7, inline SID7 and T toward the original top-strand region.
+Read 1 moves right through UMI5, inline SID5 and T toward the original
+bottom-strand region. No separate index read is reported for this depiction.
+[Published Fig. 1b and Extended Data Fig. 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10181940/)
+
+The diagram uses the four matched orders ending in -1 in Table 5. The
+first barcode group contains quartet suffixes -1 through -4, and the second
+contains -5 through -8. Supplementary Table 1 does not name the SPM quartet.
+🟡 The central bridge in the contiguous product is computed, not printed:
+bridge7's Read 2 complement, spacer7 (`CAATCTATAAGTT`) and core7 continue by
+copying bridge5 across the paired core, giving the reverse complement of spacer5
+(`GGATAACTATGTAA`) before the Read 1 site. `codec_final_library()` raises unless
+that span equals bridge7 plus the copy of bridge5. The xGen primers are the
+inferred P5/P7 pair noted above. The graph carries one modeled state from PCR through both
+AMPure cleanups, analytical allocation and delivery to the sequencer. The
+cleanup transfers preserve the shown physical 5′ P5 and 3′ P7-complement
+boundaries. No sequencing reads were sampled.
+[Supplementary Table 5, color-coded oligo orders](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-023-01376-0/MediaObjects/41588_2023_1376_MOESM1_ESM.pdf)

@@ -18,21 +18,28 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, inline_sequence, panel, revcomp
 from circular import CircularizationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import chain, closed_circle, molecule, role
 
 
+# Published Table S1 (Elsevier mmc2.xlsx, PII S1097276522000983), transcribed verbatim.
+ADAPTER_WRITTEN = "/5Phos/TAAGATCGGAAGAGCGTCGTGTttaaaCGGAGATGTGTATAAGAGACAG"
+ME_REV_WRITTEN = "/5Phos/CTGTCTCTTATACACATCT"
+TRUSEQ_R1_SPLINT = "ACACGACGCTCTTCCGATCT"
+I501_WRITTEN = "AATGATACGGCGACCACCGAGATCTACACTATAGCCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+I7_10_L_WRITTEN = "CAAGCAGAAGACGGCATACGAGATCAGCCTCGGTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG"
+# Later author protocol (Lu et al. 2023, Table 1/2); kept only as version history.
 HICAR7_I0_WRITTEN = (
     "/5Phos/taGGTCTGAGTTCGCACAAAGGGAAGAGCGTCGTGTGGAGATGTGTATAAGAGACAG"
 )
-HICAR7_I0 = "TAGGTCTGAGTTCGCACAAAGGGAAGAGCGTCGTGTGG" + nx.ME
-TRUSEQ_R1_SPLINT = "ACACGACGCTCTTCCGATCT"
 I5 = il.NEBNEXT_I5_SET1["i501"]
 I7 = "CAGCCTCG"
 I501_PCR = il.nebnext_i5_primer(I5)
 NEXTERA_I7_10_L = il.P7 + I7 + nx.S7 + nx.ME
+if (I501_PCR, NEXTERA_I7_10_L) != (I501_WRITTEN, I7_10_L_WRITTEN):
+    raise ValueError("HiCAR Table S1 PCR primers differ from their assembled components")
 
 SAMPLE_I5 = feature("hicar.i5", "sample_index", "fixed",
                     note="NEB i501 index carried by the defining library primer")
@@ -41,9 +48,58 @@ SAMPLE_I7 = feature("hicar.i7", "sample_index", "fixed",
 
 
 def _seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
-    # Exact displayed arms come from the later protocol; application to 2022 is inferred.
-    kw.setdefault("inferred", True)
+    """Bases printed in the defining 2022 Table S1 (not inferred)."""
     return Segment(name, top, tag, **kw)
+
+
+def _adapter_parts() -> tuple[Segment, ...]:
+    """BfaI-truseqR1-pmeI-nextera7 split at the features the Methods use.
+
+    The PmeI site GTTT^AAAC spans the last two splint-site bases, the lower-case
+    ``ttaaa`` and the following C; the blunt cut falls between ``TT`` and ``AAA``.
+    """
+    bases = ADAPTER_WRITTEN.removeprefix("/5Phos/").upper()
+    parts = (
+        _seg("5′ TA ligation flank", bases[:2], "linker"),
+        _seg("TruseqR1 splint site", bases[2:22], "r1"),
+        _seg("PmeI half-site TT", bases[22:24], "linker"),
+        _seg("PmeI half-site AAA", bases[24:27], "linker"),
+        _seg("S7 3′ end (CGG)", bases[27:30], "s7"),
+        _seg("Tn5 mosaic end", bases[30:], "me"),
+    )
+    if "".join(p.top for p in parts) != bases or parts[-1].top != nx.ME:
+        raise ValueError("HiCAR adapter segmentation does not reproduce Table S1")
+    if revcomp(TRUSEQ_R1_SPLINT) != parts[1].top:
+        raise ValueError("TruseqR1 splint does not pair with the adapter flank")
+    if "GTTTAAAC" not in bases:
+        raise ValueError("HiCAR adapter lacks the PmeI site used before PCR")
+    return parts
+
+
+ADAPTER_PARTS = _adapter_parts()
+ADAPTER_NAMES = tuple(p.name for p in ADAPTER_PARTS)
+
+
+def transposome_scene() -> Scene:
+    """Annealed Table S1 adapter: Tn5MErev pairs the mosaic end only."""
+    me = ADAPTER_PARTS[-1]
+    me_rev = _seg("Tn5MErev", ME_REV_WRITTEN.removeprefix("/5Phos/"), "me")
+    sc = Scene()
+    sc.strand("adapter", list(ADAPTER_PARTS), label="BfaI-truseqR1-pmeI-nextera7 (5′ phosphate)")
+    sc.anneal("me_rev", [me_rev], to="adapter", pair=(me_rev.name, me.name),
+              label="Tn5MErev (5′ phosphate)")
+    return sc
+
+
+def splint_scene() -> Scene:
+    """TruseqR1 splint on the single-stranded adapter flank, leaving the 5′ TA exposed."""
+    splint = _seg("TruseqR1 splint", TRUSEQ_R1_SPLINT, "r1")
+    sc = Scene()
+    sc.strand("adapter", list(ADAPTER_PARTS[:4]) + [role("Tn5-transferred mosaic end and accessible DNA")],
+              label="Transferred adapter strand, flank region")
+    sc.anneal("splint", [splint], to="adapter", pair=(splint.name, "TruseqR1 splint site"),
+              label="TruseqR1 splint oligo (Table S1)")
+    return sc
 
 
 def hicar_library() -> tuple[Construct, tuple]:
@@ -52,8 +108,9 @@ def hicar_library() -> tuple[Construct, tuple]:
         _seg("P5", il.P5, "p5"),
         _seg("i5 (i501)", I5, "cbc", feature=SAMPLE_I5),
         _seg("TruSeq Read 1 arm", il.TRUSEQ_READ1, "r1"),
+        _seg("adapter TA flank", "TA", "linker"),
         role("CviQI-cut interacting genomic DNA"),
-        role("HiCAR7-mediated proximity-ligation junction"),
+        role("NlaIII circularization junction"),
         role("Tn5-tagged accessible genomic DNA"),
         _seg("mosaic end reverse complement", nx.ME_RC, "me"),
         _seg("S7 reverse complement", nx.S7_RC, "s7"),
@@ -68,64 +125,84 @@ def hicar_library() -> tuple[Construct, tuple]:
     return lib, primers
 
 
+def pmei_linear() -> Construct:
+    """PmeI-opened contact, written on the strand complementary to the adapter.
+
+    Step 42 of the defining protocol: PmeI cuts the Tn5 adapter and linearizes the
+    circle.  Its blunt ends are the two adapter halves; the genomic contact lies between.
+    """
+    a = {p.name: p for p in ADAPTER_PARTS}
+    return Construct([
+        _seg("PmeI end (TT copy)", revcomp(a["PmeI half-site TT"].top), "linker"),
+        _seg("TruseqR1 site", revcomp(a["TruseqR1 splint site"].top), "r1"),
+        _seg("adapter TA flank", "TA", "linker"),
+        role("CviQI-cut interacting genomic DNA"),
+        role("NlaIII circularization junction"),
+        role("Tn5-tagged accessible genomic DNA"),
+        _seg("mosaic end reverse complement", nx.ME_RC, "me"),
+        _seg("S7 3′ end copy", revcomp(a["S7 3′ end (CGG)"].top), "s7"),
+        _seg("PmeI end (AAA copy)", revcomp(a["PmeI half-site AAA"].top), "linker"),
+    ], name="PmeI-linearized HiCAR contact")
+
+
 def _contact_scene(label: str) -> Scene:
     return molecule(label, (
         role("CviQI-cut interacting genomic DNA"),
-        role("HiCAR7 adapter region"),
+        *ADAPTER_PARTS,
         role("Tn5-tagged accessible genomic DNA"),
-    ), junctions=(("CviQI-cut interacting genomic DNA", "HiCAR7 adapter region",
+    ), junctions=(("CviQI-cut interacting genomic DNA", ADAPTER_NAMES[0],
                   "proximity ligation"),
-                 ("HiCAR7 adapter region", "Tn5-tagged accessible genomic DNA",
+                 (ADAPTER_NAMES[-1], "Tn5-tagged accessible genomic DNA",
                   "Tn5 strand transfer")))
+
+
+def _tagged_scene() -> Scene:
+    return molecule("tagged accessible chromatin", (
+        role("chromatin outside the accessible site"),
+        *ADAPTER_PARTS, role("accessible genomic DNA")),
+        junctions=((ADAPTER_NAMES[-1], "accessible genomic DNA", "Tn5 strand transfer"),))
+
+
+def _circle_state():
+    return closed_circle("NlaIII-trimmed HiCAR circle", (
+        role("CviQI-cut interacting genomic DNA"), *ADAPTER_PARTS,
+        role("Tn5-tagged accessible genomic DNA"),
+        role("NlaIII circularization junction")),
+        closure_label="dilute intramolecular T4 ligation")
 
 
 def hicar_workflow():
     initial = molecule("formaldehyde-crosslinked nuclei", (
         role("spatially proximal chromatin"), role("accessible regulatory DNA")))
-    circle = closed_circle("NlaIII-trimmed HiCAR circle", (
-        role("CviQI-cut interacting genomic DNA"),
-        role("HiCAR7-mediated contact junction"),
-        role("Tn5-tagged accessible genomic DNA"),
-    ), closure_label="dilute intramolecular T4 ligation")
     return chain(initial, (
-        ("Tagment accessible chromatin with Tn5 loaded with engineered HiCAR7",
-         molecule("tagged accessible chromatin", (
-             role("chromatin outside the accessible site"),
-             role("HiCAR7 transferred strand"),
-             role("accessible genomic DNA")),
-             junctions=(("HiCAR7 transferred strand", "accessible genomic DNA",
-                         "Tn5 strand transfer"),)),
-         "HiCAR7 carries the Tn5 mosaic end and a single-stranded 5-prime TA-compatible flank; the defining protocol starts with 30,000–100,000 fixed cells."),
+        ("Tagment accessible chromatin with Tn5 loaded with the BfaI-truseqR1-pmeI-nextera7 adapter",
+         _tagged_scene(),
+         "The adapter carries the Tn5 mosaic end, a PmeI site and a single-stranded 5-prime TA flank; the defining protocol starts with 30,000–100,000 fixed cells."),
         ("Digest nuclei with CviQI and splint-ligate spatial partners in situ",
          _contact_scene("open-to-all proximity-ligation product"),
-         "The TruseqR1 splint bridges the engineered adapter to a CviQI-cut partner. This is the contact-recording covalent junction; Read 1 and Read 2 later report opposite sides."),
+         "The TruseqR1 splint pairs with the adapter flank and leaves its TA overhang free to join a CviQI-cut partner. This is the contact-recording covalent junction; Read 1 and Read 2 later report opposite sides."),
         ("Reverse crosslinks and fill the staggered Tn5 gaps with T4 DNA polymerase",
          _contact_scene("repaired linear HiCAR contact"),
          "Gap repair completes the adapter-bearing duplex before the secondary restriction digest."),
         ("Digest purified DNA with NlaIII and circularize at low concentration",
-         circle,
+         _circle_state(),
          "NlaIII shortens the contact product; dilute T4 ligation closes individual molecules in the 4C-like library-preparation step."),
-        ("Treat the circularized material with PmeI before PCR",
-         molecule("PmeI-treated HiCAR template pool", (
-             role("circularized contact molecules and PmeI cleavage products"),)),
-         "The defining Methods, step 5, digest the purified circle pool with PmeI for 1 hour at 37 °C before adding the inverse-PCR mix; the source does not identify every resulting molecular species."),
-        ("Inverse-PCR between the splint side and mosaic-end side for 12 cycles",
-         molecule("linear dual-index HiCAR amplicon", (
-             role("P5, i501 and TruSeq Read 1 arm"),
-             role("CviQI-cut interacting genomic DNA"),
-             role("HiCAR7-mediated contact junction"),
-             role("Tn5-tagged accessible genomic DNA"),
-             role("mosaic end, S7, i7-10-L and P7"))),
-         "Outward primers open the selected circle into the sequencing library. The TruSeq side produces R1 from the interacting partner and the Nextera side produces R2 from accessible chromatin."),
+        ("Cut the adapter PmeI site to linearize each circle",
+         molecule("PmeI-linearized HiCAR contact", tuple(pmei_linear())),
+         "The defining protocol states that PmeI digests the Tn5 adapter and linearizes the circle, leaving the TruseqR1 site at one end and the mosaic end at the other."),
+        ("PCR from the TruseqR1 and mosaic-end sites for 12 cycles",
+         molecule("linear dual-index HiCAR amplicon", tuple(hicar_library()[0])),
+         "NEB i501 and Nextera-pcr-i7-10-L add the flow-cell ends. The TruSeq side produces R1 from the interacting partner and the Nextera side produces R2 from accessible chromatin."),
     ))
 
 
 def oligos():
     return (
-        f"Later 2023 HiCAR7-i0 (2022 source-version assignment unresolved; 5-prime phosphate retained) — {HICAR7_I0_WRITTEN}",
-        "TruseqR1 splint — exact defining Table S1 oligo remains unresolved in this review",
-        f"Later 2023 NEB primer i501 — {inline_sequence(I501_PCR, 'NEB i501 PCR primer')}",
-        f"Later 2023 Nextera-pcr-i7-10-L — {inline_sequence(NEXTERA_I7_10_L, 'Nextera i7-10-L PCR primer')}",
+        f"BfaI-truseqR1-pmeI-nextera7 adapter strand (Table S1) — {ADAPTER_WRITTEN}",
+        f"Tn5MErev adapter strand (Table S1) — {ME_REV_WRITTEN}",
+        f"TruseqR1 splint oligo (Table S1) — {inline_sequence(TRUSEQ_R1_SPLINT, 'TruseqR1 splint')}",
+        f"NEB primer i501 (Table S1) — {inline_sequence(I501_PCR, 'NEB i501 PCR primer')}",
+        f"Nextera-pcr-i7-10-L (Table S1) — {inline_sequence(NEXTERA_I7_10_L, 'Nextera i7-10-L PCR primer')}",
     )
 
 
@@ -138,22 +215,18 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         state=molecule("formaldehyde-crosslinked nuclei", (
             role("spatially proximal chromatin"), role("accessible regulatory DNA"))),
         primary=True)
-    hicar_adapter = graph.input("hicar7_transposome", "engineered HiCAR7-loaded transposome",
-                                MaterialKind.ADAPTER, inferred=True,
-                                source="Lu et al., 2023 Table 1/2; 2022 Table S1 unavailable",
-                                state=Construct([_seg("5-prime phosphorylated HiCAR7-i0 (later protocol)", HICAR7_I0)], name="later HiCAR7-i0 representative"))
+    hicar_adapter = graph.input("hicar7_transposome", "Tn5 loaded with the BfaI-truseqR1-pmeI-nextera7 adapter",
+                                MaterialKind.ADAPTER,
+                                source="Wei et al. 2022 Table S1 (mmc2) and Methods line 194",
+                                state=transposome_scene())
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
     tagged = graph.product(
-        "tagged_chromatin", "HiCAR7-tagged accessible chromatin",
+        "tagged_chromatin", "Adapter-tagged accessible chromatin",
         MaterialKind.MOLECULAR,
-        state=molecule("tagged accessible chromatin", (
-            role("chromatin outside the accessible site"),
-            role("HiCAR7 transferred strand"), role("accessible genomic DNA")),
-            junctions=(("HiCAR7 transferred strand", "accessible genomic DNA",
-                        "Tn5 strand transfer"),)))
+        state=_tagged_scene())
     tn5_losses = graph.product("tn5_losses", "candidate Tn5 products outside the represented contact route",
                                MaterialKind.MOLECULAR, inferred=True)
-    graph.react("tagment", "INFERRED — tagment chromatin; displayed adapter is later-source i0",
+    graph.react("tagment", "Tagment chromatin with the engineered adapter",
                 StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE), (hicar_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged, tn5_losses))
@@ -201,9 +274,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
 
     digestion_source = "Wei et al., published HiCAR Methods, PMC8934281 line 204."
     cviqi = graph.input("cviqi", "CviQI restriction endonuclease", MaterialKind.CATALYST)
-    splint_state = molecule("Independent TruseqR1 positioning oligo",
-                            (role("Study splint order and occupied footprint unresolved"),))
-    splint = graph.input("truseq_r1_splint", "Published TruseqR1 ligation splint",
+    splint_state = Construct([_seg("TruseqR1 splint", TRUSEQ_R1_SPLINT, "r1")],
+                             name="TruseqR1 splint oligo (Table S1)")
+    splint = graph.input("truseq_r1_splint", "TruseqR1 ligation splint",
                          MaterialKind.OLIGO, state=splint_state, source=digestion_source)
     digested = graph.product("cviqi_fragments", "CviQI-digested HiCAR chromatin",
                              MaterialKind.MOLECULAR, state=tagged.state)
@@ -223,6 +296,12 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 StepKind.PROXIMITY_LIGATION,
                 ((digested, InputRole.TEMPLATE), (retained_splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (contact,))
+    graph.annotate(DetailView(
+        "proximity_ligation", "TruseqR1 splint on the adapter flank",
+        "The Table S1 splint pairs with 20 adapter bases and leaves the adapter's "
+        "5′ TA single-stranded, matching the TA overhang that CviQI (G^TAC) leaves "
+        "on a cut partner.",
+        state=splint_scene()))
     contact_pellet = graph.product("contact_nuclei_pellet", "Retained post-ligation nuclei",
                                    MaterialKind.MOLECULAR, state=contact.state)
     contact_supernatant = graph.product("contact_supernatant", "Removed post-ligation supernatant",
@@ -285,13 +364,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 (diluted,), changes_molecule=False)
     circle_ligase = graph.input("circle_ligase", "T4 DNA ligase in ligation buffer, room temperature for at least 2 h",
                                 MaterialKind.CATALYST)
-    later_transposome = hicar_adapter.state.segments[0]
-    copied_me = _seg("Copied mosaic-end interval", revcomp(later_transposome.top[-len(nx.ME):]),
-                     "me", inferred=True)
-    circle_state = closed_circle("NlaIII-trimmed HiCAR circle", (
-        role("CviQI-cut interacting genomic DNA"), role("HiCAR7-mediated contact junction"),
-        copied_me, role("Tn5-tagged accessible genomic DNA")),
-        closure_label="dilute intramolecular T4 ligation")
+    circle_state = _circle_state()
     circles = graph.product("circles", "NlaIII-trimmed HiCAR circles",
                             MaterialKind.MOLECULAR, state=circle_state)
     graph.react("circularize", "Circularize the diluted contact molecules with T4 ligase",
@@ -310,34 +383,27 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                                MaterialKind.MOLECULAR,state=purified_circles.state)
     rest = graph.product("pmei_eluate_remainder", "Remaining circularization eluate",
                          MaterialKind.MOLECULAR,state=purified_circles.state)
-    graph.react("allocate_pmei_input", "Select 14 µL from the 16 µL circularization eluate",
+    graph.react("allocate_pmei_input", "Take the PmeI aliquot of the circularization eluate",
                 StepKind.SPLIT, ((purified_circles,InputRole.TEMPLATE),), (pmei_input,rest),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Untransferred eluate; later fate unassigned."))
     pmei = graph.input("pmei", "PmeI restriction endonuclease", MaterialKind.CATALYST)
     pmei_buffer = graph.input("pmei_buffer", "CutSmart buffer in the PmeI reaction",
                               MaterialKind.CONDITION)
+    linear = pmei_linear()
     pmei_templates = graph.product(
-        "pmei_treated_templates", "PmeI-treated HiCAR circle pool",
-        MaterialKind.MOLECULAR,
-        state=molecule("PmeI-treated HiCAR template pool", (
-            role("circularized contact molecules and PmeI cleavage products"),)))
-    graph.react("pmei_digest", "Digest circularized material with PmeI before PCR",
+        "pmei_treated_templates", "PmeI-linearized HiCAR contacts",
+        MaterialKind.MOLECULAR, state=linear)
+    graph.react("pmei_digest", "Cut the adapter PmeI site to linearize each circle",
                 StepKind.DIGESTION,
                 ((pmei_input, InputRole.TEMPLATE), (pmei, InputRole.CATALYST),
                  (pmei_buffer,InputRole.CONDITION)),
-                (pmei_templates,))
-    graph.annotate(DetailView(
-        "pmei_treated_templates", "Conditional circle without a susceptible PmeI site",
-        "The original STAR Methods transfer the PmeI-treated reaction directly into inverse PCR. "
-        "Only contact circles lacking an accessible PmeI site can retain the illustrated topology. "
-        "The sequence of the actual contact insert and the distribution of cleavage products remain open.",
-        state=circle_state))
-    i501 = graph.input("i501_primer", "published NEB i501 inverse-PCR primer",
-                       MaterialKind.OLIGO, source="Lu et al., 2023 Table 2; application to defining 2022 source unresolved",
+                (pmei_templates,), source="Wei et al. 2022 Document S1 detailed protocol step 42")
+    i501 = graph.input("i501_primer", "NEB i501 PCR primer",
+                       MaterialKind.OLIGO, source="Wei et al. 2022 Table S1",
                        state=Construct([Segment("NEB i501", I501_PCR)]))
-    i7 = graph.input("i7_primer", "published Nextera i7-10-L inverse-PCR primer",
-                     MaterialKind.OLIGO, source="Lu et al., 2023 Table 2; application to defining 2022 source unresolved",
+    i7 = graph.input("i7_primer", "Nextera-pcr-i7-10-L PCR primer",
+                     MaterialKind.OLIGO, source="Wei et al. 2022 Table S1",
                      state=Construct([Segment("Nextera i7-10-L", NEXTERA_I7_10_L)]))
     polymerase = graph.input("pcr_polymerase", "Q5 DNA polymerase",
                              MaterialKind.CATALYST)
@@ -363,21 +429,14 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react("inverse_pcr_initial_extension", "Initial extension in the assembled inverse PCR",
                 StepKind.EXTENSION, ((pmei_templates, InputRole.TEMPLATE), *pcr_reagents),
                 (opening_extension, *(stock for stock, _ in carried_reagents)), source=initial_pcr_source)
-    geometry = PCRGeometry.unavailable(
-        opening_extension.state,
-        reason="The native opening-extension products and PCR contacts remain open. "
-               "The primer names are printed in the defining source, and the later protocol "
-               "supplies the conditional oligo sequences shown here.")
-    graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
+    geometry = PCRGeometry.exact(
+        linear, PCRPrimer("NEB i501", I501_PCR), PCRPrimer("Nextera-pcr-i7-10-L", NEXTERA_I7_10_L),
+        statement="NEB i501 ends in the TruseqR1 splint complement and Nextera-pcr-i7-10-L "
+                  "ends in the adapter's CGG plus mosaic end; both face inward on the "
+                  "PmeI-linearized contact (Table S1; detailed protocol steps 42–45).")
+    graph.react("inverse_pcr", "12-cycle Q5 PCR adds P5/i5 and i7/P7",
                 StepKind.PCR, ((opening_extension, InputRole.TEMPLATE), *carried_reagents),
                 (library,), geometry=geometry, source=initial_pcr_source)
-    graph.annotate(DetailView(
-        "inverse_pcr", "INFERRED — named i7-10-L contact on the retained circle class",
-        "The later i7-10-L 3′ arm matches the copied mosaic end on the selected circle. "
-        "The original Methods identify the primer by name. Its exact Table S1 order, the "
-        "PmeI-surviving population and complete inverse-PCR founder remain unresolved.",
-        state=_mosaic_end_footprint(copied_me),
-    ))
     gel = graph.input("gel_selection", "Preparative gel interval of 300–750 bp", MaterialKind.SELECTION)
     slice_ = graph.product("selected_gel_slice", "300–750 bp HiCAR DNA in the selected gel slice",
                            MaterialKind.MOLECULAR, state=final)
@@ -421,8 +480,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         limitation="GSM4977255 GM12878 HiCAR replicate 1 links SRX9690617/SRR19355492, "
                    "with paired DNBSEQ-T7 acquisition averaging 200 bases per spot. "
                    "Read 1 maps the CviQI-side contact mate. Read 2 maps the Tn5 side "
-                   "and also supports open-chromatin peak calling. The primer views remain "
-                   "conditional references; native index acquisition and separate mate cycles "
+                   "and also supports open-chromatin peak calling. The PCR primers are printed "
+                   "in Table S1; native index acquisition and separate mate cycles "
                    "are unassigned."))
     graph.declare_reviewed_scope((
         "fixed_nuclei", "hicar7_transposome", "tn5", "tagment", "cviqi",
@@ -441,19 +500,6 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     return graph.require_publishable()
 
 
-def _mosaic_end_footprint(site):
-    """Local check of the source-described ME site using the later oligo order."""
-    tail = _seg("i7 primer 5′ tail", NEXTERA_I7_10_L[:-len(nx.ME)], "p7")
-    arm = _seg("i7 primer 3′ arm", NEXTERA_I7_10_L[-len(nx.ME):], "me")
-    scene = Scene()
-    scene.strand("template arc", [role("Accessible genomic arm"), site],
-                 label="Local mosaic-end reference")
-    scene.anneal("i7 primer", [tail, arm], to="template arc",
-                 pair=(arm.name, site.name), unpaired=(tail.name,),
-                 label="Later protocol Nextera i7-10-L")
-    return scene
-
-
 def get():
     final, primers = hicar_library()
     spec = SimpleNamespace(
@@ -464,11 +510,11 @@ def get():
                  "Tn5-tagged anchor and also supports the accessibility track. The "
                  "matched GM12878 run averages 200 bases per spot; separate mate "
                  "cycles and index acquisition remain unassigned."),
-        CAVEAT="The later authors’ Current Protocols version substitutes MseI at the first digest. This page preserves the defining paper’s CviQI implementation; the displayed HiCAR7-i0 and PCR oligos are verbatim from the later 2023 Tables 1/2. <inf>Defining 2022 Table S1 is gated, so assignment of these exact sequences and final arms to 2022 remains inferred; the TruseqR1 splint sequence and acquired cycle counts are unresolved.</inf>",
+        CAVEAT="The later authors’ Current Protocols version substitutes MseI at the first digest and a different HiCAR7 adapter family. This page follows the defining paper: its CviQI implementation and the adapter, splint and PCR primers printed in its published Table S1. Acquired cycle counts and index reads remain unassigned.",
         oligos=oligos,
         workflow=hicar_workflow,
         FINAL_LIBRARY=final,
-        FINAL_CAPTION="<inf>INFERRED — compatible endpoint using later-source primer arms; exact 2022 oligo assignment remains unresolved.</inf> The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. The HiCAR7-mediated contact junction remains between those genomic regions; bracketed genomic regions vary in length.",
+        FINAL_CAPTION="The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. Read 1 begins with the adapter's TA flank before the CviQI-cut partner; the NlaIII circularization junction lies between the two genomic regions, whose lengths vary.",
         SEQ_PRIMERS=primers,
         READ_LENGTHS={},
         SEQUENCING_INTRO="Read 1 enters the CviQI-cut interacting genomic partner from the TruSeq side. Read 2 enters the Tn5-tagged accessible anchor from the Nextera mosaic end. The paired mates support contact mapping. Unique mapped Read 2 alignments are also processed separately for the one-dimensional accessibility track. The compatible reference includes sample-index components; actual index acquisition and mate cycle counts are unassigned.",

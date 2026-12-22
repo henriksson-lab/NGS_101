@@ -90,3 +90,16 @@ leaves the selected size interval unassigned.
 ### Checkpoint 3920 source follow-up
 
 Published bulk Methods print QIAquick Gel Extraction Kit catalog #28506. The July 2002 QIAGEN handbook lists 28704/28706 for that product family. Both handbook extraction routes dissolve excised agarose before separating DNA on silica. The study stock and extraction variant are unconfirmed. The conditional workflow makes the dissolved gel and eluted library separate states. It leaves the precise catalog identity, buffer recipe and column handling open. [Published bulk ACT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6702168/) [QIAGEN handbook](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf)
+
+### Unresolved-primer round (20 December 2026)
+
+- 🟡 Sequencing primers: the bulk Methods (PMC6702168 Sequencing and data analysis,
+  `.pdf.txt` lines 863–866) report HiSeq 2500 paired-end reads without read lengths or
+  index acquisition; the GEO deposit GSE125971 was not sampled this round. The page now
+  declares the standard Illumina Nextera Read 1/Read 2 (and candidate index) primers,
+  inferred under the 2026-12-20 standard-vendor-chemistry rule: the printed A and B arms
+  in corrected Data2 are exactly Nextera S5+ME and S7+ME, so the standard primers land on
+  them by computation. Index acquisition stays a stated source limit (not reported).
+- 🟡 Same-end classes: A/A and B/B fragments carry one printed arm at both ends; only one
+  of the two bulk library primers can amplify them, so their products lack either P5 or
+  P7 and cannot yield paired reads. Their proportion is not reported by the source.

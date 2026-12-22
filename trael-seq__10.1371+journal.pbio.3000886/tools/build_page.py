@@ -7,30 +7,22 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as M
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page, sequencing_limitation
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "trael-seq.html"
 
 
 def render() -> str:
     graph = M.protocol_graph().require_publishable()
-    plan = graph.sequencing["submitted_library"]
-    library = plan.library
-    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
     return assemble_page(graph, (
-        head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        head(M.TITLE), '<div class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS, M.READ_SPECS_NOTE),
-        panel(duplex_rows(library, label="sequencing library", unpaired=unpaired),
-              caption=M.FINAL_CAPTION),
-        sequencing_limitation(plan),
+        '<p><a href="#sequencing-readout">Jump to sequencing readout</a></p>',
         '<h2>From the native DNA 3′ end to the UMI-bearing library</h2>',
         info("A short rA tail enables ligation of the biotinylated first hairpin. "
              "Extension copies the UMI, tail and genomic sequence before fragmentation. "
@@ -48,6 +40,14 @@ def render() -> str:
             ("user_treated_1", "clean"),
             ("amplified", "main_input"),
         )),
+        SequencingReadout(
+            "submitted_library", caption=M.FINAL_CAPTION,
+            note="The selected example uses the standard adapter 1 without an inline sample barcode.",
+            reads=(SourceRead("Read 1", "50 MiSeq or 75 NextSeq 500",
+                              "Eight-base UMI, variable T tract, then complement of captured genomic DNA",
+                              "extract_then_include"),),
+            after_html="<p>" + M.READ_SPECS_NOTE + "</p>",
+        ),
         '<details><summary>Printed hairpin structures and adapter orders</summary>',
         M.ADAPTER1_TOPOLOGY.folded_panel(
             "Published adapter 1 has a 23-bp stem. The 8-nt UMI and ligating 5′ end are outside the stem."),

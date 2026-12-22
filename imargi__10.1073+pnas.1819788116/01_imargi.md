@@ -1,5 +1,40 @@
 # iMARGI — research notes
 
+## Sequencing boundaries of the retained contact duplex
+
+The selected route follows the dedicated iMARGI procedure for the
+endogenous HEK/HFF contact library. Its MinElute purification and
+250–1000 bp gel selection are the 2019 detailed-protocol workup.
+The earlier MARGI procedure cited by the defining paper instead uses
+AMPure and 200–2000 bp. Both sources use the E7335S universal and
+indexed primer family downstream of the split linker.
+[Yan et al., Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6386723/) ·
+[Wu et al., steps 103–114](https://pmc.ncbi.nlm.nih.gov/articles/PMC7314528/) ·
+[Sridhar et al., Document S1](https://ars.els-cdn.com/content/image/1-s2.0-S0960982217300118-mmc1.pdf)
+
+After the BamHI cut, the Index primer anneals on one half of the original
+linker and supplies the P7 and six-base index region. The Universal
+primer uses the opposite half on the first Index copy, supplying P5.
+Further copying makes the duplex retained through PCR purification, gel
+selection and recovery. The open readout uses this same duplex. In
+the representative AluI-cut class, the genomic strand has `AG` before
+the added dA. The index-primer-defined arm extends across that dA
+position. Read 2 therefore starts with the reverse complement of
+the remaining `AG`, giving the expected `CT` at the genomic boundary.
+Read 1 starts with the two random linker bases before the cDNA interval.
+The defining analysis trims the two random bases and filters genomic
+mates for `CT`. The paper reports 2 × 100 cycles on HiSeq 4000.
+The read contacts are inferred from the source PCR orders. Neither Yan et al.
+nor Wu et al. report which NEBNext E7335 six-base index each library
+used or the index-read cycles.
+[Yan et al., Results and Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6386723/) ·
+[Wu et al., oligos and steps 114–115](https://pmc.ncbi.nlm.nih.gov/articles/PMC7314528/)
+
+The detailed preparation elutes 25 µL of BamHI-linearized DNA.
+Separate 5 µL allocations enter the pilot and production PCRs.
+The recorded route leaves the fate of the remaining 15 µL open.
+[Wu et al., steps 103–107](https://pmc.ncbi.nlm.nih.gov/articles/PMC7314528/)
+
 ## Sources read
 
 - 🟢 Yan et al. 2019, DOI `10.1073/pnas.1819788116`, PMC full text and supplement.
@@ -44,7 +79,7 @@ experiment cannot be independently verified from these texts.
 - NEBNext universal PCR: `5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′`.
 - NEBNext index PCR: `5′-CAAGCAGAAGACGGCATACGAGAT[6 bp barcode]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-S-T-3′`, retaining the protocol's printed terminal `-S-T` notation.
 
-🟢 The top strand is 5′ adenylated after synthesis and annealed to the bottom strand. The bottom linker strand itself primes first-strand cDNA synthesis; the prior model's separate RT primer was unsupported and is removed. The cDNA is circularized, annealed to the cut oligo, and digested at the linker BamHI site. The split linker halves then serve as PCR landing sites. The run is paired-end 100 cycles. 🔴 The exact six-base sample-index member used in each library is not specified here; the source prints only a degenerate index slot. 🟡 The compact schematic still leaves the strand-resolved post-BamHI junction as a declared geometry limitation.
+🟢 The top strand is 5′ adenylated after synthesis and annealed to the bottom strand. The bottom linker strand itself primes first-strand cDNA synthesis; the prior model's separate RT primer was unsupported and is removed. The cDNA is circularized, annealed to the cut oligo, and digested at the linker BamHI site. The split linker halves then serve as PCR landing sites. The run is paired-end 100 cycles. 🔴 The exact six-base sample-index member used in each library is not specified here; the source prints only a degenerate index slot. The open route shows the strand-resolved post-BamHI intermediate and subsequent PCR copying.
 
 🟢 The DNA-side ligation is a cohesive-end reaction, not an undisclosed end:
 the detailed iMARGI protocol lines 101–103 specifies dA-tailing and sticky-end
@@ -87,7 +122,7 @@ a typo, but no other source resolves it.
 
 Not inspected in this capped pass: the MARGI Document S1 library steps were not
 re-read against the round-11 graph (prior passes record lines 178–325); the
-iMARGI_methods GitHub pipeline; the selected NEBNext index member (unassigned).
+iMARGI_methods GitHub pipeline; the per-library NEBNext E7335 index member (not reported by Yan et al. or Wu et al.).
 
 
 ## Native graph migration — 2026-10-18 batch10

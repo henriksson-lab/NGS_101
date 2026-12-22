@@ -109,3 +109,15 @@ The source review remains in progress. No missing-information claim is accepted.
 The source S502 and N714 families bind through their terminal S5 and S7 arms on a representative inferred gap-filled commercial fragment. The P5/P7 and index tails sit outside those terminal contacts. The graph tracks the same index features from their ordered primers into the amplified and recovered representative library. The displayed S502/N714 pair is illustrative.
 
 The standard FLASH-seq workflow samples the cleaned cDNA for PicoGreen measurement, then uses that concentration to prepare a separate working dilution. The tagmentation reaction receives a transfer from the working dilution. The study also sized a subset of wells on a Bioanalyzer. The selected schematic does not assign that test to every well. [Published Sample QC and Sample normalization Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9546769/).
+
+## Template-switch junction drawn (2026-12-20, round 2026-12-20-unresolved-primers)
+
+- 🟡 The first strand now ends in an inferred untemplated `CCC` (lib `rt.UNTEMPLATED_TAIL`:
+  the usual three C added by MMLV-family RT; SuperScript IV here). The FS TSO
+  (`AAGCAGTGGTATCAACGCAGAGTAC` + rGrGrG, Methods) pairs its DNA handle with the copied
+  handle and its rGrGrG with that CCC; the switched strand then ends in the copied handle.
+- 🟡 Preamplification now records the first-cycle contact: only the FS TSO has a site on
+  the switched first strand (28 bases including the G tail); its copy carries the FS
+  dT30VN site. Fig. 1 uses FS TSO and FS-dT for amplification and omits ISPCR.
+- 🔴 The article does not report the number of untemplated C; three is the standard
+  MMLV-RT inference and is marked inferred on the page.

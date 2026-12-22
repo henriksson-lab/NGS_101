@@ -5,8 +5,18 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SourceDiscrepancy,SourceClaim,SequencingPlan,DepositedReadLayout,Terminal,Disposition
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+
+PCR_PRIMER_EXCEPTIONS = {
+    'qc_pcr': (
+        'Spektor et al. Methods (methyl-ATAC-seq) and Supplemental Figure S6A state only that '
+        'ten percent of the unconverted, end-repaired library was amplified with Taq for a '
+        'gel check. Table S3 lists the Nextera i5/i7 families for "PCR libraries" but neither '
+        'source names the primers used for this analytical QC PCR, so its primer pair is '
+        'not assigned. The QC aliquot never feeds the sequenced library.'),
+}
+
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -383,6 +393,36 @@ def protocol_graph():
         'Adey–Shendure 16-base reference used in their Tn5mC-seq. Exact loaded populations, '
         'study revisions, primer placements and index acquisition remain open.',
     ))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'nextseq_library',
+        'Reviewed 2026-12-20: published Methods 104–116, Table S3 and Figures S5–S6; '
+        'Picelli 2014 Tn5 production; Adey–Shendure 2012 Tn5mC-seq assembly; Corces 2017 '
+        'Omni-ATAC lysis; Suzuki 2018 BS-tagging fill-in; Zymo D5030T guide; Agilent '
+        '600410-12 Rev. A.01. Lu 2015 (Epigenomics 7:47) is cited only as a precedent '
+        '("similar to") for an end repair whose enzyme, units, buffer, nucleotides, time and '
+        'temperature are all printed locally, so it supplies no procedural input. AMPure XP '
+        'cleanups are standard vendor bead selections at printed ratios. The i5/i7 primers '
+        'are the printed Nextera index families; standard Illumina handles need no exact '
+        'manual revision. Study index members, loaded complex populations and index cycles '
+        'remain open questions shown on the page, not unreviewed sources.'))
+    g.annotate(SourceDiscrepancy(
+        'fill', 'Printed Klenow catalogue number',
+        (SourceClaim('Spektor et al. 2019, Methods, methyl-ATAC-seq',
+                     'Klenow Exo- [NEB #M2012S]'),
+         SourceClaim('NEB M0212S/L product specification v1 (2015), p. 1',
+                     'Klenow Fragment (3′→5′ exo−) is catalogue M0212S')),
+        'The named enzyme, Klenow fragment 3′→5′ exo−, with the stated units and nucleotides.',
+        'The printed enzyme name and reaction match the NEB M0212S product; M2012S is not that product.',
+        'The exact lot or catalogue entry used by the study is not stated beyond the printed number.'))
+    g.annotate(SourceDiscrepancy(
+        'submit_nextseq_library', 'Reported and deposited read length differ',
+        (SourceClaim('Spektor et al. 2019, Methods, Data analysis',
+                     'Illumina NextSeq 500 with single-end 75-bp reads'),
+         SourceClaim('SRA SRR8544484–SRR8544487 (GSM3593806, GSM3593807)',
+                     'one fixed 76-base read per spot')),
+        'Read 1 is declared at the published 75 bases; the deposited 76-base layout is listed with the archived runs.',
+        'Both values are shown; the deposited files are the archived reads of the selected parental libraries.',
+        'Whether a 76th cycle was acquired and later reported as 75, or another cause, is not stated.'))
     return g
 
 
@@ -415,31 +455,26 @@ def render_page():
     ):
         output = states[key]
         route.react(title, output.state.rows(), name=title, note=caption)
-    return "\n".join((
-        head('Methyl-ATAC-seq'), '<main class="wrap"><h1>Methyl-ATAC-seq</h1>',
-        '<p><a href="01_methyl_atac.html">Research notes</a></p>',
-        info('Private preview of the parental HCT116 library with methylated adapter arms.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The paper reports a single-end 75-base read. The four parental HCT116 '
-        'runs store 76 bases per spot. '
-        'The reason for the difference and the acquired index settings remain open.</p>',
-        sp.read_spec_table((sp.read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
-                                        'Remove the reported adapter before alignment. Use aligned '
-                                        'fragment positions to measure accessibility and C/T calls '
-                                        'in the genomic insert to infer methylation.',
-                                        plan.read_uses['Read 1']),)),
-        panel(graph.materials['nextseq_library'].state.rows(),
-              caption='INFERRED — representative indexed library interval. '
-              'The two source primer anchors bracket the converted genomic interval. '
-              'Exact native sequencing and index contacts remain unresolved.'),
-        info('The paper prints Klenow catalogue number M2012S. The manufacturer lists '
-             'the named 3′→5′ exo− enzyme as M0212S, the likely intended stock.'),
+    from protocol_views import assemble_page
+    from protocol_graph import AnnotationSlot
+    return assemble_page(graph, [
+        head('Methyl-ATAC-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>Methyl-ATAC-seq</h1>',
+        '<p>Methyl-ATAC-seq tags accessible chromatin with a Tn5 transposome whose adapter '
+        'arms carry 5-methylcytosine, protects the copied adapter ends with 5-methyl-dCTP, '
+        'and then bisulfite-converts the fragments. One read reports both where the '
+        'fragment came from (accessibility) and the C/T state of its genomic cytosines '
+        '(methylation). The page follows the parental HCT116 library.</p>',
+        info('<a href="https://doi.org/10.1101/gr.245399.118">Spektor et al. (2019)</a>. '
+             'INFERRED — the drawn converted fragment is a representative molecule between '
+             'the two protected primer anchors. Study index members, loaded transposome '
+             'populations and index cycles remain open. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
+        AnnotationSlot.INTRO,
         '<h2>From accessible chromatin fragments to the bisulfite library</h2>',
         '<p>The retained DNA comes from accessible chromatin in parental HCT116 nuclei. '
         'The workflow follows the selected fragments through repair, conversion and copying.</p>',
         workflow_panel(route),
-        '<details><summary>Sequencing settings and archived parental runs</summary>',
-        info(plan.limitation), deposited_read_layouts(plan), '</details>',
         '<details><summary>Full protected fill-in and conversion preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library',
                                                     stop_steps={'size_select'})), '</details>',
@@ -457,8 +492,28 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'qc_gel_readout',
                                                     stop_steps={'saved_ten_percent'}),
                        reference=True), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Read 1 enters from the i5-side anchor and reads the converted genomic interval. '
+        'Fragment positions measure accessibility; C/T calls at genomic cytosines measure '
+        'methylation. The paper reports a single-end 75-base read; the four parental '
+        'HCT116 runs store 76 bases per spot.</p>',
+        panel(graph.materials['nextseq_library'].state.rows(),
+              caption='INFERRED — representative indexed parental HCT116 library interval. '
+              'The two source primer anchors bracket the converted genomic interval. '
+              'Exact native sequencing and index contacts remain unresolved.'),
+        sp.read_spec_table((sp.read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
+                                        'Remove the reported adapter before alignment. Use aligned '
+                                        'fragment positions to measure accessibility and C/T calls '
+                                        'in the genomic insert to infer methylation.',
+                                        plan.read_uses['Read 1']),)),
+        '<details><summary>Sequencing settings and archived parental runs</summary>',
+        info(plan.limitation), deposited_read_layouts(plan), '</details>',
+        '</section>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<p><a href="01_methyl_atac.html">Research notes and source scope</a></p>',
         '</main>',
-    ))
+    ])
 
 
 def selftest():
@@ -477,6 +532,7 @@ def selftest():
       (plan.read_lengths, tuple((item.accession, item.reads) for item in plan.deposited_reads)),
       ({'Read 1': 75}, tuple((f'SRR{run}', (('Read 1', 76),))
                             for run in range(8544484, 8544488))))
+    c('Selected source scope satisfies publication requirements',g.publication_problems(),[])
     c('Qubit assayed fraction is QC',g.materials['qubit_assay'].kind,K.QC)
     c('A and B receive distinct pre-anneal reverse allocations',tuple(g.steps['reverse_allocations'].outputs),('me_rev_a','me_rev_b'))
     c('Actual7ul comes from prepared loaded factory stock',g.steps['loaded_allocation'].inputs[0].material,'transposome')

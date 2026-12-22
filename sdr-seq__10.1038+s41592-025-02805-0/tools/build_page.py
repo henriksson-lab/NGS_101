@@ -7,11 +7,10 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as M
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import Scene, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, assemble_page
 
 OUT = HERE.parent / "sdr-seq.html"
 
@@ -19,37 +18,22 @@ OUT = HERE.parent / "sdr-seq.html"
 def render() -> str:
     graph = M.protocol_graph()
     readouts = []
-    for endpoint, strand, label, content in (
-        ("dna_library", "gDNAcopies", "DNA library", "Cell barcode and genomic amplicon"),
-        ("rna_library", "rnacopies", "RNA library", "Cell barcode, RT sample barcode and eight-base UMI"),
-    ):
-        plan = graph.sequencing[endpoint]
-        roles = {
-            "Read 1": content, "Read 2": f"{label.split()[0]} amplicon",
-            "Index 1 (i7)": "Library sample index", "Index 2 (i5)": "Library sample index",
-        }
-        readouts.extend((f'<h3>{label}</h3>', sp.read_spec_table(tuple(
-            sp.read_spec(role, f'{plan.read_lengths[role]} recommended', roles[role], plan.read_uses[role])
-            for role in plan.acquired_roles
-        ), "Detailed protocol v1 recommendation. The exact executed run mask is unassigned.")))
-        view = Scene()
-        view.strand(strand, graph.materials[endpoint].state.strands[strand].segs,
-                    label=f"INFERRED — {label} regional view")
-        readouts.append(panel(view.rows(), cls="long",
-                              caption="Read 1 starts at the cell-identifier side. "
-                                      "Read 2 contributes target sequence. Exact native "
-                                      "primer contacts and the full bead oligo remain open."))
+    for endpoint, modality in (("dna_library", "dna"), ("rna_library", "rna")):
+        label = f"{modality.upper()} library"
+        readout = SequencingReadout(
+            endpoint, caption=f"{label}, representative V2 S502/N701 product",
+            label_segments=False,
+        )
+        readouts.extend((f'<h3>{label}</h3>', readout.render_library(graph)))
     return assemble_page(graph, (
-        head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        head(M.TITLE), '<div class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
         '<p>The same cell barcode links targeted genomic DNA and RNA-derived '
         'amplicons from each cell. The RNA molecules also carry an RT sample '
         'barcode and a molecule identifier.</p>',
-        '<section id="sequencing-readout"><h2>Sequencing readout</h2>', *readouts,
-        '<p>This view uses source V2 library arms. The detailed v1 protocol’s RNA '
-        'indexing table labels the reverse primer R2N. Its narrative and published '
-        'Supplementary Table 2 assign R2 to the RNA branch, as drawn here.</p>',
-        '</section>', '<h2>Retained molecular route</h2>',
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
+        '<h2>Retained molecular route</h2>',
         '<p>In situ RT adds a sample barcode and an eight-base UMI only to the RNA '
         'copy. Droplet PCR installs the shared bead-derived cell barcode on '
         'both target classes. The same recovered mixture supplies separate '
@@ -59,6 +43,13 @@ def render() -> str:
                                           ("mixed_amplicons", "uv_out"),
                                           ("dna_indexed", "dna_aliquot"),
                                           ("rna_indexed", "rna_aliquot"))),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>Read 1 starts on the cell-barcode side. Read 2 starts on the opposite side '
+        'with a Nextera site for DNA or a TruSeq site for RNA. The outer P5 and P7 ends '
+        'come from the published V2 indexing primers.</p>', *readouts,
+        '<p>The detailed v1 protocol’s RNA indexing table labels the reverse primer R2N. '
+        'Its narrative and published Supplementary Table 2 assign R2 to the RNA branch.</p>',
+        '</section>',
         '<details><summary>Preparation variants and source discrepancies</summary>',
         '<p>The V1 proof of concept used R2N in both branches. Supplementary Table 3 '
         'names V2 RT primers for POP, while Table 1 prints the V1 primers without '

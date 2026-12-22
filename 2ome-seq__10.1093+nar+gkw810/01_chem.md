@@ -2,6 +2,29 @@
 
 Incarnato et al., **High-throughput single-base resolution mapping of RNA 2΄-O-methylated residues**, DOI10.1093/nar/gkw810.
 
+## Current Method 1 sequencing-end model
+
+The defining Method 1 names standard TruSeq primers after ligating
+reverse RA5 to the cDNA stop end. Its printed RT primer supplies the
+opposite, RA3-derived arm. The diagram shows an inferred TruSeq Small
+RNA library for both high- and low-dNTP preparations. RP1 pairs to the
+ligated reverse-RA5 arm. RPI then pairs to the copied RT handle on the
+RP1 daughter. Reciprocal copying installs both outer flow-cell ends
+while retaining the RT-stop-to-priming interval and the copied random
+hexamer. The hexamer represents priming degeneracy. [Original Method 1](https://doi.org/10.1093/nar/gkw810)
+
+The reference RP1 annealing arm is 21 bases. The RPI diagram uses
+Illumina's reported six-base index family as a representative model.
+The original study's selected primer member, actual index width and
+instrument cycles remain open. The candidate Read 1 contact faces the
+RT-stop end. The matched single-end high- and low-dNTP libraries average
+75 deposited bases per spot. The source calculates stops from the mapped
+read start with the five-base trim accounted for in analysis. [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+[Matched source run inventory](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA295991)
+
+Earlier bounded source-review notes below retain the original review
+history before this inferred PCR reconstruction.
+
 ## Source scope and selected branch
 
 🟢 Published PMC5388417 mainMethods70/Fig1 and the published supplement File006, Method2 lines215–277, were inspected. Two originals, investigation closed. Mandatory source-bundle scraper ran (54candidates/3files), with only selected original pointers adopted. The supplemental comparison is a different preparation route, not another protocol entry or a source of convenient steps to merge into Method1. Other supplementary tables/analytical methods remain uninspected. No full linked-source or absence audit is claimed.

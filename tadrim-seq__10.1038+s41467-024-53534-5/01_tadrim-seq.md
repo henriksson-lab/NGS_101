@@ -66,3 +66,21 @@ The authors’ later detailed protocol describes the same overall TD501 and M280
 [Published TaDRIM-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC11811046/) · [Authors’ later Bio-protocol](https://doi.org/10.21769/BioProtoc.5430)
 
 For the selected K562 CTCF branch, the matched official SRA record stores two fixed 150-base mates on HiSeq X Ten. The physical biotin-bearing bridge strand remains visible in the inferred duplex and in the captured fragment. Library PCR copies the bridge interval. [Selected archive SRR24837574](https://www.ncbi.nlm.nih.gov/sra/SRR24837574) [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11811046/)
+
+## TruePrep library ends and publication-hold review (2026-12-21)
+
+The Vazyme TD501 V2 manual v6.2 prints the finished library structure
+(Library Structure, p. 3): P5, an 8-base i5, `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG`,
+the insert, `CTGTCTCTTATACACATCTCCGAGCCCACGAGAC`, an 8-base i7 and the P7
+complement. This is the standard Nextera layout. Under the 2026-12-20
+standard-vendor rule, the schematic now draws 🟡 inferred TruePrep adapters as a
+canonical gapped Tn5 product, N5XX/N7XX index primers (members unassigned), the
+PPM P5/P7 primers and the standard Nextera read primers, with TD501 named. The
+captured fragment keeps the biotinylated bridge between the contact and cDNA
+intervals. Proximity-ligation partners remain a population and are not drawn.
+
+🟡 Published discrepancy: the Methods give 1 mM dNTP for gap filling, while
+Supplementary Note 1 step 24 lists 8 µL 10 mM dNTP in 100 µL (0.8 mM). The model
+follows the supplement table. Whether the stock is per dNTP or total is not stated.
+The difference does not change the drawn molecule. It is shown on the page and
+declared in the protocol graph.

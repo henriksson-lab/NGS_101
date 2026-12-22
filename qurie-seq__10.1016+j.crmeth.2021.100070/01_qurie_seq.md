@@ -2,6 +2,46 @@
 
 Rivello et al. (2021), *Single-cell intracellular epitope and transcript detection reveals signal transduction dynamics*, [10.1016/j.crmeth.2021.100070](https://doi.org/10.1016/j.crmeth.2021.100070).
 
+## Sequencing boundaries reviewed 2026-12-19
+
+This schematic follows the selected BJAB RNA and antibody-reporter libraries.
+The published STAR Methods name PE1 and PE2 for both final amplifications.
+Table S3 prints both ordered PCR primers and three custom sequencing primers.
+The diagrams show compatible, inferred retained duplexes. Their wider native
+bead-primer and reporter sequences, as well as the actual loading stocks,
+remain open. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017125/) · [Published Table S3](https://pmc-oa-opendata.s3.amazonaws.com/PMC9017125.1/mmc1.pdf)
+
+- **P7 and Read 2.** PE1 supplies P7, the six-base library-index slot and a
+  16-base PCR contact. The two printed custom Read 2 and Index primers are
+  exact reverse complements. The Read 2 order begins with the entire PE1
+  3′ tract and continues for 14 bases. The compatible product copies those
+  14 bases from the inferred first strand. Read 2 enters the cell-barcode and
+  UMI region. The Index primer points toward the six-base slot on the
+  opposite strand. Its actual run acquisition remains open.
+- **P5 and Read 1.** PE2 binds the 18-base complementary region carried by
+  the first PE1 daughter. It supplies P5 and copies the remainder of the
+  fixed 32-base RT arm to complete the printed Read 1 site. For RNA, Read 1
+  enters the variable priming tract and the transcript copy. The conflicting
+  five printed Ns and six-base Methods description remain visible.
+- **Reporter finish.** The final Methods retain the names PE2-NNNN-Next1
+  and PE2-NNNN-BioHash2 and identify Biolegio as supplier. The original
+  bioRxiv v1 supplement prints the two exact orders which the final table
+  omits. Both consist of the same 32-base arm, N4 and a 16-base
+  reporter-selective end. The v1 orders are shown only as compatible
+  references for this specific reporting gap. The newer publication's PE1
+  and PE2 remain the final amplification primers. The native tag binding
+  register and identity of the molecules that primed in the run remain open.
+  [BioRxiv v1 supplement, Table S3](https://www.biorxiv.org/content/biorxiv/early/2020/12/02/2020.12.02.408120/DC1/embed/media-1.pdf?download=true)
+- **Reporter precursor.** The final study describes a separate second-strand
+  synthesis for RNA and reports T7 amplification immediately after size
+  separation for the reporter. The reporter’s promoter-duplex formation is
+  unresolved. Table S1 prints verified antibody identifiers, including
+  Histone H3 `CAATCCCT`. Exact raw read coordinates for this segment remain
+  open. The separate GEO file descriptions give 51-base metareads and a
+  35-base reporter read plus an 8-base processed tag. These describe files
+  and processing without specifying machine cycles.
+  [Matched GEO family metadata](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162461/soft/GSE162461_family.soft.gz)
+
 ## Bounded source scope
 
 Two published originals were inspected: `j.crmeth.2021.100070_PMC9017125.xml.txt`,
@@ -11,7 +51,7 @@ microfluidic barcoding, post-RT recovery and both library-preparation sections
 Supplementary Table S3 (lines 1073–1125). The rendered Table S3, PDF page 14
 (printed 13), was read to confirm sequence characters and columns. The source
 bundle oligo scraper was run after retrieval; published hits were verified.
-Downloaded superseded preprint material is excluded from active chemistry.
+The exact v1 reporter RT orders are used only for the named-primer reporting gap described above.
 The downloaded mmc2 PDF is a combined article/supplement counterpart, not an
 independent chemistry authority in this pass. No absence claim is made.
 
@@ -41,22 +81,21 @@ own cleanup and yield separately represented sequencing libraries.
 🟢 The rendered Table S3 calls PE2-N6 a 38-bp oligo and prints the 32-base arm
 `TCGGCATTCCTGCTGAACCGCTCTTCCGATCT` followed by **five** Ns. The main RNA
 Methods calls the primer a random hexamer. The printed characters total 37,
-not the stated 38. The local model preserves the five Ns as written and leaves
-its effective priming geometry unresolved. The public page identifies both source
-locations; it does not silently add a sixth N or claim which oligo was ordered. The RNA-branch reverse-transcription step shows the fixed 32-base primer arm on the 5′ end of the resulting cDNA. It leaves the length and sequence of the adjacent random tract unresolved.
+not the stated 38. 🟡 Since 2026-12-20 the model draws six Ns, following the
+name, the 38-bp length and the Methods; the public page identifies both source
+locations and the discrepancy notice explains the choice. The RNA-branch reverse-transcription step shows the fixed 32-base primer arm on the 5′ end of the resulting cDNA. It leaves the length and sequence of the adjacent random tract unresolved.
 
 🟢 PE1 contains canonical P7, a six-base library index and
 `CTCTTTCCCTACACGA`. PE2 and the custom sequencing primers are transcribed from
 Table S3 in the local module using canonical Illumina components where they
-match. Methods additionally names PE2-NNNN-Next1 and PE2-NNNN-BioHash2 for the
-protein branch. Their exact sequence/version mapping remains unassigned in this
-bounded reading; names alone do not justify importing another protocol's recipe.
+match. The final Methods also name PE2-NNNN-Next1 and PE2-NNNN-BioHash2.
+Their matching v1 orders are scoped references for the later boundary review.
 
 ## Model scope and open work
 
 The graph follows both RNA and protein branches and records cleanup waste,
-qPCR aliquots and the explicitly stored post-IVT protein backup. Antibody-tag
-identity, UMI/cell-barcode structure, complete bead-primer/promoter geometry,
+qPCR aliquots and the explicitly stored post-IVT protein backup. The reporter register,
+UMI/cell-barcode member assignments, complete bead-primer/promoter geometry,
 full gene templates and per-cycle sequencing layouts remain unassigned.
 Sequence-known individual primers do not establish an entire final library.
 NextSeq 500 output is source-supported. The matched GEO records assign
@@ -81,10 +120,9 @@ counting. The raw read coordinates of this processed segment remain open.
 [GEO family metadata](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE162nnn/GSE162461/soft/GSE162461_family.soft.gz)
 
 The printed PE2 PCR primer has an 18-base 3′ match to the complement
-of the fixed RNA RT arm. The regional extension calculation reconstructs
-the complete custom Read 1 sequence if that intervening copy exists.
-The other primer contact, the occupied native duplex and the index-read
-cycle schedule remain unassigned.
+of the fixed RNA RT arm. The compatible PE1 and PE2 reciprocal products
+give the shared library arms described above. Exact run occupancy and the
+index-read cycle schedule remain open.
 
 ## Lineage
 
@@ -143,3 +181,18 @@ product extents remain open.
 
 
 Each library branch assembles its primer and dNTP mixture before heating and cooling. The graph carries those exact additions into reverse transcription after the PrimeScript reagents are added. The mRNA branch uses PE2-N6 and the protein branch uses the two reporter-directed primer families. Exact occupied native contacts remain open. [Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017125/)
+
+## Primer and tag labels (2026-12-20)
+
+🟡 PE2-N6 is now drawn with six Ns (inferred). Three statements agree on six: the name
+PE2-N6, the Table S3 length of 38 bp (the printed 32-base arm plus six) and the Methods
+"random hexamers". Only the printed sequence column shows five Ns. The model treats that
+as a table error. The published-discrepancy notice stays on the page with both values.
+
+🟢 Table S1 prints the 8-base antibody barcode of each of the 13 DNA-tagged antibodies
+(`CAATCCCT` … `CTATACGC`). The 5′-azide tag input now carries these as a whitelist
+feature. The authors do not print the remaining tag bases or the poly(dA) length, so
+those regions stay labelled as not printed. 1CellBio does not publish the bead primer or
+T7 promoter order of its purchased beads. The input label now says so instead of
+"unresolved". The ExoI temperature and time moved from the step label into a condition
+input, and the dNTP amount moved into the primer-setup condition.

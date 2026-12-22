@@ -25,10 +25,11 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p><strong>Read 1</strong> samples cDNA from single-cell total RNA. '
         'The standard plate pool uses a single 76-cycle NextSeq read. '
-        'Nextera XT tags identify indexed libraries. Index acquisition remains unassigned.</p>',
+        'Nextera XT i7 and i5 indices identify each well; the article does not report the index-read cycles.</p>',
         sp.diagram(plan.library, plan.primers, caption="INFERRED — Read 1 enters the retained RamDA cDNA"),
         '<p class="caveat">The library drawing shows one compatible Nextera XT '
-        'fragment. The study index members and loaded primers are unassigned.</p>',
+        'fragment with the standard Nextera XT primers (inferred). Hayashi et al. do not '
+        'print the index member used for each well, so the index windows stay symbolic.</p>',
         '<details><summary>Read settings and archived sample</summary>',
         sp.read_spec_table(S.READ_SPECS, S.READ_SPECS_NOTE),
         sequencing_limitation(plan),

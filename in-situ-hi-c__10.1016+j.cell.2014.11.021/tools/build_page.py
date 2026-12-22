@@ -7,10 +7,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import insitu_hic as H
-import seqprimers as sp
-from chemdraw import (Scene, annotation_rows, duplex_rows, junction_row, panel,
+from chemdraw import (Scene, annotation_rows, junction_row, panel,
                       protocol_graph_panels, strand_row)
 from page import head, info
+from protocol_views import SequencingReadout, SourceRead
 
 OUT = HERE.parent / "in-situ-hi-c.html"
 
@@ -40,65 +40,61 @@ def fill_and_ligate() -> str:
 
 
 def library(graph) -> str:
-    insert, lib = graph.materials["selected"].state, graph.materials["amplified"].state
+    insert = graph.materials["selected"].state
     return f'''<h2>Enrich contact junctions and make the sequencing library</h2>
 <h3>(5) Reverse crosslinks, shear, and capture biotin</h3>
 {panel([strand_row(insert), *annotation_rows(insert)], cls="small", caption="After proteinase K/NaCl crosslink reversal and ethanol precipitation, DNA is sheared to 300–500 bp and double-sided AMPure XP size-selected (0.55×, then +30 µl) before MyOne Streptavidin T1 beads retain fragments carrying a biotin mark (Extended Experimental Procedures I.a.1 steps 18–41).")}
 <h3>(6) On beads: repair ends, add dA, ligate an indexed Illumina adapter, and PCR</h3>
-<p>End repair (T4 PNK, T4 DNA polymerase, Klenow) also removes biotin from unligated ends; Klenow exo minus adds dA; NEB Quick ligase attaches the adapter; 4–12 PCR cycles off the beads are followed by AMPure XP 0.7× and a second 70 µl cleanup (steps 42–70).</p>
-{panel(graph.steps["adapter_ligation"].geometry.rows(), cls="small", caption="INFERRED — compatible 3′ dT donor and source-defined 3′ dA insert ends.")}
-{panel(graph.materials["ligated"].state.rows(), cls="small", caption="INFERRED — local ligated A/T junctions; exact adapter arms remain unassigned.")}
-{panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)], cls="small", caption="PCR-completed paired-end library. The protocol says only ‘Illumina indexed adapter’; it does not identify a kit generation, index count, or adapter bases.")}
+<p>End repair also removes biotin from unligated ends. Klenow exo minus adds dA and NEB Quick ligase attaches the indexed adapter. In the main route, 4–12 PCR cycles copy the bead-bound library before the T1 beads are separated and the supernatant undergoes two AMPure cleanups (steps 42–70). Step 60 gives an alternate pre-PCR heat release for bead lots that inhibit amplification.</p>
+{panel(graph.steps["adapter_ligation"].geometry.rows(), cls="small", caption="INFERRED — standard TruSeq Y adapter with its 3′ dT, beside the source-defined 3′ dA insert ends.")}
+{panel(graph.materials["ligated"].state.rows(), cls="small", caption="INFERRED — both strands after ligation; the distal TruSeq arms stay unpaired until PCR.")}
 '''
-
-
-def read_table(graph) -> str:
-    plan, = graph.sequencing.values()
-    content = {"Read 1": "genomic locus on one side of the contact junction",
-               "Read 2": "genomic locus on the other side of the contact junction"}
-    return sp.read_spec_table([
-        sp.read_spec(role, "101 bp for most data", content[role], plan.read_uses[role])
-        for role in plan.acquired_roles],
-        "Extended Experimental Procedures I.a.10 lists the sequencers and II.a.1 "
-        "reports 101-base mates for most data. Native index cycles and "
-        "sequencing-primer positions remain open.")
 
 
 def render() -> str:
     graph = H.protocol_graph()
-    final = graph.materials["submitted_library"].state
-    unpaired = tuple(part.name + "'" for part in final if part.is_role_token())
+    readout = SequencingReadout(
+        "submitted_library",
+        caption=("INFERRED — HIC003 contact library with standard TruSeq single-index arms around "
+                 "the copied GATCGATC junction. The i7 bases and index width are unassigned."),
+        reads=(
+            SourceRead("Read 1", "Unassigned", "One genomic end of the contact fragment.", "include"),
+            SourceRead("Read 2", "Unassigned", "The opposite genomic end of the same fragment.", "include"),
+        ),
+        after_html=("<p>The analysis aligns each mate independently. A junction-crossing pair passes the "
+                    "chimeric-read assignment when one mate maps to both loci and the other maps to exactly one. "
+                    "Later filters still apply.</p>"
+                    "<p>Rao names only “an Illumina indexed adapter”. The TruSeq arms are drawn from "
+                    "Illumina’s adapter sequence document as standard vendor chemistry. Nine short inserts "
+                    "(24–66 bases) sampled from the GM12878 HIC003 archive show reciprocal TruSeq-compatible "
+                    "read-through, with an eight-base word where the i7 index sits. These inserts lack the "
+                    "GATCGATC motif, so they confirm the adapter class rather than a contact molecule. "
+                    "Whether the index was acquired as a separate read is not reported.</p>"),
+    )
     return "\n".join([head("in situ Hi-C library chemistry"), '<main class="wrap" data-protocol-complete="true">',
         '<h1>in situ Hi-C &mdash; MboI proximity ligation in intact nuclei</h1>',
-        '<p class="research-notes"><a href="01_in-situ-hi-c.html">Research notes</a></p>',
-        info('Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'),
-        info('Crosslink chromatin, digest with MboI, fill the cohesive ends with biotin-dATP, and ligate while the nuclei remain intact.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 and Read 2 sequence opposite ends of a selected contact '
-        'molecule. Most reported data use 101-base mates. The analysis maps each read '
-        'independently, then associates the two loci to count a contact. '
-        'A read can cross the ligation junction if its mate resolves the '
-        'two-locus assignment. The source leaves the indexed adapter identity '
-        'and index acquisition open.</p>',
-        panel(duplex_rows(final, label="representative selected library", unpaired=unpaired),
-              cls="long", caption="The two genomic arms flank the copied GATCGATC "
-                                  "junction. Adapter domains remain unresolved."),
-        info(H.LIBRARY_CAVEAT),
+        '<p><a href="01_in-situ-hi-c.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info(H.CITATION),
         '<h2>From in-nucleus ligation to the sequenced contact</h2>',
-        '<p>After fill-in and ligation, sheared contact DNA is size-selected '
-        'for 300–500 bp fragments. Streptavidin then retains biotin-marked '
-        'DNA. End repair, dA-tailing and indexed adapter ligation prepare the '
-        'insert for PCR. The retained library is recovered by two AMPure cleanups.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+        '<p>This route follows the GM12878 HIC003 preparation. After fill-in '
+        'and ligation, sheared contact DNA is size-selected '
+        'for 300–500 bp fragments. The second size-selection supernatant carries '
+        'degraded RNA and short DNA. Streptavidin retains biotin-marked DNA from '
+        'the selected fraction. End repair, dA-tailing and ligation of an inferred TruSeq-type indexed adapter prepare the '
+        'insert for PCR directly from the bead-bound library. The amplified supernatant '
+        'is separated from the T1 beads before two AMPure selections. The library then '
+        'leaves the second bead fraction in the transferred Tris eluate. The sample '
+        'record gives a 400–600 bp range for the cleaned library, including adapters.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, annotations=True, first_view=(
             ("contacts", "nuclei"), ("decrosslinked", "contacts"),
             ("sheared", "purified_dna"), ("size_selection_beads", "sheared"),
             ("selected", "fragments"), ("repaired", "selected"),
             ("tailed", "post_end_repair_wash_retained"),
             ("ligated", "post_da_tail_wash_retained"), ("amplified", "washed_ligated"),
-            ("library", "pcr_supernatant"),
+            ("pcr_supernatant", "amplified"), ("submitted_library", "pcr_supernatant"),
         )),
-        '<details><summary>Read table and acquisition details</summary>',
-        read_table(graph), '</details>',
+        readout.render(graph),
         '<details><summary>Supporting digests, junctions and library diagrams</summary>',
         digest(), fill_and_ligate(), library(graph), '</details></main>'])
 

@@ -167,3 +167,13 @@ copies the intact class. Cleavage and the later cleanup are distinct
 operations. The paired DNA reads support contact inference and
 cytosine-state calls on the contact library. The separate RNA mates
 support transcript quantification. [Published DNA and RNA analysis methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
+
+## Rebuild 2026-12-21: finished schematic
+
+🟡 DNA branch. The methylated xGen Stubby adapter is drawn as the canonical truncated TruSeq Y adapter (Read 1 arm and stem with a 3′ T, paired with the Read 2 stem and arm); the study prints no strand orders and IDT NGS-10178-QR names only the TA ligation. The selected contact fragment keeps the sealed GATCGATC junction with its two biotin-dA through sonication, capture, end repair, dA tailing and ligation. Bisulfite conversion leaves the methylated adapter cytosines intact. The indexing primers are drawn as P5-i5-TruSeq Read 1 and P7-i7-TruSeq Read 2; the P7 primer has an exact contact on the dA and Read 2 arm that end each converted strand, and its copy supplies the Read 1 site for the P5 primer. Index values are not reported.
+
+🟢/🟡 RNA branch. Takara manual (050619, on disk with the endoviper-seq sources) Fig. 3 gives P7-i7-Read 2-XXX-RNA-Read 1-i5-P5: Read 1 is antisense to the RNA and the first three Read 2 bases come from the Pico v2 SMART Adapter. Indexes are Illumina TruSeq HT D501-D508 and D701-D712 (which ones the study used is not reported). Standard kit chemistry needs no exact revision (user decision 2026-12-20), so 050619 is used instead of 040822. 🔴 The random primer, SMART Adapter and both PCR primer sets are not printed; the two kit PCRs are recorded in `PCR_PRIMER_EXCEPTIONS` and the library is drawn with placeholders for those bases.
+
+🔴 Published discrepancy declared on the page and in the central register: main Methods (JATS line 153) say one third of the nuclei goes to RNA; Additional file 1 p. 3 gives 300 µL for RNA and 1200 µL for DNA. The model uses the Additional file 1 volumes.
+
+Sequencing: both libraries declare the TruSeq Read 1 and Read 2 primers on the inferred library constructs; the deposited archives SRR16978250 (DNA) and SRR16978255 (RNA) store two fixed 150-base mates. The RNA run cycles and all index reads remain unreported.

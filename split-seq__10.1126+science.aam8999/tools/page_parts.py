@@ -11,7 +11,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, annot
                       duplex_rows, oligo, panel, protocol_graph_panels, strand_row, workflow_panel)
 from page import head, info, table
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import SequencingReadout, SourceRead, render_annotations
 
 PAPERS={"SPLiT-seq":("10.1126/science.aam8999","Rosenberg et al.","2018"),
         "microSPLiT":("10.1126/science.aba5257","Kuchina et al.","2021")}
@@ -36,29 +36,43 @@ def native_library_rows(library):
 
 def native_retained_route(graph, library_rows):
     start = graph.materials["round1_cdna"]
-    workflow = Workflow(MolecularState(start.label, (strand_row(start.state),)), track_graph=False)
+    workflow = Workflow(MolecularState(start.label, (strand_row(start.state, prefix="5'-P "),)), track_graph=False)
     for endpoint, title, note in (
         ("round2_cdna", "Ligate the round-2 barcode",
-         "The second well barcode joins the retained RT strand."),
+         "The second well barcode joins the retained RT strand. A blocker sequesters residual "
+         "unligated barcode before the cells are pooled."),
         ("round3_cdna", "Ligate the round-3 barcode",
-         "The third barcode adds a capture handle and completes the three-part cDNA identifier."),
+         "The third barcode adds biotin, the UMI and the last part of the cellular identifier. "
+         "Blocking precedes pooling and allocation to sublibraries."),
+        ("sublibrary_lysate", "Release the barcoded cDNA from one sublibrary",
+         "Lysis and crosslink reversal release the three-barcode material for capture."),
         ("captured_cdna", "Recover the biotinylated cDNA",
          "Streptavidin selects the cDNA carrying the round-3 oligo."),
         ("switched_cdna", "Retain the barcoded cDNA and add the opposite amplification handle",
          "The distal template-switch contact is inferred from the source orders."),
         ("amplified_cdna", "Amplify the three-barcode cDNA",
-         "The amplified molecules retain the UMI and all three cell barcodes."),
+         "The first PCR cycles take place with the capture beads present. The beads are then removed "
+         "and amplification continues to yield duplexes carrying the UMI and three cell barcodes."),
+        ("cleaned_cdna", "Purify the amplified cDNA",
+         "The barcode-bearing duplexes recovered from the preamp go into Nextera XT."),
         ("tagged_cdna", "Tagment the amplified cDNA",
-         "The selected fragment class retains the UMI and barcode tract."),
+         "A selected cut transfers S5 opposite the uncut round-3 end, preserving the UMI and barcode tract."),
     ):
         material = graph.materials[endpoint]
         state = material.state
-        rows = [strand_row(state)] if isinstance(state, Construct) else state.rows()
+        if isinstance(state, Construct):
+            prefix = "5'-P " if endpoint == "round2_cdna" else "5'-biotin "
+            rows = [strand_row(state, prefix=prefix)]
+        else:
+            rows = state.rows()
         workflow.react(title, rows, name=material.label, note=note)
     workflow.react("Add the sublibrary barcode by PCR", library_rows,
                    name=graph.materials["library"].label,
-                   note="The selected TSBC07 sequence is representative. Native occupied "
-                        "primer contacts and index acquisition remain open.")
+                   note="TSBC07 first copies the S5-bearing strand from its round-3 end. "
+                        "N501 adds P5 and the fixed i5 on the reciprocal copy.")
+    workflow.react("Recover the indexed duplex", library_rows,
+                   name=graph.materials["recovered_library"].label,
+                   note="The recovered PCR aliquot retains both terminal arms and the sublibrary index.")
     return workflow_panel(workflow, cls="long")
 
 
@@ -71,10 +85,10 @@ def render_page(protocol, *, graph_factory=None):
     notes=("01_split-seq.html" if not micro else
            "../split-seq__10.1126+science.aam8999/01_split-seq.html")
     caveat=("Supplementary Table S12 supplies the barcoding oligos, splints, blocking "
-            "strands and PCR primers; the two splinted ligation junctions below are computed "
-            "from those sequences. The inferred preamplification panels trace BC_0108 and "
-            "BC_0062 from the template-switch product. The exact timing of the switch, "
-            "reaction conditions and final library geometry remain open."
+            "strands and PCR primers. The published Supplementary Methods describe post-capture template "
+            "switching and both amplifications. The inferred preamplification panels trace BC_0108 and "
+            "BC_0062 from the template-switch product. The selected Nextera XT S5 transfer and the "
+            "junction with the transcript are inferred from the published reaction and terminal orders."
             if not micro else
             "A mirrored copy of the authors' 2021 Supplementary Table S3 supplies the "
             "barcoding oligos, adapter duplex and terminal indexed PCR pair. The later 2024 "
@@ -127,7 +141,9 @@ def render_page(protocol, *, graph_factory=None):
     graph=graph_factory() if graph_factory else S.graph_for(protocol)
     final = graph.materials["library"].state
     library_rows = None if micro else native_library_rows(final)
-    return "\n".join([head(f"{protocol} library chemistry"),'<div class="wrap" data-protocol-complete="true">',
+    wrap = '<div class="wrap" data-protocol-complete="true"' + (
+        ' data-check-reaction-output-sequence="true"' if not micro else '') + '>'
+    return "\n".join([head(f"{protocol} library chemistry"), wrap,
       f'<h1>{protocol} &mdash; split-pool ligation barcoding in fixed cells</h1>',
       f'<p class="research-notes"><a href="{notes}">Research notes</a></p>',
       info(f'Defining source: <a href="https://doi.org/{doi}">{author}, <i>Science</i> ({year})</a>.'),
@@ -145,52 +161,44 @@ def render_page(protocol, *, graph_factory=None):
       (f'<h2>Key oligos</h2><seq>{"".join(oligos)}</seq>' if micro else ''),
       ('<h2>Reaction workflow</h2>' + protocol_graph_panels(graph,cls="long") if micro else ''),
       (sp.diagram(final,S.MICRO_SEQ_PRIMERS) if micro else ''),
-      ('<h2>Read layout</h2>' if micro else
-       '<h2 id="sequencing-readout">Sequencing readout</h2>'
-       '<p>Read 1 covers transcript sequence. Read 2 carries the UMI followed by '
-       'the three cell-barcode rounds. Library PCR also supplies a separate '
-       'sublibrary barcode.</p>'),
+      ('<h2>Read layout</h2>' if micro else ''),
       (panel([strand_row(r1,prefix="Read 1  ",suffix=""),
               strand_row(r2,prefix="Read 2  ",suffix="")], cls="small",
              caption="Read lengths (Read 1 74 nt, Read 2 86 nt, index 6 nt) are from the 2019 bioRxiv v2 supplementary methods and the authors' 2024 <i>Nature Protocols</i> procedure (Read 1 74 nt or longer); the 2021 <i>Science</i> supplementary methods were not available.")
        if micro else ''),
       (table(("Read","Reports"),rows) if micro else ''),
-      ("" if micro else info(
-          'SRA records fixed 66-base Read 1 and 94-base Read 2 for the same-day '
-          'cultured-cell comparison <a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR6750056">'
-          'SRR6750056</a> on NextSeq 550. The instrument cycle mask and separate '
-          'index acquisition remain unassigned.')),
       (sp.read_spec_table([
           sp.read_spec("Read 1", 74, "transcript sequence", "include"),
           sp.read_spec("Read 2", 86, "UMI, barcode 3, barcode 2, barcode 1", "extract"),
           sp.read_spec("Index 1 (i7)", 6, "sublibrary barcode (round 4)", "demultiplex"),
       ], "Read contents and primer landing sites are derived from Supplementary Table S3; "
          "cycle numbers are from the 2019 bioRxiv v2 supplement and 2024 protocol.") if micro else ""),
-      ('' if micro else panel(library_rows, cls="long",
-                              caption="Representative barcode-bearing cDNA library. "
-                                      "Native contacts and the tagmentation boundary remain open.")),
-      ('' if micro else '<p>The article describes 24 possible fourth-round PCR barcodes '
-       'and 14 used in the brain experiment. Table S12 lists eight i7 primers and one '
-       'i5 primer. The diagram uses TSBC07 from that table as a representative member.</p>'
+      ('' if micro else '<p><a href="#sequencing-readout">Sequencing readout</a></p>'
        '<h2>Retained molecular route</h2>'
-       '<p>The first state is cDNA from a selected RT well, carrying barcode 1 and the UMI. '
-       'The fixed cells are pooled and redistributed before each of the two splinted ligations. '
-       'Biotinylated products are recovered from the third round, and library PCR '
+       '<p>The first state is cDNA from a selected RT well carrying barcode 1. '
+       'The reaction uses both oligo-dT and random hexamer primers. The diagram follows an oligo-dT cDNA. '
+       'Fixed cells or nuclei are pooled and redistributed before each of the two splinted ligations. '
+       'The round-3 oligo adds the UMI and biotin capture handle. Library PCR '
        'supplies the fourth sublibrary barcode.</p>'
        + native_retained_route(graph, library_rows)
        + '<details><summary>Full split-pool preparation and material outcomes</summary>'
        + protocol_graph_panels(graph, cls="long", collapse_precursors=True) + '</details>'),
-      ('' if micro else '<details><summary>Read assignments and index acquisition</summary>'
-       + sp.read_spec_table([
-          sp.read_spec("Read 1", None, "transcript sequence", "include"),
-          sp.read_spec("Read 2", None, "UMI, barcode 3, barcode 2, barcode 1", "extract"),
-          sp.read_spec("Index 1 (i7)", None, "Acquisition unassigned", "undetermined"),
-          sp.read_spec("Index 2 (i5)", None, "Acquisition unassigned", "undetermined"),
-       ], "Read roles and contents are source-declared; Table S12 prints the PCR oligos, but this model has not reconstructed the exact primer-binding geometry.")
-       + '</details>'),
       ('' if micro else '<details><summary>Splinted ligation junctions</summary>'
        + _splint_panels(graph) + '</details>'),
       ('' if micro else '<details><summary>Oligo orders and fourth-barcode source limits</summary>'
        + f'<p>{caveat}</p>' + render_annotations(graph, AnnotationSlot.INTRO)
        + f'<seq>{"".join(oligos)}</seq></details>'),
+      ('' if micro else '<details><summary>Reciprocal library-PCR contact</summary>'
+       + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) + '</details>'),
+      ('' if micro else SequencingReadout(
+          "recovered_library", caption="Inferred S5/barcode terminal product with representative TSBC07",
+          note="The study reports paired-end MiSeq or NextSeq sequencing. The published text describes "
+               "24 possible fourth-round PCR barcodes and 14 used in the brain experiment. "
+               "The Supplementary Methods and Table S12 specify eight i7 primers and one fixed i5 primer.",
+          reads=(SourceRead("Read 1", S.SPLIT_READ_LENGTHS["Read 1"], "Transcript sequence", "include"),
+                 SourceRead("Index 1 (i7)", S.SPLIT_READ_LENGTHS["Index 1 (i7)"],
+                            "Sublibrary index (fourth barcode)", "demultiplex"),
+                 SourceRead("Read 2", S.SPLIT_READ_LENGTHS["Read 2"],
+                            "UMI and barcodes 3, 2 and 1", "extract")),
+      ).render(graph)),
       '</div>'])

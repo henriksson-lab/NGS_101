@@ -67,7 +67,7 @@ arm. DNA copying does not replicate the internal biotin modification.
 
 The workflow keeps the adapter10-of50µl stock allocation, analytical2.5µl qPCR
 sample, continued production-PCR mixture and subsequent physical recovery clear.
-The final kit library remains a role-level source interface: historical NexteraXT
+Earlier pass on the final kit library: historical NexteraXT
 loaded ends/index polymers, Tn5 integration/gap filling and full acquired read masks
 are unassembled. DASH shows cut and uncut classes followed by ProteinaseK and
 actual bead cleanup; it does not make guide sequences, cut coordinates or perfect
@@ -93,3 +93,26 @@ cycle counts and the study’s guide revision remain open.
 ### Analytical PCR and retained production stock
 
 The published Methods distinguish the 2.5 µl supernatant aliquot and its separate 7.5 µl analytical master mix from the retained production reaction. The analytical mix supplies PCR_TSO, PCR_P7, SYBR Green and Q5. Only the qPCR-derived cycle count feeds back to production; the analytical reaction does not. After additional production cycles, the soluble PCR products proceed through 0.8× AMPure XP recovery before Nextera XT preparation.
+
+
+## Sequencing the retained Nextera XT library
+
+The PHOTON Methods explicitly name Illumina Nextera XT FC-131-1024 after
+WTA recovery. The [XT guide revision 07](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf)
+and [Illumina Adapter Sequences v22](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+support a representative heterotypic Nextera library. The displayed ends
+use the paired Nextera S5 and S7 arms and the P5/i5/S5 and P7/i7/S7 PCR
+primer families. The diagram shows eight-base index examples. The
+study-selected index kit, pair and exact cDNA junctions remain open.
+The uncaged P7 handle used for WTA is a separate earlier stage.
+
+Index PCR completes both flow-cell ends before 0.7× SPRI recovery.
+In the selected HeLa route, DASH cleaves the targeted library
+molecules. The illustrated intact class retains the full indexed arms
+through the proteinase treatment, 0.8× SPRI selection and post-DASH
+analytical aliquot. The readout shows this retained class. The
+inferred standard Nextera sites place both reads at the insert.
+The Methods name NextSeq 2000 or NovaSeq X Plus and report paired
+reads, followed by adapter and Q25 trimming and a 35-base retention
+threshold. The threshold is part of processing. The study-selected
+acquisition and cycle mask remain open.

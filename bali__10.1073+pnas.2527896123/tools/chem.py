@@ -8,13 +8,16 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Scene,Segment,feature,Construct,revcomp,complement_segments,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from illumina import P7,TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_UNIVERSAL_PRIMER
+import seqprimers as sp
 from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 TITLE='BALI published2026 single-digit spatial RNA route'
 AUTHORITY='PublishedPNAS2026PMC13214022 main129–141 andSIAppendix321–389/TableS2originalp32. SIjoint450–555 read onlyforpositivealternativeboundary; no2024preprintauthority. Twooriginals, sourceinvestigationclosed.'
-READOUT='PublishedmainR1=100/R2=200,300cyclereagents; sourceRNAbranchNovaSeq. R1mapsRNA, R2decodesspatialbarcode. Completeprimerlandings/indexmask remainunassembled. PhysicalROI tags differfromsequencingsampleindexes andUMIs; sourcebarcodealignment/filtering iscomputational.'
+READOUT='The RNA branch was sequenced on NovaSeq. Standard TruSeq Read 1, Read 2 and Index 1 primers land on the library assembled from the printed universal and A0XX primers (inferred standard-primer contacts); the source does not print the index-read length. Physical ROI tags differ from sequencing sample indexes and UMIs; barcode alignment and filtering are computational.'
 RT_SEQUENCE='TAA'+'AATAACCCTAG'+'N'*8+'ACTG'+'T'*30+'VN'
 INDEX_ARM=TRUSEQ_READ2[13:]
+# Inferred standard-primer contacts (NovaSeq standard TruSeq primers); not named by the source.
+SEQ_PRIMERS=(sp.TRUSEQ['R1'],sp.TRUSEQ['I1'],sp.TRUSEQ['R2'])
 
 def inventory(name):
     sc=Scene()
@@ -53,8 +56,8 @@ def universal_pcr_geometry(template, primer):
         template, tuple(PCRStrandContact(region, primer.id, primer.state, len(TRUSEQ_READ1))
                         for region in ('SVZ', 'Cortex')),
         'The universal primer pairs with the inferred copied BL617 interval on each selected '
-        'ligated cDNA. The indexed primer requires a reciprocal copy and the heterogeneous '
-        'amplicons remain unresolved.',
+        'ligated cDNA. The indexed A0XX primer then pairs with the copy of the BL623/BL624 PCR '
+        'arm made by that extension; the graph checks the universal contact directly.',
     )
 
 
@@ -199,10 +202,13 @@ def protocol_graph():
                     K.LIBRARY, state=pool.state)
     g.react('interface', 'Carry the combined stock into sequencing', S.GENERIC,
             ((pool, R.TEMPLATE),), (lib,), changes_molecule=False)
+    readout_library, _ = pcr_reference('BL599', 'BL623')
     g.sequence(lib, SequencingPlan(
+        library=readout_library, primers=SEQ_PRIMERS,
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 200},
-        read_uses={'Read 1': 'Map the transcript-derived sequence',
-                   'Read 2': 'Decode the spatial ligation barcode'}, limitation=READOUT))
+        read_uses={'Read 1': 'include',
+                   'Read 2': 'extract'},
+        unassigned_roles=('Index 1 (i7)',), limitation=READOUT))
     g.add_source_item(SourceItem('scope', AUTHORITY,
                                  'Selected source-qualified preparation; no complete chemistry or absence audit.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
@@ -259,7 +265,7 @@ def pcr_reference(top_name='BL599',bottom_name='BL623'):
     expected=sequence+template.top()[geom.forward_hit.end:geom.reverse_hit.start]+revcomp(NEBNEXT_UNIVERSAL_PRIMER)
     if result.top()!=expected:raise ValueError('BALI PCR reference loses a primer/template contribution')
     # Display P5/Read1 on the left, preserving all copied identifier features.
-    names={'Universal':'P5 / Read1','sourcetruncatedR2body':'Read2 primer body','template-completed Read2 end':'template T','sampleindex':'sample index','terminalUMI':'UMI','spatialcode':'spatial code','RTvariablewindow':'RT N8 (purpose unassigned)','polyT':'primer polyT','RTspacer':'RT spacer'}
+    names={'Universal':'P5 / Read1','sourcetruncatedR2body':'Read2 primer body','template-completed Read2 end':'template T','sampleindex':'sample index','terminalUMI':'UMI','spatialcode':'spatial code','RTvariablewindow':'RT N8 (role not stated)','polyT':'primer polyT','RTspacer':'RT spacer'}
     tags={'Universal':'p5','sourcetruncatedR2body':'r2','template-completed Read2 end':'r2','P7':'p7','sampleindex':'idx','terminalUMI':'umi','spatialcode':'cbc'}
     result=Construct([replace(seg,name=names.get(seg.name,seg.name),tag=tags.get(seg.name,seg.tag)) for seg in result])
     return Construct(complement_segments(list(result))),geom
@@ -425,7 +431,7 @@ def render_page():
     from page import head,info,caveat,table
     import html
     from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection
+    from protocol_views import assemble_page,WorkflowSection,SequencingReadout
     import seqprimers as sp
     g = protocol_graph().require_publishable()
     plan = g.sequencing['library']
@@ -434,23 +440,26 @@ def render_page():
       '<p>Light exposes a ligatable phosphate in selected tissue regions so a spatial barcode can be added to cDNA.</p>',
       info('<a href="https://doi.org/10.1073/pnas.2527896123">Published BALI study, 2026</a>. '
            'This page follows the single-digit RNA demonstration in E16.5 brain, where the SVZ and cortex receive distinct codes.'),
-      '<h2 id="sequencing-readout">Sequencing readout</h2>',
-      sp.read_spec_table([
-          sp.read_spec('Read 1', plan.read_lengths['Read 1'], 'Transcript-derived sequence', 'include'),
-          sp.read_spec('Read 2', plan.read_lengths['Read 2'], 'Spatial barcode and terminal UMI', 'extract'),
-      ], 'The selected RNA preparation was sequenced on NovaSeq. Read 1 supplies transcript sequence for mapping. '
-         'Read 2 supplies the spatial identifier and UMI for decoding.'),
-      panel(g.materials['library'].state.rows(),
-            caption='INFERRED — SVZ and cortex library duplexes with distinct regional barcode sequences.'),
-      '<p>Read 1 approaches cDNA from the template-switch end. Read 2 approaches the spatial code '
-      'from the opposite end and supplies the six-base terminal UMI. The PCR sample index '
-      'identifies the pooled library. The RT primer’s N8 window remains unassigned.</p>',
-      caveat('Complete sequencing-primer landing sites, sample-index acquisition and occupied '
-             'RT and ligation products remain unresolved. The selected RNA pairs in Table S2 have '
-             'a seven-base overhang. The main text describes a generic six-base root and allows '
-             'either six- or seven-base ligation interfaces.'),
+      '<p><a href="#sequencing-readout">Jump to the sequencing readout</a></p>',
       '<h2>Retained molecular route</h2>',
       workflow_panel(walkthrough(g), cls='long'),
+      SequencingReadout(
+          'library',
+          caption='INFERRED — representative SVZ library with standard TruSeq read and index primers',
+          note=('Read 1 approaches cDNA from the template-switch end and supplies transcript sequence. '
+                'Read 2 starts with the six-base terminal UMI and then reads the spatial code. '
+                'The A0XX sample index identifies the pooled library.'),
+          after_html=(
+              '<p>BL621 also carries eight random bases (N8); the source does not state their role, '
+              'and its read processing extracts only the six-base terminal UMI.</p>'
+              + caveat('Standard TruSeq sequencing primers are inferred; the source does not print the '
+                       'index-read length or show the complete occupied RT and ligation products. The '
+                       'selected RNA pairs in Table S2 have a seven-base overhang. The main text describes '
+                       'a generic six-base root and allows either six- or seven-base ligation interfaces.')
+              + '<details><summary>SVZ and cortex library duplexes</summary>'
+              + panel(g.materials['library'].state.rows(),
+                      caption='INFERRED — SVZ and cortex library duplexes with distinct regional barcode sequences.')
+              + '</details>')).render(g),
       '<details><summary>Published oligos and conditional molecular contacts</summary>',
       '<p>BL621 contains an internal photocleavable linker after its first three bases. '
       'BL617 has three terminal RNA guanosines. The selected terminal index strands carry '

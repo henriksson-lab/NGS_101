@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from protocol_model import role
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, Terminal, Disposition
 import seqprimers as sp
 TITLE='snmC2T-seq — transcriptome and methylome in one bisulfite library'
@@ -13,8 +13,12 @@ SOURCE='<a href="https://doi.org/10.1016/j.xgen.2022.100107">Luo et al., Cell Ge
 SUMMARY = ("The selected brain-nucleus library uses paired-end 150-base sequencing. "
            "One pool contains genomic DNA and transcript-derived DNA. Analysis uses "
            "non-CG methylation to assign reads to the methylome or transcriptome. "
-           "Native index cycles and identifier offsets remain unassigned.")
-CAVEAT='The broader snmCAT workflow adds NOMe marking; that accessibility front end is outside this snmC2T subworkflow. Whole cultured cells use the earlier snmC finish and12cDNA-PCR cycles; brain nuclei use14cycles and UDG without EndoVIII. Native 2018-family finishing order is inherited only for nuclear libraries. Study-specific random-primer/index members and Adaptase end geometry remain unassigned; no finished canonical duplex is substituted for an actual PCR input.'
+           "The sources do not report index-read cycles.")
+CAVEAT = ("The original brain branch uses the source 5′ C3 orders, 14 cDNA-PCR cycles and UDG. "
+          "The newer author bench protocol describes 5′ biotin changes to the RT oligos. "
+          "The selected library inherits the 2018 indexed finish. Its individual plate index "
+          "members are not reported. Swift does not publish the Adaptase tail length or full adapter; "
+          "the P7L-priming interval at that end is inferred from the printed P7L 3′ footprint.")
 DT30VN = "AAGCAGUGGUAUCAACGCAGAGUACUTTTTTUTTTTTUTTTTTUTTTTTUTTTTTVN"
 N6 = "AAGCAGUGGUAUCAACGCAGAGUACNNNNNN"
 TSO = "AAGCAGUGGUAUCAACGCAGAGUGAAUrGrG+G"
@@ -22,31 +26,74 @@ ISPCR23 = "AAGCAGUGGUAUCAACGCAGAGU"
 
 
 
-RP_HANDLE='TTCCCTACACGACGCTCTTCCGATCT'
-CELL_FEATURE=feature('snmc2t_inline','cell_barcode','unknown',group='cell_identity',note='2018 nuclear-finish inline family; experiment-specific member unassigned.')
-I5_FEATURE=feature('snmc2t_i5','sample_index','unknown',group='cell_identity',note='Native dual-index family; selected member/cycle allocation unassigned.')
-I7_FEATURE=feature('snmc2t_i7','sample_index','unknown',group='cell_identity',note='Native dual-index family; selected member/cycle allocation unassigned.')
-def random_parts():
- return [Segment('2018 RP-H handle',RP_HANDLE),role('inline cell barcode; native member unassigned',molecular_feature=CELL_FEATURE),Segment('2018 RP-H random tract','H'*9,placeholder=True)]
-FINAL_LIBRARY=Construct([role('native P5/indexed end; member/geometry unassigned',molecular_feature=I5_FEATURE),*random_parts()[1:],role('genomic-DNA-derived OR RNA-derived insert; methylation encoded in base sequence'),role('Adaptase-dependent span and native P7/index end; member/geometry unassigned',molecular_feature=I7_FEATURE)],name='snmC2T-seq mixed DNA/cDNA library')
-SEQ_PRIMERS=()
-FINAL_CAPTION='One pool of independent DNA and RNA-derived molecules; RNA/DNA identity is a read-level computation, not a covalent junction or extra modality barcode.'
-SEQUENCING_INTRO='Selected brain nuclear finish: NovaSeq6000 S4 PE150. Index cycle allocation remains unassigned.'
-SEQUENCING_ENDING=SEQUENCING_INTRO
-SHOW_READ_CONTENT=False
+# Fixed regions of the inherited Luo 2018 Supplementary Table 2 oligo families.
+# The published family has both 8- and 10-base variable intervals between its fixed flanks.
+RP_HANDLE = "TTCCCTACACGACGCTCTTCCGATCT"
+RP_H_AD001 = "ATCACG"
+P5_UPSTREAM = "AATGATACGGCGACCACCGAGATCTACAC"
+P5_FOOTPRINT = "ACACTCTTTCCCTACACGACGCTCT"
+P7_UPSTREAM = "CAAGCAGAAGACGGCATACGAGAT"
+P7_FOOTPRINT = "GTGACTGGAGTTCAGACGTGTGCTCTT"
+P5_RP_OVERLAP = 18
+ARCHIVE = "https://www.ebi.ac.uk/ena/browser/view/SRR10470251"
+CELL_FEATURE = feature('snmc2t_inline', 'cell_barcode', 'fixed', group='cell_identity',
+                       note='Selected AD001 barcode corroborated by the original mate prefixes.')
+I5_FEATURE = feature('snmc2t_i5', 'sample_index', 'unknown', group='cell_identity',
+                     note='The inherited oligos have 8- and 10-base variable i5 intervals. The selected member remains open.')
+I7_FEATURE = feature('snmc2t_i7', 'sample_index', 'unknown', group='cell_identity',
+                     note='The inherited oligos have 8- and 10-base variable i7 intervals. The selected member remains open.')
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
-READ_USES = dict.fromkeys(READ_LENGTHS, "include")
-READ_SPECS = (
-    *(sp.read_spec(role, length, "Genomic or transcript-derived sequence in the shared pool",
-                   READ_USES[role]) for role, length in READ_LENGTHS.items()),
-    sp.read_spec("Index 1 (i7)", "unassigned", "Native index acquisition unassigned", "undetermined"),
-    sp.read_spec("Index 2 (i5)", "unassigned", "Native index acquisition unassigned", "undetermined"),
+READ_USES = {"Read 1": "extract_then_include", "Read 2": "include"}
+READ_2 = sp.read_spec(
+    "Read 2", 150, "The Adaptase side enters the opposite end of the genomic or transcript-derived "
+    "insert after the low-complexity tail. The exact primer landing is open.", "include",
 )
-READ_SPECS_NOTE = (
-    "After common demultiplexing and read QC, Bismark maps the methylome view and STAR maps "
-    "the transcriptome view. Read-level non-CG methylation filters assign the two views. Both "
-    "come from the same paired acquisition. Native identifier cycle offsets remain unassigned."
-)
+SOURCE_OLIGO_EXCEPTIONS = {
+    'random_primer': "Cited Luo 2018 Supplementary Methods print P5L_AD001_H with /5SpC3/, "
+                     "ATCACG and nine H1 positions. The custom H1 mix notation is displayed "
+                     "as variable H. Original SRR10470251 independently corroborates ATCACG.",
+}
+
+
+def random_parts():
+ return [Segment('RP-H partial Read 1 handle', RP_HANDLE),
+         Segment('AD001 inline barcode', RP_H_AD001, 'cbc', feature=CELL_FEATURE),
+         Segment('RP-H A/C/T priming tract', 'H' * 9, placeholder=True)]
+
+
+def indexing_primers():
+ p5 = Construct((Segment('P5L fixed 5′ region', P5_UPSTREAM),
+                 role('variable i5 index', molecular_feature=I5_FEATURE),
+                 Segment('P5L fixed downstream arm', P5_FOOTPRINT)), name='2018 P5L primer family')
+ p7 = Construct((Segment('P7L fixed 5′ region', P7_UPSTREAM),
+                 role('variable i7 index complement'),
+                 Segment('P7L 3′ footprint', P7_FOOTPRINT)), name='2018 P7L primer family')
+ return p5, p7
+
+
+
+def indexed_family_orders(order):
+ left, index, right = order.segments
+ return tuple(
+     Construct((left, Segment(index.name, 'N' * width, placeholder=True,
+                              feature=index.feature), right), name=order.name)
+     for width in (8, 10)
+ )
+
+
+def library_from_rp_copy(adapted, source_copy, p5, p7):
+ if not P5_FOOTPRINT.endswith(RP_HANDLE[:P5_RP_OVERLAP]):
+  raise ValueError('The inherited P5L footprint must overlap the RP-H handle')
+ rp_handle, *inner, _, _ = adapted.strands[source_copy].segs
+ return Construct((
+     *p5,
+     Segment('Remaining RP-H Read 1 site', rp_handle.top[P5_RP_OVERLAP:]),
+     *inner,
+     role('Adaptase low-complexity tail and extra junction interval'),
+     Segment('Copied P7L footprint', revcomp(p7.segments[-1].top)),
+     role('variable i7 index', molecular_feature=I7_FEATURE),
+     Segment('P7 side fixed terminus', revcomp(p7.segments[0].top)),
+ ), name='Inferred snmC2T-seq library from the inherited indexing family')
 
 def oligos():
  yield '<b>Brain dT30VN_4</b> — 5′-/5SpC3/'+DT30VN+'-3′'
@@ -63,13 +110,49 @@ def source_oligo(sequence,label):
  sc.strand('oligo',parts,label=label,mod5='SpC3')
  return sc
 
+def copied_ispcr_end():
+ return Segment('Copied ISPCR23 interval', revcomp(ISPCR23.replace('U', 'T')), inferred=True,
+                note='Illustrative DNA complement made with the methylated nucleotide supply')
+
+
+def representative_pcr_strand(*, abasic=False):
+ if abasic:
+  handle = []
+  for i, block in enumerate(ISPCR23.split('U')):
+   if i:
+    handle.append(role(f'UDG abasic site {i}', inferred=True))
+   if block:
+    handle.append(Segment(f'Unchanged ISPCR23 block {i + 1}', block, inferred=True))
+ else:
+  handle = [Segment('Incorporated ISPCR23_2 DNA primer', ISPCR23, inferred=True,
+                    note='U represents physical deoxyuridine')]
+ return [*handle, role('RNA-derived DNA body with methylated cytosines'), copied_ispcr_end()]
+
+
 def mixture(stage):
- sc=Scene();sc.strand('genome',[role('genomic DNA; endogenous methylation')],label='independent genomic DNA population')
- sc.strand('RNA',[role('nuclear RNA')],label='independent RNA templates; later physical fate unassigned')
- if stage!='raw':
-  ends='native primer-derived ends with dU/C3; terminal retention unassigned' if stage!='treated' else 'primer-derived end chemistry after UDG; abasic/cleavage boundary unassigned'
-  sc.strand('cDNA',[role(ends),role('RNA-derived DNA body; newly synthesized cytosines are5mC'),role('TSO-derived end; '+ends if stage in ('switched','amplified','treated') else 'nascent3′ cDNA end')],label=('amplified double-strand cDNA population' if stage in ('amplified','treated') else 'single-strand cDNA'))
+ sc = Scene()
+ sc.strand('genome', [role('genomic DNA with endogenous methylation')],
+           label='Independent genomic DNA')
+ sc.strand('RNA', [role('nuclear RNA')], label='Independent RNA templates')
+ if stage == 'first':
+  sc.strand('cDNA', (
+      Segment('Inherited N6_2 DNA handle', N6[:-6], note='U represents physical deoxyuridine'),
+      Segment('N6 priming tract', 'NNNNNN', placeholder=True),
+      role('RNA-derived first-strand DNA with methylated cytosines'),
+  ), mod5='SpC3', label='Representative random-primed first-strand cDNA')
+ if stage == 'amplified':
+  top = representative_pcr_strand()
+  bottom = [Segment(part.name + ' on opposite strand', part.top, placeholder=part.placeholder,
+                    inferred=part.inferred) for part in top]
+  sc.strand('cDNA', top, mod5='SpC3', label='Representative methylated PCR duplex')
+  sc.anneal('cDNA complement', bottom, to='cDNA',
+            pair=(bottom[1].name, top[1].name), mod5='SpC3',
+            unpaired=(bottom[1].name,), label='Opposite PCR daughter')
+ if stage == 'treated':
+  sc.strand('cDNA', representative_pcr_strand(abasic=True), mod5='SpC3',
+            label='Illustrative accessible dU excision in a surviving PCR strand')
  return sc
+
 
 def cdna_pcr_input():
  sc = mixture('raw')
@@ -97,39 +180,64 @@ def later_ispcr_reference(template, primer):
  return sc
 
 
-def converted_state():
- sc=Scene()
- sc.strand('genome',[role('converted original genomic DNA: unmethylated C→physical U; methyl-C retained')],label='genomic DNA population')
- sc.strand('cDNA',[role('RNA-derived original cDNA body:5mC retained through bisulfite; primer-end abasic cleavage unassigned')],label='separate cDNA population; no covalent genomic/RNA join')
+def converted_state(*, sulfonated=False):
+ sc = Scene()
+ outcome = "sulfonated uracil adducts" if sulfonated else "desulfonated uracil"
+ sc.strand('genome', [role('Genomic DNA with ' + outcome + ' at converted sites')],
+           label='Independent original genomic DNA')
+ cdna_status = ('RNA-derived DNA after bisulfite' if sulfonated else
+                'RNA-derived DNA after bisulfite and possible primer-end cleavage')
+ sc.strand('cDNA', [role(cdna_status), copied_ispcr_end()],
+           label='Representative retained cDNA interval. Exact terminal survival remains open.')
  return sc
 
-def copied_state(*,adapted=False):
+
+def copied_state(*, incoming=None):
  sc=converted_state()
- for label in ('genomic DNA','RNA-derived DNA'):
-  parts=[*random_parts(),role('new copy of '+label+'; base sequence encodes converted-parent methylation, new copies not assumed chemically methylated')]
-  if adapted:parts.append(role('native Adaptase3′ end; sequence/extent unassigned'))
-  sc.strand(label+' copy',parts,label='expected library-copy population; original/copy occupancy unassigned' if not adapted else 'single-strand native Adaptase/PCR precursor',mod5='SpC3')
+ for label in ('genomic DNA', 'RNA-derived DNA'):
+  name = label + ' copy'
+  if incoming is None:
+   parts = (*random_parts(), role('Copied ' + label + ' insert'))
+  else:
+   parts = (*incoming.strands[name].segs,
+            role('Variable low-complexity Adaptase tail'), adaptase_priming_interval())
+  sc.strand(name, parts, label='RP-H copy of ' + label, mod5='SpC3')
  return sc
 
-def post_pcr_state():
- sc=Scene.duplex(list(FINAL_LIBRARY),label='expected amplified library population',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
- sc.strand('residual0',[role('possible co-carried original genomic DNA; U/C chemistry/integrity/partition unassigned')],label='co-carried molecular lineage; no physical separation asserted')
- sc.strand('residual1',[role('possible co-carried original RNA-derived methylated cDNA; chemistry/integrity/partition unassigned')],label='co-carried molecular lineage; no physical separation asserted')
- sc.strand('residual2',[role('possible co-carried5′C3 RP-H/Adaptase genomic-copy templates; integrity/partition unassigned')],label='co-carried molecular lineage; no physical separation asserted')
- sc.strand('residual3',[role('possible co-carried5′C3 RP-H/Adaptase RNA-derived-copy templates; integrity/partition unassigned')],label='co-carried molecular lineage; no physical separation asserted')
+
+def adaptase_priming_interval():
+ # Scoped inference: the published P7L primers prime from the Adaptase-attached end,
+ # so that end must carry the reverse complement of their shared 3' footprint. Swift
+ # does not publish the full adapter, the tail chemistry or the exact junction.
+ return Segment('Adaptase adapter P7L-priming interval', revcomp(P7_FOOTPRINT), inferred=True,
+                note='inferred from the published P7L 3′ footprint; full Swift adapter not published')
+
+
+def post_pcr_state(libraries):
+ sc = Scene()
+ for label, library in libraries:
+  paired = complement_segments(library.segments)
+  sc.strand(label, library, label=label)
+  sc.anneal(label + ' complement', paired, to=label,
+            pair=(paired[-1].name, library.segments[0].name),
+            unpaired=tuple(part.name for part in paired if part.is_role_token()),
+            label='Complementary PCR daughter')
+ sc.strand('residual0',[role('possible co-carried original genomic DNA')],label='Unresolved carryover')
+ sc.strand('residual1',[role('possible co-carried original RNA-derived methylated DNA')],label='Unresolved carryover')
+ sc.strand('residual2',[role('possible co-carried 5′ C3 RP-H/Adaptase genomic-copy template')],label='Unresolved carryover')
+ sc.strand('residual3',[role('possible co-carried 5′ C3 RP-H/Adaptase RNA-derived template')],label='Unresolved carryover')
  return sc
 
-POST_PCR_STATE=post_pcr_state()
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- nucleus=g.input('nucleus','brain nucleus; RNA/methylome subworkflow before optional NOMe front end',MaterialKind.BIOLOGICAL,state=mixture('raw'),primary=True)
+ nucleus=g.input('nucleus','brain nucleus entering reverse transcription',MaterialKind.BIOLOGICAL,state=mixture('raw'),primary=True)
  primer_sc=Scene();primer_sc.strand('dT',[Segment('dT30VN_4',DT30VN,placeholder=True,note='DNA deoxyuridines as printed')],label='brain dT primer',mod5='SpC3');primer_sc.strand('N6',[Segment('N6_2',N6,placeholder=True,note='DNA deoxyuridines and randomN6 as printed')],label='nuclear random RT primer',mod5='SpC3')
  primers=g.input('rt_primers','source dT30VN_4 plus nuclear N6_2',MaterialKind.OLIGO,state=primer_sc)
  rt=g.input('rt','10U SuperScriptII',MaterialKind.CATALYST)
  rt_nucleotides=g.input('methyl_dctp','RT nucleotide supply: 5-methyl-dCTP, dATP, dTTP and dGTP',
                          MaterialKind.MOLECULAR)
- first=g.product('first','methylated first-strand cDNA alongside RNA and genome',MaterialKind.MOLECULAR,state=mixture('first'))
+ first=g.product('first','methylated first-strand cDNA alongside RNA and genome',MaterialKind.MOLECULAR,state=mixture('first'),inferred=True)
  residual_nt=g.product('rt_nucleotide_remainder','Nucleotide supply remaining in the RT well',
                         MaterialKind.MOLECULAR)
  g.react('reverse_transcribe','Copy nuclear RNA with the methylated nucleotide supply',
@@ -170,7 +278,7 @@ def protocol_graph():
          StepKind.GENERIC, ((amplification_mix, InputRole.TEMPLATE),), (ispcr, kapa2g, amp_buffer),
          changes_molecule=False, source=rt_source)
  g.declare_reviewed_scope((amplification_mix.id, 'cdna_amplification_components'), rt_source)
- amplified=g.product('amplified','amplified methylated cDNA beside genome/RNA',MaterialKind.MOLECULAR,state=mixture('amplified'))
+ amplified=g.product('amplified','amplified methylated cDNA beside genome/RNA',MaterialKind.MOLECULAR,state=mixture('amplified'),inferred=True)
  g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,
          ((treated_rt,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),
           (carried_nt,InputRole.STRUCTURAL),(amp_buffer,InputRole.CONDITION)),(amplified,),geometry=StrandPCRGeometry(
@@ -187,14 +295,14 @@ def protocol_graph():
      'The same source primer pairs to the complementary RT handle if the first copy reaches it.',
      state=later_ispcr_reference(treated_rt.state, ispcr.state)))
  udg=g.input('udg','brain UDG-only primer treatment; no added EndoVIII',MaterialKind.CATALYST)
- treated=g.product('treated','UDG-treated mixed genome/cDNA reaction',MaterialKind.MOLECULAR,state=mixture('treated'))
+ treated=g.product('treated','UDG-treated mixed genome/cDNA reaction',MaterialKind.MOLECULAR,state=mixture('treated'),inferred=True)
  abasic=g.product('abasic_oligos','unused-oligo abasic products; later alkaline cleavage',MaterialKind.MOLECULAR)
  g.react('udg_treat','Treat unused dU-containing DNA oligos with UDG',StepKind.DIGESTION,((amplified,InputRole.TEMPLATE),(udg,InputRole.CATALYST)),(treated,abasic))
  bs=g.input('bisulfite','25µl CT conversion reagent; nuclear modified2018 method',MaterialKind.CONDITION)
- converted=g.product('converted','mixed converted genomic DNA and protected methylated cDNA',MaterialKind.MOLECULAR,state=converted_state())
+ converted=g.product('converted','mixed converted genomic DNA and protected methylated cDNA',MaterialKind.MOLECULAR,state=converted_state(sulfonated=True))
  carried=g.product('conversion_carryover','Abasic oligos and other material after conversion',
                    MaterialKind.MOLECULAR)
- g.react('convert','Bisulfite convert mixed DNA; original genome carries physical U',
+ g.react('convert','Bisulfite-convert unmethylated genomic cytosines to uracil adducts',
          StepKind.CHEMICAL_CONVERSION,
          ((treated,InputRole.TEMPLATE),(abasic,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),
          (converted,carried))
@@ -209,27 +317,33 @@ def protocol_graph():
  alkali=g.input('desulfonation_buffer','M-Desulphonation Buffer at room temperature',
                 MaterialKind.CONDITION)
  desulfonated=g.product('desulfonated','Desulfonated DNA on the plate and any co-retained cleavage products',
-                         MaterialKind.MOLECULAR,state=converted.state)
+                         MaterialKind.MOLECULAR,state=converted_state())
  g.react('desulfonate','Desulfonate DNA and cleave any co-retained abasic oligos',
          StepKind.CHEMICAL_CONVERSION,
          ((bound,InputRole.TEMPLATE),(alkali,InputRole.CONDITION)),(desulfonated,))
- wash=g.input('wash_elute','Two M-Wash Buffer washes followed by EB elution',
-              MaterialKind.SELECTION)
- recovered=g.product('recovered','Recovered mixed original DNA',MaterialKind.MOLECULAR,
-                     state=desulfonated.state)
- bs_waste=g.product('bs_waste','Post-desulfonation non-retained fractions',MaterialKind.WASTE)
- g.react('recover_bs','Wash and elute the desulfonated DNA',StepKind.CLEANUP,
-         ((desulfonated,InputRole.TEMPLATE),(wash,InputRole.SELECTION)),(recovered,bs_waste))
- g.discard(bs_waste,'Physical wash fractions; exact species partition unassigned.')
- rp=g.input('random_primer','native2018 RP-H inline-indexed random primer; selected member unassigned',MaterialKind.OLIGO)
- heat=g.input('denature','inherited2018 denaturation95°C3min/ice2min',MaterialKind.CONDITION)
- primer_source = 'Luo et al. 2022 nuclear library methods; cited Luo et al. 2018 snmC-seq2 Supplementary Protocol RP-H order table'
+ wash = g.input('wash_elute', 'Two M-Wash Buffer washes and RP-H in M-Elution Buffer',
+                MaterialKind.SELECTION)
+ primer_source = 'Cited Luo 2018 snmC-seq2 Supplementary Methods, RP-H order and Bisulfite Conversion step 9'
+ primer_view = Scene()
+ primer_view.strand('RP-H', random_parts(), mod5='SpC3', label='Selected P5L_AD001_H')
+ rp = g.input('random_primer', 'AD001 RP-H random primer in M-Elution Buffer',
+              MaterialKind.OLIGO, state=primer_view, source=primer_source)
  denatured_view = converted_state()
  denatured_view.strand('RP-H', random_parts(), mod5='SpC3',
-                       label='Source inline-indexed RP-H stock mixed with denatured templates')
- denatured=g.product('denatured','Denatured mixed original DNA and separate RP-H primer stock',
-                      MaterialKind.MOLECULAR,state=denatured_view,source=primer_source)
- g.react('denature_originals','Denature recovered DNA before native random extension',StepKind.THERMAL_TREATMENT,((recovered,InputRole.TEMPLATE),(rp,InputRole.STRUCTURAL),(heat,InputRole.CONDITION)),(denatured,))
+                       label='AD001 primer mixed with the recovered templates')
+ recovered = g.product('recovered', 'Recovered mixed DNA and the AD001 elution primer',
+                       MaterialKind.MOLECULAR, state=denatured_view)
+ bs_waste = g.product('bs_waste', 'Post-desulfonation non-retained fractions', MaterialKind.WASTE)
+ g.react('recover_bs', 'Wash and elute the converted DNA into indexed RP-H',
+         StepKind.CLEANUP, ((desulfonated, InputRole.TEMPLATE), (wash, InputRole.SELECTION),
+                            (rp, InputRole.STRUCTURAL)), (recovered, bs_waste), source=primer_source)
+ g.discard(bs_waste, 'The washes are physically removed. Class-specific recovery remains open.')
+ heat = g.input('denature', 'Inherited denaturation at 95 °C and cooling on ice', MaterialKind.CONDITION)
+ denatured = g.product('denatured', 'Denatured templates with the same AD001 RP-H',
+                       MaterialKind.MOLECULAR, state=recovered.state, source=primer_source)
+ g.react('denature_originals', 'Denature recovered DNA before random extension',
+         StepKind.THERMAL_TREATMENT, ((recovered, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+         (denatured,), source=primer_source)
  klenow=g.input('klenow','native2018 Klenow exo-minus extension mix',MaterialKind.CATALYST)
  finishing_source='Cited Luo et al. 2018 snmC-seq2 Supplementary Methods, random extension and Adaptase treatment'
  priming_program=g.input('priming_program','4 °C for 5 min, 25 °C for 5 min and 37 °C for 60 min',
@@ -257,10 +371,10 @@ def protocol_graph():
  adapt_heat=g.input('adapt_heat','95°C3min then ice2min',MaterialKind.CONDITION)
  ss=g.product('ss_copies','denatured copies before Adaptase',MaterialKind.MOLECULAR,state=purified.state)
  g.react('denature_copies','Denature recovered copies before Adaptase',StepKind.THERMAL_TREATMENT,((purified,InputRole.TEMPLATE),(adapt_heat,InputRole.CONDITION)),(ss,))
- adaptase=g.input('adaptase','native Adaptase module',MaterialKind.CATALYST);adapter=g.input('adapter','native Adaptase3′ completion end; bases unassigned',MaterialKind.ADAPTER)
+ adaptase=g.input('adaptase','native Adaptase module',MaterialKind.CATALYST);adapter=g.input('adapter','Swift Adaptase adapter (P7L-priming interval inferred; full sequence not published by Swift)',MaterialKind.ADAPTER,state=Construct((adaptase_priming_interval(),),name='Adaptase adapter interval'),inferred=True)
  adapt_program=g.input('adapt_program','37 °C for 30 min followed by 95 °C for 2 min',
                        MaterialKind.CONDITION,source=finishing_source)
- adapted=g.product('adapted','native Adaptase-completed ss copies',MaterialKind.MOLECULAR,state=copied_state(adapted=True))
+ adapted=g.product('adapted','native Adaptase-completed ss copies',MaterialKind.MOLECULAR,state=copied_state(incoming=ss.state))
  g.react('adaptase_complete','Add the Adaptase completion end',StepKind.ADAPTER_ATTACHMENT,
          ((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST),
           (adapt_program,InputRole.CONDITION)),(adapted,))
@@ -268,8 +382,11 @@ def protocol_graph():
  finish_source = 'Cited Luo et al. 2018 snmC-seq2 Supplementary Methods, Library amplification steps 14–16'
  primer_mix = g.input('pcr_index_mix','5 µL of the mixed P5L and P7L indexing primers',
                       MaterialKind.MOLECULAR, source=finish_source)
- f=g.product('pcr_forward','P5L member of the shared indexing mix; exact member unassigned',MaterialKind.OLIGO)
- r=g.product('pcr_reverse','P7L member of the shared indexing mix; exact member unassigned',MaterialKind.OLIGO)
+ p5_order, p7_order = indexing_primers()
+ f = g.product('pcr_forward', p5_order.name, MaterialKind.OLIGO, state=p5_order,
+               chemical_state=indexed_family_orders(p5_order))
+ r = g.product('pcr_reverse', p7_order.name, MaterialKind.OLIGO, state=p7_order,
+               chemical_state=indexed_family_orders(p7_order))
  g.react('pcr_index_mix_inventory','Identify the two co-present members of the indexing mix',
          StepKind.GENERIC,((primer_mix,InputRole.TEMPLATE),),(f,r),source=finish_source,changes_molecule=False)
  kapa=g.input('kapa','25 µL of 2× KAPA HiFi PCR ReadyMix',MaterialKind.CATALYST,source=finish_source)
@@ -277,17 +394,26 @@ def protocol_graph():
                      '64 °C for 30 s and 72 °C for 2 min; 72 °C for 5 min',
                      MaterialKind.CONDITION,source=finish_source)
  g.declare_reviewed_scope((primer_mix.id,'pcr_index_mix_inventory',pcr_program.id),finish_source)
- amp=g.product('library_amp','native indexed mixed-library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ genomic = library_from_rp_copy(adapted.state, 'genomic DNA copy', f.state, r.state)
+ transcript = library_from_rp_copy(adapted.state, 'RNA-derived DNA copy', f.state, r.state)
+ post_pcr_pool = post_pcr_state((('Genomic DNA-derived library', genomic),
+                                ('RNA-derived library', transcript)))
+ amp = g.product('library_amp', 'Indexed genomic and RNA-derived library molecules',
+                 MaterialKind.LIBRARY, state=post_pcr_pool, inferred=True)
  g.react('library_pcr','Amplify and index the mixed library',StepKind.PCR,
          ((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
           (kapa,InputRole.CATALYST),(pcr_program,InputRole.CONDITION)),(amp,),source=finish_source,
-         geometry=PCRGeometry.unavailable(adapted.state,reason='The inherited RP-H handle remains '
-           'on the 5′ end of the genomic and transcript-derived copies. This strand does not supply '
-           'the complementary RP-H interval for a matching primer. The Adaptase-created 3′ arm, '
-           'first daughter and selected indexed primer members remain unassigned.'))
+         geometry=PCRGeometry.single_contact(
+             Construct(adapted.state.strands['genomic DNA copy'].segs, name='Adaptase-completed genomic DNA copy'),
+             PCRPrimer('P7L family 3′ footprint', P7_FOOTPRINT, len(P7_FOOTPRINT)), strand='top', statement=
+           'The P7L 3′ footprint pairs with the inferred Adaptase priming interval at the 3′ end '
+           'of each RP-H copy. P5L pairs with the copied RP-H handle on the P7L-initiated daughter, '
+           'which this input view does not contain. Swift does not publish the Adaptase tail length '
+           'or the full adapter; Luo 2018 Supplementary Table 2 prints 768 P5L and 768 P7L members '
+           'without stating which pair indexed the selected library.'))
  paired_amp=g.input('paired_amp','Indexed library in the corresponding well of the other PCR plate',
                     MaterialKind.MOLECULAR)
- clean1=g.product('clean1','First recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ clean1=g.product('clean1','First recovered library pool',MaterialKind.LIBRARY,state=post_pcr_pool)
  w1=g.product('waste1','First cleanup non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','Combine corresponding PCR wells from four plates into two with SPRI beads',
          StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(paired_amp,InputRole.TEMPLATE),
@@ -295,7 +421,7 @@ def protocol_graph():
  g.discard(w1,'Physical cleanup fraction.')
  paired_eluate=g.input('paired_eluate','First cleanup eluate from the corresponding well of the other plate',
                        MaterialKind.MOLECULAR)
- clean2=g.product('clean2','Second recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ clean2=g.product('clean2','Second recovered library pool',MaterialKind.LIBRARY,state=post_pcr_pool)
  w2=g.product('waste2','Second cleanup non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup2','Combine corresponding eluted wells from two plates into one with SPRI beads',
          StepKind.CLEANUP,((clean1,InputRole.TEMPLATE),(paired_eluate,InputRole.TEMPLATE),
@@ -304,10 +430,10 @@ def protocol_graph():
  other_wells=g.input('other_column_wells','Seven other recovered well eluates from this column',
                      MaterialKind.MOLECULAR)
  column=g.product('column_pool','Eight column eluates combined in one tube',
-                  MaterialKind.LIBRARY,state=POST_PCR_STATE)
+                  MaterialKind.LIBRARY,state=post_pcr_pool)
  g.react('pool_column','Pool the recovered eluates by plate column',StepKind.POOL,
          ((clean2,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),(column,))
- clean3=g.product('clean3','Third SPRI-recovered column pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ clean3=g.product('clean3','Third SPRI-recovered column pool',MaterialKind.LIBRARY,state=post_pcr_pool)
  w3=g.product('waste3','Third cleanup non-retained fraction',MaterialKind.WASTE)
  final_spri_ratio=g.input('final_spri_ratio','0.8× SPRI bead recovery',MaterialKind.CONDITION,source=SOURCE)
  g.react('cleanup3','Recover the pooled library with SPRI beads',StepKind.CLEANUP,
@@ -316,7 +442,7 @@ def protocol_graph():
  g.declare_reviewed_scope((final_spri_ratio.id,),SOURCE)
  g.discard(w3,'Physical cleanup fraction.')
  measured=g.product('measured_pool','Column pool retained for sequencing',MaterialKind.LIBRARY,
-                    state=POST_PCR_STATE)
+                    state=post_pcr_pool)
  qc=g.product('qubit_qc','Qubit dsDNA BR concentration assay sample',MaterialKind.QC,
               state=clean3.state)
  g.react('quantify_pool','Sample the column pool for Qubit quantification',StepKind.SPLIT,
@@ -333,12 +459,20 @@ def protocol_graph():
  g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
  g.declare_reviewed_scope((assay.id, 'measure_column_pool'), qc_source)
  siblings=g.input('other_measured_pools','Other column pools after Qubit measurement',MaterialKind.MOLECULAR)
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=measured.state)
+ library=g.product('library','Retained mixed snmC2T-seq library',MaterialKind.LIBRARY,state=measured.state)
  g.react('pool_sequencing','Normalize the column pools and combine for sequencing',StepKind.POOL,
          ((measured, InputRole.TEMPLATE), (siblings, InputRole.TEMPLATE),
           (concentration, InputRole.CONDITION)), (library,))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=tuple(READ_LENGTHS),
-                                   read_lengths=READ_LENGTHS, read_uses=READ_USES, limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
+ g.sequence(library, SequencingPlan(
+     library=genomic, primers=(sp.TRUSEQ['R1'],), acquired_roles=tuple(READ_LENGTHS),
+     read_lengths={"Read 1": READ_LENGTHS["Read 1"]},
+     read_uses={"Read 1": READ_USES["Read 1"]}, unplaced_reads=(READ_2,),
+     limitation="Both molecular classes have the inherited fixed P5L and P7L ends. "
+                "The original archive supports the AD001 start. Swift does not publish the "
+                "Adaptase tail or full adapter, so the 3′ end of the Read 2 primer site past the "
+                "inferred P7L-priming interval is not known. The sources print the P5L/P7L "
+                "families but not the members used here, and report no index-read cycles.",
+ ))
  g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2',
                            'other_column_wells','pool_column','cleanup3','quantify_pool',
                            'other_measured_pools','pool_sequencing','library'),SOURCE)

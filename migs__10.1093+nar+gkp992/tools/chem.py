@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -19,38 +19,34 @@ def mixture(*species):
         sc.strand('species_' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, x, state, *, library=False):
+def cleanup(g, ident, source, x, state, *, library=False, label=None):
     condition = g.input(ident + '_condition', source, K.CONDITION)
     out = g.product(ident + '_dna', 'recovered DNA', K.LIBRARY if library else K.MOLECULAR, state=state)
     waste = g.product(ident + '_waste', 'physically removed fractions', K.WASTE)
-    g.react(ident, source, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (out, waste))
+    g.react(ident, label or source, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source-described physical separation; no complete-purity assumption.')
     return out
 
-def selected_stock(g,ident,stock,label,*,kind=None):
+def selected_stock(g,ident,stock,label,*,kind=None,title=None):
     selected=g.product(ident+'_selected',label,kind or stock.kind,state=stock.state,chemical_state=stock.chemical_state)
     remaining=g.product(ident+'_remaining','Untransferred stock, if any; source amount/fate unassigned',stock.kind,state=stock.state,chemical_state=stock.chemical_state)
-    g.react(ident,label,S.SPLIT,((stock,R.TEMPLATE),),(selected,remaining))
+    g.react(ident,title or label,S.SPLIT,((stock,R.TEMPLATE),),(selected,remaining))
     g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Source selection does not establish total stock or fate/amount of any remainder.'))
     return selected
 
-def qc_stock(g,ident,stock,label):
+def qc_stock(g,ident,stock,label,title=None):
     measured=g.product(ident+'_qc',label,K.QC,state=stock.state)
     remaining=g.product(ident+'_remaining','Remaining actual source stock after QC aliquot',stock.kind,state=stock.state,chemical_state=stock.chemical_state)
-    g.react(ident,label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
+    g.react(ident,title or label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actual source assay aliquot; quantity unassigned, not sequencing material.'))
     return remaining
 
 def render_page():
-    from protocol_views import render_annotations
+    from protocol_views import SequencingReadout, assemble_page
     from page import head,info
     from chemdraw import MolecularState,Workflow,workflow_from_protocol_graph,workflow_panel
     import html
-    g=protocol_graph()
-    plan = g.sequencing['submitted_library']
-    library = g.materials['submitted_library'].state
-    reference = Construct(library.strands['top'].segs, name='Conditional legacy MiGS library')
-    primer = sp.custom('Read 1', 'Legacy Genomic DNA Sequencing Primer', TRUSEQ_READ1, LEGACY_OLIGOS)
+    g=protocol_graph().require_publishable()
     start = g.materials['capture_dna_aliquot_selected'].state
     route = Workflow(MolecularState('Fragmented HCT116 genomic DNA', tuple(start.rows())), track_graph=False)
     for key, title, caption in (
@@ -59,39 +55,51 @@ def render_page():
         ('elution_cleanup_dna', 'The captured DNA is released and recovered',
          'The genomic fragments proceed to library preparation. Independently co-recovered blocking DNA remains possible.'),
         ('blunt_library_input', 'INFERRED — end repair creates blunt phosphorylated termini',
-         'The legacy kit supplies the representative end geometry.'),
+         'The ChIP-Seq kit supplies the representative end geometry.'),
         ('tailed_library_input', 'INFERRED — both fragment ends gain a 3′ dA',
          'The opposing dA overhangs prepare the fragment for dT adapter attachment.'),
-        ('adapter_ligated', 'INFERRED — the legacy adapter attaches at the fragment end',
+        ('adapter_ligated', 'INFERRED — the kit adapter attaches at the fragment end',
          'The matched adapter stock supports the local ligated junction.'),
         ('selected_gel_band', 'INFERRED — the gel retains a fraction of adapter-bearing DNA',
-         'The historical guide supports size selection before the library PCR.'),
+         'The kit guide places size selection before the library PCR.'),
         ('submitted_library', 'INFERRED — PCR yields two-ended libraries for sequencing',
-         'The selected molecule carries the copied primer contacts. Fragment enrichment is retained across the HCT116 lanes.'),
+         'Primers 1.1 and 2.1 complete the P5 and P7 ends. Fragment enrichment is retained across the HCT116 lanes.'),
     ):
         route.react(title, g.materials[key].state.rows(), name=title, note=caption)
-    return '\n'.join((head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
-        '<p><a href="'+NOTES+'">Research notes</a></p>',info(SOURCE),'<p>'+SUMMARY+'</p>',
-        '<h2>Sequencing readout</h2>',
-        sp.diagram(reference, (primer,), caption='INFERRED — legacy GAII read entry into a MiGS genomic fragment'),
-        sp.read_spec_table(READ_SPECS, plan.limitation),
+    readout = SequencingReadout(
+        'submitted_library',
+        caption='INFERRED — standard ChIP-Seq kit library with the Genomic DNA Sequencing Primer',
+        note='Read 1 reads 36 bases of an MBD-enriched genomic fragment from the P5-side adapter. '
+             + SEQUENCING_ENDING)
+    return assemble_page(g, (head(TITLE),
+        '<main class="wrap" data-protocol-complete="true"><h1>'+html.escape(TITLE)+'</h1>',
+        '<p><a href="'+NOTES+'">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info(SOURCE),'<p>'+SUMMARY+'</p>',
+        info(CAVEAT),
+        AnnotationSlot.INTRO,
+        '<h2>From MBD2 capture to the GAII library</h2>', workflow_panel(route),
+        '<details><summary>Full HCT116 capture and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g,'submitted_library')),
+        '</details>',
+        '<details><summary>Kit PCR and sequencing-primer contacts</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        readout.render_library(g),
         info('SRA experiment <a href="https://www.ncbi.nlm.nih.gov/sra/SRX012945">SRX012945</a> '
              'identifies HCT116 MBD isolation and stores one fixed 36-base read per spot in '
              'SRR030224 and SRR030225. The original XML identifies an Illumina Genome Analyzer.'),
-        info(SEQUENCING_ENDING),
-        info(CAVEAT),
-        '<h2>From MBD2 capture to the GAII library</h2>', workflow_panel(route),
-        '<details><summary>Full HCT116 capture and library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(g,'submitted_library')),'</details>',
-        '<details><summary>Legacy PCR and sequencing contacts</summary>',
-        render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),'</details></main>'))
+        AnnotationSlot.SEQUENCING,
+        '</section>',
+        '</main>'), collapse_detail_views=True)
 
 def selftest():
     from checks import Check
     g = protocol_graph(); page = render_page()
     c = Check()
-    c('Incomplete source boundary blocks finished publication', bool(g.publication_problems()))
-    c('Partial preview does not advertise completion', 'data-protocol-complete=' not in page)
+    c('Reviewed source holds are accounted for', g.publication_problems(), [])
+    c('Finished page advertises completion', 'data-protocol-complete="true"' in page, True)
     c('Genomic capture receives physically washed conjugates',
       [port.material for port in g.steps['capture'].inputs if port.role is R.SELECTION],
       ['capture_bead_aliquot_selected'])
@@ -104,7 +112,8 @@ def selftest():
         c(material + ' retains possible blocker as a separate molecular species',
           len(blocker_rows) == 1 and len(blocker_rows[0].segs) == 1)
     ports=lambda i:tuple(p.material for p in g.steps[i].inputs)
-    c('kit sequences still have an explicit evidence boundary',g.publication_problems(),["authoritative source item 'kit_sequences' is not accounted for"])
+    c('kit sequences are covered as inferred standard kit chemistry',
+      g.source_coverage['kit_sequences'].target, 'kit_pcr')
     c('capture selected actual DNA stock','capture_dna_aliquot_selected' in ports('capture'),True)
     c('kit receives selected actual10ng contribution','kit_dna_aliquot_selected' in ports('kit_end_repair'),True)
     c('kit adapter mix is a physical ligation input','kit_adapter_mix' in ports('kit_ligation'),True)
@@ -117,7 +126,10 @@ def selftest():
     if have(c,source,label='MiGS published source'):
         text=' '.join(source.path.read_text().split())
         c('literal published Tris unit retained','20 ml Tris (pH 8)' in text,True)
+        c('parallel lysis buffer prints mM Tris','20 mM Tris (pH 8), 20 mM EDTA' in text,True)
         c('source actual10ng kit input','Ten nanograms of MBD-isolated DNA' in text,True)
+        c('source uses the unmodified ChIP-Seq kit protocol',
+          'ChIP-Seq Sample Prep Kit (Illumina) following manufacturer’s protocol' in text,True)
     c.report()
 
 PAGE_FILE = 'migs.html'
@@ -125,12 +137,13 @@ TITLE = 'MiGS — MBD2 affinity isolation of methylated genomic fragments'
 NOTES = '01_migs.html'
 SOURCE = '<a href="https://doi.org/10.1093/nar/gkp992">Serre et al. (online 2009; issue 2010)</a>; published PMC2811030 Materials and Methods and gkp992_1.pdf.'
 SUMMARY = 'Sonicated genomic DNA is captured by His-MBD2 domain on anti-His/protein-G beads, washed and released by SDS/Proteinase K, then prepared with the original Illumina ChIP-Seq kit for GAII 36 bp reads.'
-CAVEAT = 'The historical Illumina guide supplies end repair, A-tailing, ligation, size selection and PCR. Sequencing-primer geometry remains unassigned. Supplemental bisulfite-validation primers serve a separate assay. Possible blocking-vector DNA carryover is retained separately through release and DNA recovery; its recovery and eventual kit/read contribution are unassigned. The published elution buffer prints “20 ml Tris (pH 8)”. Captured-fragment enrichment is measured over genomic fragments.'
+CAVEAT = 'INFERRED — the study states only that it followed the Illumina ChIP-Seq Sample Prep Kit protocol. The kit guide (11257047 Rev. A) supplies end repair, A-tailing, ligation, size selection and PCR, and the vendor oligo document supplies the adapter, PCR primers and Genomic DNA Sequencing Primer. The study kit revision and lot are not stated. Supplemental bisulfite-validation primers serve a separate assay. Possible blocking-vector DNA carryover is retained separately through release and DNA recovery; its recovery and eventual kit/read contribution are unassigned. Captured-fragment enrichment is measured over genomic fragments.'
 BLOCKER = role('possible pCR4-TOPO blocking DNA; recovery and eventual kit fate unassigned')
 FINAL_LIBRARY = Construct((role('unassembled original ChIP-Seq kit end'), role('MBD-enriched genomic sequence; ordinary DNA letters'), role('opposite source kit end')), name='MiGS GAII library roles')
 FINAL_CAPTION = 'Representative source-positive genomic library roles; this panel does not establish removal of blocking DNA or exclude blocker-derived material. No other Illumina library recipe or validation primer is imported.'
 SEQ_PRIMERS = ()
-SEQUENCING_UNAVAILABLE = 'GAII 36 bp end reads; exact historical kit adapter/run primer and index architecture unassigned.'
+SEQUENCING_UNAVAILABLE = ('GAII 36 bp single reads. INFERRED — adapter, PCR primers and Read 1 primer follow the '
+                          'standard Illumina ChIP-Seq kit oligos; the study reports no sample index.')
 SEQUENCING_ENDING = 'Unique Bowtie alignments to human build 36.1 are retained. Reads with identical genomic coordinates and orientation are counted once. Enrichment is interpreted over genomic fragments and windows. This deduplication uses mapping coordinates without a declared UMI, and a read C does not directly call methylation.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'genomic sequence from MBD-enriched fragments', 'include'),)
 LEGACY_OLIGOS = (
@@ -306,9 +319,12 @@ def protocol_graph():
     sonic = g.input('sonication', 'source sonication in BW buffer to approximately 150–600 bp', K.CONDITION)
     fragmented = g.product('fragmented', 'sonicated genomic fragments and reaction components', K.MOLECULAR, state=mixture(('genomic DNA', (role('sonicated genomic DNA'),)), ('buffer components', (role('independent sonication-buffer components'),))))
     g.react('shear', 'Sonicate genomic DNA', S.FRAGMENTATION, ((dna, R.TEMPLATE), (sonic, R.CONDITION)), (fragmented,))
-    fragmented=qc_stock(g,'fragment_gel_qc',fragmented,'Source1percentagarose fragment-size QC; actual assay aliquot unassigned')
-    clean = cleanup(g, 'fragment_cleanup', 'QIAquick cleanup, source excludes fragments smaller than 100 bp; 5 µg per capture', fragmented, mixture(('genomic DNA', fragmented.state.strands['species_0'].segs)))
-    clean=selected_stock(g,'capture_dna_aliquot',clean,'Source5µg purified genomicDNA selected per capture; transfer volume unassigned')
+    fragmented=qc_stock(g,'fragment_gel_qc',fragmented,'Source1percentagarose fragment-size QC; actual assay aliquot unassigned',
+                       'Check fragment sizes on an agarose gel')
+    clean = cleanup(g, 'fragment_cleanup', 'QIAquick cleanup, source excludes fragments smaller than 100 bp; 5 µg per capture', fragmented, mixture(('genomic DNA', fragmented.state.strands['species_0'].segs)),
+                    label='Remove short fragments on a QIAquick column')
+    clean=selected_stock(g,'capture_dna_aliquot',clean,'Source5µg purified genomicDNA selected per capture; transfer volume unassigned',
+                      title='Take the genomic DNA for one capture')
     beads = g.input('protein_g_beads', '41.7 µl/ml protein G magnetic bead slurry', K.SELECTION)
     antibody = g.input('antibody', '10 µg/ml anti-His RGS antibody', K.SELECTION)
     mbd = g.input('mbd', '160 nM purified His-tagged MBD2 methyl-CpG-binding domain; COMPARE-MS reagent provenance', K.SELECTION)
@@ -322,7 +338,8 @@ def protocol_graph():
     g.react('conjugate_wash', 'Wash and resuspend bead conjugates before genomic capture', S.CLEANUP,
             ((conjugates, R.TEMPLATE), (conjugate_wash, R.CONDITION)), (washed_conjugates, conjugate_waste))
     g.discard(conjugate_waste, 'Source physical conjugate wash before DNA addition; no complete blocker removal or quantitative partition asserted.')
-    washed_conjugates=selected_stock(g,'capture_bead_aliquot',washed_conjugates,'Source5ml physically washed/resuspended conjugate mixture per capture; source stock total unassigned',kind=K.SELECTION)
+    washed_conjugates=selected_stock(g,'capture_bead_aliquot',washed_conjugates,'Source5ml physically washed/resuspended conjugate mixture per capture; source stock total unassigned',kind=K.SELECTION,
+                                    title='Take the conjugate mixture for one capture')
     capture_condition = g.input('capture_condition', '5 ml source conjugates per 5 µg fragmented DNA; overnight rotation at 4 °C', K.CONDITION)
     capture_view = mixture(
         ('retained genomic DNA', clean.state.strands['species_0'].segs),
@@ -348,12 +365,23 @@ def protocol_graph():
     pk = g.input('elution', 'SDS/Proteinase K buffer, 60C 2h; printed “20 ml Tris (pH8)” remains unresolved', K.CATALYST)
     released = g.product('released', 'eluted DNA and digestion/reagent products', K.MOLECULAR, state=mixture(('DNA', (role('MBD-enriched genomic DNA'),)), ('possible blocking DNA carryover', (BLOCKER,)), ('reagent debris', (role('Proteinase K digestion products and SDS; present until workup'),))))
     g.react('elute', 'SDS/Proteinase K release without treating digestion as purification', S.DEPROTEINIZATION, ((washed_capture, R.TEMPLATE), (pk, R.CATALYST)), (released,))
+    g.annotate(SourceDiscrepancy(
+        'elute', 'Elution buffer Tris unit',
+        (SourceClaim('MiGS Methods, MBD isolation (PMC2811030)',
+                     'Elution Buffer [20 ml Tris (pH 8), 10 mM EDTA, 0.5% SDS and 500 µg/ml Proteinase K]'),
+         SourceClaim('MiGS Methods, genomic DNA extraction (PMC2811030)',
+                     'cell lysis buffer [20 mM Tris (pH 8), 20 mM EDTA, 2% SDS and 0.5 mg/ml Proteinase K]')),
+        'The model keeps the printed buffer text and uses no Tris amount in any molecular claim.',
+        'Every other component of the elution buffer is a concentration, and the parallel lysis '
+        'buffer in the same Methods prints 20 mM Tris.',
+        'A 20 mM Tris concentration is the likely intended value but is not stated by the source.'))
     aqueous = cleanup(g, 'aqueous_recovery', 'Recover the aqueous phase after phenol/chloroform extraction',
                       released, mixture(('aqueous DNA', (role('MBD-enriched genomic DNA'),)),
                                         ('possible co-recovered blocking DNA', (BLOCKER,))))
     isolated = cleanup(g, 'elution_cleanup', 'Precipitate extracted DNA with isopropanol and resuspend in 45 µL water',
-                       aqueous, aqueous.state)
-    isolated=selected_stock(g,'kit_dna_aliquot',isolated,'Source10ng from45µl recovered DNA stock; transfer volume unassigned')
+                       aqueous, aqueous.state, label='Precipitate and resuspend the extracted DNA')
+    isolated=selected_stock(g,'kit_dna_aliquot',isolated,'Source10ng from45µl recovered DNA stock; transfer volume unassigned',
+                          title='Take the captured DNA for library preparation')
     library = historical_kit(g, isolated)
     sizing_source = 'Published MiGS Methods, library preparation and sequencing, line 48'
     sizing_aliquot = g.product('bioanalyzer_qc_qc', 'BioAnalyzer sizing aliquot',
@@ -409,12 +437,16 @@ def protocol_graph():
         )
         g.annotate(DetailView(step, "INFERRED — sequencing contact on the retained MiGS library",
                               read_contact.statement, read_contact.rows()))
+    read_primer = sp.custom('Read 1', 'Genomic DNA Sequencing Primer', TRUSEQ_READ1, LEGACY_OLIGOS,
+                            note='INFERRED — standard ChIP-Seq kit sequencing primer; study primer not stated.')
     for lane, accession in ((submitted, 'SRR030224'), (second_lane, 'SRR030225')):
         g.sequence(lane, SequencingPlan(
+            library=Construct(lane.state.strands['top'].segs, name='MiGS GAII library'),
+            primers=(read_primer,),
             limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
                        'to 120 bases computationally. This describes assignment to genomic windows.',
             read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
-            read_uses={'Read 1': 'Map to hg18 with Bowtie and count one read per duplicate location and orientation.'},
+            read_uses={'Read 1': 'include'},
             deposited_reads=(DepositedReadLayout(accession, (('Read 1', 36),),
                                                  'https://www.ncbi.nlm.nih.gov/sra/SRX012945'),)))
     g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
@@ -423,8 +455,18 @@ def protocol_graph():
     g.add_source_item(SourceItem('kit_guide', 'Historical Illumina ChIP-Seq kit operations', KIT_SOURCE))
     g.cover_source_item(SourceCoverage('kit_guide', 'modelled', 'kit_end_repair'))
     g.add_source_item(SourceItem('kit_sequences', 'Study-specific library geometry and occupied primer sites',
-                                 KIT_SOURCE + '; the matched legacy orders support local chemistry, '
-                                 'while the complete MiGS library and occupied primer mapping remain open.'))
+                                 KIT_SOURCE + '; ' + LEGACY_OLIGOS))
+    # 2026-12-21 review: Methods line 48 says the unmodified ChIP-Seq Sample Prep Kit protocol was
+    # followed. Standard Illumina adapter, PCR primer and sequencing-primer chemistry needs no exact
+    # revision (user decision 2026-12-20); the kit oligos are drawn as inferred.
+    g.cover_source_item(SourceCoverage('kit_sequences', 'modelled', 'kit_pcr'))
+    g.add_source_item(SourceItem('mbd_expression', 'Lee et al. 2005 MBD2-MBD protein expression (ref. 26)',
+                                 'https://doi.org/10.1074/jbc.M505593200; PMC1989680'))
+    g.cover_source_item(SourceCoverage(
+        'mbd_expression', 'not applicable',
+        reason='Cited for producing the His-tagged MBD2-MBD protein reagent. Protein expression and '
+               'purification do not set any DNA sequence, end or product in the library; the capture '
+               'reagent and its use are taken from the MiGS Methods and COMPARE-MS.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('fragment_gel_qc','capture_dna_aliquot','capture_bead_aliquot','kit_dna_aliquot','bioanalyzer_qc')

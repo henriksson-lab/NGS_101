@@ -5,10 +5,12 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from chemdraw import (Construct, Scene, Segment, feature, panel, protocol_graph_panels,
-                      workflow_from_protocol_graph, workflow_panel)
+                      workflow_from_protocol_graph, workflow_panel, revcomp)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from dumbbell import Dumbbell, OpenedDumbbell
+from hairpin import Hairpin
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from circular import CircularizationGeometry
 from page import head, info
 from protocol_model import Drawing, closed_circle, molecule, role
@@ -19,9 +21,9 @@ NOTES = '01_circle-damage-seq.html'
 TITLE='Circle-damage-seq — selected genomic CPD route'
 AUTHORITY='Published Science Advances2021 PMC8324051 main Methods139–185; original PDF p11 adapters inspected. Deaminated branch documented in note, not silently merged.'
 INITIAL='Selected 1ug genomic DNA from UVB1000J/m2 fibroblasts, isolated immediately; genomic CPD route'
-READOUT=('HiSeq 2500 paired-end 150 bp. Computational 2 × 80 bp clipping and divergent alignment analysis follow acquisition. Exact sequencing primer positions and acquired index-cycle lengths remain open.')
+READOUT=('HiSeq 2500 paired-end 150 bp. Computational 2 × 80 bp clipping and divergent alignment analysis follow acquisition. The model shows inferred common dual-index geometry and standard mate contacts. Exact primer members and index acquisition remain open.')
 
-from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
+from illumina import NEBNEXT_ARM_READ2, P5, P7, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
 
 def adapter_sequences():
     # Published right arm deletes one C in the canonical C run; do not silently canonicalize.
@@ -71,50 +73,54 @@ def circular_region():
     return Drawing((*first.rows(), *second.rows()))
 
 
-def conditional_adapter_product(geometry):
-    """Show one possible seal to the 5′-phosphorylated T-variant adapter."""
-    ready = geometry.scenes[0]
-    donor, recipient = geometry.contact_pairs[0]
-    insert_end = ready.strands[recipient.strand].segs
-    adapter_parts = ready.strands[donor.strand].segs
-    sealed = Scene()
-    sealed.strand("selected strand", [*insert_end, *adapter_parts],
-                  label="INFERRED — one conditional 3′ dA-to-adapter 5′ seal")
-    sealed.junction("selected strand", recipient.first, adapter_parts[0].name,
-                    text="Conditional dA–adapter 5′ seal")
-    return sealed
+INDEX_SOURCE = (
+    "Published Methods, Library amplification; NEB E7645/E7103 v6.1 (May 2020), "
+    "and shared E7600 v6.0 and E7780 v3.0 separate dual-index orders (June 2024)."
+)
+PCR_SCOPE = (
+    "INFERRED representative doubly T-adapted molecule. i7 pairs across the retained "
+    "dA–adapter junction. Its copy carries the printed shorter opposite arm, on which "
+    "the i5 primer's 3′ suffix pairs without crossing the printed C difference."
+)
 
 
-def opened_adapter_region(ligated):
-    """Carry the selected junction through removal of the adapter deoxyuridine."""
-    *retained, dU, right_arm, terminal = ligated.strands["selected strand"].segs
-    if dU.top != "U":
-        raise ValueError("the USER reference requires the printed internal deoxyuridine")
+def model_hairpin():
+    seq, _ = adapter_sequences()
+    return Hairpin("Printed T-ended adapter", seq, stem_len=12, overhang_3_len=1)
+
+
+def opened_dna(opened):
     scene = Scene()
-    scene.strand("retained region", retained,
-                 label="INFERRED — conditional insert seal with printed left flank")
-    scene.junction("retained region", retained[-2].name, retained[-1].name,
-                   text="Conditional retained dA–adapter seal")
-    scene.strand("right flank", [right_arm, terminal],
-                 label="Printed right flank of the excised dU, T variant")
-    scene.note("right flank", "Occupied arm pairing and C-ended product remain open.")
+    scene.strand(
+        "opened strand",
+        [Segment("printed Read 1 arm", opened.left.right_arm, "r1"),
+         *opened.closed.insert.segments,
+         Segment("insert dA", opened.closed.insert_overhang),
+         Segment("printed Read 2 arm", opened.right.left_arm, "r2")],
+        mod5=opened.left.right_new_end, mod3=opened.right.left_new_end,
+        label="INFERRED — one strand from the doubly T-adapted, USER-opened duplex",
+    )
     return scene
 
 
-def indexed_region():
-    scene = Scene()
-    scene.strand("indexed product", [
-        role("i5-side flow-cell arm"),
-        Segment("i5 sample index", "[i5]", placeholder=True,
-                feature=feature("circle_damage_i5", "sample_index", "unknown")),
-        role("adaptor-derived end"),
-        role("lesion-opened genomic DNA"),
-        role("opposite adaptor-derived end"),
-        Segment("i7 sample index", "[i7]", placeholder=True,
-                feature=feature("circle_damage_i7", "sample_index", "unknown")),
-        role("i7-side flow-cell arm"),
-    ], label="Regional indexed sequencing strand")
-    return scene
+def index_primer(side, terminal, arm, tail_tag, arm_tag):
+    index = Segment(side, "N" * 8, "cbc", placeholder=True,
+                    feature=feature(f"circle_damage_{side}", "sample_index", "unknown"))
+    return Construct([
+        Segment(tail_tag.upper(), terminal, tail_tag, inferred=True),
+        index,
+        Segment(f"{side} adapter-priming arm", arm, arm_tag, inferred=True,
+                note="Representative shared printed order with terminal phosphorothioate bond"),
+    ], name=f"NEBNext {side} fixed-arm family; exact member open")
+
+
+def indexed_product(first_copy, forward):
+    printed = adapter_sequences()[0].split("U")[1]
+    contact = next(n for n in range(len(printed), 0, -1)
+                   if TRUSEQ_READ1.endswith(printed[-n:]))
+    extension = PrimerExtension(first_copy, forward, contact, PCR_SCOPE)
+    return extension, extension.product(name="INFERRED — indexed human genomic CPD library")
+
 
 
 def protocol_graph():
@@ -195,17 +201,27 @@ def protocol_graph():
        state=Drawing(tuple(linearized.rows() + residual.rows())))
     op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture',state=x.state)
     clean('s1_clean','Source1.8xAMPure72ul/elute48ul; stated volume retained without reinterpretation')
-    insert = Construct(linearized.strands['top'].segs)
+    insert = Construct([Segment("lesion-opened genomic DNA", "X" * 42, placeholder=True,
+                                note="Symbolic insert; width is schematic")])
     tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
                              label='Selected dA-tailed lesion-opened duplex')
     op('atail', 'Add dA to the double-strand cleaved DNA', S.TAILING,
        'Klenow exo-minus, dATP and NEBNext buffer; 37 °C for 30 min then 70 °C for 30 min',
        'Source dA-tailed DNA mixture', state=tailed)
     geometry = adapter_end_geometry(x.state)
-    op('adapter','INFERRED local product — 20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',),
-       state=conditional_adapter_product(geometry), geometry=geometry)
-    op('user','INFERRED regional product — USER opens the adapter at dU',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
-       state=opened_adapter_region(x.state))
+    hairpin = model_hairpin()
+    closed = Dumbbell(insert, hairpin.sequence, hairpin.sequence,
+                      name="INFERRED — T-ended adapter at each ligatable end",
+                      left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len)
+    op('adapter', 'T-ended hairpins pair with the dA ends and can seal both strands',
+       S.LIGATION, 'Ultra II Ligation Master Mix and Ligation Enhancer',
+       'INFERRED selected class; the C-ended variant and other products remain open',
+       ('Printed 5′ P, internal dU, terminal PS T and C oligos',),
+       state=closed, geometry=geometry)
+    arms = hairpin.user_open_at(hairpin.sequence.index("U"))
+    opened_adapter = OpenedDumbbell(closed, arms, arms)
+    op('user', 'USER removes dU and opens the hairpin loops', S.DIGESTION, 'USER enzyme',
+       'INFERRED Y-ended DNA from the selected doubly T-adapted class', state=opened_adapter)
     clean('adapter_clean', 'Clean up the USER-treated library with 96 µl (1×) AMPure XP')
     size_beads = g.input('size_condition', '0.5× AMPure XP size selection for the 300–1000 bp class',
                          K.SELECTION)
@@ -224,32 +240,47 @@ def protocol_graph():
     g.react('pcr_mix_inventory', 'Identify co-present Q5 master mix contributions',
             S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, components),
             changes_molecule=False, source=pcr_source)
-    forward = g.input('pcr_oligo_0', '2.5 µl NEBNext i5 primer; native order unresolved',
-                      K.OLIGO, source=pcr_source)
-    reverse = g.input('pcr_oligo_1', '2.5 µl NEBNext i7 primer; native order unresolved',
-                      K.OLIGO, source=pcr_source)
+    forward = g.input('pcr_oligo_0', '2.5 µl NEBNext i5; inferred shared fixed arms',
+                      K.OLIGO, state=index_primer("i5", P5, TRUSEQ_READ1, "p5", "r1"),
+                      inferred=True, source=INDEX_SOURCE)
+    reverse = g.input('pcr_oligo_1', '2.5 µl NEBNext i7; inferred shared fixed arms',
+                      K.OLIGO, state=index_primer("i7", P7, TRUSEQ_READ2, "p7", "r2"),
+                      inferred=True, source=INDEX_SOURCE)
     program = g.input('pcr_program', 'Source 12-cycle PCR program and final extension',
                       K.CONDITION, source=pcr_source)
-    x = g.product('pcr_product', 'Source amplified library mixture',
-                  K.MOLECULAR, state=indexed_region())
-    g.react('pcr', 'Amplify the selected USER-treated library with i5 and i7 primers',
-            S.PCR, ((selected, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+    denatured = g.product('pcr_denatured', 'One representative USER-opened strand',
+                           K.MOLECULAR, state=opened_dna(selected.state), inferred=True)
+    g.react('pcr_heat', 'Initial PCR denaturation exposes the printed adapter arms',
+            S.THERMAL_TREATMENT, ((selected, R.TEMPLATE), (program, R.CONDITION)),
+            (denatured,), source=pcr_source)
+    native_contact = StrandPCRGeometry(
+        denatured.state, (PCRStrandContact("opened strand", reverse.id, reverse.state,
+                                           len(arms.left_arm) + len(closed.insert_overhang)),),
+        PCR_SCOPE,
+    )
+    first_copy, = native_contact.bindings()
+    i5_contact, amplified = indexed_product(first_copy.product(), forward.state)
+    x = g.product('pcr_product', 'INFERRED indexed product from the selected class',
+                  K.MOLECULAR, state=amplified, inferred=True)
+    g.react('pcr', 'PCR adds the i7 and i5 primer tails to successive copies',
+            S.PCR, ((denatured, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (polymerase, R.CATALYST), (components, R.STRUCTURAL), (program, R.CONDITION)),
-            (x,), geometry=PCRGeometry.unavailable(
-                selected.state, reason='The i5/i7 primer classes are reported. The exact oligo set '
-                                       'and occupied sites on the selected eluate remain open.'),
-            source=pcr_source)
+            (x,), geometry=native_contact, source=INDEX_SOURCE)
+    from protocol_graph import DetailView
+    g.annotate(DetailView('pcr', 'INFERRED i5 contact on the i7-primed copy', PCR_SCOPE,
+                          state=Drawing(tuple(i5_contact.rows()))))
     clean('pcr_clean','1xAMPure50ul/elute20ul')
     qc('qubit','SourceQubit3QC')
     qc('bioanalyzer','SourceBioanalyzerQC')
     qc('kapa','SourceKAPAlibraryquantificationQC')
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
+    library=g.product('library','Inferred fixed-arm library, with index members open',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    mate_use = 'Clip to 80 bases before divergent-pair alignment.'
+    from seqprimers import TRUSEQ
     g.sequence(library, SequencingPlan(
+        library=amplified, primers=(TRUSEQ["R1"], TRUSEQ["R2"]),
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={'Read 1': mate_use, 'Read 2': mate_use},
+        read_uses={'Read 1': "include", 'Read 2': "include"},
         limitation=READOUT,
     ))
     g.declare_reviewed_scope((
@@ -262,7 +293,7 @@ def protocol_graph():
         's1_stock', 's1', 'quench_stock', 'quench', 's1_clean_condition', 's1_clean',
         'atail_stock', 'atail', 'adapter_stock', 'adapter_oligo_0', 'adapter',
         'user_stock', 'user', 'adapter_clean_condition', 'adapter_clean', 'size_condition', 'size',
-        'pcr_stock', 'pcr_mix_inventory', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr_program', 'pcr',
+        'pcr_stock', 'pcr_mix_inventory', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr_program', 'pcr_heat', 'pcr',
         'pcr_clean_condition', 'pcr_clean', 'qubit', 'bioanalyzer', 'kapa', 'loading', 'library',
     ), AUTHORITY)
     g.annotate(SourceDiscrepancy(
@@ -285,24 +316,15 @@ def protocol_graph():
 
 
 def render_page():
-    import seqprimers as sp
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, SequencingReadout
 
     graph = protocol_graph().require_publishable()
-    plan = graph.sequencing["library"]
     return "\n".join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', f'<h1>{TITLE}</h1>',
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
         info('<a href="https://doi.org/10.1126/sciadv.abi6508">Jin et al., Science Advances (2021)</a>. '
              'Selected human genomic CPD route.'),
-        '<h2 id="sequencing-readout">Read layout</h2>',
-        '<p><strong>Read 1 and Read 2</strong> map outward from the lesion-derived break. '
-        'The one-base gap between aligned mates places the candidate 5′ pyrimidine of the dimer '
-        'on the reference. The library carries i5 and i7 sample indexes. Exact primer '
-        'geometry and index acquisition remain open.</p>',
-        panel(graph.materials["library"].state.rows(),
-              caption="INFERRED — regional indexed library; exact adapter, index and primer geometry remains open"),
         '<h2>From circularized human DNA to a library of lesion-derived ends</h2>',
         info("The workflow closes end-repaired DNA and removes linear material. "
              "After CPD-directed incision and photorepair, S1 creates a ligatable double-strand "
@@ -319,12 +341,13 @@ def render_page():
         '<details><summary>Published ligation and PCR volume discrepancies</summary>',
         render_annotations(graph, AnnotationSlot.INTRO),
         '</details>',
-        '<details><summary>Read settings and lesion-calling limits</summary>',
-        sp.read_spec_table(
-            [sp.read_spec(role, plan.read_lengths[role],
-                          "Genomic mate. " + plan.read_uses[role], "include")
-             for role in plan.acquired_roles],
-            plan.limitation), '</details>',
+        SequencingReadout(
+            "library", caption="INFERRED — fixed termini and standard Read 1 and Read 2 contacts",
+            note="The human HDF_CPD preparation was sequenced on HiSeq 2500 with 150-base "
+                 "mates. Divergent alignments of reads clipped to 80 bases locate the break. "
+                 "The one-base gap positions the candidate 5′ pyrimidine on the reference. "
+                 "The molecule carries i5 and i7 indexes of unassigned identity.",
+        ).render(graph),
         '<details><summary>Full lesion preparation, library recovery and material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
         '</main>',
@@ -337,7 +360,13 @@ def selftest():
     c('CPD opening before photolyase',g.steps['photorepair'].inputs[0].material,'open_clean_kept')
     c('S1 follows photorepair cleanup',g.steps['s1'].inputs[0].material,'photo_clean_kept')
     c('Chemical USER follows adapter ligation',g.steps['user'].inputs[0].material,'adapter_product')
-    c('PCR follows size selection',g.steps['pcr'].inputs[0].material,'size_kept')
+    c('Denaturation follows size selection',g.steps['pcr_heat'].inputs[0].material,'size_kept')
+    c('PCR follows denaturation',g.steps['pcr'].inputs[0].material,'pcr_denatured')
+    library = g.materials["library"].state.top()
+    c('PCR adds both fixed termini', (library[:len(P5)], library[-len(P7_RC):]), (P5, P7_RC))
+    c('Opened strand retains short printed arm', g.materials['pcr_denatured'].state.strands[
+        'opened strand'].segs[0].top, adapter_sequences()[0].split("U")[1])
+    c('PCR restores the canonical arm from the i5 primer', TRUSEQ_READ1 in library, True)
     c('Diagnostic QC remains separate',g.terminals['kapa_assay'].disposition,Disposition.QC)
     c('Printed T adapter transcription',adapter_sequences()[0],'GATCGGAAGAGCACACGTCTGAACTCCAGTCUACACTCTTTCCTACACGACGCTCTTCCGATCT')
     c('Printed C adapter alternative retained',adapter_sequences()[1][-1],'C')

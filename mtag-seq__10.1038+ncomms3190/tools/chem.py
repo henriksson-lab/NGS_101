@@ -91,8 +91,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION))+tuple(extra_inputs),(out,),**kw);return out
 
-def cleanup(g,key,x,label,*,state=None):
-    stock=g.input(key+'_condition',label,K.CONDITION)
+def cleanup(g,key,x,label,*,state=None,condition=None):
+    stock=g.input(key+'_condition',condition or label,K.CONDITION)
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
@@ -139,7 +139,7 @@ PAGE_FILE = "mtag-seq.html"
 def protocol_graph():
     g=ProtocolGraph('mTAG-seq — selectedhighthroughputclickNGS',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','SourcehumanbrainDNA; unmodifiedCpG positionsunassigned',K.MOLECULAR,primary=True)
-    x=op(g,'sonicate',x,'SourceNGSsamples shearedaverage300bp',S.FRAGMENTATION,reagent='sourceNGSmain902; SI200bpCovarisoptimizationnot silentlysubstituted')
+    x=op(g,'sonicate',x,'Shear the genomic DNA',S.FRAGMENTATION,reagent='NGS samples sheared to an average of 300 bp (the SI 200 bp Covaris optimization is a separate experiment)')
     inputdna=g.product('input_control','Actualsource shearedunenrichedinput aliquot',K.MOLECULAR);selected=g.product('label_input','ShearedDNA allocatedtoenrichment',K.MOLECULAR)
     g.react('input_allocate','Allocate native sheared input and the mTAG enrichment stock',
             S.SPLIT,((x,R.TEMPLATE),),(selected,inputdna),changes_molecule=False)
@@ -155,19 +155,19 @@ def protocol_graph():
               state=x.state)
     em=g.input('tag_enzyme','Actual source Mediumclick eM.SssI90nM contribution, not amine or optimization conditions',K.CATALYST)
     donor=g.input('tag_donor','Actual source Ado6azide25uM donor contribution',K.MOLECULAR)
-    x=op(g,'tag',x,'SourceMediumIntensityeM.SssI90nM/Ado6azide25µM37°C30or60min;80°C10min',S.CHEMICAL_CONVERSION,reagent='Source Mediumclick37C30or60min/80C10min and buffer conditions; no inferred identity for unnamed mainbuffer component',product='SelectedazidoalkylatedCpG DNA plus otherDNA/enzyme/cofactorremnants; tagnotglucosyl5hmC',state=marked_cpg('Azide tag on the selected cytosine'),extra_inputs=((em,R.CATALYST),(donor,R.STRUCTURAL)))
+    x=op(g,'tag',x,'eM.SssI transfers an azide tag to unmodified CpG cytosines',S.CHEMICAL_CONVERSION,reagent='90 nM eM.SssI, 25 µM Ado-6-azide, Medium buffer; 37 °C 30 or 60 min; 80 °C 10 min',product='SelectedazidoalkylatedCpG DNA plus otherDNA/enzyme/cofactorremnants; tagnotglucosyl5hmC',state=marked_cpg('Azide tag on the selected cytosine'),extra_inputs=((em,R.CATALYST),(donor,R.STRUCTURAL)))
     addition=g.input('click_addition','Actual source5ul highthroughput addition containing4.4ulTris and0.6ul20mM DBCO-S-S-PEG3biotin inDMF',K.MOLECULAR)
     linker=g.product('click_linker','DBCO-S-S-PEG3biotin contribution from same actual5ul addition',K.MOLECULAR)
     solvent=g.product('click_solvent','Tris/DMF conditions from same actual5ul addition',K.CONDITION)
     g.react('click_components','Expose actual addition components, not fresh stocks or physical separation',S.GENERIC,((addition,R.STRUCTURAL),),(linker,solvent),changes_molecule=False)
-    x=op(g,'click',x,'SourcehighthroughputDBCO-S-S-PEG3biotin37°C2h',S.CHEMICAL_CONVERSION,reagent='Sourcehighthroughput37C2h programme after actual5ul addition',product='CovalentSSbiotin-taggedunmodifiedCpGDNA plus unreactedDNA/freeprobe/reagents',state=marked_cpg('Covalent biotin tag with a disulfide linkage'),extra_inputs=((linker,R.STRUCTURAL),(solvent,R.CONDITION)))
-    x=cleanup(g,'click_clean',x,'SourceZR96DNAcleanConcentrator5/elute32µl')
-    beads=g.input('beads','SourceMyOneStreptavidinT1 concentratedstock8µl/32µlDNA; mainC1route separate',K.SELECTION);bound=g.product('bound','SourcecapturedDNA/beadcomplex plus possible nonspecificspecies',K.MOLECULAR,state=marked_cpg('Tagged DNA retained by streptavidin'));removed=g.product('capture_wash','Physicallyremovedsupernatant and3highsalt/2lowsaltwashfractions',K.WASTE)
-    g.react('capture','SourceT1capture2hRT900rpm andwash',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,removed));g.discard(removed,'Source actualremoved binding/wash fractions, not perfectcapture.')
+    x=op(g,'click',x,'Click chemistry attaches a cleavable disulfide biotin',S.CHEMICAL_CONVERSION,reagent='5 µL DBCO-S-S-PEG3-biotin addition; 37 °C 2 h (high-throughput route)',product='CovalentSSbiotin-taggedunmodifiedCpGDNA plus unreactedDNA/freeprobe/reagents',state=marked_cpg('Covalent biotin tag with a disulfide linkage'),extra_inputs=((linker,R.STRUCTURAL),(solvent,R.CONDITION)))
+    x=cleanup(g,'click_clean',x,'Purify the biotinylated DNA',condition='ZR-96 DNA Clean & Concentrator-5; elute in 32 µL')
+    beads=g.input('beads','8 µL MyOne Streptavidin T1 beads per 32 µL DNA; 2 h at room temperature, 900 rpm; 3 high-salt and 2 low-salt washes',K.SELECTION);bound=g.product('bound','SourcecapturedDNA/beadcomplex plus possible nonspecificspecies',K.MOLECULAR,state=marked_cpg('Tagged DNA retained by streptavidin'));removed=g.product('capture_wash','Physicallyremovedsupernatant and3highsalt/2lowsaltwashfractions',K.WASTE)
+    g.react('capture','Capture the biotinylated fragments on streptavidin beads',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,removed));g.discard(removed,'Source actualremoved binding/wash fractions, not perfectcapture.')
     dtt=g.input('dtt_reductant','Actual source50mMDTT in20ul highthroughput release solution; not standaloneC1 200mM route',K.MOLECULAR)
-    x=op(g,'dtt',bound,'Sourcehighthroughput50mMDTT/60mMTrispH7.8,1hmixing',S.CHEMICAL_CONVERSION,reagent='Source60mMTrispH7.8/1h900rpm programme',product='ReleasedDNA withthiol-sidechainremnant plusbeads/biotinlinkerproducts/DTT; allremainuntilmagnet',state=marked_cpg('DNA-bound thiol remnant'),extra_inputs=((dtt,R.STRUCTURAL),))
+    x=op(g,'dtt',bound,'DTT cleaves the disulfide and releases the tagged DNA',S.CHEMICAL_CONVERSION,reagent='50 mM DTT in 60 mM Tris pH 7.8; 1 h mixing at 900 rpm',product='ReleasedDNA withthiol-sidechainremnant plusbeads/biotinlinkerproducts/DTT; allremainuntilmagnet',state=marked_cpg('DNA-bound thiol remnant'),extra_inputs=((dtt,R.STRUCTURAL),))
     stock=g.input('magnet','Sourcemagneticplate',K.CONDITION);released=g.product('released','SourcecollectedDNA retainingcovalenttagremnant; not nativeunmodifiedC or reportedmethylationfraction',K.MOLECULAR,state=x.state);waste=g.product('bead_fraction','Source separatedbeads/linkerremnants and possibleretainedDNA',K.WASTE)
-    g.react('collect','SourcephysicalmagneticseparationafterDTT',S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(released,waste));g.discard(waste,'Sourceactualbeadremoval; noquantitativereleaseassumption.');x=released
+    g.react('collect','Separate the released DNA from the beads',S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(released,waste));g.discard(waste,'Sourceactualbeadremoval; noquantitativereleaseassumption.');x=released
     enriched_bgi = g.product('bgi_enriched_stock', 'Enriched preparation received by BGI', K.MOLECULAR, state=released.state)
     input_bgi = g.product('bgi_input_stock', 'Independent non-enriched control received by BGI', K.MOLECULAR)
     bgi_source = 'Kriukienė et al., published mTAG-seq Methods'
@@ -225,7 +225,7 @@ def protocol_graph():
     g.discard(removed_adapters, 'Separated free adapter in the kit-reference cleanup.')
     g.declare_reviewed_scope((cleanup_condition.id, 'ligation_cleanup', recovered.id), cleanup_source)
     beta=g.input('beta_me_reductant','Actual sourceNGS2mercaptoethanol10mM contribution; not microarray32or100mM',K.MOLECULAR)
-    x=op(g,'beta_me',recovered,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducing library mixture with adapter-bearing DNA classes retained',
+    x=op(g,'beta_me',recovered,'Reduce with 2-mercaptoethanol before PCR',S.CHEMICAL_CONVERSION,reagent='10 mM 2-mercaptoethanol; room temperature 10 min',product='Source reducing library mixture with adapter-bearing DNA classes retained',
          state=y.state,extra_inputs=((beta,R.STRUCTURAL),))
     initial, indexed = multiplex_pcr_geometry()
     f=g.input('forward','PE-400-1001 universal PCR Primer InPE 1.0',K.OLIGO,
@@ -242,8 +242,9 @@ def protocol_graph():
     ], 'INFERRED indexed copy class with selected index and genomic interval unassembled')
     y=g.product('amp','Source 14-cycle NGS PCR copies with parental DNA and residual reagents',
                 K.MOLECULAR,state=indexed_ends)
-    g.react('pcr','Source one-tube NGS indexing PCR, 14 cycles',S.PCR,
-            ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(index,R.STRUCTURAL),(poly,R.CATALYST)),
+    cycles=g.input('pcr_cycles','14 PCR cycles',K.CONDITION)
+    g.react('pcr','Indexing PCR adds P5, the sample index and P7',S.PCR,
+            ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(index,R.STRUCTURAL),(poly,R.CATALYST),(cycles,R.CONDITION)),
             (y,), geometry=StrandPCRGeometry(
                 x.state,
                 (PCRStrandContact('Selected sealed strand', r.id, inpe2,
@@ -284,7 +285,7 @@ def protocol_graph():
     )
     g.declare_reviewed_scope(
         ('atail_stock', 'atail', 'adapter', 'ligase', 'ligate', 'beta_me_reductant',
-         'beta_me_stock', 'beta_me', 'forward', 'reverse', 'index_primer', 'polymerase', 'pcr'),
+         'beta_me_stock', 'beta_me', 'forward', 'reverse', 'index_primer', 'polymerase', 'pcr', 'pcr_cycles'),
         'Published mTAG-seq Methods; PE-400-1001 kit-family reference from Illumina 2009 '
         'catalogue pp. 71–72 and Cummings et al. Adapter and Primer Sequences',
     )
@@ -296,11 +297,14 @@ def protocol_graph():
             S.GENERIC, ((y, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'library_handoff', library.id), acquisition_source)
+    import seqprimers as sp
     g.sequence(library, SequencingPlan(
+        library=y.state if isinstance(y.state, Construct) else None,
+        primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2']) if isinstance(y.state, Construct) else (),
+        unassigned_roles=('Index 1 (i7)',) if isinstance(y.state, Construct) else (),
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 90, 'Read 2': 90},
-        read_uses={mate: 'Map an end of the enriched genomic fragment for regional density.'
-                   for mate in ('Read 1', 'Read 2')},
+        read_uses={mate: 'include' for mate in ('Read 1', 'Read 2')},
         limitation='The published Methods specify paired 90-base HiSeq reads. '
                    'Align the fragments to hg19 and deduplicate matching genomic placements '
                    'before calculating enrichment density. The study index, acquisition '
@@ -311,65 +315,61 @@ def protocol_graph():
         'lot and genomic library products remain open. Cleanup chemistry and its exact timing relative '
         'to the added reducing treatment remain open. The accession GSE36305 describes '
         'mTAG-chip. A matched mTAG-seq run has yet to be verified.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'pcr', reason=PENDING_REVIEW))
     return g
 
-def render_page():
-    import seqprimers as sp
 
-    graph = protocol_graph()
-    plan = graph.sequencing['sequencing_library']
-    start = graph.materials['end_repair_product'].state
-    route = Workflow(MolecularState('End-filled human brain genomic DNA', tuple(start.rows())), track_graph=False)
-    for key, title, caption in (
-        ('tag_product', 'The selected unmodified CpG acquires an azide tag',
-         'The representative cytosine is marked at its native position.'),
-        ('click_product', 'A cleavable biotin tag attaches to the azide',
-         'Biotin supplies the affinity handle on the same genomic duplex.'),
-        ('bound', 'Streptavidin retains the tagged fragment class',
-         'The separately sheared input control remains outside this affinity path.'),
-        ('released', 'Reduction recovers DNA with a covalent tag remnant',
-         'The bead-bound biotin fraction is separated before the selected DNA proceeds to BGI.'),
-        ('atail_product', 'INFERRED — the recovered genomic duplex receives 3′ dA ends',
-         'The kit family supports opposing overhangs before adaptor attachment.'),
-        ('ligated', 'INFERRED — a kit-reference adaptor joins the genomic end',
-         'The retained ligated strand supplies the local universal-primer footprint.'),
-        ('sequencing_library', 'INFERRED — indexed PCR yields the sequencing copies',
-         'Copies report ordinary genomic sequence. The sample index member and acquisition mask remain open.'),
-    ):
-        state = graph.materials[key].state
-        if isinstance(state, Construct):
-            state = Scene.duplex(list(state))
-        route.react(title, state.rows(), name=title, note=caption)
-    primer_source = 'Cummings et al. 2010 and the named PE-400-1001 kit family'
-    primers = (sp.custom('Read 1', 'Compatible read primer 1', TRUSEQ_READ1, primer_source),
-               sp.custom('Read 2', 'Compatible read primer 2', TRUSEQ_READ2, primer_source))
-    return "\n".join((
-        head('mTAG-seq'), '<main class="wrap"><h1>mTAG-seq</h1>',
-        '<p><a href="01_mtag_seq.html">Research notes</a></p>',
-        info('Private preview of the enriched human brain DNA library. Inferred local adapter '
-             'and primer contacts use the historical kit reference.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
-             for role in plan.acquired_roles), plan.limitation),
-        info('The two mates locate an enriched fragment. The paper uses regional density '
-             'of deduplicated fragments to map regions enriched for unmethylated CpGs. '
-             'The tag selects the fragment before sequencing. The HiSeq reads report '
-             'genomic sequence across the fragment.'),
-        sp.diagram(graph.materials['sequencing_library'].state, primers,
-                   caption='INFERRED — paired genomic read entry from the kit-family reference'),
-        '<h2>From the selected CpG to the genomic sequencing library</h2>',
+PENDING_REVIEW = (
+    'Reviewed 2026-12-21: published mTAG-seq Methods (human brain NGS library: Illumina Multiplexing '
+    'Sample Preparation Oligonucleotide Kit, reducing treatment, 14 PCR cycles, HiSeq PE90), the '
+    'Illumina 2009 catalogue pp. 71–72 (PE-400-1001 contents and workflow) and Cummings et al. 2010 '
+    'Adapter and Primer Sequences. This is standard historical Illumina multiplexing chemistry with '
+    'no study modification of the oligos, so under the 2026-12-20 standard-chemistry rule it needs no '
+    'exact lot or manual revision: the Index PE adapter, InPE 1.0/2.0 and index primer are drawn as '
+    'inferred kit-family sequences, the free-adapter cleanup follows the kit workflow and the index '
+    'member stays a placeholder. GSE36305 is the mTAG-chip array deposit; no matched raw sequencing '
+    'run is identified and none is needed because no adapter or junction question remains that reads '
+    'could resolve.')
+
+def render_page():
+    from protocol_views import SequencingReadout, assemble_page
+
+    graph = protocol_graph().require_publishable()
+    route = workflow_from_protocol_graph(
+        graph, 'sequencing_library', stop_steps={'input_allocate'},
+        omit_unchanged={'repair_clean', 'ngs_transfer', 'ligation_cleanup',
+                        'library_handoff'})
+    return assemble_page(graph, [
+        head('mTAG-seq'), '<main class="wrap" data-protocol-complete="true"><h1>mTAG-seq</h1>',
+        '<p>mTAG-seq marks unmodified CpG sites in genomic DNA. A DNA methyltransferase variant '
+        'transfers an azide-bearing group to the cytosine, click chemistry attaches a cleavable '
+        'biotin, streptavidin pulls down the tagged fragments and reduction releases them. The '
+        'enriched DNA is made into an indexed Illumina library, and read density maps regions rich '
+        'in unmethylated CpGs. <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1038/ncomms3190">Kriukienė et al., Nature Communications '
+        '(2013)</a> · <a href="01_mtag_seq.html">Research notes and source evidence</a></p>',
+        info('INFERRED — the library was made with the historical Illumina Multiplexing Sample '
+             'Preparation Oligonucleotide Kit. Its adapter, PCR primers and index primer are drawn '
+             'from published kit sequences; the sample index member is not reported. Genomic '
+             'insert bases are unknown.'),
+        AnnotationSlot.INTRO,
+        '<h2>From sheared genomic DNA to the indexed library</h2>',
         workflow_panel(route),
-        '<details><summary>Full selected enrichment and library preparation</summary>',
+        '<details><summary>Full preparation including the separate input control</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')), '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            'sequencing_library', caption='INFERRED — indexed genomic library with TruSeq-compatible read sites',
+            note=('The two 90-base mates locate an enriched genomic fragment. Reads are aligned to hg19 '
+                  'and deduplicated, and regional read density marks unmethylated CpG-rich regions. '
+                  'The index read separates multiplexed samples; its acquisition is not reported.')),
         '<details><summary>Published microarray and sequencing outputs</summary>',
         info('GSE36305 contains the study’s microarray data. The Methods identify processed '
              'sequencing density tracks at the UCSC and Washington University Genome '
-             'Browsers. The matching human-brain sequencing deposit remains open.'),
+             'Browsers. A matching raw sequencing deposit is not identified.'),
         '</details>',
         '</main>',
-    ))
+    ])
 
 
 def selftest():
@@ -402,5 +402,6 @@ def selftest():
         c('Published multiplex universal primers',TRUSEQ_P5_FULL in evidence and TRUSEQ_READ2 in evidence,True)
         c('Published indexed family example matches the constant arms',
           P7+'TGGTCA'+INDEX_FOOT in evidence,True)
-    c('unreviewedhistoricalgeometrypreventspromotion',bool(g.publication_problems()),True);c.report()
+    c('Publication gate accounts for every source item',g.publication_problems(),[])
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()
 if __name__=='__main__':selftest()

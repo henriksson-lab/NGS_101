@@ -32,8 +32,7 @@ named for the superseded bioRxiv preprint
   TruSeq Read 2 / Index 1 arm; both are asserted when `tools/chem.py` is imported.
 - 🟡 ss1a's 20-nt arm pairs with ss1b over its full length (checked by `Scene`), leaving the
   3′ N6 as the splint that captures the single-stranded 3′ end beside the ss1b 5′ phosphate.
-- 🔴 The NEBNext primer bases (P5, i5, first seven Read 1 bases, Read 2 remainder, i7, P7) are
-  not assigned as native components in this capped reconstruction; no completed canonical shell or default index width is substituted.
+- The compatible NEB E7780 family gives a concrete example for both full primer orders (standard vendor chemistry, inferred; 2026-12-20 rule, no exact kit revision needed). The paper names only "NEBNext dual index primers": it prints no catalogue number, no index members and no index-read cycles, so the eight-base indexes stay family placeholders.
 
 ## Step by step (Methods, JATS line 131)
 
@@ -99,3 +98,28 @@ to the blocked original. Its copied SSO_H tail supports the 26-base i5
 footprint. The model computes both local sites, while keeping the study's
 exact kit revision, primer members, index widths and complete outer arms open.
 The 2017 SPLAT PCR primers belong to a different two-ligation embodiment.
+
+
+## Indexed library and read entry
+
+The published Methods specify NEBNext dual-index primers after splinted
+ligation and bead recovery of the cell-barcoded copy.
+[NEB E7780 v3.0_6/24](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf#page=11)
+prints compatible P5/i5/Read 1 and P7/i7/Read 2 orders with eight-base
+index windows. The example uses those orders as a family reference.
+The 2022 study’s exact NEBNext kit, sample indexes and acquired index
+cycles remain open.
+
+The i7 primer’s terminal 20 bases contact the ligated ss1b segment.
+Reciprocal copying then allows the i5 primer’s terminal 26 bases to
+contact the copied SSO_H tail. The model derives the displayed strand
+from these two extensions, preserving the six-base barcode and
+random-primer tract. The two SPRI recoveries and the final library pool
+carry the full example duplex forward. Read 1 enters at the cell
+barcode and Read 2 enters from the opposite copied-DNA end. The
+selected NovaSeq K562 batch 1 lane also carries independently produced
+snmC-seq2 libraries.
+
+## 2026-12-20 unresolved-primer pass
+
+Re-read Methods (PMC8986790 JATS line 131). The PCR primers were already modelled as the E7780 NEBNext family (inferred, standard vendor chemistry) with exact contacts on the ss1b arm and the copied SSO_H tail; the page text now states precisely what the paper omits (catalogue number, index members, index-read cycles). PCR cycle number and final elution buffer moved from visible input/step names into CONDITION inputs.

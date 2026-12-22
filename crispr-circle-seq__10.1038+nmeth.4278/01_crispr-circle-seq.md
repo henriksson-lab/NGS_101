@@ -46,8 +46,9 @@ on the public page. The differing base falls
 in the loop rather than the 12-base stem, so duplex-pairing checks cannot resolve it.
 
 🟢 The paper names the NEBNext Multiplex Oligos dual-index kit by catalogue number only,
-so historical physical i5/i7 primer sequences and the selected index pair remain
-unassigned in this model; no generic eight-base dual-index endpoint is inserted.
+so the selected index pair remains unassigned. Since 2026-12-20 the canonical
+Set 1 primer architectures are drawn as inferred vendor components with
+placeholder indexes (see the section at the end).
 
 ## Disambiguation
 
@@ -104,3 +105,23 @@ corrigendum corrects a cited reference locator. It leaves the original
 readout description unchanged. The native index assignments and adapter
 source discrepancy remain open. No reads were sampled.
 [Published article](https://doi.org/10.1038/nmeth.4278) · [Selected control](https://www.ncbi.nlm.nih.gov/sra/SRR5439504) · [Corrigendum](https://doi.org/10.1038/nmeth0518-394c)
+
+## Vendor-component endpoint (2026-12-20)
+
+Under the 2026-12-20 rule for standard vendor chemistry, the final library is now
+drawn with the canonical NEBNext Dual Index Primers Set 1 architectures that the
+Supplementary Protocol names (reagent list line 43; step 25): 🟡
+P5–[i5]–TruSeq Read 1 and P7–[i7]–TruSeq Read 2, imported from `lib/illumina.py`
+and marked inferred. The selected i5/i7 members and index read lengths are not
+reported, so both indexes are feature-tagged placeholders and the index reads are
+declared as unassigned roles. Read 1 and Read 2 (150 bases each) start inward
+from the two ends of one Cas9 cleavage site.
+
+The ligation and USER views keep the protocol’s printed 64-nt E7601A sequence
+(step 21). Its 3′ T end matches the dA-tailed Cas9 ends (step 20), so the
+ligation-ready end is recorded as a reported cohesive end. The disputed C lies in
+the loop and ends up inside the USER-opened Read 1 arm; the i5 primer anneals
+3′ of it and its own TruSeq Read 1 sequence replaces that interval in the
+amplified library. The 64/65-nt discrepancy stays displayed and declared;
+it does not change the final library. Checked against Supplementary Protocol
+MOESM84 lines 270–310 and the Methods (PMC5924695 JATS line 116).

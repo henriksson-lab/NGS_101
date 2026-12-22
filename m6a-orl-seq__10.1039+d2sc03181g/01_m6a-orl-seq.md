@@ -143,3 +143,11 @@ The paper-linked analysis repository's README and top-level inventory describe t
 The study links an author mapping script. At revision `d436a357`, it runs paired adapter and quality trimming, then FASTUniq, then removes ten bases at the 3′ end of Read 1 and ten at the 5′ end of Read 2. That convention supports the library’s printed N10 fragment barcode and differs from the article’s random-hexamer wording. The readout states the trim positions in processed mates. It leaves the original acquisition register, study PCR primer pack and index open.
 
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9600483/) · [Author mapping script](https://raw.githubusercontent.com/sqhan-whu/m6A-ORL-Seq/d436a35762090dd4c2e3487ddd47193afaa352fb/1_m6AMapping.py)
+
+## NEBNext preparative primers and predecessor status — 2026-12-21
+
+🟢 Published ESI §10f lists "Universal primer (NEB)" and "Index primer (NEB)" as separate 1 µL entries beside M0544L. 🟢 The RT primer `ACACGACGCTCTTCCGATCT` and the 5′ adaptor body `AGATCGGAAGAGCACACGTCTG` are printed in ESI §10c/§10d.
+
+🟡 Under the 2026-12-20 standard-vendor-chemistry rule, the model now draws the NEBNext universal primer and the NEBNext single-index primer frame (P7, a six-base index, the TruSeq Read 2 arm) as inferred inputs. The index primer's Read 2 arm pairs over the 22-base adaptor body. The universal primer's 3′ 20 bases equal the RT primer and pair to the copied RT region. The page shows the resulting P5–P7 library with TruSeq Read 1/Read 2 sites. The selected sample index stays a placeholder, and the index read is listed as unassigned. [NEB E7335 manual, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
+
+🔴 ESI §10 begins "This protocol is a modified version according to a previous report [9]" (m1A-MAP, Li et al., Mol. Cell 2017, 68, 993). Only the PMC author manuscript is on disk. The publisher route returned an HTML page. Under the 2026-12-20 user rule, the version of record https://doi.org/10.1016/j.molcel.2017.10.019 is still needed, and the protocol stays disabled until it is downloaded and read.

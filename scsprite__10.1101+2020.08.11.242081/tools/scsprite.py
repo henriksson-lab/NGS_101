@@ -2,13 +2,14 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment, feature
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 import seqprimers as sp
 from sprite import CompositeIdentifier, ligation_round_rows
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
-from illumina import NEBNEXT_UNIVERSAL_PRIMER
-from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, ProtocolGraph,
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
+from chemdraw import revcomp
+from protocol_graph import (DepositedReadLayout, Disposition, Terminal, DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from interaction_capture import FixedMolecularComplex
 
@@ -38,7 +39,16 @@ TITLE="scSPRITE — cell and spatial-complex barcoding"
 NOTES="01_scsprite.html"
 SOURCE='Defining source (published version): Arrastia et al., <a href="https://doi.org/10.1038/s41587-021-00998-1"><i>Nature Biotechnology</i> (2022)</a>, Methods; the catalogue directory is named for the superseded <a href="https://doi.org/10.1101/2020.08.11.242081">bioRxiv preprint (2020)</a>.'
 SUMMARY="Three split-pool ligations barcode intact nuclei; after selecting individual nuclei and fragmenting chromatin, three more rounds extend the same molecules with a spatial-cluster barcode."
-CAVEAT="The first three tag parts identify the cell and participate again in the full six-part spatial-cluster identifier. The original SPRITE Supplementary Table S5 prints the DPM, Odd, Even and Terminal oligo families; the scSPRITE authors' read parser lists all 96 Y barcode strings, which match the older Terminal Bottom barcodes. The first five joins show source-qualified local end windows. The DPM-to-Odd window preserves the spacer-blocked opposing strand. The inherited SPRITE guide §3.1 calls the genomic dA overhang 5′ in prose, while its diagram places the matching DPM dT at 3′. For scSPRITE, the published dA-tailing reaction supports the inferred 3′ genomic dA shown here. The companion view checks one historical SPRITE primer contact on the DPM reference. The complete scSPRITE Y-even ligation oligo and study PCR primer pair remain unassigned. The displayed endpoint is a logical tag-order model with unknown physical lengths, adapters and sequencing entry; no TruSeq shell or exact barcode-cycle coordinates are inferred. Source-scope discrepancy: the author pipeline's embedded tag_layout.png shows a five-part DPM–Odd–Even–Odd–Y chain, whereas the published Methods specify six scSPRITE parts. This model follows the scSPRITE Methods; the embedded image's experimental scope remains unassigned."
+CAVEAT="The first three tag parts identify the cell and participate again in the full six-part spatial-cluster identifier. The original SPRITE Supplementary Table S5 prints the DPM, Odd, Even and Terminal oligo families; the scSPRITE authors' read parser lists all 96 Y barcode strings, which match the older Terminal Bottom barcodes. The first five joins show source-qualified local end windows. The DPM-to-Odd window preserves the spacer-blocked opposing strand. The inherited SPRITE guide §3.1 calls the genomic dA overhang 5′ in prose, while its diagram places the matching DPM dT at 3′. For scSPRITE, the published dA-tailing reaction supports the inferred 3′ genomic dA shown here. The companion view checks one historical SPRITE primer contact on the DPM reference. The complete scSPRITE Y-even ligation oligo and study PCR primer pair remain unassigned. The open endpoint shows a source-qualified P7-side interval and candidate Read 2 entry. The distal end is an inferred standard P5 plus Read 1 arm copy (NEBNext universal primer order); the study's primer orders, complete tag spans and exact barcode-cycle coordinates remain open. Source-scope discrepancy: the author pipeline's embedded tag_layout.png shows a five-part DPM–Odd–Even–Odd–Y chain, whereas the published Methods specify six scSPRITE parts. This model follows the scSPRITE Methods; the embedded image's experimental scope remains unassigned."
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": (
+        "Published Methods, Library preparation, and matched GEO sample GSM4669508 "
+        "identify Illumina-standard indexed PCR primers. The GEO record describes "
+        "different Illumina primer groups before computational pooling. The original "
+        "SPRITE primer contact is a comparator; the actual scSPRITE pair is open."
+    )
+}
+
 TAGS,IDENTIFIERS=single_cell_barcode()
 # This is a logical identifier model, not a reconstructed physical library.
 # Do not acquire a TruSeq shell or exact cycle spans from a family helper.
@@ -50,8 +60,17 @@ for x in IDENTIFIERS: x.bind(FINAL_LIBRARY)
 FINAL_CAPTION="Logical identifier order DPM–Odd–Even–Odd–Even–Y-even: first three parts identify the nucleus and all six identify a spatial cluster. The panel does not specify physical adapter placement, tag lengths or sequencing-primer sites."
 SEQUENCING_INTRO="The published article specifies at least 120 bases in Read 1 and 95 in Read 2. Read 1 supplies DPM and genomic information; Read 2 supplies the remaining tag information. Biological identifier order is distinct from parser matching order."
 SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE="The exact scSPRITE ordering oligos, completed amplicon and loaded sequencing-primer sites have not been assembled in this model. The author parser READ2 pattern is Y–Even–Odd–Even–Odd–DPM; this parsing declaration alone does not establish physical per-cycle spans. No source-absence conclusion is asserted."
+SEQUENCING_UNAVAILABLE=("Matched archived pairs support a P7-side interval and a candidate Read 2 "
+                        "contact. The distal end is drawn as an inferred standard indexed-Illumina "
+                        "forward-primer copy (P5 plus TruSeq Read 1 arm, NEBNext universal primer order), "
+                        "supported by six read-through pairs that join a P5 complement to the reciprocal Read 1 arm. "
+                        "The study's own PCR primer orders and any index on the P5 side remain unpublished.")
 READ_MINIMUMS={"Read 1":120,"Read 2":95}
+ARCHIVE_RUN = "SRR12212044"
+ARCHIVE_SAMPLE = "GSM4669508"
+ARCHIVE_READ_BASES = 150
+ARCHIVE_RUN_XML = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra"
+                   "&id=SRR12212044&rettype=full&retmode=xml")
 READ_SPECS=(sp.read_spec("Read 1", f"at least {READ_MINIMUMS['Read 1']}",
                          "DPM at the beginning and genomic information; exact modeled spans unresolved",
                          "extract_then_include"),
@@ -72,6 +91,8 @@ def sections(): return [
 PUBLISHED="Arrastia et al., Nature Biotechnology 40:64–73 (2022), doi:10.1038/s41587-021-00998-1 (PMC11588347 author manuscript), Methods"
 
 # Quoted terminal substrings from original SPRITE Table S5, representative well 1.
+_HPY_LEFT = "CA"
+_HPY_RIGHT = "TG"
 _DPM_GENOMIC = "T"  # DPM6bot1 3′ end (Table S5 plus 2018 guide §3.1)
 _DPM_OUT = "TGACTTG"  # DPM6bot1 5′ tip
 _ODD_IN, _ODD_OUT = "CAAGTCA", "GACAACT"  # Odd2Top1 / Odd2Bo1 5′ tips
@@ -95,13 +116,15 @@ def _retained_tag_interval(rounds, genomic_interval, terminal_region=None):
         for label, family in reversed(rounds)
     ]
     distal = [terminal_region] if terminal_region is not None else []
-    boundary = Segment("Native DPM–genomic junction", "[junction]", placeholder=True)
+    cut_flank = Segment("Inherited 5′ HpyCH4V cut flank", _HPY_LEFT, inferred=True)
     view = Scene()
-    view.strand("retained strand", [*distal, *ordered_tags, boundary, genomic_interval],
+    view.strand("retained strand", [*distal, *ordered_tags, cut_flank, genomic_interval],
                 label="INFERRED — representative tag-bearing strand interval",
                 mod5="P" if terminal_region is None else "", mod3="…")
     for left, right in zip(ordered_tags, ordered_tags[1:]):
         view.junction("retained strand", left.name, right.name, "Sealed tag-strand junction")
+    view.junction("retained strand", ordered_tags[-1].name, cut_flank.name,
+                  "DPM 3′OH to genomic 5′ phosphate")
     if terminal_region is not None:
         view.note("retained strand", "The physical Y-even strand and its junction remain open.")
     return view
@@ -184,7 +207,12 @@ def protocol_graph():
              ((crosslinked,InputRole.TEMPLATE),(nuclear,InputRole.CONDITION)),(nuclei,))
  hpy=graph.input("hpych4v","HpyCH4V (NEB R0620L), in nuclei 4 h 37 °C",MaterialKind.CATALYST)
  insert = Segment("Unassigned chromatin duplex interval", "XXXXXXXX", placeholder=True)
- blunt = Scene.duplex([insert], label="Selected blunt HpyCH4V fragment")
+ restriction_fragment = Construct([
+     Segment("5′ HpyCH4V cut flank", _HPY_LEFT, inferred=True), insert,
+     Segment("3′ HpyCH4V cut flank", _HPY_RIGHT, inferred=True),
+ ])
+ blunt = blunt_duplex_scene(restriction_fragment, label="Representative blunt HpyCH4V fragment",
+                            five_prime_phosphates=(True, True))
  digested = graph.product("digested_nuclei", "Nuclei containing blunt HpyCH4V fragments",
                           MaterialKind.BIOLOGICAL, state=blunt)
  graph.react("digest", "Digest chromatin in nuclei with blunt-cutting HpyCH4V", StepKind.DIGESTION,
@@ -208,8 +236,9 @@ def protocol_graph():
  tailing = graph.input("tailing_polymerase", "NEBNext dA-Tailing Module (E6053L) Klenow fragment",
                        MaterialKind.CATALYST)
  tail_buffer = graph.input("tailing_buffer", "Module tailing buffer, 37 °C for 90 min", MaterialKind.CONDITION)
- tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False),
-                              label="Selected dA-tailed genomic fragment")
+ tailed_view = dA_tailed_scene(dA_tail_only(
+     restriction_fragment, top_five_prime_phosphate=True, bottom_five_prime_phosphate=True, inferred=True,
+ ), label="Representative HpyCH4V fragment after 3′ dA tailing")
  tailed = graph.product("tailed_nuclei", "Nuclei containing dA-tailed genomic fragments",
                         MaterialKind.BIOLOGICAL, state=tailed_view)
  graph.react("da_tail", "dA-tail the blunt fragments in nuclei", StepKind.TAILING,
@@ -239,10 +268,10 @@ def protocol_graph():
  cell_view = _retained_tag_interval(cell_rounds, insert)
  cell_barcoded=graph.product("cell_barcoded_nuclei","nuclei carrying three-part cell barcodes",
                              MaterialKind.BIOLOGICAL, state=cell_view, inferred=True)
- graph.react("cell_tag_ligation","Three in-nucleus split-pool ligations (3 h each; EDTA/EGTA stop, pool, wash)",
+ graph.react("cell_tag_ligation","Three in-nucleus split-pool ligations add the cell barcode",
              StepKind.LIGATION,
              ((ready,InputRole.TEMPLATE),(cell_tags,InputRole.STRUCTURAL),
-              (ligase,InputRole.CATALYST)),(cell_barcoded,),
+              (ligase,InputRole.CATALYST),(graph.input("cell_tag_ligation_program","3 h per round; EDTA/EGTA stop, pool and wash between rounds",MaterialKind.CONDITION),InputRole.CONDITION)),(cell_barcoded,),
              geometry=AdapterLigationGeometry.known("cohesive", genomic_dpm, dpm_odd, odd_even,
                                                      contact_pairs=(genomic_dpm_pair, dpm_odd_pair, odd_even_pair),
                                                      statement=_END_SOURCE + " INFERRED — the genomic dA tip is shown at 3′ from the published dA-tailing reaction."))
@@ -466,14 +495,18 @@ def protocol_graph():
              changes_molecule=False, source=primer_source)
  water = graph.input("pcr_added_water", "0.3 µL water added separately to the PCR",
                      MaterialKind.CONDITION, source=primer_source)
- mix=graph.input("q5_master_mix","Q5 Hot Start High-Fidelity 2× Master Mix M0493S",
-                 MaterialKind.MOLECULAR)
- polymerase=graph.product("polymerase","Polymerase in the Q5 stock",MaterialKind.CATALYST)
- nucleotides=graph.product("pcr_nucleotides","dNTPs in the same Q5 stock",MaterialKind.MOLECULAR)
- buffer=graph.product("pcr_buffer","Buffer in the same Q5 stock",MaterialKind.CONDITION)
- graph.react("q5_inventory","Identify co-present Q5 master-mix components",StepKind.GENERIC,
-             ((mix,InputRole.TEMPLATE),),(polymerase,nucleotides,buffer),changes_molecule=False)
- dye=graph.input("evagreen","Separately added EvaGreen real-time reporter",MaterialKind.MOLECULAR)
+ mix=graph.input("q5_master_mix","Reported Q5 Hot Start 2× mix, with catalogue number unresolved",
+                 MaterialKind.MOLECULAR, inferred=True, source=primer_source)
+ polymerase=graph.product("polymerase","Q5 Hot Start polymerase",MaterialKind.CATALYST)
+ nucleotides=graph.product("pcr_nucleotides","dNTPs modelled in the reported master mix",
+                           MaterialKind.MOLECULAR, inferred=True)
+ buffer=graph.product("pcr_buffer","Buffer modelled in the reported master mix",
+                      MaterialKind.CONDITION, inferred=True)
+ graph.react("q5_inventory","Track components of the reported Q5 master-mix formulation",StepKind.GENERIC,
+             ((mix,InputRole.TEMPLATE),),(polymerase,nucleotides,buffer),changes_molecule=False,
+             source=primer_source,
+             reason="The model follows the product description. The printed M0493S catalogue number names standalone polymerase in the NEB catalogue.")
+ dye=graph.input("evagreen","Separately added EvaGreen real-time reporter",MaterialKind.CONDITION)
  pcr_companions = Scene()
  for key, label in (
      ("primer_dimers", "Possible primer dimers"),
@@ -481,11 +514,26 @@ def protocol_graph():
      ("long_amplicons", "Possible long amplicons"),
  ):
   pcr_companions.strand(key, [Segment(label, "[structure unassigned]", placeholder=True)])
- paired_library = Scene.duplex(
-     list(FINAL_LIBRARY), label=FINAL_LIBRARY.name,
-     unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()),
- )
  original = purified.state.strands["retained strand"]
+ # Ten matched tag-bearing pairs extend through Read 2, the eight-base
+ # interval and P7. The actual PCR orders and opposite end remain open.
+ copied_parts = [
+     Segment("P7-side sequence", P7, "p7", inferred=True),
+     Segment("Eight-base P7-side interval", "N" * 8, placeholder=True, inferred=True),
+     Segment("Candidate Read 2 arm", TRUSEQ_READ2, "r2", inferred=True),
+     *original.segs,
+     # INFERRED standard indexed-Illumina forward-primer copy (P5 + TruSeq Read 1 arm,
+    # NEBNext universal primer order). Six matched read-through pairs show a P5
+    # complement joined to the reciprocal Read 1 arm; the study's own primer order is unpublished.
+    Segment("Inferred Read 1 arm complement", revcomp(NEBNEXT_UNIVERSAL_PRIMER)[:-len("AATGATACGGCGACCACCGAGATCTACAC")],
+            inferred=True),
+    Segment("Inferred P5 complement", revcomp(NEBNEXT_UNIVERSAL_PRIMER)[-29:], inferred=True),
+ ]
+ archive_library = Construct(copied_parts, name="Inferred scSPRITE P7-side library interval")
+ paired_library = Scene.duplex(
+     copied_parts, label="INFERRED — duplex carrying the retained tag intervals",
+     unpaired=tuple(part.name + "'" for part in copied_parts if part.is_role_token()),
+ )
  pcr_companions.strand("original six-tag DNA", original.segs,
                        label="Retained strand interval from original six-tag DNA")
  pcr_products = (*paired_library.rows(), *pcr_companions.rows())
@@ -493,8 +541,8 @@ def protocol_graph():
                          MaterialKind.LIBRARY,state=pcr_products)
  graph.react("library_pcr","Amplify the six-tag library in the 14-cycle real-time PCR",StepKind.PCR,
              ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
-              (polymerase,InputRole.CATALYST),(nucleotides,InputRole.STRUCTURAL),
-              (buffer,InputRole.CONDITION),(dye,InputRole.STRUCTURAL),(water,InputRole.CONDITION)),(amplified,),
+              (polymerase,InputRole.CATALYST),(nucleotides,InputRole.NUCLEOTIDES),
+              (buffer,InputRole.CONDITION),(dye,InputRole.CONDITION),(water,InputRole.CONDITION)),(amplified,),
              geometry=PCRGeometry.unavailable(
                  purified.state,reason="The study names indexed Illumina primers. The companion view shows "
                                        "a historical primer contact on the inherited DPM reference. The actual "
@@ -561,18 +609,22 @@ def protocol_graph():
              changes_molecule=False,source=qc_source)
  graph.mark_terminal(Terminal(estimate.id,Disposition.QC,
      "Used with estimated cleanup losses to estimate the number of unique library molecules."))
- run_source=PUBLISHED + ", scSPRITE data generation."
+ run_source=PUBLISHED + ", scSPRITE data generation; exact " + ARCHIVE_SAMPLE + "/" + ARCHIVE_RUN + "."
  instrument=graph.input("sequencing_platform",
-                        "Illumina paired-end sequencing through Novogene (platform printed as NovoSeq)",
+                        "Illumina NovaSeq 6000 for the matched mouse stem-cell run",
                         MaterialKind.CONDITION,source=run_source)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=retained.state)
  graph.react("submit_library","Submit the retained library for paired-end sequencing",
              StepKind.GENERIC,((retained,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),
              (library,),changes_molecule=False,source=run_source)
  graph.sequence(library,SequencingPlan(
-     library=FINAL_LIBRARY,primers=(),
-     acquired_roles=("Read 1", "Read 2"), read_lengths=READ_MINIMUMS,
+     library=archive_library,primers=(sp.TRUSEQ["R2"],),
+     acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 2": READ_MINIMUMS["Read 2"]},
+     deposited_reads=(DepositedReadLayout(ARCHIVE_RUN,
+                      (("Read 1", ARCHIVE_READ_BASES), ("Read 2", ARCHIVE_READ_BASES)),
+                      ARCHIVE_RUN_XML),),
      read_length_basis="minimum", limitation=SEQUENCING_UNAVAILABLE,
-     read_uses={"Read 1":"extract_then_include","Read 2":"extract"}))
+     unplaced_reads=(READ_SPECS[0],),
+     read_uses={"Read 2":"extract"}))
  graph.declare_reviewed_scope(tuple(graph.materials)+tuple(graph.steps),source)
  return graph.require_publishable()

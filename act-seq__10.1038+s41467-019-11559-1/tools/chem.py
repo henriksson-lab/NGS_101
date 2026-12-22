@@ -17,9 +17,9 @@ NOTES='01_act-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41467-019-11559-1">Carter et al. (2019)</a>, published bulk Methods and corrected Supplementary Data2; <a href="https://doi.org/10.1038/s41467-020-18309-8">2020 Author Correction</a>.'
 SUMMARY=("The walkthrough starts with antibody-guided, adapter-loaded Protein A–Tn5 "
          "retained on native chromatin after washing. The bulk HiSeq 2500 run reports "
-         "paired genomic reads. Its cycle counts, loaded sequencing primers and index "
-         "acquisition remain unassigned. The printed PCR primers identify physical "
-         "indexes in the example library.")
+         "paired genomic reads; the paper prints neither cycle counts nor index "
+         "acquisition. The printed PCR primers identify physical indexes in the "
+         "example library.")
 CAVEAT=('INFERRED — the A/B fragment-end assembly is derived from the printed adapters and PCR primers. Tn5 dimer composition, A/A and B/B frequencies and physical fates are unassigned. '
 'This page represents bulk ACT-seq and the index pair printed in corrected Data2, not the separate iACT single-cell endpoint. '
 'The published correction replaced duplicated Supplementary Data2 with the oligo workbook. The publisher workbook contains oligos; the local PMC mirror remains a stale mapping-statistics workbook. '
@@ -42,10 +42,15 @@ def fragment(left=A,right=B):
 TEMPLATE=fragment()
 FINAL_LIBRARY=Construct((arm('P5',il.P5,'p5'),Segment('printed i5',I5,'cbc',feature=feature('act_bulk_i5','sample_index','fixed'),inferred=True),arm('A',A,'s5'),role('target-proximal genomic DNA'),arm('B reverse complement',revcomp(B),'s7'),Segment('printed i7 reverse complement',revcomp(I7),'cbc',feature=feature('act_bulk_i7','sample_index','fixed'),inferred=True),arm('P7 reverse complement',il.P7_RC,'p7')),name='INFERRED — bulk A/B indexed library')
 FINAL_CAPTION='INFERRED — productive A/B end assembly with the exact index pair printed in corrected Supplementary Data2; other index assignments and same-end product abundances are not implied.'
-SEQ_PRIMERS=()
-SEQUENCING_UNAVAILABLE='The paper specifies HiSeq2500 paired-end sequencing; loaded run-primer oligos and cycle lengths are unassigned in this capped model. Printed PCR primers establish molecular index sites but do not establish an acquired run mask.'
+# Standard Illumina Nextera sequencing primers (inferred; HiSeq 2500 paired-end per bulk
+# Methods). The A/B arms are the Nextera S5/S7 + ME sequences printed in corrected Data2.
+SEQ_PRIMERS=sp.standard_primers(FINAL_LIBRARY)
+SEQUENCING_UNAVAILABLE=('The paper reports HiSeq 2500 paired-end sequencing but prints neither read lengths '
+                        'nor index acquisition. The drawn read primers are the standard Illumina Nextera '
+                        'primers that land on the printed A/B arms (inferred); the printed PCR primers place '
+                        'the two eight-base indexes, whose acquisition in the run is not reported.')
 SEQUENCING_ENDING='HiSeq2500 paired-end sequencing (published Sequencing and data analysis).'
-READ_SPECS=(sp.read_spec('Read 1','unassigned','one end of target-proximal genomic DNA','include'),sp.read_spec('Index 1 (i7)','unassigned','printed molecular i7 CATGCCTA; acquired cycles unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','printed molecular i5 TAGATCGC; acquired cycles unassigned','undetermined'),sp.read_spec('Read 2','unassigned','opposite end of target-proximal genomic DNA','include'))
+
 
 def adapters():
  sc=Scene()
@@ -95,7 +100,7 @@ def protocol_graph():
  g.react('tagment','INFERRED — end classes after source-reported Mg-activated tagmentation',
          S.TAGMENTATION,((ready,R.TEMPLATE),(ready,R.STRUCTURAL),(catalytic,R.CATALYST),
                          (mg,R.CONDITION)),(tagged,same))
- g.mark_terminal(Terminal(same.id,Disposition.UNRESOLVED,'End classes are logical possibilities of the declared pool. Their abundance and physical fate are unassigned; no absolute same-primer amplification prohibition is asserted.'))
+ g.mark_terminal(Terminal(same.id,Disposition.UNRESOLVED,'A/A and B/B fragments carry the same printed arm at both ends. Only the bulk P5 or only the bulk P7 primer can amplify them, so their products lack one flow-cell arm and cannot give paired reads. The paper does not report how much of the pool they form.'))
  edta=g.input('stop_edta','Bulk Methods: EDTA contribution',K.MOLECULAR)
  sds=g.input('stop_sds','Bulk Methods: SDS contribution',K.MOLECULAR)
  protease=g.input('stop_pk','Bulk Methods: Proteinase K',K.CATALYST)
@@ -150,7 +155,7 @@ def protocol_graph():
  g.react('select_band','Excise fragments in the desired size range',S.SELECTION,
          ((amplified,R.TEMPLATE),(gel,R.SELECTION)),(selected_band,off_band),changes_molecule=False)
  g.discard(off_band,'Outside the selected gel fraction.')
- extraction_kit=g.input('gel_extraction_kit','Named QIAquick Gel Extraction Kit; stock identifier unresolved',K.CONDITION)
+ extraction_kit=g.input('gel_extraction_kit','QIAquick Gel Extraction Kit (published cat. #28506; see source limits)',K.CONDITION)
  dissolved=g.product('dissolved_gel','INFERRED — dissolved agarose carrying the selected library',
                      K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
  g.react('dissolve_gel','Dissolve the excised agarose before DNA recovery',S.EXTRACTION,
@@ -161,29 +166,23 @@ def protocol_graph():
  g.react('gel_select','Recover DNA from the excised agarose fraction',S.EXTRACTION,
          ((dissolved,R.TEMPLATE),(extraction_kit,R.CONDITION)),(library,outside))
  g.discard(outside,'Residual gel and removed purification fractions.')
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),
+                                   read_uses={'Read 1':'include','Read 2':'include'},
+                                   unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
                                    limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','target_components','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','select_band','gel_extraction_kit','dissolve_gel','dissolved_gel','library','outside_band','gel_select'),g.authority)
  return g.require_publishable()
 
 def render_page():
- from chemdraw import duplex_rows, panel, protocol_graph_panels
+ from chemdraw import protocol_graph_panels
  from page import head, info
+ from protocol_views import SequencingReadout
 
  graph = protocol_graph()
- plan = graph.sequencing["library"]
  return "\n".join([
      head(TITLE), '<div class="wrap" data-protocol-complete="true">',
      f'<h1>{TITLE}</h1>', info(SOURCE),
-     '<h2>Sequencing readout</h2>',
-     '<p>Paired genomic reads report the DNA flanking cuts made near '
-     'antibody-bound chromatin. The printed PCR oligos specify physical index '
-     'sequences. The run’s index acquisitions and sequencing-primer sites remain open.</p>',
-     sp.read_spec_table(READ_SPECS),
-     panel(duplex_rows(plan.library, label="A/B library",
-                       unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())),
-           cls="long", caption=FINAL_CAPTION),
-     info(plan.limitation),
+     '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
      '<h2>How the reads are built</h2>',
      '<p>The antibody selects the chromatin region where adaptor-loaded transposase '
      'cuts and tags DNA. In the illustrated A/B class, extension fills the tagged '
@@ -195,6 +194,10 @@ def render_page():
                      ("amplified", "pcr_setup"),
                      ("selected_band", "amplified")),
      ),
+     SequencingReadout('library', caption=FINAL_CAPTION,
+                       note='Paired genomic reads report the DNA flanking cuts made near '
+                            'antibody-bound chromatin. Read 1 starts in the A arm and Read 2 in '
+                            'the B arm (standard Nextera primers, inferred).').render(graph),
      '<details><summary>Oligo orders and source limits</summary><seq>',
      *oligos(), '</seq>', f'<div class="caveat">{CAVEAT}</div>',
      f'<p><a href="{NOTES}">Research notes</a></p>',

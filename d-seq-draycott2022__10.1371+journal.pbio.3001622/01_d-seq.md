@@ -16,7 +16,7 @@ D-seq reduces D to tetrahydrouridine and selects RT-stop cDNA. It does not inher
 
 🟢 CIP/PNK end processing precedes RNA size selection on8%urea-TBE PAGE. Their exact order, ATP conditions and full resulting end populations remain unassembled; two fresh serial additions and universal5′P/3′OH products are not invented. RNA is eluted overnight4°C in400µl300mMNaOAc pH5.5/1mMEDTA/100UmlRNasin and precipitated.
 
-**Published-source wording difference:** Fig1D labels RNA size selection100–120, while Methods159 specifies RNA fragments70–80nt. The model uses explicit Methods70–80nt. Whether the figure uses a different counting convention or represents another window is unresolved; no correction is asserted. Both source locations remain recorded in the model notice. Truncated cDNA50–80nt and control full-length90–100nt are distinct later selections.
+**Published-source discrepancy (declared on the page and in the register):** Fig1D labels RNA size selection100–120, while Methods159 specifies RNA fragments70–80nt. The model uses explicit Methods70–80nt. Whether the figure uses a different counting convention or represents another window is unresolved; no correction is asserted. Both source locations remain recorded in the model notice. Truncated cDNA50–80nt and control full-length90–100nt are distinct later selections.
 
 🟢 Ligate a preadenylated IDT RNA3′adapter with sourceT4RNA ligase in ATP-free50mMTris7.8/10mMMgCl2/10mMDTT,22°C2.5h, then precipitate. The local end view shows source preactivation and an explicitly inferred ligation-compatible RNA3′OH class. Whole adapter body/blocking, actual complete substrate and sealed junction remain unassembled. First-ligation ligase isoform is unassigned and not borrowed from the second reaction.
 
@@ -28,7 +28,7 @@ D-seq reduces D to tetrahydrouridine and selects RT-stop cDNA. It does not inher
 
 ## Remaining scope
 
-Main source identifies S1–S3 supplementary figures and S1tRNA/S2snRNA/S3mRNA data tables; these originals are available but unread, not access failures or proven irrelevant. Directly cited validation/chemistry methods and applicable historical vendor specifications require later depth-one review. Whole library oligos, physical RNA/DNA end populations, linker polarity/junctions and complete read geometry remain open model questions, not fabricated unavailable disclosure documents. No missing-information assertion or full-reaction validation is accepted.
+The 2026-12-20 review rendered and read every published supplement: S1 Fig (borohydride and RT tests on synthetic RNA, Bioanalyzer traces), S2 and S3 Figs (score distributions, read-end tracks and uncropped gels), S1–S3 Tables (tRNA, snRNA and mRNA D-site calls) and S1 Raw images. None prints a library adapter, linker or PCR primer, and the library Methods cite no procedural source for those oligos. The scraper's only article hits remain the knockout-genotyping primers. NCBI SRA searches for GSE175549 and SAMN19337388 return no runs, so no reads could be sampled. The adapter, linker and PCR orders, PCR contacts and acquisition layout are therefore undisclosed study-specific values. The page shows the 2023 chapter intervals as labelled inferences and keeps the rest as placeholders. No missing-information claim is made.
 
 ## PCR substrate after stop-side ligation
 

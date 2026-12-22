@@ -8,7 +8,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -191,19 +191,76 @@ def antibody_barcode_copy(primer):
         "Appendix p. 85 supports the local complementary window through AB8. "
         "The model stops before the attachment to the antibody oligo.")
 
+# Pre-amplification and sample-index primers.  CG000674 Rev C names the stocks
+# (Pre-Amp Primers C PN-2000953; Dual Index Plates TS PN-3000511 and TN PN-3000510)
+# but prints no primer sequence.  The drawn primers are inferred from the printed
+# Appendix p. 85 library shells: each 3' contact is a printed constant at that end of
+# the barcoded reporter, and the index primers follow standard Illumina P5/P7 index
+# primer architecture (TruSeq Read 1; TruSeq Small RNA RPI-style Read 2S arm; Nextera
+# Read 2 arm).  Undisclosed 5' extensions of the Pre-Amp primers are not drawn.
+NEXTERA_PARTIAL_READ2 = "CGGAGATGTGTATAAGAGACAG"   # CG000529 Rev C antibody oligo 5' end
+PREAMP_SCOPE = ("INFERRED: 10x does not print the Pre-Amp Primers C (PN-2000953) sequences. "
+                "Each drawn primer is the printed CG000674 Rev C Appendix p. 85 constant at "
+                "that reporter end; any 5′ extension of the physical primers is not disclosed.")
+INDEX_SCOPE = ("INFERRED: 10x does not print the Dual Index TS/TN primer sequences. The primers "
+               "follow standard Illumina index-primer architecture (P5-i5-partial TruSeq Read 1; "
+               "P7-i7-Read 2 arm) fitted to the printed Appendix p. 85 library shells; the selected "
+               "well supplies the ten-base index values.")
+
+
+def _inferred(parts):
+    return [replace(part, inferred=True) for part in parts]
+
+
+def preamp_primers():
+    return (Construct([seg("partial Read 1T", il.TRUSEQ_READ1[-22:], "r1", inferred=True)],
+                      name="Pre-Amp forward primer (inferred partial Read 1T)"),
+            Construct([seg("LHS constant", LHS_CONSTANT, "r2", inferred=True)],
+                      name="Pre-Amp gene-reporter primer (inferred LHS constant)"),
+            Construct([seg("Nextera partial Read 2", NEXTERA_PARTIAL_READ2, "r2", inferred=True)],
+                      name="Pre-Amp protein-reporter primer (inferred partial Read 2N)"))
+
+
+def index_primers(kit, i7_arm, i7_arm_name):
+    i5 = next(part for part in LIB if part.name == "i5")
+    i7 = next(part for part in LIB if part.name == "i7")
+    return (Construct([seg("P5", il.P5, "p5", inferred=True),
+                       replace(i5, top="N" * 10),
+                       seg("partial TruSeq Read 1", il.TRUSEQ_READ1[:24], "r1", inferred=True)],
+                      name=f"Dual Index {kit} i5 primer (inferred)"),
+            Construct([seg("P7", il.P7, "p7", inferred=True),
+                       replace(i7, top="N" * 10),
+                       seg(i7_arm_name, i7_arm, "r2", inferred=True)],
+                      name=f"Dual Index {kit} i7 primer (inferred)"))
+
+
+TS_PRIMERS = index_primers("TS", revcomp(SMALL_RNA_READ2_ARM), "Small RNA Read 2S arm")
+TN_PRIMERS = index_primers("TN", nx.READ2_PRIMER, "Nextera Read 2 arm")
+
+
+def protein_distal_copy():
+    """Inferred copy beyond the AB capture window, through the antibody oligo 5′ end.
+
+    CG000674 Rev C Appendix p. 85 prints this order in the final protein library; the
+    copy ends at the complement of the CG000529 Rev C partial Nextera Read 2.
+    """
+    names = [part.name for part in PROTEIN_LIB]
+    start = names.index("protein constant 1") + 1
+    stop = next(i for i, name in enumerate(names) if name.startswith("Nextera Read 2"))
+    return (*_inferred(PROTEIN_LIB.segments[start:stop]),
+            seg("Nextera partial Read 2 complement", revcomp(NEXTERA_PARTIAL_READ2), "r2",
+                inferred=True))
+
+
 def reporter_mixture(rna_reporter, protein_reporter, *, amplified):
     scene = Scene()
     for name, material in (("probe", rna_reporter), ("protein", protein_reporter)):
         strand = next(iter(material.state.strands.values()))
         parts = strand.segs
         if amplified:
-            parts = [
-                role("unassigned preamplified end"),
-                *(replace(part, inferred=True) for part in parts if part.feature),
-                role("remaining reporter regions and opposite PCR end unassigned"),
-            ]
+            parts = _inferred(parts)
         scene.strand(name + " population", parts,
-                     label=("Retained identifier intervals in the " + name + " PCR product"
+                     label=("Preamplified " + name + " reporter (inferred primer ends)"
                             if amplified else "Recovered " + name + " reporter"))
     return scene
 
@@ -318,7 +375,7 @@ def protocol_graph():
                           local_copy.statement, state=local_copy.rows()))
     protein_barcoded=g.product("protein_barcoded","cell-barcode/UMI-tagged antibody feature reporter",MaterialKind.MOLECULAR,
                                state=molecule("Representative barcoded protein reporter", (
-                                   *copy_reference, role("antibody feature barcode and distal reporter region"))),
+                                   *copy_reference, *protein_distal_copy())),
                                inferred=True)
     g.react("barcode_protein","Extend the gel-bead primer on the attached AB capture region inside the GEM",StepKind.EXTENSION,
             ((protein_joined,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
@@ -338,12 +395,15 @@ def protocol_graph():
     preamp_source = "CG000674 Rev C §3.2, Pre-Amplification PCR"
     preamp_pool = g.input("preamp_primer_pool", "10 µL Pre-Amp Primers C stock PN-2000953 per reaction",
                           MaterialKind.MOLECULAR, source=preamp_source)
-    pre_f = g.product("preamp_forward_role", "First binding role in the Pre-Amp Primers C pool",
-                      MaterialKind.OLIGO, inferred=True)
-    pre_r = g.product("preamp_reverse_role", "Opposite binding role in the same pool",
-                      MaterialKind.OLIGO, inferred=True)
-    g.react("describe_preamp_primer_pool", "Record the two primer roles in one stock",
-            StepKind.GENERIC, ((preamp_pool, InputRole.TEMPLATE),), (pre_f, pre_r),
+    fwd_primer, gene_primer, protein_primer = preamp_primers()
+    pre_f = g.product("preamp_forward_role", fwd_primer.name, MaterialKind.OLIGO,
+                      state=fwd_primer, inferred=True, source=PREAMP_SCOPE)
+    pre_r = g.product("preamp_reverse_role", gene_primer.name, MaterialKind.OLIGO,
+                      state=gene_primer, inferred=True, source=PREAMP_SCOPE)
+    pre_p = g.product("preamp_protein_role", protein_primer.name, MaterialKind.OLIGO,
+                      state=protein_primer, inferred=True, source=PREAMP_SCOPE)
+    g.react("describe_preamp_primer_pool", "Identify the primer contacts supplied by one stock",
+            StepKind.GENERIC, ((preamp_pool, InputRole.TEMPLATE),), (pre_f, pre_r, pre_p),
             changes_molecule=False, source=preamp_source)
     pre_pol=g.input("preamp_polymerase","25 µL Amp Mix PN-2000047",MaterialKind.CATALYST,source=preamp_source)
     preamp_program=g.input(
@@ -357,8 +417,12 @@ def protocol_graph():
         state=reporter_mixture(barcoded, protein_barcoded, amplified=True))
     g.react("preamp_pcr","Amplify the RNA and antibody reporters together",StepKind.PCR,
         ((mixed,InputRole.TEMPLATE),(pre_f,InputRole.STRUCTURAL),(pre_r,InputRole.STRUCTURAL),
-         (pre_pol,InputRole.CATALYST),(preamp_program,InputRole.CONDITION)),(preamp,),geometry=PCRGeometry.unavailable(mixed.state,
-            reason="One Pre-Amp PrimersC pool PN-2000953 is named. The graph records two binding roles of that pool, not two separately established oligo species; physical sequences/sites and product ends remain unassigned."))
+         (pre_p,InputRole.STRUCTURAL),(pre_pol,InputRole.CATALYST),(preamp_program,InputRole.CONDITION)),(preamp,),
+        geometry=StrandPCRGeometry(mixed.state, (
+            PCRStrandContact("probe population", pre_r.id, gene_primer, len(LHS_CONSTANT)),
+            PCRStrandContact("protein population", pre_p.id, protein_primer, len(NEXTERA_PARTIAL_READ2))),
+            statement=PREAMP_SCOPE + " The partial Read 1T primer acts on the copied strands, "
+                      "so its site is shown on the index-PCR templates."))
     spri=g.input("preamp_cleanup","SPRIselect1.8× (126µl to70µl sample),100µl elution (§3.3)",MaterialKind.SELECTION)
     cleaned=g.product("cleaned_reporters","purified preamplified reporter mixture",MaterialKind.MOLECULAR,state=preamp.state)
     spri_waste=g.product("preamp_cleanup_waste","unbound short DNA/reagents in SPRI supernatant and ethanol washes",MaterialKind.WASTE)
@@ -372,22 +436,32 @@ def protocol_graph():
     g.react("index_aliquots","Take aliquots for separate gene/protein library construction",StepKind.SAMPLING,
         ((cleaned,InputRole.TEMPLATE),(aliquot_rule,InputRole.CONDITION)),(rna_input,protein_input,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"The model follows20µl for each source library branch; subsequent handling of the remaining reporter mixture is unassigned."))
-    def index_primer_roles(prefix, set_name, plate, section):
+    def index_primer_roles(prefix, set_name, plate, section, primers):
         source = f"CG000674 Rev C §{section}, Sample Index PCR"
         stock = g.input(f"{prefix}_index_mix", f"One Dual Index {set_name} Set A well, PN-{plate}",
                         MaterialKind.MOLECULAR, source=source)
-        forward = g.product(f"{prefix}_forward", "i5 primer role in the selected well",
-                            MaterialKind.OLIGO)
-        reverse = g.product(f"{prefix}_reverse", "i7 primer role in the same well",
-                            MaterialKind.OLIGO)
+        forward = g.product(f"{prefix}_forward", primers[0].name, MaterialKind.OLIGO,
+                            state=primers[0], inferred=True, source=INDEX_SCOPE)
+        reverse = g.product(f"{prefix}_reverse", primers[1].name, MaterialKind.OLIGO,
+                            state=primers[1], inferred=True, source=INDEX_SCOPE)
         step = f"{prefix}_index_components"
-        g.react(step, "Record both primer roles in the single transferred index stock",
+        g.react(step, "Identify the two index primers in the single transferred stock",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (forward, reverse),
                 changes_molecule=False, source=source)
         reviewed.extend((stock.id, step))
         return forward, reverse
 
-    ge_f, ge_r = index_primer_roles("flex", "TS", "3000511", "4.1")
+    def index_geometry(template_strand, primers, i7_anneal):
+        strand = cleaned.state.strands[template_strand]
+        template = Construct(strand.segs, name=strand.label)
+        return PCRGeometry.exact(
+            template,
+            PCRPrimer(primers[0].name, primers[0].top(), anneal_nt=13, inferred=True),
+            PCRPrimer(primers[1].name, primers[1].top(), anneal_nt=i7_anneal, inferred=True),
+            statement=INDEX_SCOPE + " The i5 primer overlaps the gel-bead partial Read 1T by "
+                      "13 bases; the i7 primer anneals to the reporter's printed distal constant.")
+
+    ge_f, ge_r = index_primer_roles("flex", "TS", "3000511", "4.1", TS_PRIMERS)
     ge_pol=g.input("flex_polymerase","Amp Mix PN-2000103/2000047",MaterialKind.CATALYST)
     kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, Illumina kit family."
     premix = g.input("kapa_primer_premix", "Illumina Library Quantification Primer Premix",
@@ -400,7 +474,7 @@ def protocol_graph():
     g.react("inventory_kapa_primers", "Identify the two primer components in the supplied premix",
             StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5, p7),
             changes_molecule=False, source=kapa_source)
-    master_mix = g.input("kapa_master_mix", "KAPA SYBR FAST qPCR Master Mix, formulation unassigned",
+    master_mix = g.input("kapa_master_mix", "KAPA SYBR FAST qPCR Master Mix",
                          MaterialKind.CATALYST, source=kapa_source)
     standards = g.input("kapa_calibration_standards", "Illumina library quantification DNA standards for separate reference wells",
                         MaterialKind.MOLECULAR, source=kapa_source)
@@ -468,8 +542,8 @@ def protocol_graph():
     g.react("flex_pcr","Sample Index PCR with Dual Index TS SetA (§4.1)",StepKind.PCR,
         ((rna_input,InputRole.TEMPLATE),(ge_f,InputRole.STRUCTURAL),(ge_r,InputRole.STRUCTURAL),
          (ge_pol,InputRole.CATALYST),(index_program,InputRole.CONDITION),
-         (ge_cycles,InputRole.CONDITION)),(ge_product,),geometry=PCRGeometry.unavailable(rna_input.state,
-            reason="Physical TS primers/preamp ends remain unassigned; completed SmallRNA Read2S sites do not supply the preceding template geometry."))
+         (ge_cycles,InputRole.CONDITION)),(ge_product,),geometry=index_geometry("probe population", TS_PRIMERS, len(LHS_CONSTANT)),
+        relations=(MolecularRelation.PCR_PRODUCT,))
     ge_spri=g.input("flex_spri","SPRIselect1.0×,40µl final eluate (§4.2)",MaterialKind.SELECTION)
     ge_library=g.product("flex_library","Flex probe-derived gene-expression sequencing library",MaterialKind.LIBRARY,state=LIB,inferred=True)
     ge_waste=g.product("flex_spri_waste","gene-expression index-PCR supernatant and washes",MaterialKind.WASTE)
@@ -480,14 +554,14 @@ def protocol_graph():
     g.sequence(ge_stock,SequencingPlan(library=LIB,primers=PRIMERS,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
     # Protein PCR has its own TN primer identities and distinct Nextera Read2 arm.
-    pr_f, pr_r = index_primer_roles("flex_protein", "TN", "3000510", "5.1")
+    pr_f, pr_r = index_primer_roles("flex_protein", "TN", "3000510", "5.1", TN_PRIMERS)
     pr_pol=g.input("flex_protein_polymerase","Amp Mix PN-2000047/2000103",MaterialKind.CATALYST)
     pr_product=g.product("flex_protein_pcr_product","TN-indexed protein-expression PCR product",MaterialKind.MOLECULAR,state=PROTEIN_LIB)
     g.react("flex_protein_pcr","Sample Index PCR with Dual Index TN SetA (§5.1)",StepKind.PCR,
         ((protein_input,InputRole.TEMPLATE),(pr_f,InputRole.STRUCTURAL),(pr_r,InputRole.STRUCTURAL),
          (pr_pol,InputRole.CATALYST),(index_program,InputRole.CONDITION),
-         (pr_cycles,InputRole.CONDITION)),(pr_product,),geometry=PCRGeometry.unavailable(protein_input.state,
-            reason="Physical TN primers and copied antibody/preamp ends remain unassigned. Final Nextera Read2 sites do not establish the preceding primer input geometry."))
+         (pr_cycles,InputRole.CONDITION)),(pr_product,),geometry=index_geometry("protein population", TN_PRIMERS, len(NEXTERA_PARTIAL_READ2)),
+        relations=(MolecularRelation.PCR_PRODUCT,))
     pr_spri=g.input("flex_protein_spri","SPRIselect1.0×,40µl final eluate (§5.2)",MaterialKind.SELECTION)
     pr_library=g.product("flex_protein_library","Flex antibody-derived protein-expression sequencing library",MaterialKind.LIBRARY,state=PROTEIN_LIB,inferred=True)
     pr_waste=g.product("flex_protein_spri_waste","protein index-PCR supernatant and washes",MaterialKind.WASTE)
@@ -500,7 +574,7 @@ def protocol_graph():
         read_length_basis="recommended", read_uses={**READ_USES, "Read 2": "extract"},
         limitation=pooling + " Protein-expression Read 2 carries the antibody feature barcode."))
     reviewed.extend(("gem_recovery","recover_gems","preamp_primer_pool","describe_preamp_primer_pool",
-        "preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
+        "preamp_forward_role","preamp_reverse_role","preamp_protein_role","preamp_polymerase","preamp_pcr",
         "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",
         "flex_protein_polymerase","flex_protein_pcr","flex_protein_spri","flex_protein_cleanup","flex_protein_library"))
     g.declare_reviewed_scope(reviewed,SOURCE)

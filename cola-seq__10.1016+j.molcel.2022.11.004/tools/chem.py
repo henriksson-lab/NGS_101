@@ -23,10 +23,64 @@ READ_LENGTH = 100
 
 ADAPTER_BODY = 'AGATCGGAAGAGCACACGTCTGAA'
 TABLE_S5 = 'https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc6.xlsx'
+TABLE_S4 = 'https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc5.xlsx'
 RT_5P = 'AGATCGGAAGAGCGTCGTGTA'
 RT_3P = 'TTCAGACGTGTGCTC'
 PCR_F = P5 + 'TCTTTCCCTACACGACGCTC'
 PCR_R_ARM = 'GTGACTGGAGTTCAGACGTGTG'
+TABLE_S4_DEPLETION_OLIGOS = (  # published Table S4 (mmc5.xlsx); every row ends /3BioTEG/
+    ('U1', 'CCACAAATTATGCAGTCGAGTTTCCCACATTTG'),
+    ('U1', 'CCACAAATTATGCAGTCGAGTTTCCCACATTTG'),
+    ('U4', 'CAGTCTCCGTAGAGACTGTCAAAAATTGCCAATGC'),
+    ('U3', 'GAGAGAAGAACGATCATCAATGGCTGACGGCAGTT'),
+    ('U3', 'TCAGGAGAAAACGCTACCTCTCTTCCTCG'),
+    ('U3', 'AACGATCATCAATGGCTGACGGCAGTTGCA'),
+    ('U3', 'GAGAGAAGAACGATCATCAATGGCTGACGGCAGTT'),
+    ('U3', 'TCAGGAGAAAACGCTACCTCTCTTCCTCG'),
+    ('snora61', 'CAAGACCAGTGTTCAGATCCGATGGGAAAGGGATC'),
+    ('snora61', 'AACATTTAGGCCAGCTTCACTATTACTTTT'),
+    ('snora48', 'AAGCTGGGATGAACAAGGAGTTGCTTTGTC'),
+    ('snora73A/B', 'ACGAGGCCCAGCTTTATTTCCAACGTTGTG'),
+    ('snora73A/B', 'GAAAGGGACTGTACATCATGGGGCAGAGCC'),
+    ('snora71B', 'ATTGATTCCTCTCCCTGCACTATCAATGACCAGGG'),
+    ('snora71B', 'GTTTGGAAGGGATAGGAGTGGACCCTTCAAACACG'),
+    ('snord17', 'TAGAACAGGAACTGAGGCTTGGAAGAAGGTCAGTG'),
+    ('U2', 'ACGTATCAGATATTAAACTGATAAGAACAGATACTACACTTG'),
+    ('U2', 'ATACCAGGTCGATGCGTGGAGTGGA'),
+    ('U5', 'CTCTCCACGGAAATCTTTAGTAAAAGGCGAAAGA'),
+    ('scaRNA2', 'CCAGGCCGCTCTCCCTCCCTAAAAC'),
+    ('RMRP', 'GGGAGGAACAGAGTCCTCAGTGTGTAG'),
+    ('7SK', 'TCGTATACCCTTGACCGAAGACCGGTCCTC'),
+    ('28S rRNA', 'TTTCCAGCCGCGCCCCGTTTCCCAGGACGA'),
+    ('28S rRNA', 'TTCCCCACGAACGTGCGGTGCGTGACGGGC'),
+    ('45S rRNA', 'GAGGAAGACGAACGGAAGGACGGACGGCGCCGGAC'),
+    ('45S rRNA', 'GTGAACGGGGAGGAGGCGGGAACCGAAGAAGCGGG'),
+    ('5.8S rRNA', 'TCGACGCACGAGCCGAGTGATCCACCGCTAAGAGTC'),
+    ('5.8S rRNA', 'AGCGACGCTCAGACAGGCGTAGCCCCGGGAGG'),
+)
+
+# The published Table S4 workbook (mmc5.xlsx) is cached in the source bundle but is
+# not yet declared in catalogue/extra_sources.tsv, so the locator filter hides it.
+# selftest() pins every row against that workbook's text twin instead.
+SOURCE_OLIGO_EXCEPTIONS = {
+    "asos": "Verbatim from published Table S4 (1-s2.0-S1097276522010668-mmc5.xlsx, cached in the "
+            "source bundle); all 28 rows pinned by selftest(). The workbook still needs a "
+            "catalogue/extra_sources.tsv row for the text-match guard to see it.",
+}
+
+
+def depletion_oligo_scene():
+    """Published Table S4 biotinylated ncRNA depletion oligos, one strand per distinct order."""
+    sc = Scene()
+    seen = []
+    for target, sequence in TABLE_S4_DEPLETION_OLIGOS:
+        if sequence in seen:
+            continue
+        seen.append(sequence)
+        key = f'depletion oligo {len(seen)}'
+        sc.strand(key, [Segment(f'{target} antisense oligo', sequence)], mod3='BioTEG',
+                  label=f'{target} depletion oligo')
+    return sc
 
 
 def rna_acceptor_scene():
@@ -260,9 +314,11 @@ def protocol_graph():
             S.AFFINITY_CAPTURE, ((p.x, R.TEMPLATE), (rz_beads, R.SELECTION)), (depleted, captured))
     g.discard(captured, 'Removed bead fraction; residual rRNA in the recovered RNA is unassigned.')
     p.x = depleted
-    p.op('aso_anneal','Source abundant-ncRNA probe annealing75C5min→22C0.1C-sec',
-         (p.supply('asos','ActualTableS4 biotinylated depletion oligo mixture;82.5pmol total perugRNA, whole orders unassembled',K.OLIGO,R.STRUCTURAL),
-          p.condition('aso_solution','Actual2xSSC/5mMEDTA; total reaction volume unassigned')),
+    p.op('aso_anneal','Anneal biotinylated antisense oligos to abundant ncRNAs',
+         (p.supply('asos','Table S4 biotinylated ncRNA depletion oligo mixture (28 orders, 3′ BioTEG)',K.OLIGO,R.STRUCTURAL,
+                   state=depletion_oligo_scene(),source=TABLE_S4),
+          p.condition('aso_solution','Per µg RNA: 82.5 pmol total depletion oligo, 2X SSC, 5 mM EDTA; '
+                                      '75 °C 5 min, cool to 22 °C at 0.1 °C/s (Methods; total volume not stated)')),
          kind=S.HYBRIDIZATION)
     p.workup('c1','SourceC1 capture: retain RNA SUPERNATANT, remove probe-bound ncRNA',
              (p.supply('c1_beads','ActualMyOneStreptavidinC1 bead allocation; amount unassigned',K.SELECTION,R.SELECTION),))
@@ -285,9 +341,10 @@ def protocol_graph():
     p.select('library_rna','Actual approximately500ng enrichedRNA library allocation','Untransferred enriched RNA stock', state=p.x.state)
     geom=AdapterLigationGeometry.known('single-strand',p.x.state,adapter_scene(),statement='Source 5′ preadenylation and six-base UMI; the published Table S5 specifies the ordered adapter and ddC.')
     p.op('adapter_ligate','Ligate the Table S5 adapter to the RNA 3′ end',
-         (p.supply('adapter','Source preadenylated 3′ adapter with Table S5 body and ddC',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
-          p.supply('rnl2','ActualtruncatedK227Q T4RNA ligase2; source10U-ul'),
-          p.condition('ligation_conditions','Source17.5percentPEG8000/1xligasebuffer/1uMadapter; total reaction volume unassigned')),
+         (p.supply('adapter','Table S5 preadenylated 3′ adapter',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
+          p.supply('rnl2','T4 RNA ligase 2, truncated K227Q (NEB M0351L)'),
+          p.condition('ligation_conditions','17.5% PEG-8000, 1X T4 RNA ligase buffer, 1 µM adapter, '
+                                             '10 U/µL ligase; 22 °C 3 h (Methods; total volume not stated)')),
          kind=S.LIGATION,geometry=geom,state=adapter_scene(ligated=True))
     p.workup('adapter_cleanup','SourceSPRI1.6:1 beads:sample removes excess adapters',
              (p.supply('spri3','Actual adapter-cleanup bead allocation',K.SELECTION,R.SELECTION),),
@@ -416,6 +473,11 @@ def selftest():
     c('PCR geometry uses the incoming circle',g.steps['pcr'].geometry.template,
       g.materials['circle_product'].state)
     c('Source-qualified publication gate',g.publication_problems(),[])
+    s4=sources_root()/Path(__file__).resolve().parents[1].name/'1-s2.0-S1097276522010668-mmc5.xlsx.txt'
+    if have(c,Source(s4,TABLE_S4)):
+        rows=[tuple(line.split('\t')[:3]) for line in s4.read_text().splitlines()[3:] if line.strip()]
+        c('Table S4 depletion oligos transcribed verbatim',
+          [(t,q,'/3BioTEG/') for t,q in TABLE_S4_DEPLETION_OLIGOS],rows)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2022.11.004_PMC10448999.xml.txt'
     if have(c,Source(p,'https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/')):
         text=p.read_text()

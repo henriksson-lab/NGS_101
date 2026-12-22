@@ -32,7 +32,7 @@ names a Buenrostro et al. i7 index-primer set without fixing a sample index.
 landing on the printed P5 SMART PCR end (`chem._decompose()` checks that each
 printed oligo decomposes into the canonical SMART handle, P5, the GCCTGTCCGCGG
 spacer, GAAT and AC). The selected i7 index and the lot-specific bead barcode
-remain variable.
+remain unassigned. The current model is described below.
 
 ## Library workflow in the author protocol (read 2026-10-17)
 
@@ -106,19 +106,51 @@ No correction to molecular claims: available publisher supplements inspected her
 Deferred: Defining article and linked detailed protocol remain unavailable/unread; bead primer, RT/cleanup/library stages and run assignment not independently verified; no missing-information claim accepted. This capped pass does not establish a complete source review or publication-wide absence.
 
 
-## Source review of the first SMART copy
+## Sequenced bead-end fragment
 
-The [published Methods](https://publikationen.uni-tuebingen.de/xmlui/bitstream/handle/10900/146011/rna_velocity_differentiation_process_models.pdf?isAllowed=y&sequence=1#page=120),
-reproduced in the University of Tübingen thesis, link the EPFL bench protocol.
-Reagent list items 2, 4 and 6 identify ChemGenes lot 051917 (Macosko-10-11),
-the TSO and the SMART PCR primer. The first PCR extension binds the copied TSO
-handle on the bead-bound first strand. The model computes that copy and retains the
-original strands in the same PCR tube for continued cycling. The opposite bead-end
-footprint still lacks a verified lot-specific sequence.
+The authors' [accepted manuscript](https://biblio.ugent.be/publication/8745153)
+identifies ChemGenes Macosko-2011-10, lot 051917, in the supplementary reagent
+list. [The DisCo bench protocol](https://www.epfl.ch/labs/deplanckelab/wp-content/uploads/2021/09/DisCo_protocol.pdf)
+prints the custom SeqB sequencing primer. It matches Read1CustomSeqB in
+[Macosko et al., Table S6](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf)
+including the terminal AC. Table S6 distinguishes the SeqB oligo from the longer
+SeqA constant and identifies the next 12 cell-barcode and 8 UMI positions,
+followed by dT30. Its accompanying note associates ChemGenes commercial beads
+with SeqB. The diagram therefore uses the SeqB constant and identifier widths as
+a joint source-supported inference. It models the interval starting at the SMART
+handle. The bead tether, individual bead barcode and lot-specific sequence list
+remain open.
 
-The bench protocol gives 0.7× AMPure for final library cleanup. The published reagent
-list gives 0.6× CleanPCR. The published item 7 text extraction gives
-`GCTGTCCGCGG` and `TATCAAGC` within P5 SMART PCR. The bench protocol p. 2 prints
-`GCCTGTCCGCGG` and `TATCAACGC` at those positions. The model uses the bench sequence
-and cleanup for its bench-protocol route. The actual ordered oligo for the journal
-experiments remains unverified.
+The cDNA route shows first-strand synthesis and the copied template-switch
+handle. The first SMART extension contacts that handle, and the next extension
+contacts the copied bead-side SMART site. The resulting duplex retains the
+barcode and UMI when the amplified cDNA separates from the original capture
+beads.
+
+The bench protocol calls the transposome load p7|ME. Its cited
+[Picelli et al. Tn5 preparation](https://doi.org/10.1101/gr.177881.114)
+prints the 34-base ME-B order and separate phosphorylated mosaic-end partner.
+On the pictured bead-retaining fragment, Tn5 transfers the long oligo to the
+opposing DNA 5′ end across a nine-base stagger. The initial 72 °C extension
+copies this interval. Both source-qualified primer contacts then face into
+the filled fragment.
+
+| Component | 5′ to 3′ order or family |
+|---|---|
+| Tn5 ME-B transferred strand | `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG` |
+| Mosaic-end partner | `/5Phos/CTGTCTCTTATACACATCT` |
+| Buenrostro Ad2 indexing family | `CAAGCAGAAGACGGCATACGAGAT[8-base index]GTCTCGTGGGCTCGGAGATGT` |
+
+The manuscript's supplementary Methods and bench protocol name the custom
+primer set from [Buenrostro et al., Supplementary Table 1](https://doi.org/10.1038/nmeth.2688).
+Its Ad2 primers match the transferred Nextera B arm and six mosaic-end bases.
+The accepted manuscript and bench PDF agree on the P5 SMART order. A previous
+text extraction of the journal facsimile gave different letters, whose origin
+remains unverified. The diagram depicts the bench route and its 0.7× AMPure
+cleanup. The journal preparation reports 0.6× CleanPCR.
+
+The retained library carries both reciprocal PCR products. On NextSeq Read 1
+starts immediately after SeqB at the cell barcode and continues through the UMI.
+Read 2 enters cDNA from the Nextera end. The bench recipe gives 20 and 50 cycles,
+respectively. The computed Nextera Read 2 and Index 1 sites are compatible
+contacts. The exact Ad2 member and actual Index 1 acquisition remain unassigned.

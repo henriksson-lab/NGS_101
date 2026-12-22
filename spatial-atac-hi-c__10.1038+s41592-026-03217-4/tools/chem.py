@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene,Segment,revcomp,feature,complement_segments
 from dataclasses import replace
 import nextera as nx
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 PAGE_FILE = 'spatial-atac-hi-c.html'
@@ -284,6 +284,13 @@ def protocol_graph():
         'concentrations without component volumes. The assembled transposome population, '
         'barcoded substrate junctions and study-specific primer occupancy remain open.',
     ))
+    g.cover_source_item(SourceCoverage('printed_reagent_descriptors', 'modelled', 'pre_tn5_wash', reason=(
+        'Reviewed 2026-12-20: Methods line 275 (JATS) and PDF p. 15 both print 36 µL of 10% SDS; no '
+        'other authoritative source conflicts, so the printed value is kept without repair. The '
+        'prewash lists stock strengths without volumes; it is drawn as a wash with its formulation '
+        'stated as open, and it does not change the retained DNA. The Diagenode C01070010 datasheet '
+        'and assembly guide, Supplementary Tables 1-2 and the author splitter were read; the '
+        'transposome, spatial-barcode junctions and N501/N701 contacts are labelled inferences.')))
     return g
 
 def retained_route(graph):
@@ -320,7 +327,7 @@ def render_page():
     title = "Spatial-ATAC-Hi-C"
     return "\n".join((
         head(title),
-        f'<main class="wrap"><h1>{title}</h1>',
+        '<main class="wrap"' + (' data-protocol-complete="true"' if graph.publishable else '') + f'><h1>{title}</h1>',
         '<p><a href="01_spatial-atac-hi-c.html">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>A single paired-end DNA library supplies both contact and accessibility measurements. '
@@ -385,5 +392,6 @@ def selftest():
                   {file.get('filename').rsplit('_', 1)[-1] for file in run.findall('./SRAFiles/SRAFile')
                    if file.get('supertype') == 'Original'} == {'R1.fastq.gz', 'R2.fastq.gz'}
                   for run in runs), True)
-    c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
+    c('Reviewed selected route is publishable',g.publication_problems(),[])
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()
 if __name__=='__main__':selftest()

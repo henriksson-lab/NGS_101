@@ -62,3 +62,40 @@ The [stLFR paper](https://doi.org/10.1101/gr.245126.118) supplies linked-read co
 
 
 The named WGS guide 100005 v5, Clean Up Library, separates the post-PCR supernatant from the TELL beads before AMPure recovery. The human library graph depicts that guide-qualified transfer and cleanup before the publication’s Qubit dsDNA BR assay. Exact study guide revision and recovery remain unassigned.
+
+
+## Read-backed library tracts, 2026-12-20
+
+Cited-method review was already complete (source checklist: paper, preprint, media, UST
+WGS guide 100005 v5, UST sequencing guide Rev B, stLFR predecessor, all read), and the
+bead adaptor, transposon and primer oligos are printed in none of them. A bounded public-read
+check was therefore made.
+
+- Sample: ENA SRR10584145 (BioProject PRJNA591637 of this paper; *C. jejuni* NCTC 11168
+  TELL-seq library, Illumina MiniSeq, paired 146-nt FASTQ). First 4 MB of each gzip FASTQ
+  (78,648 Read 1 and 76,656 Read 2 records), kept under `$CHEM_DATA/reads/<slug>/` with a
+  manifest. The FASTQs hold genomic Read 1/Read 2 only (no index FASTQ, no barcode prefix).
+- Method: per-position consensus (≥90% agreement) of adapter read-through after anchors.
+- 🟡 Read 1, after the insert (26,544 reads with `GAAGCGGCGCACGAAAAACG`; the preceding T is
+  constant): `TGAAGCGGCGCACGAAAAACGCGAAAGCGTTTCACGATAAATGCGAAAAC` (the complement of a
+  transferred Mu end ending `…CGCTTCA-3′`), then
+  `GGGAACGGATGGAGGTGGAGTAAGTGACCTGTCCCAGCGTCTCCACATGACCA`, then 18 variable bases (positions
+  6–7 and 12–13 restricted to Y/R, about 1,400 reads), then
+  `ATCACCGACTGCCCATAGAGAGGCTCTGG` and the P7 complement `ATCTCGTATGCCGTCTTCTG…`
+  (≈450–800 reads reach these; 85–95% agreement).
+- 🟡 Read 2, after the insert (25,891 reads with `GGGCCGGTGCAGTTAATG`; 7,769 reads also reach
+  the P5 complement): `TGGGCCGGTGCAGTTAATGTAGGGAAAGAGTGT`, the constant sample index
+  `AGAGAACA`, then `GTGTAGATCTCGGTGGTCGCCGTATCATT` (P5 complement). In library top-strand
+  orientation the Read 1 region is `ACACTCTTTCCCTACATTAACTGCACCGGCCCA` and the index is
+  `TGTTCTCT`, which is T503 in the Tell-Read guide, so that guide lists indexes in top-strand
+  orientation.
+- Model change: the final library, bead-captured states and PCR precursor now carry these tracts
+  as inferred, read-backed segments. A 29-base tract between barcode and P7 is not drawn in
+  Figure 1B but is observed. No Mu end is seen on the P5 side: the Read 1 region abuts the
+  insert directly, so the second end's joining chemistry is not described; the model no longer
+  calls it a MuA end.
+- 🔴 Still not published (UST): the bead adaptor 5′ of the observed tract, Primer I and Primer
+  II bodies, and the custom Read 1, Read 2 and Index 1 primers. The reads show the tracts the
+  primers sit in, not their boundaries; the library PCR therefore carries a
+  `PCR_PRIMER_EXCEPTIONS` entry. Scope: one microbial MiniSeq library from the same paper and
+  kit; the human NovaSeq libraries were not sampled.

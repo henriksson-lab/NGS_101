@@ -31,8 +31,8 @@ def render() -> str:
                            "One amplified cDNA strand, entering from the motor-adapter end",
                            sp.READ_USES["include"]),
         ), "MinKNOW basecalls the translocated cDNA. The UMI lies in the strand-switch-derived "
-           "interval. The exact rapid-attachment junction and native motor assembly remain open."),
-        panel(library.state.rows(), caption="Representative PCR duplex and separate unresolved motor boundary"),
+           "interval. ONT does not disclose the rapid-attachment junction chemistry or the motor-bearing adapter assembly beyond RAP T."),
+        panel(library.state.rows(), caption="Representative PCR duplex with the Rapid Adapter and motor attached to the cPRM tag by undisclosed ONT rapid chemistry"),
         '<h2>How native transcript ends become sequencing-library ends</h2>',
         '<p>The CRTA adapter joins the poly(A) end. Reverse transcription copies the RNA '
         'and strand switching adds a UMI and the opposite handle. PCR adds rapid-attachment '

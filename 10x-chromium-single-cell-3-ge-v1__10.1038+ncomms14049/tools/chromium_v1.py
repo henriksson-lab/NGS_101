@@ -17,6 +17,14 @@ from protocol_model import molecule, role
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
                        whitelist="10x-chromium-3prime-v1")
 UMI = feature("umi", "umi", "random")
+PCR_PRIMER_EXCEPTIONS = {
+    "preamp": "CG00026 Rev B §3.5 supplies the Chromium v1 cDNA Primer Mix as a kit "
+              "reagent without printing its two oligos; Zheng et al. (PMC5241818 Methods) "
+              "do not print them either.",
+    "index_pcr": "CG00026 Rev B §4.7 names one common SI-PCR Primer and a Single Cell 3' "
+                 "Sample Index well of four oligos; neither the primer nor the well oligos "
+                 "are printed in the guide or the paper.",
+}
 I5 = feature("sample_index_i5", "sample_index", "unknown")
 FEATURES = {"cell barcode": CELL_BARCODE, "cell barcode reverse complement": CELL_BARCODE,
             "UMI": UMI, "i5 sample index": I5}
@@ -127,16 +135,16 @@ def protocol_graph():
     bead = graph.input("rt_primer", "cell-barcode/UMI oligo(dT) gel-bead primer",
                        MaterialKind.OLIGO, inferred=True,
                        source=authority + " (architecture only; complete bead oligo unresolved)")
-    rt_primer_mix = graph.input("rt_primer_mix", "kit RT Primer (lyophilized; identity unstated)",
+    rt_primer_mix = graph.input("rt_primer_mix", "kit RT Primer (lyophilized; sequence and role not given in CG00026 Rev B)",
                                 MaterialKind.OLIGO, inferred=True,
                                 source="CG00026 Rev B GEM master mix; role and sequence not given")
-    rt = graph.input("rt", "RT Enzyme (identity not named)", MaterialKind.CATALYST)
+    rt = graph.input("rt", "RT Enzyme (enzyme not named in CG00026 Rev B)", MaterialKind.CATALYST)
     first = graph.product("first_strand", "first-strand transcript cDNA", MaterialKind.MOLECULAR,
                           state=first_state, inferred=True, source=inferred_src)
     graph.react("reverse_transcribe", "Copy RNA from the barcoded bead primer", StepKind.REVERSE_TRANSCRIPTION,
                 ((occupied, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (rt_primer_mix, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
-    tso = graph.input("tso", "template-switch oligo (bases unresolved)", MaterialKind.OLIGO,
+    tso = graph.input("tso", "template-switch oligo (v1 TSO bases not printed by 10x or the paper)", MaterialKind.OLIGO,
                       inferred=True, source=authority + " (TSO bases not asserted)")
     switched = graph.product("switched", "template-switched cell-barcoded cDNA",
                              MaterialKind.MOLECULAR, state=switched_state, inferred=True,
@@ -186,7 +194,7 @@ def protocol_graph():
                        pair=(copied_interval[-1].name, retained_interval.segments[0].name),
                        label="INFERRED — complementary sequence through the tracked adapter-side interval")
     copied_view.note("representative complementary copy",
-                     "The exact switch-side primer tract and the extent of native copying remain open.")
+                     "10x does not print the switch-side cDNA primer, so its tract on this copy is not drawn.")
     copied = graph.product("complementary_copy", "Representative cDNA after copying from the switch end",
                            MaterialKind.MOLECULAR, state=copied_view, inferred=True,
                            source=inferred_src)
@@ -204,17 +212,22 @@ def protocol_graph():
                 StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *preamp_components),
                 (copied, *(reagent for reagent, _ in preamp_carried)), source=paper_primers,
                 reason="The switch-side initiation follows the selected first-strand orientation. "
-                       "The ordered primer, occupied contact and any additional primer tail remain open.")
+                       "The cDNA Primer Mix oligos are not printed, so their contact and any primer tail are not drawn.")
     amplified = graph.product("amplified", "amplified cell-barcoded cDNA", MaterialKind.MOLECULAR,
                               state=copied.state, inferred=True, source=inferred_src)
-    graph.react("preamp", "Amplify cDNA: 98 °C 3 min; 10–14 × (98/67/72 °C) by targeted recovery",
-                StepKind.PCR, ((copied, InputRole.TEMPLATE), *preamp_carried), (amplified,),
+    preamp_program = graph.input("preamp_program",
+                                 "98 °C 3 min; 10–14 × (98/67/72 °C) by targeted recovery",
+                                 MaterialKind.CONDITION, source=preamp_source)
+    graph.react("preamp", "Amplify the switched cDNA",
+                StepKind.PCR, ((copied, InputRole.TEMPLATE), *preamp_carried,
+                               (preamp_program, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(copied.state,
                     reason="A copied adapter-side region is shown as a representative duplex. "
-                           "Both v1 primer orders and native occupancy remain unassigned."))
+                           "Neither CG00026 Rev B nor Zheng et al. print the two cDNA Primer Mix oligos, "
+                           "so their contacts on the copied adapter-side region cannot be placed."))
     graph.declare_reviewed_scope(("preamp_primer_mix", "preamp_primer_components", "copy_from_switch"),
                                  paper_primers)
-    graph.declare_reviewed_scope((pre_additive.id, pre_water.id), preamp_source)
+    graph.declare_reviewed_scope((pre_additive.id, pre_water.id, preamp_program.id), preamp_source)
     cleaned = _cleanup(graph, amplified, "cdna_spri", "SPRIselect 0.6x cDNA cleanup",
                        "cleaned_cdna", "purified amplified cDNA",
                        "short products and PCR reagents in the 0.6x supernatant")
@@ -224,7 +237,7 @@ def protocol_graph():
                              MaterialKind.QC, state=cleaned.state)
     unused_cdna = graph.product("unused_cdna", "purified cDNA remaining after both transfers",
                                 MaterialKind.MOLECULAR, state=cleaned.state)
-    graph.react("allocate_cdna", "Allocate the 55 µl cDNA eluate to QC and Covaris shearing",
+    graph.react("allocate_cdna", "Allocate the cDNA eluate to QC and Covaris shearing",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),),
                 (cdna_qc, shear_input, unused_cdna), changes_molecule=False)
     sizing_source = "CG00026 Rev B §§3.5 and 4.1, cDNA QC and Covaris input"
@@ -242,12 +255,12 @@ def protocol_graph():
                                  "CG00026 Rev B gives no further transfer for this remainder."))
     shearing = graph.input("covaris", "Covaris M220 acoustic shearing (~200 bp target)",
                            MaterialKind.CONDITION)
-    insert = Construct([Segment("Unassigned sheared cDNA duplex interval", "XXXXXXXX", placeholder=True)])
+    insert = Construct([Segment("sheared cDNA insert (sample-specific sequence)", "XXXXXXXX", placeholder=True)])
     fragment_view = Scene.duplex(list(insert), label="Representative sheared duplex interval")
-    fragment_view.note("top", "The insert sequence and fragment ends remain unassigned.")
+    fragment_view.note("top", "Insert sequence and break points are sample-specific.")
     fragments = graph.product("fragments", "sheared cDNA fragments", MaterialKind.MOLECULAR,
                               state=fragment_view)
-    graph.react("fragment", "Shear amplified cDNA to ~200 bp (Covaris)", StepKind.FRAGMENTATION,
+    graph.react("fragment", "Shear the amplified cDNA (Covaris)", StepKind.FRAGMENTATION,
                 ((shear_input, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)), (fragments,))
     first_beads = graph.input("shear_first_cut_beads", "SPRIselect for the first cut",
                               MaterialKind.SELECTION)
@@ -279,15 +292,22 @@ def protocol_graph():
                 StepKind.END_REPAIR, ((sized, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST),
                                      (end_buffer, InputRole.CONDITION)),
                 (tailed,))
-    adapter = graph.input("r1_adaptor", "R1 Adaptor Mix (Read 1 side; sequence not printed)",
+    adapter = graph.input("r1_adaptor", "R1 Adaptor Mix (Read 1 side; strands not printed in CG00026 Rev B)",
                           MaterialKind.ADAPTER, inferred=True,
                           source="CG00026 Rev B Adaptor Ligation Mix; P5/R1/sample index added in library construction")
     ligase = graph.input("ligase", "DNA Ligase + Ligation Buffer", MaterialKind.CATALYST)
     ready = Scene()
     ready.strand("cDNA fragment", [role("fragment DNA"), Segment("3′ dA", "A")])
-    ready.anneal("R1 adapter", [role("R1 adapter body"), Segment("inferred 3′ dT", "T", inferred=True)],
+    # CG00026 Rev B: R1 (read 1 primer sequence) is added by adaptor ligation and PCR and
+    # Read 1 is a standard Illumina primer site that reads the cDNA. The site's 3' end must
+    # therefore abut the insert on the ligated adaptor strand; its final T is the ligating dT.
+    # How much of the 5' part the adaptor rather than the SI-PCR oligo supplies is not printed.
+    ready.anneal("R1 adapter", [role("adaptor 5′ part (not printed by 10x)"),
+                                Segment("TruSeq Read 1 3′ tract", il.TRUSEQ_READ1[-12:-1],
+                                        "r1", inferred=True),
+                                Segment("inferred 3′ dT", il.TRUSEQ_READ1[-1], inferred=True)],
                  to="cDNA fragment", pair=("inferred 3′ dT", "3′ dA"),
-                 label="INFERRED complementary ligating end")
+                 label="INFERRED — Read 1 site 3′ end on the ligating R1 adaptor strand")
     substrate_end = ready.ligation_end("cDNA fragment", "3′ dA", kind="cohesive",
                                        polarity="3-prime", owner="substrate")
     adapter_end = ready.ligation_end("R1 adapter", "inferred 3′ dT", kind="cohesive",
@@ -305,14 +325,14 @@ def protocol_graph():
                     "cohesive", ready, tailed.state, contact_pairs=((adapter_end, substrate_end),),
                     statement="The source identifies dA tailing followed by R1 adaptor ligation. "
                               "The check covers the aligned ends in the representative contact. "
-                              "Exact stock geometry and sealed bonds remain open."))
+                              "The R1 Adaptor Mix strands are not printed, so only the ligating 3′ end is drawn."))
     lig1 = _cleanup(graph, adapted, "ligation_cleanup_1", "Post-ligation SPRIselect cleanup 1 (88 µl)",
                     "ligated_1", "purified ligated fragments",
                     "unligated adaptor and ligation reagents in the supernatant")
     ligated = _cleanup(graph, lig1, "ligation_cleanup_2", "Post-ligation SPRIselect cleanup 2 (50 µl)",
                        "ligated", "twice-purified ligated fragments",
                        "residual adaptor in the supernatant")
-    si_primer = graph.input("index_forward", "SI-PCR Primer (common; sequence not printed)",
+    si_primer = graph.input("index_forward", "SI-PCR Primer (common; sequence not printed in CG00026 Rev B)",
                             MaterialKind.OLIGO, inferred=True,
                             source="CG00026 Rev B Sample Index PCR Mix")
     indexing_source = "CG00026 Rev B §4.7 Sample Index PCR and §5 Sequencing"
@@ -323,8 +343,8 @@ def protocol_graph():
     graph.react("index_well_components", "Identify the four-species contribution from the selected well",
                 StepKind.GENERIC, ((si_stock, InputRole.TEMPLATE),), (si_plate,),
                 changes_molecule=False, source=indexing_source,
-                reason="The guide documents four sequences per well. Their ordered PCR oligos "
-                       "and per-species contacts are unassigned.")
+                reason="CG00026 Rev B states that each well combines four index sequences but does not "
+                       "print the four oligos or their primer bodies.")
     water = graph.input("index_pcr_water", "Nuclease-free water in the Sample Index PCR Mix",
                         MaterialKind.CONDITION, source=indexing_source)
     graph.declare_reviewed_scope((si_stock.id, "index_well_components", water.id), indexing_source)
@@ -335,8 +355,8 @@ def protocol_graph():
                  (si_plate, InputRole.STRUCTURAL), (index_pol, InputRole.CATALYST),
                  (water, InputRole.CONDITION)), (indexed,),
                 geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="Rev B names a common primer and a selected well with four index species. Exact sequences and pairing "
-                           "on the post-ligation precursor remain open."))
+                    reason="CG00026 Rev B names a common SI-PCR Primer and a well of four index oligos but prints "
+                           "neither, so their contacts on the post-ligation precursor cannot be placed."))
     si1 = _cleanup(graph, indexed, "si_cleanup_1", "Post-SI-PCR SPRIselect cleanup 1 (100 µl)",
                    "si_clean_1", "purified indexed library", "PCR reagents and primers in the supernatant",
                    kind=MaterialKind.LIBRARY, state=final)

@@ -67,3 +67,36 @@ acquisition stay open. No reads were sampled while the cited CAB originals
 remain under review.
 [Published supplement, pp. S6–S7](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fcr.2015.5/MediaObjects/41422_2015_BFcr20155_MOESM75_ESM.pdf)
 [Illumina application note, Figure 1](https://www.illumina.com/documents/products/appnotes/appnote-methylseq-wgbs.pdf)
+
+## Wave-4 source review and library ends, 21 December 2026
+
+🟢 The published Letter was read in its PMC copy (PMC4349244, text lines
+1140–1230). It has no Methods section. It cites the CAB-seq papers (refs 10
+and 13) as earlier demonstrations, and the published Supplementary
+Information gives every procedure. The supplement prints the complete
+5fC and 5caC protection reactions and the one change to the MethylCode
+instructions, so the cited papers do not supply a step.
+
+🟢 Illumina's TruSeq DNA Methylation guide 15066014 Rev A (the renamed
+EpiGnome kit) prints the finished library in Figure 4 (rendered p. 16).
+It also gives the Index PCR Primer family on p. 17:
+`5'-CAAGCAGAAGACGGCATACGAGAT NNNNNN GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT-3'`.
+Both adapter ends of the library finish in `...CTCTTCCGATCT` directly
+beside the insert, and both PCR primers end in the same bases.
+
+🟡 Under the 2026-12-20 rule for standard vendor chemistry, the schematic
+draws these kit parts as inferred. The DNA synthesis primer tag and the
+terminal-tagging oligo tag each show only the shared 12-base 3′ contact
+`CTCTTCCGATCT`. The guide does not print the full tag lengths. The forward
+PCR primer is drawn as the Figure 4 P5/Read 1 interval because its exact
+3′ extent is not printed. The study index and whether an index read was
+acquired are not reported. The pool step leaves molecules unchanged, so
+the Read 1 readout traces back to the protected library.
+
+The supplement names an Illumina HiScan with rapid two-lane flow cells.
+GEO and SRA list HiSeq 2500. Rapid two-lane flow cells are a HiSeq 2500
+run mode. Both sources are shown on the page as a declared discrepancy.
+
+The matched nonenriched input library is described only as having been
+made and sequenced, and GEO GSE56429 does not deposit it. It stays an
+unresolved preparation in the pool.

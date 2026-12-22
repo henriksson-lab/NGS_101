@@ -4,7 +4,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
-from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
+from protocol_graph import InputRole, SourceClaim, SourceDiscrepancy, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
 from protocol_model import molecule, role
 TITLE='FragSeq — nuclease accessibility profiling of RNA'
 NOTES='01_fragseq.html'
@@ -21,43 +21,83 @@ SUMMARY = (
     "distinguish P1 cuts from endogenous breaks."
 )
 CAVEAT = (
-    "The model uses the cited ABI kit manual for the physical PCR-primer family. "
-    "The study's computational P1 filter differs by one C, and its P2 filter has "
-    "distinct fixed regions and 16 barcode masks. The physical product ends shown "
-    "are inferred from the kit. Sample assignments, complete ligation oligos, "
-    "and SOLiD sequencing cycles remain open. The ligation view follows the kit's "
-    "schematic five-base degenerate splints with symbolic stem boundaries."
+    "The model uses the cited ABI kit manual for the physical PCR primers. "
+    "FragSeq Supplementary Table 1 assigns kit barcode numbers to the six samples "
+    "(P1 nuclease 2 and 5, untreated 7 and 8, PNK 1 and 4); the diagrams show the "
+    "undifferentiated-ES-cell member of each branch. The study's computational P1 "
+    "filter lacks one C relative to the kit primer. Its P2 filters are the kit "
+    "primers written 3′→5′, and the barcode 5 filter differs from the kit at one base. "
+    "ABI does not print the hybridizing adapter-mix strand sequences, so the "
+    "ligation view follows the kit's schematic five-base degenerate splints with "
+    "symbolic stem boundaries. SOLiD color-space cycle recipes are not reported."
 )
-SAMPLE = feature("fragseq_sample_index", "sample_index", "unknown")
+SAMPLE = feature("fragseq_sample_index", "sample_index", "fixed")
 P1_KIT = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
 P1_FILTER = "CCACTACGCCTCCGTTTCCTCTCTATGGGCAGTCGGTGAT"
 P2_KIT_OUTER = "CTGCCCCGGGTTCCTCATTCTCT"
 P2_KIT_ANNEAL = "CTGCTGTACGGCCAAGGCG"
+# ABI 4399434 Rev. C Appendix A p. 21: complete 3′ PCR primers of the sets the
+# study used (FragSeq Supplementary Table 1 barcode numbers).
+P2_KIT_PRIMERS = {
+    1: "CTGCCCCGGGTTCCTCATTCTCTAAGCCCCTGCTGTACGGCCAAGGCG",
+    2: "CTGCCCCGGGTTCCTCATTCTCTCACACCCTGCTGTACGGCCAAGGCG",
+    4: "CTGCCCCGGGTTCCTCATTCTCTCATCGGCTGCTGTACGGCCAAGGCG",
+    5: "CTGCCCCGGGTTCCTCATTCTCTTCGTTGCTGCTGTACGGCCAAGGCG",
+    7: "CTGCCCCGGGTTCCTCATTCTCTCCAGACCTGCTGTACGGCCAAGGCG",
+    8: "CTGCCCCGGGTTCCTCATTCTCTCTCCGTCTGCTGTACGGCCAAGGCG",
+}
+# FragSeq Supplementary Table 1: barcode number per sample type and cell type.
+STUDY_BARCODES = {
+    "treated": {"UNDIFF": 2, "D5NP": 5},
+    "control": {"UNDIFF": 7, "D5NP": 8},
+    "pnk": {"UNDIFF": 1, "D5NP": 4},
+}
+# Data File 4 adaptor_bc5_P2 read 3′→5′ gives this barcode; the kit prints TCGTTG.
+FILTER_BC5 = "ACGTTG"
 P1_STOCK = Construct([Segment("Kit P1 forward primer", P1_KIT)])
-P2_STOCK = Construct([
-    Segment("Kit P2 outer sequence", P2_KIT_OUTER),
-    Segment("Sample-specific PCR barcode", "XXXXXX", placeholder=True, feature=SAMPLE),
-    Segment("Kit reverse primer annealing region", P2_KIT_ANNEAL),
-])
+
+
+def p2_barcode(number):
+    primer = P2_KIT_PRIMERS[number]
+    if not (primer.startswith(P2_KIT_OUTER) and primer.endswith(P2_KIT_ANNEAL)):
+        raise ValueError(f"kit P2 primer {number} lacks the common fixed regions")
+    return primer[len(P2_KIT_OUTER):-len(P2_KIT_ANNEAL)]
+
+
+def p2_stock(number):
+    return Construct([
+        Segment("Kit P2 outer sequence", P2_KIT_OUTER),
+        Segment(f"Kit barcode {number}", p2_barcode(number), feature=SAMPLE),
+        Segment("Kit reverse primer annealing region", P2_KIT_ANNEAL),
+    ], name=f"SOLiD PCR Primers {number}, 3′ primer")
+
+
+def library_p2_end(number):
+    """Library top-strand segments contributed by the reverse complement of the P2 primer."""
+    return (
+        Segment("Kit internal adapter region", revcomp(P2_KIT_ANNEAL), inferred=True),
+        Segment(f"Kit barcode {number} copy", revcomp(p2_barcode(number)), feature=SAMPLE),
+        Segment("Kit P2-derived end", revcomp(P2_KIT_OUTER), inferred=True),
+    )
+
+
 FINAL_LIBRARY = Construct([
     Segment("Kit P1-derived end", P1_KIT, inferred=True),
     Segment("RNA-fragment-derived cDNA", "N" * 25, placeholder=True,
             note="Representative lower end of the reported 25–100 nt insert window."),
-    Segment("Kit internal adapter region", revcomp(P2_KIT_ANNEAL), inferred=True),
-    Segment("Sample-specific barcode copy", "XXXXXX", placeholder=True, feature=SAMPLE),
-    Segment("Kit P2-derived end", revcomp(P2_KIT_OUTER), inferred=True),
+    *library_p2_end(STUDY_BARCODES["treated"]["UNDIFF"]),
 ], name="FragSeq representative ABI-kit PCR product")
 SEQ_PRIMERS=()
 READ_SPECS = (sp.read_spec("Read 1", 50, "Captured RNA fragment; adapter-traversing reads "
                            "can identify both fragment ends", "include"),)
 READ_SPECS_NOTE = ("The study reports 50-base SOLiD3 reads and individually PCR-barcoded "
-                   "libraries. Barcode acquisition, read entry and color-space cycle boundaries "
-                   "remain unassigned.")
+                   "libraries (Supplementary Table 1 barcodes 1, 2, 4, 5, 7 and 8). The study "
+                   "does not report how the barcode was read or the color-space cycle boundaries.")
 FINAL_CAPTION='Mapped RNA fragment termini define cutting scores; size selection and end-compatible ligation select which termini are represented.'
 SEQUENCING_INTRO='Published study uses ABI SOLiD3 and individually PCR-barcoded libraries.'
 SEQUENCING_ENDING='Only reads reaching the3′adapter establish both fragment ends; other reads establish the sampled5′end.'
-SEQUENCING_UNAVAILABLE = ('Historical SOLiD sequencing-primer species, color-space ligation-cycle '
-                          'recipe and selected barcodes remain unassigned. The biological read length is 50 bp.')
+SEQUENCING_UNAVAILABLE = ('The study does not report the SOLiD sequencing-primer species, color-space '
+                          'ligation-cycle recipe or barcode read. The biological read length is 50 bp.')
 def oligos(): return ()
 
 def rna_ends(label, *, ready, selected=True):
@@ -174,7 +214,7 @@ def protocol_graph():
         ))
         adapter_stock = Scene()
         for end in ("5′", "3′"):
-            adapter_stock.strand(end + " adapter component", [role(end + " adapter; stock strands unresolved")],
+            adapter_stock.strand(end + " adapter component", [role(end + " adapter; strands not printed by ABI")],
                                  label="ABI hybridizing adapter mix")
         adapter = g.input(prefix + "_adapters", "Historical SOLiD small-RNA hybridizing adapter mix",
                           MaterialKind.ADAPTER, state=adapter_stock)
@@ -186,7 +226,7 @@ def protocol_graph():
         g.react(prefix + "_hybridize_adapters", "Hybridize the SOLiD adapter mix before adding ligase",
                 StepKind.HYBRIDIZATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                          (hybridization, InputRole.CONDITION)), (annealed,), source=KIT_MANUAL)
-        ligase=g.input(prefix+'_ligase','small-RNA library ligation reagents; identities unassigned',MaterialKind.CATALYST)
+        ligase=g.input(prefix+'_ligase','ABI kit ligation enzyme mix (composition not printed)',MaterialKind.CATALYST,source=KIT_MANUAL)
         ligated = g.product(prefix + "_ligated", label + " adapter-ligated RNA assembly",
                             MaterialKind.MOLECULAR, state=assembly)
         not_ligated = g.product(prefix + "_unligated", label + " molecules not entering adapter-positive library",
@@ -214,7 +254,7 @@ def protocol_graph():
         hybrid_state.strand("cDNA", cdna_parts, label="First-strand cDNA extended from the 3′ splint")
         hybrid_state.strand("RNA template", rna_parts, label="Covalently adapter-ligated RNA template")
         hybrid_state.strand("5′ splint companion", ligated.state.strands["5′ splint"].segs,
-                            label="Independent 5′ splint; physical recovery unassigned")
+                            label="Independent 5′ splint; fate after RT not described by ABI")
         hybrid = g.product(prefix + "_rt_product", label + " RNA/cDNA after RT", MaterialKind.MOLECULAR,
                            state=hybrid_state)
         g.react(prefix + "_rt", "Reverse-transcribe the adapter-primed " + label + " RNA",
@@ -245,20 +285,21 @@ def protocol_graph():
                                  "hydrolysis products is unassigned."))
         f = g.input(prefix + "_forward", "Common P1 primer printed in the ABI kit manual",
                     MaterialKind.OLIGO, state=P1_STOCK, source=KIT_MANUAL)
-        r = g.input(prefix + "_reverse", "Sample-barcoding P2 kit primer, selected member unassigned",
-                    MaterialKind.OLIGO, state=P2_STOCK, source=KIT_MANUAL)
-        pol=g.input(prefix+'_polymerase','source-delegated SOLiD PCR reagents',MaterialKind.CATALYST)
+        barcode = STUDY_BARCODES[prefix]["UNDIFF"]
+        r = g.input(prefix + "_reverse", f"Kit SOLiD PCR Primers {barcode} 3′ primer (barcode {barcode})",
+                    MaterialKind.OLIGO, state=p2_stock(barcode), source=KIT_MANUAL)
+        pol=g.input(prefix+'_polymerase','ABI kit PCR master mix and polymerase',MaterialKind.CATALYST,source=KIT_MANUAL)
         copied = cdna.state.strands["molecule"].segs
         # The interior is inherited from the kit-reference first strand; the outer
         # PCR-arm placement remains an inferred end model.
         interior = complement_segments(copied[-4:-1], suffix=" sense copy")
-        p1_arm, _, *p2_parts = FINAL_LIBRARY
+        p1_arm, *_ = FINAL_LIBRARY
         library_view = Construct(
-            (p1_arm, *interior, *p2_parts),
+            (p1_arm, *interior, *library_p2_end(barcode)),
             name="INFERRED — barcoded library with termini from the retained first strand",
         )
         library=g.product(prefix+'_pcr_product',label+' barcoded PCR product',MaterialKind.MOLECULAR,state=library_view)
-        g.react(prefix+'_pcr','INFERRED — PCR-barcoded '+label+' product with kit primer ends',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason='Tracked first-strand cDNA is the PCR target; remaining RNA material is separately unresolved. The inherited fragment intervals and vendor primer bodies are shown. Sample assignments and first-copy PCR pairing remain open.'))
+        g.react(prefix+'_pcr','INFERRED — PCR-barcoded '+label+' product with kit primer ends',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason='Tracked first-strand cDNA is the PCR target; remaining RNA material is separately unresolved. The inherited fragment intervals and the kit primers of the study barcode are shown. ABI does not print the adapter-mix strands, so the first-copy contacts of both kit primers cannot be placed on the cDNA.'))
         gel_after=g.input(prefix+'_pcr_gel','6%nativeTBEgel;25–100nt insert window',MaterialKind.SELECTION)
         gel_library=g.product(prefix+'_library',label+' barcoded gel-selected library',MaterialKind.MOLECULAR,state=library.state)
         gel_waste=g.product(prefix+'_pcr_gel_waste','material outside the excised nativegel window',MaterialKind.WASTE)
@@ -279,8 +320,12 @@ def protocol_graph():
     g.react('pool_libraries','Pool individually barcoded gel-selected libraries equimolarly',StepKind.POOL,tuple((library,InputRole.TEMPLATE) for _,library in library_species)+((pooling,InputRole.CONDITION),),(pool,),changes_molecule=False)
     bead_source = 'Applied Biosystems SOLiD 3 Templated Bead Preparation Guide PN 4407421B, chapter 2 and reagent inventory'
     emulsion=g.input('solid_emulsion_pcr','SOLiD emulsion setup',MaterialKind.CONDITION)
-    primer_p1 = g.input('solid_epcr_p1', 'Guide-reference ePCR primer 1',
-                        MaterialKind.OLIGO, inferred=True, source=bead_source)
+    # ABI 4399434 Appendix A p. 21: "The P1 adapter is the 5' PCR primer"; the same
+    # P1 sequence is drawn for the emulsion P1 primer (inferred, standard SOLiD part).
+    p1_reference = Construct([Segment('ABI P1 sequence', P1_KIT, inferred=True)])
+    primer_p1 = g.input('solid_epcr_p1', 'Kit-reference ePCR primer 1 (P1 sequence)',
+                        MaterialKind.OLIGO, state=p1_reference, inferred=True,
+                        source=bead_source + '; ' + KIT_MANUAL + ' (Appendix A p. 21)')
     p2_reference = Construct([Segment('ABI P2 outer sequence', P2_KIT_OUTER, inferred=True)])
     primer_p2 = g.input('solid_epcr_p2', 'Kit-reference ePCR primer 2',
                         MaterialKind.OLIGO, state=p2_reference, inferred=True,
@@ -318,14 +363,22 @@ def protocol_graph():
     g.sequence(sequenced,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1': 50},
                                        read_uses={'Read 1': 'include'}, limitation='Published SupplementaryMethods reports ABI SOLiD3 50bp reads. This states biological read length, not a reconstructed color-space ligation-cycle recipe or index acquisition. '+SEQUENCING_ENDING))
     reviewed.extend(('equimolar_pooling','pool_libraries','solid_emulsion_pcr','solid_emulsion','solid_library'))
-    g.annotate(Highlight(
-        "treated_pcr", "Physical kit primers and study filter discrepancy",
-        f"ABI kit Appendix A p. 21 prints {P1_KIT}. FragSeq Supplementary Data File 4 "
-        f"names {P1_FILTER} as its P1 filter after removing context wildcards. The filter "
-        "omits one C relative to the kit. Its origin in the actual study primer or "
-        "computational mask remains open. The diagram uses the vendor physical primer "
-        "and leaves the six-base sample barcode unassigned. The study also lists "
-        "16 P2 masks with distinct fixed flanks, whereas Rev. C lists ten reverse primers."
-    ))
+    g.annotate(SourceDiscrepancy(
+        "treated_pcr", "Kit P1 primer and study P1 filter differ by one C",
+        (SourceClaim("ABI 4399434 Rev. C, Appendix A p. 21, 5′ SOLiD PCR primer", P1_KIT),
+         SourceClaim("FragSeq Supplementary Data File 4, record P1 (context Ns removed)", P1_FILTER)),
+        "The diagram uses the kit's physical P1 primer.",
+        "The study filter lacks the C at kit position 15; the rest is identical.",
+        "Whether the study's primer or only its computational mask lacks the C is not reported."))
+    g.annotate(SourceDiscrepancy(
+        "treated_pcr", "Barcode 5 differs between the kit and the study filter",
+        (SourceClaim("ABI 4399434 Rev. C, Appendix A p. 21, SOLiD PCR Primers 5",
+                     f"barcode {p2_barcode(5)} in {P2_KIT_PRIMERS[5]}"),
+         SourceClaim("FragSeq Supplementary Data File 4, record adaptor_bc5_P2 read 3′→5′",
+                     f"barcode {FILTER_BC5}; the other P2 records match the kit primers read 3′→5′")),
+        "The diagrams show the barcode 2, 7 and 1 libraries, whose filters match the kit. "
+        "Barcode 5 (P1-treated D5NP sample) is not drawn.",
+        "Supplementary Table 1 assigns barcode 5 to the P1-treated D5NP sample.",
+        "Which first base the barcode 5 primer carried is not reported."))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

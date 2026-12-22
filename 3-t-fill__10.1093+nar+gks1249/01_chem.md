@@ -161,3 +161,26 @@ annealed adapter strand. The selected dA/dT contact and tracked covalent
 junction remain visible. The seal on the other strand remains open in
 the model. The exact SRR539265 record confirms both stored mate lengths
 independently of the programmed HiSeq cycle mask.
+
+
+### 2026-12-21 source and readout review
+
+The PMC supplementary index page lists four attachments. All four are
+now on disk: File006 (supplementary figures and methods), File007
+(Table S1), File008 (Table S2, differential poly(A)-site usage; results
+only) and File009 (Table S3, oligonucleotides). The index page itself
+carries no chemistry.
+
+Illumina Genomic DNA Sequencing Primer V2 is a standard Illumina
+sequencing primer. Following the 2026-12-20 standard-chemistry rule,
+the page draws it 🟡 as the published Illumina Read 1 / Genomic DNA
+primer sequence (`ACACTCTTTCCCTACACGACGCTCTTCCGATCT`) with the kit
+named, without an exact historical kit revision. Its exact V2 order
+and register remain inferred.
+
+The cluster strand is drawn full length, from the P7 adapter arm and
+Mpx 06 barcode to the copied P5 arm. The Read 1 primer anneals at the
+copied P5 site and the unlabelled dT fill stops at the `B` complement
+of the anchor. The open workflow runs from the polyadenylated RNA to
+the T-filled clusters; cleanup and transfer handling is folded into the
+complete graph view.

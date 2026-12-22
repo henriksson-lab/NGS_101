@@ -86,3 +86,9 @@ basecall ends depend on processing. No public sequencing reads were examined. Th
 and [POD5](https://software-docs.nanoporetech.com/output-specifications/latest/read_formats/pod5/)
 specifications describe output records and raw-signal containers, respectively;
 they are separate from the unresolved physical adapter assembly.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The FRA tag is drawn as `GCTTGGGTGTTTAACC` + the 50-nt MuA transposon end, the sequence ONT's Dorado v0.7.0 searches for directly after the adapter in RAD114/ULK114 reads (class b; `AdapterDetector.cpp` l.66; same bases in the CHTD rapid-barcode flank, class a). The MuA identity (US9834811B2 SEQ ID NO:1) and the 3′-CA transfer to genomic DNA are inferred (class d). The printed RA top strand stays as class a.
+
+🔴 Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

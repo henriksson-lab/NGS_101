@@ -58,3 +58,13 @@ sequencing primer contacts and separate sample-index acquisition mask
 remain open. No reads were sampled.
 [Published study, Fig. 1C and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6169890/)
 [PF4 SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR6109252)
+
+## Wave-3 review of the pending hold (2026-12-21)
+
+🟢 Kennedy et al. 2014 (Nat. Protoc., doi:10.1038/nprot.2014.170), Table 3, prints MWS13 `AATGATACGGCGACCACCGAG`, MWS20 and the indexed primer MWS21 `CAAGCAGAAGACGGCATACGAGATXXXXXXGTGACTGGAGTTCAGACGTGTGC`. The publisher's correction notice on the version-of-record page states that the first online Table 3 printed `CCAGCAG…` and that the second base is A. The model uses the corrected sequence ({{= chem.MWS21 }}), whose 5′ part is P7. The earlier model drew MWS13 as a 22-base P5 prefix; the printed primer is 21 bases and the model now uses it.
+
+🟡 The DS-adapter blockers MWS60/MSW61 are "specific to DS adapters". Their non-inosine parts are the full P5/TruSeq Read 1 arm (= Kennedy MWS51) and the TruSeq Read 2 arm. Under the 2026-12-20 standard-chemistry rule the library is drawn with these TruSeq-type arms, inferred: P5/Read 1 arm, 10-base tag, T, TP53 insert, A, 10-base tag, Read 2 arm, six-base MWS21 index, P7. The commercial TwinStrand prototype orders and the per-sample MWS21 index are unpublished study values.
+
+🟢 Published discrepancies shown on the page: the Methods say "5′-dA-tailed DNA" while Fig. 1C and the same sentence give a 3′ dT adapter; Kennedy 2014 Table 3 MWS21 was corrected after online publication.
+
+🔴 Blocker: capture is performed "as previously reported with minor modifications (Krimmel et al. 2016)", doi:10.1073/pnas.1601311113 (PMC4889384). It could not be retrieved: no PMC Cloud object, PMC page under host cool-down, no Europe PMC full text, pnas.org HTTP 403. The `pending` hold therefore stays and the protocol remains disabled until that capture Methods section is read.

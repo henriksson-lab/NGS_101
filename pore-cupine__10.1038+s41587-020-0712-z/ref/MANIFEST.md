@@ -13,3 +13,5 @@ Re-obtain with `python3 tools/get_sources.py --slugs pore-cupine__10.1038+s41587
   require access. The linked historical Oxford Nanopore protocol is still open.
 
 Other automatic SI/data originals remain unread. Bundle scraper results are pointers only and do not establish original table inspection.
+
+Update 2026-12-20: the full version-of-record PDF (https://www.nature.com/articles/s41587-020-0712-z.pdf) was obtained by browser download as `s41587-020-0712-z.pdf` and read; the Reporting Summary (MOESM2) was read.

@@ -1,4 +1,4 @@
-"""Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+"""Cappable-seq: protocol-owned source-qualified chemistry graph and schematic page."""
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -7,7 +7,7 @@ import illumina as il
 from protocol_graph import (
     AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
     InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
-    SourceItem, StepKind as S, Terminal,
+    SourceItem, SourceCoverage, SourceDiscrepancy, SourceClaim, StepKind as S, Terminal,
 )
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -92,6 +92,25 @@ def finish(g, x, *, enriched):
         'its later Cappable-seq procedure; a separate NEB PDF export names E7300. '
         'These are reference assignments. The study kit edition, occupied PCR and '
         'sequencing contacts, and index acquisition remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'library',
+        'Reviewed 2026-12-20: published Methods (PMC4782308 lines 150–190) and the complete '
+        'Additional file 1 Supplemental text (Notes A–D, figure legends, Table S2). The Methods '
+        'name only the standard NEBNext Small RNA Library Prep kit and 15 PCR cycles; no '
+        'study modification is described. Under the 2026-12-20 rule for standard vendor '
+        'chemistry, the November 2015 NEBNext Multiplex Small RNA manual supplies the inferred '
+        'adapters, SR RT primer, SR PCR primer and index-primer family, marked inferred with the '
+        'kit named. The study index member and index acquisition remain open questions.'))
+    if enriched:
+        g.annotate(SourceDiscrepancy(
+            'interface', 'Reported and deposited read length differ',
+            (SourceClaim('Ettwiller et al. 2016, Methods, RNA sequencing library prep',
+                         'MiSeq single reads of 100 bases using V3 reagent kit'),
+             SourceClaim('SRA ERR930221 and ERR930222 run records',
+                         'one populated read per spot, 101 bases, zero length deviation')),
+            'Read 1 is declared at the published 100 bases; the 101-base deposits are listed with the archived runs.',
+            'Both values are shown; the deposits are the archived enriched MG1655 runs.',
+            'Whether a 101st cycle was acquired and reported as 100, or another cause, is not stated.'))
     return g
 
 SOURCE='Published PMC4782308 Methods150–190 and Supplementary Note A opening; selected E.coli route only.'
@@ -410,7 +429,7 @@ def reference_read_start(library):
 def render_page():
     from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import deposited_read_layouts, render_annotations
+    from protocol_views import deposited_read_layouts
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -419,52 +438,64 @@ def render_page():
     if landing is None or 'RNA insert copy' not in landing.reads_from:
         raise ValueError('The conditional SR contact must read directly into the copied RNA')
     start = graph.materials['rpph_clean_kept']
-    retained = Workflow(MolecularState('Recovered decapped RNA', tuple(start.state.rows())),
-                        track_graph=False)
+    retained = Workflow(MolecularState('Decapped primary transcripts with a 5′ monophosphate',
+                                       tuple(start.state.rows())), track_graph=False)
     for endpoint, title, caption in (
         ('kit_ligate_5_product', 'Connect both adapters to the recovered RNA',
-         'The 5′ SR adapter joins immediately upstream of the retained transcript start.'),
+         'INFERRED — the 5′ SR adapter joins immediately upstream of the retained transcript start.'),
         ('kit_rt_product', 'Copy the adapter-bearing RNA',
          'The selected cDNA copy retains the RNA-start boundary and the adapter-derived regions.'),
-        ('library', 'Recover the indexed library',
-         'The historical kit reference carries the same insert boundary into the enriched library.'),
+        ('library', 'Amplify and recover the indexed library',
+         'INFERRED — the NEBNext kit reference carries the same insert boundary into the enriched library.'),
     ):
         retained.react(title, graph.materials[endpoint].state.rows(), name=title, note=caption)
-    return ''.join((
+    from protocol_views import assemble_page
+    return assemble_page(graph, [
         head('Cappable-seq — E. coli enriched library'),
-        '<main class="wrap"><h1>Cappable-seq — E. coli enriched library</h1>',
-        '<p><a href="01_cappable-seq.html">Research notes</a></p>',
-        info('Private schematic of the enriched E. coli branch. The November 2015 NEB manual '
-             'supports the inferred adapter and RT-primer views. The study kit revision, '
-             'PCR primer assignment and complete sequencing construct remain unresolved.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The first aligned base of Read 1 supplies a candidate RNA 5′ start '
-        'after adapter trimming. The conditional kit contact reads into the insert without '
-        'a leading adapter interval. The paper describes 100-base single-end MiSeq sequencing. '
-        'Each of the two enriched MG1655 archive runs contains one fixed 101-base deposited '
-        'read per spot. The index acquisition and instrument cycle mask remain unassigned.</p>',
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — indexed library built from the historical kit reference'),
-        '<h2>From the recovered decapped RNA to the library</h2>',
-        '<p>The enriched RNA is decapped before it enters the reference small-RNA library '
-        'route. The selected RNA 5′ end becomes the start of the genomic read.</p>',
+        '<main class="wrap" data-protocol-complete="true"><h1>Cappable-seq — E. coli enriched library</h1>',
+        '<p>Cappable-seq marks bacterial primary transcripts by capping their 5′ triphosphate ends '
+        'with desthiobiotin-GTP, enriches them on streptavidin, and removes the cap again so the '
+        'transcription start can be ligated to the small-RNA adapter. The first base of Read 1 '
+        'then marks the transcription start site. The page follows the enriched E. coli MG1655 library.</p>',
+        info('<a href="https://doi.org/10.1186/s12864-016-2539-z">Ettwiller et al. (2016)</a>. '
+             'INFERRED — adapter, RT-primer and PCR-primer views come from the November 2015 '
+             'NEBNext Multiplex Small RNA manual for the kit named in the Methods. The study '
+             'index member and index acquisition remain open. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
+        AnnotationSlot.INTRO,
+        '<h2>From primary transcripts to the indexed library</h2>',
+        '<p>Vaccinia capping enzyme adds desthiobiotin-GTP only to 5′ di- and triphosphate '
+        'ends, so processed RNA stays unlabelled. Two streptavidin captures select the tagged '
+        'RNA, and RppH removes the tag-bearing cap to leave a 5′ monophosphate at the '
+        'transcription start. That decapped RNA enters the small-RNA library route below.</p>',
+        '<details><summary>Capping, streptavidin selection and decapping</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rpph_clean_kept')),
+        '</details>',
         workflow_panel(retained),
-        '<details><summary>Read assignments and deposited lengths</summary>',
+        '<details><summary>Full retained preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>After adapter trimming, the first aligned base of Read 1 is a candidate RNA 5′ start. '
+        'The SR sequencing primer contact ends immediately before the copied RNA. The paper '
+        'describes 100-base single-end MiSeq reads; the two enriched MG1655 runs store 101 bases '
+        'per spot. The index acquisition remains unassigned.</p>',
+        diagram(construct, (primer,), caption='INFERRED — NEBNext reference contact immediately before '
+                                             'the copied RNA start. The study primer stock remains open.'),
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'],
                       'Map the retained RNA 5′ end to identify the transcription start site.',
                       'include'),
         ), plan.limitation),
+        '<details><summary>Archived run lengths</summary>',
         deposited_read_layouts(plan),
-        diagram(construct, (primer,), caption='INFERRED — reference contact immediately before '
-                                             'the copied RNA start. The study primer remains open.'),
         '</details>',
-        '<details><summary>Full retained preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</section>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<p><a href="01_cappable-seq.html">Research notes and source scope</a></p>',
         '</main>',
-    ))
+    ], collapse_detail_views=True)
 
 def selftest():
     from checks import Check
@@ -478,5 +509,5 @@ def selftest():
     c('Control avoids enrichedaliquotinheritance','capture_input'in b.steps,False)
     c('UnusedRNA notidealizedaway',a.terminals['pnk_input_rest'].disposition,Disposition.UNRESOLVED)
     c('Unbound fraction physicallydiscarded',a.terminals['capture1_unbound'].disposition,Disposition.DISCARD)
-    c('Kit gaps prevent public endpoint',bool(a.publication_problems()),True);c.report()
+    c('Selected source scope satisfies publication requirements',a.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

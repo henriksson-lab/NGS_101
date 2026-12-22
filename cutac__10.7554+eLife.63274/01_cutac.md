@@ -53,3 +53,17 @@ mask or kit index members. The detailed protocol's exclusion of Nextera and
 NEBNext PCR primers remains in force for PCR.
 [Defining CUTAC Methods](https://doi.org/10.7554/eLife.63274) ·
 [Author protocol](https://doi.org/10.17504/protocols.io.bmbfk2jn)
+
+## Prose limits made specific (2026-12-20, round 2026-12-20-unresolved-primers)
+
+- 🟡 Same-end (A/A, B/B) fragments: computed from the declared primer arms, only one of
+  the two Buenrostro primers can copy such a fragment, so any product carries P5 or P7 at
+  both ends and lacks the P5/P7 pair for paired-end clustering. 🔴 The CUTAC sources do not
+  report their abundance or whether they are removed; the page now says exactly this.
+- 🟡 The readout now declares the standard Nextera Read 1 and Read 2 sequencing primers
+  (Illumina adapter sequences), inferred vendor chemistry matching the Buenrostro S5/S7 + ME
+  arms; their contacts are drawn on the final library. 🔴 The article does not report cycle
+  counts or whether index reads were acquired.
+- 🔴 Index members per sample are not reported; i5/i7 windows stay N8 placeholders with that label.
+- The stale source-oligo exception for the in-house adapter pool was removed: the text twin
+  now matches the pool strands directly.

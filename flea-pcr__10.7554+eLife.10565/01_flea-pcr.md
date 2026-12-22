@@ -49,15 +49,22 @@ MiSeq library scope.
    index and a generic P5-side trimming sequence. The anchor's random bases
    provide a priming contact.
 
-## Publication hold
+## Anchor tag: printed sequence and read evidence
 
 The obvious full-length registration against the copied fixed anchor tag would
 require `GTGGCACGGACTGAT` for the first 15 bases. The printed exponential
-primer ends in `GCA` where that anchor interval ends in `GAT`. Thus the
-terminal two bases disagree at the proposed contact. Neither published primer
-listing resolves the discrepancy. A read can support the sequenced amplicon end,
-with the original ordered oligo and the first PCR's physical pairing requiring
-separate evidence.
+primer ends in `GCA` where that anchor interval ends in `GAT`, so the terminal
+two bases disagree. Both published listings print the same Anchor and
+Exponential sequences.
+
+The archived reads resolve the sequenced end (second bounded check below).
+Every amplicon starts with the 15 Exponential bases, and 96% continue with a
+fixed `CACATC` before random bases begin. With the printed anchor, only one
+fixed base (`C`) would follow the primer. The model therefore uses the
+read-backed tag `GTGGCACGGACTGCACACATC` 🟡, on which the printed Exponential
+primer pairs fully. Bases 14–15 lie under the primer in every read and are
+inferred from that pairing. This conflict is declared as a `SourceDiscrepancy`
+on the preview page and in `catalogue/published_discrepancies.md`.
 
 ## Bounded public-read check
 
@@ -81,9 +88,21 @@ Fourteen R2 records had the opposite amplicon end followed immediately by
 `A` and the full P5-side arm that contains the paper's trimming sequence.
 The preview uses this run's observed index window and the complementary
 P5-side orientation inferred from read-through. The results constrain the
-final duplex and sample index. They leave the ordered IDT oligo pair and
-first-PCR binding contact open. The combined evidence supports one
-Henssen MiSeq entry with a local preview while its publication hold remains.
+final duplex and sample index. The ordered IDT adapter catalogue entry
+remains unidentified; the drawn adapter is the read-backed full-length
+TruSeq-style arm pair 🟡.
+
+A second bounded check (2026-12-20) read the first 2 MiB of each compressed
+mate of the same run (12,006 R1 and 12,467 R2 records; prefixes and a
+manifest under `$CHEM_DATA/reads/flea-pcr_SRR2131871/`). Of 5,391 reads
+starting with the Exponential primer, 5,191 continue `CACATC`; positions 16–21
+are each ≥ 99% one base, and positions 22 onward are mixed. No read contains
+the printed tag `GTGGCACGGACTGATC`. Of 3,002 reads starting with Transposon2,
+the next 73 bases form a consensus (each position ≥ 90%) ending in the
+piggyBac terminal-repeat end `…CTATCTTTCTAGGG` followed by `TTAA`. The model
+draws this interval as the read-backed reporter end 🟡. The Transposon1
+position between Bio-linear and Transposon2 follows the nested design; the
+reporter map is not printed 🟡.
 
 ## Sequencing read structure
 
@@ -95,3 +114,15 @@ agree with the archive pairs above. Index 1 reads the eight-base i7
 `AAGAGATC` in the archived sample. The paper reports 300 cycles per mate.
 The eight-base i7 interval comes from adapter read-through. The original
 run's index-cycle count is unreported.
+
+## Printed piggyBac ITR (2026-12-21)
+
+🟢 The eLife Methods section "Plasmid constructs" prints the two piggyBac
+ITRs cloned into PB-EF1-NEO. The right ITR,
+`CATGCGTCAATTTTACGCAGACTATCTTTCTAGGGTTAA`, matches the last 35 bases of the
+read-backed terminal-repeat interval and the `TTAA` target site. The
+reads therefore agree with the published reporter end. The paper says the
+plasmids were deposited in Addgene but prints no reporter map. The
+Transposon1 position stays inferred from the nested design. The Addgene
+record is the next source to check for that position. The source review
+is in `catalogue/source_reviews/flea-pcr__10.7554+eLife.10565.json`.

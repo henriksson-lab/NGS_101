@@ -189,3 +189,19 @@ The associated RNA preview preserves a representative local RNA–cDNA
 hybrid from first-strand synthesis through template switching. The
 contact depicts a copied interval and does not assign native ends or a
 study primer footprint. [Published methods](https://elifesciences.org/articles/59303)
+
+## sBlock and SMART-Seq Stranded contacts (2026-12-20 review)
+
+🟢 The eLife v2 Results describe sBlock (IMMAGINA #SM8) as an anisomycin-based reagent that keeps
+nascent peptides on ribosomes; the Methods add it at 1× to treatments, lysis and wash buffers. Its
+formulation does not enter the RNA, the soluble DBCO-PEG4-biotin click, the library or the reads,
+so the graph hold on its formulation is closed as not applicable.
+
+🟡 The current Takara SMART-Seq Stranded Kit manual (634442–634444, rev. 082626, official Takara
+host, fetched 2026-12-20) gives the same regional layout as the 022819 revision used before:
+PCR1 adds full Illumina adapters with D5xx/D7xx indexes, the 5′ PCR Primer binds the SMART-Seq
+Stranded Adapter region and the 3′ PCR Primer the scN6-associated region, Read 1 is antisense to the
+RNA and Read 2 begins with three adapter-derived bases. 🔴 Neither revision prints the scN6, scTSO or
+PCR1/PCR2 primer sequences, so the occupied library contacts stay open and the RNA-seq graph remains
+held on `stranded_library_contacts`. Resolving it needs a Takara disclosure of those oligo bodies,
+or matched raw reads (SRR13452134) that establish the Read 1 entry and Read 2 start.

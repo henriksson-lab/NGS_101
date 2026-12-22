@@ -20,7 +20,13 @@ The diagram represents this original method, using its Supplemental Figure S1.
   `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC`.
   The original P7 primer is
   `CAAGCAGAAGACGGCATACGAGAT[BARCODE]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`.
-  The diagram leaves the selected barcode and its width unassigned.
+  🟡 This is the design of Illumina's "Index PCR Primers" family, printed as
+  `CAAGCAGAAGACGGCATACGAGAT[6 bases]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`
+  (Illumina Adapter Sequences 1000000002694 v11, TruSeq DNA Methylation section;
+  on disk under `raisin-rna-seq__10.1016+j.cell.2020.08.003/`). The diagram
+  therefore draws a 6-nt i7 index, using Index 1 (primer strand `CGTGAT`,
+  sample sheet `ATCACG`) as an inferred representative. 🔴 Qin 2016 does not
+  print which index each dataset carried.
 - 🟢 Methods, “Construction of RNA-seq libraries” (JATS line 191), describe
   NaOH RNA hydrolysis, neutralization, cDNA cleanup, ligation of **5′-adenylated,
   3′-blocked** R1R to the cDNA 3′ end, and Phusion PCR. The ligated strand is
@@ -88,5 +94,5 @@ The indexed P7 daughter has a full complementary copy of the P5
 primer. The P5 daughter carries the complementary R2R interval
 for the P7 primer. Both contacts are shown on the strands derived
 from the printed primers. The founders have asymmetric ends and the
-selected sample index and its width remain open.
+drawn 6-nt i7 index is an inferred representative (Illumina Index 1).
 [Qin et al., Methods and Supplemental Figure S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4691826/)

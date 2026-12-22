@@ -1,4 +1,5 @@
 """Canela et al. END-seq model."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -7,29 +8,23 @@ from chemdraw import Construct, Scene, Segment, feature
 from end_capture import UserHairpin
 from protocol_model import molecule, role
 import illumina as il
-from pcr import PCRGeometry
-from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from topology import HairpinTopology
 import seqprimers as sp
 
 TITLE = "END-seq — direct capture of DNA double-strand-break ends"
 NOTES = "01_end-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1016/j.molcel.2016.06.034">Canela et al., <i>Molecular Cell</i> (2016)</a>.'
+SOURCE_FIGURE = "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516302921-gr1_lrg.jpg"
 SUMMARY = ("The single read starts at the processed break-derived genomic end. The "
            "published runs use 50 or 75 bases, with index acquisition unassigned. The "
            "opening captured DNA already carries the first hairpin attached in agarose. "
            "That attachment and subsequent biotin capture are in the full preparation. "
            "The compatible Read 1 site lies in the retained arm after USER opening.")
 PCR_CYCLES = 16
-SHOW_READ_CONTENT = False
-READ_SPECS = (
-    sp.read_spec("Read 1", "50 (HiSeq 2500) or 75 (NextSeq 500)", "The first retained base is at the processed break end. Strand is assigned by alignment of the single-end read.", "include"),
-    sp.read_spec("Index 1 (i7)", "unassigned", "Acquisition unassigned", "undetermined"),
-    sp.read_spec("Index 2 (i5)", "unassigned", "Acquisition unassigned", "undetermined"),
-    sp.ReadContent("Read 2", "—", "not acquired", "No — not sequenced"),
-)
-CAVEAT = "The paired USER-opened paths are inferred from the source hairpins and dA junctions. Actual outer PCR ends and index members/widths are unassigned; the source specifies single-end sequencing, not acquired dual-index or paired-end reads. Blunting deliberately erases the original overhang chemistry. Read 1 starts at the first base retained at the processed break end."
+CAVEAT = ("The TruSeq finishing arms are inferred using the compatible primer family reported in the 2019 ""END-seq follow-up. The 2016 index widths and selected orders remain unassigned.")
 A1 = UserHairpin("ENDseq adaptor 1", "GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGUUTUTUUACACTCTTTCCCTACACGACGCTCTTCCGATCT", (33,35))
 A2 = UserHairpin("ENDseq adaptor 2", "GATCGGAAGAGCACACGTCUUUUUUUUAGACGTGTGCTCTTCCGATCT")
 A1_STEM_NT, A1_LOOP_NT = 31, 8
@@ -41,26 +36,39 @@ A2_TOPOLOGY = HairpinTopology(A2.name, A2.sequence, 0,
                               A2_STEM_NT + A2_LOOP_NT, A2_STEM_NT,
                               colour="var(--c-r2)")
 # The retained A1 arm is exactly the source-compatible Read1 priming site.
-# Other PCR-added ends/index architecture remain unassigned, not a generic shell.
+# The other retained arms define the founding PCR contacts with the flanking dA bases.
 A1_RETAINED = A1.sequence.rsplit("U", 1)[1]
 A2_RETAINED = A2.sequence.split("U", 1)[0]
 A1_OPPOSITE = A1.sequence.split("U", 1)[0]
 A2_OPPOSITE = A2.sequence.rsplit("U", 1)[1]
 if A1_RETAINED != il.TRUSEQ_READ1:
     raise ValueError("source A1 retained arm does not match the declared Read1 reference")
-FINAL_LIBRARY = Construct([
-    role("PCR-added P5-side outer end; physical primer unassigned"),
-    Segment("source USER-retained adaptor1 Read1 arm", A1_RETAINED, "r1"),
-    role("processed-break-to-sonication genomic insert; variable length"),
-    Segment("distal dA junction", "A"),
-    Segment("source USER-retained adaptor2 arm", A2_RETAINED, "r2"),
-    role("index-bearing PCR end; architecture/member/width unassigned", tag="cbc",
-         molecular_feature=feature("sample_index", "sample_index", "unknown")),
-], name="END-seq source-retained-arm endpoint; outer PCR ends unassigned")
+FINISHING_SOURCE = (
+    "Canela et al. 2016, END-seq Experimental Procedures, and the compatible TruSeq "
+    "index PCR family reported in the 2019 END-seq follow-up "
+    '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8170508/">Canela et al., Methods</a>. '
+    "The 2016 index members, widths and loaded primers are unassigned."
+)
+# Keep the constant blocks as printed in the 2019 END-seq Methods. The same
+# publication gives inconsistent lengths for the P7 index window, and the
+# 2016 work does not assign either index width.
+PCR_FORWARD = Construct((
+    Segment("P5 outer arm", il.P5, "p5", inferred=True),
+    role("i5-compatible index window", tag="cbc", inferred=True,
+         molecular_feature=feature("sample_i5", "sample_index", "unknown")),
+    Segment("TruSeq P5 priming arm", A1_RETAINED, "r1", inferred=True),
+), name="TruSeq P5 indexing family")
+PCR_REVERSE = Construct((
+    Segment("Reported P7 outer arm", "CAAGCAGAAGACGGCATACGAGA", "p7", inferred=True),
+    role("i7 index window", tag="cbc", inferred=True,
+         molecular_feature=feature("sample_i7", "sample_index", "unknown")),
+    Segment("TruSeq P7 priming arm", il.TRUSEQ_READ2, "r2", inferred=True),
+), name="TruSeq P7 indexing family")
 SEQ_PRIMERS = (sp.TRUSEQ["R1"],)
-if sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",)):
-    raise ValueError("source-retained END-seq Read1 site does not land")
-FINAL_CAPTION = "Source-retained USER arms flank the processed DSB-to-sonication insert. PCR-added outer ends and index architecture remain unassigned; no canonical dual-index shell is supplied."
+FINAL_CAPTION = (
+    "Inferred compatible TruSeq index-PCR product. The retained Read 1 arm starts the "
+    "single genomic read directly at the processed break. Actual study index assignments remain open."
+)
 SEQUENCING_INTRO = (
     "The source reports 50-base HiSeq 2500 or 75-base NextSeq 500 single-end runs. "
     "A compatible Read 1 reference lands in the source-retained adaptor 1 arm. "
@@ -68,12 +76,20 @@ SEQUENCING_INTRO = (
     "in the analysis belongs to the BLESS comparator. The mapped strand reports the "
     "processed break end after blunting. Exact loaded sequencing reagent and index cycles remain unassigned."
 )
-SEQUENCING_ENDING = ""
-SEQUENCING_UNAVAILABLE = "Index architecture/width and acquired index cycles remain unassigned; alternative biological read lengths are source-reported, not merged into one run."
 
 
-def retained_state(label, *names):
-    return molecule(label, tuple(role(n) for n in names))
+def retained_proximal_state(label, insert, *, distal_hairpin=False):
+    """Regional sequence along the break-to-shear path between any closed loops."""
+    parts = (
+        role("proximal biotinylated hairpin loop and opposite arm"),
+        Segment("proximal hairpin break-side arm", A1_RETAINED, "r1"),
+        role(insert),
+    )
+    if distal_hairpin:
+        parts += (Segment("distal dA", "A", inferred=True),
+                  Segment("distal hairpin arm", A2_RETAINED, "r2"),
+                  role("distal hairpin loop and opposite arm"))
+    return molecule(label, parts)
 
 
 def hairpin_state(adapter):
@@ -120,16 +136,22 @@ def oligos():
         rows.append(adapter.name+" — 5′-Phos-"+written+"-3′; U denotes USER-sensitive deoxyuridine")
     return tuple(rows)
 
-def prepared_end_state(label, region, *, tailed=False):
+def prepared_end_state(label, region, *, tailed=False, proximal_hairpin=False):
     """Regional duplex at the prepared end, with variable genomic bases."""
     scene = Scene()
     top = Segment(region, "X" * 16, placeholder=True)
     bottom = Segment("Opposing genomic strand", "x" * 16, placeholder=True)
     parts = [top]
+    opposite = [bottom]
+    if proximal_hairpin:
+        parts[:0] = [role("proximal biotinylated hairpin loop"),
+                     Segment("break-side adaptor 1 arm", A1_RETAINED, "r1")]
+        opposite.extend([Segment("break-side dA", "A", inferred=True),
+                         Segment("opposite adaptor 1 arm", A1_OPPOSITE, "r1")])
     if tailed:
         parts.append(Segment("Terminal dA", "A"))
     scene.strand("molecule", parts, label=label)
-    scene.anneal("opposing", [bottom], to="molecule", pair=(bottom.name, top.name))
+    scene.anneal("opposing", opposite, to="molecule", pair=(bottom.name, top.name))
     if tailed:
         scene.overhang("molecule", "Terminal dA", polarity="3-prime", owner="substrate",
                        text="3′ dA overhang at the prepared end")
@@ -166,25 +188,28 @@ def protocol_graph():
     a1=graph.input("a1","biotinylated P5 USER hairpin adaptor 1",MaterialKind.ADAPTER, state=hairpin_state(A1), chemical_state=A1_TOPOLOGY)
     ligase1=graph.input("ligase1","P5 hairpin ligase",MaterialKind.CATALYST)
     tagged=graph.product("tagged","P5-hairpin-tagged DSB ends",MaterialKind.MOLECULAR,
-                         state=retained_state("adaptor1-capped processed genomic break", "source adaptor1 hairpin cap", "break-adjacent genomic DNA"))
+                         state=retained_proximal_state("Adaptor 1-capped break, representative strand",
+                                                       "break-adjacent genomic DNA"))
     graph.react("ligate_a1","Ligate biotinylated P5 hairpin adaptor 1",
                 StepKind.LIGATION,
                 ((tailed1,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),
                  (ligase1,InputRole.CATALYST)),(tagged,),geometry=hairpin_ligation_geometry(tailed1.state,a1.state))
     gelase=graph.input("gelase","GELase for agarose digestion",MaterialKind.CATALYST)
     melting=graph.input("agarose_melting","agarose melting condition",MaterialKind.CONDITION)
-    recovered=graph.product("recovered","DNA recovered from the agarose plug",MaterialKind.MOLECULAR)
+    recovered=graph.product("recovered","DNA recovered from the agarose plug",MaterialKind.MOLECULAR,
+                            state=tagged.state)
     graph.react("recover_plug","Melt and digest agarose to recover tagged DNA",StepKind.EXTRACTION,
                 ((tagged,InputRole.TEMPLATE),(gelase,InputRole.CATALYST),(melting,InputRole.CONDITION)),(recovered,))
     shear=graph.input("shear_condition","Covaris sonication to150–200bp",MaterialKind.CONDITION)
-    fragments=graph.product("fragments","sheared P5-hairpin-tagged fragments",
-                            MaterialKind.MOLECULAR)
+    fragments=graph.product("fragments","sheared P5-hairpin-tagged fragments",MaterialKind.MOLECULAR,
+                            state=retained_proximal_state("Sheared tagged fragment, representative strand",
+                                                          "processed break to sonicated end"))
     graph.react("shear","Shear distal genomic DNA",StepKind.FRAGMENTATION,
                 ((recovered,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragments,))
     streptavidin=graph.input("streptavidin","MyOneC1 streptavidin beads (Invitrogen)",
                             MaterialKind.SELECTION)
     captured=graph.product("captured","captured P5-hairpin DSB fragments",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=fragments.state)
     untagged=graph.product("untagged","fragments lacking the biotinylated break end",
                            MaterialKind.WASTE)
     graph.react("capture","Enrich biotinylated break-end fragments",
@@ -195,18 +220,24 @@ def protocol_graph():
     distal_repair=graph.input("distal_repair_enzymes","T4DNApolymerase15U,Klenow5U,T4PNK15U",MaterialKind.CATALYST)
     repaired2=graph.product("repaired2","distal-end-repaired captured fragments",
                             MaterialKind.MOLECULAR,
-                            state=prepared_end_state("Repaired sonication end", "Distal genomic duplex"))
+                            state=prepared_end_state("Repaired sonication end", "Distal genomic duplex",
+                                                     proximal_hairpin=True))
     graph.react("repair_distal","Repair the sonicated distal ends",StepKind.END_REPAIR,
                 ((captured,InputRole.TEMPLATE),(distal_repair,InputRole.CATALYST)),(repaired2,))
     distal_tail=graph.input("distal_tailing_enzyme","Klenow exo-minus fragment15U",MaterialKind.CATALYST)
     tailed2=graph.product("tailed2","distal-dA-tailed captured fragments",
-                          MaterialKind.MOLECULAR, state=prepared_end_state("Distal dA-tailed captured DNA", "Distal genomic duplex", tailed=True))
+                          MaterialKind.MOLECULAR,
+                          state=prepared_end_state("Distal dA-tailed captured DNA", "Distal genomic duplex",
+                                                   tailed=True, proximal_hairpin=True))
     graph.react("tail_distal","Add 3-prime dA at distal fragment ends",StepKind.TAILING,
                 ((repaired2,InputRole.TEMPLATE),(distal_tail,InputRole.CATALYST)),(tailed2,))
     a2=graph.input("a2","P7 USER hairpin adaptor 2",MaterialKind.ADAPTER, state=hairpin_state(A2), chemical_state=A2_TOPOLOGY)
     ligase2=graph.input("ligase2","NEB Quick Ligation kit for adaptor2",MaterialKind.CATALYST)
     double_hairpin=graph.product("double_hairpin","two-hairpin captured fragment",
-                                 MaterialKind.MOLECULAR, state=retained_state("two un-opened hairpin caps", "adaptor1 hairpin", "processed-break-to-sonication DNA", "adaptor2 hairpin"))
+                                 MaterialKind.MOLECULAR,
+                                 state=retained_proximal_state("Two closed hairpins, representative strand",
+                                                               "processed break to sonicated end",
+                                                               distal_hairpin=True))
     graph.react("ligate_a2","Ligate P7 hairpin adaptor 2",StepKind.LIGATION,
                 ((tailed2,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),
                  (ligase2,InputRole.CATALYST)),(double_hairpin,),geometry=hairpin_ligation_geometry(tailed2.state,a2.state))
@@ -221,25 +252,61 @@ def protocol_graph():
         "Published Methods describe PCR after USER digestion. The diagram shows the retained "
         "PCR-addressable strands. A separate recovery or disposal of cleavage products before "
         "PCR is unassigned."))
-    forward=graph.input("pcr_forward","TruSeq PCR forward primer",MaterialKind.OLIGO)
-    reverse=graph.input("pcr_reverse","indexed TruSeq PCR reverse primer",MaterialKind.OLIGO)
-    polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    graph.react("index_pcr",f"Amplify the opened END-seq library for {PCR_CYCLES} source cycles",StepKind.PCR,
-                ((opened,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
-                    opened.state,reason="The selected DNA enters PCR after USER opens the two hairpins at native break-derived fragments. The source-retained Read 1 arm supports the sequencing reference. It does not locate either founding PCR primer on the recovered molecules."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
+    forward = graph.input("pcr_forward", PCR_FORWARD.name, MaterialKind.OLIGO,
+                          state=PCR_FORWARD, source=FINISHING_SOURCE, inferred=True)
+    reverse = graph.input("pcr_reverse", PCR_REVERSE.name, MaterialKind.OLIGO,
+                          state=PCR_REVERSE, source=FINISHING_SOURCE, inferred=True)
+    polymerase = graph.input("pcr_polymerase", "Library PCR polymerase", MaterialKind.CATALYST)
+    contacts = StrandPCRGeometry(
+        opened.state, (
+            PCRStrandContact("shear-to-break", forward.id, PCR_FORWARD, len(A1_OPPOSITE) + 1),
+            PCRStrandContact("break-to-shear", reverse.id, PCR_REVERSE, len(A2_RETAINED) + 1),
+        ),
+        "Both source-retained arms and the adjoining dA base pair to the 3′ ends of the candidate "
+        "TruSeq primers. The inferred 5′ tails supply the outer flow-cell ends.",
+    )
+    _, reverse_copy = contacts.bindings()
+    reciprocal = PrimerExtension(
+        reverse_copy.product("PCR reverse daughter"), PCR_FORWARD, len(A1_RETAINED),
+        "The full Read 1 arm is now available on the reverse copy. The next forward extension "
+        "copies the distal adapter and P7 tail.",
+    )
+    product = reciprocal.product()
+    insert, distal_arm, index, outer_arm = product.segments[len(PCR_FORWARD.segments):]
+    final = Construct((
+        *product.segments[:len(PCR_FORWARD.segments)],
+        replace(insert, name="Break-to-shear genomic insert"),
+        replace(distal_arm, name="P7 priming arm complement"),
+        replace(index, name="i7 index window"),
+        replace(outer_arm, name="P7 outer arm complement"),
+    ), name="Inferred END-seq TruSeq-indexed library")
+    amplified = graph.product("amplified_library", final.name, MaterialKind.LIBRARY, state=final,
+                              source=FINISHING_SOURCE, inferred=True)
+    graph.react("index_pcr", f"Complete the TruSeq library in {PCR_CYCLES} PCR cycles",
+                StepKind.PCR, ((opened, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                               (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (amplified,), geometry=contacts, source=FINISHING_SOURCE)
+    library = graph.product("library", "END-seq library retained for sequencing", MaterialKind.LIBRARY,
+                            state=amplified.state, inferred=True)
+    quantification = graph.product("library_quantification", "Library quantification aliquot",
+                                    MaterialKind.QC)
+    graph.react("allocate_quantification", "Reserve an aliquot for PicoGreen or qPCR quantification",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
+                (quantification, library), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(
+        quantification.id, Disposition.QC, "The original Methods report PicoGreen or qPCR. "
+        "The chosen assay and aliquot amount are unassigned for the selected preparation."
+    ))
+    graph.sequence(library, SequencingPlan(library=final,
                                           primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1",),
                                           read_uses={"Read 1": "include"},
-                                          unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="The original reports alternative50-base HiSeq2500 and75-base NextSeq500 single-end runs; exact index-cycle recipe is unassigned. Reference primer geometry does not assign actual loaded oligos."))
+                                          unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="The original reports 50-base HiSeq 2500 or 75-base NextSeq 500 single-end runs. The loaded primer and index acquisition settings are unassigned."))
     graph.declare_reviewed_scope((
         "genomic_dna","deproteinization_condition","deproteinize","repair_enzymes",
         "blunt","tailing_polymerase","tail_break","a1","ligase1","ligate_a1",
         "gelase","agarose_melting","recover_plug","shear_condition","shear","streptavidin","capture","repair_distal",
         "distal_repair_enzymes","distal_tailing_enzyme","tail_distal","a2","ligase2","ligate_a2","user","open_hairpins",
-        "pcr_forward","pcr_reverse","pcr_polymerase","index_pcr","library"),SOURCE)
+        "pcr_forward","pcr_reverse","pcr_polymerase","index_pcr","allocate_quantification","library"),SOURCE)
     return graph.require_publishable()
 
 # The bundle scraper splits this bracketed base modification into separate hits.

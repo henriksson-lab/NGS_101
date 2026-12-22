@@ -46,3 +46,45 @@ preserves the other seven eluates as members of the selected column and
 distinguishes the other measured column pools at the final transfer.
 Peer index assignments and recoveries remain open.
 [Published Supplementary Information](https://doi.org/10.1038/s41467-018-06355-2)
+
+### Retained NovaSeq input and native Adaptase junction
+
+The open molecular route now follows the representative product through
+all three SPRI cleanups, column pooling, and normalization for NovaSeq.
+The printed Table 2 primers establish both outer ends of that
+representative molecule. The exact nucleus and per-run index assignment
+remain open. The final pool shows the selected lineage among independently
+prepared libraries.
+[Published Supplementary Methods, Steps 17–26 and Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6147798/)
+
+The Results describe tailing and 3′ adapter ligation in the same
+Adaptase step. The method description reports a variable tail made
+from two nucleotides. It averages eight bases and appears at the start
+of Read 2. Its sequence and exact length remain open for the
+representative product. Neither the installed P7 primer sequence
+nor the alternative oligos in the cited Swift patent assign the
+native stub order or the first P7 binding footprint.
+[Published Results and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6147798/)
+· [Swift patent, US9896709B2](https://patents.google.com/patent/US9896709B2/en)
+
+The scNOMe protocol’s original reference list identifies Swift
+**PRT-018 Adaptase Protocol Rev. 2** for the same module family.
+The snmC-seq2 paper gives catalogue number 33096 and leaves its own
+manual revision unspecified. The Swift host currently fails to resolve
+and Wayback and Arquivo searches did not locate the PDF.
+Download request #218 tracks this historical guide.
+[scNOMe reference 4](https://s3.amazonaws.com/protocols-files/public/83706ed0a7fe5af737522c77e2f080255c67f37d78b6aa199683a94917302a09/b2drbbnkx.pdf)
+· [Original Swift PDF locator](https://swiftbiosci.com/wp-content/uploads/2019/11/PRT-018-Adaptase-Protocol-Rev-2.pdf)
+
+## Adaptase stub drawn as an inferred TruSeq Read 2 site, 2026-12-20
+
+🟡 The Adaptase adapter stub is now drawn as `{{= snmc_seq2.ADAPTASE_STUB }}`,
+marked inferred. Two published facts support it. The Results place the
+two-nucleotide synthetic tail at the beginning of reverse reads, so the
+standard Illumina Read 2 primer must end where the tail begins. The 3′ end of the
+printed Table 2 P7 primer also matches the first 27 bases of the TruSeq Read 2
+primer. The indexing PCR therefore uses exact geometry for both printed primers.
+Swift does not print the stub. Its exact 5′ end chemistry and any bases beyond
+the Read 2 site stay open until the historical guide is recovered (request #218).
+The tail stays a variable placeholder because its sequence and length vary.
+[Published Results and Supplementary Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6147798/)

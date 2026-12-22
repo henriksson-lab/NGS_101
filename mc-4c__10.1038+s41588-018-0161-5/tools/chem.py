@@ -42,6 +42,15 @@ HS2_REV_CONTACT = ('The printed HS2 reverse primer matches one contiguous site i
                    'reference viewpoint. The selected regional template carries that interval. '
                    'Forward-primer occupancy and complete native concatemers remain open.')
 AUTHORITY='Publishedauthor-institute2018mainMethods1602–1653/1670–1682;publishedSI1S1/S5p12;actualTable2MOESM4ZIP/XMLHS2C4:G4.3originals, no regular4C/2019companionrecipe inherited.'
+PORETOOLS_RELEASE = 'https://pypi.org/project/poretools/0.6.0/'
+ALLAHYAR_DISSERTATION = (
+    'https://pure.tudelft.nl/ws/portalfiles/portal/47249226/dissertation_Amin_ALLAHYAR.pdf'
+)
+LATER_MC4C = (
+    'https://www.hubrecht.eu/app/uploads/2017/11/Multi-contact-4C_-long-molecule-'
+    'sequencing-of-complex-proximity-ligation-products-to-uncover-local-cooperative-'
+    'and-competitive-chromatin-topologies.pdf'
+)
 def scene(label,seq=None):
     s=Scene();s.strand('source',[Segment(label,seq or'[whole source oligo unassembled]',placeholder=seq is None)]);return s
 
@@ -66,7 +75,8 @@ def protocol_graph():
          (b.cond('reverse_crosslink_conditions','Delegated regular 4C reversal; exact MC-4C conditions unassigned'),),
          product='Released primary ligation DNA and reversal companions before precipitation',
          state=b.x.state)
-    clean(b,'first_precip','Actual20ulPbeads/2mlisopropanol/2x80percentEtOH/resuspendsecondaryrestrictionbuffer','Actual20ulNucleoMagPbeads')
+    clean(b, 'first_precip', 'Recover released contact DNA on P-beads',
+          'NucleoMag P-beads used after reversal of cross-links', retained_state=b.x.state)
     b.op('hindiii','SourceHS2HindIIIsecondarydigestovernight/heatinactivate',S.DIGESTION,(b.stock('hindiii_stock','ActualHindIII'),b.cond('hindiii_conditions','Sourceappropriatebuffer/overnight; Man1ASacIalternativeoutsidegraph')), state=ligation_tips(HINDIII))
     b.op('circularize', 'Circularize secondary HindIII fragments by dilute ligation',
          S.CIRCULARIZATION,
@@ -76,8 +86,15 @@ def protocol_graph():
              statement='The selected HS2 secondary digestion and dilute ligation support a representative HindIII-end closure.'),
          state=class_scene('circle'),
          product='Closed multi-contact class plus other ligation material; example circle shown')
-    clean(b,'circle_precip','Pbeads10ulperml/2x80percentEtOH','ActualNucleoMagPbeadallocation');clean(b,'column','QiagenPCRpurificationremovesresidualPbeads','ActualsourceQiagenPCRpurificationcolumn/reagents')
-    b.split('cas9_template','Actual20ugtemplateallocatedfrompreparedMC4Cstock','Actual20ugCas9input','ActualuntransferredMC4Cstock');template=b.x;rnps=[]
+    clean(b, 'circle_precip', 'Recover circularization products on P-beads',
+          'NucleoMag P-bead allocation', retained_state=b.x.state)
+    clean(b, 'column', 'Remove residual P-beads from the recovered template',
+          'Qiagen PCR purification supplies', retained_state=b.x.state)
+    b.split('cas9_template', 'Allocate template from the recovered MC-4C stock',
+            '20 µg template for the source depletion reaction',
+            'Untransferred MC-4C stock', state=b.x.state)
+    template = b.x
+    rnps = []
     for name in ('gRNA_A_template','gRNA_VP_template','gRNA_B_template'):
         key=name.lower();stock=g.input(key+'_pcr_source','Actualoverlap-PCRpreparedstock; Table2DNAforwardtemplate andcommonreversebodyunassembled',K.MOLECULAR)
         f=g.product(key+'_forward','ActualTable2DNAforwardprimer, NOTfunctionalRNAguide',K.OLIGO,state=scene(name,ORDERS[name]));r=g.product(key+'_reverse','Actualsourceoverlapreverseprimer; citedNakayamaoriginalbodyunassembled',K.OLIGO,state=scene('wholeoverlapreverseunassembled'));mix=g.product(key+'_reaction','Actualsame-stockPCRcatalyst/NT/buffer, wholeformulationunassembled',K.MOLECULAR)
@@ -94,11 +111,7 @@ def protocol_graph():
     b.op('cas9_inactivate','Add1/25vol10percentSDS70C5min',S.QUENCHING,(b.cond('cas9_stop','ActualsourceSDSprogramme'),));clean(b,'cas9_clean','.6xAMPure',retained_state=class_scene('linearized'))
     aliquots=tuple(g.product('pcr_template_'+str(i),'Actual100ngtemplateallocationfor25ulPCR'+str(i),K.MOLECULAR,state=b.x.state)for i in range(96));rest=g.product('pcr_template_rest','ActualuntransferredCas9-treatedtemplatestock',K.MOLECULAR)
     g.react('allocate96','Source96separate100ngtemplatesfromonepreparedstock',S.SPLIT,((b.x,R.TEMPLATE),),aliquots+(rest,));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualstockremainder, quantity/yieldunassembled.'));products=[]
-    amplicon_state = Scene.duplex(
-        [Segment('Amplified native concatemer; length, sequence and occupied ends unresolved',
-                 'XXXXXXXX', placeholder=True)],
-        label='Representative PCR duplex class',
-    )
+    amplicon_state = class_scene('amplicon')
     forward = Construct([Segment('HS2 forward', ORDERS['FWD'])], name='HS2 forward primer')
     reverse = Construct([Segment('HS2 reverse', ORDERS['REV'])], name='HS2 reverse primer')
     for i,start in enumerate(aliquots):
@@ -126,9 +139,27 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(excluded, 'Outside the recovered Pippin fraction. Molecular composition and recovery remain unassigned.')
     b.x = selected
-    b.op('ont_finish','HistoricalONTkitfinish:SQK-NSK007/LSK108/LSK208, actualper-runchoiceunassembled',S.MAGIC,(b.stock('ont_kit','ActualhistoricalONTpreparedlibraryreagents; adapter/motor/NT/catalystformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Sourcehistoricalkitoptions, no exactkit-flowcellpairing or borrowedcurrentONTconstructor.')
-    b.split('loading','Actualsequencingallocation, amount/runpoolingunassembled','ActualNGScontribution','Untransferredlibraryclasses/stock, fateunassembled')
-    lib=g.product('library','ActualMC4CMinIONlong-DNAlibraryclass, wholeends/moleculesunassembled',K.LIBRARY);g.react('load','SourceMinIONR9/R9.4/R9.5alternatives, actualassignmentunassembled',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMinIONlongreadendpoint. Exacthistoricalkit-flowcellmapping/adapters/endproducts/readlengthunassembled; PCR/read-ligation/duplicatefilteringcomputational. Far-cis/transfragmentfingerprintsNOTsyntheticUMIs.'))
+    library_view = class_scene('ont')
+    b.op('ont_finish', 'Attach ONT kit adapters to the selected amplicons', S.MAGIC,
+         (b.stock('ont_kit', 'ONT library kit reagents (SQK-NSK007, SQK-LSK108 or SQK-LSK208)',
+                  K.MOLECULAR, R.STRUCTURAL),),
+         product='Selected HS2 amplicons carrying ONT kit adapters (adapter sequence not published by ONT)',
+         reason='The defining method reports SQK-NSK007, SQK-LSK108 and SQK-LSK208 without assigning a kit '
+                'to each HS2 run. ONT does not publish the full adapter or motor assembly of these kits. Read-start templates (ONT Dorado for LSK109; read-derived Porechop for NSK007) share the R9-era sequenced start AATGTACTTCGTTCAGTTACGTATTGCT, but with no kit assigned, and SQK-LSK208 a 2D hairpin kit, no adapter end is drawn.',
+         state=library_view)
+    b.split('loading', 'Allocate the prepared library for sequencing',
+            'Library supplied to MinION', 'Untransferred library fraction (later use not described)',
+            state=library_view)
+    lib = g.product('library', 'MinION library of HS2 amplicons with ONT kit adapters',
+                    K.LIBRARY, state=library_view)
+    g.react('load', 'Load the library on the historical MinION flow cell', S.GENERIC,
+            ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=("Sequencing output",),
+        read_uses={"Sequencing output": "include"},
+        limitation=("The paper lists SQK-NSK007, SQK-LSK108 and SQK-LSK208 without assigning a kit to the HS2 runs; "
+                    + "ONT does not publish the full adapter or motor assembly of these kits. Read-start templates (ONT Dorado for LSK109; read-derived Porechop for NSK007) share the R9-era sequenced start AATGTACTTCGTTCAGTTACGTATTGCT, but with no kit assigned, and SQK-LSK208 a 2D hairpin kit, no adapter end is drawn. "
+                    "Either amplicon strand can lead through the pore. Contact and duplicate filtering follows sequencing.")))
     g.add_source_item(SourceItem('scope','PublishedTable2HS2DNAguide-template-forwardoligos retainedasDNA, notinferredfullfunctionalRNA. Threeactual600ngRNA/15pmolCas9/300ulpreincubationsaddedto20ugMC4Ctemplate.','96actual100ngtemplatealiquots/96PCRpool/selected1mL andphysicalPippinrange; no copiedwholetemplateor computationalfilterdrawnaswetstep.'));return _publication_scope(g)
 
 def selftest():
@@ -143,6 +174,17 @@ def selftest():
             v=x.find('s:v',ns)
             if v is not None and x.attrib.get('t')=='s':cells[x.attrib['r']]=ss[int(v.text)]
         for field,col in zip(('FWD','REV','gRNA_A_template','gRNA_VP_template','gRNA_B_template'),'CDEFG'):c('OriginalHS2wholeDNA '+field,cells[col+'4'],ORDERS[field])
+    amplicon_states = ('pcr0_product', 'pcr_pool', 'pcr_cleanup_size_kept', 'pippin_product')
+    carried_ends = []
+    for material in amplicon_states:
+        parts = g.materials[material].state.strands['top'].segs
+        carried_ends.append((parts[0].top, parts[-1].top))
+    c('Both primer-derived boundaries survive through pooling and size selection',
+      carried_ends, [(ORDERS['FWD'], revcomp(ORDERS['REV']))] * len(amplicon_states))
+    c('Recovery carries the primary contacts and then the circular template',
+      (g.materials['first_precip_kept'].state is g.materials['first_ligation_product'].state,
+       g.materials['cas9_template_selected'].state is g.materials['circularize_product'].state),
+      (True, True))
     c('Source-qualified page passes normal gate',g.publishable,True);c.report()
 
 
@@ -209,10 +251,10 @@ def class_scene(kind):
         parts=[Segment('HS2 FWD primer-derived end',ORDERS['FWD'],'r1')]+contact_parts()+[
             Segment('HS2 REV primer-derived end',revcomp(ORDERS['REV']),'r2')]
     elif kind=='ont':
-        parts=[role('historical ONT end; unresolved',inferred=True),
-            Segment('HS2 FWD boundary',ORDERS['FWD'],'r1')]+contact_parts()+[
-            Segment('HS2 REV boundary',revcomp(ORDERS['REV']),'r2'),
-            role('other ONT end; unresolved',inferred=True)]
+        # View boundaries are the published HS2 primer-derived amplicon ends. The
+        # historical ONT end structures are unassigned (kit not stated) and sit in separate rows.
+        parts=[Segment('HS2 FWD boundary',ORDERS['FWD'],'r1')]+contact_parts()+[
+            Segment('HS2 REV boundary',revcomp(ORDERS['REV']),'r2')]
     elif kind=='linearized':
         parts=[role('VP-cut to FWD interval',inferred=True)]+contact_parts()+[
             Segment('Mouse HS2 reverse-primer window', revcomp(HS2_REV_REFERENCE), inferred=True),
@@ -224,6 +266,11 @@ def class_scene(kind):
     if kind == 'concatemer':
         sc.junction('top', 'viewpoint end toward contacts', 'first DpnII ligation junction',
                     'new phosphodiester bond on the reference strand')
+    if kind=='ont':
+        sc.strand('ont5',[role('ONT kit adapter at the FWD end; sequence not published by ONT',inferred=True)],
+                  label='ONT end joined at the FWD end; the left view edge is the primer-derived amplicon end, not the physical terminus')
+        sc.strand('ont3',[role('ONT kit adapter at the REV end; sequence not published by ONT',inferred=True)],
+                  label='ONT end joined at the REV end; the right view edge is the primer-derived amplicon end, not the physical terminus')
     if kind=='linearized':sc.note('bottom','Representative reopened contact template. The mouse HS2 reverse-primer window is shown. Other products and uncut circles may persist.')
     return sc
 
@@ -254,7 +301,7 @@ def molecular_walkthrough():
     step('7 · Pool all 96 products; clean 1 ml and select 1.5–8 kb','amplicon',
          'The source pools after PCR, selects 1 ml for 0.6× AMPure cleanup/size selection, then uses Pippin HT to retain 1.5–8 kb products. Source fragment filters affect which long molecules reach sequencing; they do not introduce molecular barcodes.')
     step('8 · Historical ONT preparation and MinION sequencing','ont',
-         'The publication lists SQK-NSK007, SQK-LSK108 or SQK-LSK208 and the contemporary R9/R9.4/R9.5 flow cells. It does not establish their assignment for this displayed molecule. Bracketed adapter/motor/end classes mark that unresolved boundary; no current ONT adapter recipe is substituted. Long reads preserve several contact junctions; computational far-cis/trans-fragment fingerprints are not synthetic UMIs.')
+         'The publication lists SQK-NSK007, SQK-LSK108 or SQK-LSK208 and the contemporary R9/R9.4/R9.5 flow cells. It does not say which kit produced the displayed HS2 runs, and oNT does not publish the full adapter or motor assembly of these kits. Read-start templates (ONT Dorado for LSK109; read-derived Porechop for NSK007) share the R9-era sequenced start AATGTACTTCGTTCAGTTACGTATTGCT, but with no kit assigned, and SQK-LSK208 a 2D hairpin kit, no adapter end is drawn. The bracketed end rows stand for those adapters. Later-kit adapter sequences from the current ONT Chemistry Technical Document are not substituted for these earlier kits. Long reads preserve several contact junctions; computational far-cis/trans-fragment fingerprints are not synthetic UMIs.')
     return w
 
 
@@ -266,41 +313,69 @@ def render_page():
 
     g = protocol_graph()
     materials = g.materials
+    library = materials['library']
     workflow = Workflow(MolecularState(
         'Prepared DpnII-cut chromatin fragments',
         tuple(materials['first_digest_product'].state.rows())), track_graph=False)
     for title, material in (
         ('Join nearby fragments into a primary contact concatemer', 'first_ligation_product'),
+        ('Release and recover the contact DNA from cross-linked chromatin', 'first_precip_kept'),
         ('Digest with HindIII to create the secondary ends', 'hindiii_product'),
         ('Circularize the multi-contact fragment', 'circularize_product'),
         ('Recover the treated template after Cas9 cleavage', 'cas9_clean_kept'),
         ('Amplify outward from the HS2 viewpoint', 'pcr0_product'),
-        ('Retain the selected long products from the PCR pool', 'pippin_product'),
+        ('Recover amplified products from the PCR pool on AMPure beads', 'pcr_cleanup_size_kept'),
+        ('Retain the 1.5–8 kb Pippin HT fraction', 'pippin_product'),
+        ('Attach ONT kit adapters to the selected amplicons for MinION',
+         'ont_finish_product'),
+        ('Present the prepared library for MinION sequencing', 'library'),
     ):
         workflow.react(title, materials[material].state.rows())
+    workflow.graph_sequencing_endpoint = library.id in g.sequencing
     return assemble_page(g, [
         head('MC-4C'),
-        '<main class="wrap" data-protocol-complete="true"><h1>MC-4C</h1>'
+        '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>MC-4C</h1>'
         '<p>Read successive chromatin contacts on a long DNA molecule anchored at the HS2 viewpoint.</p>'
-        '<p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining article</a></p>',
-        '<section id="sequencing-readout"><h2>MinION readout</h2>',
-        sp.read_spec_table((sp.read_spec('Sequencing output', 'Variable',
+        '<p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining article</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2>Retained molecular route</h2>',
+        '<p>Joining nearby fragments records the contacts. Secondary digest and '
+        'circularization retain a multi-contact template. HS2 viewpoint PCR bounds the '
+        'products and Pippin HT selects long amplicons for historical MinION library preparation.</p>',
+        workflow_panel(workflow, caption='Selected mouse fetal-liver HS2 route'),
+        '<details><summary>Detailed selected route and historical sequencing options</summary>',
+        workflow_panel(molecular_walkthrough(), caption='Detailed representative HS2 route'),
+        '</details>',
+        '<details><summary>Complete preparation, independent PCR allocations and material outcomes</summary>',
+        WorkflowSection('Actual physical preparation and fractions'), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>MinION readout</h2>',
+        sp.read_spec_table((sp.read_spec(g.sequencing[library.id].acquired_roles[0], 'Variable',
             'Several ligated contact fragments in one HS2-anchored long read', 'include'),),
             'Read analysis classifies junctions and uses far-cis or trans fragment combinations '
             'as duplicate fingerprints. No synthetic UMI is assigned.'),
-        panel(materials['pippin_product'].state.rows(), cls='long',
-              caption='INFERRED — size-selected HS2 amplicon before historical ONT '
-                      'preparation. A long read can span several joined contact fragments. '
-                      'The exact genomic segments, ONT ends and read-entry direction remain open.'),
-        caveat('The selected fetal-liver HS2 route yields a size-selected PCR pool before '
-               'historical ONT preparation. The original source reports multiple historical '
-               'kits and flow cells. The assignment for this library remains unresolved.'),
-        '</section>', '<h2>Retained molecular route</h2>',
-        '<p>Joining nearby fragments records the contacts. Secondary digest and '
-        'circularization retain a multi-contact template. After in vitro template '
-        'processing, HS2 viewpoint PCR bounds the products and size selection keeps '
-        'the long amplicons for MinION sequencing.</p>',
-        workflow_panel(workflow, caption='Selected fetal-liver HS2 route'),
+        panel(library.state.rows(), cls='long',
+              caption='INFERRED — MinION library with the retained HS2 amplicon. '
+                      'The bracketed ends are the ONT kit adapters, whose sequences ONT '
+                      'does not publish; either strand can lead through the pore.'),
+        caveat('The three matched ENA runs identify the MinION platform. The defining paper '
+               'names three historical kit options and three flow-cell models but does not '
+               'assign a kit or flow cell to each HS2 run.'),
+        '<p>The study exported one call per FAST5 with Poretools 0.6.0. The export '
+        'prefers the 2D call when present. Otherwise it selects the available template '
+        'or complement call, choosing the one with the lower estimated error when both '
+        'are present. A submitted FASTQ record can therefore represent either strand '
+        'or a combined call. '
+        f'<a href="{PORETOOLS_RELEASE}">Poretools 0.6.0 release</a></p>',
+        '<p>The downstream software uses primer orientation to validate reads and split '
+        'some ligated reads into separate contact records. These records are analysis '
+        f'products. <a href="{ALLAHYAR_DISSERTATION}">Allahyar, §7.3</a></p>',
+        '</section>',
+        '<details><summary>Later MC-4C library preparation</summary>',
+        '<p>The 2020 protocol specifies SQK-LSK109 and no shearing after Pippin selection. '
+        'It reuses the 2018 study deposit for its walkthrough. The selected HS2 runs '
+        'follow the historical kit options above. '
+        f'<a href="{LATER_MC4C}#page=20">Vermeulen et al., steps 63–64</a></p></details>',
         '<details><summary>HS2 primer contact and published DNA orders</summary>',
         '<p>The reverse primer matches a contiguous mouse reference window in the '
         '<a href="https://github.com/aallahyar/MC-4C_Processed-Datasets/blob/d04613670c559a2a62d6f7161a09397eff710b2d/MC4C_LVR-HS2_run-info.txt">authors’ fetal-liver HS2 run record</a>. '
@@ -309,11 +384,7 @@ def render_page():
         table(('DNA oligo','Whole source ordering'), tuple((name, ORDERS[name])
             for name in ('FWD','REV','gRNA_A_template','gRNA_VP_template','gRNA_B_template'))),
         '<p>The guide-template rows are partial DNA orders. Full guide RNA bodies are unresolved.</p></details>',
-        '<details><summary>Detailed selected route and historical sequencing options</summary>',
-        workflow_panel(molecular_walkthrough(), caption='Detailed representative HS2 route'),
-        '</details>',
-        '<details><summary>Complete preparation, independent PCR allocations and material outcomes</summary>',
-        WorkflowSection('Actual physical preparation and fractions'), '</details></main>',
+        '<p class="research-notes"><a href="01_mc-4c.html">Research notes</a></p></main>',
     ])
 
 if __name__=='__main__':selftest()

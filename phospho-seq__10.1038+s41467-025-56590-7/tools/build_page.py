@@ -7,62 +7,69 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import Scene, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
-from protocol_views import handoff_section
+from protocol_views import SequencingReadout, handoff_section
 
 OUT = HERE.parent / "phospho-seq.html"
 
 
 def render() -> str:
     graph = chem.protocol_graph()
-    read_names = {
-        "Read 1": ("Accessible-chromatin fragment end in ATAC. Exact tag intervals open.",
-                   "Include ATAC sequence"),
-        "Index 1 (i7)": ("Sample/library index. The paper prints indexed P7 tag primer families.",
-                         "Demultiplex"),
-        "Index 2 (i5)": ("16-base cell barcode in the compatible 10x scATAC v1.1 layout.",
-                         "Extract cell barcode"),
-        "Read 2": ("Opposite accessible-chromatin fragment end in ATAC. Exact tag intervals open.",
-                   "Include ATAC sequence"),
-    }
-    reads = tuple(sp.ReadContent(read, str(cycles), *read_names[read])
-                  for read, cycles in chem.READ_LENGTHS.items())
-    endpoints = Scene()
-    for key, label in (("atac_library", "ATAC DNA"),
-                       ("tsb_library", "TotalSeq-B antibody tag"),
-                       ("tsa_library", "TotalSeq-A hash tag")):
-        endpoints.strand(key, list(graph.materials[key].state), label=label)
+    readouts = (
+        ("ATAC fragments", SequencingReadout(
+            "atac_production",
+            note="Read 1 and Read 2 enter opposite ends of the accessible DNA fragment. "
+                 "The bead barcode in i5 identifies the cell.",
+            caption="Same-kit scATAC v1.1 endpoint inferred for the selected ATAC library.",
+        )),
+        ("TotalSeq-B antibody tags (ADT)", SequencingReadout(
+            "tsb_production",
+            note="In the compatible layout, Read 2 spans the two intrinsic UMI parts "
+                 "and the 15-base antibody barcode between them. The bead barcode in "
+                 "i5 links the tag to the same cell as its ATAC fragments.",
+            caption="Inferred BOB capture product carrying the study's printed D7xx primer family.",
+        )),
+        ("TotalSeq-A sample hash tags (HTO)", SequencingReadout(
+            "tsa_production",
+            note="Read 1 enters the BOA-derived bridging identifier followed by a dT "
+                 "tract. The hash barcode identifies the hashed input. The bead barcode "
+                 "in i5 identifies the cell.",
+            caption="Inferred BOA capture product carrying the study's printed RPxx primer family.",
+        )),
+    )
     return "\n".join((
-        head(chem.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        head(chem.TITLE), '<div class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true">',
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE),
         '<p>The same cells supply ATAC fragments, intracellular antibody tags '
         'and sample-hashing tags. The three libraries are prepared separately '
-        'before pooling for sequencing.</p>',
-        '<section id="sequencing-readout"><h2>Sequencing readout</h2>',
-        sp.read_spec_table(reads, "Published mixed-library NextSeq 550 cycle counts. "
-                   "The same-kit guide supports the ATAC cell-barcode location. Exact "
-                   "read-primer positions and tag-read cycle boundaries remain open."),
-        panel(endpoints.rows(), cls="long",
-              caption="INFERRED — the three sequenced library regions are shown separately. "
-                      "The ADT barcode identifies the antibody, and the HTO barcode "
-                      "identifies the hashed sample. The antibody tag carries its own "
-                      "10+9-base UMI. The sample hash acquires the BOA-derived identifier."),
-        '</section>', '<h2>Retained molecular routes</h2>',
-        '<p>Tagmentation provides the accessible-DNA fragment ends. In the GEM, '
-        'the bead oligo supplies a cell barcode, and BOA or BOB couples tags to '
-        'the capture chemistry. The first SPRI split keeps ATAC DNA on beads '
-        'and retains the tags in the saved supernatant. The ATAC, '
-        'antibody-tag and hash libraries then receive separate PCR amplification.</p>',
+        'and pooled before sequencing.</p>',
+        '<h2>Retained molecular routes</h2>',
+        '<p>Tagmentation attaches compatible arms to opposite genomic strands. '
+        'GEM extension adds the bead-derived P5 and cell barcode to ATAC fragments '
+        'and copies tags through the BOA or BOB bridge. The first SPRI split keeps '
+        'ATAC DNA on beads and retains tags in the saved supernatant. Each library '
+        'then receives its own indexed P7 end during PCR.</p>',
         protocol_graph_panels(graph, cls="long", collapse_precursors=True,
                               first_view=(("tagmented_cells", "stained_cells"),
                                           ("barcoded_products", "gems"),
                                           ("atac_branch", "silane_eluate"),
-                                          ("atac_library", "atac_branch"),
-                                          ("tsa_amplicon", "tsa_input"),
-                                          ("tsb_amplicon", "tsb_input"))),
+                                          ("atac_first_copy", "atac_branch"),
+                                          ("atac_amplicon", "atac_first_copy"),
+                                          ("atac_library", "atac_amplicon"),
+                                          ("tsa_first_copy", "tsa_input"),
+                                          ("tsa_amplicon", "tsa_first_copy"),
+                                          ("tsb_first_copy", "tsb_input"),
+                                          ("tsb_amplicon", "tsb_first_copy"))),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>The published NextSeq 550 run pools 65% ATAC, 25% ADT and 10% HTO '
+        'and uses 34/8/16/34 cycles in Read 1/i7/i5/Read 2 order. The i7 words '
+        'vary by library. The instrument’s i5 workflow determines the reported '
+        'barcode orientation.</p>',
+        *(f'<h3>{label}</h3>\n' + readout.render_library(graph) for label, readout in readouts),
+        '</section>',
         '<details><summary>Oligo orders, bridge evidence and sequencing handoff</summary>',
         info(chem.CAVEAT), handoff_section(graph),
         '<h3>Oligo orders</h3><seq>', *oligo_rows(chem.oligos()), '</seq>',

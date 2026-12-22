@@ -10,9 +10,9 @@ from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
-AUTHORITY = ("Anders et al. 2014, associated manuscript PMC4189815, Methods for the selected "
-             "bio-JQ1 routes, and published Supplementary Methods p. 3 for the affinity probe. "
-             "The full published Methods remain to be checked.")
+AUTHORITY = ("Anders et al. 2014, published Online Methods (user browser download 2026-12-20) for the "
+             "selected bio-JQ1 routes, and published Supplementary Methods p. 3 for the affinity probe. "
+             "The associated manuscript PMC4189815 carries the same capture text.")
 LIBRARY_SOURCE = ("Marson et al. 2008 Supplemental Data p. 7, ChIP-seq Sample Preparation; "
                   "Illumina Adapter Sequences 1000000002694, Legacy Genomic DNA")
 MARSON_SUPPLEMENT = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867408009380-mmc1.pdf"
@@ -106,9 +106,9 @@ def preparation_graph(route='in_vivo'):
     if route not in ('in_vivo','in_vitro'):raise ValueError('Select a sourceJQ1route, notAT7519/psoralenrecipeinheritance')
     g=ProtocolGraph('Chem-seq, MM1.S bio-JQ1, '+route,authority=AUTHORITY,representation='published_instance')
     cells=g.input('cells','Exponentially growing MM1.S cells, 200 million per in vivo sample',K.BIOLOGICAL,primary=True);b=Trace(g,cells)
-    g.add_source_item(SourceItem('source_version','The final paper is titled Genome-wide localization of small molecules. The author manuscript is titled Genome-wide determination of drug localization.','The preparation follows the author manuscript. Published Supplementary Methods p. 3 identifies the probe. The final Methods remain open.'))
+    g.add_source_item(SourceItem('source_version','The final paper is titled Genome-wide localization of small molecules. The author manuscript is titled Genome-wide determination of drug localization.','The published Online Methods were read and give the same capture, wash, elution and recovery text as the author manuscript. Published Supplementary Methods p. 3 identifies the probe.'))
     g.add_source_item(SourceItem('molecular_relations','Biotin is covalently linked to JQ1. The probe binds BET proteins, formaldehyde fixes the associated chromatin, and streptavidin captures the biotin.','Probe occupancy and the exact crosslinks remain unassigned.'))
-    g.add_source_item(SourceItem('finishing_scope','Manuscript Methods references 34 for DNA purification and 33 for sequencing.','Reference 33 describes modified Solexa genomic DNA preparation and linker-mediated PCR. The modeled adapter, PCR and Read 1 geometry use the legacy Illumina orders as an inference.'))
+    g.add_source_item(SourceItem('finishing_scope','Published Methods reference 34 for DNA purification and 33 for sequencing; library construction is only cited, not described.','Reference 33 describes modified Solexa genomic DNA preparation and linker-mediated PCR. The modeled adapter, PCR and Read 1 geometry use the legacy Illumina orders as an inference.'))
     probe=g.input('bio_jq1','Prepared biotinylated JQ1(S)',K.MOLECULAR,chemical_state=PROBE.copy())
     if route=='in_vivo':
         b.op('drug_fix','Add 5 µM bio-JQ1 and 1% formaldehyde together for 20 min',ports=((probe,R.STRUCTURAL),b.inp('fa','1% formaldehyde',K.MOLECULAR,R.STRUCTURAL),b.inp('drug_fix_conditions','20 min in culture medium')),kind=S.CROSS_LINKING,product='Fixed cells containing ligand-associated chromatin',chemical_state={'probe':PROBE.copy(),'protein_DNA':'Sourceformaldehyde-crosslinkedclasses','drug_target':'Noncovalentaffinityclass, notdrugDNAbond'})
@@ -367,8 +367,7 @@ def render_page():
             graph, "selected_library_band", stop_steps={"sequencing_allocation"}),
             caption="Purified captured DNA to the size-selected Solexa library"),
         '<details><summary>Full capture, DNA recovery and library preparation</summary>',
-        info('The capture workflow follows the associated author manuscript. '
-             'The final published Methods remain open for comparison. '
+        info('The capture workflow follows the published Online Methods, which agree with the associated author manuscript. '
              '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/">Anders et al. manuscript</a>'),
         protocol_graph_panels(graph, collapse_precursors=True),
         '</details>',

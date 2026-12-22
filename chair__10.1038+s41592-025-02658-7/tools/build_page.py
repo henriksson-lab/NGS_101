@@ -37,14 +37,14 @@ def render():
         panel(rows, cls="long", caption=chem.FINAL_CAPTION),
         '<details><summary>ChAIR-DNA FASTQ file roles</summary>',
         read_spec_table((
-            ReadContent("FASTQ R1", "unassigned", "First genomic mate", READ_USES["include"]),
-            ReadContent("FASTQ R2", "unassigned", "10x cell barcode", READ_USES["extract"]),
-            ReadContent("FASTQ R3", "unassigned", "Second genomic mate", READ_USES["include"]),
+            ReadContent("FASTQ R1", "not reported", "First genomic mate", READ_USES["include"]),
+            ReadContent("FASTQ R2", "not reported", "10x cell barcode", READ_USES["extract"]),
+            ReadContent("FASTQ R3", "not reported", "Second genomic mate", READ_USES["include"]),
         ), "File roles follow the Cell Ranger ARC convention used by the authors’ K562 example. "
-           "These are FASTQ names. Native instrument cycles remain open."),
+           "These are FASTQ names. ChAIR does not report instrument cycles."),
         '</details>',
-        info("Sample indexes identify pooled libraries. The ChAIR study leaves separate "
-             "index acquisition and the exact Multiome guide revision open."),
+        info("Sample indexes identify pooled libraries. ChAIR does not report the sample-index "
+             "wells, whether index reads were acquired, or which CG000338 revision it followed."),
         '<h2>From dA-tailed chromatin to the retained ChAIR-DNA library</h2>',
         '<p>The biotinylated bridge links the dA-tailed chromatin fragments. After '
         'tagmentation and droplet barcoding, streptavidin retains the DNA fraction '
@@ -61,10 +61,10 @@ def render():
         ),
         '<details><summary>Separate RNA library from the streptavidin supernatant</summary>',
         read_spec_table((
-            read_spec("Read 1", "unassigned", "Cell barcode and RNA UMI in the 10x guide", "extract"),
-            read_spec("Read 2", "unassigned", "Transcript-derived insert in the 10x guide", "include"),
+            read_spec("Read 1", "not reported", "Cell barcode and RNA UMI in the 10x guide", "extract"),
+            read_spec("Read 2", "not reported", "Transcript-derived insert in the 10x guide", "include"),
         ), "10x Multiome guide reference for the separately prepared ChAIR-RNA library. "
-           "Native read lengths and occupied primer sites remain open."),
+           "ChAIR does not report its read lengths."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "rna_sequencing_stock", stop_steps={"streptavidin_capture"})),
         PlanLimitationSection("rna_sequencing_stock").render(graph),

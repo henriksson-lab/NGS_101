@@ -12,7 +12,9 @@ from protocol_model import Drawing, role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from multimodal_spatial import HybridizationLigationRound
-from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from assembly_geometry import pcr_product
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from tagmentation import compact_gapped_duplex
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -22,7 +24,7 @@ TITLE = 'spatial-ATAC–RNA-seq'
 NOTES = '01_spatial_atac_rna_seq.html'
 SOURCE = 'Zhang et al., <a href="https://doi.org/10.1038/s41586-023-05795-1">Nature2023, published Methods244–292 and SupplementaryTables4–6</a>.'
 SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two channel coordinates; streptavidin separates biotinylated originals before distinct native library preparations. In the PE150 ATAC library, both raw reads contribute genomic sequence and raw Read 2 also carries spatial coordinates. In the PE150 RNA library, Read 1 supplies transcript sequence and Read 2 supplies spatial coordinates and the UMI. Native index acquisition is unassigned. The released DNA workflow gives the read assignments above; the author README reverses the raw-read names.'
-CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. The B/A-ended fragment is representative. Native end occupancy, full first-cycle completion and exact RNA-library indexing ends remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
+CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. The B/A-ended fragment is representative. Native end occupancy, full first-cycle completion and actual RNA index members and exact insertion positions remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_INTRO = (
@@ -56,17 +58,23 @@ TSO_DNA='AAGCAGTGGTATCAACGCAGAGTGAATGGG'
 PCR2='AAGCAGTGGTATCAACGCAGAGT'
 N501=il.P5+'TAGATCGC'+nx.S5+nx.ME
 N701=il.P7+'TCGCCTTA'+nx.S7+nx.ME+B_PREFIX
-# Published Methods line 282 names Nextera XT, P5, and indexed P7. The
-# Illumina Nextera PCR primer table supplies this compatible reference family.
-def rna_xt_index_primer(name, flow_cell_arm, annealing_arm):
- return Construct([
-  Segment('Flow-cell arm',flow_cell_arm,inferred=True),
-  Segment('Example XT index window','N'*8,placeholder=True,inferred=True),
-  Segment('Template-binding arm',annealing_arm,inferred=True),
- ],name=name)
-
-RNA_XT_P5=rna_xt_index_primer('Nextera XT N5xx reference',il.P5,nx.S5)
-RNA_XT_P7=rna_xt_index_primer('Nextera XT N7xx reference',il.P7,nx.S7)
+RNA_XT_SOURCE = (
+    "Zhang et al. Nature 2023, Methods and Supplementary Table 4; Li et al. Nature Protocols "
+    "2025, steps 109–112; Illumina Adapter Sequences #1000000002694 v22."
+)
+RNA_XT_P5 = Construct([
+    Segment("P5 arm", il.P5, "p5", inferred=True),
+    Segment("N501 reference i5", "TAGATCGC", inferred=True, feature=I5),
+    Segment("P5 primer S5 contact", nx.S5, "s5", inferred=True),
+    Segment("P5 primer mosaic end", nx.ME, "me", inferred=True),
+], name="N501 example P5 primer")
+RNA_XT_P7 = Construct([
+    Segment("P7 arm", il.P7, "p7", inferred=True),
+    Segment("Sample index", "N" * 8, placeholder=True, inferred=True,
+            feature=feature("rna_xt_i7", "sample_index", "unknown")),
+    Segment("P7 primer S7 contact", nx.S7, "s7", inferred=True),
+], name="Nextera N7xx-compatible index primer family")
+NEXTERA_READ_PRIMERS = (sp.NEXTERA["R1"], sp.NEXTERA["R2"])
 # The obligatory substrate5′P in this neutral nick constructor is local source
 # evidence: RT/Tn5ME-B carry5P, and Table5 barcodeA carries5P for the second nick.
 A_ROUND=HybridizationLigationRound('barcode A',RT_HANDLE,A_PREFIX,A_SUFFIX,LINKER1,A_FEATURE,phosphorylated_5=True,barcode_length=8)
@@ -137,7 +145,6 @@ def dna_reference():
  for s in parts:s.inferred=True
  return Construct(parts,name='INFERRED N501/N701 representative DNA product')
 DNA_REFERENCE=dna_reference()
-DNA_READ_PRIMERS=(sp.NEXTERA['R1'],sp.NEXTERA['R2'])
 FINAL_CAPTIONS={'dna_library':'INFERRED — N501/N701 representative DNA product and compatible standardNextera readout. The source prints these ordered oligos; actual sample assignment, native first-cycle completion and loaded sequencing primers remain unverified. Genomic length is unassigned.'}
 
 def dna_copies():
@@ -145,23 +152,67 @@ def dna_copies():
  return sc
 
 def rna_copies():
- parts=barcode_parts(2)+rt_parts(copied=True)+[role('transcript cDNA copy'),Segment('normalDNA TSO-derived end',revcomp(TSO_DNA),inferred=True)]
+ parts=barcode_parts(2)+rt_parts(copied=True)+[role('transcript cDNA copy'),Segment('Normal DNA TSO-derived end',revcomp(TSO_DNA),inferred=True)]
  sc=Scene.duplex(parts,label='RNA-derived PCR daughters; original biotin not copied',unpaired=('transcript cDNA copy\'',))
  sc.strand('possible free classes',[role('possible freeRNA/fragments/primers/non-targetDNA; component-specific partition unassigned')],label='independent possible freeco-carriedclasses')
  sc.note('top','These are copies initiated by PCR Primer1/2; neither primer introduces RT-primer biotin or TSO RNA/LNA modifications.')
  return sc
 
-def rna_tagged(stage, source, *, indexed=False):
- template = Construct(source.strands['strand' if indexed else 'top'].segs)
- interval = template.slice('B barcode', 'RNA UMI').segments
- first = 'installed Nextera XT arm; sequence unassigned' if indexed else 'tagged Nextera XT end; cut and gap unassigned'
- last = 'selected transcript-derived DNA and indexed opposite arm' if indexed else 'selected transcript-derived DNA and opposite tagged boundary'
- sc = ss('INFERRED — RNA-derived '+stage, [role(first), *interval, role(last)])
- sc.strand('other fragments', [role('other RNA-derived fragments and co-carried products')],
-           label='Independent molecular populations with unassigned recovery')
- sc.note('strand', 'The selected interval retains spatial B, spatial A and the UMI. '
-                   'The source does not establish exact fragment boundaries or native sequencing-primer geometry.')
- return sc
+def rna_xt_adapters():
+    sc = Scene()
+    for arm, seq in (("S5", nx.S5), ("S7", nx.S7)):
+        strand = f"{arm} transferred strand"
+        sc.strand(strand, xt_transfer(arm, seq))
+        sc.anneal(f"{arm} shortest strand", [Segment("Mosaic complement", nx.ME_RC, "me")],
+                  to=strand, pair=("Mosaic complement", f"{arm} mosaic end"))
+    return sc
+
+
+def xt_transfer(arm, sequence):
+    return [Segment(f"{arm} handle", sequence, arm.lower(), inferred=True),
+            Segment(f"{arm} mosaic end", nx.ME, "me", inferred=True)]
+
+
+def rna_tagged(source):
+    amplicon = Construct(source.strands["top"].segs)
+    retained = amplicon.slice("B barcode", "VN anchor").segments
+    fragment = Segment("Transcript fragment", "N" * 24, placeholder=True)
+    core = [*retained, fragment]
+    b_stagger = Segment("Stagger near barcode B", "N" * nx.TAGMENTATION_GAP, placeholder=True)
+    transcript_stagger = Segment("Stagger in transcript", "N" * nx.TAGMENTATION_GAP, placeholder=True)
+    sc = Scene()
+    sc.strand("B-side transfer", [*xt_transfer("S7", nx.S7), b_stagger, *core],
+              label="Inferred S7 end on barcode B side")
+    sc.anneal("transcript-side transfer",
+              [*xt_transfer("S5", nx.S5), transcript_stagger, *complement_segments(core)],
+              to="B-side transfer", pair=("Transcript fragment'", "Transcript fragment"),
+              label="Inferred S5 end in transcript-derived DNA")
+    for arm, parent in (("S7", "B-side transfer"), ("S5", "transcript-side transfer")):
+        sc.anneal(f"{arm} short strand", [Segment("Mosaic complement", nx.ME_RC, "me")],
+                  to=parent, pair=("Mosaic complement", f"{arm} mosaic end"), above=arm == "S5")
+    compact_gapped_duplex(sc, top="B-side transfer", bottom="transcript-side transfer",
+                          left_short="S7 short strand", right_short="S5 short strand",
+                          gap_nt=nx.TAGMENTATION_GAP)
+    sc.note("B-side transfer", "The chosen fragment retains spatial B, spatial A and the UMI. "
+            "The 9-base gaps describe transfer geometry; native cut coordinates and insert lengths remain open.")
+    sc.strand("other fragments", [role("Other RNA-derived fragments and co-carried products")],
+              label="Independent molecular populations with unassigned recovery")
+    return sc
+
+
+def completed_xt_reference(state):
+    s5 = state.strands["transcript-side transfer"].segs
+    s7 = state.strands["B-side transfer"].segs
+    return Construct([*s5, *complement_segments(s7[:3])],
+                     name="Inferred RNA fragment with both Nextera primer contacts")
+
+
+def xt_duplex(reference, label):
+    state = Scene.duplex(reference.segments, label=label)
+    state.strand("other fragments", [role("Other RNA-derived fragments and co-carried products")],
+                 label="Independent molecular populations with unassigned recovery")
+    return state
+
 
 def oligos():
  for name,seq,mods in [('Tn5ME-A',TN5_A,''),('Tn5ME-B',TN5_B,'/5Phos/'),('Tn5MErev',TN5_REV,'/5Phos/'),('A1',A_PREFIX+A1+A_SUFFIX,'/5Phos/'),('B1',B_PREFIX+B1+B_SUFFIX,''),('linker1',LINKER1,''),('linker2',LINKER2,''),('PCR Primer1',B_PREFIX,''),('PCR Primer2',PCR2,''),('N501 reference',N501,''),('N701 reference',N701,'')]:yield f'{name}:5′-{mods}{seq}-3′'
@@ -334,7 +385,7 @@ def protocol_graph():
  _measure_and_present_library(g, 'dna', dna, library, 'retain_dna')
  acquired_dna_reference = Construct(library.state.strands['top'].segs, name=DNA_REFERENCE.name)
  g.sequence(library, SequencingPlan(
-     library=acquired_dna_reference, primers=DNA_READ_PRIMERS,
+     library=acquired_dna_reference, primers=NEXTERA_READ_PRIMERS,
      acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
      read_lengths={'Read 1': 150, 'Read 2': 150},
      read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
@@ -442,25 +493,64 @@ def protocol_graph():
  g.react('sample_rna','Select a cDNA aliquot for Nextera XT',K.SAMPLING,
          ((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False)
  unresolved(excess,'Unsampled source preamplification remainder. No physical discard is prescribed.')
- xt=inp('xt','nativeATM-loaded adapters;ordered strands unassigned',M.ADAPTER);xtpol=inp('xt_tn5','NexteraXTATM/TagmentDNAbuffer55°C5min',M.CATALYST)
- tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,
-           rna_tagged('tag-bearing fragment', aliquot.state),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
- nt=inp('nt','NTbuffer5minRT')
- tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
- fp=inp('rna_index_p5','INFERRED Nextera XT N5xx-compatible P5 primer',M.OLIGO,RNA_XT_P5,inferred=True)
- rp=inp('rna_index_p7','INFERRED Nextera XT N7xx-compatible indexed P7 primer',M.OLIGO,RNA_XT_P7,inferred=True)
- npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
- tagged=amp('rna_index_pcr','Index and amplify the RNA-derived library',tagged,
-            rna_tagged('indexed tag-bearing library strand', tagged.state, indexed=True),fp,rp,npm,
-            geometry=PCRGeometry.unavailable(tagged.state,reason='Methods name Nextera XT, P5 and indexed P7. '
-                'The compatible index-primer pair uses the vendor arms with symbolic index windows. '
-                'The native cut sites, first-cycle gap geometry and actual index members remain open.'))
- tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged,
+ xt=inp('xt','Inferred S5 and S7 transfers from the Nextera ATM adapter family',
+        M.ADAPTER,rna_xt_adapters(),inferred=True)
+ xtpol=inp('xt_tn5','Nextera XT ATM and Tagment DNA buffer, 55 °C for 5 min',M.CATALYST)
+ tagged=op('rna_tagment','Transfer Nextera adapters onto amplified cDNA',K.TAGMENTATION,aliquot,
+           rna_tagged(aliquot.state),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
+ nt=inp('nt','Nextera XT NT buffer, 5 min at room temperature')
+ tagged=op('rna_stop','Neutralize Nextera XT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
+ fp=inp('rna_index_p5','N501 P5 primer example from the later author protocol',
+        M.OLIGO,RNA_XT_P5,inferred=True)
+ rp=inp('rna_index_p7','Inferred Nextera N7xx-compatible indexed P7 primer',
+        M.OLIGO,RNA_XT_P7,inferred=True)
+ npm=inp('npm','RNA indexing PCR mix and the published 12-cycle program',M.CATALYST)
+ completed_reference=completed_xt_reference(tagged.state)
+ completed=g.product('rna_xt_completed','Inferred copy-completed Nextera primer sites',
+                     M.MOLECULAR,state=xt_duplex(completed_reference,'Inferred copied Nextera arms'),
+                     chemical_state=completed_reference,inferred=True)
+ copied_primers=carry_pcr_components('rna_xt','within the assembled RNA indexing PCR',(fp,rp,npm))
+ g.react('rna_xt_complete','Copy the transferred arms within the RNA indexing reaction',
+         K.EXTENSION,((tagged,I.TEMPLATE),*pcr_ports((fp,rp,npm))),
+         (completed,*copied_primers),source=RNA_XT_SOURCE,
+         reason='Completion represents a productive PCR pathway; the source starts PCR at 95 °C '
+                'and does not specify which cycle completes individual strands.')
+ fp,rp,npm=copied_primers
+ geometry=PCRGeometry.exact(
+     completed_reference,
+     PCRPrimer(RNA_XT_P5.name,RNA_XT_P5.top(),len(nx.ADAPTOR_S5),inferred=True),
+     PCRPrimer(RNA_XT_P7.name,RNA_XT_P7.top(),len(nx.S7),inferred=True),
+     statement='Both compatible primer 3′ contacts follow from the copied Nextera arms. '
+               'N501 is an example supported by the later author method; the 2023 index '
+               'members and actual completed native intervals remain unassigned.',
+     amplicon_id='rna_index_pcr_out')
+ daughter=pcr_product(geometry,RNA_XT_P5,RNA_XT_P7,name='RNA indexing copy',
+                      whole_placeholders=True)
+ rna_reference=Construct([
+     replace(part,name=part.name.rsplit(': ',1)[-1].rstrip("'"))
+     for part in daughter
+ ],name='Inferred RNA-derived P5/P7 library')
+ indexed=g.product('rna_index_pcr_out','Inferred P5/P7 RNA-derived library',
+                   M.MOLECULAR,state=xt_duplex(rna_reference,'Indexed RNA-derived duplex'),
+                   chemical_state=rna_reference,inferred=True)
+ g.react('rna_index_pcr','Add the P5 and indexed P7 arms to copied Nextera sites',
+         K.PCR,((completed,I.TEMPLATE),*pcr_ports(copied_primers)),(indexed,),
+         geometry=geometry,source=RNA_XT_SOURCE)
+ tagged=recover('rna_final_cleanup','0.7× AMPure XP',indexed,
                 action='Recover the indexed RNA-derived library',
                 product_name='RNA-derived library')
- lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
+ lib=g.product('rna_library','Recovered RNA-derived library',M.LIBRARY,state=tagged.state,
+               chemical_state=rna_reference,inferred=True)
  _measure_and_present_library(g, 'rna', tagged, lib, 'retain_rna')
- g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract'},limitation='SourcePE150;RNARead1maps transcript-derivedDNA,Read2parses spatialA/BandUMI wherepresent. Native finalorderedP5/P7, strand-specificprimerlanding and indexacquisition remainunassigned.'))
+ g.sequence(lib,SequencingPlan(
+     library=rna_reference,primers=NEXTERA_READ_PRIMERS,
+     acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},
+     read_uses={'Read 1':'include','Read 2':'extract'},
+     unassigned_roles=('Index 1 (i7)','Index 2 (i5)'),
+     limitation='In this representative orientation, Read 1 enters transcript-derived DNA. '
+                'Read 2 enters from the B side and reaches spatial B, spatial A and the RNA UMI. '
+                'The sample-specific 2023 indexing oligos and acquired index-read cycle counts '
+                'remain open. The N501 example was named in the later 2025 procedure.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)
  reviewed.extend((dna_preamp_program.id, switch_conditions.id))
@@ -470,6 +560,6 @@ def protocol_graph():
 # Explicit source inventory, not generated from graph nodes. Each named recovery
 # contributes its known selection reagent and physical operation.
 RECOVERY_SHARED=('fix_wash','tag_wash','rt_wash','lig_a_wash','lig_b_wash','lysate_cleanup','dna_cleanup','dna_final_cleanup','bound_wash','switch_wash','rna_preamp_cleanup','rna_final_cleanup')
-REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','retain_dna','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_pcr_opposite_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpcr_dye','rna_add_dye','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','retain_rna')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
+REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','retain_dna','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_pcr_opposite_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpcr_dye','rna_add_dye','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_xt_complete','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','retain_rna')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
 REVIEWED_CUT=('primary_antibody','bind_primary','secondary','bind_secondary','antibody_wash_selection','antibody_wash','tether_tn5','tn5_wash_selection','tn5_wash','cut_hold','dna_prehold')
 REVIEWED_ATAC=('qpcr_rule','qpcr_sample','qpcr_p5','qpcr_p7','qpcr_mix','dna_qpcr_dye','qpcr','read_dna_qpcr','additional_cycles','dna_additional')

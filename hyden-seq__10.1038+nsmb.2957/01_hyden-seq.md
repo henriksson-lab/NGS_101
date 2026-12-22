@@ -71,3 +71,13 @@ biochemical or missing-information audit.
 Represent ReadyMix composition as an inventory of one added stock and show the checked ARC49/ARC84 contacts before the PCR product. Native target ends, selected study indexes and run-primer assignment remain unresolved.
 
 The original procedure heat-inactivates T4 PNK before bead recovery. During the next ligation, T4 RNA ligase joins the Table 1 ARC140 adapter to the phosphorylated DNA end in the reported PEG and cobalt hexammine conditions. The schematic marks the local junction and retains ARC140’s 5′ amino modification. [HydEn-seq Methods and Supplementary Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4351163/).
+
+## Random-hexamer contact in the template (2026-12-20)
+
+🟡 The second-strand template and final library now split the genomic
+interval into the captured genomic DNA and the six genomic bases under
+the ARC76 random hexamer (drawn as NNNNNN, inferred). ARC76 primes with
+its 3′ N6, so those six bases are the last genomic positions before the
+Read 2 adapter arm and the first bases of Read 2. The former label
+"random-primer extent unassigned" is replaced; the genomic length and
+priming positions remain sample-specific.

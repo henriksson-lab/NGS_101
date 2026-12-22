@@ -135,3 +135,44 @@ retains the adduct. The corrected reverse-primer
 order supports a conditional PCR copy without crossing
 either spacer. Native amplicon and instrument geometry
 remain open.
+
+## Publisher supplement package, 2026-12-20
+
+The publisher package page (rnajournal.cshlp.org …/rna.042218.113.DC1)
+still serves a Cloudflare challenge, and Europe PMC exposes only figure
+aliases. The Internet Archive holds one package file, SuppFigLegends.docx
+(capture of 8 March 2015 of the original URL). It is now in the source
+store and was read. Figs. S1–S5 cover the DMS titration, CircLigase
+efficiency (Fig. S2: linear cDNA disappears after circularization),
+rRNA structure maps, primer-extension comparison and the rpl26Δ map.
+None adds a library oligo or reaction. Tables S1–S3, the Mod-seeker code
+and the package file list remain unread, so the `pending` hold stays.
+The page remains unpublished.
+
+## User-supplied supplements and corrected article, 2026-12-20
+
+The user supplied the corrected publisher PDF of the article
+(`user_modseq_RNA-2014-Talkish-713-20.pdf`, downloaded 20 December 2026),
+Supplemental Table S1 and the replacement Tables S2 and S3. 🟢 The corrected
+PDF's Methods print the reverse PCR primer with `GTGACTGG…`, and its last page
+reproduces the 2019 corrigendum, which names the original `TGTACTGG…` as a
+typographical error. The PMC3988572 archive copy keeps the original value.
+The page now declares this as a published discrepancy and uses the corrected
+arm. [Corrigendum](https://doi.org/10.1261/rna.072405.119)
+
+Table S1 gives total, 5′-adapter and Mod-stop read counts for the four
+wild-type/rpl26Δ samples with and without DMS. The 5′-adapter class is RT
+run-off to the fragment end, as modelled. Tables S2 and S3 list
+DMS-dependent sites. None adds an oligo or reaction. The Mod-seeker code is
+the analysis implementation. The published Data analysis section states its
+read handling (cutadapt removal of 5′ and 3′ adapters, removal of 5′-adapter
+reads, trimming of untemplated 5′ mismatches), so the code is outside the
+library chemistry and does not hold the page.
+
+🟡 After circularization, the RT primer's `AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT…`
+block sits next to the RT stop. Its copy carries the complete TruSeq Read 1
+primer site, so the page draws the standard HiSeq Read 1 primer as inferred.
+Read 1 starts at the cDNA end, consistent with the one-nucleotide shift in the
+analysis. The corrected reverse arm is the TruSeq index-read site, but the
+study does not report an index read; the archive runs store one fixed 50-base
+read. The `pending` hold is discharged.

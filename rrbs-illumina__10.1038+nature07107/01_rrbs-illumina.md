@@ -225,3 +225,24 @@ read per spot with zero length standard deviation. This is consistent
 with the published 36-base Genome Analyzer readout. The occupied
 primer and historical run recipe remain unresolved. No reads were
 sampled. [Original SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX000295&rettype=full&retmode=xml)
+
+## Vendor-chemistry discharge (2026-12-20)
+
+The three remaining holds concerned standard Illumina genomic-DNA chemistry:
+the adapter revision, the preparative PCR primers 1.1 and 2.1, and the
+Genome Analyzer sequencing primer. The published Online Methods (typeset
+article, Methods paragraph on RRBS library construction) name the Illumina adapter
+with 5mC in place of C, the Illumina DNA preparation kit and protocol, and primers
+1.1 and 2.1 for the PCR. Under the 2026-12-20 rule for standard vendor chemistry,
+these components are drawn from the Illumina oligonucleotide documents already
+cited here, marked 🟡 inferred, without an exact historical revision. The study's
+own change, 5mC in the adapter, stays drawn.
+
+The model now carries concrete adapter sequence through ligation, bisulfite
+conversion and desulfonation (adapter C is 5mC and is not converted), and the PCR
+copies end in the primer 1.1 and 2.1 sequences. The final library is the
+two-primer copy already checked here: Read 1 (36 bases, single end; matches the
+five deposited MEF runs) starts at the converted MspI boundary (TGG).
+The genomic bases between the boundaries stay schematic. The fill-in 5mC
+discrepancy (Methods nucleotide mix versus Supplementary Figure S2 schematic)
+remains declared and shown on the page.

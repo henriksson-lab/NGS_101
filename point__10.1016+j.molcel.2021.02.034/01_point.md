@@ -2,7 +2,7 @@
 
 Sousa-Luís et al., *Molecular Cell* (2021), [doi:10.1016/j.molcel.2021.02.034](https://doi.org/10.1016/j.molcel.2021.02.034).
 
-This bounded first pass reads the defining published preparation and preserves POINT-seq, POINT-5 and POINT-nano as branches of one protocol. The selected POINT-seq graph now follows a source-qualified preparation from chromatin through a reported PCR DNA library and sequencing contribution. Historical kit internals and exact read geometry remain unresolved; POINT-5 and POINT-nano retain distinct partial models.
+The selected POINT-seq graph follows the published preparation from chromatin to a directional PCR library. The historical E7760S manual explicitly supports the compatible E7335 single-index route drawn here. The study-selected oligo stock, index and loaded primer orders remain open. POINT-5 and POINT-nano retain distinct partial models.
 
 ## Sources and actual inspection
 
@@ -30,7 +30,7 @@ of the separated fractions and recovery yields remain unassigned.
 
 | Branch | Published preparation | Acquisition | Local model boundary |
 |---|---|---|---|
-| POINT-seq | Fragment RNA at 90 °C for 10 min, targeting 150–200 nt; NEBNext Ultra II Directional RNA kit E7760S | NovaSeq 6000 | Source-positive kit RNA-to-PCR-DNA interface is explicit; exact historical kit chemistry/polymers remain unassembled. RNA below ~150 nt is lost during library preparation, not by fragmentation alone |
+| POINT-seq | Fragment RNA at 90 °C for 10 min, targeting 150–200 nt; NEBNext Ultra II Directional RNA kit E7760S | NovaSeq 6000 | The compatible E7335 route supplies both finished library ends. RNA below ~150 nt is reported lost during library preparation |
 | POINT-5 | Random-N6/template-switch approach; SMARTer Stranded RNA-seq kit 634836; no initial RNA fragmentation; amplified library selected to 150–800 bp | NovaSeq 6000 | Stops at purified RNA before exact kit oligos/RT/template-switch/PCR states; does not inherit POINT-seq fragmentation |
 | POINT-nano | E. coli PAP polyadenylation; SPRISelect 0.6× removes RNA below 500 nt; ONT direct-cDNA kit SQK-DCS109 | PromethION | Artificial poly(A) remains an RNA tail of unassigned length before the unreviewed direct-cDNA kit; no PCR amplification is assigned |
 
@@ -54,7 +54,7 @@ Actual4150TapeStation RNA size analysis is an analytical allocation distinct fro
 
 The constructor's literal source inventory was checked against the actual Methods, rather than generated from graph-node enumeration. No existing required source item was removed, excluded or renamed. POINT-5's random-N6/template-switch kit and POINT-nano's poly(A)/SPRI/direct-cDNA kit remain separate RNA-prefix models; completion of this selected POINT-seq preparation is not completion of those alternatives or of the historical kit's inner molecular relations. No missing sequence or reaction detail is declared absent.
 
-## Historical directional library handoff
+## Earlier historical manual comparison
 
 The defining STAR Methods POINT-seq paragraph (PMC8122139 text line 493)
 identifies a fragmented RNA input and PCR library output under the
@@ -87,7 +87,7 @@ DNase solubilization and directional library. The mNET-seq adapter and
 PCR choices from steps 69–95 do not apply to POINT-seq.
 [Nojima et al. mNET-seq protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5152764/)
 
-## Local primer contacts on the vendor reference
+## Earlier local primer contacts on the vendor reference
 
 The separately sold NEBNext E7335 oligo manual, pages 4–5 and the supplied-oligo tables, provides the hairpin, example Index 1 and universal PCR primer sequences. The reference checks the initial index-primer contact across the USER-opened arm and ligation-derived dA, then the universal primer contact on a complementary copy. Both panels describe a conditional vendor-compatible route. The POINT-seq study's adapter set, sample index, occupied first-cycle sites and complete physical product remain unresolved.
 
@@ -130,3 +130,51 @@ paired-end Trim Galore processing, with adapter trimming, Phred 20 end
 trimming and removal of reads shorter than 10 nt. These filters operate
 on sequenced reads. The bead cleanup and small-RNA loss occur earlier
 during physical library preparation.
+
+## Recovered vendor revision and both sequencing boundaries
+
+The ENCODE attachment prints **NEB E7760S/L and E7765S/L, version 1.0,
+April 2017** on its cover. §4.1 adds the kit random primers during
+fragmentation and priming. The illustrated route uses the POINT-seq
+temperature and time. §4.2 adds the Strand Specificity Reagent and
+first-strand enzyme mixture to the primed RNA. §4.3 supplies the dUTP
+second-strand mix. §4.6 adds USER after ligation, and the FAQ explains
+that it excises dU from the marked second strand. The retained first
+cDNA strand is antisense to the original RNA. Second-strand species and
+cleavage fates remain variable.
+[Historical NEB E7760S manual](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf).
+
+§§4.6.1 and 4.8.1A explicitly permit E7335. The E7335 Set 1 manual
+gives the adapter and the reference single-index PCR pair below. The
+terminal `*` marks a phosphorothioate bond.
+
+- Hairpin `5′-/5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTC[dU]ACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′`
+- Universal PCR primer `5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′`
+- Index 1 PCR primer `5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′`
+
+Each terminal adapter dT pairs with a repaired fragment dA and
+ligation seals the local junctions. USER opens both hairpin loops.
+The indexing primer pairs across the opened 3′ arm and the adjacent
+dA, adding the index and P7 during PCR. Its daughter provides the
+universal primer contact, which supplies the P5 side. The recovered
+example duplex therefore carries both sequencing ends. In the retained
+first-strand model, Read 1 enters antisense cDNA and Read 2 enters the
+opposite, RNA-sense mate. The E7335 Index 1 example would read `ATCACG`.
+The original paper reports paired-end sequencing on NovaSeq 6000.
+Its exact oligo set, index and acquisition cycles remain open.
+[NEB E7335 Set 1 manual v8.0_6/24](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=4bf1622b342b4d73a2b01443068ed2c5)
+· [Published POINT-seq STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8122139/).
+
+The paper identifies GSE159326. A later source pass can match an
+untreated POINT-seq library, check the deposit's trimming and layout,
+and determine whether it contains evidence distinguishing the
+study-specific oligo family. No reads were sampled in this pass.
+
+## Adapter identity wording (2026-12-20)
+
+🟡 The page no longer calls the study adapter unresolved. Every NEBNext Multiplex
+Oligos for Illumina set supplies the same NEBNext Adaptor hairpin
+(`lib/illumina.py` `NEBNEXT_HAIRPIN`, NEB E7335 manual), so the drawn hairpin applies to
+whichever set the study used. The local contact view shows its 3′ stem and dT; the full
+hairpin with loop and dU is drawn with the adapter input. The article does not name its
+index-primer set, sample indexes or run cycles. E7335 Index 1 remains the labelled example.

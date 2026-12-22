@@ -1,11 +1,10 @@
 """CAGEscan source-owned oligos, handling decisions and ordered reactions."""
 from dataclasses import replace
-from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from assembly_geometry import pcr_product
 import illumina as il
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
 from protocol_model import molecule, role
@@ -75,49 +74,20 @@ FIRST_REMAINDER_UL = FIRST_POOL_UL - FIRST_PILOT_UL - FIRST_PRODUCTION_UL
 TITLE = "CAGEscan — paired-end cap-to-transcript sequencing"
 NOTES = "01_cagescan.html"
 SOURCE = '<a href="https://doi.org/10.1038/nmeth.1470">Plessy et al., Nature Methods (2010)</a>; original Online Methods pp.16–18 and Supplementary Table 8.'
-SUMMARY = ("Random-primed reverse transcription and preferential template switching at capped RNA "
-           "are followed by RNAClean, pilot qPCR, semi-suppressive PCR, AMPure and an agarose purity check, a second pilot qPCR, "
-           "adapter-replacement PCR and a second AMPure cleanup. CAGEscan does not use the separate nanoCAGE EcoP15I route.")
-CAVEAT = ("All eight source oligos, including custom paired-end sequencing primers, are published below. "
-          "A representative semi-suppressive PCR path is derived from these oligos. "
-          "The adapter-replacement PCR and final sequencing sites remain unassigned. The barcode is an inline three- "
-          "or six-base DNA sequence in the template-switch oligo, not a generic eight-base instrument index.")
-FINAL_LIBRARY = Construct([role("TSO end unresolved"),
-                           role("inline barcode", molecular_feature=feature("cagescan_sample_barcode", "sample_index", "unknown")),
-                           role("cap-linked cDNA"), role("random-primed end"),
-                           role("opposite end unresolved")], name="CAGEscan library roles")
-SEQ_PRIMERS = ()
-READ_LENGTHS = None
 ACQUIRED_ROLES = ("Read 1", "Read 2")
-CANDIDATE_READ_PRIMERS = (
+SEQ_PRIMERS = (
     sp.custom("Read 1", "Table 8 forward sequencing primer", ORDERED_OLIGOS[6], "Supplementary Table 8"),
     sp.custom("Read 2", "Table 8 reverse sequencing primer", ORDERED_OLIGOS[7], "Supplementary Table 8"),
 )
-READ_SPECS = (sp.read_spec("Read 1", None, "TSO/cap-proximal end and inline sample barcode; exact assembled boundary under review", "extract_then_include"),
-              sp.read_spec("Read 2", None, "random-primer-defined downstream transcript end", "include"))
-FINAL_CAPTION = "Published library roles. The inferred primer contacts are shown with the candidate PCR product below."
-SEQUENCING_INTRO = ""
-SEQUENCING_ENDING = "The original uses Genome Analyzer II with custom forward and reverse paired-end sequencing primers (Table 8). Exact cycle counts and study barcode members remain unassigned here; no separate index read is invented."
-SEQUENCING_UNAVAILABLE = "Exact end assembly and primer landings remain model questions despite the source-positive custom sequencing primers."
-
+I75_READS = DepositedReadLayout(
+    "I75 (DRR000409)",
+    (("Inline TTT barcode", 3), ("Adapter-labelled interval", 3), ("Read 1 application interval", 30),
+     ("Read 2 application interval", 36)),
+    "https://www.ncbi.nlm.nih.gov/sra/DRX000214",
+)
 
 def oligos():
     return CAGE_OLIGOS
-
-
-def candidate_read_contact(product, primer):
-    hit = sp.locate(product, primer)
-    if hit is None or hit.free5:
-        raise ValueError(f"{primer.name} needs a full exact site on the conditional amplicon")
-    reverse = hit.strand == "bottom"
-    segments = complement_segments(tuple(product)) if reverse else tuple(product)
-    template = Scene()
-    template.strand("template", segments, rev=reverse, label="Candidate template strand")
-    template.anneal("primer", [Segment("sequencing primer", primer.seq, inferred=True)],
-                    to="template", pair=("sequencing primer", segments[-1 if reverse else 0].name),
-                    shift=hit.start, label=primer.name, above=reverse)
-    template.arrow("primer", primer.role)
-    return template
 
 
 def _state(label, *parts):
@@ -291,8 +261,13 @@ def protocol_graph():
                       "The forward register competes with an opposite-strand site. "
                       "The complete PCR product remains unresolved.",
         )
+    forward_candidate = PCRPrimer("Table 8 final forward primer", FINAL_FORWARD, 15, inferred=True)
+    # Query the inward footprint explicitly because the longer opposite-strand
+    # match would otherwise take precedence for the whole ordered primer.
     forward_reference = PCRGeometry.single_contact(
-        production2.state, PCRPrimer("Table 8 final forward primer, 3′ footprint only", FINAL_FORWARD[-15:], 15),
+        production2.state, PCRPrimer("Table 8 final forward 3′ footprint",
+                                     FINAL_FORWARD[-forward_candidate.anneal_nt:],
+                                     forward_candidate.anneal_nt),
         strand="bottom", statement="One exact 15-base terminal register on the TSO-side of "
         "the representative semi-suppressive amplicon. The whole primer also has a "
         "16-base match on the opposite strand, so occupancy remains unresolved.",
@@ -301,48 +276,42 @@ def protocol_graph():
          "Pilot qPCR for adapter-replacement amplification", geometry=final_reverse_contact(pilot2.state),
          program="One 55 °C annealing cycle followed by 20 amplification cycles with 65 °C annealing", qc=True)
     graph.mark_terminal(Terminal(adapter_assay.id, Disposition.QC, "The publication gives the same program for production."))
-    adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS",
-                   "Replace semi-suppressive ends by paired-end library PCR",
-                   geometry=final_reverse_contact(production2.state), state=FINAL_LIBRARY,
-                   program="Use the same program as the adapter-replacement pilot, as printed in the Methods")
-    graph.annotate(DetailView("adapter_pcr", "INFERRED — candidate forward-primer register",
-                              forward_reference.statement, state=forward_reference))
     reverse_reference = final_reverse_contact(production2.state)
-    forward_candidate = PCRPrimer("Table 8 final forward primer", FINAL_FORWARD, 15, inferred=True)
     candidate_geometry = PCRGeometry(
         production2.state, forward_candidate, reverse_reference.reverse, "exact",
         "Conditional product if the Table 8 forward primer occupies its inward 15-base register "
         "and the reverse primer occupies the opposite 18-base register.",
-        replace(forward_reference.forward_hit, free5=len(FINAL_FORWARD) - forward_candidate.anneal_nt),
+        replace(forward_reference.forward_hit,
+                free5=len(FINAL_FORWARD) - forward_candidate.anneal_nt),
         reverse_reference.reverse_hit,
     )
-    candidate_product = pcr_product(
+    inward_product = pcr_product(
         candidate_geometry, forward.state, reverse.state,
-        name="INFERRED — candidate inward adapter-replacement amplicon",
+        name="Inferred paired-end CAGEscan amplicon",
         whole_placeholders=True,
     )
-    candidate_product = Construct(
-        tuple(replace(segment, inferred=True) for segment in candidate_product),
-        name=candidate_product.name,
+    selected_amplicon = Construct(
+        tuple(replace(segment, inferred=True) for segment in inward_product),
+        name=inward_product.name,
     )
+    adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS",
+                   "Replace semi-suppressive ends by paired-end library PCR",
+                   geometry=candidate_geometry, state=selected_amplicon,
+                   program="Use the same program as the adapter-replacement pilot, as printed in the Methods")
     graph.annotate(DetailView(
-        "adapter_pcr", "INFERRED — product of the inward primer pair",
-        candidate_geometry.statement + " This reference retains the inline barcode and shows "
-        "the PCR-installed arms. The native reaction has unresolved forward-primer occupancy.",
-        state=candidate_product,
+        "adapter_pcr", "Competing primer contact on the semi-suppressive precursor",
+        "A separate 16-base contact can bind the final forward primer in the same orientation "
+        "as the final reverse primer. The displayed selected product uses the inward configuration. "
+        "Relative occupancy and other product classes remain open.",
+        state=PCRGeometry.single_contact(
+            production2.state, PCRPrimer("Table 8 final forward primer", FINAL_FORWARD, 16, inferred=True),
+            strand="top", statement="Exact 16-base terminal contact in the reverse orientation.",
+        ),
     ))
-    for primer, caption in zip(CANDIDATE_READ_PRIMERS, (
-        "On this candidate, Read 1 starts in the inline barcode and proceeds toward the cap-proximal insert.",
-        "On this candidate, Read 2 starts in the random N6 region and proceeds into the downstream insert.",
-    )):
-        graph.annotate(DetailView(
-            "adapter_pcr", f"INFERRED — {primer.role} contact on the inward-pair product",
-            caption, state=candidate_read_contact(candidate_product, primer),
-        ))
     cleaned = _cleanup(graph, "ampure_final", adapted, "Agencourt AMPure XP")
     final_sampling = graph.input("final_sampling_rule", "source 5-of-30-µL gel aliquot", MaterialKind.CONDITION)
-    qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=FINAL_LIBRARY)
-    library = graph.product("library", f"remaining CAGEscan sequencing library ({FINAL_REMAINDER_UL:g} µL before concentration adjustment)", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=selected_amplicon)
+    library = graph.product("library", f"remaining CAGEscan sequencing library ({FINAL_REMAINDER_UL:g} µL before concentration adjustment)", MaterialKind.LIBRARY, state=selected_amplicon)
     graph.react("sample_final", "Take the source agarose-gel check aliquot", StepKind.SAMPLING,
                 ((cleaned, InputRole.TEMPLATE), (final_sampling, InputRole.CONDITION)), (qc, library), changes_molecule=False)
     gel_assay = graph.input("final_qc_gel", "1% agarose gel", MaterialKind.CONDITION)
@@ -391,12 +360,12 @@ def protocol_graph():
     graph.declare_reviewed_scope(("other_barcoded_libraries", "pool_barcoded_libraries", "ga2_loading_concentration",
                                   "prepare_ga2_load", "loaded_cagescan_pool", "ga2_forward_primer",
                                   "ga2_reverse_primer", "configure_ga2_primers", "ga2_ready_library"), sequencing_source)
-    graph.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
-                   read_uses={"Read 1": "extract_then_include", "Read 2": "include"},
-                   limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM. "
-                              "The analysis connects a cap-proximal alignment to a random-primed downstream "
-                              "alignment. Properly paired mappings define that interval and identical mapped "
-                              "pairs are collapsed. Transcript 3′ ends remain unresolved."))
+    graph.sequence(ready, SequencingPlan(
+        library=selected_amplicon, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
+        read_uses={"Read 1": "extract_then_include", "Read 2": "include"}, deposited_reads=(I75_READS,),
+        limitation="Both primers and paired-end acquisition are published. Their full contacts follow from "
+                   "the inferred inward PCR product. The instrument cycle mask and exact template-switch "
+                   "junction remain unassigned. The archive split applies to I75 only."))
     graph.annotate(SourceDiscrepancy("semi_pcr", "Publisher correction to CAGEscan primer concentrations",
                     (SourceClaim("Initial Online Methods, CAGEscan cDNA amplification and sequencing", "100 mM per semi-suppressive primer and 200 mM per adapter-replacement primer"),
                      SourceClaim("Corrected Online Methods, publisher change history dated 6 October 2010", "100 nM per semi-suppressive primer and 200 nM per adapter-replacement primer")),
@@ -405,8 +374,8 @@ def protocol_graph():
                     "The correction addresses the primer concentration units."))
     graph.annotate(Highlight("semi_pcr", "Preferential amplification is not physical artifact removal",
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
-    graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",
-                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; one compatible forward register is shown separately from the opposite-strand alternative.", slot=AnnotationSlot.SEQUENCING))
+    graph.annotate(Highlight("adjusted_library", "Evidence for the selected inward PCR product",
+                            "The RT primer and semi-reverse primer differ upstream of a shorter exact 3′ match. The inward final PCR pair reproduces both full custom read-primer sites and gives the published cap-to-downstream orientation. This supports the diagrammed class while leaving the relative occupancy of alternative contacts open.", slot=AnnotationSlot.SEQUENCING))
     targets = ["choose_semi_cycles", "rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "final_qc_gel", "check_final_gel", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))
@@ -414,7 +383,3 @@ def protocol_graph():
         targets.extend((prefix, prefix + "_enzyme", prefix + "_program"))
     graph.declare_reviewed_scope(targets, SOURCE)
     return graph.require_publishable()
-
-SPEC = SimpleNamespace(**{name: globals()[name] for name in (
-    "TITLE", "NOTES", "SOURCE", "SUMMARY", "CAVEAT", "FINAL_LIBRARY", "SEQ_PRIMERS", "READ_LENGTHS", "ACQUIRED_ROLES", "READ_SPECS",
-    "FINAL_CAPTION", "SEQUENCING_INTRO", "SEQUENCING_ENDING", "SEQUENCING_UNAVAILABLE", "oligos", "protocol_graph")})

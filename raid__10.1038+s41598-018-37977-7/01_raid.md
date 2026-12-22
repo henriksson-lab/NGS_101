@@ -83,3 +83,42 @@ The published Supplementary Table 1 **Plate Specs** sheet identifies the Detaile
 
 
 The Plate Specs worksheet contains 384 unique whole orders in four 96-well stock plates. All rows share the 50-base handle, eight-base random window, 24-base dT tract and printed terminal V. Each has a distinct eight-base cell barcode. The workbook gives stock-well identities. Mapping those wells to selected biological samples and identifying the historical F5 filename remain open. [Published Supplementary Table 1](https://pmc-oa-opendata.s3.amazonaws.com/PMC6365588.1/41598_2018_37977_MOESM4_ESM.xlsx)
+
+## Read layout, cited predecessor and printed conflicts (2026-12-20)
+
+The published Supplementary Table 1 Plate Specs worksheet is the cell
+primer list. The SI p. 8 calls it “supplemental file F5”; the published
+supplement mapping assigns it to MOESM4, so the filename difference does
+not leave a separate source unread.
+
+Library RT primes the antisense amplified RNA with the forward-handle
+octamer. The representative library is therefore P5 and the Read 1 arm,
+the random octamer copy, the transcript or reporter, an A24 copy of the
+RT poly(dT), the reverse complements of the cell barcode and random
+window, and the Read 2 arm with the six-base index and P7 (🟡 derived
+from the printed primers). TruSeq Read 1, Read 2 and i7 index sequencing
+primers are drawn from Illumina reference sequences as standard vendor
+chemistry. Read 2 starts in the random window and continues into the cell
+barcode.
+
+🟢 The published Methods report 63, 14 and 6 bases for Read 1, Read 2 and
+the index. 🟢 Every published RT primer carries an eight-base random window
+and an eight-base cell barcode, 16 positions. 🟢 The cited ID-seq
+predecessor (ref. 13, PMC6008431 Methods, “CEL-seq2 mRNA quantification”)
+printed an eight-base window with a six-base sample barcode and 14
+nucleotides in Read 2. 🟡 The RAID value therefore appears to carry over the
+predecessor length. Six-base prefixes of the 384 RAID barcodes give only
+380 distinct values. The ENA run report for SRR7357194 gives 79 bases per
+paired spot on aggregate, equal to 63 + 16. The page keeps the printed 14
+bases and shows the conflict. Per-read deposit lengths were not examined
+and no reads were sampled.
+
+🟢 The SI IVT Reaction Mix for the MEGAscript T7 kit lists “TTP”. T7 in
+vitro transcription makes RNA and needs UTP, so the page draws amplified
+RNA with uracil and shows the printed label as a discrepancy.
+
+Ref. 13's Methods contain no second-strand or IVT procedure; they defer
+to CEL-seq2. The RAID SI Detailed Protocol gives those steps, with
+reagents, for this study, so no step is inherited from ID-seq, SORT-seq
+or CEL-seq2. Those citations are lineage, not procedural sources for
+the modelled route.

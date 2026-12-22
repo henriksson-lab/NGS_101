@@ -5,14 +5,13 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 import nextera as nx
-import seqprimers as sp
 from chemdraw import (Construct, Scene, Segment, feature, protocol_graph_panels,
-                      workflow_from_protocol_graph, workflow_panel)
+                      revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 from protocol_model import role
-from protocol_views import PlanLimitationSection, OligoSection, OligoEntry, assemble_page
+from protocol_views import OligoSection, OligoEntry, SequencingReadout, SourceRead, assemble_page
 PAGE_FILE='sic.html'
 SOURCE='Associated accepted manuscript PMC5531050, Results workflow/synthetic-community validation and Online Methods; publisher corrected SI identity and Figure 1 device layout. No whole-VOR equivalence or complete linked-source review is asserted.'
 BARCODE_PREFIX='GCAGCTGGCGTAATAGCGAGTACAATCTGCTCTGATGCCGCATAG'
@@ -31,6 +30,30 @@ def barcode_geometry():
         PCRPrimer('FL128',FL128,anneal_nt=len(FL128)-len(nx.ME_RC)-len(nx.S7_RC)),
         statement='Source primer3prime constant components located on source barcode template; this checks landing, not PCR yield or product population.')
 
+
+def retained_library():
+    geometry = barcode_geometry()
+    index_footprint = FL128[geometry.reverse_hit.free5:]
+    remaining_barcode_flank = BARCODE_PREFIX[geometry.forward_hit.end:]
+    # FL128 begins with the mosaic-end and S7 complements, the handle that the Nextera
+    # (FC-121-1030) transposase adds (standard Nextera adapters, inferred; the source names the kit
+    # and states that splicing uses "the PCR handles added by the transposase").
+    splice = FL128[:geometry.reverse_hit.free5]
+    if splice != nx.ME_RC + nx.S7_RC:
+        raise ValueError('FL128 must open with the Nextera mosaic-end/S7 complement')
+    return Construct([
+        Segment('FL127 terminal arm', FL127, 'p5'),
+        Segment('Nextera mosaic end', nx.ME, 'me', inferred=True),
+        role('Genomic insert'),
+        Segment('Mosaic-end complement', nx.ME_RC, 'me', inferred=True),
+        Segment('S7 complement (splice overlap with FL128)', nx.S7_RC, 's7', inferred=True),
+        Segment('Barcode-side match to the index primer', index_footprint, 'r2', inferred=True),
+        barcode_template().get('cell barcode'),
+        Segment('Copied barcode flank', revcomp(remaining_barcode_flank), inferred=True),
+        Segment('FL129 terminal arm', revcomp(FL129), 'p7'),
+    ], name='SiC-seq retained dual-ended library')
+
+
 @dataclass(frozen=True)
 class GelRetainedGenome:
     stage:str
@@ -45,9 +68,10 @@ class GelRetainedGenome:
 NATIVE=GelRetainedGenome('native')
 TAGMENTED=GelRetainedGenome('transposase-associated fragments')
 
-def cleanup(g,key,template,reagent,label,kind=K.MOLECULAR):
+def cleanup(g,key,template,reagent,label,kind=K.MOLECULAR,*,carry_state=False):
     r=g.input(key+'_selection',reagent,K.SELECTION)
-    out=g.product(key+'_kept',label,kind);w=g.product(key+'_waste','Unretained '+key+' material',K.WASTE)
+    out=g.product(key+'_kept',label,kind,state=template.state if carry_state else None)
+    w=g.product(key+'_waste','Unretained '+key+' material',K.WASTE)
     g.react(key,key.replace('_',' '),S.CLEANUP,((template,R.TEMPLATE),(r,R.SELECTION)),(out,w))
     g.discard(w,'Removed at the stated physical separation, not before it');return out
 
@@ -181,8 +205,10 @@ def protocol_graph():
     fb=g.product('factory_buffer','Same-droplet nonincorporated conditions',K.CONDITION)
     g.react('factory_components','Inventory of copresent barcode-droplet components; no physical fractionation or fresh doses',S.GENERIC,((factory,R.TEMPLATE),),(ft,ff,fr,fe,fn,fb),changes_molecule=False)
     clonal=g.product('clonal_barcodes','Source barcode-droplet product collection; occupancy and clonality not predicted',K.MOLECULAR)
-    g.react('barcode_pcr','Digital droplet barcodePCR:40cycles',S.PCR,
-        ((ft,R.TEMPLATE),(ff,R.STRUCTURAL),(fr,R.STRUCTURAL),(fe,R.CATALYST),(fn,R.STRUCTURAL),(fb,R.CONDITION)),(clonal,),geometry=barcode_geometry())
+    barcode_program=g.input('barcode_pcr_program','98 °C 3 min, then 40 cycles of 98 °C 10 s, 62 °C 20 s, 72 °C 20 s',K.CONDITION,
+                            source='Associated manuscript, Online Methods barcode emulsions')
+    g.react('barcode_pcr','Amplify single barcode templates in droplets with FL129 and FL128',S.PCR,
+        ((ft,R.TEMPLATE),(ff,R.STRUCTURAL),(fr,R.STRUCTURAL),(fe,R.CATALYST),(fn,R.STRUCTURAL),(fb,R.CONDITION),(barcode_program,R.CONDITION)),(clonal,),geometry=barcode_geometry())
     clonal=_qc(g,'barcode_qc',clonal,'Source fluorescent encapsulation-rate observation reference; sampling and production stain exposure unassigned')
     f127=g.input('fl127','FL127 P5-containing primer',K.OLIGO,state=Construct([Segment('FL127',FL127)]))
     f129_join=g.input('fl129_join','Actual fresh FL129 contribution in the later barcoding mix; not factory primer stock reused',K.OLIGO,state=f129.state)
@@ -204,35 +230,48 @@ def protocol_graph():
     mc=g.product('merged_conditions','Copresent nonincorporated conditions of the same droplets',K.CONDITION)
     ms=g.product('merged_bst','Copresent separately supplied Bst component',K.CATALYST)
     g.react('merged_components','Inventory view of the same merged droplets; not separated physical fractions',S.GENERIC,((merged,R.TEMPLATE),),(mt,mb,mf,mr,me,mn,mc,ms),changes_molecule=False)
-    joined=g.product('joined','Cell-barcoded genomic fragments in PCR droplets',K.MOLECULAR)
-    g.react('genome_barcoding','Source molecular barcoding after physical merger:65°C5min then30cycles',S.PCR,
-        ((mt,R.TEMPLATE),(mb,R.TEMPLATE),(mf,R.STRUCTURAL),(mr,R.STRUCTURAL),(me,R.CATALYST),(mn,R.STRUCTURAL),(mc,R.CONDITION),(ms,R.CATALYST)),(joined,),
-        geometry=PCRGeometry.unavailable(TAGMENTED.scene(),reason='Source describes handle-mediated splicing; full genomic substrates, adapter-end combinations and final product geometry are unassigned in this capped reading.'))
+    final = retained_library()
+    duplex = Scene.duplex(final.segments, unpaired=("Genomic insert'",))
+    joined=g.product('joined','Cell-barcoded genomic fragments in PCR droplets',K.MOLECULAR,
+                     state=duplex, inferred=True, source=SOURCE)
+    barcoding_program=g.input('barcoding_program','65 °C 5 min, 95 °C 2 min, then 30 cycles of 95 °C 15 s, 60 °C 1 min, 72 °C 1 min; 72 °C 5 min',K.CONDITION,
+                              source='Associated manuscript, Online Methods barcoding PCR')
+    g.react('genome_barcoding','Splice the barcode onto tagmented fragments and amplify with FL127 and FL129',S.PCR,
+        ((mt,R.TEMPLATE),(mb,R.TEMPLATE),(mf,R.STRUCTURAL),(mr,R.STRUCTURAL),(me,R.CATALYST),(mn,R.STRUCTURAL),(mc,R.CONDITION),(ms,R.CATALYST),(barcoding_program,R.CONDITION)),(joined,),
+        geometry=PCRGeometry.unavailable(TAGMENTED.scene(),reason='INFERRED splice: the FL128-derived end of the barcode amplicon (mosaic-end and S7 complements) pairs with the S7 handle of a Nextera-tagged fragment, and FL127 primes from the S5 handle. Incoming fragments and barcode amplicons are drawn as populations, so these contacts are shown on the spliced product rather than placed on the inputs.'))
     pipette=g.input('pipette','Micropipette separation of large coalesced droplets',K.SELECTION)
-    retained_drops=g.product('retained_drops','Remaining source barcoding droplets',K.MOLECULAR)
+    retained_drops=g.product('retained_drops','Remaining source barcoding droplets',K.MOLECULAR,
+                             state=joined.state)
     coalesced=g.product('coalesced','Large coalesced droplets physically removed',K.WASTE)
     g.react('drop_selection','Remove large coalesced droplets afterPCR',S.SELECTION,
         ((joined,R.TEMPLATE),(pipette,R.SELECTION)),(retained_drops,coalesced))
     g.discard(coalesced,'Physically removed by micropipette before breaking remaining emulsion')
     breaker = g.input('emulsion_breaker', 'Perfluorooctanol for emulsion breaking', K.MOLECULAR)
-    broken = g.product('broken_emulsion', 'Broken emulsion before removal of any phase', K.MOLECULAR)
+    broken = g.product('broken_emulsion', 'Broken emulsion before removal of any phase', K.MOLECULAR,
+                       state=retained_drops.state)
     g.react('break_emulsion', 'Break the retained emulsion with perfluorooctanol',
             S.GENERIC, ((retained_drops, R.TEMPLATE), (breaker, R.STRUCTURAL)),
             (broken,), changes_molecule=False)
     aqueous = cleanup(g, 'emulsion_recovery', broken,
                       'Brief centrifugation and collection of the upper aqueous phase',
-                      'Aqueous barcoding products before column purification')
+                      'Aqueous barcoding products before column purification', carry_state=True)
     recovered = cleanup(g, 'concentrate_dna', aqueous,
-                        'Zymo DNA Clean & Concentrator-5 kit', 'Recovered barcoded DNA')
-    library=cleanup(g,'size_selection',recovered,'AMPure selection for200–600bp','SiC-seq genomic sequencing library',K.LIBRARY)
+                        'Zymo DNA Clean & Concentrator-5 kit', 'Recovered barcoded DNA', carry_state=True)
+    library=cleanup(g,'size_selection',recovered,'AMPure selection for200–600bp','SiC-seq genomic sequencing library',
+                    K.LIBRARY,carry_state=True)
     library=_qc(g,'library_qc',library,'Source Bioanalyzer analytical allocation')
-    loading=g.product('loading','Source sequencing-loading contribution; amount unassigned',K.LIBRARY)
+    loading=g.product('loading','Source sequencing-loading contribution; amount unassigned',K.LIBRARY,
+                      state=library.state)
     stock=g.product('library_stock','Untransferred library stock; amount unassigned',K.LIBRARY)
     g.react('loading_allocation','Select the source loading contribution',S.SPLIT,((library,R.TEMPLATE),),(loading,stock))
     g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'No entire-stock consumption or additional sample pool invented.'))
-    g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Custom barcode index'),
-        read_lengths={'Read 1':150},
-        limitation='Synthetic-community MiSeq single-end150 and custom index primer specified. Source barcode width15 is a molecular feature, not an assumed index-cycle schedule; final strand/primer coordinates remain unassigned.'))
+    g.sequence(loading,SequencingPlan(library=final,
+        acquired_roles=('Read 1','Sequencing output'), read_lengths={'Read 1':150},
+        limitation='The published benchmark reports 150-base genomic reads after quality filtering '
+                   'and a custom cell-barcode read. '
+                   'The printed custom index primer pairs across the inferred S7 complement and the '
+                   'FL128-derived bases and ends beside the variable 15-base code. The article does not '
+                   'report the barcode-read cycles or name the Read 1 primer.'))
     g.declare_reviewed_scope(('transfer_aqueous_kept','lytic_enzymes','lysed','cell_wall_lysis','first_lysate_separation_selection','first_lysate_separation_kept','first_lysate_separation_waste','first_lysate_separation',
         'protease','proteolysed','proteolysis','microgel_washes_selection','microgel_washes_kept','microgel_washes_waste','microgel_washes','genome','retained_state',
         'tn5','loaded_adapters','fragments','tagment','barcode_template','fl128','fl129','phusion','clonal_barcodes','barcode_pcr','fl127','barcoding_mix','joined','genome_barcoding',
@@ -242,7 +281,7 @@ def protocol_graph():
 
 # Curator-written obligations from the two inspected source scopes, independent
 # of graph enumeration. Component views expose the same physical stocks/droplets.
-ADDITIONAL_INVENTORY=('tagmentation_stock','tagmentation_components','tagmentation_buffer','tag_reencapsulation','tag_oil_feed','tagmentation_carrier','tag_retained_genome','tag_current_buffer','tag_incubation',
+ADDITIONAL_INVENTORY=('barcoding_program','barcode_pcr_program','tagmentation_stock','tagmentation_components','tagmentation_buffer','tag_reencapsulation','tag_oil_feed','tagmentation_carrier','tag_retained_genome','tag_current_buffer','tag_incubation',
  'cells','agarose','initial_oil','encapsulation_conditions','prepare_microgels','initial_carrier',
  'microgel_cooling','solidify_microgels','initial_oil_separation','separate_initial_oil',
  'microgel_break_1_pfo','microgel_break_1','microgel_break_1_recover_selection','microgel_break_1_recover',
@@ -257,11 +296,9 @@ ADDITIONAL_INVENTORY=('tagmentation_stock','tagmentation_components','tagmentati
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing["loading"]
     readout = (
-        sp.read_spec("Read 1", plan.read_lengths["Read 1"], "Genomic fragment", "include"),
-        sp.ReadContent("Custom barcode index", "unassigned",
-                       "15-base random cell barcode", "Use to group genomic reads by cell barcode"),
+        SourceRead("Read 1", "not reported", "Genomic fragment, 150 bases after quality filtering", "include"),
+        SourceRead("Sequencing output", "not reported", "Custom index read of the 15-base cell barcode", "extract"),
     )
     oligos = (
         OligoEntry("Barcode template", tuple(barcode_template())),
@@ -273,19 +310,20 @@ def render_page():
         head("SiC-seq"), '<div class="wrap" data-protocol-complete="true"><h1>SiC-seq</h1>',
         '<p class="research-notes"><a href="01_sic_seq.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.3880">Lan et al. (2017)</a>. '
-             'The synthetic-community library groups short genomic reads by cell barcode.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(readout, "Synthetic-community MiSeq run as described in the associated manuscript."),
-        PlanLimitationSection("loading"),
+             'The library view shows the barcode architecture for anonymous genomic DNA. '
+             'The reported analytical benchmark used a mixed library including yeast.'),
         '<h2>From merged droplet material to the selected library</h2>',
-        info("The production trace starts with tagged genomic material and the cell-barcode "
-             "contribution already present in merged droplets. Exact final primer coordinates, "
-             "occupied library geometry and droplet occupancy remain unassigned."),
-        protocol_graph_panels(graph, first_view=(("size_selection_kept", "merged_genome"),)),
-        '<h2>Barcode template supplying the cell identifier</h2>',
+        info("The retained PCR product carries the printed FL127 and FL129 arms. The barcode joins "
+             "the genomic fragment through the Nextera S7 handle that FL128 copies (inferred standard "
+             "Nextera adapter). The route follows that product through recovery and size selection."),
+        protocol_graph_panels(graph, first_view=(("loading", "merged_genome"),)),
+        '<details><summary>Barcode template supplying the cell identifier</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "clonal_barcodes", stop_steps=frozenset({"factory_components"})),
             caption="Published barcode template on the production route"),
+        '</details>',
+        SequencingReadout("loading", caption="Primer-defined 5′ and 3′ ends of the retained library",
+                          reads=readout).render(graph),
         '<details><summary>Oligo orders and source context</summary>',
         OligoSection("Known source oligos", oligos),
         info(SOURCE),
@@ -312,4 +350,12 @@ def selftest():
         c('Source reports fresh primer contributions in both factory and barcoding mixtures',text.count('400nMprimersFL')>=2,True)
     else:c.skip('Source oligos','External defining article unavailable')
     c('Later FL129 supply is not the consumed barcode-factory contribution',any(p.material=='fl129_join' for p in g.steps['droplet_merger'].inputs) and all(p.material!='fl129' for p in g.steps['droplet_merger'].inputs),True)
+    final = g.sequencing['loading'].library
+    c('Published primer orders supply both physical termini',
+      (final.get('FL127 terminal arm').top, final.get('FL129 terminal arm').top),
+      (FL127, revcomp(FL129)))
+    c('Barcode-side match is the copied 17-base overlap with the printed index primer',
+      final.get('Barcode-side match to the index primer').top, CUSTOM_INDEX[-17:])
+    c('Selected loading retains the barcoding PCR molecular state',
+      g.materials['loading'].state is g.materials['joined'].state, True)
     c.report(exit_on_fail=True)

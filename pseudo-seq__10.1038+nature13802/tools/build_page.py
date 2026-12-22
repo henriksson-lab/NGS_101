@@ -6,45 +6,54 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
-from page import head
+from chemdraw import MolecularState, Workflow, protocol_graph_panels, workflow_panel
+from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
-from seqprimers import read_spec_table
+from protocol_views import SequencingReadout, assemble_page
 
 OUT = HERE.parent / "pseudo-seq.html"
 
 
 def render_page():
     graph = chem.protocol_graph().require_publishable()
-    library = graph.materials["loaded_library"].state
-    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+    source = graph.materials['input']
+    workflow = Workflow(MolecularState(source.label, tuple(source.state.rows())), track_graph=False)
+    for endpoint, label, note in (
+        ('fragment_product', 'Fragment yeast total RNA',
+         'Zinc hydrolysis produces RNA fragments for the selected treated library.'),
+        ('reverse_cmc_product', 'Derivatize RNA and retain Ψ–CMC',
+         'Alkaline reversal removes the U and G adducts. The separate −CMC library measures background stops.'),
+        ('precipitate_rna_size_recovered', 'Repair RNA ends and retain a short gel fraction',
+         'PNK and CIP expose the 3′ hydroxyl. Denaturing PAGE narrows the RNA fragment lengths.'),
+        ('precipitate_ligated_recovered', 'Ligate the 3′ adapter',
+         'The inferred adenylated donor seals to the repaired RNA. Its terminal ddC remains in the adapter.'),
+        ('rt_primed', 'Anneal the phosphorylated RT primer',
+         'The primer contacts the adapter, including its ddC base. Both iSp18 spacers stay in the primer tail.'),
+        ('precipitate_cdna_recovered', 'Copy RNA and recover truncated cDNA',
+         'AMV reverse transcription stops before the Ψ–CMC adduct. Gel selection retains shortened cDNAs.'),
+        ('circle_product', 'Close the stop-defined cDNA with CircLigase',
+         'The cDNA 3′ hydroxyl joins the RT primer’s 5′ phosphate.'),
+        ('library_amplified', 'Amplify across the closure and add the sample index',
+         'The forward primer copies the closure and the RT-binding arm along the DNA arc. '
+         'The indexed primer binds its daughter and supplies P7. The copied arc excludes both spacers.'),
+        ('loaded_library', 'Recover and submit the duplex',
+         'Gel recovery and precipitation retain the library for HiSeq 2000 sequencing.'),
+    ):
+        output = graph.materials[endpoint]
+        rows = output.state.rows() if hasattr(output.state, 'rows') else output.state
+        workflow.react(label, rows, name=output.label, note=note)
     return assemble_page(graph, [
         head(chem.TITLE),
         f'<div class="wrap" data-protocol-complete="true"><h1>{chem.TITLE}</h1>',
-        f'<p>Map pseudouridine in endogenous yeast and HeLa RNA by comparing reverse-transcription '
+        f'<p>Map pseudouridine in endogenous RNA by comparing reverse-transcription '
         f'stops in separate treated and mock libraries. {chem.SOURCE}</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>A treated-library peak of mapped 5′ read ends one nucleotide 3′ of a candidate '
-        'uridine supports a Ψ-dependent stop relative to the mock. The HiSeq 2000 run roles, '
-        'acquired cycles and occupied primer site remain open. The reverse PCR primer has a '
-        'six-base sample-index window.</p>',
-        read_spec_table(chem.READ_SPECS),
-        panel(duplex_rows(library, label="library", unpaired=unpaired),
-              cls="long", caption=chem.FINAL_CAPTION),
-        AnnotationSlot.SEQUENCING,
-        '<p>The source calls the 3′ adapter pre-adenylated and prints an order specifying a '
-        '5′ phosphate. The diagram retains the published order and leaves the adapter '
-        'activation in the ligation unresolved.</p>',
+        info(chem.CAVEAT),
         '<h2>Retained molecular route</h2>',
-        '<p>The treated route starts from RNA with persistent Ψ–CMC adducts. RNA end '
-        'preparation and the 3′ adapter enable copying, then stop-defined cDNA is circularized '
-        'for PCR. The mock follows a separate preparation.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True,
-                              first_view=(("library_amplified", "reverse_cmc_product"),)),
-        '<details><summary>Printed oligos, 3′ adapter discrepancy and RT-primer contact</summary>',
-        f'<p>{chem.CAVEAT}</p>',
-        f'<p>{chem.SEQUENCING_UNAVAILABLE}</p>',
+        workflow_panel(workflow, cls='long'),
+        '<details><summary>Full yeast preparation and material outcomes</summary>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '</details>',
+        '<details><summary>Printed oligos and indexed PCR contact</summary>',
         '<seq>',
         *oligo_rows(chem.oligos()),
         '</seq>',
@@ -52,6 +61,12 @@ def render_page():
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
+        SequencingReadout(
+            'loaded_library', caption='Inferred PCR duplex from circularized yeast cDNA',
+            note='The mapped 5′ read end reports the stop-defined cDNA boundary. Enrichment one '
+                 'nucleotide 3′ of a candidate uridine over the separate mock library supports a '
+                 'Ψ-dependent stop. The six-base PCR sample index is a separate interval.',
+        ),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p></div>',
     ], collapse_detail_views=True)
 

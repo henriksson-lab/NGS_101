@@ -70,3 +70,15 @@ keeps its recovery and fragment boundaries open. The sequencing
 primer binds to the newly exposed interval.
 [Associated article, Fig. 4A](https://pmc.ncbi.nlm.nih.gov/articles/PMC4904710/)
 [Issued US11479805B2, Fig. 4 and SEQ IDs 4–6](https://patents.google.com/patent/US11479805B2/en)
+
+## 2026-12-20 hold review attempt: `strand_fates`
+
+The graph hold `strand_fates` (native surface adapter, uracil chemistry, ligation and tether
+geometry, SBS acquisition) needs the original Materials and Methods supplement. Retrieval was
+attempted for the published Science Supplementary Materials
+(https://www.science.org/doi/suppl/10.1126/science.aad7701, Cloudflare challenge, HTTP 403) and
+the PMC author-manuscript supplement through Europe PMC (HTTP 500/403). pmc.ncbi.nlm.nih.gov is
+under an active fetcher cool-down and was not requested. 🔴 Neither supplement was read; the hold
+stays uncovered and the page remains a disabled private preview. No absence claim is made.
+Next: an interactive browser download of the Science supplement into the source directory,
+recorded in `MANIFEST.tsv`, then `get_sources.py --revalidate`.

@@ -1,6 +1,5 @@
 """Construct model for 10x GEM-X Single Cell 3' Gene Expression v4 (CG000731)."""
 from __future__ import annotations
-from copy import deepcopy
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
@@ -10,7 +9,7 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_handoff import export_material
 
@@ -68,6 +67,56 @@ def preamp_geometry(recovered_strand, forward, reverse):
         statement=scope,
     )
     return first_copy, geometry
+
+
+# CG000731 Rev A/B name Ligation Mix PN-2001109 but print no adaptor oligo.
+# CG000315 Rev F Appendix p. 62 (Protocol Step 3.3) prints the predecessor
+# Adaptor Oligos PN-2000094: 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' paired with
+# 3'-TCTAGCCTTCTCG-5'. The same 33 bases follow the dA junction in the CG000731
+# p. 80 final library, and Steps 3.1-3.3 A-tail before ligation. The drawn
+# adaptor is that standard TruSeq-style half adaptor, inferred for PN-2001109.
+ADAPTOR_LONG = il.INDEX1_PRIMER
+ADAPTOR_SHORT = il.STEM_COMPLEMENT + "T"
+ADAPTOR_SOURCE = ("CG000315 Rev F Appendix p. 62, Adaptor Oligos PN-2000094 (predecessor); "
+                  "inferred for CG000731 Ligation Mix PN-2001109")
+
+
+def adaptor_long():
+    return [inferred("Partial Read 2 adaptor strand", ADAPTOR_LONG, "r2")]
+
+
+def adaptor_short():
+    return [inferred("adaptor stem complement", ADAPTOR_SHORT[:-1], "r2"),
+            inferred("adaptor 3' T", ADAPTOR_SHORT[-1], "r2")]
+
+
+def adaptor_scene():
+    """Predecessor PN-2000094 half adaptor, inferred for Ligation Mix PN-2001109."""
+    sc = Scene()
+    sc.strand("long oligo", adaptor_long(), label="INFERRED — Partial Read 2 adaptor strand")
+    sc.anneal("short oligo", adaptor_short(), to="long oligo",
+              pair=("adaptor stem complement", "Partial Read 2 adaptor strand"),
+              label="INFERRED — short adaptor strand")
+    sc.ligation_end("short oligo", "adaptor 3' T", kind="cohesive", polarity="3-prime",
+                    owner="adapter", text="inferred 3′-T overhang")
+    return sc
+
+
+def ligated_scene(tailed):
+    """Representative fragment with the inferred adaptor sealed at its Read 2 end."""
+    top = list(tailed.strands["top"].segs)
+    bottom = list(tailed.strands["bottom"].segs)
+    sc = Scene()
+    sc.strand("top", [*top, *adaptor_long()],
+              label="INFERRED — Read 2 adaptor on the barcode-distal end")
+    role_tokens = tuple(s.name for s in bottom if s.is_role_token())
+    sc.anneal("bottom", [*adaptor_short(), *bottom], to="top",
+              pair=(bottom[-2].name, top[0].name), unpaired=role_tokens)
+    sc.junction("top", top[-1].name, "Partial Read 2 adaptor strand", "inferred ligation")
+    sc.junction("bottom", "adaptor 3' T", bottom[0].name, "inferred ligation")
+    sc.note("top", "The bead-primer end also carries a 3′ dA that can receive an adaptor; "
+            "index PCR selects the barcode-bearing end shown here.")
+    return sc, Construct([*top, *adaptor_long()], name="v4 adaptor-ligated cDNA fragment")
 
 
 # Same TT Set A catalogue kit as in CG000399 Rev B, p. 63.
@@ -226,69 +275,44 @@ def protocol_graph():
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Recover end-prepared cDNA from the second bead cut (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
-    adapter_view = molecule("Ligation Mix PN-2001109", (role("stock oligos and ends unassigned"),))
+    adapter_view = adaptor_scene()
     ligation_source = authority + " §§3.2–3.3"
     adapter_supply = graph.input("adapter_supply", "40 µL Ligation Mix PN-2001109",
-                                 MaterialKind.ADAPTER, state=adapter_view, source=ligation_source)
+                                 MaterialKind.ADAPTER, state=adapter_view, inferred=True,
+                                 source=ligation_source + "; adaptor bases from " + ADAPTOR_SOURCE)
     ligase_supply = graph.input("ligation_enzyme_supply", "10 µL DNA Ligase PN-220110/220131",
                                 MaterialKind.CATALYST, source=ligation_source)
     combined_mix = graph.product("combined_ligation_mix", "50 µL prepared Adaptor Ligation Mix",
-                                 MaterialKind.MOLECULAR, state=adapter_supply.state)
+                                 MaterialKind.MOLECULAR, state=adapter_supply.state, inferred=True)
     graph.react("prepare_ligation_mix", "Combine Ligation Mix and DNA Ligase before adding to cDNA",
                 StepKind.GENERIC, ((adapter_supply, InputRole.TEMPLATE),
                                    (ligase_supply, InputRole.CATALYST)), (combined_mix,),
                 changes_molecule=False, source=ligation_source)
     adapter = graph.product("read2_adapter", "Adapter contribution in the prepared mix",
-                            MaterialKind.ADAPTER, state=combined_mix.state)
+                            MaterialKind.ADAPTER, state=combined_mix.state, inferred=True)
     ligase = graph.product("ligase", "DNA ligase contribution in the same mix", MaterialKind.CATALYST)
     graph.react("ligation_mix_inventory", "Identify the adapter and catalyst in the same mix",
                 StepKind.GENERIC, ((combined_mix, InputRole.TEMPLATE),), (adapter, ligase),
                 changes_molecule=False, source=ligation_source)
     graph.declare_reviewed_scope(("adapter_supply", "ligation_enzyme_supply", "prepare_ligation_mix",
                                   "ligation_mix_inventory"), ligation_source)
-    *retained_insert, retained_tail = sized.state.strands["top"].segs
-    read2_arm = inferred("Read 2-side tract", il.INDEX1_PRIMER, "r2")
-    # Rev A p. 16 places the Read 2 tract before sample-index PCR.
-    joined = Scene.duplex(
-        [*retained_insert, retained_tail, Segment("unresolved junction", "X", placeholder=True,
-                          note="Schematic gap; length and chemistry unassigned"),
-         read2_arm],
-        label="INFERRED — barcode-bearing pre-index duplex (Rev A p. 16)",
-    )
-    joined.note("top", "The prepared fragment's dA is retained in this inferred "
-                "adapter-bearing class. The following interval leaves the native "
-                "junction and connection to the Read 2 tract unassigned.")
+    joined, linked = ligated_scene(sized.state)
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
-                            state=joined, inferred=True, source=authority)
+                            state=joined, chemical_state=linked, inferred=True, source=authority)
     ligation_program = graph.input("ligation_program", "50 µL combined ligation mix and 50 µL selected cDNA, "
                                    "20 °C for 15 minutes", MaterialKind.CONDITION, source=ligation_source)
     graph.declare_reviewed_scope((ligation_program.id,), ligation_source)
     graph.react("ligate", "Ligate the adapter to the selected cDNA fragments", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (ligation_program, InputRole.CONDITION)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "CG000731 §§3.1–3.3 establish the prepared cDNA and named ligation mix. "
-                    "The p. 16 diagram places the Read 2 tract before sample-index PCR. "
-                    "The stock strands and sealed junction remain open.", sized.state, adapter.state),
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", sized.state, adapter.state,
+                    statement="CG000731 §§3.1–3.3 A-tail the fragments before adding Ligation Mix "
+                              "PN-2001109. The drawn adaptor is the predecessor PN-2000094 half "
+                              "adaptor printed in CG000315 Rev F p. 62, whose 33-nt strand matches "
+                              "the bases after the dA junction in the CG000731 p. 80 library. Its use "
+                              "in PN-2001109 and both 5′ terminal groups are inferred."),
                 source=ligation_source)
-    for side in ("top", "bottom"):
-        local_contact = deepcopy(sized.state)
-        recipient_tip = local_contact.strands[side].segs[-1]
-        candidate_dt = inferred("Conditional complementary dT", "T")
-        donor_region = role("Unresolved adapter region", inferred=True)
-        local_contact.anneal("conditional adapter", (donor_region, candidate_dt), to=side,
-                             pair=(candidate_dt.name, recipient_tip.name),
-                             unpaired=(donor_region.name,),
-                             label="INFERRED compatible adapter end")
-        local_contact.ligation_end("conditional adapter", candidate_dt.name, kind="cohesive",
-                                   polarity="3-prime", owner="adapter")
-        graph.annotate(DetailView(
-            "ligate", f"INFERRED — compatible contact on the retained {side} strand",
-            "The compatible donor example pairs to this dA. CG000731 identifies PN-2001109 "
-            "and places the Read 2 tract before indexing, leaving the stock termini, "
-            "contact occupancy and connection of that tract to this example unresolved.",
-            state=local_contact,
-        ))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
@@ -316,10 +340,13 @@ def protocol_graph():
     graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (§3.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
                  (index_pol, InputRole.CATALYST), (index_program, InputRole.CONDITION)),
-                (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="The CG000399 appendix supplies both TT Set A primer families. "
-                           "The selected well supplies the ten-base index values. "
-                           "Occupied sites on the native adapter-ligated precursor remain open."),
+                (indexed,), geometry=PCRGeometry.exact(
+                    linked,
+                    PCRPrimer(tt_i5.name, tt_i5.top(), anneal_nt=13, inferred=True),
+                    PCRPrimer(tt_i7.name, tt_i7.top(), anneal_nt=22, inferred=True),
+                    statement="The CG000399 appendix supplies both TT Set A primer families; the "
+                              "selected well supplies the ten-base index values. The i7 primer "
+                              "site lies on the inferred PN-2001109 adaptor strand."),
                 source=index_source)
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§3.6)", "library",

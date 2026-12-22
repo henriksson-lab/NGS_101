@@ -1,73 +1,78 @@
 #!/usr/bin/env python3
-"""Build the sparse BD Rhapsody WTA chemistry page."""
+"""Build the study-era BD Rhapsody single-cell library page."""
 from pathlib import Path
 import sys
-HERE=Path(__file__).resolve().parent;sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
+
 import rhapsody as R
-import seqprimers as sp
-from chemdraw import Construct,oligo,panel,protocol_graph_panels,strand_row
-from page import head,info
-from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
-OUT=HERE.parent/"bd-rhapsody.html"
+from chemdraw import panel, strand_row, workflow_from_protocol_graph, workflow_panel
+from page import caveat, head, info
+from protocol_views import SequencingReadout, SourceRead
+
+OUT = HERE.parent / "bd-rhapsody.html"
+
 
 def render():
-    final=R.final_library()
-    graph=R.protocol_graph()
-    plan = graph.sequencing["library"]
-    contents = {
-        "Read 1": "cell label, UMI, then poly(T)",
-        "Index 1 (i7)": "library index",
-        "Read 2": "cDNA from the random-primed end",
-    }
-    r1=Construct([R._s("cell label","[CELL LABEL]","cbc",inferred=True,placeholder=True),
-                  R._s("UMI","[UMI]","umi",inferred=True,placeholder=True),
-                  R._s("poly(T)","TTT",placeholder=True)])
-    r2=Construct([R._s("cDNA","XXXXXXXX...",placeholder=True)])
-    return "\n".join([head("BD Rhapsody WTA library chemistry"),'<div class="wrap" data-protocol-complete="true">',
-      '<h1>BD Rhapsody WTA &mdash; microwell bead capture and random-primer second strand</h1>',
-      '<p>The December 2018 BD Whole Transcriptome Analysis Alpha Protocol (23-21179-00) '
-      'uses random-primer extension to make sequencing libraries from microwell-captured RNA.</p>',
-      '<h2>Sequencing readout</h2>',
-      sp.read_spec_table([
-          sp.read_spec(role, plan.read_lengths.get(role), contents[role], plan.read_uses[role])
-          for role in plan.acquired_roles],
-      "The application study reported 101-base paired reads on HiSeq 2500. "
-      "The WTA alpha guide gives platform loading recommendations, with cycle counts unassigned "
-      "for the displayed chemistry. The read-to-feature mapping is inferred from the bead "
-      "architecture and the Randomer TruSeq Read 2 handle."),
-      panel([strand_row(final, prefix="5'- ", suffix=" -3'")], cls="long",
-            caption="Inferred regional library order. Read 1 enters from the bead end "
-                    "(left); Read 2 enters cDNA from the Randomer end (right). The i7 "
-                    "library index belongs to the P7 arm. Primer placements remain unresolved."),
-      render_annotations(graph,AnnotationSlot.INTRO),
-      '<h2>How the reads are built</h2>',
-      '<p>Bead capture and reverse transcription link each cDNA to its cell label and UMI. '
-      'The printed Randomer places the Read 2 handle at a variable site in the cDNA. '
-      'After amplification of the extension products, library PCR adds the sample index '
-      'and flow-cell arms. Size selection determines which indexed DNA reaches sequencing.</p>',
-      protocol_graph_panels(
-          graph, cls="long", collapse_precursors=True,
-          first_view=(("first_strand", "cells"),
-                      ("rpe_product", "cleaned_first_strand"),
-                      ("index_pcr_product", "rpe_index_template"),
-                      ("library", "index_cleanup_transfer")),
-      ),
-      '<details><summary>Source scope and unresolved oligos</summary>',
-      info('<a href="https://doi.org/10.1038/s41592-018-0255-0">Yoon et al., “Reliability '
-           'of human cortical organoid generation”</a> is the application paper for the '
-           'catalogue entry. The chemistry shown here follows the BD alpha guide. That '
-           'guide prints the Randomer; the bead, Universal Oligo and library-primer '
-           'sequences remain unresolved in the reviewed material. Other relevant BD '
-           'kit documents remain unchecked or unavailable.'),
-      '</details>',
-      '<details><summary>Oligo orders and supporting read drawings</summary><seq>',
-      oligo("BD Randomer",R.randomer_segments()),
-      oligo("bead capture oligo — published architecture",R.bead_capture_segments()), '</seq>',
-      sp.unavailable_diagram(final,'Primer-binding bases are unresolved in the checked BD sources'),
-      panel([strand_row(r1,prefix="Read 1  ",suffix=""),strand_row(r2,prefix="Read 2  ",suffix="")],
-            cls="small",caption="INFERRED — read-to-feature assignment from the bead and randomer architecture."),
-      '</details>', '</div>'])
+    graph = R.protocol_graph()
+    alpha = R.alpha_reference_graph()
+    readout = SequencingReadout(
+        "native_library", caption="Study-era hCS-FF BD Rhapsody library; INFERRED standard Illumina Read 1, Read 2, P5 and P7 sequence",
+        reads=(
+            SourceRead("Read 1", 101, "Three cell-label sections and the eight-base molecular index. Exact read positions remain open.",
+                       "extract_then_include"),
+            SourceRead("Read 2", 101, "Transcript-derived sequence used for alignment.", "include"),
+        ),
+    )
+    return "\n".join((
+        head("BD Rhapsody WTA library chemistry"),
+        '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>BD Rhapsody WTA</h1>',
+        '<p>The historical organoid library starts from endogenous RNA captured in microwells by '
+        'BD Rhapsody beads. This diagram follows the day-105 hCS-FF study preparation.</p>',
+        caveat('<b>Inferred adapter sequence.</b> Neither Yoon et al. nor the CytoSeq precedent prints the bead '
+               'primer site or the library adapters. Fan et al. (2015) label the bead region as Illumina '
+               'sequencing primer 1 and use a TruSeq Read 2 flank, so the diagram shows standard TruSeq '
+               'Read 1/Read 2 and P5/P7 sequence as inferred. The native PCR primer orders, the index '
+               'position and whether a single random-priming PCR adds the outer arms remain open.'),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<details><summary>December 2018 BD Alpha random-primer extension reference</summary>',
+        '<p>The separate Alpha guide describes randomer extension and indexed PCR. The organoid '
+        'study uses adapter ligation and universal amplification before random-priming PCR.</p>',
+        workflow_panel(workflow_from_protocol_graph(alpha, "library"), cls="long", reference=True),
+        panel([strand_row(R.final_library(), prefix="5′- ", suffix=" -3′")],
+              caption="Incomplete Alpha reference library from a separate workflow."),
+        '</details>',
+        '<h2>Retained molecular route</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "native_library"), cls="long"),
+        readout.render(graph),
+        '<p>The paired HiSeq 2500 runs for C-6.1 each report 202 bases per paired record '
+        'on average, consistent with the reported 101 × 2 read lengths. The archive leaves '
+        'index acquisition and clipping open. '
+        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRX3451528">ENA experiment SRX3451528</a></p>',
+        info(R.NATIVE_DISCREPANCY),
+        '<details><summary>Fan’s CytoSeq bead and targeted-library precedent</summary>',
+        '<p>The early cultured-cell workflow captures poly(A) RNA on labelled beads '
+        'and makes first-strand cDNA after pooling. Fan used on-bead targeted PCR, '
+        'nested PCR and an adapter PCR, followed by paired 150-base MiSeq sequencing. '
+        'The inventor disclosure shows that targeted route in Figure 55 and reports '
+        'a related K562/Ramos experiment with a different array size and retained label count. '
+        'Yoon uses ligation and universal amplification before random-priming PCR, '
+        'and paired 101-base HiSeq sequencing. Fan’s Supplementary Fig. S1 draws the bead oligo as '
+        'Illumina sequencing primer 1, cell label, molecular label and oligo(dT); SI Table 1 nested '
+        'primers share the 5′ flank CAGACGTGTGCTCTTCCGATCT, the 3′ end of TruSeq Read 2. '
+        'The bead’s printed bases, Yoon’s RT reagent, PCR primer orders and exact junctions remain open.</p>',
+        '<p><a href="https://www.sciencemagazinedigital.org/sciencemagazine/06_february_2015?pg=62">'
+        'Fan et al., bead synthesis</a> · '
+        '<a href="https://www.sciencemagazinedigital.org/sciencemagazine/06_february_2015?pg=63">'
+        'Fan et al., cDNA synthesis and sequencing</a> · '
+        '<a href="https://patents.google.com/patent/US9637799/en">CytoSeq inventor disclosure</a></p>',
+        '</details>',
+        '<p class="research-notes"><a href="01_bd-rhapsody.html">Research notes</a></p></main>',
+    ))
 
-if __name__=="__main__":
-    OUT.write_text(render(),encoding="utf-8");print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
+
+if __name__ == "__main__":
+    OUT.write_text(render(), encoding="utf-8")
+    print(f"wrote {OUT} ({OUT.stat().st_size:,} bytes)")

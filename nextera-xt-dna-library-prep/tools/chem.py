@@ -2,22 +2,13 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot, DetailView
-from illumina import P7
-from nextera import S7
+from illumina import P5, P7
+from nextera import ADAPTOR_S5, ADAPTOR_S7, S5, S7
+from seqprimers import NEXTERA
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
-SEQ_PRIMERS=()
-ACQUIRED_ROLES=()
-SEQUENCING_INTRO=''
-SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
-SEQUENCING_ENDING='Illumina-compatible source kit endpoint; complete native primer geometry is unassigned.'
-CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs constrain read-through sequence; they do not determine complete kit strands, ends or index placement. Recommendations are distinguished from an acquired run.'
-SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
-I7=feature('sample_i7','sample_index','unknown')
-def ss(label,parts):return molecule(label,tuple(parts))
-def endpoint(label,payload,left,right):return Construct((left,*payload,right),name=label)
 def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  reagent=g.input(key+'_selection',label,M.SELECTION)
  kept=g.product(key+'_retained','recovered '+template.label,kind,state=template.state if state is None else state)
@@ -35,28 +26,16 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
-def sequence(g,current,endpoint):
- lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=endpoint)
- g.react('retain_library','Retain recovered library for sequencing',K.GENERIC,((current,I.TEMPLATE),),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
- return lib
-
 TITLE='Nextera XT DNA library preparation'
 NOTES='01_nextera_xt.html'
 SOURCE='Illumina Nextera XT Product Documentation15031942v07 April2023; selected standard genomicDNA/XT-v2 indexes/bead normalization. AdapterSequences1000000002694v22 September2025 is later reference only; troubleshooting770-2015-015 qualifies partial adapters and physical ss endpoint.'
-SUMMARY = ("The guide permits paired-end sequencing and uses eight-base physical XT-v2 "
-           "sample indexes. It does not assign a loaded run mask or native read starts. "
-           "The opening DNA already carries partial ends transferred during ATM tagmentation, "
-           "shown in the full preparation. Index PCR completes the library, and alkaline "
-           "normalization recovers a single-stranded class with unassigned polarity.")
-CAVEAT+=' Native2023 ATM oligos, gap size, initial-extension geometry and primer strands remain unassigned. Later2025 sequence reference is not proof of native2023 loaded strands. The PCR product illustrates the N701 physical index from the vendor reference. The selected member and normalized polarity remain open. Source XT/v2physical8base indexes are distinguished from acquired cycles and the separate IDT10base option.'
-FINAL_LIBRARY=None
-SEQUENCING_UNAVAILABLE=''
+CAVEAT = ('The reference uses the published Nextera adapter and PCR families linked by the XT guide. '
+          'Exact ATM stock composition, strand geometry during initial extension and the selected index pair remain open.')
+FAMILY_SOURCE = 'Illumina 15031942 v07, indexed amplification and index-sequence pointer; Illumina 1000000002694 v22, Nextera Transposase Adapters, PCR Primers and XT-v2 index families.'
 SOURCE_LIMITATION = (
-    "Nextera XT and XT v2 use eight-base index codes. The guide distinguishes them from "
-    "ten-base IDT for Illumina index codes and describes optional paired-end read lengths. "
-    "No run mask or acquired index length is specified for the kit schematic. "
-    "The exact primer geometry remains unresolved. Bead-normalized molecules are single-stranded."
+    "Bead normalization elutes single strands. The paired-strand reference below aligns the two "
+    "complementary sequence orientations to show the candidate read and index contacts. "
+    "The recovered polarity, index pair, read lengths and instrument-specific i5 workflow are open."
 )
 INDEX_WIDTH=8
 N701_BASES = "TCGCCTTA"
@@ -69,7 +48,8 @@ def partial_state(input_scene=None):
  for k in ('A','B'):
   strand_name='native'+k
   if input_scene is None:
-   end=role('ATM end '+k)
+   adapter = ADAPTOR_S5 if k == 'A' else ADAPTOR_S7
+   end=Segment('Nextera transferred '+k+' arm', adapter, inferred=True)
    genomic=core if k=='A' else complement_segments([core])[0]
    boundary=role('junction open')
   else:
@@ -85,22 +65,21 @@ def partial_state(input_scene=None):
  if input_scene is not None:
   companions=input_scene.strands['other_native'].segs
  sc.strand('other_native',companions,label='Other co-present DNA from the same tagmentation reaction')
+ sc.note('nativeA', 'Representative heterotypic Nextera ends. The exact native gap and extension remain open.')
  return sc
 
-def daughter_state(single=False, *, reference_index=None):
- sc=Scene()
- strands=('A',) if single else ('A','B')
- for k in strands:
-  index7 = (reference_index if k == 'A' and reference_index is not None else
-            Segment('XT-v2 physical index7 '+k, 'N'*INDEX_WIDTH, placeholder=True, feature=I7))
-  sc.strand('daughter'+k, (
-      role('native platform end A; strand arrangement unassigned'),
-      Segment('XT-v2 physical index5 '+k, 'N'*INDEX_WIDTH, placeholder=True, feature=I5),
-      role('genomic daughter DNA '+k), index7,
-      role('native platform end B; strand arrangement unassigned'),
-  ), label='normalized single-strand class, polarity unassigned' if single else 'PCR daughter strand '+k)
- sc.note('daughterA','Index feature inventory and physical widths are source-known; drawn order/placement is schematic and unvalidated. Alkaline normalization does not establish which source polarity survives.' if single else 'Two native PCR daughter classes; exact duplex pairing and end ordering are unassigned.')
- return sc
+
+def indexed_library(i5_order, i7_order):
+ p5, i5, _ = i5_order
+ p7, i7, _ = i7_order
+ return Construct((
+     p5, i5,
+     Segment('Nextera Read 1 arm', ADAPTOR_S5, inferred=True),
+     Segment('genomic insert', 'X'*30, placeholder=True),
+     Segment('Nextera Read 2 arm complement', revcomp(ADAPTOR_S7), inferred=True),
+     Segment('representative N701 complement', revcomp(i7.top), feature=N701, inferred=True),
+     Segment('P7 complement', revcomp(p7.top), 'p7', inferred=True),
+ ), name='XT-v2 indexed reference library')
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -121,16 +100,22 @@ def protocol_graph():
  neutral=g.product('neutralized','NT-treated actual partial native strands',M.MOLECULAR,state=tagged.state)
  g.react('neutralize','Neutralize the complete tagged reaction with NT',K.QUENCHING,
          ((tagged,I.TEMPLATE),(nt,I.CONDITION)),(neutral,),changes_molecule=False)
- p5=g.input('p5','selected XT/v2 index primer; native strand/placement unassigned;8base code',M.OLIGO)
+ reference_i5 = (
+  Segment('reference P5', P5, 'p5', inferred=True),
+  Segment('XT-v2 i5 member open', 'N'*INDEX_WIDTH, placeholder=True, feature=I5),
+  Segment('reference S5 end', S5, inferred=True),
+ )
+ p5=g.input('p5','XT-v2 i5 reference primer family; actual member open',M.OLIGO,
+            state=molecule('XT-v2 i5 family', reference_i5), inferred=True, source=FAMILY_SOURCE)
  reference_n701 = (
-  Segment('reference P7', P7, inferred=True),
+  Segment('reference P7', P7, 'p7', inferred=True),
   Segment('representative physical N701', N701_BASES, inferred=True, feature=N701),
   Segment('reference S7 end', S7, inferred=True),
  )
  reference_primer=Scene()
  reference_primer.strand('N701',reference_n701,label='INFERRED — later vendor N701 primer example')
- p7=g.input('p7','selected XT/v2 index primer; native member unassigned',M.OLIGO,
-            state=reference_primer, inferred=True, source='Illumina Adapter Sequences 1000000002694 v22 pp. 2–3 and XT v2 N7xx table')
+ p7=g.input('p7','XT-v2 i7 reference primer illustrated with N701; actual member open',M.OLIGO,
+            state=reference_primer, inferred=True, source=FAMILY_SOURCE)
 
  npm=g.input('npm','NPM PCR master mix',M.CATALYST)
  extended=g.product('extended','native initial72C-extension material; extent unassigned',M.MOLECULAR,state=partial_state(neutral.state))
@@ -140,7 +125,9 @@ def protocol_graph():
  )
  g.react('initial_extension','Initial72C3min source PCR-program hold; gap size/completion mechanism unassigned',K.EXTENSION,((neutral,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,*carried),source=SOURCE)
  carried_reference = carried[1].state.strands['N701'].segs
- daughter=pcr(g,'index_pcr',extended,daughter_state(reference_index=carried_reference[1]),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',*carried)
+ library = indexed_library(carried[0].state.strands['molecule'].segs, carried_reference)
+ duplex = Scene.duplex(tuple(library), label='INFERRED — indexed PCR duplex')
+ daughter=pcr(g,'index_pcr',extended,duplex,'INFERRED — complete indexed duplex with representative N701 (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',*carried)
  contact_view=Scene()
  regional_site, = complement_segments(carried_reference[-1:])
  contact_view.strand('reference_template', (extended.state.strands['nativeA'].segs[1],regional_site),
@@ -192,14 +179,16 @@ def protocol_graph():
  wash1=recover(g,'wash1',bound,'First45µlLNW1 wash; physically discard wash supernatant')
  wash2=recover(g,'wash2',wash1,'Second45µlLNW1 wash; physically discard wash supernatant')
  naoh=g.input('naoh','30µl0.1NNaOH;5min source alkaline elution',M.CONDITION)
- single=g.product('single','alkaline single-stranded normalized library supernatant',M.MOLECULAR,state=daughter_state(True))
+ single_state = molecule('Representative recovered single strand; recovered polarity open', tuple(library))
+ single=g.product('single','alkaline single-stranded normalized library supernatant',M.MOLECULAR,state=single_state)
  beads=g.product('normalization_beads','remaining normalization beads and retained species; identities unassigned',M.WASTE)
  g.react('alkaline_elution','Alkaline denaturation/elution of source normalized strands',K.STRAND_SEPARATION,((wash2,I.TEMPLATE),(naoh,I.CONDITION)),(single,beads))
  g.discard(beads,'Beads remain behind during source supernatant transfer; species-specific strand partition is unassigned.')
  lns=g.input('lns','fresh plate containing30µlLNS1 per well',M.CONDITION)
  lib=g.product('library','physical single-stranded normalized library',M.LIBRARY,state=single.state)
  g.react('transfer_lns','Transfer30µl alkaline supernatant into LNS1',K.GENERIC,((single,I.TEMPLATE),(lns,I.CONDITION)),(lib,),changes_molecule=False)
- g.sequence(lib, SequencingPlan(acquisition="unspecified", limitation=SOURCE_LIMITATION))
+ g.sequence(lib, SequencingPlan(library=library, primers=tuple(NEXTERA.values()),
+                                acquisition="unspecified", limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  g.declare_reviewed_scope(('allocate_qc','bioanalyzer_chip','assay_qc','normalization_volume'),
                           'Illumina 15031942 v07 pp. 16 and 20, Check Library Quality and Normalize Libraries')

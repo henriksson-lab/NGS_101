@@ -190,3 +190,53 @@ The Table S2 candidate has at most a four-base exact 3′ contact on that
 reference. The previously sampled Read 1 records support the first
 16 bases as the position of the UMI. The exact loaded Read 1 primer and
 archived index payload remain open.
+
+## v2 indexed library and readout — 2026-12-20
+
+This review supersedes the earlier statements above that the v2 indexed
+product, acquired read geometry and publication gate were unassembled.
+
+🟢 SI Fig. S2a (rendered original PDF p. 12, panel a) shows the v2
+sequencing library. From one end it reads Illumina adapter 2, i7, the
+Illumina Read 2 and Index Read 1 sites, the insert, the A tail and UMI, the
+custom Read 1 site, i5 and Illumina adapter 1. The panel labels the second
+index read as an Illumina read on MiSeq and NovaSeq and as the custom Index 2
+read on NextSeq. Earlier passes had read only the caption. SI Fig. S1a shows
+the matching v1 layout.
+
+🟡 The published Methods (line 131) index each well with the IndexAmp primer
+plus unprinted i5 and i7 indexing primers, and report 12-cycle index reads.
+The v2 oligo(dT) handle begins with the Nextera S5 entry `TCGTCGGCAGCGTC`, and
+IndexAmp installs the Nextera S7 entry `GTCTCGTGGGCTCGG` and mosaic end on the
+TSO side. Under the 2026-12-20 standard-vendor rule, the model draws the
+indexing primers in Nextera form: P5, a 12-base i5 window and S5; P7, a
+12-base i7 window and S7. These are inferred. The study primer orders and
+index members are not printed, and the exact junction lengths of the ordered
+primers remain open. On the IndexAmp daughter, both entries face inward, and
+the derived amplicon carries P7–i7–S7, the mosaic end, the TSO-derived end,
+the cDNA insert, the poly(A) and linker copies, the UMI, the custom handle,
+S5–i5–P5.
+
+🟡 Readout. The main Methods custom Read 1 primer pairs across the full handle
+and reads the UMI in cycles 1–16. The linker begins at cycle 17, which
+matches the sampled SRR14068615 Read 1 records. Index 1 and Read 2 use the
+standard Nextera primers named in Fig. S2a (inferred sequences from Illumina
+documentation). Index 2 uses the published custom primer
+`GTCTGAGTTGATACAACTGACGCTGCCGACGA`, the reverse complement of the Methods
+Read 1 primer. The Table S2 v2 Read 1 row repeats the v1 primer. It has at
+most a four-base 3′ contact on the v2 library, so the model uses the Methods
+order and declares the difference as a published discrepancy.
+
+🟢 The main Methods DASH release (proteinase K for 15 min at 50 °C, then 1.2×
+AMPure) differs from the SI Supplementary Protocol (10 min at 56 °C, then
+0.8× or 1× SPRIselect). The SI guide-duplex table lists 88 + 88 + 704 µL with
+a printed total of 1140 µL. Those entries sum to 880 µL. Both differences are
+declared as published discrepancies. The model follows the main Methods.
+
+The source item for the remaining preparation is now covered by the modelled
+loading endpoint. Stated limits remain. The model follows one representative
+capped, tailed linear RNA and does not resolve whole-well RNA end occupancy.
+The loaded Read 1 stock and the study index members are not documented.
+Tagmentation route reference 49 is outside the selected direct-index route.
+The Smart-seq2 citation is background inspiration and does not establish
+procedural inheritance.

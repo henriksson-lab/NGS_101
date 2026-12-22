@@ -3,10 +3,11 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, bases_pair, MolecularState, Workflow, workflow_panel, complement_segments
+from chemdraw import Construct, Scene, Segment, feature, bases_pair, MolecularState, Workflow, workflow_panel, complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from illumina import NEBNEXT_HAIRPIN_MODEL
+import illumina as il
+from illumina import NEBNEXT_HAIRPIN, NEBNEXT_HAIRPIN_MODEL
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
@@ -194,8 +195,17 @@ def protocol_graph():
         'Published fastGRO Key Resources, E7760S and E7335S/E7500S; '
         'NEB Multiplex Oligos Index Primer Sets 1–2 v8.0_6/24, pp. 2–4'
     )
-    adapter_stock = molecule('Adapter stock for the native fastGRO library',
-                             (role('Study oligo order and physical termini unassigned'),))
+    # Standard vendor chemistry (AGENTS.md 2026-12-20): the Key Resources name the NEBNext
+    # Multiplex Oligos E7335S/E7500S, which supply the NEBNext Adaptor for Illumina. The
+    # bases come from the vendor reference and are inferred for the study's historical lot.
+    adapter_stock = Scene()
+    adapter_body = Segment('NEBNext Adaptor hairpin body', NEBNEXT_HAIRPIN[:-1], inferred=True)
+    adapter_tip = Segment('NEBNext Adaptor 3′ T', NEBNEXT_HAIRPIN[-1], inferred=True)
+    adapter_stock.strand('adapter', [adapter_body, adapter_tip],
+                         label='INFERRED — NEBNext Adaptor for Illumina (E7335S/E7500S vendor reference)',
+                         mod5='p')
+    adapter_stock.ligation_end('adapter', adapter_tip.name, kind='cohesive',
+                               polarity='3-prime', owner='adapter')
     adapter = g.input('kit_adapter', 'Adapter stock used with the named E7760S library kit',
                       K.ADAPTER, state=adapter_stock, source=adapter_source)
     dilution_source = finish_source + '; §4.6.1–2 optional preparation of the working adaptor'
@@ -216,12 +226,11 @@ def protocol_graph():
                  b.cond('kit_ligation_enhancer', 'NEBNext Ligation Enhancer')),
          product='Reference duplex showing a representative kit-family hairpin junction',
          state=nebnext_join_view(retained_substrate),
-         geometry=AdapterLigationGeometry.unavailable(
-             'The study lists E7760S and E7335S/E7500S. The matched oligo-family manual '
-             'includes a hairpin adapter with a 3′ dT in both index sets. The current '
-             'manual supplies a conditional contact; the actual historical stock and '
-             'occupied junctions remain open.',
-             retained_substrate, working_adapter.state),
+         geometry=AdapterLigationGeometry.known(
+             'cohesive', working_adapter.state, retained_substrate,
+             statement='INFERRED — vendor reference: the study lists E7760S and E7335S/E7500S, '
+                       'whose NEBNext Adaptor for Illumina carries a 3′ dT facing the cDNA 3′ dA. '
+                       'The historical lot and the sealed junction positions are not printed.'),
          source=finish_source)
     contact_view = deepcopy(retained_substrate)
     tip = Segment('Comparator 3′ dT', NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True)
@@ -260,10 +269,21 @@ def protocol_graph():
     )
     index_stock = g.input('kit_index_stock', 'Primer inventory for the listed single-index sets',
                           K.MOLECULAR, source=primer_source)
-    forward = g.product('kit_forward_primer', 'Universal PCR primer stock role',
-                        K.OLIGO, source=primer_source)
-    reverse = g.product('kit_reverse_primer', 'Selected index primer stock role; member unassigned',
-                        K.OLIGO, source=primer_source)
+    # Vendor chemistry (inferred, E7335S/E7500S manual v8.0_6/24): index-less Universal PCR
+    # Primer (P5 + TruSeq Read 1) and an index primer P7 + 8-nt i7 + TruSeq Read 2.
+    forward = g.product('kit_forward_primer', 'INFERRED — NEBNext Universal PCR Primer for Illumina',
+                        K.OLIGO, source=primer_source, inferred=True,
+                        state=Construct([Segment('Universal PCR primer (P5 + Read 1)',
+                                                 il.NEBNEXT_UNIVERSAL_PRIMER, inferred=True)]))
+    reverse = g.product('kit_reverse_primer',
+                        'INFERRED — NEBNext index primer (P7, i7, Read 2); the study does not name the index member',
+                        K.OLIGO, source=primer_source, inferred=True,
+                        state=Construct([
+                            Segment('P7', il.P7, 'p7', inferred=True),
+                            Segment('i7 index; member not named by the study', 'N' * 8, 'index', placeholder=True,
+                                    feature=feature('fastgro_i7', 'sample_index', 'unknown',
+                                                    note='The study names the index sets but not the sample-to-index assignment.')),
+                            Segment('Read 2 site', il.TRUSEQ_READ2, 'r2', inferred=True)]))
     g.react('kit_primer_components', 'Identify separately supplied universal and index primer roles',
             S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=primer_source)
@@ -308,7 +328,6 @@ def selftest():
     c('DTT acts on labelledRNA-biotin disulfide class','disulfide' in g.materials['released_rna'].chemical_state['source_relation'],True)
     c('Residual beads not automatic discard',g.terminals['residual_beads'].disposition,Disposition.UNRESOLVED)
     c('DNase after capture/release',g.steps['column_dnase'].inputs[0].material,'column_bind_product')
-    c('Library index primer orders remain unresolved',g.materials['kit_reverse_primer'].state,None)
     c('Index PCR receives the transferred aliquot of the recovered USER-treated cDNA',
       (g.steps['kit_pcr_transfer'].inputs[0].material, g.steps['library_finish'].inputs[0].material),
       ('kit_ligation_cleanup_kept', 'kit_pcr_transfer_selected'))

@@ -9,7 +9,7 @@ from chemdraw import MolecularState, Construct, Scene, Segment, Workflow, featur
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import SourceClaim,SourceCoverage,SourceDiscrepancy,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified',
           *, source=None, state=None, kind=K.MOLECULAR):
@@ -41,6 +41,12 @@ class CrosslinkedRNP:
         return {'rna_id':self.rna_id,'direct_rna_biotinylation':False,'possible_peptide_remnants':True,'original_protein_ids':self.protein_ids}
 
 PAGE_FILE = 'apex-rip.html'
+PCR_PRIMER_EXCEPTIONS = {
+    'enrich_library': 'The Methods name the TruSeq RNA Sample Preparation Kit v2 (RS-122-2001), whose '
+                      'enrichment uses the supplied PCR Primer Cocktail. Illumina documents that the '
+                      'cocktail anneals to the ligated adapter ends but does not print its ordered '
+                      'oligo sequences (Adapter Sequences v00 lists none for TruSeq v2).',
+}
 FINISHING_GUIDE = 'Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev F, pp. 26–42 and 66–85'
 ADAPTER_SEQUENCE_SOURCE = 'Illumina Adapter Sequences 1000000002694 v00 (2015), pp. 16–17'
 
@@ -87,18 +93,21 @@ def finish_library(g, second_cdna):
     ligase = g.input('ligase_mix', 'DNA Ligase Mix', K.CATALYST, source=FINISHING_GUIDE)
     terminal_t = Segment('Adapter-derived dT', 'T', inferred=True)
     terminal_a = tailed.strands['top'].segs[-1]
+    # Local window: the paired stem of the standard TruSeq forked adapter on both
+    # sides of the insert (vendor chemistry, inferred; the forked arms lie outside).
     joined = Construct((
-        Segment('First adapter window', 'X' * 8, placeholder=True, inferred=True),
+        Segment('TruSeq adapter paired stem', TRUSEQ_P5_FULL[-13:-1], inferred=True),
         terminal_t,
         insert,
         terminal_a,
-        Segment('Opposite adapter window', 'X' * 8, placeholder=True, inferred=True),
+        Segment('TruSeq adapter paired stem (opposite end)', revcomp(TRUSEQ_READ2)[1:13],
+                inferred=True),
     ))
     adapted_view = ligation_product_scene(
         joined, insert.name, terminal_a.name,
         label='INFERRED — TruSeq v2 guide-compatible local dA/dT seals',
     )
-    adapted_view.note('top', 'The representative local joins leave the adapter bodies and index member open.')
+    adapted_view.note('top', 'Window on the paired adapter stems; the forked arms and index member lie outside.')
     attached = g.product('adapted_cdna', 'Adapter ligation reaction products', K.MOLECULAR,
                          state=adapted_view, inferred=True, source=FINISHING_GUIDE)
     geometry = reported_adapter_end(
@@ -371,10 +380,22 @@ def protocol_graph():
     g.react('loading_allocate', 'Transfer the indexed pool to the two-lane rapid run',
             S.GENERIC, ((pool, R.TEMPLATE), (lane, R.CONDITION)), (loaded,),
             changes_molecule=False, source=acquisition_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)'),
+    reference = Construct(loaded.state.strands['top'].segs,
+                          name='Representative intervals of the submitted pool')
+    primers = tuple(sp.TRUSEQ[key] for key in ('R1', 'I1', 'R2'))
+    g.sequence(loaded,SequencingPlan(library=reference, primers=primers,
+        acquired_roles=('Read 1','Read 2','Index 1 (i7)'),
         read_lengths={'Read 1':50,'Read 2':50},
         limitation='Study HiSeq 2500 rapid paired-end 50 with index acquisition. The kit has a six-base sample index. '
-                   'The number of index cycles and the run-primer contacts remain open.'))
+                   'The number of index cycles and the study index member remain open.'))
+    g.annotate(SourceDiscrepancy(
+        'loaded_pool', 'Sequencing instrument differs between the Methods and the archive',
+        (SourceClaim('Published Methods Part III (PMC5730372)', 'Paired 50-base reads on a HiSeq 2500 in rapid mode, followed by indexing.'),
+         SourceClaim('GEO GSE106493 / SRA SRX3359948 and the replicate-1 runs SRR6253025–6 and SRR6253019–20',
+                     'Illumina HiSeq 2000, two fixed 50-base reads per spot.')),
+        model_choice='The page uses the Methods acquisition (paired 50-base reads plus index).',
+        evidence='Both records agree on paired 50-base biological reads; only the instrument name differs.',
+        uncertainty='Which instrument produced each deposited run, and the number of index cycles.'))
     g.declare_reviewed_scope(('cells','bp_stock','bp_conditions','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','rapid_run_lanes','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('post_qa_library', 'pool_aliquot', 'loaded_pool'),
                              'Published Methods Part III; indexed RNA libraries feed analytical QA, '
@@ -386,79 +407,73 @@ def protocol_graph():
         'followed by indexing. The reviewed TruSeq v2 Rev. F guide and Illumina adapter '
         'table support the representative ligation and sequencing contacts. Actual '
         'study adapter/index members, native occupied contacts and the index recipe remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending_library', 'modelled', 'loaded_pool',
+        reason='Reviewed 2026-12-20 under the standard-vendor-chemistry rule: the TruSeq RNA v2 '
+               'adapters, PCR cocktail roles and sequencing primers are standard Illumina chemistry, '
+               'drawn as inferred from Illumina Adapter Sequences v00 (index 13 row checked) with '
+               'the study kit RS-122-2001 named. The per-sample index member stays a placeholder.'))
     return g
 
 def render_page():
-    from page import head, info
+    from page import head
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page, SequencingReadout, SourceRead
 
     title = 'APEX-RIP'
     graph = protocol_graph()
-    reference = Construct(graph.materials['loaded_pool'].state.strands['top'].segs,
-                          name='Representative intervals of the submitted pool')
-    primers = tuple(sp.TRUSEQ[key] for key in ('R1', 'I1', 'R2'))
-    if problems := sp.verify(reference, primers, required_roles=tuple(primer.role for primer in primers)):
-        raise ValueError('Invalid conditional TruSeq reference: ' + '; '.join(problems))
-    index_primer = sp.TRUSEQ['I1']
-    index_span, = sp.feature_spans(reference, (index_primer,), {index_primer.role: 6})
-    if (index_span.feature.id, index_span.cycle_start, index_span.cycle_end) != ('apex_rip.i7', 1, 6):
-        raise ValueError('The conditional TruSeq index contact must lead into the six-base sample index')
+    graph.require_publishable()
     plan = graph.sequencing['loaded_pool']
-    start = graph.materials['repair_ends_product']
-    route = Workflow(MolecularState('Recovered blunt cDNA', tuple(start.state.rows())),
-                     track_graph=False)
+    index_primer = sp.TRUSEQ['I1']
+    index_span, = sp.feature_spans(plan.library, (index_primer,), {index_primer.role: 6})
+    if (index_span.feature.id, index_span.cycle_start, index_span.cycle_end) != ('apex_rip.i7', 1, 6):
+        raise ValueError('The TruSeq index contact must lead into the six-base sample index')
+    start = graph.materials['tail_ends_product']
+    route = Workflow(MolecularState('Recovered dA-tailed cDNA (after rRNA capture, cDNA synthesis and end repair)',
+                                    tuple(start.state.rows())), track_graph=False)
     for endpoint, action, caption in (
-        ('tail_ends_product', 'Expose cohesive ends on the cDNA',
-         'A single 3′ dA is added at each end in the conditional TruSeq v2 route. '
-         'The native 5′ phosphorylation state remains open.'),
         ('adapted_cdna', 'Join the library adapters to the cDNA',
-         'Complementary dA/dT contacts support both local joins. The exact study '
-         'adapter member and joined adapter bodies remain open.'),
+         'INFERRED — the 3′ dT of each standard TruSeq adapter meets the 3′ dA of the cDNA. '
+         'The window shows the paired adapter stems; the forked arms lie outside.'),
         ('loaded_pool', 'Enrich and pool indexed DNA',
-         'The representative population carries the library and index regions. '
-         'The native enrichment primer contacts and sample-index member remain open.'),
+         'INFERRED — PCR copies the full adapter arms, including P5, P7 and the sample index, onto '
+         'both ends. The study index member is unassigned.'),
     ):
         route.react(action, graph.materials[endpoint].state.rows(), name=action, note=caption)
-    return '\n'.join((
-        head(title), '<main class="wrap"><h1>APEX-RIP</h1>',
-        '<p><a href="01_apex_rip.html">Research notes</a></p>',
-        info('Private preview of the host-cell RNA library. The TruSeq RNA v2 guide '
-             'supports the inferred library chemistry shown here.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The published acquisition uses 50 bases from each end of an '
-        'RNA-derived cDNA fragment. Aligned genomic reads support transcript '
-        'abundance and enrichment comparisons. The index identifies the '
-        'sample. The kit reference shows six sample-index bases, while acquired '
-        'index cycles remain open.</p>',
-        panel(graph.materials['loaded_pool'].state.rows(), cls='long',
-              caption='INFERRED — regional cDNA duplex in the indexed pool.'),
-        info('The published Methods specify HiSeq 2500 rapid mode. The archived mitochondrial '
-             'RNA-enrichment replicate 1 (SRR6253025 and SRR6253026) and its independently '
-             'sequenced input (SRR6253019 and SRR6253020) store fixed 50-base mates '
-             'on HiSeq 2000.'),
-        info('Rev F Table 10 gives a parenthesized C for AR013’s seventh cycle. '
-             'Adapter Sequences v00 prints A after the six index bases for index 13. '
-             'The reference leaves this boundary open.'),
+    return assemble_page(graph, (
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p>Proximity biotinylation by organelle-targeted APEX2 labels nearby proteins; formaldehyde '
+        'crosslinks them to RNA, and streptavidin recovers the crosslinked RNA for an RNA-seq library. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p><a href="https://doi.org/10.7554/eLife.29224">Kaewsapsak et al. 2017, eLife</a></p>',
+        caveat_html(),
+        AnnotationSlot.INTRO,
         '<h2>Adapt and enrich the recovered cDNA</h2>',
-        '<p>After rRNA probe capture, the RNA-containing supernatant supplies '
-        'the RNA cleanup and cDNA route. The sequencing pool combines aliquots '
-        'of the indexed libraries after quality assessment.</p>',
+        '<p>After rRNA probe capture, the RNA-containing supernatant is copied into double-stranded '
+        'cDNA with the TruSeq RNA v2 kit. The open route follows one cDNA through adapter ligation '
+        'and enrichment into the sequencing pool.</p>',
         workflow_panel(route),
-        '<details><summary>Full host-cell RNA preparation and separate quality check</summary>',
+        '<details><summary>Full host-cell RNA preparation and separate quality checks</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')), '</details>',
-        '<details><summary>Conditional TruSeq sequencing-primer footprints</summary>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'One end of an RNA-derived cDNA fragment', 'include'),
-             sp.read_spec('Read 2', plan.read_lengths['Read 2'],
-                          'Opposite end of the same fragment', 'include'),
-             sp.read_spec('Index 1 (i7)', None, 'Sample index', 'demultiplex')),
-            plan.limitation),
-        sp.diagram(reference, primers,
-                   caption='INFERRED — standard TruSeq contacts on the submitted regional reference. '
-                           'Index 1 enters the six-base sample index. The seventh cycle, actual '
-                           'index member and historical primer stocks remain unassigned.'),
-        '</details>', '</main>',
+        SequencingReadout(
+            'loaded_pool',
+            caption='INFERRED — standard TruSeq v2 library with read and index primer contacts.',
+            note='Each read covers 50 bases from one end of an RNA-derived cDNA fragment. '
+                 'Aligned reads support transcript abundance and enrichment comparisons; the index '
+                 'identifies the sample.',
+            reads=(SourceRead('Read 1', 50, 'One end of an RNA-derived cDNA fragment', 'include'),
+                   SourceRead('Read 2', 50, 'Opposite end of the same fragment', 'include'),
+                   SourceRead('Index 1 (i7)', 'unassigned', 'Sample index', 'demultiplex'))),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<p class="research-notes"><a href="01_apex_rip.html">Research notes</a></p></main>',
     ))
+
+
+def caveat_html():
+    from page import info
+    return info('INFERRED — the library adapters, PCR primers and sequencing primers are standard '
+                'Illumina TruSeq RNA v2 chemistry (kit RS-122-2001 named in the Methods), drawn from '
+                'Illumina adapter documentation. The study index member and index-cycle count are unassigned.')
 
 
 def selftest():
@@ -469,5 +484,5 @@ def selftest():
     c('protein digestion preserves RNAidentity',p['rna_id'],'rna1')
     c('proteinborne biotin is not silently transferred onto RNA',p['direct_rna_biotinylation'],False)
     c('peptide/remnantfates remain possible after proteolysis',p['possible_peptide_remnants'],True)
-    c('full sourceknown route retains publicationboundary',bool(protocol_graph().publication_problems()),True);c('Freshcrosslinkdose follows firstsolutionremoval',protocol_graph().steps['crosslink_second'].inputs[0].material,'remove_first_crosslink_kept');c('Pool consumesselectedaliquotnotwholelibrary',protocol_graph().steps['pool_libraries'].inputs[0].material,'pool_aliquot');c.report()
+    c('selected route is publishable',protocol_graph().publication_problems(),[]);c('Freshcrosslinkdose follows firstsolutionremoval',protocol_graph().steps['crosslink_second'].inputs[0].material,'remove_first_crosslink_kept');c('Pool consumesselectedaliquotnotwholelibrary',protocol_graph().steps['pool_libraries'].inputs[0].material,'pool_aliquot');c.report()
 if __name__=='__main__':selftest()

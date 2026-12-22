@@ -236,3 +236,31 @@ duplex with that internal junction. The archive's instrument discrepancy
 and the 2015 versus 2017 barcode-label discrepancy remain visible. Exact
 version-of-record preparation details and separate instrument index
 acquisition remain open.
+
+## Published version of record, 2026-12-20
+
+The user supplied the Nature article (`user_hiclip_nature14280.pdf`) and
+MOESM48 (byte-identical to the copy already read). 🟢 The published Methods
+print adaptor A, adaptor B, Rt15clip (with Rt1clip, Rt5clip and Rt12clip),
+Cut_oligo, P5Solexa and P3Solexa exactly as in the accepted manuscript. The
+100–300 nt cDNA window, CircLigase II, Cut_oligo/BamHI reopening, the 5 µL
+of 11 µL PCR allocation, 24 AccuPrime cycles and MiSeq v2 (MS-102-2002)
+196 cycles also match. Extended Data Fig. 1a step 6 points to the iCLIP
+design of König et al. 2010, already reviewed; the hiCLIP Methods give their
+own oligos and conditions. [Published article](https://doi.org/10.1038/nature14280)
+
+🟡 P5Solexa pairs to the 19-base terminal handle of the reopened strand and
+P3Solexa's 3′ 20 bases pair to the copy across the Rt15clip–adapter A
+boundary. P5Solexa contains the whole TruSeq Read 1 primer site, so the
+schematic draws the standard MiSeq Read 1 primer as inferred (standard
+vendor chemistry). From that start, Read 1 gives random bases 1–2, the
+experimental barcode at 3–6 and random bases 7–9, then the RNA arm, Adapter B
+and the second arm, ending in adapter A. That matches the published
+read-processing section and its cutadapt adapter sequences. No index read is
+reported.
+
+The post-PCR handling before sequencing is not described in the published
+Methods. The instrument of the ERR605257 deposit (HiSeq 2500) differs from
+the published MiSeq setting, and the 2017 protocol swaps the high/low-RNase
+barcode labels. Both conflicts remain declared on the page. The
+`unreviewed_final_vor` hold is discharged.

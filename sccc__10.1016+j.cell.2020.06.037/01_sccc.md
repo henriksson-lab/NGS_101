@@ -120,3 +120,29 @@ containing cellular cDNA and junction-derived cDNA. Template-switch oligo
 is restored to the expression aliquot, which undergoes its own subsequent
 Silane cleanup.
 [Published single-cell RNA-seq library Methods](https://doi.org/10.1016/j.cell.2020.06.037)
+
+## Productive fragment across the amplicon closure
+
+🟢 The final [Cell Methods and supplementary materials](https://pmc.ncbi.nlm.nih.gov/articles/PMC7510185/) specify the phosphorylated enrichment pair, circularization, random shearing, custom adapter ligation and final P5/P7 amplification. Supplementary Methods lines 183–199 describe the cell-identifier read and the opposite insertion-flank read. Table S4 supplies the enrichment, adapter and run oligo orders.
+
+🟡 The reverse complement of the full custom Read 2 primer is CTAGAAAGATAGTCTGCGTAAAATTGACGCACACTCTTTCCCTACACG. The first 30 bases match the copied terminal-repeat enrichment arm. The final 18 match the start of the forward enrichment arm across the amplicon closure. On the candidate library, Read 2 extends back through GGTTAA into the genomic flank. The candidate Read 1 footprint on the forward enrichment arm enters the cell barcode and UMI. Index 1 starts at the end of the P7 adapter's common index-primer site.
+
+The page shows the class of sheared molecules that retains those contacts. End repair and local adapter ligation carry the selected interval. The completed P5/P7 product is inferred for successful adapter finishing and amplification. Exact shearing endpoints and the reciprocal sealing geometry remain unassigned. The analysis's P7 trimming expression includes nine degenerate positions. Table S4 describes a variable index, so the trimming template does not by itself establish the physical index length for each library. The actual BP14 primer footprint and the run-cycle counts remain open.
+
+The separate expression branch retains its original 10x v2 procedure. Its proprietary cDNA amplification and indexing primer orders are tracked separately from the published junction-library primers.
+
+🟡 Expression-library adaptor and index PCR (2026-12-20). The Cell Methods
+delegate this branch to the Chromium 3′ v2 kit (CG00052 Rev D: Adaptor Mix
+220026, SI-PCR Primer 220111, Chromium i7 Sample Index). Under the standard
+vendor-chemistry rule the model draws the oligos printed in 10x CG000108 Rev A
+(Protocols 3.3 and 3.5), marked inferred. The adaptor is
+`5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′` with `3′-TCTAGCCTTCTCG-5′`, leaving
+a 3′-T overhang. SI-PCR Primer 220111 is
+`5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTC-3′`. The i7 primer
+family is `5′-CAAGCAGAAGACGGCATACGAGAT-[8-nt index]-GTGACTGGAGTTCAGACGTGT-3′`.
+The fragment's bead end carries the printed gel-bead handle
+`CTACACGACGCTCTTCCGATCT`. The ligated fragment and the indexed library now
+show these sequences, and the index PCR has exact primer contacts. The i7
+member and the cDNA-amplification primer orders (a separate PCR exception)
+remain unassigned. So do the cell-barcode and UMI lengths, which are kept as
+roles.

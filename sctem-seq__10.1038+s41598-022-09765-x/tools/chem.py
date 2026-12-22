@@ -1,10 +1,13 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from illumina import TRUSEQ_READ1, TRUSEQ_READ2
-from pcr import PCRGeometry, PCRPrimer
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
+import nextera as nx
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import seqprimers as sp
+from tagmentation import compact_gapped_duplex
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
-from protocol_model import molecule, role
+from protocol_model import role
 
 DEFINITION = SimpleNamespace(
     title='scTEM-seq',
@@ -41,25 +44,95 @@ def alu_amplicon_parts():
 
 PAYLOAD = tuple(alu_amplicon_parts())
 
+
+def converted_alu_target():
+    """Representative converted Alu strand at the primer sites (INFERRED).
+
+    Methods: Alu primers were designed against an AluYa5 consensus after bisulphite
+    conversion. The C-free forward binding region therefore has the sense of one
+    converted strand; the C-rich reverse binding region anneals to that same strand,
+    so only the reverse primer can initiate on the native converted template. The
+    forward primer anneals to the first-cycle copy (converted strands are no longer
+    complementary). Individual loci can differ from the consensus at these sites.
+    """
+    sc = Scene()
+    sc.strand("converted Alu strand", [
+        Segment("forward-primer site sense (AluYa5 design; INFERRED)", ALU_FORWARD_SITE, inferred=True),
+        role("bisulfite-converted Alu interval; variable genomic target"),
+        Segment("reverse-primer target (AluYa5 design; INFERRED)", revcomp(ALU_REVERSE_SITE), inferred=True),
+    ], label="representative bisulfite-converted Alu strand (one of thousands of loci)")
+    return sc
+
+
+CONVERTED_ALU = converted_alu_target()
+
 TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a>.'
 SUMMARY = DEFINITION.summary
-CAVEAT = ("The DNA diagram explicitly selects the published second-generation SINE Alu A1 primer pair "
-          "(Table S1 i501_F/i701_R, Table S2 well A1). Its zero-stagger members and two eight-base "
-          "internal well indexes are distinct from the later NEBNext indexes. Variable genomic Alu "
-          "targets, selected NEBNext oligos and the separate matched Smart-seq2 route remain model limits; "
-          "the first-generation and LINE-1 ordering primers below are a separate source inventory.")
-FINAL_LIBRARY = Construct([role("NEBNext outer left adapter/index region; unassigned", molecular_feature=feature("sctem_outer_left_index", "sample_index", "unknown")),
-                           *PAYLOAD, role("NEBNext outer right adapter/index region; unassigned", molecular_feature=feature("sctem_outer_right_index", "sample_index", "unknown"))],
-                          name="scTEM second-generation Alu A1 candidate endpoint")
-SEQ_PRIMERS = ()
-FINAL_CAPTION = DEFINITION.endpoint
-SEQUENCING_INTRO = DEFINITION.endpoint
-READ_LENGTHS = None
-SEQUENCING_ENDING = DEFINITION.endpoint
-SEQUENCING_UNAVAILABLE = ("The DNA libraries use paired MiSeq reads and the RNA libraries use paired NextSeq reads. "
-                          "Exact primer assignments and acquisition cycle counts remain open.")
+CAVEAT = ("The DNA diagram follows the published second-generation SINE Alu A1 example. "
+          "Its internal eight-base well indexes are separate from the outer NEBNext pool indexes. "
+          "The RNA library follows the cited on-bead Smart-seq2 and compatible Nextera XT chemistry. "
+          "Study-specific outer index members, exact genomic targets and acquisition lengths remain open.")
+NEB_SOURCE = ("Hunt et al. Library preparation and Supplementary Figure S2C; NEB E7780 "
+              "v3.0 June 2024 family tables as a named-kit compatibility reference")
+RNA_SOURCE = ("Hunt et al. Library preparation; cited Macaulay G&T-seq Online Methods and "
+              "Angermueller et al. 2016, Online Methods")
+XT_SOURCE = ("Cited Angermueller et al. 2016, Online Methods; Illumina Nextera XT "
+             "guide 15031942 v07 and Illumina Nextera adapter family orders")
+
+
+def index_order(name, flow_cell, footprint, pool):
+    return Construct([
+        Segment(name + " flow-cell arm", flow_cell, name.lower(), inferred=True),
+        Segment(name + " pool index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                feature=feature(pool + "_" + name.lower(), "sample_index", "unknown")),
+        Segment(name + " primer contact arm", footprint, inferred=True),
+    ], name=name + " indexed primer family")
+
+
+DNA_P5 = index_order("P5", P5, TRUSEQ_READ1, "sctem_miseq")
+DNA_P7 = index_order("P7", P7, TRUSEQ_READ2, "sctem_miseq")
+RNA_P5 = index_order("P5", P5, nx.S5, "sctem_nextseq")
+RNA_P7 = index_order("P7", P7, nx.S7, "sctem_nextseq")
+FINAL_LIBRARY = Construct([*DNA_P5, *PAYLOAD[1:-1], *complement_segments(list(DNA_P7))],
+                          name="Compatible indexed scTEM SINE Alu A1 library")
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["I2"], sp.TRUSEQ["R2"])
+RNA_SEQ_PRIMERS = (sp.NEXTERA["R1"], sp.NEXTERA["I1"], sp.NEXTERA["I2"], sp.NEXTERA["R2"])
+
+CAPTURE_HANDLE = "AAGCAGTGGTATCAACGCAGAGTAC"
+ISPCR = "AAGCAGTGGTATCAACGCAGAGT"
+TSO_BODY = CAPTURE_HANDLE
+TRANSCRIPT = Segment("Endogenous transcript cDNA", "N" * 34, placeholder=True)
+
+
+def rna_rt_parts():
+    return [Segment("G&T capture and RT handle", CAPTURE_HANDLE, inferred=True),
+            Segment("dT30", "T" * 30, inferred=True), Segment("VN anchor", "VN", placeholder=True)]
+
+
+def rna_library_fragment():
+    left = Segment("Left nine-base stagger", "N" * nx.TAGMENTATION_GAP, placeholder=True, inferred=True)
+    right = Segment("Right nine-base stagger", "N" * nx.TAGMENTATION_GAP, placeholder=True, inferred=True)
+    s5 = [RNA_P5.segments[-1], Segment("Mosaic end", nx.ME, "r2", inferred=True)]
+    s7 = [RNA_P7.segments[-1], Segment("Mosaic end", nx.ME, "r2", inferred=True)]
+    tagged = Scene()
+    tagged.strand("top", [*s5, left, TRANSCRIPT], label="S5-transferred strand")
+    tagged.anneal("bottom", [*s7, *complement_segments([TRANSCRIPT, right])], to="top",
+                  pair=(TRANSCRIPT.name + "'", TRANSCRIPT.name), label="S7-transferred strand")
+    tagged.anneal("left short adapter", [Segment("ME complement", nx.ME_RC)], to="top",
+                  pair=("ME complement", "Mosaic end"))
+    tagged.anneal("right short adapter", [Segment("ME complement", nx.ME_RC)], to="bottom",
+                  pair=("ME complement", "Mosaic end"), above=True)
+    compact_gapped_duplex(tagged, top="top", bottom="bottom", left_short="left short adapter",
+                         right_short="right short adapter", gap_nt=nx.TAGMENTATION_GAP)
+    filled = Scene.duplex([*s5, left, TRANSCRIPT, right, *complement_segments(s7)],
+                          label="Gap-filled compatible Nextera XT transcript fragment")
+    library = Construct([*RNA_P5, *filled.strands["top"].segs[1:],
+                         *complement_segments(list(RNA_P7)[:-1])],
+                        name="Compatible indexed Nextera XT transcript library")
+    return tagged, filled, library
+
 
 def oligos():
     return ("Second-generation SINE Alu A1 example forward, 5′-" + ALU_A1_FORWARD + "-3′",
@@ -89,18 +162,29 @@ def protocol_graph() -> ProtocolGraph:
         primary=True)
     dna = graph.product("dna_branch", "single-cell genomic DNA branch",
                         MaterialKind.MOLECULAR, state=Construct([role("single-cell genomic DNA")], name="DNA branch"))
-    rna = graph.product("rna_branch", "matched single-cell mRNA branch",
-                        MaterialKind.MOLECULAR, state=molecule("matched mRNA branch", (role("single-cell mRNA"),)))
-    graph.react("separate_modalities", "Separate genomic DNA and mRNA",
-                StepKind.SPLIT, ((cell, InputRole.TEMPLATE),), (dna, rna),
-                changes_molecule=False)
+    rt_primer = graph.input("rna_rt_primer", "G&T biotin-TEG oligo(dT)30VN capture and RT primer",
+                            MaterialKind.OLIGO, state=Construct(rna_rt_parts()), source=RNA_SOURCE, inferred=True)
+    capture_beads = graph.input("rna_gt_capture_beads", "G&T streptavidin mRNA capture beads",
+                                MaterialKind.SELECTION, source=RNA_SOURCE, inferred=True)
+    bound_rna = Scene()
+    bound_rna.strand("mRNA", [role("Endogenous transcript RNA"), Segment("poly(A)", "A" * 30)],
+                     label="Polyadenylated RNA retained on the beads")
+    bound_rna.anneal("bead oligo", rna_rt_parts(), to="mRNA", pair=("dT30", "poly(A)"),
+                    unpaired=("VN anchor",), label="G&T capture and RT oligo", mod5="biotin")
+    rna = graph.product("rna_branch", "Matched bead-bound mRNA branch",
+                        MaterialKind.MOLECULAR, state=bound_rna, inferred=True)
+    graph.react("separate_modalities", "Separate genomic DNA from bead-bound mRNA",
+                StepKind.SPLIT, ((cell, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                                 (capture_beads, InputRole.SELECTION)), (dna, rna),
+                changes_molecule=False, source=RNA_SOURCE)
+    graph.declare_reviewed_scope((capture_beads.id,), RNA_SOURCE)
     bisulfite = graph.input("bisulfite", "EZ-96 DNA Methylation-Direct MagPrep Kit D5054, half manufacturer volumes",
                             MaterialKind.CONDITION)
     pcr_source = "Hunt et al., published scTEM-seq Methods, PMC8986802 line 126"
     converted = graph.product(
         "converted_dna", "bisulfite-converted transposable-element templates in the MagBead well",
         MaterialKind.MOLECULAR,
-        state=Construct([role("bisulfite-converted genomic Alu target population")], name="converted gDNA PCR substrate"),
+        state=CONVERTED_ALU, inferred=True,
         chemical_state={"well support": "MagBeads retained through PCR"}, source=pcr_source)
     graph.react("bisulfite_conversion", "Bisulfite-convert genomic DNA",
                 StepKind.CHEMICAL_CONVERSION,
@@ -129,9 +213,14 @@ def protocol_graph() -> ProtocolGraph:
                 ((converted, InputRole.TEMPLATE), (te_forward, InputRole.STRUCTURAL),
                  (te_reverse, InputRole.STRUCTURAL), (te_polymerase, InputRole.CATALYST),
                  (te_mix_other, InputRole.STRUCTURAL), (te_cycling, InputRole.CONDITION)),
-                (amplicons,), source=pcr_source, geometry=PCRGeometry.unavailable(
-                    converted.state,
-                    reason="The source elutes converted DNA into PCR mix and leaves MagBeads in the well. The printed A1 primer contacts on the native genomic target population remain unassigned."))
+                (amplicons,), source=pcr_source, geometry=StrandPCRGeometry(
+                    CONVERTED_ALU,
+                    (PCRStrandContact("converted Alu strand", te_reverse.id, te_reverse.state,
+                                      len(ALU_REVERSE_SITE)),),
+                    statement="INFERRED — the A1 reverse primer's Alu region initiates on the converted "
+                              "strand whose sequence the AluYa5-designed primers imply; the forward primer "
+                              "anneals only to that first-cycle copy. Converted DNA stays on MagBeads in "
+                              "the PCR well, and individual Alu loci can mismatch the consensus sites."))
     cleanup = graph.input("ampure_cleanup", "1.2× AMPure XP", MaterialKind.SELECTION)
     clean_amplicons = graph.product("clean_amplicons", "Purified TE amplicons from one well", MaterialKind.MOLECULAR, state=amplicons.state)
     wash = graph.product("ampure_wash", "AMPure supernatant and wash fraction", MaterialKind.WASTE)
@@ -163,17 +252,21 @@ def protocol_graph() -> ProtocolGraph:
                 ((well_stock, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE),
                  (concentration, InputRole.CONDITION)),
                 (pooled,), changes_molecule=False)
-    index_primers = graph.input("nebnext_indexes", "NEBNext dual-index oligos E7780S", MaterialKind.OLIGO)
-    index_reverse = graph.input("nebnext_reverse", "NEBNext opposite-end dual-index oligo E7780S", MaterialKind.OLIGO)
+    index_primers = graph.input("nebnext_indexes", "NEBNext E7780S P5 family", MaterialKind.OLIGO,
+                                state=DNA_P5, source=NEB_SOURCE, inferred=True)
+    index_reverse = graph.input("nebnext_reverse", "NEBNext E7780S P7 family", MaterialKind.OLIGO,
+                                 state=DNA_P7, source=NEB_SOURCE, inferred=True)
     index_polymerase = graph.input("index_polymerase", "KAPA HiFi HotStart polymerase", MaterialKind.CATALYST)
     dna_library = graph.product("dna_library", "dual-indexed scTEM TE library", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Add adapters and dual indexes to pooled TE amplicons (5 cycles)", StepKind.PCR,
                 ((pooled, InputRole.TEMPLATE), (index_primers, InputRole.STRUCTURAL), (index_reverse, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
                 (dna_library,), geometry=PCRGeometry.exact(
                     pooled.state,
-                    PCRPrimer("E7780 family i5 common arm", TRUSEQ_READ1, len(ALU_LEFT_ARM), inferred=True),
-                    PCRPrimer("E7780 family i7 common arm", TRUSEQ_READ2, len(ALU_RIGHT_ARM), inferred=True),
-                    statement="The documented E7780 family arm sequences have inward terminal matches on the selected A1 duplex. The vendor revision is a compatibility reference. Exact study primer members remain open."))
+                    PCRPrimer("E7780 i5 primer family", DNA_P5.top(), len(ALU_LEFT_ARM), inferred=True),
+                    PCRPrimer("E7780 i7 primer family", DNA_P7.top(), len(ALU_RIGHT_ARM), inferred=True),
+                    statement="The documented E7780 family arms have inward terminal matches on the selected A1 duplex. "
+                              "Figure S2C places both pool indexes outside the well indexes."),
+                source=NEB_SOURCE)
     postbeads = graph.input("post_index_beads", "0.9X AMPure XP", MaterialKind.SELECTION)
     purified_library = graph.product("dna_purified_library", "purified dual-indexed Alu A1 candidate library", MaterialKind.LIBRARY, state=final)
     postwaste = graph.product("post_index_waste", "post-index-PCR supernatant and washes", MaterialKind.WASTE)
@@ -201,62 +294,58 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((dna_phix.id, miseq_conditions.id, "dna_add_phix"), acquisition_source)
     graph.sequence(sequencing_pool, SequencingPlan(
-        library=final, acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        library=final, primers=SEQ_PRIMERS, acquired_roles=sp.ROLES,
         read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
                    "Index 2 (i5)": "demultiplex", "Read 2": "extract_then_include"},
         limitation="The Methods report paired MiSeq reads and initial demultiplexing by "
                    "the primary Illumina indexes, followed by demultiplexing with the "
                    "two internal eight-base well indexes. Acquired cycle counts, "
-                   "ordered NEBNext index members and exact primer sites remain open."))
-    rna_source = ("Hunt et al. Results and Library preparation; Angermueller et al. "
-                  "2016 Online Methods, Sample collection & Single-cell sequencing; "
-                  "Macaulay et al. 2015 G&T-seq Online Methods, mRNA isolation and amplification")
-    rt_primer = graph.input("rna_rt_primer", "Smart-seq2 oligo-dT primer contribution",
-                            MaterialKind.OLIGO, source=rna_source, inferred=True)
+                   "the study-selected NEBNext index members remain open."))
+    rna_source = RNA_SOURCE
     rt_enzyme = graph.input("rna_rt_enzyme", "Smart-seq2 reverse transcriptase contribution",
                             MaterialKind.CATALYST, source=rna_source, inferred=True)
-    transcript_interval = Segment("Matched endogenous cDNA interval", "XXXX...XXXX", placeholder=True)
+    first_parts = [*rna_rt_parts(), TRANSCRIPT, Segment("Compatible untemplated bases", "CCC", inferred=True)]
     first_strand = Scene()
-    first_strand.strand("cDNA", [role("Oligo(dT)-derived end"), transcript_interval],
-                        label="INFERRED — matched first-strand cDNA")
+    first_strand.strand("cDNA", first_parts, label="Inferred on-bead first strand", mod5="biotin")
     first_strand.strand("parent RNA", [role("Original RNA retained in the reaction")])
     copied = graph.product("rna_first_cdna", "Matched first-strand cDNA reaction",
                            MaterialKind.MOLECULAR, state=first_strand, inferred=True)
-    graph.react("rna_reverse_transcription", "INFERRED — make matched first-strand cDNA",
+    graph.react("rna_reverse_transcription", "Copy matched RNA from the retained bead oligo",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((rna, InputRole.TEMPLATE), (rna, InputRole.SELF_PRIMER),
                  (rt_enzyme, InputRole.CATALYST)), (copied,), source=rna_source)
-    tso = graph.input("rna_tso", "Smart-seq2 template-switch oligo contribution",
-                      MaterialKind.OLIGO, source=rna_source, inferred=True)
+    tso = graph.input("rna_tso", "G&T TSO with 3′ rGrG+G terminus",
+                      MaterialKind.OLIGO, state=Construct([Segment("TSO", TSO_BODY + "GGG")]),
+                      source=rna_source, inferred=True)
+    switched_parts = [*first_parts, Segment("Copied G&T TSO body", revcomp(TSO_BODY), inferred=True)]
     switched_state = Scene()
-    switched_state.strand(
-        "cDNA", [*first_strand.strands["cDNA"].segs, role("Template-switch-derived end")],
-        label="INFERRED — switched matched cDNA strand",
-    )
+    switched_state.strand("cDNA", switched_parts, label="Inferred switched matched cDNA", mod5="biotin")
     switched_state.strand("parent RNA", list(first_strand.strands["parent RNA"].segs))
     switched = graph.product("rna_switched_cdna", "Matched template-switched cDNA",
                              MaterialKind.MOLECULAR, state=switched_state, inferred=True)
-    graph.react("rna_template_switch", "INFERRED — add the switched cDNA handle during RT",
+    graph.react("rna_template_switch", "Copy the template-switch handle during RT",
                 StepKind.TEMPLATE_SWITCHING,
                 ((copied, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (rt_enzyme, InputRole.CATALYST)), (switched,), source=rna_source)
-    amp = graph.input("rna_cdna_primer", "Smart-seq2 ISPCR primer contribution",
-                      MaterialKind.OLIGO, source=rna_source, inferred=True)
+    ispcr = Construct([Segment("ISPCR", ISPCR)], name="G&T ISPCR family")
+    amp = graph.input("rna_cdna_primer", "G&T ISPCR", MaterialKind.OLIGO,
+                      state=ispcr, source=rna_source, inferred=True)
     polymerase = graph.input("rna_cdna_polymerase", "Smart-seq2 cDNA amplification polymerase",
                              MaterialKind.CATALYST, source=rna_source, inferred=True)
-    amplified_state = Scene.duplex(
-        list(switched_state.strands["cDNA"].segs), on=transcript_interval.name,
-        unpaired=("Oligo(dT)-derived end'", "Template-switch-derived end'"),
-        label="INFERRED — matched endogenous cDNA PCR product interior",
+    preamp_geometry = StrandPCRGeometry(
+        switched.state, (PCRStrandContact("cDNA", amp.id, ispcr, len(ISPCR)),), symmetric_species=True,
+        statement="The source G&T ISPCR order can initialize amplification on the copied TSO site.",
     )
+    launch, = preamp_geometry.bindings()
+    wta = PrimerExtension(launch.product(), ispcr, len(ISPCR),
+                          "Reciprocal copy of the G&T capture handle").product()
+    amplified_state = Scene.duplex(list(wta), label="Compatible G&T cDNA preamplification duplex")
     rna_cdna = graph.product("rna_cdna", "Matched amplified single-cell cDNA",
                              MaterialKind.MOLECULAR, state=amplified_state, inferred=True)
-    graph.react("rna_preparation", "INFERRED — amplify matched Smart-seq2 cDNA", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (amp, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (rna_cdna,), source=rna_source,
-                geometry=PCRGeometry.unavailable(switched.state, symmetric_species=True,
-                    reason="The inherited method supplies the operation and primer role. "
-                           "The selected RT and PCR oligo orders and occupied contacts remain open."))
+    graph.react("rna_preparation", "Amplify matched Smart-seq2 cDNA with ISPCR",
+                StepKind.PCR, ((switched, InputRole.TEMPLATE), (amp, InputRole.STRUCTURAL),
+                               (polymerase, InputRole.CATALYST)), (rna_cdna,),
+                source=rna_source, geometry=preamp_geometry)
     cdna_beads = graph.input("rna_cdna_beads", "G&T-seq reference AMPure cleanup",
                              MaterialKind.SELECTION, source=rna_source, inferred=True)
     purified_cdna = graph.product("rna_purified_cdna", "Purified matched cDNA for library preparation",
@@ -267,49 +356,50 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((rna_cdna, InputRole.TEMPLATE), (cdna_beads, InputRole.SELECTION)),
                 (purified_cdna, excluded_cdna), changes_molecule=False, source=rna_source)
     graph.discard(excluded_cdna, "Excluded by the reference AMPure cleanup.")
-    rna_final = Construct([role("Smart-seq2 transcriptome left library end"),
-                           role("transcript-derived insert"),
-                           role("Smart-seq2 transcriptome right library end")],
-                          name="scTEM matched transcriptome endpoint roles")
-    xt_source = ("Angermueller et al. 2016, Online Methods, and Illumina Nextera XT "
-                 "15031942 v07, Tagment Genomic DNA through Clean Up Libraries, conditional reference")
-    transposase = graph.input("rna_xt_transposase", "Reference Nextera XT Amplicon Tagment Mix",
+    tagged, filled, rna_final = rna_library_fragment()
+    xt_source = XT_SOURCE
+    transposase = graph.input("rna_xt_transposase", "Nextera XT Amplicon Tagment Mix",
                               MaterialKind.CATALYST, inferred=True, source=xt_source)
-    tags = graph.input("rna_xt_tags", "Adapter contributions carried by the reference transposome",
+    tags = graph.input("rna_xt_tags", "Compatible S5/S7 transposome arms",
                        MaterialKind.ADAPTER, inferred=True, source=xt_source)
-    tagged_cdna = graph.product("rna_tagged_cdna", "Reference adapter-tagged cDNA fragments",
-                                MaterialKind.MOLECULAR, inferred=True,
-                                state=molecule("Reference tagged strand interval; opposite strand unresolved", (
-                                    role("reference tag", inferred=True),
-                                    role("copied transcript interval", inferred=True),
-                                    role("opposite reference tag", inferred=True),
-                                )))
+    tagged_cdna = graph.product("rna_tagged_cdna", "Compatible S5/S7-tagged cDNA fragment",
+                                MaterialKind.MOLECULAR, inferred=True, state=tagged)
     graph.react("rna_xt_tagment", "INFERRED — fragment and tag matched cDNA",
                 StepKind.TAGMENTATION, ((purified_cdna, InputRole.TEMPLATE),
                                        (transposase, InputRole.CATALYST), (tags, InputRole.STRUCTURAL)),
                 (tagged_cdna,), source=xt_source)
-    neutralizer = graph.input("rna_xt_neutralizer", "Reference Nextera XT Neutralize Tagment Buffer",
+    neutralizer = graph.input("rna_xt_neutralizer", "Nextera XT Neutralize Tagment Buffer",
                               MaterialKind.CONDITION, inferred=True, source=xt_source)
     neutralized = graph.product("rna_xt_neutralized", "Reference fragments after tagmentation stop",
-                                 MaterialKind.MOLECULAR, state=tagged_cdna.state, inferred=True)
+                                 MaterialKind.MOLECULAR, state=tagged, inferred=True)
     graph.react("rna_xt_stop", "INFERRED — stop tagmentation before library PCR",
                 StepKind.QUENCHING, ((tagged_cdna, InputRole.TEMPLATE),
                                       (neutralizer, InputRole.CONDITION)),
                 (neutralized,), changes_molecule=False, source=xt_source)
-    i5 = graph.input("rna_xt_i5", "Reference Nextera XT i5 index primer role",
-                     MaterialKind.OLIGO, inferred=True, source=xt_source)
-    i7 = graph.input("rna_xt_i7", "Reference Nextera XT i7 index primer role",
-                     MaterialKind.OLIGO, inferred=True, source=xt_source)
-    index_mix = graph.input("rna_xt_index_mix", "Reference Nextera PCR Master Mix",
+    i5 = graph.input("rna_xt_i5", "Nextera XT i5 primer family", state=RNA_P5,
+                     kind=MaterialKind.OLIGO, inferred=True, source=xt_source)
+    i7 = graph.input("rna_xt_i7", "Nextera XT i7 primer family", state=RNA_P7,
+                     kind=MaterialKind.OLIGO, inferred=True, source=xt_source)
+    index_mix = graph.input("rna_xt_index_mix", "Nextera PCR Master Mix",
                             MaterialKind.CATALYST, inferred=True, source=xt_source)
-    indexed_rna = graph.product("rna_xt_indexed", "Reference indexed transcriptome fragments",
+    extended = graph.product("rna_xt_filled", "Gap-filled transcript fragment", MaterialKind.MOLECULAR,
+                             state=filled, inferred=True)
+    carried = tuple(graph.product(part.id + "_carried", part.label, part.kind, state=part.state)
+                    for part in (i5, i7, index_mix))
+    graph.react("rna_xt_fill", "INFERRED — copy the staggered ends during the initial PCR hold",
+                StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
+                                     (i7, InputRole.STRUCTURAL), (index_mix, InputRole.CATALYST)),
+                (extended, *carried), source=xt_source)
+    left, right, mix = carried
+    indexed_rna = graph.product("rna_xt_indexed", "Compatible indexed transcriptome duplex",
                                 MaterialKind.MOLECULAR, state=rna_final, inferred=True)
     graph.react("rna_xt_index", "INFERRED — amplify and index the tagged cDNA",
-                StepKind.PCR, ((neutralized, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-                               (i7, InputRole.STRUCTURAL), (index_mix, InputRole.CATALYST)),
-                (indexed_rna,), source=xt_source, geometry=PCRGeometry.unavailable(
-                    neutralized.state, reason="The guide names two index-primer roles. "
-                    "The study's ordered primers and tagged cDNA ends remain unassigned."))
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), (left, InputRole.STRUCTURAL),
+                               (right, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
+                (indexed_rna,), source=xt_source, geometry=StrandPCRGeometry(filled, (
+                    PCRStrandContact("bottom", left.id, RNA_P5, len(nx.S5)),
+                    PCRStrandContact("top", right.id, RNA_P7, len(nx.S7)),
+                ), "Compatible inward Nextera XT contacts on the filled S5/S7 fragment."))
     rna_cleanup = graph.input("rna_xt_cleanup", "Reference Nextera XT post-PCR cleanup",
                           MaterialKind.SELECTION, inferred=True, source=xt_source)
     rna_library = graph.product("rna_library", "Matched transcriptome library",
@@ -321,7 +411,7 @@ def protocol_graph() -> ProtocolGraph:
                 (rna_library, excluded), changes_molecule=False, source=xt_source)
     graph.discard(excluded, "Excluded in the reference cleanup. Study recovery remains open.")
     graph.declare_reviewed_scope((transposase.id, tags.id, "rna_xt_tagment",
-                                  neutralizer.id, "rna_xt_stop", i5.id, i7.id, index_mix.id,
+                                  neutralizer.id, "rna_xt_stop", i5.id, i7.id, index_mix.id, "rna_xt_fill", extended.id,
                                   "rna_xt_index", rna_cleanup.id, "rna_library_construction"), xt_source)
     phix = graph.input("rna_phix", "PhiX sequencing control for the RNA library", MaterialKind.LIBRARY)
     nextseq_conditions = graph.input("rna_nextseq_loading", "NextSeq loading concentration 1.5 pM",
@@ -333,10 +423,11 @@ def protocol_graph() -> ProtocolGraph:
                                 (nextseq_conditions, InputRole.CONDITION)),
                 (rna_pool,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((nextseq_conditions.id,), acquisition_source)
-    graph.sequence(rna_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+    graph.sequence(rna_pool, SequencingPlan(library=rna_final, primers=RNA_SEQ_PRIMERS,
+        acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Published Methods report paired-end processing on NextSeq. The insert read "
-                   "cycle counts, index reads and exact primer landing remain open."))
+                   "cycle counts and index acquisition remain open. The drawn contacts follow a compatible Nextera XT duplex."))
     graph.declare_reviewed_scope((rt_primer.id, rt_enzyme.id, "rna_reverse_transcription",
                                   tso.id, "rna_template_switch", amp.id, polymerase.id,
                                   "rna_preparation", cdna_beads.id, "rna_cdna_cleanup"), rna_source)

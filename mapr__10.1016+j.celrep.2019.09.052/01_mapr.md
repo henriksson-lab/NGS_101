@@ -140,3 +140,12 @@ pre-deposit trimming remain open. The comparison reused saved reads.
 [MapR Figure 2E](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870988/)
 [Official run SRR7942338](https://www.ncbi.nlm.nih.gov/sra/SRR7942338)
 [UCSC hg19 XIST reference window](https://api.genome.ucsc.edu/getData/sequence?genome=hg19;chrom=chrX;start=73035000;end=73085000)
+
+## Publication review (2026-12-20)
+
+The article, its supplement and the bioRxiv preprint describe the library only as
+"custom adapters" and LM-PCR "with custom barcoded adapters for Illumina sequencing".
+These are study-specific oligos, so the 2026-12-20 rule for standard vendor chemistry
+does not supply them. The schematic stays unpublished until the custom adapter and
+barcoded primer sequences are found (author-supplied list, or archive reads with
+short inserts showing the adapter read-through).

@@ -104,3 +104,28 @@ The two metagenomic sequencing branches show their distinct Table 4 tag-read oli
 The breakpoint view preserves a duplex with unknown sequence through blunt end repair and 3′ dA tailing at opposite ends. The selected downstream adapter panel shows the supported local bond and leaves the opposing seal open. Readout for the physically separate tag-pairing assay is 36 bases on each mate. [Published Supplementary Protocol 2, Steps 8d and 11–13](https://doi.org/10.1038/nmeth.1416)
 
 The official SRA010316 package identifies the lake-sediment subassembly run as SRR032417 and the independent pairing run as SRR032416. Stored mates are fixed at 20/76 and 36/36 bases respectively, both on Illumina Genome Analyzer II. The subassembly run record leaves Ad1 and Ad2 allocations open. [Subassembly run](https://www.ncbi.nlm.nih.gov/sra/SRR032417) [Tag-pairing run](https://www.ncbi.nlm.nih.gov/sra/SRR032416)
+
+## Final libraries (2026-12-21 review)
+
+🟡 The final libraries follow from the published Supplementary Table 4
+orders. Illum_amp_f_Ad1 and Illum_amp_f_Ad2 are the P5 flow-cell arm
+followed by the full Ad1_seq or Ad2_seq sequencing oligo; Illum_amp_r is
+the P7 arm followed by Illum_seq_r. Illum_seq_r ends in the Illum_rev
+sequence, whose 3′ T pairs with the breakpoint dA, so Read 2 starts at
+the first genomic base after the new breakpoint. Ad1_seq ends with the
+Ad1 3′ T, so Read 1 (20 bases) starts at the native fragment end (the
+tag). The Step 15 reamplification with the same primer pair is modelled
+as an exact PCR on that amplicon; it is inferred because the paper prints
+only the primers. The Ad2 branch is the same with Ad2_seq.
+
+🟡 The Step 8d tag-pairing library uses Illum_amp_f_Ad1 with
+Illum_amp_r_Ad2 (P7 + Ad2_seq), so only fragments with Ad1 at one end and
+Ad2 at the other are amplified; Ad1_seq and Ad2_seq read 36 bases of the
+two native ends.
+
+🟡 The concatemer and breakpoint views follow one Ad1-started PCR product
+(Ad1_amp copies carry the 5′ phosphate needed for blunt joining). The
+neighbouring product end, insert lengths and the Ad1/Ad2 orientation mix
+are placeholders. The PMC NIHMS copy of the SI is not needed because the
+published SI (MOESM439) was read. Kits in Protocol 2 are standard
+reagents without sequence content.

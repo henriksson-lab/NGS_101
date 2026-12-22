@@ -35,11 +35,13 @@ def render():
         'identify a candidate nucleosome contact. The study also assigns '
         'fragment pairs to annotated nucleosomes for some contact maps.</p>',
         panel(duplex_rows(lib, label="one yeast contact library", unpaired=unpaired),
-              cls="long", caption="INFERRED — primer-derived outer sequences on one yeast contact library. "
+              cls="long", caption="INFERRED — PE primer-derived ends, inline barcodes and adapter dT on one yeast contact library. "
                                   "Example junction bases represent variable nucleosomal ends."),
-        f'<p>The adapter carries a {M.BARCODE_LENGTH}-base inline barcode. Its sequence, position '
-        'and mate assignment remain unassigned. Separate index acquisition '
-        'and occupied primer sites on the original adapters remain unresolved.</p>',
+        f'<p>INFERRED — the adapter is drawn as the Illumina PE adapter with the reported '
+        f'{M.BARCODE_LENGTH}-base inline barcode and a dT between its arms and the insert, '
+        'so each mate reads the barcode, then T, then the contact. Deposited PE-50 mates '
+        '(SRR1980064) start with T after a removed three-base barcode. The barcode '
+        'sequences are not printed.</p>',
         '<h2>From two nucleosomal ends to one contact library</h2>',
         '<p>MNase releases nucleosome-protected fragments. End processing restores '
         '5′ phosphates and fill-in adds biotin. Ligation moves the labelled ends '
@@ -62,11 +64,13 @@ def render():
             "mapped 50 bases from each mate independently."),
         info(f'INFERRED — the primer orders match the names in Supplemental Experimental '
              f'Procedures §6E to <a href="{M.PRIMER_GUIDE}">Illumina Adapter Sequences v22</a>. '
-             'The barcode is an unplaced region of the study’s adapter.'),
+             'The adapter arms are the Illumina PE Adapters from the same document; the barcode '
+             'placement is inferred from primer pairing and deposited reads.'),
         '<seq>',
         oligo("PE PCR Primer 1.0", graph.materials["pcr_forward"].state.segments),
         oligo("PE PCR Primer 2.0", graph.materials["pcr_reverse"].state.segments),
-        oligo("Inline adapter barcode", [M.inline_barcode()]),
+        oligo("Barcoded PE adapter A (inferred)", M.adapter_a()),
+        oligo("Barcoded PE adapter B (inferred, 5′ phosphate)", M.adapter_b()),
         '</seq></details>',
         '<details><summary>Upstream yeast fixation and quench</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details>',

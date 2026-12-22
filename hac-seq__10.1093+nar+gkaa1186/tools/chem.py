@@ -1,10 +1,11 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
@@ -75,6 +76,13 @@ def finish(g, x, group):
 
 SOURCE='Published HAC-seq main PMC7969016 Methods65/77/81/85,Results95/103/Fig2caption107 and originalFig2p6. Source three groups not collapsed. WorkbookTableS1 opening is cleavage-ratio data, not an operational primer table; SI DOCXcaption only. Whole kit/end/read geometry unassembled.'
 GROUPS=('Ctrl','HAC','DM-HAC')
+# GtRNAdb hg19 gene Homo_sapiens_tRNA-Arg-CCT-4-1 (tRNAscan-SE ID chr7.trna5), the gene named
+# chr7.tRNA5-ArgCCT for site tRA-ArgCCT1:32 in HAC-seq Supplementary Table S1. Gene-encoded
+# body only: the 3′ CCA and other modifications are not drawn.
+TRNA_GENE = 'tRNA-Arg-CCT-4-1 (chr7.trna5)'
+TRNA_ARG_CCT_4_1 = 'GCCCCAGTGGCCTAATGGATAAGGCATTGGCCTCCTAAGCCAGGGATTGTGGGTTCGAGTCCCATCTGGGGTG'
+M3C_POSITION = 32
+TRNA_SOURCE = 'http://gtrnadb.ucsc.edu/genomes/eukaryota/Hsapi19/hg19-tRNAs.fa'
 VENDOR_SR3_ADAPTER = "AGATCGGAAGAGCACACGTCT"
 VENDOR_RT_PRIMER = "AGACGTGTGCTCTTCCGATCT"
 VENDOR_FORWARD_ARM = TRUSEQ_SMALL_RNA_RA5.removesuffix("CGATC")
@@ -88,11 +96,13 @@ def demethylate(g,key,x,label):
                      K.MOLECULAR)
  conditions = g.input(key+'_buffer', 'Source Fe(II)/2-ketoglutarate demethylation buffer',
                       K.CONDITION)
+ incubation = g.input(key+'_incubation', 'Two hours at room temperature in the dark', K.CONDITION)
  treated = g.product(key+'_product', 'Treated RNA with residual modified species and reagents',
                      K.MOLECULAR, state=x.state)
- g.react(key, label+'; incubate for two hours at room temperature in the dark',
+ g.react(key, label,
          S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (wt, R.CATALYST), (mutant, R.CATALYST),
-                                 (inhibitor, R.STRUCTURAL), (conditions, R.CONDITION)),
+                                 (inhibitor, R.STRUCTURAL), (conditions, R.CONDITION),
+                                 (incubation, R.CONDITION)),
          (treated,))
  edta = g.input(key+'_edta', 'EDTA quench to 5 mM', K.CONDITION)
  stopped = g.product(key+'_stopped', 'Quenched RNA preparation before extraction',
@@ -101,14 +111,29 @@ def demethylate(g,key,x,label):
          ((treated, R.TEMPLATE), (edta, R.CONDITION)), (stopped,))
  return cleanup(g, key+'_phenol', stopped, 'Purify RNA by acid phenol–chloroform')
 
+def trna_parts():
+ """Representative RNA: the gene-encoded tRNA-Arg-CCT-4-1 body with its Table S1 m3C32 site."""
+ rna = TRNA_ARG_CCT_4_1.replace('T', 'U')
+ if rna[M3C_POSITION-1] != 'C' or rna[M3C_POSITION-4:M3C_POSITION+1] != 'GGCCU':
+  raise ValueError('Table S1 site 32 must be the C of the GGNCU motif')
+ return (Segment('tRNA positions 1–31', rna[:M3C_POSITION-1], inferred=True),
+         Segment('m3C32', 'C', inferred=True, note='Table S1 m3C site tRA-ArgCCT1:32'),
+         Segment('tRNA positions 33–73', rna[M3C_POSITION:], inferred=True))
+
+def three_prime_fragment():
+ return replace(trna_parts()[2], name='3′ cleavage fragment, positions 33–73')
+
+def five_prime_fragment():
+ return replace(trna_parts()[0], name='5′ cleavage fragment, positions 1–31')
+
 def rna_end_classes(*, cleaved):
  s = Scene()
- s.strand('uncleaved', [Segment('uncleaved RNA', '[RNA]', placeholder=True)],
-          label='End-repaired RNA without HAC cleavage', mod5='P', mod3='OH')
+ s.strand('uncleaved', list(trna_parts()),
+          label='INFERRED — end-repaired tRNA-Arg-CCT-4-1 without HAC cleavage', mod5='P', mod3='OH')
  if cleaved:
-  s.strand('three_prime_fragment', [Segment('3′ cleavage fragment', '[RNA]', placeholder=True)],
+  s.strand('three_prime_fragment', [three_prime_fragment()],
            label='Adapter-compatible 3′ fragment', mod5='P', mod3='OH')
-  s.strand('five_prime_fragment', [Segment('5′ cleavage fragment', '[RNA]', placeholder=True)],
+  s.strand('five_prime_fragment', [five_prime_fragment()],
            label='5′ fragment with a damaged 3′ end', mod5='P', mod3='damaged end')
  return s
 
@@ -116,7 +141,7 @@ def library_state(parts, group):
  s=Scene()
  s.strand('candidate',list(parts),mod3='NH₂',label='INFERRED — representative adapter-compatible product')
  if group != 'Ctrl':
-  s.strand('blocked',[Segment('5′ cleavage fragment','[RNA]',placeholder=True)],
+  s.strand('blocked',[five_prime_fragment()],
            label='Separate 5′ fragment class; physical carryover unassigned',mod3='damaged end')
  return s
 
@@ -214,10 +239,11 @@ def vendor_pcr_stocks():
 def vendor_cdna_reference(ligated_rna):
     """Conditional cDNA continuation for the kit-family comparison."""
     primer = ligated_rna.strands['retained primer'].segs[0]
-    adapter = ligated_rna.strands['candidate'].segs[0]
+    adapter, *rna, _three_prime_adapter = ligated_rna.strands['candidate'].segs
     return Construct([
         primer,
-        Segment("Unknown cDNA insert", "X" * 24, placeholder=True),
+        Segment("cDNA copy of the RNA insert",
+                revcomp(''.join(part.top for part in rna).replace('U', 'T')), inferred=True),
         Segment("Copy of the 5′ SR adapter", revcomp(adapter.top.replace('U', 'T')), inferred=True),
     ], name="Conditional full E7300 v5.0 first-strand cDNA")
 
@@ -302,9 +328,9 @@ def graph_for_group(group):
                           'The study continues with the depleted RNA; exact removed species and kit revision remain open.'))
  g.declare_reviewed_scope((initial.id,kit.id,'ribominus_input','ribominus_deplete'), prep_source)
  if group in {'Ctrl','DM-HAC'}:
-  x=demethylate(g,'pre_hac_alkb',x,'Source pre-HAC AlkBcontrol;Methods77 totalRNA scale5ug, actual recovered stock/transfer relation unassigned')
+  x=demethylate(g,'pre_hac_alkb',x,'Demethylate the total RNA with AlkB before fragmentation')
  used,rest=split(g,'fragment_allocation',x,('Source2ugRiboMinusRNA with/withoutpriorDM enters fragmentation','Untransferred RiboMinus/pre-DM RNA stock; recovered amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No perfect recovery or automatic whole-stock consumption.'))
- x=op(g,'fragment',used,'Fragment the RNA with AM8740 reagents at 70 °C for 10 min',S.FRAGMENTATION,'Source chemicalRNAfragmentation conditions; complete initialend inventoryunassembled')
+ x=op(g,'fragment',used,'Fragment the RNA with AM8740 reagents',S.FRAGMENTATION,'AM8740 RNA fragmentation reagents, 70 °C for 10 min')
  quench_source = 'Published HAC-seq Methods, PMC7969016 JATS 85'
  stop = g.input('fragmentation_edta', '20 mM EDTA stop solution, pH 8', K.CONDITION,
                 source=quench_source)
@@ -316,8 +342,8 @@ def graph_for_group(group):
  x=cleanup(g,'fragment_ethanol',stopped,'Source ethanol precipitation after fragmentation')
  phosphatase_state = Scene()
  phosphatase_state.strand(
-     'dephosphorylated RNA', [Segment('RNA fragment', '[RNA]', placeholder=True)],
-     label='INFERRED — fragment after accessible terminal phosphomonoester removal',
+     'dephosphorylated RNA', list(trna_parts()),
+     label='INFERRED — representative tRNA fragment after terminal phosphate removal',
      mod5='OH', mod3='OH')
  x=op(g,'dephosphorylate',x,'INFERRED — selected RNA fragment after Antarctic phosphatase',
       S.DEPHOSPHORYLATION,'SourceAntarcticphosphatase,fullconditionsunassembled',
@@ -327,9 +353,8 @@ def graph_for_group(group):
  if group in {'HAC','DM-HAC'}:
   reacted = Scene()
   reacted.strand(
-      'treated RNA', [Segment('End-repaired RNA', '[RNA containing a candidate cleavage site]',
-                              placeholder=True, inferred=True)],
-      label='INFERRED — representative hydrazine-treated RNA before cleavage',
+      'treated RNA', list(trna_parts()),
+      label='INFERRED — hydrazine-treated tRNA; m3C32 reacts, chain still intact',
       mod5='P', mod3='OH')
   x=op(g,'hydrazine',x,'Hydrazine treatment precedes the RNA backbone cleavage',
        S.CHEMICAL_CONVERSION,'Source hydrazine and high-salt conditions',state=reacted)
@@ -339,7 +364,7 @@ def graph_for_group(group):
        'Source aniline cleavage conditions. Uncleaved and blocked 5′ fragment classes remain present.',
        state=rna_end_classes(cleaved=True))
   x=cleanup(g,'aniline_ethanol',x,'Sourceethanolprecipitationafteraniline,redissolveH2O; no perfect removal of blocked5primefragments')
- if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'SourceHAC namedgroup post-cleavageAlkB;Fig2A onlyHAC hasthisstage')
+ if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'Demethylate the cleaved RNA fragments with AlkB')
  used,rest=split(g,'library_allocation',x,('100 ng recovered RNA fragments for the named NEBNext small-RNA library kit','Untransferred treated RNA stock; amount and fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'The Methods assign the library allocation separately for each treated preparation.'))
  library_source = 'Published HAC-seq Methods and Figure 2A, PMC7969016 lines 85 and 107.'
  g.declare_reviewed_scope(
@@ -358,13 +383,13 @@ def graph_for_group(group):
  if group == 'HAC':
   g.declare_reviewed_scope(
       ('post_hac_alkb_alkb', 'post_hac_alkb_alkb_d135s', 'post_hac_alkb_rnase_inhibitor',
-       'post_hac_alkb_buffer', 'post_hac_alkb', 'post_hac_alkb_edta', 'post_hac_alkb_stop',
+       'post_hac_alkb_buffer', 'post_hac_alkb_incubation', 'post_hac_alkb', 'post_hac_alkb_edta', 'post_hac_alkb_stop',
        'post_hac_alkb_phenol_condition', 'post_hac_alkb_phenol'),
       'Published HAC-seq Methods, Demethylation and HAC-seq, PMC7969016 lines 77 and 85. '
       'This scope covers the named post-cleavage treatment and workup for the HAC group.',
   )
- template_region=Segment('RNA insert','[RNA insert]',placeholder=True)
- ligated3,parts=ligate_library_adapter(g,used,group,(template_region,),add_five_prime=False)
+ template_parts=(three_prime_fragment(),) if group != 'Ctrl' else trna_parts()
+ ligated3,parts=ligate_library_adapter(g,used,group,template_parts,add_five_prime=False)
  rt=g.input('kit_rt_primer','Source kit RT primer; sequence and landing unassigned',K.OLIGO)
  primed_state=deepcopy(ligated3.state)
  adapter=primed_state.strands['candidate'].segs[-1]
@@ -400,18 +425,22 @@ def graph_for_group(group):
                                'its pairing with cDNA are unresolved.')
  copied=g.product('kit_cdna','Adapter-bearing cDNA and co-carried reaction species',
                   K.MOLECULAR,state=cdna,inferred=True)
- g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',
+ rt_conditions=g.input('kit_rt_conditions','60 °C for one hour (study change from the kit RT temperature)',K.CONDITION)
+ g.react('kit_rt','Reverse-transcribe the adapter-bearing RNA from the retained primer',
          S.REVERSE_TRANSCRIPTION,((rt_template,R.TEMPLATE),(retained_primer,R.STRUCTURAL),
-                                 (reverse_transcriptase,R.CATALYST)),(copied,))
+                                 (reverse_transcriptase,R.CATALYST),(rt_conditions,R.CONDITION)),(copied,))
  forward, reverse = vendor_pcr_copy_reference(reference_cdna)
  amplicon = reverse.product('Conditional E7300 kit-family amplicon')
  reference_duplex = Scene.duplex(
      list(amplicon), label='INFERRED — conditional E7300 duplex, index unassigned')
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
-       (('Source kit forward primer',None),('Source kit reverse primer',None)),
+       (('INFERRED — NEBNext SR Primer for Illumina (E7300 v5.0 reference)',
+         Construct([Segment('SR primer', VENDOR_FORWARD, inferred=True)], name='SR primer')),
+        ('INFERRED — NEBNext index primer, study member unassigned',
+         Construct(vendor_index_primer_parts(), name='Index primer'))),
        reference_duplex=reference_duplex)
  g.declare_reviewed_scope(
-     ('kit_rt_primer', 'kit_anneal', 'kit_rt_components', 'kit_rt_enzyme', 'kit_rt',
+     ('kit_rt_primer', 'kit_anneal', 'kit_rt_components', 'kit_rt_enzyme', 'kit_rt_conditions', 'kit_rt',
       'kit_pcr_p0', 'kit_pcr_p1', 'kit_pcr_enzyme', 'kit_pcr'),
      'Published HAC-seq Methods, PMC7969016 line 85, and NEB E7300 May 2018 v5.0, '
      'sections 2–5. The study fixes the RT incubation. Kit component roles are '
@@ -461,7 +490,15 @@ def graph_for_group(group):
  g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
                            'reference_allocate_sizing', 'reference_size_selection',
                            'reference_selected_size'), reference_source)
- return finish(g, x, group)
+ g = finish(g, x, group)
+ g.cover_source_item(SourceCoverage(
+     'pending', 'modelled', 'kit_pcr',
+     reason='Reviewed 2026-12-21 under the standard-vendor-chemistry rule: the Methods name the '
+            'NEBNext Small RNA Library Prep Set used per the manufacturer protocol, with a 60 °C RT. '
+            'Adapters, RT primer, SR and index PCR primers, cleanup and size-selection options are '
+            'drawn as inferred from NEB E7300 v5.0 (May 2018); the index member stays a placeholder '
+            'and the study size-selection choice remains a guide option.'))
+ return g
 def protocol_graph():return graph_for_group('HAC')
 def selftest():
  from checks import Check,Source,have
@@ -481,7 +518,20 @@ def selftest():
   c(group+' PCR uses the cDNA precursor scene',
     pcr_step.inputs[0].material=='kit_cdna' and
     pcr_step.geometry.template is g.materials['kit_cdna'].state,True)
- c('Exactlibrarygeometry remains unassembled',all(bool(g.publication_problems())for g in graphs.values()),True)
+ c('HAC graph is publishable',h.publication_problems(),[])
+ c('Representative 3′ fragment starts one base after m3C32',
+   h.materials['aniline_product'].state.strands['three_prime_fragment'].segs[0].top,
+   TRNA_ARG_CCT_4_1.replace('T','U')[M3C_POSITION:])
+ fa=Source(sources_root()/'hac-seq__10.1093+nar+gkaa1186'/'hg19-tRNAs.fa',TRNA_SOURCE)
+ if have(c,fa,label='GtRNAdb hg19 tRNA FASTA'):
+  rec=fa.path.read_text().split('>')
+  hit=[r for r in rec if '(tRNAscan-SE ID: chr7.trna5)' in r]
+  c('GtRNAdb chr7.trna5 is tRNA-Arg-CCT-4-1 with the drawn sequence',
+    [(r.split()[0], ''.join(r.splitlines()[1:])) for r in hit],
+    [('Homo_sapiens_tRNA-Arg-CCT-4-1', TRNA_ARG_CCT_4_1)])
+ ts1=Source(sources_root()/'hac-seq__10.1093+nar+gkaa1186'/'nar_gkaa1186_supp_gkaa1186_supplemental_files_Suppment_table_1.xlsx.txt','Published Supplementary Table S1')
+ if have(c,ts1,label='Table S1'):
+  c('Table S1 lists the m3C32 site on chr7.tRNA5-ArgCCT','tRA-ArgCCT1:32\tchr7.tRNA5-ArgCCT' in ts1.path.read_text(),True)
  src=Source(sources_root()/'hac-seq__10.1093+nar+gkaa1186'/'nar_gkaa1186_PMC7969016.xml.txt','PublishedMethods85/Fig2A p6/Results103')
  if have(c,src,label='Publishedmain'):
   t=''.join(src.path.read_text().split());c('Source distinguishesblockedandcompatiblecleavageends','5′cleavedfragmentshavea3′damagedend'in t and '3′cleavedfragmentscontainthecorrect5′phosphateand3′OHgroups'in t,True)
@@ -495,38 +545,41 @@ PAGE_FILE = 'hac-seq.html'
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import ReadContent, read_spec_table
-
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
-    graph = protocol_graph()
-    plan = graph.sequencing['library']
+    graph = protocol_graph().require_publishable()
     end = graph.materials['reference_selected_library']
     workflow = workflow_from_protocol_graph(
         graph, end.id, stop_steps={'hydrazine_ethanol'},
         omit_unchanged={'aniline_ethanol', 'post_hac_alkb_stop', 'post_hac_alkb_phenol',
                         'library_allocation', 'reference_post_pcr_recovery',
                         'reference_allocate_sizing'})
-    return "\n".join((
-        head('HAC-seq'), '<main class="wrap"><h1>HAC-seq</h1>',
-        '<p><a href="01_hac_seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((ReadContent('Read 1', 'unassigned', 'Recovered MCF7 RNA fragment',
-                                     plan.read_uses['Read 1']),), plan.limitation),
-        '<p>For a candidate at position i, the analysis compares reads starting at i+1 '
-        'with all reads covering i+1. The control establishes background read starts. '
-        'The separately prepared DM-HAC arm tests whether prior demethylation reduces '
-        'the cleavage signal.</p>',
-        panel(end.state.rows(), caption='INFERRED — size-selected duplex for the historical E7300 '
-                                       'kit reference. The study’s exact index and read contacts are open.'),
-        info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. '
-             'The study incubates the RT at 60 °C, while E7300 v5.0 describes 50 °C. '
-             'The displayed oligo contacts are conditional vendor references. '
-             'The study kit revision and native template contacts remain open.'),
+    return assemble_page(graph, (
+        head('HAC-seq'), '<main class="wrap" data-protocol-complete="true"><h1>HAC-seq</h1>',
+        '<p>Hydrazine and aniline cleave RNA at m3C. A small-RNA library captures the 3′ fragment, '
+        'so reads start one nucleotide after the modified cytidine. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('INFERRED — the representative RNA is the gene-encoded tRNA-Arg-CCT-4-1 body '
+             '(GtRNAdb hg19 chr7.trna5) with its Supplementary Table S1 site m3C32; the 3′ CCA and '
+             'other modifications are not drawn. The adapters, RT primer and PCR primers are '
+             'standard NEBNext Small RNA chemistry drawn from NEB E7300 v5.0; the study changes only '
+             'the RT temperature. The index member is unassigned.'),
         '<h2>From cleaved MCF7 RNA to the retained HAC library</h2>',
         workflow_panel(workflow),
+        '<details><summary>Complete HAC preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — size-selected NEBNext small-RNA library carrying the 3′ cleavage fragment.',
+            note='For a candidate at position i, the analysis compares reads starting at i+1 with all '
+                 'reads covering i+1. The control establishes background read starts, and the '
+                 'separately prepared DM-HAC arm tests whether prior demethylation removes the signal. '
+                 'The HAC_1 and HAC_2 deposits (SRR12611936, SRR12611937) store one trimmed, '
+                 'variable-length read per spot.',
+            reads=(SourceRead('Read 1', 'unassigned', 'RNA fragment from its 5′ end', 'include'),)),
         '<details><summary>Deposited MCF7 HAC reads and processing</summary>',
         '<p>GEO records GSM4773229 and GSM4773230 link to SRR12611936 and SRR12611937. '
         'GEO describes adapter and quality trimming before mature tRNA alignment. '
@@ -536,11 +589,8 @@ def render_page():
         'HAC-seq defines its own comparison across three sample groups. '
         '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/">TRAC-seq analysis, steps 62–71</a>.</p>',
         '</details>',
-        '<details><summary>Complete HAC preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
         '<details><summary>Conditional vendor contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
-        '</main>',
+        '<p class="research-notes"><a href="01_hac_seq.html">Research notes</a></p></main>',
     ))

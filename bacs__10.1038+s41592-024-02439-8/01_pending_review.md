@@ -8,6 +8,23 @@ The private preview follows the untreated HeLa control through the downstream DN
 
 The second Silane cleanup follows ligation. Its recovered, adapter-bearing cDNA provides the input to the separately described dual-index PCR. The drawn cDNA body is symbolic. The preview carries the eluate through index PCR and cleanup into the published paired-end acquisition. Exact study index assignments, primer footprints and index reads remain open.
 
+## 2026-12-21 restoration (wave 4)
+
+The indexing hold is discharged under the 2026-12-20 standard-vendor-chemistry
+rule. The Methods name NEBNext Multiplex Oligos for Illumina (96 Unique Dual
+Index Primer Pairs, E6440) and NEBNext Ultra II Q5 Master Mix, 10–12 cycles,
+then 0.8× AMPure XP. These are unmodified NEBNext dual-index primers, so the
+schematic draws them as 🟡 inferred P5–i5–TruSeq Read 1 and P7–i7–TruSeq Read 2
+primers (from `lib/illumina.py`) with unassigned eight-base indices. The i7
+primer's 3′ TruSeq Read 2 end pairs with the printed 22-base cDNA adapter
+(`AGATCGGAAGAGCACACGTCTG` is the 5′ part of the Read 2 complement); the i5
+primer's Read 1 3′ end repeats the printed RT primer, so it primes on the first
+copy. The final library is therefore P5–i5–Read 1–cDNA insert–UMI–Read 2–i7–P7,
+and Read 2 starts in the six-base UMI (cycles 1–6, derived from the construct),
+matching the released workflows. The study index pair and index-read
+acquisition are not reported and remain open on the page. The standalone
+`manuale6440.pdf` is recorded as not needed rather than missing.
+
 ## Source scope
 
 Verified published Methods “BACS for Ψ detection” and bioinformatic read processing in the cached version of record. The selected scope is the ordinary untreated human control cDNA handoff. The study-era dual-index kit original and downstream indexing evidence remain to be reviewed. No information has been certified absent.
@@ -27,8 +44,11 @@ No reads were sampled.
 
 ## Exact reverse-transcription primer contact
 
-The published BACS Methods give the 19-base RT primer and complementary
-RNA-target adapter. The private control graph now starts with the
+The published BACS Methods give the 20-base RT primer
+`5′-ACACGACGCTCTTCCGATCT-3′` 🟢 and the complementary 19-base
+RNA-target adapter `5′-/5rApp/AGATCGGAAGAGCGTCGTG/3SpC3/-3′` 🟢. The primer pairs
+over its 3′ 19 bases; its 5′ A overhangs. (An earlier version of this model
+carried only 19 primer bases; that was a repository transcription error, now fixed.) The private control graph now starts with the
 adapter-ligated RNA, shows the paired RT primer and follows the selected
 first strand through excess primer digestion, RNA hydrolysis and the
 first Silane workup. The incorporated RT primer is retained at the

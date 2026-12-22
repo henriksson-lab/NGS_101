@@ -15,14 +15,13 @@ doi:10.1093/nar/gkx005. The PMC full text and supplement were read.
   the physical oligo used cannot be verified from these conflicting statements.
 - 🟢 Lines 80–88 establish deacylation, recognition of the mature-tRNA 5′-NCCA-3′
   overhang and sealing of both acceptor-stem nicks.
-- 🟢 The defining Methods names the TruSeq Small RNA RTP, PML and kit PCR primers. The current source pass has not assigned an applicable historical kit member or its index width. An earlier note quoted a later vendor sequence sheet; that reference is historical and was not independently re-read in this capped pass. It does not fix the native 2017 kit or run.
-- 🟡 The kit-derived library ends and index remain inferred roles, without a six-base default. The native RNA/DNA adapter sequences are retained independently of this kit boundary.
+- 🟢 The defining Methods names the TruSeq Small RNA RTP, PML and kit PCR primers. The contemporary Illumina v00 table gives compatible RTP, RP1 and RPI orders. The native ligation-efficiency controls independently print primers matching RP1 and one RPI example.
+- 🟡 The inferred TruSeq library ends include the RPI family’s six-base index interval. The native RNA/DNA adapters are directly published. The actual index member, acquired index cycles and full sequencing-primer order remain open.
 - 🟢 The additional nucleotide sequences in the paper's methods (lines 64–68 of the
   PMC full-text extraction) are a synthetic tRNA substrate and RT/qPCR primers for
   **ligation-efficiency experiments**. They are not the library amplification primers
   used for the sequencing runs; that step explicitly uses primers supplied with the
-  TruSeq Small RNA kit (line 60). This distinction prevents the assay-control primers
-  from being substituted for the unresolved sequencing-primer landing site.
+  TruSeq Small RNA kit (line 60). The controls corroborate the kit primer tracts without establishing which indexed member entered the sequencing libraries.
 
 ## Construct logic
 
@@ -54,13 +53,12 @@ Deferred: complete acceptor-fold layout; applicable original kit primer/member d
 
 Figure 1 (printed page 5) and the published Results (PMC JATS lines 82–88) position both nicks in the annealed duplex. Methods lines 52–55 give the adapter orders and annealing, and line 64 gives a complete synthetic human tRNA-Asp/GUC sequence and explicitly pairs it with Y5-C and Y3. The diagram uses that example and displays three adjacent acceptor-stem base pairs. The four Y5 variants remain part of the native adapter input. The published supplement's Fig. S3 caption describes distinct Northern-blot controls and supplies no additional ligation geometry for this example. [Defining article and supplement](https://doi.org/10.1093/nar/gkx005)
 
-The recorded nick ends are Y5-C RNA 3′-OH with tRNA RNA 5′-phosphate, and tRNA RNA 3′-OH with Y3 DNA 5′-phosphate. The sealed product connects the same representative strands at those boundaries. The vendor kit primer identities, native run index and first-strand endpoints remain open for the delegated historical kit review.
+The recorded nick ends are Y5-C RNA 3′-OH with tRNA RNA 5′-phosphate, and tRNA RNA 3′-OH with Y3 DNA 5′-phosphate. The synthetic example illustrates those two neighbouring nicks. The production view follows the same interfaces on a native G-discriminator class while leaving the tRNA body variable.
 
 The original cDNA amplification Methods (PMC5605243, line 60) anneals
 RTP to ligated RNA at 70 °C before an ice hold and the addition of the
 SuperScript III reaction mix. The schematic carries the primed RNA
-preparation into extension with its annealed primer. The RTP sequence,
-occupied binding interval and complete native kit PCR remain unassigned.
+preparation into extension with its annealed primer. The vendor sequence supports the inferred RTP contact across Y3 and the terminal ddC.
 
 ## Conditional RTP alignment
 
@@ -78,12 +76,19 @@ The article’s cDNA amplification and Illumina sequencing section specifies gel
 
 The defining cDNA amplification Methods describe native PAGE and purification of the mature-tRNA amplicon region. The model now separates the excised slice from the recovered cDNA fed to HiSeq or the separate confirmation branch. The extraction chemistry remains open.
 
-## Conditional vendor PCR contacts
+## Inferred TruSeq amplification and readout
 
-Illumina's RP1 contact fits the complementary Y5 interval if the first
-strand reaches that arm. Its indexed RPI primer can then bind the copied
-RA3 interval on the RP1 daughter. The daughter carries an extra base at
-its 3′ end outside that footprint. The vendor index window in this view
-applies to the vendor order. The exact study kit, first-strand reach and
-selected index remain open.
-[Illumina TruSeq Small RNA oligo sheet](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+The 2015 Illumina TruSeq Small RNA oligo table prints RTP, RP1 and the indexed RPI
+family. RP1 contacts the copied RA5 tract through Y5 and supplies P5. The first
+PCR daughter includes the Y3 body and the terminal C copied from ddC. RPI contacts
+the 20-base RA3 tract on this daughter, adds P7 and a six-base i7 member, and bounds
+the amplified duplex before the terminal C. The original ddC block remains on the
+ligated RNA/DNA template. The selected amplified class is carried through native PAGE
+and eluate recovery. Its exact sample index and acquired index roles remain open.
+
+The published bioinformatics section says the first 13 bases of the 100-base reads
+come from the 3′ end of the Y5 adapter. The modeled full compatible Read 1 footprint
+ends just before those 13 bases. Mature tRNA starts at cycle 14, with up to 87 bases
+of tRNA sequence available in a single read. Longer inserts can leave their CCA
+beyond the acquired read. The full loaded sequencing-primer stock remains open.
+[Illumina Adapter Sequences #1000000002694 v00, p. 18](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18)

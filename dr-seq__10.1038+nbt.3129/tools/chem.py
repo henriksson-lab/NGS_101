@@ -1,13 +1,14 @@
 """DR-seq co-amplification and source-backed branch intermediates."""
 from __future__ import annotations
 
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from dataclasses import replace
-from copy import deepcopy
-from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
-                      complement_segments, duplex_rows, feature)
+import re
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature)
+from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import P5, TRUSEQ_SMALL_RNA_RA3
+import illumina as il
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal)
@@ -25,8 +26,10 @@ SUMMARY = ("A cell-barcoded oligo(dT) first makes cDNA in the same lysate as gen
            "split into genome and transcriptome finishing reactions.")
 CAVEAT = ("The checked DR-seq paper prints P1, P2 and P3, but not the complete Ad-1x "
           "or Ad-2 oligos, so their full working sequences are inferred. "
-          "The cited CEL-Seq protocol supports the inferred RA3 junction. DNA "
-          "library finishing names historical NEBNext Ultra; their native outer adapter/index geometry remains unassigned, with no canonical shell substituted. "
+          "The cited CEL-Seq protocol (RTP, SuperScript II, PML, RP1 and an RPIX primer) and the Illumina "
+          "adapter table support an inferred RNA library. DNA library finishing names NEBNext Ultra; the "
+          "standard NEBNext multiplex adapter and primers are drawn as inferred, and the paper does not "
+          "report which cell-specific index primers were used. "
           "The article gives Ad-2 eight random 3′ nucleotides, while the supplement says "
           "its 3′ end is GGG or TTT; see the source discrepancy below.")
 
@@ -141,30 +144,25 @@ def arna_product() -> Construct:
 ARNA = arna_product()
 
 
-def arna_rows():
-    sc = Scene(); sc.strand("aRNA", list(ARNA), label="cell-barcoded aRNA")
-    sc.labels("aRNA")
-    return sc.rows()
+E7370_REFERENCE = (
+    "NEB E7370S v1, February 2015, DOI 10.17504/protocols.io.cg5ty5, steps 1–10 and 39–46; "
+    "reference workflow for the NEBNext Ultra kit named by Dey et al."
+)
+E7335_OLIGOS = (
+    "NEB Multiplex Oligos E7335/E7500 v8.0_6/24, pp. 3–6. "
+    "The period E7370S workflow names these oligo sets. Index 1 is an example."
+)
 
-# The exact post-sonication DNA insert and exact post-IVT RNA insert are retained, while
-# outer Illumina completion is marked inferred because those oligos are not printed here.
-DNA=Construct([role("NEBNext Ultra genome library; native outer adapter/index architecture unassigned",inferred=True,
-                    molecular_feature=feature("genome_library_cell_index","sample_index","unknown",note="Source uses different index primers for each single cell"))],name="DR-seq genome endpoint (bounded NEBNext route)")
-RNA=Construct([role("CEL-Seq outer left end; unassigned",inferred=True),
-    role("Ad-1x cell barcode",length_bp=CELL_BARCODE_NT,inferred=True,molecular_feature=feature("cell_barcode","cell_barcode","fixed")),
-    role("RNA-derived insert; variable extent"),role("CEL-Seq outer right end; unassigned",inferred=True)],name="DR-seq transcriptome endpoint (bounded CEL-Seq route)")
-DP=RP=()
-READ_SPECS={"Genome library":(sp.read_spec("Read 1","50 or100","genomic fragment; exact native primer/index geometry unassigned","include"),sp.read_spec("Read 2","50 or100","opposite genomic fragment end","include")),
- "Transcriptome library":(sp.read_spec("Read 1",100,"CEL-Seq-derived cell identity/transcript readout; exact allocation unassigned","undetermined"),sp.read_spec("Read 2",100,"CEL-Seq-derived paired readout; exact allocation unassigned","undetermined"))}
-SEQUENCING_UNAVAILABLE="Defining paper specifies paired HiSeq2500 runs; versioned NEBNext/CEL-Seq adapter, index and sequencing-primer architecture remain unassigned."
-
-FINAL_LIBRARIES = (
-    ("Genome library", DNA, DP,
-     "NEBNext Ultra library from sonicated, Ad-2-depleted genomic amplicons; outer shell is inferred because its lot-specific oligos are not printed.",
-     "Physical NEBNext adapter/index geometry remains unassigned; no canonical TruSeq shell is substituted."),
-    ("Transcriptome library", RNA, RP,
-     "Directional CEL-Seq-derived library retaining the 8-nt Ad-1x cell barcode; outer small-RNA completion is shown as inferred.",
-     "Native CEL-Seq primer/index geometry remains unassigned; paired100-cycle readout is source-declared."),
+SMALL_RNA_SOURCE = "Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA."
+RPIX = Construct([
+    seg("RPIX P7 arm", P7, inferred=True),
+    seg("RPIX index family", "N" * 6, "cbc", placeholder=True, inferred=True,
+        feature=feature("rna_library_index", "sample_index", "fixed")),
+    seg("RPIX transcript-side arm", TRUSEQ_SMALL_RNA_PCR_ARM, "r2", inferred=True),
+], name="Reference TruSeq RPIX primer family")
+RNA_PRIMERS = (
+    sp.custom("Read 1", "Inferred RA5-side sequencing contact", RA5, SMALL_RNA_SOURCE),
+    sp.custom("Read 2", "Inferred RPI-side sequencing contact", TRUSEQ_SMALL_RNA_PCR_ARM, SMALL_RNA_SOURCE),
 )
 
 
@@ -176,41 +174,6 @@ def oligos():
         f"<b>P2</b> — 5′-{P2}-3′",
         f"<b>5′-biotin P3</b> — 5′-biotin-{P3}-3′",
     )
-
-
-def workflow() -> Workflow:
-    start = Scene.duplex([seg("genomic DNA", "X" * 42, placeholder=True)],
-                         label="single-cell genomic DNA")
-    wf = Workflow(MolecularState("One lysed cell: genomic DNA plus poly(A) RNA",
-                                 tuple(start.rows())))
-    wf.react("INFERRED — Reverse-transcribe RNA with the working Ad-1x oligo",
-             rt_scene().rows(), name="Ad-1x-tagged cDNA beside genomic DNA",
-             note="The 5′ tail installs the T7 promoter, RA5 and cell barcode; genomic DNA remains in the tube.")
-    wf.react("INFERRED — Random-prime genomic DNA and cDNA with working Ad-2 oligo",
-             [*ad2_priming_scene("genomic DNA").rows(),
-              *ad2_priming_scene("Ad-1x-tagged cDNA").rows()],
-             name="First Ad-2 semi-amplicons")
-    wf.react("Run seven MALBAC-like quasilinear cycles",
-             [*duplex_rows(GDNA_AMPLICON, label="genome-derived Ad-2/Ad-2 species"),
-              *duplex_rows(CDNA_AMPLICON, label="transcript-derived Ad-2/Ad-1x species"),
-              Row(chunks=[("full Ad-2/Ad-2 amplicons self-anneal through complementary ends and leave the quasilinear pool", None, False)])],
-             name="Co-amplified genome and transcript products")
-    wf.react("Split the common amplification pool into DNA and RNA aliquots",
-             [Row(chunks=[("DNA aliquot → P2 PCR → 5′-biotin P3 PCR → sonicate → streptavidin depletion", None, False)]),
-              Row(chunks=[("RNA aliquot → P1 second strand → T7 IVT", None, False)])],
-             name="Modality-specific finishing reactions")
-    wf.react("Select the RNA branch with P1 and amplify it by T7 transcription",
-             [*duplex_rows(CDNA_AMPLICON, label="P1-completed T7 template"),
-              Row(chunks=[("T7 RNA polymerase →", "t7", False)]),
-              *arna_rows()],
-             name="Antisense RNA copies from transcript-derived templates",
-             note="Genomic Ad-2/Ad-2 products lack the Ad-1x T7 end and do not make this aRNA.")
-    wf.react("Finish the DNA and RNA aliquots as separate Illumina libraries",
-             [*duplex_rows(DNA, label="genome library"),
-              *duplex_rows(RNA, label="transcriptome library")],
-             name="DR-seq genome and transcriptome libraries",
-             note="The source names NEBNext Ultra for DNA and the CEL-Seq workflow for RNA; the unprinted outer oligos are marked inferred.")
-    return wf
 
 
 def common_population(*, pcr_product=None):
@@ -247,6 +210,134 @@ def dna_column_recovery(graph, key, template, label, source):
     graph.discard(waste, "Removed while the DNA eluate is retained.")
     graph.declare_reviewed_scope((key, column.id), source)
     return recovered
+
+
+def finish_genome_library(graph, depleted):
+    """Model the common multiplex arms using one documented E7370 option."""
+    hairpin = il.NEBNEXT_HAIRPIN_MODEL
+    opening = hairpin.user_open_at(il.NEBNEXT_HAIRPIN_DU_POS)
+    adapter_order = Construct([
+        Segment("5′ adapter arm", opening.left_arm, "r2", inferred=True),
+        Segment("USER site", "U", inferred=True),
+        Segment("3′ adapter arm and dT", opening.right_arm, "r1", inferred=True),
+    ], name="NEBNext multiplex hairpin")
+    insert = Construct([Segment("Ad-2-depleted DNA insert", "X" * 24, placeholder=True)])
+
+    end_mix = graph.input("dna_end_prep_mix", "Reference Ultra End Prep Enzyme Mix",
+                          MaterialKind.CATALYST, inferred=True, source=E7370_REFERENCE)
+    prepared_state = dA_tailed_scene(EndPreparedDuplex(insert, True, "A", overhang_inferred=True),
+                                     label="Inferred ligation-ready genomic duplex")
+    prepared = graph.product("dna_end_prepared", "End-prepared genomic DNA",
+                             MaterialKind.MOLECULAR, state=prepared_state, inferred=True)
+    graph.react("dna_end_prepare", "INFERRED — repair fragment ends and add 3′ dA",
+                StepKind.END_REPAIR,
+                ((depleted, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (prepared,),
+                source=E7370_REFERENCE)
+    adapter = graph.input("dna_adapter_contribution", adapter_order.name,
+                          MaterialKind.ADAPTER, state=adapter_order, inferred=True, source=E7335_OLIGOS)
+    ligase = graph.input("dna_ligase_contribution", "Blunt/TA Ligase Master Mix",
+                         MaterialKind.CATALYST, inferred=True, source=E7370_REFERENCE)
+    enhancer = graph.input("dna_ligation_enhancer", "NEBNext Ligation Enhancer",
+                           MaterialKind.CONDITION, inferred=True, source=E7370_REFERENCE)
+    *retained_insert, added_a = prepared.state.strands["top"].segs
+    ligated_state = Dumbbell(
+        Construct(retained_insert, name=insert.name), adapter.state.top(), adapter.state.top(),
+        name="Genomic DNA sealed to two NEBNext adapters", insert_overhang=added_a.top,
+        adapter_overhang=hairpin.overhang_3, left_stem_length=hairpin.stem_len,
+        right_stem_length=hairpin.stem_len)
+    ligated = graph.product("dna_ligated", "Adapter-ligated genomic DNA",
+                            MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
+    graph.react("dna_adapter_ligation", "INFERRED — seal a NEBNext hairpin at each end",
+                StepKind.LIGATION,
+                ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST), (enhancer, InputRole.CONDITION)), (ligated,),
+                source=E7370_REFERENCE,
+                geometry=reported_adapter_end(
+                    "NEBNext multiplex hairpin", kind="cohesive", polarity="3-prime",
+                    terminal_sequence=hairpin.overhang_3, body_sequence=adapter.state.top()[:-1],
+                    substrate_scenes=(prepared.state,),
+                    statement="The source-linked adapter 3′ dT pairs with the end-prepared dA."))
+    opened_topology = OpenedDumbbell(ligated_state, opening, opening)
+    opened_scene = Scene()
+    opened_5 = Segment("USER-opened 5′ arm", opening.right_arm, "r1", inferred=True)
+    opened_3 = Segment("USER-opened 3′ arm", opening.left_arm, "r2", inferred=True)
+    top_parts = [opened_5, *retained_insert, added_a, opened_3]
+    bottom_parts = [opened_5, *complement_segments(retained_insert), added_a, opened_3]
+    opened_scene.strand("genomic strand", top_parts, mod5="P", mod3="P")
+    opened_scene.anneal("opposing genomic strand", bottom_parts, to="genomic strand",
+                        pair=(bottom_parts[1].name, top_parts[1].name), mod5="P", mod3="P",
+                        unpaired=(opened_5.name, opened_3.name, added_a.name))
+    user = graph.input("dna_user", "USER enzyme", MaterialKind.CATALYST,
+                       inferred=True, source=E7370_REFERENCE)
+    opened = graph.product("dna_opened", "Genomic duplex with opened adapter arms",
+                           MaterialKind.MOLECULAR, state=opened_scene,
+                           chemical_state=opened_topology, inferred=True)
+    graph.react("dna_user_open", "INFERRED — open the uracil-containing adapter loops",
+                StepKind.DIGESTION, ((ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
+                (opened,), source=E7370_REFERENCE)
+
+    def recover(step_id, label, retained_id, material, kind):
+        beads = graph.input(step_id + "_beads", "Reference AMPure XP beads", MaterialKind.SELECTION,
+                            inferred=True, source=E7370_REFERENCE)
+        retained = graph.product(retained_id, label, kind, state=material.state, inferred=True)
+        discard = graph.product(step_id + "_discard", "Excluded bead workup fractions", MaterialKind.WASTE)
+        graph.react(step_id, "INFERRED — " + label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (retained, discard),
+                    changes_molecule=False, source=E7370_REFERENCE)
+        graph.discard(discard, "Outside the retained reference library preparation.")
+        graph.declare_reviewed_scope((beads.id, step_id), E7370_REFERENCE)
+        return retained
+
+    preindex = recover("dna_preindex_recovery", "Recover the adapter-bearing DNA for PCR",
+                       "dna_preindex", opened, MaterialKind.MOLECULAR)
+    universal = Construct([
+        Segment("P5 extension", il.NEBNEXT_UNIVERSAL_PRIMER[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
+        Segment("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True),
+    ], name="NEBNext Universal PCR Primer")
+    example_index = Segment("Example cell-specific index", "CGTGAT", "cbc", inferred=True,
+                            feature=feature("genome_library_cell_index", "sample_index", "fixed"))
+    indexed = Construct([
+        Segment("P7 extension", P7, "p7", inferred=True), example_index,
+        Segment("Read 2 arm", il.TRUSEQ_READ2, "r2", inferred=True),
+    ], name="NEBNext E7335 Index 1 Primer")
+    fwd = graph.input("genome_index_partner", universal.name, MaterialKind.OLIGO,
+                      state=universal, inferred=True, source=E7335_OLIGOS)
+    rev = graph.input("genome_index_primer_supply", indexed.name + " (example)",
+                      MaterialKind.OLIGO, state=indexed, inferred=True, source=E7335_OLIGOS)
+    enzyme = graph.input("genome_index_polymerase", "Reference NEBNext High Fidelity PCR Master Mix",
+                         MaterialKind.CATALYST, inferred=True, source=E7370_REFERENCE)
+    geometry = StrandPCRGeometry(
+        preindex.state,
+        tuple(PCRStrandContact(strand, rev.id, indexed, len(opening.left_arm) + 1)
+              for strand in preindex.state.strands),
+        "The indexed primer can pair across the retained dA and opened adapter on each strand.",
+        template_id=preindex.id)
+    first, _ = geometry.bindings()
+    reciprocal = PrimerExtension(first.product(), universal, len(opening.right_arm),
+                                 "The universal primer copies through the PCR-added index and P7 arm.")
+    library = reciprocal.product("Inferred NEBNext Ultra genome library")
+    product = graph.product("dna_genome_amplicon", "Genome library PCR duplex",
+                            MaterialKind.MOLECULAR, state=Scene.duplex(library.segments, label=library.name),
+                            inferred=True)
+    graph.react("dna_library_prep", "INFERRED — add the P5 and P7 tails by cell-specific index PCR",
+                StepKind.PCR,
+                ((preindex, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+                 (rev, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
+                geometry=geometry, source=E7370_REFERENCE)
+    graph.annotate(DetailView("dna_library_prep", "Universal primer on the index-primer copy",
+                              reciprocal.statement, state=reciprocal.rows()))
+    terminal = recover("dna_final_cleanup", "Recover the indexed genome-library duplex",
+                       "dna_library", product, MaterialKind.LIBRARY)
+    graph.sequence(terminal, SequencingPlan(
+        library=library, primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["R2"], sp.TRUSEQ["I1"]),
+        acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)",),
+        limitation="The study reports paired 50- or 100-base HiSeq 2500 genome runs and a distinct "
+                   "index primer per cell. The kit reference shows one compatible index member. "
+                   "The study's particular oligo set, index values and loaded sequencing primers remain open."))
+    graph.declare_reviewed_scope((adapter.id, fwd.id, rev.id), E7335_OLIGOS)
+    graph.declare_reviewed_scope((end_mix.id, ligase.id, enhancer.id, user.id, enzyme.id,
+                                 "dna_end_prepare", "dna_adapter_ligation", "dna_user_open",
+                                 "dna_library_prep", terminal.id), E7370_REFERENCE)
 
 
 def protocol_graph():
@@ -449,91 +540,7 @@ def protocol_graph():
         "digest_bound_ad2", "depletion_wash_buffer", "wash_depletion_beads",
         "pool_depletion_liquids",
     ), dna_methods)
-    indexes = g.input("genome_index_primer_supply", "Separate index-primer contribution for the selected cell",
-                      MaterialKind.OLIGO, source=dna_methods)
-    g.declare_reviewed_scope((indexes.id,), dna_methods)
-    end_reference = "NEBNext Ultra DNA Library Prep Kit for Illumina E7370 v9.1_1/23, §1, conditional guide reference"
-    end_mix = g.input("dna_end_prep_mix", "Guide-reference end preparation enzyme mix",
-                      MaterialKind.CATALYST, inferred=True, source=end_reference)
-    insert = Construct([Segment("Ad-2-depleted DNA interval", "XXXX", placeholder=True)])
-    prepared_state = dA_tailed_scene(
-        EndPreparedDuplex(insert, five_prime_phosphates=(None, None), overhang_inferred=True),
-        label="INFERRED — guide-reference end-prepared duplex",
-    )
-    prepared = g.product("dna_end_prepared", "Conditionally end-prepared Ad-2-depleted fragments",
-                         MaterialKind.MOLECULAR, state=prepared_state, inferred=True)
-    g.react("dna_end_prepare", "INFERRED — prepare fragment ends with the Ultra guide reaction",
-            StepKind.END_REPAIR, ((depleted, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
-            (prepared,), source=end_reference)
-    g.declare_reviewed_scope((end_mix.id, "dna_end_prepare"), end_reference)
-    ligation_source = "NEBNext Ultra DNA Library Prep E7370 v9.1_1/23, §2, conditional guide reference"
-    adapter_stock = molecule("Separately supplied adapter contribution", (
-        role("Study adapter strand orders and ends unassigned"),))
-    adapter = g.input("dna_adapter_contribution", "Guide-reference adapter contribution",
-                      MaterialKind.ADAPTER, state=adapter_stock, source=ligation_source, inferred=True)
-    ligase = g.input("dna_ligase_contribution", "Guide-reference ligase contribution",
-                     MaterialKind.CATALYST, source=ligation_source, inferred=True)
-    enhancer = g.input("dna_ligation_enhancer", "E7370 guide-reference ligation enhancer",
-                       MaterialKind.CONDITION, source=ligation_source, inferred=True)
-    *retained_insert, retained_tail = prepared.state.strands["top"].segs
-    ligated_state = Scene.duplex(retained_insert, label="Retained DNA interval; adapter junctions unassigned")
-    ligated_state.note("top", "The paired interior is carried from the prepared fragment. "
-                       "The ordered oligo stock and native seals are unresolved.")
-    ligated = g.product("dna_ligated", "Conditionally adapter-ligated DNA fragments",
-                        MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
-    g.react("dna_adapter_ligation", "INFERRED — ligate adapters to prepared DNA fragments",
-            StepKind.LIGATION, ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                                (ligase, InputRole.CATALYST), (enhancer, InputRole.CONDITION)),
-            (ligated,), source=ligation_source,
-            geometry=AdapterLigationGeometry.unavailable(
-                "The guide supplies the end-prepared duplex reference and specifies a separate adapter. "
-                "Study-specific adapter ends, pairing and sealed product remain unassigned.",
-                prepared.state, adapter.state))
-    conditional_end = deepcopy(prepared.state)
-    hairpin_dt = Segment("Reference NEBNext adapter 3′ dT", "T", inferred=True)
-    hairpin_body = role("Reference NEBNext hairpin body; historical kit identity unassigned")
-    conditional_end.anneal("reference hairpin", (hairpin_body, hairpin_dt), to="top",
-                           pair=(hairpin_dt.name, retained_tail.name), unpaired=(hairpin_body.name,),
-                           label="Conditional NEBNext hairpin contact")
-    conditional_end.ligation_end("reference hairpin", hairpin_dt.name, kind="cohesive",
-                                 polarity="3-prime", owner="adapter")
-    g.annotate(DetailView(
-        "dna_adapter_ligation", "INFERRED — conditional NEBNext hairpin contact",
-        "E7370 v9.1_1/23 sections 1–2 describes dA end prep, a separate adapter and optional "
-        "USER treatment for NEBNext adapters. The NEB E7335 oligo guide, p. 3, prints a "
-        "hairpin with a 3′ dT that pairs with this modeled recipient. The original study "
-        "adapter, junction and any USER workup remain unresolved.",
-        state=conditional_end,
-    ))
-    g.declare_reviewed_scope((adapter.id, ligase.id, enhancer.id, "dna_adapter_ligation"), ligation_source)
-    cleanup_source = "NEBNext Ultra DNA Library Prep E7370 v9.1_1/23, §3 and §4, conditional guide reference"
-    cleanup = g.input("dna_adapter_recovery_reagent",
-                      "Guide-reference SPRIselect or AMPure XP recovery; branch unassigned",
-                      MaterialKind.SELECTION, inferred=True, source=cleanup_source)
-    preindex = g.product("dna_preindex", "Conditionally recovered adapter-bearing DNA for index PCR",
-                         MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
-    excluded = g.product("dna_adapter_recovery_excluded", "Excluded fraction in the guide-reference recovery",
-                         MaterialKind.WASTE, inferred=True)
-    g.react("dna_preindex_recovery", "INFERRED — recover the ligated DNA before cell-specific indexing",
-            StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-            (preindex, excluded), source=cleanup_source, changes_molecule=False)
-    g.discard(excluded, "Conditional guide cleanup or size-selection fraction. The original study does not assign partition efficiencies.")
-    g.declare_reviewed_scope((cleanup.id, "dna_preindex_recovery"), cleanup_source)
-    forward = g.input("genome_index_partner", "Opposing amplification primer; study order unassigned",
-                      MaterialKind.OLIGO, source=dna_methods)
-    catalyst = g.input("genome_index_polymerase", "Polymerase activity for the cell-specific index PCR",
-                       MaterialKind.CATALYST, source=dna_methods)
-    dna_endpoint = Construct([*preindex.state.strands["top"].segs, *DNA], name=DNA.name)
-    dna_library = g.product("dna_library", "Indexed genome sequencing library",
-                            MaterialKind.LIBRARY, state=dna_endpoint)
-    g.react("dna_library_prep", "Amplify the selected cell’s DNA with its assigned index primer",
-            StepKind.PCR, ((preindex, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                           (indexes, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
-            (dna_library,), source=dna_methods,
-            geometry=PCRGeometry.unavailable(preindex.state, reason="Native index primer identity, "
-                                             "the opposing contact and adapter processing remain open."))
-    g.declare_reviewed_scope((forward.id, catalyst.id), dna_methods)
-    g.sequence(dna_library,SequencingPlan(library=dna_endpoint,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
+    finish_genome_library(g, depleted)
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,
                  state=Construct([seg("P1", P1)], name="P1"))
@@ -662,8 +669,11 @@ def protocol_graph():
         rtp, len(ra3.top),
         "The cited CEL-Seq protocol uses TruSeq RTP, whose 3′ end spans the RA3 adapter.")
     cdna_reference = rtp_copy.product("Inferred CEL-Seq library cDNA")
-    library_rt_enzyme=g.input("rna_library_rt_enzyme","historical CEL-Seq library reverse transcriptase; exact component unassigned",MaterialKind.CATALYST,
-        source=SOURCE+" cites historical CEL-Seq finishing; no component-specific enzyme inheritance established")
+    cel_protocol = "Hashimshony et al. 2012 Cell Reports Supplemental CEL-Seq Protocol (mmc4), “Reverse transcription reaction” and “PCR amplification”; DR-seq Methods: “Library preparation was performed as previously described”"
+    library_rt_enzyme=g.input("rna_library_rt_enzyme","SuperScript II reverse transcriptase (delegated CEL-Seq protocol)",MaterialKind.CATALYST,
+        inferred=True, source=cel_protocol)
+    library_rt_program=g.input("rna_library_rt_program","RTP annealed at 70 °C for 2 min; RT at 50 °C for 1 h",MaterialKind.CONDITION,
+        inferred=True, source=cel_protocol)
     rna_adapted = g.product(
         "rna_adapted", "reverse-transcribed CEL-Seq library template",
         MaterialKind.MOLECULAR, state=cdna_reference, chemical_state=cdna_reference, inferred=True,
@@ -672,29 +682,32 @@ def protocol_graph():
         "rna_library_rt", "Reverse-transcribe the adapter-ligated aRNA",
         StepKind.REVERSE_TRANSCRIPTION,
         ((rna_ligated, InputRole.TEMPLATE), (rna_rt_primer, InputRole.STRUCTURAL),
-         (library_rt_enzyme, InputRole.CATALYST)), (rna_adapted,))
+         (library_rt_enzyme, InputRole.CATALYST), (library_rt_program, InputRole.CONDITION)), (rna_adapted,))
 
     reviewed = [
         "cell_lysate", "ad1", "rt", "reverse_transcribe", "ad2",
         "strand_polymerase", "random_prime", "quasilinear_cycles", "split",
         "p2_forward", "p2_polymerase", "p2_pcr", "p3_biotin",
         "p3_program", "p3_pcr", "shearing", "sonicate", "streptavidin",
-        "deplete_ad2", "dna_library_prep", "dna_library", "p1", "second_polymerase",
+        "deplete_ad2", "p1", "second_polymerase",
         "second_strand", "t7_polymerase", "ivt", "cel_adapter", "cel_ligase", "adapt_rna",
-        "rna_ligated", "rna_rt_primer", "rna_library_rt_enzyme", "rna_library_rt",
+        "rna_ligated", "rna_rt_primer", "rna_library_rt_enzyme", "rna_library_rt_program", "rna_library_rt",
     ]
     rp1_contact = seg("RP1 3′ annealing region", RA5[:21], inferred=True)
     rp1 = Construct((seg("RP1 5′ P5 arm", P5, inferred=True), rp1_contact),
                     name="TruSeq RP1")
     first_pcr_copy = PrimerExtension(
         cdna_reference, rp1, len(rp1_contact.top),
-        "RP1 can copy the selected single-stranded cDNA from the inferred RA5-derived "
-        "region. The indexed primer member and full amplicon remain unassigned.")
+        "RP1 can copy the selected single-stranded cDNA from the inferred RA5-derived region.")
     rna_forward = g.input("rna_forward", "CEL-Seq RP1 reference primer",
                           MaterialKind.OLIGO, state=rp1, inferred=True, source=cel_ligation_source)
-    rna_reverse = g.input("rna_reverse", "CEL-Seq RPIX indexed primer family; member unassigned",
-                          MaterialKind.OLIGO, source=cel_ligation_source)
-    rna_pol=g.input("rna_polymerase","CEL-Seq library PCR reagent; versioned recipe not reconstructed",MaterialKind.CATALYST)
+    rna_reverse = g.input("rna_reverse", "Indexed RNA PCR Primer RPIX (TruSeq Small RNA RPI family; DR-seq does not report the index used)",
+                          MaterialKind.OLIGO, state=RPIX, inferred=True,
+                          source=cel_ligation_source + " " + SMALL_RNA_SOURCE)
+    rna_pol=g.input("rna_polymerase","PCR Mix (PML) from the Illumina TruSeq Small RNA kit (delegated CEL-Seq protocol)",MaterialKind.CATALYST,
+                    inferred=True, source=cel_protocol)
+    rna_pcr_program=g.input("rna_pcr_program","98 °C 30 s; 11–15 (typically 12) cycles of 98 °C 10 s, 60 °C 30 s, 72 °C 30 s; 72 °C 10 min",
+                            MaterialKind.CONDITION, inferred=True, source=cel_protocol)
     daughter = first_pcr_copy.product("Inferred CEL-Seq RP1 first PCR daughter")
     daughter_view = Scene()
     daughter_view.strand("RP1 daughter", list(daughter))
@@ -714,19 +727,51 @@ def protocol_graph():
             StepKind.EXTENSION, ((rna_adapted, InputRole.TEMPLATE), *prior_ports),
             (seeded, *(stock for stock, _ in carried_ports)),
             geometry=first_pcr_copy, source=cel_ligation_source)
-    rna_library=g.product("rna_library","cell-barcoded transcriptome sequencing library",MaterialKind.LIBRARY,state=RNA)
-    g.react("rna_library_pcr","PCR-complete the CEL-Seq-derived library",StepKind.PCR,
-        ((seeded,InputRole.TEMPLATE), *carried_ports), (rna_library,),
+    rpi_copy = PrimerExtension(
+        daughter, RPIX, len(ra3.top),
+        "The reference RPIX family can copy the RP1 daughter from the RA3-derived terminus.",
+    )
+    final_parts = complement_segments(rpi_copy.product().segments, suffix="")
+    endpoint = Construct(
+        tuple(replace(part, name=re.sub(r"^(?:(?:5′|site) / )+", "", part.name).rstrip("'"),
+                      top=part.top.upper() if part.placeholder else part.top)
+              for part in final_parts),
+        name="Inferred DR-seq RNA library (TruSeq Small RNA primer-family reference)",
+    )
+    amplified_rna = g.product("rna_library_amplicon", "Indexed transcriptome-library amplicon",
+                              MaterialKind.MOLECULAR, state=endpoint, inferred=True)
+    g.react(
+        "rna_library_pcr", "INFERRED — PCR adds RP1 and the RPIX family ends",
+        StepKind.PCR, ((seeded, InputRole.TEMPLATE), *carried_ports, (rna_pcr_program, InputRole.CONDITION)), (amplified_rna,),
         geometry=StrandPCRGeometry(
             seeded.state, (PCRStrandContact(
-                "original cDNA", carried_ports[0][0].id, rp1, first_pcr_copy.anneal_nt,
-            ),),
-            "The same RT-derived strand supports the checked RP1 contact in the selected "
-            "inferred lineage. The exact indexed primer, its landing on the daughter and "
-            "the full PCR product remain unassigned.",
-        ), source=cel_ligation_source)
-    g.sequence(rna_library,SequencingPlan(library=RNA,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":100,"Read 2":100},limitation="Published paired100 RNA run retained; actual CEL-Seq primer/index geometry and exact read allocations remain unassigned."))
-    reviewed.extend(("rna_forward","rna_reverse","rna_polymerase","rna_pcr_first_extension","rna_library_pcr","rna_library"))
+                "RP1 daughter", carried_ports[1][0].id, RPIX, rpi_copy.anneal_nt,
+            ),), rpi_copy.statement,
+        ), source=cel_ligation_source + " " + SMALL_RNA_SOURCE,
+    )
+    cleanup_source = "Hashimshony et al., CEL-Seq Protocol (2012), Bead Cleanup of PCR products, repeats 1 and 2."
+    bead = g.input("rna_library_cleanup_beads", "AMPure XP in delegated CEL-Seq recovery",
+                   MaterialKind.SELECTION, inferred=True, source=cleanup_source)
+    template = amplified_rna
+    for repeat, identifier in ((1, "rna_library_first_eluate"), (2, "rna_library")):
+        recovered = g.product(identifier, f"Transcriptome library after bead recovery {repeat}",
+                              MaterialKind.LIBRARY, state=template.state, inferred=True)
+        excluded = g.product(identifier + "_excluded", "Excluded bead-cleanup fraction", MaterialKind.WASTE)
+        g.react(identifier + "_cleanup", f"INFERRED — recover the library by bead cleanup {repeat}",
+                StepKind.CLEANUP, ((template, InputRole.TEMPLATE), (bead, InputRole.SELECTION)),
+                (recovered, excluded), source=cleanup_source, changes_molecule=False)
+        g.discard(excluded, "Excluded by the cited CEL-Seq bead-recovery procedure.")
+        template = recovered
+    g.sequence(template, SequencingPlan(
+        library=template.state, primers=RNA_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 100, "Read 2": 100},
+        read_uses={"Read 1": "extract", "Read 2": "extract_then_include"},
+        limitation="The two shown contacts are inferred from the cited Small RNA chemistry. "
+                   "DR-seq does not report which RPIX index was used or whether the index read was acquired.",
+    ))
+    reviewed.extend(("rna_forward", "rna_reverse", "rna_polymerase", "rna_pcr_program", "rna_pcr_first_extension",
+                     "rna_library_pcr", "rna_library", bead.id, "rna_library_first_eluate_cleanup",
+                     "rna_library_cleanup"))
     g.annotate(SourceDiscrepancy(
         "ad2", "Ad-2 3′ end: eight random nucleotides or GGG/TTT?",
         (SourceClaim("Article main text p.2 (PMC PDF text line 77)",
@@ -744,6 +789,6 @@ def protocol_graph():
     g.annotate(Highlight("reverse_transcribe","RNA-template disposition remains unassigned",
         "The state tracks the co-amplification substrates, genomic DNA and first-strand cDNA. RNA-template recovery after initial RT is not reconstructed, and no physical removal/destruction is declared."))
     g.annotate(Highlight("rna_library_rt","Separate historical library-RT component and RNA fate",
-        "ArrayScript belongs to the original cellular RT. Its use is not inferred for the later CEL-Seq library RT; that catalyst is unassigned. The library RT produces ssDNA, while the RNA template's subsequent disposition remains unassigned, not a presumed physical discard."))
+        "ArrayScript belongs to the original cellular RT. The delegated CEL-Seq protocol uses SuperScript II for the later library RT. The library RT produces ssDNA; the protocol does not remove the RNA template, which stays in the reaction carried into PCR."))
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

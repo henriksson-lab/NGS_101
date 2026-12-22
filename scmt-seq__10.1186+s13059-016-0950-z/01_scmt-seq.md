@@ -1,10 +1,66 @@
 # scMT-seq — transcriptome and DNA methylome
 
+## Sequencing boundaries for paired fractions of neuron 6
+
+Cytosol-6 (GSM2026402, SRX1514134, SRR3082214) and Nucleus-6
+(GSM2026504, SRX1514236, SRR3309845) are fractions of the same mouse
+DRG neuron. Both GEO records explicitly identify common terminal
+sample numbers as matched cells. ENA lists both runs as single-end
+HiSeq 2000. It reports 1,183,409 reads / 60,353,859 bases for Cytosol-6
+and 8,406,436 reads / 840,643,600 bases for Nucleus-6. The sampled
+archive lengths are 51 and 100 bases, respectively. The nuclear
+Methods of the paper instead lists HiSeq 2500. Instrument cycle counts,
+loaded primer stocks and index acquisition remain open.
+[Cytosol-6 GEO](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2026402) ·
+[Nucleus-6 GEO](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2026504) ·
+[Cytosolic ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR3082214) ·
+[Nuclear ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR3309845)
+
+The cytosolic route retains the source's SuperScript III substitution
+and 0.1 ng of purified cDNA. The exact cited Picelli procedure names
+the Nextera XT preparation for tagmentation, N5xx/N7xx primers for
+final PCR, the initial 72 °C extension and AMPure recovery. The
+diagram follows a representative fragment with opposed S5 and S7
+arms. The indexing primers supply the inferred P5 and P7 ends.
+The first 4 MiB compressed bytes of the Cytosol-6 ENA FASTQ yielded
+99,080 complete 51-base records. At offsets 12 or later, 300 reads
+match the first 12 bases expected on Nextera read-through and 36
+match the full 19-base mosaic end. None reaches a matching complete
+33-base arm in the subset. The recurrent motif is consistent with
+Nextera, while the named precursor and fixed Nextera XT design support
+the remainder of the inferred library. The Cytosol-6 index members
+are unassigned. This view gives a physical design consistent with
+the data without fixing the original study's Nextera PCR cycle count.
+[Hu et al., RNA library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4858893/) ·
+[Picelli et al., steps 28–36](https://doi.org/10.1038/nprot.2014.006)
+
+The nuclear route follows the methylated adapter option
+printed in the cited Guo Table 1. Its universal 3′ dT pairs with
+a repaired fragment's 3′ dA, and both ligated flanks pass through
+bisulfite conversion. QP2 binds the indexed terminal part of the
+converted strand. QP1 then binds the new copy. Both primer sites and
+both termini are carried through the source's 20-cycle and 12-cycle
+rounds and PAGE recovery. The diagram preserves the physical U
+stage before PCR and the later ordinary DNA copy.
+
+The first 4 MiB compressed bytes of the Nucleus-6 ENA FASTQ yielded
+75,209 complete 100-base reads. At offsets 12 or later, 37,471
+carry the full 34-base expected TruSeq read-through arm. The next
+six bases are exactly `TTAGGC` in 29,610 reads, matching Guo's
+printed Index 3. In 2,190 reads the same `TTAGGC` is followed by all
+24 exact terminal P7-complement bases. This supports an Index 3-compatible
+nuclear library for this sample and a physical orientation consistent
+with the printed adaptor order. Exact commercial-versus-custom
+adapter stock and i7 acquisition are unassigned.
+[Hu et al., methylome library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4858893/) ·
+[Guo et al., Table 1 and steps 16–31](https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing) ·
+[Nucleus-6 ENA run](https://www.ebi.ac.uk/ena/browser/view/SRR3309845)
+
 Hu et al., *Genome Biology* (2016), [doi:10.1186/s13059-016-0950-z](https://doi.org/10.1186/s13059-016-0950-z).
 
 🟢 scMT-seq physically separates a nucleus from cytosol before constructing matched RNA and DNA-methylome libraries. It is distinct from scM&T-seq.
 
-## Active source scope
+## Historical source scope
 
 The 2026-10-18 bounded pass inspected three originals: published PMC4858893 Methods205,215,219 and the predecessor identities in references18/19; the study's AdditionalFile1 PDF contents/figuresS1–S5; and the cited 2015 scRRBS protocol's MOESM430 supplement, figures1–5. The supplements inspected contain performance/methylome-coverage material; this is not a publication-wide search for absent sequences. The mandatory bundle scraper was run; its five source-data files exceeding10MB were not scanned. Superseded preprint hits were excluded.
 
@@ -90,10 +146,22 @@ The graph carries the loaded cytosol to reverse transcription and the
 separately stored nucleus to DNA release.
 
 
-### Nuclear RRBS instrument records
+### Earlier nuclear RRBS instrument review
 
 The Methods specify HiSeq 2500 for the nuclear RRBS library. The
 [GSM2026504 Nucleus-6 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2026504)
 names HiSeq 2000 and links SRX1514236. The model follows the common recovered
 library and reports both instrument records separately from the unassigned
 cycle mask and physical primer contacts.
+
+## Polymerase labels (2026-12-20)
+
+The two methylome PCR polymerases stay unnamed. Hu et al. specify only the 20- and
+12-cycle rounds. The cited Guo 2015 protocol uses separate polymerase mixes for the two
+rounds, but its full text is not on disk and the ResearchGate copy returned HTTP 403 in
+this pass. The earlier Guo 2013 Genome Research scRRBS paper uses PfuTurbo Cx in round
+one and Phusion in round two. That paper is cited by Hu et al. only as background, so
+it does not assign the enzymes here. The input labels now say "not named by Hu et al."
+rather than "study stock unassigned". These are enzymes, not oligos, so no primer or
+adapter sequence depends on them. The cDNA aliquot amount moved from its product label
+into the existing condition input.

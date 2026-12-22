@@ -20,8 +20,8 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 DEFINITION = SimpleNamespace(
     title="ChIL-seq — chromatin integration labeling", doi="10.1038/s41596-020-0375-8",
     source_label="Handa et al., Nature Protocols (2020)",
-    summary="The walkthrough starts after antibody-directed ChIL probe labeling and nearby Tn5 integration. T7 transcription carries target-proximal sequence into the RNA used for library preparation. Standard ChIL uses 51-cycle single-end Read 1 from the probe-derived side. The library carries an 8-nt Ad2 sample index whose acquisition is unassigned for this route.",
-    sequencing="51-cycle single-end sequencing begins at the ChIL-probe-derived side. Ad2 supplies a physical 8-nt sample index. Acquisition is unassigned for standard ChIL.",
+    summary="The walkthrough starts after antibody-directed ChIL probe labeling and nearby Tn5 integration. T7 transcription carries target-proximal sequence into the RNA used for library preparation. Standard ChIL uses 51-cycle single-end Read 1 from the probe-derived side. The library carries an 8-nt Ad2 sample index; Step 84 specifies only 51 single-end cycles and does not state an index read.",
+    sequencing="51-cycle single-end sequencing begins at the ChIL-probe-derived side. Ad2 supplies a physical 8-nt sample index; Step 84 does not state whether it is read.",
     caveat=("INFERRED — the final primer/probe-derived endpoint and compatible canonical Nextera sequencing sites are reconstructed locally from source-printed physical inputs; the first two PCR copies are shown on a representative RT product. Source scope: the defining Nature Protocols article (Handa et al. 2020, Procedure Steps 11\u201384, "
             "Reagent setup, Figs. 1\u20132) and its Supplementary Information (Table 4 oligos) were read. Drawn: "
             "sequential in situ Tn5 (90 ng/well) then 20 nM MEDS-B loading, 37\u00b0C transposition in TAPS-DMF, "
@@ -30,9 +30,9 @@ DEFINITION = SimpleNamespace(
             "first strand (42\u00b0C 90 min, SMART-Seq v4 template-switching oligonucleotide present), SeqAmp PCR "
             "with Ad1_noMX + Ad2_index (12\u201317 cycles; 17 for \u22641k cells), two 1:1 AMPure XP cleanups, "
             "E-Gel 250\u2013350-bp size selection and MinElute, then 51-cycle single-end sequencing. The "
-            "SMART-Seq v4 oligonucleotide is a proprietary kit component (sequence unassigned here; kit manual deferred); its template-switched "
-            "cDNA end beyond the Ad1_noMX binding site is left symbolic. The construct carries the 8-nt Ad2 sample index. Its acquisition "
-            "is unassigned for standard ChIL. The optional MinElute pooling of "
+            "SMART-Seq v4 Oligonucleotide is a proprietary Takara kit component whose sequence the protocol and supplements do not print; its template-switched "
+            "cDNA end lies beyond the Ad1_noMX binding site, outside the amplified library, and is left symbolic. The construct carries the 8-nt Ad2 sample index; Step 84 does not state "
+            "whether it is read. The optional MinElute pooling of "
             "libraries and the multitarget (mtChIL-seq, v3 probes, Ad1_mt, dual-index) branch are not drawn. "
             "Supplement caption slips that do not change the drawn library: Supplementary Fig. 4e cites "
             "\u2018Supplementary Table 4\u2019 for the Gapdh/Neurod6 promoter primers, which are printed in "
@@ -97,7 +97,7 @@ def probe_reagent_scene():
     scene.strand("forward", [Segment("ChILv1 forward", CHIL_V1_FW)], label="IgG-linked ChILv1 forward")
     scene.anneal("reverse", [Segment("ChILv1 reverse", CHIL_V1_RV)], to="forward",
                  pair=("ChILv1 reverse", "ChILv1 forward"), mod5="P", mod3="TMR")
-    scene.note("forward", "5′-azido oligo precursor is click-conjugated to DBCO-IgG; linker geometry unassigned.")
+    scene.note("forward", "5′-azido oligo precursor is click-conjugated to DBCO-IgG; the DBCO-azide triazole linker is not drawn (the protocol does not print its structure).")
     scene.labels("forward")
     return scene
 
@@ -232,28 +232,35 @@ def _local_graph(d, final, primers):
                 StepKind.EXTRACTION, ((rna_treated, InputRole.TEMPLATE),
                                       (dna_digest, InputRole.TEMPLATE), (rlt, InputRole.CONDITION)),
                 (collected,), changes_molecule=False, source=proc + "27–28")
-    rneasy = graph.input("rneasy", "RNeasy MinElute column (RLT + ethanol, RPE, 80% ethanol; "
-                         "10 \u00b5l water, re-eluted)", MaterialKind.SELECTION,
+    rneasy = graph.input("rneasy", "RNeasy MinElute column", MaterialKind.SELECTION,
                          source=proc + "28\u201341")
+    rneasy_condition = graph.input("rneasy_condition", "RLT + ethanol binding, RPE and 80% ethanol washes; "
+                                   "10 \u00b5l water elution, re-eluted", MaterialKind.CONDITION,
+                                   source=proc + "28\u201341")
     rna_pure = graph.product("rna_purified", "purified ChIL RNA", MaterialKind.MOLECULAR,
                              state=rna_treated.state)
-    rna_flow = graph.product("rna_column_flow", "RNeasy flow-through and washes; species partition unassigned",
+    rna_flow = graph.product("rna_column_flow", "RNeasy flow-through and washes",
                              MaterialKind.WASTE)
     graph.react("rna_cleanup", "Purify ChIL RNA on an RNeasy MinElute column",
                 StepKind.CLEANUP, ((collected, InputRole.TEMPLATE),
-                                   (rneasy, InputRole.SELECTION)),
+                                   (rneasy, InputRole.SELECTION),
+                                   (rneasy_condition, InputRole.CONDITION)),
                 (rna_pure, rna_flow), source=proc + "28\u201341")
     graph.discard(rna_flow, "column flow-through and washes discarded (Steps 31\u201336)")
     rt_primer = graph.input("library_rt_primer",
-                            "Read2+N11 first-strand primer (0.96 \u00b5M in annealing mix; 72\u00b0C 3 min)",
+                            "Read2+N11 first-strand primer",
                             MaterialKind.OLIGO, state=Construct(rt_primer_parts(), name="source Read2+N11 RT primer"),
                             source=proc + "43\u201345; Supplementary Table 4")
     tso = graph.input("library_tso",
-                      "SMART-Seq v4 oligonucleotide (template-switching oligo; physical sequence unassigned in this scope)",
+                      "SMART-Seq v4 Oligonucleotide (proprietary Takara template-switching oligo; sequence not printed in the protocol or its supplements)",
                       MaterialKind.OLIGO, source=proc + "46")
     rt = graph.input("library_rt_enzyme",
-                     "SMARTScribe reverse transcriptase, 42\u00b0C 90 min then 70\u00b0C 10 min",
+                     "SMARTScribe reverse transcriptase",
                      MaterialKind.CATALYST, source=proc + "46\u201348")
+    rt_condition = graph.input("library_rt_condition",
+                               "Read2+N11 at 0.96 \u00b5M in the annealing mix, 72\u00b0C 3 min; "
+                               "RT 42\u00b0C 90 min then 70\u00b0C 10 min", MaterialKind.CONDITION,
+                               source=proc + "43\u201348")
     rt_reference = first_strand_cdna()
     cdna = graph.product("library_cdna", "ChIL target-proximal cDNA",
                          MaterialKind.MOLECULAR,
@@ -262,12 +269,13 @@ def _local_graph(d, final, primers):
     graph.react("library_rt", "Reverse-transcribe ChIL RNA with Read2+N11",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna_pure, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-                 (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,),
+                 (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST),
+                 (rt_condition, InputRole.CONDITION)), (cdna,),
                 source=proc + "43\u201348")
-    forward = graph.input("library_forward", "Ad1_noMX PCR primer (0.24 \u00b5M)", MaterialKind.OLIGO,
+    forward = graph.input("library_forward", "Ad1_noMX PCR primer", MaterialKind.OLIGO,
                           state=Construct([Segment("complete source Ad1_noMX", CHIL_AD1_NOMX)]),
                           source=proc + "49A; Supplementary Table 4")
-    reverse = graph.input("library_reverse", "Ad2_index PCR primer (8-nt index; 0.24 \u00b5M)",
+    reverse = graph.input("library_reverse", "Ad2_index PCR primer (8-nt index)",
                           MaterialKind.OLIGO, state=Construct([
                               Segment("Ad2 P7", il.P7),
                               Segment("Ad2 i7 index", "N" * 8, "cbc", placeholder=True,
@@ -275,9 +283,12 @@ def _local_graph(d, final, primers):
                               Segment("Ad2 source annealing arm", CHIL_AD2_INDEX[len(il.P7)+8:])]),
                           source=proc + "49A; Supplementary Table 4")
     pcr_polymerase = graph.input("library_polymerase",
-                                 "SeqAmp DNA polymerase; 95\u00b0C 1 min, 12\u201317 \u00d7 (98\u00b0C 10 s, "
-                                 "65\u00b0C 30 s, 68\u00b0C 3 min), 72\u00b0C 10 min",
+                                 "SeqAmp DNA polymerase",
                                  MaterialKind.CATALYST, source=proc + "49A")
+    pcr_condition = graph.input("library_pcr_condition",
+                                "Ad1_noMX and Ad2_index 0.24 \u00b5M each; 95\u00b0C 1 min, 12\u201317 \u00d7 "
+                                "(98\u00b0C 10 s, 65\u00b0C 30 s, 68\u00b0C 3 min), 72\u00b0C 10 min",
+                                MaterialKind.CONDITION, source=proc + "49A")
     ad1_copy = PrimerExtension(
         rt_reference, forward.state, len(CHIL_AD1_NOMX) - len(il.P5),
         "The Ad1_noMX 3′ arm pairs to the copied v1 probe upstream of the variable cDNA insert.")
@@ -317,7 +328,8 @@ def _local_graph(d, final, primers):
                 StepKind.PCR,
                 ((duplex, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
-                 (pcr_polymerase, InputRole.CATALYST)), (library,),
+                 (pcr_polymerase, InputRole.CATALYST),
+                 (pcr_condition, InputRole.CONDITION)), (library,),
                 geometry=geometry, source=proc + "49A")
     cleaned = library
     ampure_scope = []
@@ -420,14 +432,14 @@ def _local_graph(d, final, primers):
         read_lengths={"Read 1": 51},
         limitation="Canonical Nextera sites are compatible references for this endpoint. "
                    "Step 84 reports 51 single-end cycles for standard ChIL. Step 85 assigns "
-                   "separate index reads to mtChIL-seq. Ad2 supplies a physical i7 region, "
-                   "with acquisition unassigned for this standard ChIL run."))
+                   "separate index reads to mtChIL-seq. Ad2 supplies a physical i7 region; "
+                   "Step 84 does not state an index read for standard ChIL."))
     reviewed = ["chromatin", "antibody", "bind", "tn5", "transposome", "taps_dmf", "tagment",
                 "fill_in_enzymes", "post_transposition", "t7_polymerase", "transcribe",
                 "dnase", "dnase_digest", "rna_dnase", "well_rinse_buffer",
-                "recover_rna_with_rinse", "rna_collected", "rneasy", "rna_cleanup", "library_rt_primer",
-                "library_tso", "library_rt_enzyme", "library_rt",
-                "library_forward", "library_reverse", "library_polymerase",
+                "recover_rna_with_rinse", "rna_collected", "rneasy", "rneasy_condition", "rna_cleanup", "library_rt_primer",
+                "library_tso", "library_rt_enzyme", "library_rt_condition", "library_rt",
+                "library_forward", "library_reverse", "library_polymerase", "library_pcr_condition",
                 "copy_ad1", "copy_ad2", "library_pcr", "library_library", *ampure_scope,
                 "egel", "size_selection", "library_selected"]
     graph.declare_reviewed_scope(reviewed, source)

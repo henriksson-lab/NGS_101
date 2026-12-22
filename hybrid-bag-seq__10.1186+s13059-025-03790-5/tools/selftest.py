@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H.parents[1]/"lib")]
 from checks import Check
+import nextera as nx
+from chemdraw import revcomp
 from chem import (BAG_DNA_CAPTURE_WRITTEN, BAG_RNA_CAPTURE_WRITTEN,
                   HYBRID_TSO_WRITTEN, CUSTOM_READ1_PRIMER,
                   P5_ADAPTER3, N701_PRIMER, protocol_graph)
@@ -29,4 +31,15 @@ for eluate in final_pool.inputs:
 c("both final eluates trace to disjoint six-column tube pools",
   ([len(group) for group in column_groups], len(set.union(*column_groups))),
   ([6, 6], 12))
+tagged = graph.materials["tagmented"].state
+c("selected terminal fragment leaves the expected stagger beside the short partner",
+  tagged.strands["Short mosaic-end partner"].col - tagged.strands["Tag-bearing strand"].end(),
+  nx.TAGMENTATION_GAP)
+c("round-three duplex sequence is retained through the tagmentation input",
+  graph.materials["tagment_input"].state, graph.materials["amplified"].state)
+library = graph.materials["library"].state
+c("one finished strand starts with the printed P5-Adapter3 primer",
+  library.top().startswith(P5_ADAPTER3), True)
+c("the indexed library carries the opposite printed N701 arm and the transferred mosaic end",
+  library.top().endswith(nx.ME_RC + revcomp(N701_PRIMER)), True)
 c.report(exit_on_fail=True)

@@ -1,29 +1,35 @@
 """Protocol-owned molecular declarations; source scope is deliberately bounded."""
-from chemdraw import Construct, Scene, Segment, complement_segments, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from illumina import P5, P7
 import seqprimers as sp
-import nextera as nx
 TITLE = 'SMART-seq — original Tn5 branch'
 NOTES = '01_smart-seq.html'
 SOURCE = 'Ramskold et al. 2012, doi:10.1038/nbt.2282, PMC3467340 Methods and published Supplementary Table 1.'
 SUMMARY = ("The walkthrough starts with oligo(dT)-primed first-strand cDNA. Template "
            "switching adds the opposite amplification handle before the modified "
            "Epicentre Nextera preparation. The selected human UHR sample was sequenced "
-           "on GAIIx with one 50-base read. Run-primer landing and native index acquisition "
-           "remain unassigned.")
-CAVEAT = "Native unassigned oligos and adapter geometry remain role tokens; a later protocol's sequence does not establish the original reagent."
-SEQ_PRIMERS = ()
-ACQUIRED_ROLES = ()
-SEQUENCING_UNAVAILABLE = "Native sequencing primer and index assignments remain unverified in this bounded source pass."
-SEQUENCING_INTRO = ""
-SEQUENCING_ENDING = "Illumina-compatible native cDNA library. Exact native sequencing geometry remains unassigned."
-READ_SPECS = (sp.read_spec(
-    'Read 1', 50, 'Selected human UHR 1 ng library, GSM967572, sequenced single-end on GAIIx. '
-    'The published supplement also lists other libraries sequenced on MiSeq.', 'include'),)
-FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
+           "on GAIIx with one 50-base read; no index read is reported.")
+CAVEAT = ("The original experiment predates the commercial SMARTer kit. "
+          "The displayed library arms and primer contacts are inferred from the "
+          "contemporaneous Epicentre Nextera workflow used for standard PCR.")
+EPICENTRE_REFERENCE = "Epicentre Nextera DNA Sample Prep Kit (Illumina-compatible), Lit307, pp. 2–4 and 7–8."
+ME = "AGATGTGTATAAGAGACAG"
+EPICENTRE_R1 = "GCCTCCCTCGCGCCATCAG" + ME
+EPICENTRE_R2 = "GCCTTGCCAGCCCGCTCAG" + ME
+PRIMER_1 = "AATGATACGGCGACCACCGA"
+PRIMER_2 = "CAAGCAGAAGACGGCATACGA"
+ADAPTOR_1 = "AATGATACGGCGACCACCGAGATCTACACGCCTCCCTCGCGCCATCAG"
+ADAPTOR_2 = "CAAGCAGAAGACGGCATACGAGATCGGTCTGCCTTGCCAGCCCGCTCAG"
+SEQ_PRIMERS = (sp.SeqPrimer("Read 1", "Candidate original Epicentre Read 1", EPICENTRE_R1),)
+SEQUENCING_UNAVAILABLE = (
+    "The captured product follows the unbarcoded Lit307 example. An optional single barcode "
+    "lies inside the opposite arm. Supplementary Table 1 lists the selected sample by "
+    "GAIIx lane (s_7) and reports no sample barcode or index read, so the unbarcoded "
+    "Lit307 Adaptor 2 is shown."
+)
+FINAL_CAPTION = "INFERRED — Epicentre Lit307 unbarcoded reference for the original SMART-seq Tn5 branch."
 CDS_HANDLE = 'AAGCAGTGGTATCAACGCAGAGTAC'
 DT = (Segment('CDS handle', CDS_HANDLE), Segment('CDS dT30', 'T' * 30),
       Segment('CDS VN anchor', 'VN', placeholder=True, bottom='BN'))
@@ -33,11 +39,63 @@ DT_SEQUENCE = ''.join(part.top for part in DT)
 TSO_HANDLE = 'AAGCAGTGGTATCAACGCAGAGTAC'
 IS_PRIMER = TSO_HANDLE[:-2]
 TSO=(Segment('SMARTer II A handle', TSO_HANDLE, inferred=True),
-     Segment('Undisclosed TSO terminus', 'XXXXX', placeholder=True))
+     Segment('SMARTer II A 3′ end (Clontech-undisclosed)', 'XXXXX', placeholder=True))
 COPIED_TSO=tuple(complement_segments(TSO))
 PREAMP_PRIMERS=Construct((Segment('IS PCR primer', IS_PRIMER, inferred=True),))
-FINAL_LIBRARY=Construct((role('native Epicentre Nextera left end'),role('cDNA fragment'),role('native Epicentre Nextera opposite end')),name='original SMART-seq Tn5 library')
-def oligos(): return ('CDS primer — 5′-'+DT_SEQUENCE+'-3′','SMARTer II A handle and IS PCR primer follow the cited commercial manual; exact precommercial stock and undisclosed TSO terminus remain unassigned.')
+def oligos():
+    return (
+        'CDS primer — 5′-' + DT_SEQUENCE + '-3′',
+        'SMARTer II A handle and IS PCR primer follow the cited Clontech manual PT5163-1 '
+        '(Boxes 1–2). Clontech prints the last five SMARTer II A bases as XXXXX '
+        '("undisclosed base in the proprietary SMARTer oligo sequence"); the study names '
+        'the oligo but prints no sequence of its precommercial stock.',
+        *(f'Epicentre {label} — 5′-{sequence}-3′' for label, sequence in (
+            ("Primer 1", PRIMER_1), ("Primer 2", PRIMER_2), ("Adaptor 1", ADAPTOR_1),
+            ("Adaptor 2 (unbarcoded reference)", ADAPTOR_2), ("Read 1 Primer", EPICENTRE_R1),
+        )),
+    )
+
+
+def tagged_fragment():
+    # The vendor schematic shows a staggered unlike-ended fragment.
+    # This view leaves the widths and occupancy of the staggered ends open.
+    core = Segment("cDNA fragment interior", "N" * 16, placeholder=True)
+    opposite_core, = complement_segments((core,))
+    scene = Scene()
+    scene.strand("read_1_transfer", (
+        Segment("Transferred Read 1 arm", EPICENTRE_R1, "r1", inferred=True),
+        role("left cDNA edge"), core,
+    ), label="INFERRED — Read 1 transfer")
+    scene.anneal("read_2_transfer", (
+        Segment("Transferred Read 2 arm", EPICENTRE_R2, "r2", inferred=True),
+        role("right cDNA edge"), opposite_core,
+    ), to="read_1_transfer", pair=(opposite_core.name, core.name),
+                 label="INFERRED — Read 2 transfer")
+    return scene
+
+
+def epicentre_extension(tagged):
+    left_arm, left_edge, core = tagged.strands["read_1_transfer"].segs
+    right_arm, right_edge, _ = tagged.strands["read_2_transfer"].segs
+    return Construct((
+        left_arm, left_edge, core, complement_segments((right_edge,))[0],
+        Segment("Copied Read 2 arm", revcomp(right_arm.top), "r2", inferred=True),
+    ), name="Inferred filled Epicentre fragment")
+
+
+def epicentre_amplicon(filled):
+    forward, *insert, reverse = filled
+    left_site = forward.top.removesuffix(ME)
+    right_site = revcomp(reverse.top).removesuffix(ME)
+    if not (ADAPTOR_1.endswith(left_site) and ADAPTOR_2.endswith(right_site)):
+        raise ValueError("Epicentre adaptor primer suffixes must match the filled fragment")
+    return Construct((
+        Segment("Adaptor 1 cluster tail", ADAPTOR_1[:-len(left_site)], "p5", inferred=True),
+        forward, *insert, reverse,
+        Segment("Copied Adaptor 2 cluster tail",
+                revcomp(ADAPTOR_2[:-len(right_site)]), "p7", inferred=True),
+    ), name="Inferred original SMART-seq Epicentre library")
+
 
 def single(label, parts):
     return molecule(label, tuple(parts))
@@ -77,8 +135,11 @@ def protocol_graph():
     first_copy = PrimerExtension(conditional_strand, PREAMP_PRIMERS, len(IS_PRIMER),
                                  "Use the tracked CDS-origin strand and a conditional commercial TSO-end reference.")
     later_sites = PCRGeometry.symmetric(
-        first_copy.product("Representative paired handles"), PCRPrimer("IS primer", IS_PRIMER),
-        statement="The opposite IS site becomes available only after the founding copy.")
+        first_copy.product("Representative paired handles"),
+        PCRPrimer("IS PCR primer", IS_PRIMER, anneal_nt=len(IS_PRIMER), inferred=True),
+        statement="INFERRED from Clontech PT5163-1: the IS PCR primer anneals at both "
+                  "copied handles once the founding copy exists. The defining Methods name "
+                  "the kit IS PCR reagent; the precommercial stock sequence is not printed.")
     founder_view = Scene()
     founder_view.strand('original cDNA', switched.state.strands['molecule'].segs,
                         label='Retained template-switched cDNA')
@@ -97,14 +158,9 @@ def protocol_graph():
     g.declare_reviewed_scope(('preamp_founder',), SOURCE)
     g.react('preamp', 'PCR preamplification: 12 cycles for the selected 1 ng human reference RNA',
             K.PCR, ((founder,I.TEMPLATE),(carried,I.STRUCTURAL),(catalyst,I.CATALYST)),
-            (amp,residual_rna), geometry=PCRGeometry.unavailable(
-                founder.state, reason='The defining Methods identify the anchor for founding second-strand '
-                'synthesis. The CDS-derived site on its daughter is tracked here. Exact precommercial '
-                'primer order and complete occupied sites remain unresolved.', symmetric_species=True))
+            (amp,residual_rna), geometry=later_sites)
     g.annotate(DetailView('preamp_founder', 'INFERRED — IS primer extension on the commercial reference',
                           first_copy.statement, state=first_copy.rows()))
-    g.annotate(DetailView('preamp', 'INFERRED — inward sites after the first copy',
-                          later_sites.statement, state=later_sites.rows()))
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     aliquot = g.product('tagmentation_input', 'Approximately 5 ng of amplified cDNA',
                         M.MOLECULAR, state=amp.state)
@@ -114,10 +170,10 @@ def protocol_graph():
             K.SPLIT, ((amp, I.TEMPLATE),), (aliquot, reserve))
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              'The paper does not assign remaining cDNA amount or use.'))
-    tn=g.input('transposome','Original Epicentre Nextera transposase and 5x HMW buffer; native oligos unassigned',M.ADAPTER)
+    tn=g.input('transposome','Original Epicentre Nextera transposase and 5x HMW buffer',M.ADAPTER)
     tn_enzyme=g.input('tn_enzyme','native Tn5 transposase',M.CATALYST)
-    tagged_state=single('native tagged-fragment population',(role('native transferred adapter boundary'),role('cDNA fragment'),role('native opposite fragment end')))
-    tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state)
+    tagged_state = tagged_fragment()
+    tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state, source=EPICENTRE_REFERENCE, inferred=True)
     tagged_state.strand('other tagged populations', (role('other end combinations and terminal fragments'),),
                         label='Co-present products before SPRI purification')
     g.react('tagment','Tagment approximately 5 ng cDNA: 55 °C for 5 min',K.TAGMENTATION,
@@ -128,13 +184,13 @@ def protocol_graph():
     g.react('strip_transposase', 'Strip native Nextera transposase from tagmented DNA',
             K.DEPROTEINIZATION, ((tagged,I.TEMPLATE),(pb,I.CONDITION)), (stripped,))
     released=cleanup(g,stripped,'strip_cleanup','Purify tagged DNA with 88 µL SPRI XP, sample:beads 1:1.6')
-    epicentre_reference = 'Contemporaneous Epicentre Nextera Lit307 manual, pp. 2 and 7, reference for standard PCR'
+    epicentre_reference = EPICENTRE_REFERENCE
     ip = g.input('index_primers', 'Nextera Primer Cocktail from the historical reference',
                  M.MOLECULAR, inferred=True, source=epicentre_reference)
     component_specs = (
-        ('epicentre_primer1', 'Epicentre Primer 1', P5[:20]),
-        ('epicentre_primer2', 'Epicentre Primer 2', P7[:21]),
-        ('epicentre_adaptor1', 'Epicentre Adaptor 1', P5 + 'GCCTCCCTCGCGCCATCAG'),
+        ('epicentre_primer1', 'Epicentre Primer 1', PRIMER_1),
+        ('epicentre_primer2', 'Epicentre Primer 2', PRIMER_2),
+        ('epicentre_adaptor1', 'Epicentre Adaptor 1', ADAPTOR_1),
     )
     primer_components = tuple(
         g.product(key, label, M.OLIGO, state=Construct([Segment(label, sequence, inferred=True)]),
@@ -144,14 +200,15 @@ def protocol_graph():
     g.react('index_cocktail_components', 'INFERRED — view components of the same Primer Cocktail',
             K.GENERIC, ((ip, I.STRUCTURAL),), primer_components, changes_molecule=False,
             source=epicentre_reference)
-    ip_reverse = g.input('index_reverse', 'Separate Adaptor 2 contribution; barcode choice open',
-                         M.OLIGO, inferred=True, source=epicentre_reference)
+    ip_reverse = g.input('index_reverse', 'Adaptor 2, unbarcoded member used in this reference',
+                         M.OLIGO, state=Construct([Segment('Epicentre Adaptor 2', ADAPTOR_2, inferred=True)]),
+                         inferred=True, source=epicentre_reference)
     ipol = g.input('index_polymerase', 'Nextera PCR enzyme', M.CATALYST,
                    inferred=True, source=epicentre_reference)
     buffer = g.input('index_buffer', 'Nextera PCR buffer', M.CONDITION,
                      inferred=True, source=epicentre_reference)
     pcr_input = g.product('initially_extended', 'Reference initial extension on purified tagged DNA',
-                          M.MOLECULAR, state=released.state, inferred=True, source=epicentre_reference)
+                          M.MOLECULAR, state=epicentre_extension(released.state), inferred=True, source=epicentre_reference)
     pcr_reagents = (*((component, I.STRUCTURAL) for component in primer_components),
                     (ip_reverse, I.STRUCTURAL),
                     (ipol, I.CATALYST), (buffer, I.CONDITION))
@@ -163,17 +220,20 @@ def protocol_graph():
     g.react('index_initial_extension', 'INFERRED — initial extension in the standard Epicentre PCR',
             K.EXTENSION, ((released, I.TEMPLATE), *pcr_reagents),
             (pcr_input, *(reagent for reagent, _ in carried_reagents)), source=epicentre_reference)
-    _, retained_fragment, _ = pcr_input.state.strands['molecule'].segs
-    left_end, _, right_end = FINAL_LIBRARY.segments
-    endpoint = Construct((left_end, retained_fragment, right_end), name=FINAL_LIBRARY.name)
-    lib = g.product('indexed', 'indexed cDNA library', M.LIBRARY, state=endpoint)
+    endpoint = epicentre_amplicon(pcr_input.state)
+    lib = g.product('indexed', 'Inferred Epicentre cluster-ready library', M.LIBRARY,
+                    state=endpoint, inferred=True, source=epicentre_reference)
     g.react('index_pcr', 'Nine cycles of original standard Nextera PCR', K.PCR,
             ((pcr_input, I.TEMPLATE), *carried_reagents), (lib,),
-            geometry=PCRGeometry.unavailable(
-                pcr_input.state, reason='The historical guide identifies the reference primer stock. '
-                'Study-specific adapter choice and primer contacts remain unvalidated.'))
+            geometry=PCRGeometry.exact(
+                pcr_input.state,
+                PCRPrimer('Epicentre Adaptor 1', ADAPTOR_1, anneal_nt=len(EPICENTRE_R1) - len(ME), inferred=True),
+                PCRPrimer('Epicentre Adaptor 2', ADAPTOR_2, anneal_nt=len(EPICENTRE_R2) - len(ME), inferred=True),
+                statement='INFERRED from Epicentre Lit307: the 3′ ends of Adaptor 1 and Adaptor 2 anneal to '
+                          'the transferred Read 1 and Read 2 arms and install the cluster tails; Primer 1 '
+                          'and Primer 2 then match the outer ends of that product.'))
     g.sequence(lib, SequencingPlan(
-        library=lib.state, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+        library=lib.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
         read_uses={"Read 1": "include"},
         limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for "
                    "the tagmented human UHR 1 ng sample HCT21007. GEO links GSM967572 to "

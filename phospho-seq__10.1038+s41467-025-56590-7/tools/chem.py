@@ -8,12 +8,15 @@ superseded for active claims.  BOA/BOB sequences are not reprinted by Phospho-se
 cited ASAP-seq method (Mimitou et al. 2021, PMC8763625 JATS line 234), which the
 Phospho-seq Methods name as the protocol it follows for the bridge step.
 """
-from chemdraw import Scene, Construct, Segment, complement_segments, feature
+import illumina as il
+import nextera as nx
+import seqprimers as sp
+from chemdraw import Scene, Construct, Segment, complement_segments, feature, revcomp
 from multimodal_protocols import Definition
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
-from protocol_model import chain, molecule, role
+from protocol_model import chain, role
 
 DEFINITION = Definition(
     "Phospho-seq — intracellular protein dynamics with chromatin accessibility",
@@ -51,32 +54,27 @@ SOURCE_OLIGO_EXCEPTIONS = {
 
 # PMC11794950 Methods 'Antibody conjugation and pooling': 15 X hash/antibody
 # bases; the TotalSeq-B molecule has two independently placed UMI components.
-CELL = role("10x scATAC droplet barcode", molecular_feature=feature("cell_barcode", "cell_barcode", "unknown"))
-HASH = role("hash antibody barcode", length_bp=15,
-            molecular_feature=feature("sample_hash", "sample_index", "unknown"))
-ANTIBODY = role("antibody barcode", length_bp=15,
-                molecular_feature=feature("antibody_barcode", "feature_barcode", "unknown"))
-UMI_5 = role("tag UMI 5′ component", tag="umi", length_bp=10,
-             molecular_feature=feature("tag_umi_5", "umi", "random", group="tag_umi", part="5prime"))
-UMI_3 = role("tag UMI 3′ component", tag="umi", length_bp=9,
-             molecular_feature=feature("tag_umi_3", "umi", "random", group="tag_umi", part="3prime"))
+CELL = Segment("16-nt cell barcode", "N" * 16, "cbc", placeholder=True,
+               feature=feature("cell_barcode", "cell_barcode", "unknown"))
+HASH = Segment("15-nt hash barcode", "N" * 15, "cbc", placeholder=True,
+               feature=feature("sample_hash", "sample_index", "unknown"))
+ANTIBODY = Segment("15-nt antibody barcode", "N" * 15, "cbc", placeholder=True,
+                   feature=feature("antibody_barcode", "feature_barcode", "unknown"))
+UMI_5 = Segment("10-nt 5′ UMI part", "N" * 10, "umi", placeholder=True,
+                feature=feature("tag_umi_5", "umi", "random", group="tag_umi", part="5prime"))
+UMI_3 = Segment("9-nt 3′ UMI part", "N" * 9, "umi", placeholder=True,
+                feature=feature("tag_umi_3", "umi", "random", group="tag_umi", part="3prime"))
 UMI = role("TotalSeq-B tag UMI (two components, 10 + 9 nt)", tag="umi", length_bp=19,
            molecular_feature=feature("tag_umi", "umi", "random"))
 UBI = role("BOA-derived unique bridging identifier", tag="umi", length_bp=10,
            molecular_feature=feature("boa_ubi", "umi", "degenerate",
                                      note="N9V bridge sequence copied into TotalSeq-A capture products; "
                                           "ASAP-seq PMC8763625 Results and Extended Data Fig. 1b."))
-I7 = role("8-nt i7 index", tag="cbc", length_bp=8,
-          molecular_feature=feature("sample_index", "sample_index", "unknown"))
-
 
 HASH_HANDLE = "CCTTGGCACCCGAGAATTCCA"
 ANTIBODY_HANDLE = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 ANTIBODY_CAPTURE = "GCTTTAAGGCCGGTCCTAGC"
-TAG_TERMINUS = Segment("terminal *A*A", "AA", note="Two terminal phosphorothioate linkages as printed")
-TSB_COPY_HANDLE, = complement_segments((
-    Segment("TotalSeq-B tag handle", ANTIBODY_HANDLE, inferred=True),
-))
+TAG_TERMINUS = Segment("terminal two A", "AA", note="Two terminal phosphorothioate linkages as printed")
 HASH_TAG = (Segment("hash handle", HASH_HANDLE), HASH,
             Segment("non-A anchor B", "B", placeholder=True), Segment("poly(A) tract", PHOSPHO_HASH_A_TAIL),
             TAG_TERMINUS)
@@ -91,49 +89,51 @@ TITLE = DEFINITION.title
 NOTES = DEFINITION.notes
 SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a> '
           '(PMC11794950 Methods). BOA/BOB from the cited ASAP-seq method (PMC8763625).')
-SUMMARY = ("The mixed NextSeq run uses 34/8/16/34 cycles in R1/i7/i5/R2 order. "
-           "The compatible scATAC layout places the cell barcode in Index 2. ATAC mates "
-           "map accessible DNA, while separate "
-           "ADT and HTO libraries report antibody and hash identities. The opening molecules "
-           "already carry cell barcodes installed during GEM extension. Antibody tags carry "
-           "their source-ordered UMI, and hash products acquire a BOA-derived identifier. "
-           "The full preparation shows both origins. Exact native primer landings remain open.")
-CAVEAT = ("INFERRED — final endpoint role order; exact bead and bridge junction geometry is not reconstructed. The published Methods print the home-conjugated TotalSeq-A-style hash and "
-          "TotalSeq-B-style antibody tags, the 3′-blocked blocking oligo, the P5 primer and two "
-          "indexed P7 families, and the 34/8/16/34 run. BOA and BOB are named but not reprinted; "
-          "their sequences are taken from the cited ASAP-seq method. The 10x scATAC v1.1 gel-bead "
-          "oligo and ATAC library steps follow the vendor kit. CG000209 Rev G documents the same-kit oligo; the study revision remains open, so the cell-barcode "
-          "end and the ATAC branch are drawn at role level. INFERRED — the TotalSeq-B P7 contact uses the copied tag handle. The free TotalSeq-A spike-in, SSB "
-          "pre-binding and the Phospho-seq-multi (10x Multiome) variant are described in the notes, "
-          "not drawn. The author step-by-step PDFs were unreachable in this pass.")
+CAVEAT = ("The published Methods use the 20-base P5 order and 14–18 tag-PCR cycles. "
+          "The November 3, 2023 author companion gives a 22-base P5 order and 12–16 cycles. "
+          "Both P5 orders prime within the same full bead-derived end. Exact study i7 words, "
+          "stock lot and guide revision remain open. The display covers the selected hashed "
+          "ATAC-only preparation. The Multiome variant uses separate reagents and acquisition.")
 
-# Branch-local endpoint roles: scaffold order remains inferred, not source-exact
-# primer landing. A hash library must not inherit a TotalSeq-B UMI or antibody tag.
-TAG_LIBRARY = Construct([
-    role("P5 kit end", inferred=True), CELL,
-    role("Read 1 / BOB capture region", inferred=True), UMI_5, ANTIBODY, UMI_3,
-    role("TotalSeq-B tag handle"), I7, role("P7 end", inferred=True),
-], name="Phospho-seq TotalSeq-B antibody endpoint roles")
-HASH_LIBRARY = Construct([
-    role("P5 kit end", inferred=True), CELL,
-    role("Read 1 / BOA capture region", inferred=True), UBI, HASH,
-    role("TotalSeq-A tag handle"), I7, role("P7 end", inferred=True),
-], name="Phospho-seq TotalSeq-A hash endpoint roles (BOA-derived UBI)")
-ATAC_LIBRARY = Construct([role("P5 end", inferred=True), CELL,
-                          role("Tn5 accessible-chromatin insert"), I7,
-                          role("P7 end", inferred=True)], name="Phospho-seq ATAC endpoint roles")
-FINAL_LIBRARY = TAG_LIBRARY
-SEQ_PRIMERS = ()
-FINAL_CAPTION = ("INFERRED — tag-library role order: the bridge-capture junction and 10x "
-                 "bead-oligo end are not reconstructed. TotalSeq-B carries the printed 10+9-base "
-                 "intrinsic UMI; TotalSeq-A acquires a 10-base BOA-derived UBI (not an intrinsic tag UMI).")
+# CG000209 Rev G Appendix A1, corresponding to the named ATAC v1.1 kit.
+ATAC_P5 = "AATGATACGGCGACCACCGAGATCTACAC"
+ATAC_SI_P5 = "AATGATACGGCGACCACCGAGA"
+ATAC_SI_P7_ARM = "GTCTCGTGGGCTCGG"
+BEAD_R1_ARM = "TCGTCGGCAGCGTC"
+P5_END = Segment("P5", ATAC_P5, "p5")
+R1 = Segment("Read 1N", nx.READ1_PRIMER, "r1")
+ATAC_R2 = Segment("Read 2N complement", revcomp(nx.READ2_PRIMER), "r2")
+ATAC_INSERT = Segment("accessible chromatin fragment", "X" * 76, placeholder=True)
+ATAC_BARCODED = Construct((P5_END, CELL, R1, ATAC_INSERT, ATAC_R2), name="Barcoded ATAC strand")
+ATAC_BEAD = Construct((P5_END, CELL, Segment("Read 1N partial", BEAD_R1_ARM, "r1")),
+                      name="ATAC v1.1 PN-2000210 gel-bead oligo")
+
+# View the inferred captured copies from bead P5 towards the tag's oligo 5′ end.
+# BOB's 22-base arm matches all of the printed capture tract and terminal AA.
+# BOA's T30 matches hash A30, while its adjacent V pairs the tag's B anchor.
+BOA_UBI = Segment("BOA-derived UBI", "NNNNNNNNNV", "umi", placeholder=True, feature=UBI.feature)
+HASH_BARCODED = Construct(
+    (P5_END, CELL, R1, BOA_UBI, Segment("BOA dT30", "T" * 30),
+     *complement_segments(HASH_TAG[:2], "")),
+    name="Inferred cell-barcoded hash copy",
+)
+TAG_BARCODED = Construct(
+    (P5_END, CELL, R1, *complement_segments(ANTIBODY_TAG, "")),
+    name="Inferred cell-barcoded antibody-tag copy",
+)
+
 READ_LENGTHS = {"Read 1": 34, "Index 1 (i7)": 8, "Index 2 (i5)": 16, "Read 2": 34}
-ACQUIRED_ROLES = ("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2")
-SEQUENCING_INTRO = ("Libraries pooled at 25% ADT, 10% HTO, 65% ATAC; NextSeq 550, 75-cycle High "
-                    "Output kit: 34 bp Read 1, 8 bp i7, 16 bp i5, 34 bp Read 2.")
-SEQUENCING_ENDING = DEFINITION.endpoint
-SEQUENCING_UNAVAILABLE = ("Run lengths are published; the 10x scATAC bead oligo that supplies "
-                          "the cell-barcode end is only documented for the same-kit guide comparator, so exact study primer landing remains open.")
+ACQUIRED_ROLES = tuple(READ_LENGTHS)
+
+ATAC_PRIMERS = tuple(sp.NEXTERA[key] for key in ("R1", "I1", "I2", "R2"))
+TAG_PRIMERS = (sp.NEXTERA["R1"], sp.TRUSEQ["I1"], sp.NEXTERA["I2"], sp.TRUSEQ["R2"])
+HASH_PRIMERS = (sp.NEXTERA["R1"], sp.NEXTERA["I2"])
+HASH_UNPLACED = (
+    sp.ReadContent("Index 1 (i7)", "8", "Library index. The native sequencing contact is open.",
+                   "Demultiplex"),
+    sp.ReadContent("Read 2", "34", "Hash identity in the compatible opposite-end direction. "
+                   "The native Small RNA-arm sequencing contact is open.", "Identify sample hash"),
+)
 
 
 def population_state(label, *populations):
@@ -167,6 +167,11 @@ def oligos():
         "<b>P5 tag-library primer</b> — 5′-" + PHOSPHO_P5 + "-3′",
         "<b>TotalSeq-A P7 index-primer family</b> — 5′-" + PHOSPHO_P7_TSA + "-3′",
         "<b>TotalSeq-B P7 index-primer family</b> — 5′-" + PHOSPHO_P7_TSB + "-3′",
+        "<b>Author companion P5 order, Nov 3 2023</b> — 5′-" + ATAC_SI_P5 + "-3′",
+        "<b>10x v1.1 PN-2000210 bead oligo</b> — 5′-" + ATAC_P5 +
+        "[16-nt cell barcode]" + BEAD_R1_ARM + "-3′",
+        "<b>10x Index N Set A PN-3000427 family</b> — 5′-" + PHOSPHO_P7_HEAD +
+        "[8-nt i7]" + ATAC_SI_P7_ARM + "-3′",
         "<b>Multi: HTO additive</b> — 5′-CCTTGGCACCCGAGAATT*C*C-3′",
         "<b>Multi: ADT additive</b> — 5′-GTGACTGGAGTTCAGACGTGTGC*T*C-3′",
         "<b>Multi: SI-PCR P5</b> — 5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGC*T*C-3′",
@@ -199,10 +204,34 @@ def _boa():
 
 
 def _p7(name, tail):
-    return Construct([Segment("P7 head", PHOSPHO_P7_HEAD),
-                      Segment("i7", "X" * 8, "cbc", placeholder=True, length_bp=8,
+    return Construct([Segment("P7 head", PHOSPHO_P7_HEAD, "p7"),
+                      Segment("i7", "N" * 8, "cbc", placeholder=True,
                               feature=feature("sample_index", "sample_index", "unknown")),
                       Segment(name + " tail", tail)], name=name)
+
+
+def _index_copy(graph, key, template_material, template_strand, fwd, rev, enzyme,
+                reverse_contact, name, source):
+    """Show P7 entry and reciprocal P5 extension as parts of the same PCR."""
+    extension = PrimerExtension(template_strand, rev.state, reverse_contact,
+                                "The indexed reverse primer makes the first P7-bearing copy.")
+    daughter = extension.product(name + " first P7 copy")
+    copy = graph.product(key + "_first_copy", daughter.name, MaterialKind.MOLECULAR,
+                         state=daughter, chemical_state=daughter, inferred=True)
+    graph.react(key + "_index_entry", "Make the first indexed copy within " + name,
+                StepKind.EXTENSION, ((template_material, InputRole.TEMPLATE),
+                                     (rev, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
+                (copy,), geometry=extension, source=source)
+    product = Construct(complement_segments(daughter.segments, ""), name=name + " product")
+    geometry = PCRGeometry.exact(
+        daughter,
+        PCRPrimer(rev.label, rev.state.top(), anneal_nt=reverse_contact),
+        PCRPrimer(fwd.label, fwd.state.top(), anneal_nt=len(fwd.state.top())),
+        statement="The short P5 primer binds the complementary bead-derived sequence. "
+                  "Its extension restores the full P5 end.",
+    )
+    graph.declare_reviewed_scope((key + "_index_entry", copy.id), source)
+    return copy, product, geometry
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -243,8 +272,17 @@ def protocol_graph() -> ProtocolGraph:
     transposome = graph.input("transposome", "10x ATAC enzyme (3 µl) in ATAC buffer B (7 µl)",
                               MaterialKind.ADAPTER, source=vendor)
     tn5 = graph.input("tn5", "10x ATAC Tn5 transposase", MaterialKind.CATALYST, source=vendor)
-    tagmented = graph.product("tagmented_cells", "tagged cells with tagmented accessible chromatin",
-                              MaterialKind.MOLECULAR, state=stained.state)
+    transposed = Scene()
+    shared = Segment("Accessible DNA duplex", "X" * 58, placeholder=True)
+    overhang = Segment("9-nt genomic overhang", "X" * 9, placeholder=True)
+    transposed.strand("ATAC Read 1N strand", (R1, overhang, shared))
+    transposed.anneal("ATAC Read 2N strand", (Segment("Read 2N", nx.READ2_PRIMER, "r2"),
+                                            overhang, *complement_segments((shared,))),
+                      to="ATAC Read 1N strand", pair=("Accessible DNA duplex'", shared.name))
+    transposed.strand("Hash tag", HASH_TAG, mod5="antibody-linked")
+    transposed.strand("Antibody tag", ANTIBODY_TAG, mod5="antibody-linked")
+    tagmented = graph.product("tagmented_cells", "Tagged cells with tagmented accessible chromatin",
+                              MaterialKind.MOLECULAR, state=transposed)
     tn5_waste = graph.product("tn5_waste", "non-library tagmentation products", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment 30,000 cells (10x scATAC v1.1)", StepKind.TAGMENTATION,
                 ((stained, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
@@ -260,7 +298,7 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.CONDITION, source=vendor)
     gems = graph.product("gems", "GEMs with tagmented cells, bead oligos and bridge oligos",
                          MaterialKind.MOLECULAR,
-                         state=population_state('capturable branches',(role("tagmented accessible DNA"),),(role("bridge-bound antibody tag"),)))
+                         state=tagmented.state)
     failed = graph.product("failed_partitions", "empty or ambiguous GEMs", MaterialKind.MOLECULAR)
     graph.react("partition", "Add BOA/BOB to the barcoding reaction and generate GEMs",
                 StepKind.PARTITION,
@@ -269,28 +307,23 @@ def protocol_graph() -> ProtocolGraph:
                 (gems, failed), changes_molecule=False)
     graph.mark_terminal(Terminal(failed.id, Disposition.UNRESOLVED,
         "Empty or ambiguous GEMs can yield molecules; a failed cell assignment does not establish physical removal."))
-    bead = graph.input("bead_oligo", "10x scATAC gel-bead barcode oligo; exact experimental revision unassigned",
-                       MaterialKind.OLIGO, source=vendor)
+    bead = graph.input("bead_oligo", "10x scATAC v1.1 gel-bead oligo PN-2000210",
+                       MaterialKind.OLIGO, state=ATAC_BEAD, source=vendor)
     gem_pol = graph.input("gem_polymerase", "10x GEM barcoding enzyme", MaterialKind.CATALYST,
                           source=vendor)
     barcoded_state = population_state(
-        'barcoded Phospho-seq products',
-        (CELL, role("ATAC insert")),
-        (CELL, role("Hash copy; PCR contact unassigned")),
-    )
-    barcoded_state.strand(
-        "TotalSeq-B copy",
-        (CELL, *complement_segments((UMI_5, ANTIBODY, UMI_3)), TSB_COPY_HANDLE),
-        label="INFERRED — TotalSeq-B tag copy reaching its printed 5′ handle",
+        "Cell-barcoded strand", ATAC_BARCODED, HASH_BARCODED, TAG_BARCODED,
     )
     barcoded = graph.product("barcoded_products", "cell-barcoded ATAC and antibody-tag products",
                              MaterialKind.MOLECULAR, state=barcoded_state)
-    graph.react("gem_barcoding", "5 min 40 °C hybridization, then GEM incubation (bridge-mediated tag capture)",
+    graph.react("gem_barcoding", "GEM hybridization and extension add the bead barcode to ATAC DNA and tag copies",
                 StepKind.EXTENSION,
                 ((gems, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (gem_pol, InputRole.CATALYST)), (barcoded,),
-                reason="Bridge-oligo capture geometry with the actual study bead oligo is not "
-                       "derived here.")
+                reason="The ATAC copy follows the kit appendix. For tags, BOA anneals "
+                       "to the hash A30/anchor and BOB anneals to the antibody capture tract. "
+                       "The homologous Read 1N region connects each product to PN-2000210. "
+                       "The exact kinetics of the serial bridge copies remain open.")
     silane = graph.input("silane_beads", "silane beads; 43.5 µl Elution Solution I",
                          MaterialKind.SELECTION, source=vendor)
     silane_eluate = graph.product("mixed_silane_eluate", "Eluate from 43.5 µL of Elution Solution I",
@@ -312,35 +345,48 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("allocate_silane_eluate",), allocation_source)
     spri = graph.input("first_spri", "first SPRI cleanup (step 3.2d)", MaterialKind.SELECTION,
                        source=vendor)
-    atac_state = Scene()
-    atac_state.strand("ATAC DNA", eluate.state.strands["population 1"].segs,
-                      label="Cell-barcoded ATAC DNA retained on beads")
-    tag_fraction_state = Scene()
-    tag_fraction_state.strand("tag DNA", eluate.state.strands["population 2"].segs,
-                              label="Cell-barcoded hashing product class")
-    tsb_copy = eluate.state.strands["TotalSeq-B copy"]
-    tag_fraction_state.strand(tsb_copy.name, tsb_copy.segs, label=tsb_copy.label)
-    atac = graph.product("atac_branch", "bead-bound ATAC DNA", MaterialKind.MOLECULAR,
-                         state=atac_state)
-    sup = graph.product("tag_supernatant", "saved supernatant with hash and antibody tags",
+    tag_fraction_state = population_state("SPRI supernatant", HASH_BARCODED, TAG_BARCODED)
+    atac = graph.product("atac_branch", "ATAC DNA retained on SPRI beads",
+                         MaterialKind.MOLECULAR, state=ATAC_BARCODED,
+                         chemical_state=ATAC_BARCODED)
+    sup = graph.product("tag_supernatant", "Saved supernatant with hash and antibody tags",
                         MaterialKind.MOLECULAR, state=tag_fraction_state)
-    graph.react("first_spri_split", "First SPRI: ATAC DNA on beads; supernatant saved (not discarded)",
+    graph.react("first_spri_split", "First SPRI: ATAC DNA stays on beads and tags stay in the saved supernatant",
                 StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
                 (atac, sup))
 
     # ATAC branch: continues per the 10x kit.
-    atac_fwd = graph.input("atac_forward", "10x SI-PCR primer", MaterialKind.OLIGO, source=vendor)
-    atac_rev = graph.input("atac_reverse", "10x i7 sample-index primer", MaterialKind.OLIGO, source=vendor)
-    atac_pol = graph.input("atac_polymerase", "10x amplification mix", MaterialKind.CATALYST, source=vendor)
-    atac_lib = graph.product("atac_library", "Phospho-seq ATAC library", MaterialKind.LIBRARY,
-                             state=ATAC_LIBRARY)
-    graph.react("atac_pcr", "ATAC sample-index PCR as written in the 10x kit", StepKind.PCR,
-                ((atac, InputRole.TEMPLATE), (atac_fwd, InputRole.STRUCTURAL),
-                 (atac_rev, InputRole.STRUCTURAL), (atac_pol, InputRole.CATALYST)), (atac_lib,),
-                source=vendor,
-                geometry=PCRGeometry.unavailable(
-                    atac.state, reason="ATAC library proceeds 'normally as written' in the "
-                                         "10x scATAC v1.1 kit; exact study primer assignment remains open."))
+    atac_fwd = graph.input("atac_forward", "10x SI-PCR Primer B PN-2000128",
+                           MaterialKind.OLIGO, state=_oligo("Partial P5", ATAC_SI_P5),
+                           source=vendor)
+    atac_rev = graph.input("atac_reverse", "Index N Set A PN-3000427 family",
+                           MaterialKind.OLIGO, state=_p7("ATAC i7", ATAC_SI_P7_ARM),
+                           source=vendor)
+    atac_pol = graph.input("atac_polymerase", "10x amplification mix",
+                           MaterialKind.CATALYST, source=vendor)
+    atac_copy, atac_final, atac_geometry = _index_copy(
+        graph, "atac", atac, ATAC_BARCODED, atac_fwd, atac_rev, atac_pol,
+        len(ATAC_SI_P7_ARM), "ATAC sample-index PCR", vendor,
+    )
+    atac_amplicon = graph.product("atac_amplicon", "Indexed ATAC duplex", MaterialKind.MOLECULAR,
+                                  state=atac_final, chemical_state=atac_final)
+    graph.react("atac_pcr", "Complete the ATAC sample-index PCR",
+                StepKind.PCR,
+                ((atac_copy, InputRole.TEMPLATE), (atac_fwd, InputRole.STRUCTURAL),
+                 (atac_rev, InputRole.STRUCTURAL), (atac_pol, InputRole.CATALYST)),
+                (atac_amplicon,), source=vendor, geometry=atac_geometry)
+    selection = graph.input("atac_size_selection", "10x double-sided post-PCR SPRIselect",
+                            MaterialKind.SELECTION, source=vendor)
+    atac_lib = graph.product("atac_library", "Size-selected Phospho-seq ATAC library",
+                             MaterialKind.LIBRARY, state=atac_final)
+    off_size = graph.product("atac_off_size", "ATAC products outside the retained size window",
+                             MaterialKind.WASTE)
+    graph.react("atac_selection", "Retain the ATAC size range after index PCR",
+                StepKind.SELECTION, ((atac_amplicon, InputRole.TEMPLATE),
+                                     (selection, InputRole.SELECTION)),
+                (atac_lib, off_size), changes_molecule=False, source=vendor)
+    graph.discard(off_size, "Excluded by the guide's two-sided cleanup.")
+    graph.declare_reviewed_scope(("atac_amplicon", "atac_size_selection", "atac_selection"), vendor)
     qc_source = "Published Phospho-seq, Sequencing and alignment, PMC11794950 JATS line 255"
     bioanalyzer = graph.input("final_bioanalyzer", "Bioanalyzer High Sensitivity DNA chip",
                               MaterialKind.CONDITION, source=qc_source)
@@ -363,7 +409,7 @@ def protocol_graph() -> ProtocolGraph:
 
     graph.declare_reviewed_scope((bioanalyzer.id,),qc_source)
     atac_lib = retain_production_library(atac_lib, "atac")
-    graph.sequence(atac_lib, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
+    graph.sequence(atac_lib, SequencingPlan(library=atac_final, primers=ATAC_PRIMERS,
                                             acquired_roles=ACQUIRED_ROLES,
                                             read_lengths=READ_LENGTHS))
 
@@ -377,24 +423,19 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((sup, InputRole.TEMPLATE), (spri32, InputRole.SELECTION)),
                 (tags, tag_waste))
     graph.discard(tag_waste, "removed from the SPRI-bound tag fraction")
-    tag_pool_state = Scene()
-    tag_pool_state.strand("SPRI tag products", tags.state.strands["tag DNA"].segs,
-                          label="42 µL contribution: SPRI-recovered tag products")
-    tsb_copy = tags.state.strands["TotalSeq-B copy"]
-    tag_pool_state.strand(tsb_copy.name, tsb_copy.segs, label=tsb_copy.label)
-    for name, strand in aside.state.strands.items():
-        tag_pool_state.strand("set-aside " + name, strand.segs,
-                              label="3 µL contribution: " + strand.label)
+    tag_pool_state = population_state("Tag PCR input", HASH_BARCODED, TAG_BARCODED)
+    tag_pool_state.strand("Set-aside ATAC population", ATAC_BARCODED,
+                          label="Barcoded ATAC can accompany the set-aside")
     pooled = graph.product("tag_input", "42 µl tag eluate + 3 µl set-aside eluate",
                            MaterialKind.MOLECULAR, state=tag_pool_state)
     graph.react("combine_tag_input", "Combine with the 3 µl set-aside eluate", StepKind.POOL,
                 ((tags, InputRole.TEMPLATE), (aside, InputRole.TEMPLATE)), (pooled,),
                 changes_molecule=False)
     tsa_in = graph.product("tsa_input", "22.5 µl input for TotalSeq-A PCR", MaterialKind.MOLECULAR,
-                           state=pooled.state)
+                           state=HASH_BARCODED, chemical_state=HASH_BARCODED)
     tsb_in = graph.product("tsb_input", "22.5 µl input for TotalSeq-B PCR", MaterialKind.MOLECULAR,
-                           state=pooled.state)
-    graph.react("split_tag_pcr", "Split into TotalSeq-A and TotalSeq-B PCRs", StepKind.SPLIT,
+                           state=TAG_BARCODED, chemical_state=TAG_BARCODED)
+    graph.react("split_tag_pcr", "Split the mixed pool. Each input view follows the tag amplified in its PCR", StepKind.SPLIT,
                 ((pooled, InputRole.TEMPLATE),), (tsa_in, tsb_in), changes_molecule=False)
     tag_pcr_source = "Published Phospho-seq Methods, tag-library PCR, PMC11794950 line 243"
     tag_program = graph.input(
@@ -403,8 +444,12 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.CONDITION, source=tag_pcr_source,
     )
     graph.declare_reviewed_scope((tag_program.id,), tag_pcr_source)
-    for key, label, tail, inp, endpoint in (("tsa", "TotalSeq-A (hash)", PHOSPHO_P7_TSA_TAIL, tsa_in, HASH_LIBRARY),
-                                  ("tsb", "TotalSeq-B (antibody)", PHOSPHO_P7_TSB_TAIL, tsb_in, TAG_LIBRARY)):
+    for key, label, tail, inp, template, contact, primers in (
+        ("tsa", "TotalSeq-A (hash)", PHOSPHO_P7_TSA_TAIL, tsa_in,
+         HASH_BARCODED, len(HASH_HANDLE), HASH_PRIMERS),
+        ("tsb", "TotalSeq-B (antibody)", PHOSPHO_P7_TSB_TAIL, tsb_in,
+         TAG_BARCODED, len(PHOSPHO_P7_TSB_TAIL), TAG_PRIMERS),
+    ):
         p5 = graph.input(key + "_p5", "P5 primer (2.5 µl 10 µM)", MaterialKind.OLIGO,
                          state=_oligo("P5 primer", PHOSPHO_P5))
         p7 = graph.input(key + "_p7", label + " indexed P7 primer", MaterialKind.OLIGO,
@@ -422,27 +467,18 @@ def protocol_graph() -> ProtocolGraph:
         water = graph.input(key + "_water", "22.5 µl separately added water",
                             MaterialKind.CONDITION, source=mix_source)
         graph.declare_reviewed_scope((key + "_mix_inventory", water.id), mix_source)
-        amp = graph.product(key + "_amplicon", label + " tag amplicon", MaterialKind.MOLECULAR,
-                            state=endpoint)
-        geometry = PCRGeometry.unavailable(
-            inp.state, reason="The P5-side template end and the full initially occupied "
-                              "TotalSeq-A PCR contact remain open.",
+        first, endpoint, geometry = _index_copy(
+            graph, key, inp, template, p5, p7, enzyme, contact,
+            label + " tag PCR", tag_pcr_source,
         )
-        if key == "tsb":
-            geometry = StrandPCRGeometry(
-                inp.state,
-                (PCRStrandContact("TotalSeq-B copy", p7.id, p7.state, len(tail)),),
-                "INFERRED — the published TotalSeq-B P7 3′ arm can anneal on a complete "
-                "copy of the printed tag handle. The P5-side contact and full PCR "
-                "product geometry remain unresolved.",
-            )
-        graph.react(key + "_pcr", label + " PCR using its indexed P7 primer",
+        amp = graph.product(key + "_amplicon", label + " tag amplicon",
+                            MaterialKind.MOLECULAR, state=endpoint, chemical_state=endpoint)
+        graph.react(key + "_pcr", "Complete the " + label + " tag PCR",
                     StepKind.PCR,
-                    ((inp, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                    ((first, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                      (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
                      (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION),
-                     (tag_program, InputRole.CONDITION)), (amp,),
-                    geometry=geometry)
+                     (tag_program, InputRole.CONDITION)), (amp,), geometry=geometry)
         beads = graph.input(key + "_spri", "1.6× SPRI beads; elute 20 µl EB", MaterialKind.SELECTION)
         lib = graph.product(key + "_library", "Phospho-seq " + label + " library",
                             MaterialKind.LIBRARY, state=endpoint)
@@ -452,9 +488,18 @@ def protocol_graph() -> ProtocolGraph:
                     ((amp, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (lib, waste))
         graph.discard(waste, "left in the SPRI supernatant")
         lib = retain_production_library(lib, key)
-        graph.sequence(lib, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
-                                           acquired_roles=ACQUIRED_ROLES,
-                                           read_lengths=READ_LENGTHS))
+        graph.sequence(lib, SequencingPlan(
+            library=endpoint, primers=primers,
+            acquired_roles=tuple(primer.role for primer in primers),
+            read_lengths={primer.role: READ_LENGTHS[primer.role] for primer in primers},
+            unplaced_reads=HASH_UNPLACED if key == "tsa" else (),
+            limitation=("Compatible standard Nextera Read 1N and i5 contacts are shown. "
+                        "The article gives mixed-run cycles and the indexed Small RNA PCR order. "
+                        "The native hash Read 2 and i7 sequencing oligos remain unassigned."
+                        if key == "tsa" else
+                        "Compatible Nextera Read 1N and i5, and TruSeq DNA Read 2 and i7 "
+                        "contacts are inferred from the inherited and printed arms."),
+        ))
     graph.declare_reviewed_scope((
         "cells", "hash_antibodies", "blocking_oligo", "block_hash", "hashed_cells", "unbound_hash",
         "antibodies", "stain", "stained_cells", "unbound_antibodies",

@@ -3,9 +3,9 @@ from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
 from protocol_model import role
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from endprep import blunt_duplex_scene, dA_tailed_scene, dA_tail_only
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -24,8 +24,8 @@ CAVEAT = ("<b>Published bridge variants:</b> <a href=\"https://cdn.elifesciences
           "This page models the defining 2018 bridge; "
           "the figure does not resolve the exact TEG attachment bond. "
           "The 2018 Methods name a NEBNext USER hairpin and TruSeq-compatible indexing, "
-          "but give no kit revision or selected index; the sequencing shell is inferred from "
-          "the NEBNext family, not assigned to a particular E7335 or E7600 member.")
+          "and leave the historical kit revision and index member unassigned. The diagram "
+          "uses the single-index candidate from the later NEBNext E7335-family manual.")
 
 BRIDGE_TOP = "AAAAAAACCGGCGTCCAAGGATCTAG"
 # Ordered 5′→3′; the original figure draws this strand 3′→5′.
@@ -49,46 +49,73 @@ RETAINED_BRIDGE = "ACCGGCGTCCAAG"  # upstream of the DpnII cut
 SEQ_PRIMERS = (sp.TRUSEQ["R1"],)
 
 
-def _sequencing_reference(retained):
-    insert = [part for part in retained.strands["top"].segs if not part.is_role_token()]
-    library = Construct([
-        Segment("P5", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
-        Segment("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True),
-        *insert,
-        Segment("conditional Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True),
-        role("i7 index; length/member unassigned", tag="cbc", inferred=True,
-             molecular_feature=feature("sample_index_i7", "sample_index", "unknown")),
-        Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True),
-    ], name="Conditional ChAR-seq TruSeq-compatible reference")
-    problems = sp.verify(library, SEQ_PRIMERS, required_roles=("Read 1",))
-    if problems:
-        raise ValueError("Conditional ChAR-seq shell: " + "; ".join(problems))
-    return library
+# Original NEB manual E7335/E7500/E7710/E7730 v8.0_6/24 p. 5.
+NEB_SINGLE_INDEX_SOURCE = (
+    "NEB E7335/E7500/E7710/E7730, v8.0_6/24, p. 5. "
+    "Single-index candidate for Bell et al. Steps 23 and 25."
+)
+NEB_UNIVERSAL = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
+NEB_INDEX_PREFIX = "CAAGCAGAAGACGGCATACGAGAT"
+NEB_INDEX_ARM = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+NEB_INDEX_LENGTH = 6
+NEB_INDEX_FAMILY = NEB_INDEX_PREFIX + "N" * NEB_INDEX_LENGTH + NEB_INDEX_ARM
+NEB_INDEX_CONSTRUCT = Construct([
+    Segment("P7", NEB_INDEX_PREFIX, "p7", inferred=True),
+    Segment("i7 candidate family", "N" * NEB_INDEX_LENGTH, "cbc", placeholder=True, inferred=True,
+            feature=feature("sample_index_i7", "sample_index", "whitelist",
+                            whitelist="NEB E7335-family single-index tables")),
+    Segment("Read 2 arm", NEB_INDEX_ARM, "r2", inferred=True),
+], name="NEBNext indexed P7 primer family")
 
-FINAL_CAPTION = ("INFERRED — The source-defined bridge separates the RNA-derived cDNA "
-                 "from nearby genomic DNA. The defining experiment used single-end 152-base "
-                 "sequencing; the TruSeq-compatible shell depicts an unverified NEBNext "
-                 "index-kit member, and the opposite site is not a reported second read.")
+
+def _single_index_amplicon(opened):
+    # The first base of the copied index arm is the preceding dA junction
+    # already drawn on the contact.
+    insert = [part for part in opened.strands["top"].segs
+              if not part.is_role_token() and not part.name.startswith("upper ")]
+    reverse_arm = revcomp(NEB_INDEX_ARM)
+    if insert[-1].top != reverse_arm[0]:
+        raise ValueError("The vendor amplicon arm disagrees with the modelled dA junction")
+    p5_length = len(NEB_UNIVERSAL) - len(il.TRUSEQ_READ1)
+    return Construct([
+        Segment("P5 side", NEB_UNIVERSAL[:p5_length], "p5", inferred=True),
+        Segment("Read 1 arm", NEB_UNIVERSAL[p5_length:], "r1", inferred=True),
+        *insert,
+        Segment("Copied index-primer arm", reverse_arm[1:], "r2", inferred=True),
+        Segment("i7 candidate family", "N" * NEB_INDEX_LENGTH, "cbc", placeholder=True,
+                inferred=True, feature=feature("sample_index_i7", "sample_index", "whitelist",
+                                                whitelist="NEB E7335-family single-index tables")),
+        Segment("P7 reverse complement", revcomp(NEB_INDEX_PREFIX), "p7", inferred=True),
+    ], name="Inferred NEBNext single-index ChAR-seq library")
+
+
+FINAL_CAPTION = ("INFERRED — One single-index NEBNext family architecture. The original "
+                 "flies were sequenced with a 152-base single-end read. Bell et al. (2018) "
+                 "name NEBNext Indexing Primers but not the kit revision or the index used; "
+                 "the TruSeq-compatible Read 1 primer is inferred.")
 READ_LENGTHS = {"Read 1": 152}
 READ_SPECS = (
     sp.read_spec('Read 1', READ_LENGTHS['Read 1'],
                  'RNA-derived cDNA, bridge junction and nearby genomic DNA when reached', 'include'),
-    sp.read_spec('Index 1 (i7)', 'unassigned', 'Index acquisition and cycles unassigned', 'undetermined'),
-    sp.read_spec('Index 2 (i5)', 'unassigned', 'Index acquisition and cycles unassigned', 'undetermined'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'Index-read acquisition and cycles not reported by Bell et al. (2018)', 'undetermined'),
+    sp.read_spec('Index 2 (i5)', 'unassigned', 'Index-read acquisition and cycles not reported by Bell et al. (2018)', 'undetermined'),
 )
 READ_SPECS_NOTE = (
     "The analysis selects reads with a single complete bridge and sequence on both sides. "
     "It assigns RNA and DNA by bridge polarity and keeps the original Read 1 identifier "
-    "on the two resulting fragments. The conditional shell leaves index acquisition unassigned."
+    "on the two resulting fragments. The source does not report index-read acquisition."
 )
-SEQUENCING_UNAVAILABLE = ("No second biological read was collected in the defining experiment, "
-                          "actual index acquisition/cycles remain unassigned, and the vendor hairpin adapter's exact bases are not asserted here.")
+SEQUENCING_UNAVAILABLE = ("No second biological read was collected in the defining experiment. "
+                          "Bell et al. (2018) do not report index-read cycles; the NEBNext hairpin "
+                          "adapter arms are inferred from the standard NEB adaptor sequence.")
 
 
 def oligos():
     return (
+        f"<b>Candidate NEBNext Universal</b> — 5′-{NEB_UNIVERSAL[:-1]}*T-3′",
+        f"<b>Candidate NEBNext index family</b> — 5′-{NEB_INDEX_FAMILY[:-1]}*T-3′ (six variable bases)",
         f"<b>2018 bridge top</b> — 5′-App-{BRIDGE_TOP}-3′-Sp3",
-        f"<b>2018 bridge bottom</b> — 5′-{BRIDGE_BOTTOM}-3′ (internal desthiobiotin-TEG; precise attachment bond unresolved)",
+        f"<b>2018 bridge bottom</b> — 5′-{BRIDGE_BOTTOM}-3′ (internal desthiobiotin-TEG; the figure does not draw its attachment chemistry)",
     )
 
 
@@ -104,7 +131,7 @@ def bridge_scene() -> Scene:
               pair=("paired bridge bottom", "paired bridge top"),
               unpaired=("5-prime DpnII-side tail", "5-prime RNA-ligation tail"),
               label="bottom strand with internal desthiobiotin-TEG")
-    sc.mark("bridge bottom", "paired bridge bottom", "internal desthiobiotin-TEG; exact bond unresolved")
+    sc.mark("bridge bottom", "paired bridge bottom", "internal desthiobiotin-TEG; attachment chemistry not drawn in the source figure")
     sc.ligation_end("bridge top", "5-prime RNA-ligation tail", kind="single-strand",
                     polarity="5-prime", owner="adapter",
                     text="5′-App end ligates an RNA 3′-OH")
@@ -144,7 +171,7 @@ def _rna_joined_scene(*, copied=False, opened=False, genome=True) -> Scene:
     sc.anneal("bridge copy", bottom, to="RNA–bridge",
         pair=("bridge bottom core", "bridge remainder"),
         unpaired=(bottom[0].name,), label="Bst-extended DNA" if copied else "original DNA bridge primer")
-    sc.mark("bridge copy", "bridge bottom core", "internal desthiobiotin-TEG; attachment bond unassigned")
+    sc.mark("bridge copy", "bridge bottom core", "internal desthiobiotin-TEG; attachment chemistry not drawn in the source figure")
     if opened:
         sc.overhang("bridge copy", "DpnII overhang", polarity="5-prime", owner="adapter", text="DpnII-compatible bridge end")
     if genome:
@@ -191,28 +218,50 @@ def _contact_scene(*, rna=False) -> Scene:
 
 
 def _mark_capture_tag(scene):
-    scene.mark("bottom", "retained bridge'", "internal desthiobiotin-TEG; attachment bond unassigned")
-
-
-def _copied_contact(label, template):
-    insert = Construct([part for part in template.strands["top"].segs if not part.is_role_token()])
-    scene = _contact_interval(label, insert)
-    scene.note("top", "The selected copy carries the bridge sequence; "
-               "the original bead-bound chemical tag stays on the template.")
-    return scene
+    scene.mark("bottom", "retained bridge'", "internal desthiobiotin-TEG; attachment chemistry not drawn in the source figure")
 
 
 def _contact_interval(label, insert, *, right_arm=None):
     """Keep the internal contact duplex while leaving its adapted ends unassigned."""
     top = [
-        role("upstream library end unassigned", inferred=True),
+        role("NEBNext hairpin adapter on the opposite end", inferred=True),
         *insert,
-        right_arm if right_arm is not None else role("downstream library end unassigned", inferred=True),
+        right_arm if right_arm is not None else role("NEBNext hairpin adapter", inferred=True),
     ]
     scene = Scene.duplex(
         top, on=insert.segments[1].name, label=label,
         unpaired=tuple(part.name + "'" for part in top if part.is_role_token()),
     )
+    return scene
+
+
+NEB_R1_ARM = il.NEBNEXT_ARM_READ1   # USER-opened arm ending in the 3' T
+NEB_R2_ARM = il.NEBNEXT_ARM_READ2   # USER-opened arm after the 12-base stem
+NEB_STEM = 12
+NEB_ADAPTER_SCOPE = ("INFERRED — standard NEBNext Adaptor for Illumina (NEB E7601-family "
+                     "hairpin) arms after USER; Bell et al. (2018) name the NEBNext USER "
+                     "hairpin adapter but do not print it")
+
+
+def _opened_contact(label, adapted_insert):
+    """Both USER-opened NEBNext forks on the dA-tailed contact (inferred arms)."""
+    r1_tail = len(NEB_R1_ARM) - NEB_STEM - 1
+    def arms(prefix):
+        return ([Segment(prefix + " Read 1 arm tail", NEB_R1_ARM[:r1_tail], "r1", inferred=True),
+                 Segment(prefix + " Read 1 stem + T", NEB_R1_ARM[r1_tail:], "r1", inferred=True)],
+                [Segment(prefix + " Read 2 stem", NEB_R2_ARM[:NEB_STEM], "r2", inferred=True),
+                 Segment(prefix + " Read 2 arm tail", NEB_R2_ARM[NEB_STEM:], "r2", inferred=True)])
+    insert = list(adapted_insert)
+    top_r1, top_r2 = arms("upper")
+    bottom_r1, bottom_r2 = arms("lower")
+    body = insert[:-1]
+    bottom = [*bottom_r1, *complement_segments(body),
+              Segment("lower insert dA", "A", inferred=True), *bottom_r2]
+    scene = Scene()
+    scene.strand("top", [*top_r1, *insert, *top_r2], label=label)
+    scene.anneal("bottom", bottom, to="top", pair=(body[1].name + "'", body[1].name),
+                 unpaired=("lower Read 1 arm tail", "lower Read 2 arm tail",
+                           "upper Read 1 arm tail", "upper Read 2 arm tail"))
     return scene
 
 
@@ -363,11 +412,9 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=geometry,
                 source=hairpin_source)
     user = graph.input("user_enzyme", "USER enzyme", MaterialKind.CATALYST)
-    opened_arm = role("Retained hairpin-derived arm after USER; distal cut unassigned", inferred=True)
-    opened_view = _contact_interval("INFERRED — USER-opened contact", adapted_insert,
-                                    right_arm=opened_arm)
+    opened_view = _opened_contact("INFERRED — USER-opened contact with NEBNext arms", adapted_insert)
     _mark_capture_tag(opened_view)
-    opened_view.junction("top", junction.name, opened_arm.name, "retained contact-to-adapter bond")
+    opened_view.junction("top", junction.name, "upper Read 2 stem", "retained contact-to-adapter bond")
     opened = graph.product("opened_library", "USER-opened adapter library",
                            MaterialKind.MOLECULAR, state=opened_view, source=hairpin_source, inferred=True)
     graph.react("user_opening", "USER opens the attached hairpins", StepKind.DIGESTION,
@@ -380,9 +427,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((opened, InputRole.TEMPLATE), (post_user_wash, InputRole.SELECTION)), (washed_opened, user_waste))
     graph.discard(user_waste, "Step22 explicitly discards the supernatant and wash fractions")
     p5 = graph.input("p5_primer", "NEBNext Universal PCR primer", MaterialKind.OLIGO,
-                     source=hairpin_source, inferred=True)
+                     state=NEB_UNIVERSAL, source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
     p7 = graph.input("p7_primer", "NEBNext indexed P7 PCR primer", MaterialKind.OLIGO,
-                     source=hairpin_source, inferred=True)
+                     state=NEB_INDEX_FAMILY, source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
     pcr = graph.input("pcr_polymerase", "NEBNext High-Fidelity PCR master mix",
                       MaterialKind.CATALYST)
     mix_water = graph.input("pcr1_mix_water", "Water for the Step 23 premix", MaterialKind.MOLECULAR)
@@ -400,8 +447,10 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=hairpin_source)
 
     def mix_components(portion):
-        forward = graph.product(portion.id + "_forward", "Universal primer in this portion", MaterialKind.OLIGO)
-        reverse = graph.product(portion.id + "_reverse", "Indexing primer in this portion", MaterialKind.OLIGO)
+        forward = graph.product(portion.id + "_forward", "Universal primer in this portion", MaterialKind.OLIGO, state=NEB_UNIVERSAL,
+                                source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
+        reverse = graph.product(portion.id + "_reverse", "Indexing primer in this portion", MaterialKind.OLIGO, state=NEB_INDEX_CONSTRUCT,
+                                source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
         enzyme = graph.product(portion.id + "_enzyme", "PCR master mix in this portion", MaterialKind.CATALYST)
         graph.react(portion.id + "_components", "Identify components of the same prepared mix",
                     StepKind.GENERIC, ((portion, InputRole.TEMPLATE),), (forward, reverse, enzyme),
@@ -411,15 +460,25 @@ def protocol_graph() -> ProtocolGraph:
     on_bead_reagents = mix_components(on_bead_mix)
     qpcr_reagents = mix_components(reserved_mix)
     pcr1 = graph.product("pcr1", "on-bead eight-cycle indexed amplification product",
-                         MaterialKind.MOLECULAR, state=_copied_contact("Eight-cycle PCR1 contact copy", washed_opened.state),
-                         source=hairpin_source)
+                         MaterialKind.MOLECULAR, state=_single_index_amplicon(washed_opened.state),
+                         source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
     graph.react("index_pcr", "Indexed PCR copies the bridge-bearing insert on bead",
                 StepKind.PCR,
                 ((washed_opened, InputRole.TEMPLATE), *on_bead_reagents), (pcr1,),
-                geometry=PCRGeometry.unavailable(
+                geometry=StrandPCRGeometry(
                     washed_opened.state,
-                    reason="The actual USER-opened precursor has unassigned adapter ends. The 2018 source names NEBNext Indexing Primers for Illumina but not the exact kit revision, primer strands, or selected index; E7335/E7600 manuals establish candidate family sequences only."),
+                    tuple(PCRStrandContact(strand, on_bead_reagents[1][0].id, NEB_INDEX_CONSTRUCT,
+                                           1 + len(NEB_R2_ARM)) for strand in ("top", "bottom")),
+                    NEB_ADAPTER_SCOPE + ". The candidate index primer spans the insert dA and "
+                    "the opened Read 2 arm on both strands; the Universal primer acts on the copies."),
                 source=hairpin_source)
+    candidate_contacts = PCRGeometry.exact(
+        pcr1.state,
+        PCRPrimer("NEBNext Universal candidate", NEB_UNIVERSAL, inferred=True),
+        PCRPrimer("NEBNext Index family candidate", NEB_INDEX_FAMILY, inferred=True),
+        statement="Contacts on the inferred single-index PCR1 product. "
+                  "Bell et al. (2018) do not report which index member was used.",
+    )
     bead_separation = graph.input("pcr1_bead_separation", "Step23: magnetically pellet original streptavidin beads after PCR1", MaterialKind.SELECTION)
     pcr1_solution = graph.product("pcr1_supernatant", "soluble eight-cycle PCR1 amplicons", MaterialKind.MOLECULAR, state=pcr1.state)
     original_beads = graph.product("pcr1_beads", "original streptavidin beads and remaining bound material", MaterialKind.MOLECULAR)
@@ -440,10 +499,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("split_pcr1_eluate", "Allocate5µl to qPCR and25µl to production amplification", StepKind.SPLIT,
                 ((cleaned1, InputRole.TEMPLATE),), (qpcr_aliquot, production_aliquot), changes_molecule=False)
     qpcr_mix = graph.input("cycle_qpcr_mix", "Step 25 SYBR Green added to the reserved PCR mix", MaterialKind.CONDITION)
-    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=_copied_contact("Cycle-determination qPCR contact copy", qpcr_aliquot.state))
+    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=qpcr_aliquot.state)
     graph.react("cycle_qpcr", "Determine additional cycles to reach about one-third saturation", StepKind.PCR,
                 ((qpcr_aliquot, InputRole.TEMPLATE), *qpcr_reagents, (qpcr_mix, InputRole.CONDITION)), (qpcr_product,),
-                geometry=PCRGeometry.unavailable(qpcr_aliquot.state, reason="Cycle-determination qPCR uses a separate5µl aliquot of the actual cleaned PCR1 product; its physical indexed ends remain unassigned."))
+                geometry=candidate_contacts, source=NEB_SINGLE_INDEX_SOURCE)
     cycle_choice = graph.product("pcr2_cycle_choice", "Additional cycle count from the analytical qPCR",
                                  MaterialKind.CONDITION)
     assessed = graph.product("assessed_qpcr", "Analytical qPCR fraction", MaterialKind.QC)
@@ -453,9 +512,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical material from the cycle-selection assay."))
     prep_source = "Bell et al. eLife version 2, library PCR 2, Steps 24–25"
     pcr2_p5 = graph.input("pcr2_universal_primer", "2.5 µL NEBNext Universal primer for PCR2",
-                          MaterialKind.OLIGO, source=prep_source)
+                          MaterialKind.OLIGO, state=NEB_UNIVERSAL,
+                          source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
     pcr2_p7 = graph.input("pcr2_indexed_primer", "2.5 µL NEBNext Indexing primer for PCR2",
-                          MaterialKind.OLIGO, source=prep_source)
+                          MaterialKind.OLIGO, state=NEB_INDEX_FAMILY,
+                          source=NEB_SINGLE_INDEX_SOURCE, inferred=True)
     pcr2_stock = graph.input("pcr2_master_mix", "30 µL 2× NEBNext High-Fidelity master mix for PCR2",
                              MaterialKind.MOLECULAR, source=prep_source)
     pcr2_mix = graph.product("pcr2_mix", "Off-bead PCR2 mixture prepared from the production aliquot",
@@ -468,12 +529,11 @@ def protocol_graph() -> ProtocolGraph:
     pcr2_reagents = mix_components(pcr2_mix)
     graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components", pcr2_p5.id, pcr2_p7.id, pcr2_stock.id), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
-                         state=_copied_contact("Off-bead PCR2 contact copy", pcr2_mix.state))
+                         state=pcr2_mix.state)
     graph.react("index_pcr2", "The retained indexed product is amplified off bead", StepKind.PCR,
                 ((pcr2_mix, InputRole.TEMPLATE), *pcr2_reagents,
                  (cycle_choice, InputRole.CONDITION)), (pcr2,),
-                geometry=PCRGeometry.unavailable(pcr2_mix.state,
-                    reason="Actual cleaned PCR1 production aliquot is the template; additional cycles are sample-specific and physical indexed primer members/end geometry remain unassigned."), source=hairpin_source)
+                geometry=candidate_contacts, source=NEB_SINGLE_INDEX_SOURCE)
     high_beads = graph.input("high_size_ampure", "Step26:0.5×AMPureXP (30µl beads per60µl PCRmix), RT5min", MaterialKind.SELECTION)
     upper_supernatant = graph.product("upper_size_supernatant", "Step26 first-bind supernatant, source-described0–500bp fraction", MaterialKind.MOLECULAR, state=pcr2.state)
     stored_high = graph.product("stored_high_size_beads", "Step26 first-bind high-size beads with70%EtOH added", MaterialKind.MOLECULAR)
@@ -528,7 +588,7 @@ def protocol_graph() -> ProtocolGraph:
                 (submitted,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), acquisition_source)
     graph.sequence(submitted, SequencingPlan(
-        library=_sequencing_reference(submitted.state),
+        library=submitted.state,
         primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),

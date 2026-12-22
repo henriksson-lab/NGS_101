@@ -28,10 +28,11 @@ CAVEAT = ("The final library diagram shows the paper’s bulk Multi-CUT&Tag bran
           "single-cell branch passes the same target-coded fragments into the 10x Chromium "
           "Single Cell ATAC workflow. The 10x CG000168 guide prints its invariant gel-bead "
           "arms, and vendor software distributes its barcode whitelist; the exact barcode "
-          "acquired by a particular cell varies by experiment. INFERRED: the bulk barcoded "
-          "i5/i7 amplification primers are named in the Methods but not printed in the "
-          "inspected sources, so the P5–i5 and i7–P7 arms of the bulk library are inferred; "
-          "only their positions next to the custom Index2/Index1 primer sites are derived.")
+          "acquired by a particular cell varies by experiment. INFERRED: the STAR Methods name "
+          "the bulk \"barcoded i5 and i7 primers\" but neither the paper nor Table S1 prints "
+          "them. They are drawn as standard Illumina Nextera S5xx/N7xx index primers, whose "
+          "S5/S7 3′ arms match the 5′ ends of the Table S1 A/B oligos; the per-sample index "
+          "pairs are not reported.")
 
 # Table S1. The four entries in each family differ only in the antibody barcode.
 READ1 = "TCGTCGGCAGCGTCTCCACGC"
@@ -205,15 +206,21 @@ def oligos():
 
 PUBLISHED = ("Gopalan et al. 2021 PMC8604773 STAR Methods (pA-Tn5 loading; bulk "
              "multi-CUT&Tag and library preparation; sequencing; single-cell multi-CUT&Tag)")
-TABLE_S1 = ("bioRxiv 2021.04.27.441642 v1 Supplemental Table 1 (published Table S1, "
-            "NIHMS1743381-supplement-2.pdf, was not retrievable)")
+TABLE_S1 = ("Gopalan et al. 2021 published Table S1 (Cell Press mmc1.pdf; same sequences as "
+            "bioRxiv 2021.04.27.441642 v1 Supplemental Table 1)")
+BULK_I5_PRIMER = nx.n5xx_primer("N" * 8)
+BULK_I7_PRIMER = nx.n7xx_primer("N" * 8)
+BULK_PRIMER_BASIS = ("INFERRED. Published STAR Methods (Bulk multi-CUT&Tag) name \"barcoded i5 and i7 "
+                     "primers\" without sequences; published Table S1 lists only loading and sequencing "
+                     "oligos. Drawn as the standard Illumina Nextera S5xx/N7xx index primers because "
+                     "the Table S1 A/B oligos begin with the Nextera S5/S7 sequences.")
 
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     adapters = graph.input(
-        "loaded_ab_adapters", "Table S1 A/B barcoded oligos each annealed to /5Phos/Tn5MErev "
-        "(45 µM, 95 °C 5 min, 0.1 °C/min to 25 °C)", MaterialKind.ADAPTER,
+        "loaded_ab_adapters", "Table S1 A/B barcoded oligos each annealed to /5Phos/Tn5MErev",
+        MaterialKind.ADAPTER,
         source=TABLE_S1,
         state=(loaded_adapter_scene(adapter_a(), "adapter A"),
                loaded_adapter_scene(adapter_b(), "adapter B")))
@@ -223,10 +230,15 @@ def protocol_graph():
     coupled = graph.product("ab_pa_tn5_crude", "adapter-loaded Ab·pA–Tn5 with free adapters "
                             "and uncomplexed antibody", MaterialKind.MOLECULAR,
                             state=adapters.state)
-    graph.react("load_and_couple", "Load each A/B adapter pair onto pA–Tn5 (glycerol, RT 60 min), "
-                "then couple to its antibody (~2:1, 4 °C 4 h/overnight)", StepKind.BINDING,
+    loading = graph.input("loading_conditions", "adapters 45 µM, annealed 95 °C 5 min then "
+                          "0.1 °C/min to 25 °C; loading in glycerol, RT 60 min; antibody "
+                          "coupling ~2:1, 4 °C 4 h or overnight", MaterialKind.CONDITION,
+                          source=PUBLISHED)
+    graph.react("load_and_couple", "Load each A/B adapter pair onto pA–Tn5, then couple it "
+                "to its antibody", StepKind.BINDING,
                 ((adapters, InputRole.TEMPLATE), (pa_tn5, InputRole.CATALYST),
-                 (antibodies, InputRole.SELECTION)), (coupled,), changes_molecule=False)
+                 (antibodies, InputRole.SELECTION), (loading, InputRole.CONDITION)),
+                (coupled,), changes_molecule=False)
     his_beads = graph.input("his_tag_beads", "Dynabeads His-Tag pulldown, 300 mM imidazole "
                             "elution, Amicon buffer exchange", MaterialKind.SELECTION)
     complexes = graph.product("ab_pa_tn5", "purified Ab·pA–Tn5 complexes", MaterialKind.MOLECULAR,
@@ -244,8 +256,11 @@ def protocol_graph():
         primary=True)
     bound = graph.product("bound_nuclei", "cells with bound and unbound Ab·pA–Tn5 complexes",
                           MaterialKind.MOLECULAR, state=nuclei.state)
-    graph.react("target_chromatin", "Bind complexes overnight at 4 °C in Dig-wash + 2 mM EDTA",
-                StepKind.BINDING, ((nuclei, InputRole.TEMPLATE), (complexes, InputRole.STRUCTURAL)),
+    binding = graph.input("binding_conditions", "overnight at 4 °C in Dig-wash + 2 mM EDTA",
+                          MaterialKind.CONDITION, source=PUBLISHED)
+    graph.react("target_chromatin", "Bind complexes to their chromatin epitopes",
+                StepKind.BINDING, ((nuclei, InputRole.TEMPLATE), (complexes, InputRole.STRUCTURAL),
+                                   (binding, InputRole.CONDITION)),
                 (bound,), changes_molecule=False)
     washes = graph.input("target_washes", "three washes (bulk: Dig-med on magnet; single-cell: "
                          "Dig-wash, 600 g pelleting)", MaterialKind.SELECTION)
@@ -286,15 +301,23 @@ def protocol_graph():
     graph.discard(protein_waste, "phenol phase and supernatants are discarded")
     hifi = graph.input("nebnext_hifi", "NEBNext HiFi 2x PCR Master Mix", MaterialKind.CATALYST)
     bulk_forward = graph.input(
-        "bulk_forward", "barcoded i5 PCR primer (sequence not in inspected sources)",
+        "bulk_forward", "barcoded i5 PCR primer (inferred Nextera S5xx form)",
         MaterialKind.OLIGO, inferred=True,
-        source="Published STAR Methods name the bulk PCR primers. Published Table S1 lists loading "
-               "and sequencing oligos.")
+        state=Construct([seg("P5 arm", il.P5, "p5", inferred=True),
+                         seg("i5 sample index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                             feature=feature("sample_index_i5", "sample_index", "unknown")),
+                         seg("S5 arm (Read1 5′ end)", nx.S5, "me", inferred=True)],
+                        "barcoded i5 PCR primer (inferred)"),
+        source=BULK_PRIMER_BASIS)
     bulk_reverse = graph.input(
-        "bulk_reverse", "barcoded i7 PCR primer (sequence not in inspected sources)",
+        "bulk_reverse", "barcoded i7 PCR primer (inferred Nextera N7xx form)",
         MaterialKind.OLIGO, inferred=True,
-        source="Published STAR Methods name the bulk PCR primers. Published Table S1 lists loading "
-               "and sequencing oligos.")
+        state=Construct([seg("P7 arm", il.P7, "p7", inferred=True),
+                         seg("i7 sample index", "N" * 8, "cbc", placeholder=True, inferred=True,
+                             feature=feature("sample_index_i7", "sample_index", "unknown")),
+                         seg("S7 arm (Read2 5′ end)", nx.S7, "me", inferred=True)],
+                        "barcoded i7 PCR primer (inferred)"),
+        source=BULK_PRIMER_BASIS)
     filled = graph.product("gap_filled", "gap-filled antibody-coded fragments",
                            MaterialKind.MOLECULAR, state=GAP_FILLED)
     carried_forward = graph.product("bulk_forward_carried", bulk_forward.label, MaterialKind.OLIGO,
@@ -303,21 +326,34 @@ def protocol_graph():
                                     inferred=True)
     carried_mix = graph.product("bulk_hifi_carried", "NEBNext HiFi mix in the same tube",
                                 MaterialKind.CATALYST)
-    graph.react("gap_fill", "Fill the 9-nt Tn5 gaps: 72 °C 5 min in the assembled PCR",
+    gap_fill_heat = graph.input("gap_fill_heat", "72 °C 5 min before denaturation",
+                                MaterialKind.CONDITION, source=PUBLISHED)
+    graph.react("gap_fill", "Fill the 9-nt Tn5 gaps in the assembled PCR",
                 StepKind.EXTENSION,
                 ((extracted, InputRole.TEMPLATE), (bulk_forward, InputRole.STRUCTURAL),
-                 (bulk_reverse, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)),
+                 (bulk_reverse, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST),
+                 (gap_fill_heat, InputRole.CONDITION)),
                 (filled, carried_forward, carried_reverse, carried_mix))
     amplified = graph.product("bulk_amplified", FINAL_LIBRARY.name + " (in PCR mix)",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("bulk_pcr", "INFERRED — barcoded i5/i7 primer arms not printed; PCR: 98 °C 30 s; 17 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min",
+    bulk_cycling = graph.input("bulk_pcr_cycling", "98 °C 30 s; 17 cycles of 98 °C 10 s and "
+                               "63 °C 30 s; 72 °C 1 min", MaterialKind.CONDITION, source=PUBLISHED)
+    graph.react("bulk_pcr", "INFERRED primer arms — add P5/i5 and i7/P7 by PCR",
                 StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
-                 (carried_reverse, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
+                 (carried_reverse, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST),
+                 (bulk_cycling, InputRole.CONDITION)), (amplified,),
+                geometry=PCRGeometry.exact(
                     GAP_FILLED,
-                    reason="The barcoded i5/i7 amplification primers are not printed in the inspected "
-                           "sources; the P5/i5 and i7/P7 arms are inferred from the custom index primers."))
+                    PCRPrimer("barcoded i5 primer (inferred Nextera S5xx)", BULK_I5_PRIMER,
+                              len(nx.S5), inferred=True),
+                    PCRPrimer("barcoded i7 primer (inferred Nextera N7xx)", BULK_I7_PRIMER,
+                              len(nx.S7), inferred=True),
+                    statement="INFERRED. The STAR Methods amplify with \"barcoded i5 and i7 primers\" "
+                              "but neither the paper nor published Table S1 prints them. Every Table S1 "
+                              "A oligo begins with the Nextera S5 sequence and every B oligo with S7, so "
+                              "the primers are drawn as the standard Illumina Nextera S5xx/N7xx index "
+                              "primers (P5–i5–S5, P7–i7–S7); the per-sample index pairs are not reported."))
     ampure = graph.input("ampure_bulk", "1.1x AMPure XP, two 80% ethanol washes", MaterialKind.SELECTION)
     bulk_library = graph.product("bulk_library", FINAL_LIBRARY.name,
                                  MaterialKind.LIBRARY, state=FINAL_LIBRARY)
@@ -471,7 +507,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "loaded_ab_adapters", "pa_tn5", "coded_antibodies", "load_and_couple",
         "his_tag_beads", "purify_complexes", "nuclei", "target_chromatin", "target_washes",
-        "wash_unbound", "magnesium",
+        "wash_unbound", "magnesium", "loading_conditions", "binding_conditions",
+        "gap_fill_heat", "bulk_pcr_cycling",
         "tagment", "split_branches", "stop_extract", "extract_dna", "nebnext_hifi",
         "gap_fill", "bulk_forward", "bulk_reverse", "bulk_pcr", "ampure_bulk", "bulk_cleanup",
         "bulk_qc_allocation", "bulk_sample_qc", "bulk_sequencing_library",

@@ -18,9 +18,9 @@ The private graph selects one475µl tube as a scoped route. The other source475�
 
 Input-only, RNaseH/control and delayed-bisulfite variants are identified in the source but not fully modeled here. They are not additional counted protocols, nor silently merged into the standard IP route. The source RNaseH matched experiment physically splits one sample, whereas study replicates use independent dishes.
 
-🟡 `SelectedDeamination` is an inferred, caller-selected DNA C-to-U witness. Its physical product retains U; a separate reported-reference view uses T. It neither converts RNA nor predicts accessibility, hybrid protection, methylation or conversion efficiency. Bismark conversion/read filtering is computational, not physical disappearance. No finished schematic or accepted missing-information claim.
+🟡 `SelectedDeamination` is an inferred, caller-selected DNA C-to-U witness. Its physical product retains U; a separate reported-reference view uses T. It neither converts RNA nor predicts accessibility, hybrid protection, methylation or conversion efficiency. Bismark conversion/read filtering is computational, not physical disappearance. No accepted missing-information claim.
 
-Open scope: historical Pico-MethylSeq guide/revision; Yu2003 non-denaturing mapping and Hayatsu2004 conversion original scopes. No linked original is presumed unavailable merely because it was deferred.
+The former open scope (Pico Methyl-Seq revision, Yu 2003 and Hayatsu 2004) was reviewed on 2026-12-20; see "Hold review" below.
 
 ## DRIP-seq predecessor
 
@@ -94,3 +94,38 @@ exact MCF-7 control record SRX2815780 / SRR5547798 now reports two fixed
 unassigned. The 101-base stored fields and published 100-base acquisition
 remain distinct. Historical Pico Methyl-Seq oligos, native primer contacts,
 the physical index length and linked source details remain open. [Published Methods](https://elifesciences.org/articles/28306) · [SRA control](https://www.ncbi.nlm.nih.gov/sra/SRR5547798)
+
+## Hold review (2026-12-20)
+
+Sources read: published eLife v2 Methods lines 514–546 and 584–596; Zymo Pico Methyl-Seq
+manual D5455/D5456 v1.2.0 (whole manual, fetched as `source_pdf_d19def3c2c975e7b262f.pdf`);
+Ginno et al. 2012 PMC3319272 Experimental Procedures (`PMC3319272_PMC3319272.xml.txt`,
+line 113); Hayatsu et al. 2004 Proc. Jpn. Acad. B 80:189 (J-STAGE PDF,
+`source_pdf_43768e7a9a34dcd0f492.pdf`), Materials and methods.
+
+- 🟢 Methods line 588: the kit's library steps "amplified our DNA and used random priming to
+  add indexes to our DNA library that are compatible with Illumina's TruSeq technology".
+  The study omits only the kit's bisulfite section; it does not change the library chemistry.
+- 🟢 Zymo manual v1.2.0: compatible with Illumina TruSeq chemistries on HiSeq/MiSeq;
+  Section 5 uses one Index Primer stock; Appendix item 6 says the library is
+  non-directional; item 7 recommends trimming leading bases; item 8 lists six indexes
+  A–F equal to Illumina TruSeq indexes 2, 4, 5, 6, 7 and 12.
+- 🟡 Under the 2026-12-20 vendor-chemistry rule, v1.2.0 stands in for the study's
+  unrecorded kit revision. The final library is drawn as an inferred TruSeq single-index
+  construct: P5–Read 1 site–random-primer-derived bases–insert–random-primer-derived
+  bases–Read 2/index-read site–6-base i7 index–P7, with TruSeq sequences from `illumina`.
+  Read 1, Index 1 and Read 2 contacts are computed on that construct.
+- 🔴 Not disclosed: the PrepAmp and LibraryAmp primer bodies, which end LibraryAmp adds
+  before index PCR, the random-primer length and the study's index member. These stay
+  placeholders and are recorded as open questions (`PCR_PRIMER_EXCEPTIONS`), not absence claims.
+- 🟢 Ginno 2012: DRIP uses the same five restriction enzymes and S9.6 capture without
+  denaturation, delegating to MeDIP (Weber 2005). bisDRIP-seq gives its own complete IP
+  conditions (Protein G Dynabeads, washes, on-bead NaOH completion), which the graph follows.
+  Ginno's ligated Illumina library does not apply.
+- 🟢 Hayatsu 2004: supplies the preparation of concentrated ammonium/sodium bisulfite
+  solutions (pH 5.4, up to 10 M) and the rationale that high bisulfite speeds deamination.
+  bisDRIP-seq gives its own complete solution recipe; Hayatsu affects only how that stock
+  is prepared, not the drawn molecules.
+- Yu 2003 (Nat. Immunol. 4:442) is cited at lines 66, 70, 167 and 516 for the concept of
+  non-denaturing bisulfite R-loop mapping and the strand-asymmetry criterion. It is
+  background, not a procedural delegate; not read.

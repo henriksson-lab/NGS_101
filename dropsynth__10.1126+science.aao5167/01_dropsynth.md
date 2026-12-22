@@ -17,11 +17,9 @@ automatically fetched preprint files. Their sequences are excluded from active
 evidence: the published supplement must be inspected rather than silently
 replaced by the preprint supplement.
 
-The published Supplemental Information PDF is identified in the article, but
-its PMC download route is gated and the PMC Cloud licence record supplies only
-article XML/text, not that attachment. This is an unresolved access route, not
-evidence that the original source omits a sequence. Other legitimate publisher
-and author-copy routes remain to be checked before calling the source inaccessible.
+The published Supplemental Information PDF (`aao5167-plesa-sm.pdf`) and the Tables
+S8-S14 workbook (`aao5167_plesa-sm-tables-s8-s14.xlsx`) are now on disk and were read
+(see the 2026-12-20 section below); the earlier gated-route note is historical.
 
 ## Source-supported architecture
 
@@ -85,7 +83,7 @@ preprint files remain excluded; no primer was promoted from a filename or scrape
 result alone.
 
 The publisher's old supporting-material page did not return a readable original.
-The published SI remains unresolved; the preprint supplement stays excluded.
+(Historical: the published SI was obtained later; the preprint supplement stays excluded.)
 This pass covers the defining article and linked repository, not complete source
 review. Actual exposed capture ends, bead oligos, nick/release chemistry,
 fragment overlaps and cloning/sequencing branches remain deferred. A future graph
@@ -229,3 +227,27 @@ not establish specificity, occupancy, enrichment, assembly correctness or yield.
 The complete workflow displays unresolved claims rather than hiding them. Earlier
 notes-only/source-retrieval statements above describe historical passes. No absence
 claim or complete two-reader linked-source review is asserted.
+
+## 2026-12-20 pool oligos and primers (unresolved-primer removal)
+
+🟢 Table S8 (workbook sheet `S8_DHFR_oligos`, library 1, constructs 1 and 2) prints the
+four 230-nt array oligos per gene. Each carries, in order: a 15-mer pool primer site
+(`CGCAGGGTCCAGAGT`), an Nt.BspQI site plus one base, the 12-mer capture barcode
+(cp12mer-1 `ATATCAACGCCC` class for E. coli DHFR, cp12mer-2 for M. pneumoniae DHFR), the
+second Nt.BspQI site, ATGC padding, a BtsI site, the assembly fragment, a second BtsI site
+and the 15-mer reverse pool site (SI Fig. S23A layout). The model parses every oligo by this
+layout and refuses any that deviates. The capture barcode is therefore drawn with real bases
+and the bead barcode oligo carries its reverse complement (SI Table S6), replacing the earlier
+unknown 12-mer.
+
+🟢 The pool amplification primer pair of library 1 (repository `ampprimers-skpp15`,
+skpp15-6-F and skpp15-6-R) equals the first 15 and the reverse complement of the last 15
+bases of every library-1 oligo; the 20-mer assembly primers (repository `asmprimers-skpp20`,
+skpp-504-F and skpp-504-R, the "mod504" DHFR set) sit immediately outside NdeI and KpnI in the
+oligo bodies (verified against both Table S8 oligos). 🟡 Linking these repository files to the
+two drawn constructs is by sequence presence in Table S8, not by an explicit statement in the
+article. The per-oligo cut/overlap states for the remaining library members are not
+drawn; only constructs 1 and 2 are shown.
+
+🔴 Still not published: droplet occupancy and the distribution of assembly mix among droplets,
+the quantitative fate of the recovery remainder and bead remnant, and qPCR-derived cycle counts.

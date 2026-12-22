@@ -95,3 +95,7 @@ library route. Exact duplex assembly, occupied junctions and local
 barcode assignments remain open. The detailed implementations in ref. 8
 (Paul et al.) and ref. 31 (Keren-Shaul et al.) and the separate local workbook
 remain to be checked. [Original NIHMS supplement](https://www.ebi.ac.uk/biostudies/files/S-EPMC7234837/EMS86422-supplement-Supplementary_Materials_incl_Figures.pdf)
+
+## Source status, 2026-12-21
+
+Ref. 8 (Paul et al. 2015, published Cell supplement mmc1) prepares MARS-seq libraries as previously described by Jaitin et al. 2014 and adds no further chemistry. Ref. 31 (Keren-Shaul et al. 2017, https://doi.org/10.1016/j.cell.2017.05.018) is not in PMC, and the Cell route returned a Cloudflare challenge. The Supplementary Tables workbook is listed by BioStudies S-EPMC7234837, but the EBI file server refused connections during this round. The page stays disabled until both are read.

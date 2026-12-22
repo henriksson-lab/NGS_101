@@ -1,18 +1,21 @@
 """Protocol-owned source, molecular workflow and reaction graph for DisCo.
 
-The authors' EPFL bench protocol defines the displayed reaction conditions.
-The published Methods identify the bead lot and confirm the SMART primer and
-template-switch oligo. This model checks the first SMART primer extension on
-the copied TSO site, with the opposite bead-side site left sequence-unassigned.
+The EPFL bench protocol defines the displayed reaction conditions. The named
+bead and sequencing primer support the inferred SeqB capture interval. The
+cited Tn5 and Nextera sources support the tagmented end and indexed product.
 """
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from dataclasses import replace
+
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
+import nextera as nx
 import rt
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import chain, molecule, role
 from extended_protocols import Definition
 import seqprimers as sp
+from tagmentation import loaded_tn5_adapter
 
 DEFINITION = Definition('DisCo', '10.1038/s41592-021-01391-1', 'Bues et al., Nature Methods (2022)', 'Machine vision and multilayer valves deterministically co-encapsulate one low-input cell and one mRNA-capture bead; captured RNA is reverse-transcribed with template switching on barcoded beads, amplified by SMART PCR and tagmented into a 3′ RNA-seq library.', 'Read 1 (custom Drop-seq SeqB primer, 20 cycles) reports the bead-derived cell barcode and UMI; Read 2 (50 cycles) reports cDNA from the Tn5 end.', '01_disco.html')
 
@@ -23,7 +26,7 @@ AUTHOR_PROTOCOL = ("Bues, Biocanin, Pezoldt et al., DisCo step-by-step laborator
 # --- Oligos as printed in the author protocol, p. 2 "Required primers" ---------------
 # Source transcriptions, kept with their written modifications.
 TSO_AS_WRITTEN = "AAGCAGTGGTATCAACGCAGAGTGAATrGrGrG"
-PUBLISHED_METHODS = "Bues et al. 2022, published Methods, Material and reagent list items 2, 4 and 6–7"
+PUBLISHED_METHODS = "Bues et al. 2022, author-accepted Supplementary Methods, Material and reagent list items 3, 5 and 7"
 SMART_PCR_AS_WRITTEN = "AAGCAGTGGTATCAACGCAGAGT"
 P5_SMART_AS_WRITTEN = "AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGT*A*C"
 SEQB_AS_WRITTEN = "GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC"
@@ -54,9 +57,23 @@ def _decompose() -> None:
 
 _decompose()
 
-CELL_BARCODE = feature("cell_barcode", "cell_barcode", "unknown")
-UMI_FEATURE = feature("umi", "umi", "unknown")
+CELL_BARCODE = feature("cell_barcode", "cell_barcode", "random")
+UMI_FEATURE = feature("umi", "umi", "random")
 I7_FEATURE = feature("sample_index_i7", "sample_index", "unknown")
+BEAD_SOURCE = "Macosko et al. 2015, supplement Table S6 (Barcoded Bead SeqB and Read1CustomSeqB)"
+TAGMENT_SOURCE = "DisCo bench protocol, Tagmentation and enrichment PCR; Picelli et al. 2014, Transposome assembly in solution"
+INDEX_SOURCE = "Buenrostro et al. 2013, Supplementary Table 1, Ad2 indexing-primer family"
+AD2_BINDING = "GTCTCGTGGGCTCGGAGATGT"
+
+
+def bead_primer() -> Construct:
+    return Construct([
+        Segment("bead SMART handle", rt.SMART_HANDLE, "tso", inferred=True),
+        Segment("SeqB bead constant", PRIMER_3P, inferred=True),
+        Segment("cell barcode", "N" * 12, "cbc", placeholder=True, feature=CELL_BARCODE, inferred=True),
+        Segment("UMI", "N" * 8, "umi", placeholder=True, feature=UMI_FEATURE, inferred=True),
+        Segment("bead poly(T)", "T" * 30, inferred=True),
+    ], name="Capture oligo, SeqB bead interval")
 
 
 def tso() -> Construct:
@@ -79,11 +96,8 @@ def p5_smart_pcr() -> Construct:
 
 def first_smart_extension() -> PrimerExtension:
     template = Construct([
-        role("bead PCR handle; sequence unassigned"),
-        role("cell barcode", tag="cbc", molecular_feature=CELL_BARCODE),
-        role("UMI", tag="umi", molecular_feature=UMI_FEATURE),
-        role("bead poly(T)"),
-        role("antisense cDNA"),
+        *bead_primer(),
+        Segment("antisense cDNA", "X" * 48, placeholder=True),
         Segment("copied TSO junction", revcomp(TSO_LINKER + "GGG"), "tso", inferred=True),
         Segment("copied SMART handle", revcomp(SMART_PCR_AS_WRITTEN), "tso"),
     ], name="Bead-bound template-switched cDNA")
@@ -93,40 +107,86 @@ def first_smart_extension() -> PrimerExtension:
 
 
 FIRST_SMART_COPY = first_smart_extension()
+SECOND_SMART_COPY = PrimerExtension(
+    FIRST_SMART_COPY.product(), smart_pcr_primer(), len(SMART_PCR_AS_WRITTEN),
+    "The inferred bead-side SeqB handle gives the first daughter a reciprocal SMART contact.",
+)
+
+
+def ad2_primer() -> Construct:
+    return Construct([
+        Segment("P7", il.P7, "p7"),
+        Segment("i7 sample index", "N" * 8, "cbc", placeholder=True, feature=I7_FEATURE),
+        Segment("Ad2 annealing arm", AD2_BINDING, "s7"),
+    ], name="Buenrostro Ad2 family (index member unknown)")
+
+
+def transferred_adapter() -> list[Segment]:
+    return [Segment("Nextera B arm", nx.S7, "s7", inferred=True),
+            Segment("mosaic end", nx.ME, "me", inferred=True)]
+
+
+def tagmented_and_filled(template: Scene) -> tuple[Scene, Construct]:
+    """Follow the bead-end fragment at one representative staggered cut."""
+    amplicon = template.strands["top"].segs
+    insert = amplicon[len(bead_primer().segments)]
+    if not insert.placeholder or len(insert) <= nx.TAGMENTATION_GAP:
+        raise ValueError("The retained bead end must continue into the variable cDNA")
+    prefix = [*amplicon[:len(bead_primer().segments)],
+              Segment("retained cDNA", "X" * (len(insert) - nx.TAGMENTATION_GAP), placeholder=True)]
+    stagger = Segment("staggered cDNA", "X" * nx.TAGMENTATION_GAP, placeholder=True)
+    adapter = transferred_adapter()
+    bead_anchor = prefix[1].name
+    scene = Scene()
+    scene.strand("bead strand", prefix, label="Bead-derived strand with a recessed 3′ end")
+    scene.anneal("tagged strand", [*adapter, *complement_segments([*prefix, stagger])],
+                 to="bead strand", pair=(bead_anchor + "'", bead_anchor),
+                 label="Tn5 transfers the Nextera B arm to the opposing DNA 5′ end")
+    scene.anneal("ME partner", [Segment("ME complement", nx.ME_RC, "me")],
+                 to="tagged strand", pair=("ME complement", "mosaic end"), mod5="p",
+                 label="Separate mosaic-end partner")
+    scene.same_line("bead strand", "ME partner", inner_ends=False)
+    scene.footer("Nine bases separate the recessed 3′ end from the adapter partner", "bead strand")
+    return scene, Construct([*prefix, stagger, *complement_segments(adapter)],
+                            name="Bead-end strand after gap fill")
+
+
+def indexed_product(filled: Scene) -> tuple[Construct, StrandPCRGeometry]:
+    p5 = p5_smart_pcr()
+    ad2 = ad2_primer()
+    geometry = StrandPCRGeometry(filled, (
+        PCRStrandContact("bottom", "carried_p5_smart_pcr", p5, len(rt.SMART_HANDLE + PRIMER_3P)),
+        PCRStrandContact("top", "carried_i7_index_primer", ad2, len(AD2_BINDING)),
+    ), "The SeqB bead contact and the Ad2 contact face into the filled cDNA from opposite ends.")
+    forward, reverse = geometry.bindings()
+    opposite = reverse.product()
+    complete = PrimerExtension(opposite, p5, forward.anneal_nt, geometry.statement).product("Indexed DisCo bead-end library")
+    reciprocal = PrimerExtension(forward.product(), ad2, reverse.anneal_nt, geometry.statement).product()
+    if not PrimerExtension.matches_reference(reciprocal, Construct(complement_segments(complete.segments))):
+        raise ValueError("The two DisCo PCR products disagree at the library boundaries")
+    return complete, geometry
+
+
+def smart_duplex() -> Scene:
+    selected = SECOND_SMART_COPY.product()
+    bead = bead_primer()
+    copied_bead = Construct(selected.segments[:len(bead.segments)])
+    if not PrimerExtension.matches_reference(copied_bead, bead):
+        raise ValueError("The SMART duplex lost a bead-derived feature")
+    names = [*(part.name for part in bead), "antisense cDNA", "TSO junction", "copied SMART handle"]
+    parts = [replace(part, name=name) for part, name in zip(selected, names, strict=True)]
+    return Scene.duplex(parts, label="SMART-amplified bead-derived cDNA")
 
 SEQB = SPACER + rt.SMART_HANDLE + PRIMER_3P
 
 
 def seq_primers():
     return (sp.custom("Read 1", "Custom Drop-seq SeqB sequencing primer", SEQB,
-                      AUTHOR_PROTOCOL + ", p. 2 Required primers and Sequencing Strategy"),)
+                      AUTHOR_PROTOCOL + ", p. 2 and Sequencing Strategy"),
+            sp.NEXTERA["R2"], sp.NEXTERA["I1"])
 
 
-READ_LENGTHS = {"Read 1": 20}
-
-
-def final_library() -> Construct:
-    """Selected bead-end product of the P5 SMART PCR / i7 index-primer PCR.
-
-    The left end is the P5 SMART PCR primer (exact, printed). Its 3' AC must be
-    followed by bead-derived barcode/UMI/poly(T) sequence; the bead oligo itself is
-    not in the inspected originals, so those regions are roles. The right end is the
-    Tn5 p7|ME adapter extended by a Buenrostro i7 index primer; no bases are printed.
-    """
-    lib = Construct([
-        Segment("P5", il.P5, "p5"), Segment("spacer", SPACER, "r1"),
-        Segment("SMART handle", rt.SMART_HANDLE, "tso"), Segment("primer 3′ AC", PRIMER_3P),
-        role("cell barcode", tag="cbc", molecular_feature=CELL_BARCODE),
-        role("UMI", tag="umi", molecular_feature=UMI_FEATURE),
-        role("bead oligo(dT)-derived poly(T)"),
-        role("3-prime cDNA insert"),
-        role("Tn5 mosaic end + p7 adapter (bases not printed)"),
-        role("i7 sample index", tag="cbc", molecular_feature=I7_FEATURE),
-        role("P7 (from Buenrostro i7 index primer)"),
-    ], name="DisCo bead-end library")
-    if sp.locate(lib, seq_primers()[0]) is None:
-        raise ValueError("SeqB does not land on the DisCo library")
-    return lib
+READ_LENGTHS = {"Read 1": 20, "Read 2": 50}
 
 
 TITLE = DEFINITION.title
@@ -135,32 +195,19 @@ SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINIT
           f'. Displayed conditions follow the authors\' '
           f'<a href="https://www.epfl.ch/labs/deplanckelab/wp-content/uploads/2021/09/DisCo_protocol.pdf">'
           f'DisCo step-by-step laboratory protocol</a> (EPFL, Sep 2021).')
-SUMMARY = ("The bench protocol specifies a 20-base Read 1 for the bead-derived cell barcode "
-           "and UMI, and a 50-base Read 2 for cDNA. It names i7 without giving a cycle count. "
-           "Only the custom SeqB primer site is mapped. The opening template-switched cDNA retains "
-           "the identifiers from the capture bead and the copied TSO, whose origins are shown "
-           "in the full preparation.")
-CAVEAT = ("<b>Source scope.</b> Published Methods link the authors' bench protocol and "
-          "identify the ChemGenes bead lot 051917 (Macosko-10-11). The model derives the "
-          "first SMART primer extension from the published TSO and SMART primer. The "
-          "opposite bead-end priming footprint and the final library PCR geometry remain "
-          "sequence-unassigned. The bench PDF gives 0.7× AMPure for final library cleanup; "
-          "the journal reagent list gives 0.6× CleanPCR. The published item 7 text extraction "
-          "reads GCTGTCCGCGG and TATCAAGC within P5 SMART PCR. The bench PDF p. 2 "
-          "prints GCCTGTCCGCGG and TATCAACGC at those positions. The model uses the bench "
-          "sequence for its bench-protocol route. The ordered oligo for the journal experiments "
-          "remains unverified.")
-FINAL_LIBRARY = final_library()
-SEQ_PRIMERS = seq_primers()
-FINAL_CAPTION = ("Selected bead-end product: P5 SMART PCR primer (printed) — bead-derived cell barcode, "
-                 "UMI and poly(T) (bases not printed) — cDNA — Tn5 p7|ME end and i7 index (bases not printed).")
-SEQUENCING_INTRO = ("NextSeq, following Drop-seq specifications (author protocol, Sequencing Strategy): "
-                    "Read 1 = 20 bp primed by the custom Drop-seq SeqB primer; Read 2 = 50 bp. "
-                    "The SeqB site is computed on the printed P5 SMART PCR end.")
-SEQUENCING_ENDING = DEFINITION.endpoint
-SEQUENCING_UNAVAILABLE = ("Read 2 (50 cycles) and the i7 index read are named but their primers, the "
-                          "Tn5 p7|ME adapter bases and the i7 index-primer bases are not printed in the "
-                          "inspected sources; only the Read 1 SeqB landing is computed.")
+SUMMARY = (
+    "The capture bead contributes the cell barcode and UMI. Tn5 transfer, gap fill and "
+    "index PCR make the opposing library end."
+)
+CAVEAT = (
+    "The pictured bench preparation uses the SeqB-compatible interpretation of the named "
+    "ChemGenes bead. The companion journal recipe uses 0.6× CleanPCR for the final cleanup. "
+    "The bench preparation uses 0.7× AMPure."
+)
+SEQUENCING_UNAVAILABLE = (
+    "The selected barcode, Ad2 index member and Index 1 acquisition remain unassigned. "
+    "The Read 2 and Index 1 footprints show compatible sites on the reconstructed Nextera end."
+)
 
 
 def oligos():
@@ -171,9 +218,11 @@ def oligos():
         row("SMART PCR primer", SMART_PCR_AS_WRITTEN, "cDNA amplification"),
         row("P5 SMART PCR", P5_SMART_AS_WRITTEN, "* = phosphorothioate; library PCR"),
         row("Custom Drop-seq SeqB sequencing primer", SEQB_AS_WRITTEN, "Read 1"),
-        "<small>All four as printed on p. 2 (Required primers) of the author protocol. The i7 index "
-        "primers are cited there only as Buenrostro et al., Nat. Methods 10, 1213 (2013); no bases "
-        "are printed.</small>",
+        row("Tn5 Nextera B transferred strand", nx.ADAPTOR_S7, "Picelli et al., transposome assembly"),
+        row("Tn5 mosaic-end partner", "[5′ phosphate]" + nx.ME_RC, "Picelli et al., transposome assembly"),
+        row("Ad2 index-primer family", il.P7 + "NNNNNNNN" + AD2_BINDING,
+            "Buenrostro et al., Supplementary Table 1. N8 is the variable printed index."),
+
     )
 
 
@@ -190,14 +239,13 @@ def workflow():
                                                  role("poly(T)"), role("cDNA"), role("SMART handle"))),
          "Maxima H− RT with the TSO; Exonuclease I; SMART PCR on eluted beads."),
         ("Tagment with p7|ME-loaded Tn5 and amplify with P5 SMART PCR + i7 index primer",
-         molecule("DisCo bead-end library", tuple(FINAL_LIBRARY.segments)),
+         molecule("DisCo bead-end library", (role("indexed bead-end cDNA"),)),
          "Only bead-end fragments carry the SMART handle followed by AC at the P5 side."),
     ))
 
 
 def protocol_graph() -> ProtocolGraph:
     d = DEFINITION
-    final = FINAL_LIBRARY
     article = f"{d.citation}; doi:{d.doi}"
     proto = AUTHOR_PROTOCOL
     graph = ProtocolGraph(d.title, authority=article)
@@ -258,17 +306,19 @@ def protocol_graph() -> ProtocolGraph:
                 (captured, emulsion_waste), source=proto)
     graph.discard(emulsion_waste, "flows through the bead-capture chip")
 
-    bead_primer = graph.input("bead_oligo_dt", "bead oligo(dT) primer carrying cell barcode and UMI (sequence not in inspected sources)",
-                              MaterialKind.OLIGO, source=proto,
-                              state=molecule("bead oligo(dT)", (role("bead PCR handle (not printed)", inferred=True), role("cell barcode"), role("UMI"), role("oligo(dT)"))))
+    bead_oligo = graph.input("bead_oligo_dt", "SeqB-compatible capture oligo interval, inferred for the named bead",
+                             MaterialKind.OLIGO, source=PUBLISHED_METHODS + "; " + BEAD_SOURCE,
+                             state=bead_primer(), inferred=True)
     rtase = graph.input("maxima_h", "Maxima H− reverse transcriptase (Maxima 5x RT buffer, Ficoll PM-400, dNTPs, RNase inhibitor)",
                         MaterialKind.CATALYST, source=proto)
     first = graph.product("first_strand", "bead-bound first-strand cDNA with 3′ non-templated C overhang",
                           MaterialKind.MOLECULAR, source=proto, inferred=True,
-                          state=molecule("first-strand cDNA", (role("bead oligo(dT)"), role("antisense cDNA"), role("CCC", inferred=True))))
+                          state=Construct([*FIRST_SMART_COPY.template.segments[:-2],
+                                           Segment("added cytosines", "CCC", inferred=True)],
+                                          name="Bead-derived first-strand cDNA"))
     graph.react("rt", "Reverse-transcribe on the cp-chip, 42 °C 90 min",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((captured, InputRole.TEMPLATE), (bead_primer, InputRole.STRUCTURAL),
+                ((captured, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
                  (rtase, InputRole.CATALYST)), (first,), source=proto,
                 reason="RT mix contains the TSO; the C-overhang intermediate is the standard template-switching inference, not printed.")
     tso_in = graph.input("tso", "Template Switch Oligo (rGrGrG)", MaterialKind.OLIGO,
@@ -317,9 +367,11 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.CATALYST)
     graph.declare_reviewed_scope((pcr_water.id,), proto + ", cDNA amplification")
     first_copy = FIRST_SMART_COPY.product("SMART-primed copy of bead-bound cDNA")
+    smart_template = Scene()
+    smart_template.strand("SMART daughter", list(first_copy), label=first_copy.name)
     first_pcr_copy = graph.product(
         "first_pcr_copy", "first SMART-primed strands in the cDNA PCR tube",
-        MaterialKind.MOLECULAR, state=molecule(first_copy.name, tuple(first_copy)),
+        MaterialKind.MOLECULAR, state=smart_template,
         chemical_state=first_copy, source=PUBLISHED_METHODS)
     original_beads = graph.product(
         "original_cdna_beads", "bead-bound original cDNA retained in the same PCR tube",
@@ -330,20 +382,18 @@ def protocol_graph() -> ProtocolGraph:
                  (kapa_rm, InputRole.CATALYST), (pcr_water, InputRole.CONDITION)),
                 (first_pcr_copy, original_beads, carried_smart, carried_mix),
                 geometry=FIRST_SMART_COPY, source=PUBLISHED_METHODS)
-    amplified_view = Scene()
-    amplified_view.strand("SMART copy", list(first_copy),
-                          label="Selected SMART-derived cDNA strand")
-    amplified_view.strand("original beads", list(FIRST_SMART_COPY.template),
-                          label="Co-carried bead-bound parent strand")
+    amplified_view = smart_duplex()
     amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads",
-                              MaterialKind.MOLECULAR, state=amplified_view, source=proto)
-    graph.react("cdna_pcr", "Continue the same SMART PCR (total: 4 cycles at 65 °C anneal + 15–19 cycles at 67 °C)", StepKind.PCR,
+                              MaterialKind.MOLECULAR, state=amplified_view, source=proto, inferred=True)
+    graph.react("cdna_pcr", "Continue the same SMART PCR from the copied bead handle", StepKind.PCR,
                 ((first_pcr_copy, InputRole.TEMPLATE), (original_beads, InputRole.TEMPLATE),
                  (carried_smart, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)),
                 (amplified,), source=proto,
-                geometry=PCRGeometry.unavailable(
-                    first_pcr_copy.state, symmetric_species=True,
-                    reason="The initial TSO-side copy is computed above. The author bench protocol lists SMART PCR and P5 SMART PCR separately and uses SMART PCR at this cDNA stage. The opposite bead-side footprint remains unassigned; the later P5 SMART PCR oligo cannot fill that gap."))
+                geometry=StrandPCRGeometry(
+                    smart_template,
+                    (PCRStrandContact("SMART daughter", carried_smart.id,
+                                      smart_pcr_primer(), len(SMART_PCR_AS_WRITTEN)),),
+                    SECOND_SMART_COPY.statement, template_id=first_pcr_copy.id, symmetric_species=True))
     recovery_source = proto + ", cDNA amplification, steps 6–8"
     water = graph.input("bead_recovery_water", "Water for diluting the PCR before bead removal",
                         MaterialKind.CONDITION, source=recovery_source)
@@ -355,7 +405,7 @@ def protocol_graph() -> ProtocolGraph:
     bead_removal = graph.input("bead_removal", "Centrifuge capture beads before transferring supernatant",
                                MaterialKind.CONDITION, source=recovery_source)
     soluble = graph.product("soluble_cdna", "bead-free amplified cDNA", MaterialKind.MOLECULAR,
-                            state=first_pcr_copy.state, source=recovery_source)
+                            state=amplified.state, source=recovery_source)
     spent_beads = graph.product("spent_beads", "capture beads retaining bead-bound strands",
                                  MaterialKind.WASTE, state=original_beads.state, source=recovery_source)
     graph.react("remove_beads", "Separate the PCR supernatant from the capture beads",
@@ -372,15 +422,22 @@ def protocol_graph() -> ProtocolGraph:
                 ((soluble, InputRole.TEMPLATE), (ampure1, InputRole.SELECTION)), (cdna, small1), source=proto)
     graph.discard(small1, "left in the 0.6x supernatant")
 
-    tn5_adapter = graph.input("tn5_p7_me", "Tn5 loaded with p7|ME (bases not printed)", MaterialKind.ADAPTER, source=proto)
-    tn5 = graph.input("tn5", "in-house Tn5 (Picelli et al. 2014), 5x TAPS, 55 °C 6 min, 2 ng cDNA", MaterialKind.CATALYST, source=proto)
-    tagged = graph.product("tagmented", "tagmented cDNA fragments carrying p7|ME ends", MaterialKind.MOLECULAR, source=proto,
-                           state=molecule("tagmented cDNA", (role("bead PCR handle (inferred)", inferred=True), role("cell barcode"), role("UMI"),
-                                                            role("poly(T)"), role("cDNA"), role("Tn5 p7|ME end"))))
-    graph.react("tagment", "Tagment cDNA with p7|ME-loaded Tn5", StepKind.TAGMENTATION,
+    tn5_adapter = graph.input(
+        "tn5_p7_me", "Loaded Tn5 Nextera B adapter and mosaic-end partner",
+        MaterialKind.ADAPTER, source=TAGMENT_SOURCE, inferred=True,
+        state=loaded_tn5_adapter(transferred_adapter(), mosaic_end="mosaic end"))
+    tn5 = graph.input("tn5", "In-house Tn5 in TAPS buffer", MaterialKind.CATALYST, source=TAGMENT_SOURCE)
+    selected, filled = tagmented_and_filled(cdna.state)
+    tagged = graph.product("tagmented", "Staggered bead-end cDNA fragment",
+                           MaterialKind.MOLECULAR, source=TAGMENT_SOURCE, state=selected, inferred=True)
+    other_fragments = graph.product("other_tagged_fragments", "Tagmented fragments without the bead-side SMART contact",
+                                    MaterialKind.MOLECULAR, source=TAGMENT_SOURCE)
+    graph.react("tagment", "Transfer the Nextera B arm onto the opposing 5′ end", StepKind.TAGMENTATION,
                 ((cdna, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
-                (tagged,), source=proto,
-                reason="Drawn state is the bead-end fragment selected by the later P5 SMART PCR; TSO-end and internal fragments also form, their fate is not stated.")
+                (tagged, other_fragments), source=TAGMENT_SOURCE,
+                reason="The representative cut retains the bead-side contact required for the selected PCR product.")
+    graph.mark_terminal(Terminal(other_fragments.id, Disposition.UNRESOLVED,
+                                 "Their separate recovery and later molecular fates are unspecified."))
     sds = graph.input("sds_stop", "1.5 µL 0.2% SDS, RT 5 min", MaterialKind.CONDITION, source=proto)
     stopped = graph.product("tagmented_stopped", "SDS-stopped tagmentation", MaterialKind.MOLECULAR,
                             state=tagged.state, source=proto)
@@ -389,8 +446,8 @@ def protocol_graph() -> ProtocolGraph:
 
     p5s = graph.input("p5_smart_pcr", "P5 SMART PCR (two 3′ phosphorothioates)", MaterialKind.OLIGO,
                       state=p5_smart_pcr(), source=proto + ", p. 2")
-    i7 = graph.input("i7_index_primer", "i7 index primer (Buenrostro et al. 2013 set; bases not printed)",
-                     MaterialKind.OLIGO, source=proto)
+    i7 = graph.input("i7_index_primer", "Buenrostro Ad2 indexing-primer family",
+                     MaterialKind.OLIGO, state=ad2_primer(), source=INDEX_SOURCE)
     kapa = graph.input("kapa_hifi", "KAPA HiFi polymerase", MaterialKind.CATALYST, source=proto)
     pcr_dntp = graph.input("library_pcr_dntp", "dNTP stock for the indexed amplification master mix",
                            MaterialKind.MOLECULAR, source=proto,
@@ -407,8 +464,11 @@ def protocol_graph() -> ProtocolGraph:
                        source=proto), role)
         for reagent, role in library_reagents
     )
-    extended = graph.product("library_extended", "Tagmented substrate after the initial extension",
-                             MaterialKind.MOLECULAR, state=stopped.state, source=proto)
+    filled_duplex = Scene.duplex(filled.segments, label=filled.name)
+    extended = graph.product("library_extended", "Filled bead-end duplex",
+                             MaterialKind.MOLECULAR, state=filled_duplex, source=TAGMENT_SOURCE, inferred=True)
+    final, index_geometry = indexed_product(filled_duplex)
+    indexed_duplex = Scene.duplex(final.segments, label=final.name)
     extension_program = graph.input("library_initial_extension_program", "72 °C for 3 min",
                                     MaterialKind.CONDITION, source=proto)
     library_program = graph.input(
@@ -418,27 +478,26 @@ def protocol_graph() -> ProtocolGraph:
     )
     graph.declare_reviewed_scope((extension_program.id, library_program.id),
                                  proto + ", Tagmentation and enrichment PCR, step 8")
-    graph.react("library_initial_extension", "Initial extension at 72 °C in the assembled library PCR",
+    graph.react("library_initial_extension", "Copy the staggered cDNA and transferred adapter",
                 StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), *library_reagents, (extension_program, InputRole.CONDITION)),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=proto)
     pcr_product = graph.product("indexed_pcr", "indexed bead-end library PCR product", MaterialKind.MOLECULAR,
-                                state=final, source=proto)
-    graph.react("library_pcr", "Denature and run 16 cycles (63 °C anneal) with P5 SMART PCR + i7 index primer",
+                                state=indexed_duplex, chemical_state=final, source=proto, inferred=True)
+    graph.react("library_pcr", "P5 SMART and Ad2 primers complete the two library ends",
                 StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents, (library_program, InputRole.CONDITION)),
                 (pcr_product,), source=proto,
-                geometry=PCRGeometry.unavailable(
-                    extended.state,
-                    reason="P5 SMART PCR is printed. The native initial-extension product, bead-end contacts "
-                           "and i7 index-primer assignment remain open."))
+                geometry=index_geometry)
     ampure2 = graph.input("ampure_07x", "0.7x AMPure XP", MaterialKind.SELECTION, source=proto)
-    library = graph.product("library", "DisCo sequencing library", MaterialKind.LIBRARY, state=final, source=proto)
+    library = graph.product("library", "DisCo sequencing library", MaterialKind.LIBRARY,
+                            state=indexed_duplex, chemical_state=final, source=proto, inferred=True)
     small2 = graph.product("small_lib_waste", "short products and primers", MaterialKind.WASTE, source=proto)
-    graph.react("library_cleanup", "0.7x AMPure XP cleanup; BioAnalyzer/Fragment Analyzer", StepKind.CLEANUP,
+    graph.react("library_cleanup", "Retain the indexed library and remove short products", StepKind.CLEANUP,
                 ((pcr_product, InputRole.TEMPLATE), (ampure2, InputRole.SELECTION)), (library, small2), source=proto)
     graph.discard(small2, "left in the 0.7x supernatant")
     graph.sequence(library, SequencingPlan(
-        library=final, primers=SEQ_PRIMERS, acquired_roles=("Read 1",), read_lengths=READ_LENGTHS,
-        unassigned_roles=("Read 2", "Index 1 (i7)"), read_length_basis="recommended",
+        library=final, primers=seq_primers(), acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
+        read_uses={"Read 1": "extract", "Read 2": "include"},
+        unassigned_roles=("Index 1 (i7)",), read_length_basis="recommended",
         limitation=SEQUENCING_UNAVAILABLE))
 
     from_protocol("cp_chip_wash", "capture_beads", "bead_oligo_dt", "maxima_h", "rt", "tso",

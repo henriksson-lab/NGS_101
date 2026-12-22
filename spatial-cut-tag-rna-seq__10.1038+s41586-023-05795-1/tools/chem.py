@@ -156,24 +156,42 @@ def rna_xt_reference(source_copies):
  # the S7/ME side in this reference; read processing identifies its payload.
  return Construct([
   Segment('P7',il.P7,inferred=True),
-  role('unassigned i7 sequence'),
+  Segment('XT i7 (representative N701)',XT_I7,inferred=True,feature=XT_I7_FEATURE),
   *rna_xt_barcode_side(source_copies),
   role('transcript-derived DNA and distal cut unassigned'),
   Segment('Nextera XT mosaic end rc',nx.ME_RC,inferred=True),
   Segment('Nextera XT S5 rc',nx.S5_RC,inferred=True),
-  role('P5-side connector or index unassigned'),
+  Segment('XT i5 rc (representative N501)',revcomp(XT_I5),inferred=True,feature=XT_I5_FEATURE),
   Segment('P5 rc',revcomp(il.P5),inferred=True),
  ],name='INFERRED representative Nextera XT RNA library')
 
-def rna_xt_index_primer(name, flow_cell_arm, annealing_arm):
+def rna_xt_index_primer(name, flow_cell_arm, index, feat, annealing_arm):
  return Construct([
   Segment('Flow-cell arm',flow_cell_arm,inferred=True),
-  Segment('Example XT index window','N'*8,placeholder=True,inferred=True),
+  Segment('XT index ('+name+')',index,inferred=True,feature=feat),
   Segment('Template-binding arm',annealing_arm,inferred=True),
  ],name=name)
 
-RNA_XT_P5 = rna_xt_index_primer('N5xx reference',il.P5,nx.S5)
-RNA_XT_P7 = rna_xt_index_primer('N7xx reference',il.P7,nx.S7)
+# Nextera XT Index Kit members N501/N701 drawn as INFERRED representatives; the
+# study names Nextera XT indexing but not the members used.
+XT_I5='TAGATCGC'
+XT_I7='TCGCCTTA'
+XT_I5_FEATURE=feature('rna_xt_i5','sample_index','fixed',note='representative Nextera XT N501')
+XT_I7_FEATURE=feature('rna_xt_i7','sample_index','fixed',note='representative Nextera XT N701')
+RNA_XT_P5 = rna_xt_index_primer('N501 reference',il.P5,XT_I5,XT_I5_FEATURE,nx.S5)
+RNA_XT_P7 = rna_xt_index_primer('N701 reference',il.P7,XT_I7,XT_I7_FEATURE,nx.S7)
+
+def xt_transposome_scene():
+ # Standard Nextera adapters in the Nextera XT Amplicon Tagment Mix (INFERRED).
+ sc=Scene()
+ for key,outer in (('S5',nx.S5),('S7',nx.S7)):
+  sc.strand('XT '+key,[Segment('XT '+key+' outer arm',outer,inferred=True),
+                       Segment('XT '+key+' mosaic end',nx.ME,inferred=True)],
+            label='Nextera '+key+'–ME transferred strand')
+  sc.anneal('XT '+key+' rev',[Segment('XT '+key+' ME complement',nx.ME_RC,inferred=True)],
+            to='XT '+key,pair=('XT '+key+' ME complement','XT '+key+' mosaic end'),
+            label='ME complement',mod5='p')
+ return sc
 
 def rna_tagged(source_copies, reference=None):
  if reference is None:
@@ -426,26 +444,30 @@ def protocol_graph():
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)
  g.react('sample_rna','Take1ng fornativeXTpreparation',K.SAMPLING,((cdna,I.TEMPLATE),(mass,I.CONDITION)),(aliquot,excess),changes_molecule=False);unresolved(excess,'Unsampledsourcepreamp remainder; no physical discard prescribed.')
- xt=inp('xt','nativeATM-loaded adapters;ordered strands unassigned',M.ADAPTER);xtpol=inp('xt_tn5','NexteraXTATM/TagmentDNAbuffer55°C5min',M.CATALYST)
- tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged(free_template),((xt,I.STRUCTURAL),(xtpol,I.CATALYST)))
+ xt=inp('xt','INFERRED — Nextera XT ATM adapters: S5–ME and S7–ME with ME complement',M.ADAPTER,
+         xt_transposome_scene(),inferred=True)
+ xtpol=inp('xt_tn5','Tn5 transposase in Nextera XT Amplicon Tagment Mix',M.CATALYST)
+ xtcond=inp('xt_condition','Tagment DNA buffer, 55 °C for 5 min')
+ g.declare_reviewed_scope((xtcond.id,),SOURCE)
+ tagged=op('rna_tagment','Tagment the amplified cDNA with Nextera XT',K.TAGMENTATION,aliquot,rna_tagged(free_template),((xt,I.STRUCTURAL),(xtpol,I.CATALYST),(xtcond,I.CONDITION)))
  nt=inp('nt','NTbuffer5minRT')
  tagged=op('rna_stop','Neutralize nativeXT',K.QUENCHING,tagged,tagged.state,((nt,I.CONDITION),))
- fp=inp('rna_index_p5','INFERRED Nextera XT N5xx-compatible P5 primer',M.OLIGO,
+ fp=inp('rna_index_p5','INFERRED Nextera XT N501 index primer (representative)',M.OLIGO,
         RNA_XT_P5,inferred=True)
- rp=inp('rna_index_p7','INFERRED Nextera XT N7xx-compatible indexed P7 primer',M.OLIGO,
+ rp=inp('rna_index_p7','INFERRED Nextera XT N701 index primer (representative)',M.OLIGO,
         RNA_XT_P7,inferred=True)
  npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
  xt_reference=rna_xt_reference(free_template)
  tagged=amp('rna_index_pcr','Index the RNA library with Nextera XT primers',
             tagged,rna_tagged(free_template,xt_reference),fp,rp,npm)
  tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
- lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
+ lib=g.product('rna_library','Nextera XT-indexed RNA-derived library',M.LIBRARY,state=tagged.state)
  _measure_and_present_library(g, 'rna', tagged, lib, 'allocate_rna_qc')
  g.sequence(lib,SequencingPlan(library=xt_reference,primers=NEXTERA_READ_PRIMERS,
                       acquired_roles=('Read 1','Read 2'),
                       unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
                       read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract'},
-                      limitation='NovaSeq 6000 PE150. RNA preprocessing aligns Read 1 and extracts A/B coordinates and the UMI from Read 2. The source names Nextera XT and an indexed P7 primer. Compatible arm sequences come from the Illumina Nextera family; exact ordered primer stocks, junction coordinates, the P5-side index and acquired indexes remain unassigned.'))
+                      limitation='NovaSeq 6000 PE150. RNA preprocessing aligns Read 1 and extracts A/B coordinates and the UMI from Read 2. The source names Nextera XT and an indexed P7 primer. Arm sequences come from standard Nextera XT parts (inferred); N501/N701 are drawn as representative index primers because the paper does not list the members used or report index-read cycles.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)
  reviewed.append('dna_founders')

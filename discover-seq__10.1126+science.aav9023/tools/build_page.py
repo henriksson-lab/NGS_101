@@ -31,8 +31,9 @@ def render() -> str:
         'break. The six-base i7 identifies the sample library.</p>',
         panel(duplex_rows(plan.library, label="library", unpaired=placeholders), cls="long",
               caption=M.FINAL_CAPTION),
-        '<p>The diagram uses compatible TruSeq arms. Exact oligos in the '
-        'supplied PCR Primer Cocktail remain unassigned.</p>',
+        '<p>INFERRED — Illumina does not print the TruSeq ChIP adapter or PCR '
+        'Primer Cocktail orders. The diagram uses the standard full-length TruSeq '
+        'adapter arms, and the PCR Primer Cocktail is drawn as P5- and P7-end primers.</p>',
         '<h2>From MRE11-enriched chromatin to the sequencing library</h2>',
         '<p>MRE11 immunoprecipitation selects chromatin carrying the repair '
         'protein. The recovered DNA receives adapters and is copied into '

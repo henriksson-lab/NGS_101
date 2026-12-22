@@ -4,12 +4,14 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,revcomp,Scene,Segment,feature
 from illumina import P5,P7
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SourceDiscrepancy,SourceClaim,SequencingPlan,Terminal,Disposition,DetailView
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-TITLE='RASL-seq: selected purified-RNA route'
+TITLE='RASL-seq: purified-RNA route'
 AUTHORITY='AssociatedauthorMS PMC3325489.1/NIHMS368182, sourceplanning45–47/materials63–85/basicprotocol95–197. Oneoriginal; source-qualified historicalprotocol, notfinalpublished-body equivalence orabsenceaudit.'
 INDEX_ARM='TAGCTGATGCTACGACCACAGG'
+INDEX_READ_PRIMER=revcomp(INDEX_ARM)
 COLUMN_SOURCE = ('Associated RASL-seq Basic Protocol step 22 and MACHEREY-NAGEL '
                  'NucleoSpin Extract II January 2011 Rev. 11, §§2.3 and 5.')
 
@@ -25,38 +27,58 @@ def ligated_probe_reference(*, template_retained=False):
     s = Scene()
     s.strand('ligated probes', [
         Segment('P5-derived end', seq('p5'), inferred=True),
-        Segment('first target arm', 'N' * 20, placeholder=True),
-        Segment('second target arm', 'N' * 20, placeholder=True),
+        Segment('first target arm', 'N' * 20, placeholder=True, length_bp=20),
+        Segment('second target arm', 'N' * 20, placeholder=True, length_bp=20),
         Segment('index primer template', revcomp(INDEX_ARM), inferred=True),
     ], label='INFERRED ligated probe pair')
     s.junction('ligated probes', 'first target arm', 'second target arm', 'Probe junction')
     if template_retained:
         s.anneal('splint RNA', (
-            Segment('RNA opposite second target arm', 'N' * 20, placeholder=True),
-            Segment('RNA opposite first target arm', 'N' * 20, placeholder=True),
+            Segment('RNA opposite second target arm', 'N' * 20, placeholder=True, length_bp=20),
+            Segment('RNA opposite first target arm', 'N' * 20, placeholder=True, length_bp=20),
         ), to='ligated probes', pair=('RNA opposite first target arm', 'first target arm'),
                  label='Bead-captured RNA splint with adjacent probe contacts')
     return s
 
 def probe_end_inventory():
-    sc=Scene();sc.strand('donor',[Segment('source_3side_target','N'*20,placeholder=True,note='Source20nttargetarm;actualbasesunassigned'),Segment('source_index_arm','[index primer arm unassembled]',placeholder=True)],mod5='P')
-    sc.strand('acceptor',[Segment('source_P5_arm','[P5 primer arm unassembled]',placeholder=True),Segment('source_5side_target','N'*20,placeholder=True,note='Source20nttargetarm;actualbasesunassigned')])
+    """Co-retained probe pair before ligation, arms placed from the source probe design."""
+    sc = Scene()
+    sc.strand('acceptor', [
+        Segment('P5-derived end', seq('p5'), inferred=True),
+        Segment('first target arm', 'N' * 20, placeholder=True, length_bp=20,
+                note='Source 20-nt target arm; gene-specific bases chosen by the user'),
+    ], label='INFERRED — P5-arm probe with its free 3′ end', mod3='OH')
+    sc.strand('donor', [
+        Segment('second target arm', 'N' * 20, placeholder=True, length_bp=20,
+                note='Source 20-nt target arm; gene-specific bases chosen by the user'),
+        Segment('index primer template', revcomp(INDEX_ARM), inferred=True),
+    ], label='INFERRED — 5′-phosphorylated index-arm probe', mod5='P')
     return sc
+
+
+def ligation_ready():
+    """Adjacent probe ends on the RNA splint with the two joining ends marked."""
+    scene = adjacent_probe_contacts()
+    scene.ligation_end('acceptor', 'first target arm', kind='splinted', polarity='3-prime',
+                       owner='substrate', text='P5-arm probe 3′ OH')
+    scene.ligation_end('donor', 'second target arm', kind='splinted', polarity='5-prime',
+                       owner='adapter', text='index-arm probe 5′ phosphate')
+    return scene
 
 
 def adjacent_probe_contacts():
     scene = Scene()
     scene.strand('RNA', (
-        Segment('RNA opposite second target arm', 'N' * 20, placeholder=True),
-        Segment('RNA opposite first target arm', 'N' * 20, placeholder=True),
+        Segment('RNA opposite second target arm', 'N' * 20, placeholder=True, length_bp=20),
+        Segment('RNA opposite first target arm', 'N' * 20, placeholder=True, length_bp=20),
     ), label='Local target RNA interval')
     scene.anneal('acceptor', (
         Segment('P5-derived end', seq('p5'), inferred=True),
-        Segment('first target arm', 'N' * 20, placeholder=True),
+        Segment('first target arm', 'N' * 20, placeholder=True, length_bp=20),
     ), to='RNA', pair=('first target arm', 'RNA opposite first target arm'),
         label='Probe with the free DNA 3′ end', mod3='OH')
     scene.anneal('donor', (
-        Segment('second target arm', 'N' * 20, placeholder=True),
+        Segment('second target arm', 'N' * 20, placeholder=True, length_bp=20),
         Segment('index primer template', revcomp(INDEX_ARM), inferred=True),
     ), to='RNA', pair=('second target arm', 'RNA opposite second target arm'),
         label='5′-phosphorylated probe', mod5='P')
@@ -102,13 +124,17 @@ def protocol_graph():
             source=ligation_source)
     y = g.product('ligated', 'RNA-templated ligated DNA probes plus RNA, beads and companion molecules',
                   K.MOLECULAR,state=ligated_probe_reference(template_retained=True))
-    g.react('ligate', 'Resuspend the retained beads in ligation mix and incubate at 37 °C for 60 minutes',
+    incubation = g.input('ligation_incubation', 'Resuspend the beads; 37 °C for 60 minutes',
+                         K.CONDITION, source=ligation_source)
+    g.react('ligate', 'Join the adjacent probes on the RNA splint with T4 DNA ligase',
             S.LIGATION, ((template,R.TEMPLATE),(ret,R.STRUCTURAL),(lig,R.CATALYST),
-                         (buffer,R.CONDITION)), (y,), source=ligation_source,
-            geometry=AdapterLigationGeometry.unavailable(
-                'The retained RNA and co-carried DNA probes share one bead preparation. '
-                'The source names adjacent 20-nt probe arms and a 5′-phosphorylated donor. '
-                'The complete oligo orders and occupied contacts remain open.', template.state, ret.state))
+                         (buffer,R.CONDITION),(incubation,R.CONDITION)), (y,), source=ligation_source,
+            geometry=AdapterLigationGeometry.known(
+                'splinted', ligation_ready(),
+                statement='INFERRED from Strategic Planning (probe design) and Materials: the P5-arm probe '
+                          'ends in its 20-nt target arm with a free 3′ OH; the 5′-phosphorylated index-arm '
+                          'probe starts with the adjacent 20-nt target arm. The poly(A) RNA pairs both arms '
+                          'and holds the two ends at a nick. Target bases are user-designed per gene.'))
     x = y
     wash('ligation_washes','Source3washingbufferwashes')
     water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR,state=ligated_probe_reference());g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
@@ -176,22 +202,48 @@ def protocol_graph():
     g.declare_reviewed_scope(('rna', 'binding_cocktail', 'binding_components', 'hybridize',
                              'capture_washes', 'capture_washes_condition', 'retained_components'),
                             'Associated PMC3325489 Materials lines 63–85 and Basic Protocol steps 1 and 6–11.')
-    g.declare_reviewed_scope(('ligation_mix', 'ligation_mix_components', 'ligate'), ligation_source)
+    g.declare_reviewed_scope(('ligation_mix', 'ligation_mix_components', 'ligation_incubation', 'ligate'), ligation_source)
     g.declare_reviewed_scope(('ligation_washes', 'ligation_washes_condition', 'resuspend_water',
                              'release', 'aliquot'),
                             'Associated PMC3325489 Basic Protocol, steps 14–18.')
     g.declare_reviewed_scope(('pcr_mix', 'pcr_components', 'pcr', 'gel', 'other_wells', 'pool'),
                             'Associated PMC3325489 Materials line 85 and Basic Protocol steps 19–22.')
+    final = Construct(lib.state.strands['top'].segs, name='RASL-seq amplicon')
     g.sequence(lib, SequencingPlan(
+        library=final,
+        primers=(
+            sp.custom('Read 1', 'P5 primer', seq('p5'),
+                      'Associated Basic Protocol step 24: sequence 40 nt using the P5 primer'),
+            sp.custom('Index 1 (i7)', 'Index primer (reverse complement, inferred)', INDEX_READ_PRIMER,
+                      'Associated Basic Protocol step 25; orientation inferred from the amplicon',
+                      note='Reverse complement of the printed index primer sequence'),
+        ),
         acquired_roles=('Read 1', 'Index 1 (i7)'),
         read_lengths={'Read 1': 40},
-        read_uses={'Read 1': 'Ligated probe region', 'Index 1 (i7)': 'Seven-base sample code'},
-        limitation='The associated source describes the P5 read followed by stripping and re-priming '
-                   'for the barcode. The HiSeq 2000 guide revision history identifies October 2011 '
-                   'revisions J and K with different index setup changes. The guide edition used, complete '
-                   'historical primer sites and index read cycle count remain unassigned.',
+        read_uses={'Read 1': 'include', 'Index 1 (i7)': 'extract'},
+        limitation='The source reads 40 nt from the P5 primer, strips the product and re-primes for the '
+                   'seven-base code. The index cycle count is not stated. Standard HiSeq 2000 '
+                   'stripping and re-priming follow the Illumina manual of the period.',
     ))
-    g.add_source_item(SourceItem('selected',AUTHORITY,'Actualtarget-specificprobeDNAandRNA-splintedligationgeometryunassembled;noabsenceclaim.'));return g
+    g.annotate(SourceDiscrepancy(
+        'library', 'Index sequencing primer orientation',
+        (SourceClaim('Associated PMC3325489 Materials, PCR primers',
+                     'Prints the index primer sequence as 5′-TAGCTGATGCTACGACCACAGG-3′, the 3′ arm of the '
+                     'bar-coding primer.'),
+         SourceClaim('Associated PMC3325489 Basic Protocol step 25 and Figure 1 legend',
+                     'Primes the flow cell with the index primer to sequence the bar-code region.')),
+        'The drawn index read starts from the reverse complement, 5′-' + revcomp(INDEX_ARM) + '-3′, '
+        'which anneals to the strand retained for Read 1 and extends into the seven-base code.',
+        'In the 114-base amplicon the printed sequence lies between the code and the target arms. '
+        'An oligo with the printed sequence would extend into the target arms rather than the code.',
+        'The source does not print the index sequencing primer separately. The name may refer to '
+        'the primer site rather than the oligo; the actual stock remains unassigned.'))
+    g.add_source_item(SourceItem('selected',AUTHORITY,'Actualtarget-specificprobeDNAandRNA-splintedligationgeometryunassembled;noabsenceclaim.'))
+    g.cover_source_item(SourceCoverage('selected', 'modelled', 'ligate',
+        'Planning (probe design), Materials, Basic Protocol steps 6–25 and Figure 1 reread on 2026-12-20. '
+        'The probe arms, 5′ phosphate, RNA-splinted nick, PCR primers and 114-base amplicon are modelled. '
+        'Gene-specific 20-nt target arms are designed by the user and stay variable.'))
+    return g
 
 PAGE_FILE = 'rasl-seq.html'
 
@@ -200,11 +252,9 @@ def render_page():
     from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
-    graph = protocol_graph()
-    plan = graph.sequencing['library']
+    graph = protocol_graph().require_publishable()
     retained = Workflow(MolecularState(
         'Polyadenylated RNA with adjacent DNA probes',
         tuple(graph.materials['capture_washes_kept'].state.rows())), track_graph=False)
@@ -221,17 +271,19 @@ def render_page():
     ):
         state = graph.materials[key].state
         retained.react(action, state.rows(), name=action, note=caption)
+    readout = SequencingReadout(
+        'library',
+        caption='INFERRED — 114-base RASL-seq amplicon with the P5 and index read primers',
+        note='Read 1 starts from the P5 primer and covers the 40 bases of the two joined target arms, '
+             'which identify the probe pair and thus the transcript. The index read starts from the '
+             'inferred reverse complement of the printed index primer and reads the seven-base sample '
+             'code. Target-arm bases differ for every probe pair and are shown as variable.')
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
         '<p>RASL-seq uses polyadenylated RNA to bring two DNA probes together. '
         'Sequencing counts the resulting DNA probe pairs to measure selected transcripts.</p>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'], 'Two joined target-specific DNA probe arms', 'include'),
-            read_spec('Index 1 (i7)', None, 'Seven-base sample code read after stripping and re-priming', 'demultiplex'),
-        ), 'Acquisitions described in the associated Basic Protocol.'),
-        '<p>The index cycle count, historical flow-cell contacts and actual target-specific probe sequences remain open.</p>',
+        '<p><a href="01_chem.html">Research notes</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the RNA-splinted probes to the indexed DNA library</h2>',
         workflow_panel(retained),
         '<details><summary>Full probe capture, library pooling and quality check</summary>',
@@ -239,7 +291,9 @@ def render_page():
         '</details>',
         '<details><summary>Primer sites on the released DNA and its first copy</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details></main>',
+        '</details>',
+        readout.render(graph),
+        '</main>',
     ))
 
 
@@ -269,5 +323,6 @@ def selftest():
         import re
         normalized=re.sub('[^ACGTNX]','',source.path.read_text().upper()).replace('X','N')
         for name in ('p5','barcode','index_read'):c('Whole'+name+'againstselectedoriginal',seq(name)in normalized,True)
-    c('Privatepartialgraph',bool(g.publication_problems()),True);c.report()
+    c('Step 21 amplicon length follows from the source primers and probe arms',len(g.sequencing['library'].library),114)
+    c.report()
 if __name__=='__main__':selftest()

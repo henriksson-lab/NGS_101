@@ -75,3 +75,20 @@ The published Sequencing and Read processing sections specify 150-base paired-en
 ### Checkpoint 3740 source follow-up
 
 The three duplicate PMC Cloud manifest entries share the same source URLs and checksums as the already reviewed article PDF, article XML and published supplementary PDF. The checklist now points those aliases to the inspected canonical files. [PMC4748824 source record](https://pmc.ncbi.nlm.nih.gov/articles/PMC4748824/)
+
+## Publication repair — 2026-12-21
+
+The Perrin et al. 2004a/b citations were rechecked: the defining article cites them
+once, as a parallel to conventional circular RT-PCR tail analysis. The circTAIL Methods
+and Supplementary Method steps 1–12 specify every drawn reaction and delegate none to
+Perrin et al., so these are outside the procedural scope (no longer a blocker).
+
+- 🟢 The open route now follows the co1 replicate-a library: RNA circularization, the
+  gene-specific RT primer across the junction, and PCR with the printed Table S1 primers.
+  The full graph with workups, five PCR aliquots and pooling is in a closed disclosure.
+- 🟡 TruSeq Read 1 and Read 2 land on the P5/Read 1 and Read 2 tails of the printed
+  primers (computed); each mate reads its 4–6-nt diversity offset first. The index-read
+  settings are not reported; the sample barcode is printed in the indexed forward primer.
+- Reaction conditions (ligation volume/time/ATP; 33 or 32 PCR cycles) moved from step
+  labels into condition inputs.
+- The junction and tail remain placeholders: they are the measured variable.

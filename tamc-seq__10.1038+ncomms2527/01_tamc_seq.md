@@ -90,3 +90,21 @@ sites remain open. [Associated manuscript and genomic library Methods](https://p
 
 The period guide identifies PCR Primer 1.1 and Primer 2.1, and the obsolete Genomic DNA oligo listing supplies their complete reference orders. Primer 2.1 pairs across the right adapter and adjacent genomic dA. Its daughter provides a contact to Primer 1.1. The copied library carries ordinary C at the selected site. The study stock and native occupancies remain unassigned. The 51-base tags are mapped and computationally extended for regional counts against the independent input. The named MeDIP and bisulfite comparison accessions leave the TAmC library archive unassigned.
 [illumina legacy genomic document v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+
+## Standard Illumina genomic DNA ends and C1 capture (2026-12-20 review)
+
+🟢 The version of record (Nature Communications 4:1517, publisher PDF fetched 2026-12-20,
+`source_pdf_0e04c0be5fe418697218.pdf`) agrees with the NIHMS manuscript Methods: 25 ng enriched DNA
+was end-repaired, adenylated and ligated to the Illumina Genomic DNA adapter oligo mix following the
+standard Illumina ChIP-Seq protocol, gel-selected at ~200–350 bp, amplified for 18 cycles and read
+as 51-base single reads on the HiScan. The click and pulldown are "processed according to the
+previous protocol 26 (Supplementary Methods)"; Supplementary Methods S14 then spell out the 150 µM
+disulfide DBCO-biotin click, Dynabeads MyOne Streptavidin C1 immobilization per the manufacturer and
+100 mM DTT release. Reference 26 (hMe-Seal, Song et al. 2011, reviewed in its own protocol
+directory) uses a monomeric avidin column, so the explicit TAmC C1 and DTT steps govern.
+
+🟡 Under the 2026-12-20 rule for standard vendor chemistry, the graph draws the Illumina Genomic DNA
+adapter, PCR Primers 1.1/2.1 and Genomic DNA Sequencing Primer from Illumina document 1000000002694
+v22 as inferred, with no exact kit revision, and the C1 bind/wash from the vendor guide. The PCR is
+placed exactly: Primer 1.1 on the 33-base Read 1 arm, the whole of Primer 2.1 on the phosphorylated
+adapter strand plus the adjacent dA. The scraper found no printed study oligos.

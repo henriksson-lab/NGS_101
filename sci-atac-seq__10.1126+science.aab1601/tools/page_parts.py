@@ -38,7 +38,7 @@ def preamble(protocol: str, *, complete: bool = False,
     if caveat is None and protocol == S.SCI15:
         caveat = ('<div class="caveat"><b>Inferred PCR indices.</b> The 2015 Supplementary Materials (Materials and Methods, “Sample Processing”) amplify 20 cycles “while incorporating standard Nextera library barcodes following the protocol described in” Adey 2014 and Amini 2014, and state that after the first three experiments the authors “switched to a set of 10bp library barcodes that were otherwise identical to the standard Nextera library adapters”. No PCR-primer bases are printed. Dotted 8-nt PCR indices draw the standard Nextera-kit variant of the first three experiments (8-bp length and four-part barcode order also in the authors’ GEO record GSM1647121); the later 10-nt variant is not drawn. Tn5 release, gap fill and PCR mix follow the cited Amini 2014 protocol by reference. '
                   '<b>Inferred Index 2 priming.</b> The supplement sequences on a MiSeq (v2 300-cycle kit, paired 51-bp reads, custom recipe) with custom primers “as described in” Adey 2014 and Amini 2014; Amini prints no Index 2 primer, so the i5 read is drawn from the flow-cell P5 oligo, reading PCR i5 before the Tn5 i5. Index-read cycle numbers are not stated. '
-                  '<b>Published predecessor correction:</b> <a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx">Amini 2014 Supplementary Table 4</a>, Correction Notice and corrected rows 1–5, reports that its original online table omitted the first five indexed Tn5 oligos; they were restored on 20 May 2015. Their corrected 8-base i5 values are TATAGCCT, ATAGAGGC, CCTATCCT, GGCTCTGA and AGGCGAAG. The model uses Amini’s shared Tn5 architecture with an unspecified first-well index; the 2015 experiment-specific members remain unassigned. The inferred standard Nextera PCR primers land on the s5 and s7 intervals of the gap-filled fragment.</div>')
+                  '<b>Published predecessor correction:</b> <a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx">Amini 2014 Supplementary Table 4</a>, Correction Notice and corrected rows 1–5, reports that its original online table omitted the first five indexed Tn5 oligos; they were restored on 20 May 2015. Their corrected 8-base i5 values are TATAGCCT, ATAGAGGC, CCTATCCT, GGCTCTGA and AGGCGAAG. The model uses Amini’s shared Tn5 architecture with an unspecified first-well index; the 2015 supplement does not list the experiment-specific members. The inferred standard Nextera PCR primers land on the s5 and s7 intervals of the gap-filled fragment.</div>')
     caveat = caveat or ""
     complete_attr = ' data-protocol-complete="true"' if complete else ""
     return f'''<div class="wrap"{complete_attr}><h1>{title} &mdash; combinatorial single-cell chromatin accessibility</h1>
@@ -63,7 +63,7 @@ def two_oligos(protocol: str, *, pcr_n: int | None = None,
 def final_panel(protocol: str) -> str:
     lib = S.library(protocol)
     caption = "Final four-part cell-barcode library."
-    if protocol == S.SCI15: caption = "INFERRED — final library using the compatible 8-nt PCR-index layout; dotted indices are unassigned."
+    if protocol == S.SCI15: caption = "INFERRED — final library using the compatible 8-nt PCR-index layout; dotted indices are well-specific members that the 2015 supplement does not list."
     if protocol == S.SCI3: caption = "Final three-level library assembled from Supplementary Table S7."
     return panel([strand_row(lib), strand_row(lib, "bottom"), *annotation_rows(lib)], caption=caption)
 
@@ -206,8 +206,8 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                 PCRPrimer("P7 index primer", p7_sequence, len(nx.S7), inferred=True),
                 statement=("The 2015 supplement specifies standard Nextera barcodes for the first "
                            "three experiments. The inferred primer design lands on the s5 and s7 "
-                           "intervals of the gap-filled transferred strands. Index members remain "
-                           "unassigned."))
+                           "intervals of the gap-filled transferred strands. The supplement does not "
+                           "list the index members."))
         else:
             geometry = PCRGeometry.exact(
                         final, PCRPrimer("P5 index primer", p5_sequence),
@@ -278,7 +278,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                         "Index 2 (i5)": "extract_and_demultiplex", "Read 2": "include"}
                        if protocol == S.SCI15 else {}),
             limitation=("The reported index reads cover both Tn5 and PCR barcodes. Their total "
-                        "cycle counts are unassigned." if protocol == S.SCI15 else "")))
+                        "cycle counts are not stated in the 2015 supplement or its cited methods." if protocol == S.SCI15 else "")))
         reviewed.extend([
             "indexed_transposomes", "tn5", "tagment", *pool_reviewed,
             "second_sort", "redistribute", "lysis", "lyse", "gap_polymerase", "gap_fill", "p5_index_primer", "p7_index_primer",
@@ -338,8 +338,8 @@ def render_page(protocol: str, out: Path | None = None, *,
         readout = PrimerBindingSection(
             "sequencing_library", "Sequencing readout", "MiSeq v2 custom readout",
             intro_html="The study acquired paired 51-base reads. The 300-cycle label "
-                       "identifies the cartridge, while the actual index-cycle counts are "
-                       "unassigned. In the represented first-three-experiment layout, "
+                       "identifies the cartridge; the supplement and its cited methods do not "
+                       "state the index-cycle counts. In the represented first-three-experiment layout, "
                        "Index 1 starts with Tn5 i7 and traverses 27 fixed bases before "
                        "PCR i7. The inferred Index 2 route starts at PCR i5 and traverses "
                        "21 fixed bases before Tn5 i5. These are physical intervals.",

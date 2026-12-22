@@ -165,3 +165,18 @@ NotI site can be cut regardless of its origin. The exact SRR7895276
 deposit stores a fixed 50-base mRNA read per spot. The archive's stored
 length does not establish a native sequencing recipe, occupied primer
 or index acquisition.
+
+## Inferred NEBNext indexed mRNA library (2026-12-20)
+
+🟡 Under the 2026-12-20 rule for standard vendor chemistry, the mRNA route now carries
+the USER-opened NEBNext adaptor arms into an exact PCR: the NEBNext Universal PCR
+Primer anneals to the Read 1 arm and an E7335-type Index (i7) primer
+(P7–six-base index–Read 2 primer) to the Read 2 arm, giving a P5…P7 single-index
+library read by the standard Read 1 primer. Additional file 4 names the "20 fold
+Diluted NEBNext Adaptor", USER, "Index Primer/i7 Primer" and "Universal PCR Primer/i5
+Primer" without sequences. Supporting evidence: the article's captured-sequencing
+variant prints an indexed P7 primer `CAAGCAGAAGACGGCATACGAGATNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`
+identical in form to the drawn index primer (checked by the self-test). The i7/i5
+naming also fits NEB dual-index sets, which would add an i5 index next to P5; the
+study index members, the index family, index-read cycles and lane loading remain
+unassigned. SRR7895276 stores single-end 50-base reads.

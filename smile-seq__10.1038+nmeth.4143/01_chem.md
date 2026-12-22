@@ -1,13 +1,13 @@
 # SMiLE-seq identifies binding motifs of single and dimeric transcription factors
 
-DefiningDOI: 10.1038/nmeth.4143. Capped source pass;no accepted absence or finished public schematic.
+DefiningDOI: 10.1038/nmeth.4143. The version-of-record Online Methods were read on 2026-12-21 (see the last section); no accepted absence claim.
 
 Selected sources and actual access:
 
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM206_ESM.pdf — `nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf.txt`: Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; original PDF Fig. 5 p. 5 and Supplementary Table 6 pp. 10–11 rendered and inspected
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM207_ESM.xlsx — `nmeth.4143_41592_2017_BFnmeth4143_MOESM207_ESM.xlsx.txt`: Published Table1 header only: TF/ORF/protein class/seed identities; gene bodies not curated as library oligos
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM208_ESM.xlsx — `nmeth.4143_41592_2017_BFnmeth4143_MOESM208_ESM.xlsx.txt`: Workbook header only: predictive AUC comparison/data; detailed rows not read as reaction chemistry
-- Unavailable: https://doi.org/10.1038/nmeth.4143 — journal article; no open full text found (publisher page only)
+- https://www.nature.com/articles/nmeth.4143.pdf — `user_smile_nmeth.4143.pdf.txt` (publisher PDF downloaded by the user, 2026-12-21): Fig. 1 legend and the complete Online Methods
 
 🟢 The published SI supplies a real microfluidic preparation front end. This entry is the2017TF-binding method,not the unrelated single-cell PacBio WGS method sharing the Smile-seq name. Fig1 identifies aPDMSchip bonded to plasma-activated glass with flow/control microvalves.
 
@@ -57,9 +57,8 @@ includes an analytical application to the human ARNTL:CLOCK heterodimer.
 The example bait is not assigned to a specific heterodimer.
 
 🟡 The separately listed Cy5 primer pairs with the terminal 20 bases of
-Adaptor RV. The model shows this pairing in a detail view. The table
-does not assign a physical dye attachment site in the modeled duplex
-or establish that the Cy5 primer is a GA2seq amplification primer.
+Adaptor RV. (Superseded 2026-12-21: the published Methods show it primes
+Klenow synthesis of the bait's second strand; see below.)
 Actual GA2seq primer orders, full amplicon boundaries, index assignment
 and acquisition remain open. No public reads were inspected.
 
@@ -76,3 +75,69 @@ archived read remain open.
 [Defining accession list](https://www.nature.com/articles/nmeth.4143) ·
 [MAX replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRR3405065) ·
 [MAX replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRR3405067)
+
+## Access check (2026-12-20)
+
+The defining publisher article was requested again from nature.com (HTML and
+PDF routes). Both returned the subscription page without Methods, and Europe
+PMC has no open full text. The source hold therefore stays and the protocol
+remains disabled. An interactive institutional browser download of the
+published Methods would unblock the next review.
+
+
+## Published Online Methods (read 2026-12-21)
+
+The user supplied the Nature Methods version of record
+(`user_smile_nmeth.4143.pdf`). Its Fig. 1 legend and Online Methods
+(`.txt` lines 110–150 and 1568–1900) are now the main authority, together
+with Supplementary Table 6. The user copy of MOESM206 is byte-identical to the
+Springer copy. These sections answer most of the questions left open above.
+
+🟢 **Bait synthesis.** The randomized libraries were ordered as single-stranded
+oligos (Table 6 design). The `/5Cy5/CAA GCA GAA GAC GGC ATA CG` oligo primes
+complementary-strand synthesis by Klenow 3′–5′ exo– in NEBuffer 2 after a
+94 °C denaturation and 50 °C annealing. The duplex is purified by MinElute,
+diluted 1:10 and mixed with poly-dIdC competitor. So Cy5 sits on the 5′ end of
+the copied strand, at the Adaptor RV end of the bait. The model computes the
+Klenow product from the Table 6 oligo with `PrimerExtension`. 🟡 Klenow exo–
+can add a non-templated 3′ A; this is not modelled.
+
+🟢 **Capture.** Factor and bait (plus an optional partner factor) are
+incubated for 30 min before loading (up to 180 min for KRAB zinc fingers).
+Chip priming layers BSA–biotin, neutravidin and anti-GFP antibody
+(Abcam ab6658) from inlets 1–4. The complexes are trapped under the button
+valves, unbound material is washed away, and Proteinase K in TE releases the
+bait into the Outlet 2 tube.
+
+🟢 **Library PCR and sequencing.** KAPA HiFi PCR with GA2seq FW and GA2seq RV
+(17 cycles), MinElute, then sequencing as a 2–4% spike-in on HiSeq or
+NextSeq 500 lanes loaded with other libraries carrying compatible Illumina
+adapters. Reads are demultiplexed by the reciprocal 7-bp barcodes and
+trimmed to the 30-bp randomized interval.
+
+🔴 The GA2seq FW/RV sequences are not printed. The Methods refer to
+Supplementary Table 6 for primers, but that table lists only the bait parts
+and the Cy5 primer. 🟡 The model draws GA2seq FW as Illumina PCR Primer 1.1
+(the P5 tail plus the Adaptor FW arm, `illumina.NEBNEXT_UNIVERSAL_PRIMER`) and
+GA2seq RV as the 20-nt Adaptor RV contact (the Cy5 primer's bases without the
+dye). The reasons are that Adaptor FW and Adaptor RV are the Illumina genomic
+adapter arms, that the bait lacks P5, and that the spike-in had to cluster and
+read with standard Illumina libraries. Adaptor RV already ends in the 20-nt
+P7 contact. Read 1 is drawn as the standard Illumina Read 1 primer on
+Adaptor FW. All of this is standard vendor chemistry (user rule 2026-12-20).
+Any 3′ continuation of the real GA2seq RV order is still open. A bounded
+read-start check on SRP073361 could confirm the Read 1 side; no reads were
+sampled.
+
+**Published internal conflicts** (declared as `SourceDiscrepancy` and shown
+on the page):
+
+- PCR extension: 72 °C for 60 s (procedure, library amplification step 1)
+  versus 72 °C for 90 s (detailed protocol step 3).
+- Elution timing: press Elute about 40 min after loading and wait 30 min
+  (procedure, SMiLE steps 5–6) versus about 30 min after loading and collect
+  about 20 min later (detailed protocol step 2).
+
+Cited references 17, 18, 43 and 44 concern chip fabrication and valve
+operation, not library chemistry. The PWM archive MOESM209 holds motif
+matrices only.

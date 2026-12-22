@@ -1,12 +1,54 @@
 # sc-end5-seq
 
+## Sequencing boundaries for the two sc-end5 preparations
+
+Moody et al. v2 names the initial Chromium 5′ Library and Gel Bead Kit
+and Chip A, gives distinct oligo(dT) and random-hexamer RT primers,
+and reports 12 and 14 cDNA amplification cycles, respectively. It
+delegates library finishing to the kit instructions, names different
+i7 sample-index plate members for the independent libraries, and
+reports paired 75-base HiSeq 2500 reads. Figure 1a places Read 1
+at the barcode, UMI and template-switch side of both sc-end5
+libraries and Read 2 at the opposite transcript side. The selected
+view covers the two endogenous cell-line preparations.
+[Moody et al., bioRxiv v2 preparation and Fig. 1a](https://www.biorxiv.org/content/10.1101/2021.04.04.438388v2)
+
+The 2018 Rev F guide covers PN-1000006 and PN-1000014
+with Chip A. Its GEX workflow explicitly places fragmentation,
+end repair and dA tailing before size selection, Read 2 adapter
+ligation and index PCR. The 2019 Rev K appendix prints the same
+bead order with 16-base barcode, 10-base UMI and
+`TTTCTTATATrGrGrG`, matching the preprint's analysis sequence
+`TTTCTTATATGGG` in DNA form. Rev K also gives the cDNA-amplification
+primer orders and the GEX PN-220026 adapter and
+PN-220111/220103 index PCR family. Both guides describe the GEX
+architecture ending in P5 and P7. The inferred model applies
+only the shared 5′ GEX design and preserves the source's separate
+dT and random RT inputs. The exact study guide revision and kit
+lots remain open.
+[10x CG000086 Rev F, pp. 57–64 and 75](https://assets.ctfassets.net/an68im79xiti/26tufAiwI0KCYA0ou2gCWK/1c44cd6e4d1004ba415464aa8dfeac19/CG000086_ChromiumSingleCellV_D_J_ReagentKits__UG_RevF.pdf) ·
+[10x CG000086 Rev K, pp. 76 and 78](https://assets.ctfassets.net/an68im79xiti/2uz9Jsci2JnTXvaG4YuFms/3fa3d26184cadc7222ff5d3122a0d60b/CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevK.pdf)
+
+The production drawing follows a fragment that retains the copied
+bead barcode, UMI, TSO and a transcript-derived interval after
+fragmentation. Ligation joins the inferred Read 2 adapter by its
+dT/dA contact. The indexed P7 primer uses the attached adapter arm.
+The SI-PCR primer uses the first indexed daughter and adds P5
+at the bead end. Post-index recovery carries the same duplex.
+Read 1 crosses the 16-base barcode, 10-base UMI and template-switch
+tract toward the transcript's 5′ side. Read 2 enters the fragment
+from the opposite end at the ligated adapter. The template switch
+can leave variable unencoded bases. The eight-base index window
+is the guide-qualified physical reference; the wells and acquired
+index cycles remain open. No reads were sampled.
+
 **Defining source:** doi:10.1101/2021.04.04.438388.
 
-## Molecular boundary
+## Earlier molecular boundary
 
 🟢 Oligo(dT)-primed and random-hexamer-primed variants use 10x-compatible template switching to preserve transcript 5′ ends with cell barcodes and UMIs.
 
-## Evidence boundary
+## Earlier evidence boundary
 
 🟢 The defining source is a preprint. Both published priming variants are shown and neither is silently chosen as canonical.
 

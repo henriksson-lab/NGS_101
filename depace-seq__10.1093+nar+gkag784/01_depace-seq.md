@@ -126,3 +126,20 @@ Data Availability statement links the analysis scripts and supporting
 supplementary information. This pass did not identify a study
 sequencing accession that distinguishes the published platform alternatives.
 [Published analysis and data availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/)
+
+## Assembled Left and Right libraries (2026-12-20)
+
+The three publication holds are covered by an assembly computed from the
+printed Table S1 orders and the Methods (🟡 inferred where noted):
+
+- 🟢 The custom “P5” adapter top (5′ C6 amino) is the TruSeq Read 2 adapter end with a 3′ dT; its bottom strand is 5′-phosphorylated and 3′ C3-blocked. Ligated to both dA-tailed ends, it leaves every original strand ending in a 3′ C3.
+- 🟡 Endonuclease IV cuts 5′ of the PAB-labelled AP site. The upstream Left fragment ends in a 3′-OH; the downstream fragment carries the biotin-PAB deoxyribose at its 5′ end.
+- 🟡 Alkali releases the Left fragment and the intact complementary strand; the downstream fragment stays on the streptavidin beads until the formamide release.
+- 🟡 The custom “P7” adapter top (5′-phosphate) contains the reverse complement of the TruSeq Read 1 site; its bottom strand ends in six random bases that act as a splint. Only a free 3′-OH can be joined, so the C3-blocked complementary strand is not ligated.
+- 🟡 rhP5 anneals across the P5 end of the downstream fragment (rhP5 equals the P5 top). RNase H2 cuts 5′ of the rG, removing the blocked tail, and Q5 copies the fragment up to the AP end, giving the Right strand.
+- 🟡 The Vazyme i5/i7 primers are not identified by catalogue number; they are drawn as standard TruSeq-type dual-index primers (P5–i5–Read 1 and P7–i7–Read 2) under the 2026-12-20 standard-chemistry rule.
+- 🟡 Both libraries read P5–i5–Read 1 site–genomic copy–Read 2 site–i7–P7. Read 1 begins at the base next to the AP site, which matches the Methods' coordinate rules for the Left and Right libraries.
+
+The study's adapter names refer to their place in the protocol: the “P5” adapter supplies the Read 2/i7 side and the “P7” adapter the Read 1/i5 side.
+
+Still open: the Vazyme index kit and members, any base placed opposite the PAB-AP end, how the Right strand reaches the P7 splint without a stated denaturation, carryover between the eluates, and the index reads and platform used for each library. The Methods/script flag difference is now declared as a source discrepancy.

@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
+import nextera as nx
 from chemdraw import (Construct, Scene, Segment, feature, complement_segments, revcomp,
                      panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
@@ -50,10 +51,28 @@ def capture_binding():
     sc.note('probe','Probe anneals to the synthesized complementary tag strand after denaturation; it is not a PCR primer')
     return sc
 
+# Supplementary Table 1: every reverse panel primer carries this printed 5' adapter
+# (it equals the Nextera S7 handle plus mosaic end); RUNX1_3 is a representative
+# printed forward/reverse pair whose reverse primer stays in the pool.
+REVERSE_ADAPTER='GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG'
+RUNX3_FORWARD_WRITTEN='AGTGGGCTCCATCTGGTAC*T*T*A'
+RUNX3_FORWARD=RUNX3_FORWARD_WRITTEN.replace('*','')
+RUNX3_REVERSE='CCACAATAGGACATCGGCAGAAA'
+if REVERSE_ADAPTER != nx.S7 + nx.ME:
+    raise AssertionError('printed reverse-primer adapter is no longer Nextera S7 + ME')
+
+
 def dna_library_template():
     scene = Scene()
-    scene.strand('dna',[Segment('DNA panel product','[native DNA panel amplicon]',placeholder=True)],
-                 label='Recovered DNA panel product; indexing ends unassigned')
+    scene.strand('dna',[
+        Segment('bead handle and cell barcode',
+                '[Tapestri V1 bead handle and cell barcode; not printed by Mission Bio]',
+                placeholder=True, feature=feature('dab.cell.dna', 'cell_barcode', 'unknown')),
+        Segment('RUNX1_3 forward primer', RUNX3_FORWARD, note=RUNX3_FORWARD_WRITTEN),
+        Segment('RUNX1_3 genomic target', 'X' * 20, placeholder=True),
+        Segment('RUNX1_3 reverse primer complement', revcomp(RUNX3_REVERSE)),
+        Segment('reverse-primer adapter complement', revcomp(REVERSE_ADAPTER), 's7'),
+    ], label='Representative barcoded RUNX1_3 panel amplicon (top strand)')
     return scene
 
 
@@ -102,7 +121,11 @@ def protocol_graph():
     inactive=g.product('inactivated','Lysed-cell droplets with protease heat-inactivated',K.MOLECULAR)
     g.react('heat_inactivate','Heat-inactivate protease before barcoding module',S.THERMAL_TREATMENT,((lysate,R.TEMPLATE),(heat,R.CONDITION)),(inactive,))
     beads=g.input('barcoded_beads','Actual AMLV1 loaded hydrogel-bead stock; sourceforward cores includingRUNX1_4, fullbarcodehandle/wholepolymers unassembled',K.MOLECULAR)
-    reverse=g.input('reverse_panel','ActualsourceTable1reversepanel withRUNX1_4reverseOMITTED; remaining wholepool unexpanded in capped model',K.OLIGO)
+    reverse=g.input('reverse_panel','Supplementary Table 1 reverse primer pool without RUNX1_4 reverse; RUNX1_3 member shown',K.OLIGO,
+                    state=Construct((Segment('printed reverse-primer 5′ adapter',REVERSE_ADAPTER,'s7',inferred=True,
+                                             note='Printed once above Supplementary Table 1; joined to each listed reverse primer'),
+                                     Segment('RUNX1_3 reverse primer',RUNX3_REVERSE)),
+                                    name='Representative reverse panel primer (5′ adapter + RUNX1_3)'))
     enzyme,nts,buffer=_inventory(g,'polymerase','Actual MissionBio barcoding polymerasemixture; allocations among source8tubes unassigned',(
         ('enzyme','Polymerase component of same barcoding supply',K.CATALYST),('nt','Nucleotide component of same barcoding supply',K.MOLECULAR),('buffer','Buffer component of same barcoding supply',K.CONDITION)))
     oil2=g.input('barcoding_oil','Source second-stage droplet oil; exact formulation/dose unassigned',K.CONDITION)
@@ -143,8 +166,9 @@ def protocol_graph():
                 material.state, (PCRStrandContact('antibody reporter', primer.id, primer.state,
                                                    len(RUNX4)),),
                 'The released RUNX1_4 forward 3′ arm pairs to one antibody reporter. The '
-                'design omits its matched genomic reverse primer; the genomic panel and '
-                'the full barcoded amplicon geometry remain unresolved.',
+                'authors removed the matching RUNX1_4 reverse primer from the reverse pool, '
+                'so this forward primer copies the reporter. The other printed panel pairs '
+                '(Supplementary Table 1) amplify genomic targets in the same droplet.',
                 template_id=material.id))
         amplified[key]=out
     probe_scene=Scene();probe_scene.strand('capture',[Segment('capture probe',TAG_PREFIX)],mod5='biotin',mod3='C6 spacer')
@@ -153,7 +177,11 @@ def protocol_graph():
     capture_condition=g.input('capture_condition','Incubate with prewashed beads at room temperature for 15 minutes',K.CONDITION)
     denature=g.input('denature','95 °C for 5 minutes',K.CONDITION)
     p5=g.input('p5','ActualsourcecustomP5primer family; sample memberunassigned',K.OLIGO,state=Construct((Segment('P5',il.P5),Segment('unassignedsourcei5member','N'*8,placeholder=True,feature=feature('dab.sample.i5','sample_index','unknown')),Segment('customP5arm',P5_ARM))))
-    dp7=g.input('dna_p7','SourceNexteraP7N7XXprimer family; exact selectedmember unassigned',K.OLIGO)
+    dp7=g.input('dna_p7','Nextera N7XX index primer (standard Nextera, inferred; member per library not reported)',K.OLIGO,
+                state=Construct((Segment('P7',il.P7,inferred=True),
+                                 Segment('N7XX i7 index','N'*8,placeholder=True,inferred=True,
+                                         feature=feature('dab.sample.dna.i7','sample_index','unknown')),
+                                 Segment('S7 arm',nx.S7,inferred=True))),inferred=True)
     ap7=g.input('antibody_p7','ActualsourceantibodyP7family; samplememberunassigned, terminalPSbonds sourcequalified',K.OLIGO,state=Construct((Segment('P7',il.P7),Segment('unassignedsourceantibodyi7member','N'*8,placeholder=True,feature=feature('dab.sample.antibody.i7','sample_index','unknown')),Segment('AbP7arm',AB_P7_INDEX1[len(il.P7)+8:],note=AB_P7_INDEX1_WRITTEN))))
     amplification_source = 'Published DAb-seq Methods, Recovery and cleanup, PMC7952600 line 164'
     programs = {
@@ -283,9 +311,13 @@ def protocol_graph():
                                   'The opposing P5 contact, actual selected indexes and complete product remain open.')
             product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,
                               K.MOLECULAR,state=product_view)
-            geometry = PCRGeometry.unavailable(
+            geometry = StrandPCRGeometry(
                 template.state,
-                reason='Whole intermediate, opposing primer positions and selected index assignments remain open.')
+                (PCRStrandContact('dna', primer.id, primer.state, len(nx.S7)),),
+                'INFERRED — the N7XX S7 arm pairs with the printed reverse-primer adapter carried '
+                'by every panel amplicon. The custom P5 primer binds the Tapestri bead handle, '
+                'whose sequence Mission Bio does not print.',
+                template_id=template.id) if assay == 'dna' else None
             if assay == 'antibody':
                 geometry = StrandPCRGeometry(
                     template.state,
@@ -427,7 +459,9 @@ def render_page():
                        (Segment('AbP7Index1', AB_P7_INDEX1, note=AB_P7_INDEX1_WRITTEN),),
                        mods='last three phosphorothioate bonds, source orders in the notes'),
             OligoEntry('Custom Read 1', (Segment('CustomRead1', READ1),)),
-        ), note_html='The selected patient index members and complete genomic or bead-primer designs remain unassigned.'),
+        ), note_html='Supplementary Table 6 prints 16 P5 and 4 antibody P7 index primers but does not '
+                     'map members to patient libraries. Mission Bio does not print the Tapestri V1 '
+                     'bead handle and cell-barcode oligo.'),
         '</details></div>',
     ))
 

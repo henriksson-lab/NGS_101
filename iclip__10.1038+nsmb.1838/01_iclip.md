@@ -132,3 +132,7 @@ iCLIP path follows König's Supplementary Methods for on-bead L3 ligation,
 cDNA circularization, BamHI reopening and Illumina PCR. The two Nova
 papers provide the methodological background for that route.
 [Ule et al. 2003](https://docente.unife.it/franco.pagani/lezione%204/Ule%20Nova%20primo%20articolo%202003%20copy.pdf) · [Ule et al. 2005](https://doi.org/10.1016/j.ymeth.2005.07.018)
+
+## Read 1 contact and index acquisition (2026-12-20)
+
+🟡 The Supplementary Methods report one GA2 lane with 54-nt reads and do not name the loaded sequencing primer. The P5 PCR primer (P5Solexa) carries the standard Illumina Read 1 sequencing-primer site, so the readout uses that standard site as the inferred Read 1 contact. No index read is reported, and the three archived runs of ERX006813 contain only uniform 54-base reads; the inline random barcode and experiment code are the only identifiers. Page wording now states this instead of an unassigned run primer and index mask.

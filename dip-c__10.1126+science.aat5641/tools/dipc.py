@@ -4,60 +4,159 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from restriction import MBOI
-from chemdraw import Construct, Scene, Segment
-from single_cell_hic import ContactWorkflow, unresolved_illumina_library
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from single_cell_hic import ContactWorkflow
+from tagmentation import compact_gapped_duplex
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
-from pcr import PCRGeometry
+from assembly_geometry import pcr_product
+from pcr import PCRGeometry, PCRPrimer
+import illumina as il
+import seqprimers as sp
 WORKFLOW = ContactWorkflow("Dip-C", MBOI, "after ligation", "none", "META")
 TITLE = "Dip-C — contact ligation followed by META amplification"
 NOTES = "01_dip-c.html"
-CITATION = 'Defining source: <a href="https://doi.org/10.1126/science.aat5641">Tan et al., <i>Science</i> (2018)</a>; detailed protocol: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8225968/">Tan et al. (2021)</a>.'
-SUMMARY = "Dip-C omits biotin capture and uses multiplex end-tagging amplification (META), a transposon-based single-cell WGA route."
-STEPS = (("Digest and ligate", "Process fixed chromatin with a compatible restriction workflow (MboI is drawn) and proximity-ligate without biotin fill-in."),
-         ("Isolate one nucleus", "Sort a single ligated nucleus, lyse it and reverse crosslinks."),
-         ("META", "Tag many molecule ends by transposition and extend/amplify them as whole-genome material."),
-         ("Sequencing library", "Sequence META-amplified contacts for haplotype imputation; exact preparation and run choices remain unassigned in this bounded pass."))
-READOUT = "Reads spanning proximity-ligated contacts support diploid haplotype reconstruction; exact acquired run layout is deferred to detailed-source review."
-JUNCTION_CAPTION = "Dip-C retains ligation products without a biotin-selected fill junction. ** marks ligation."
-LIBRARY_CAPTION = "A representative contact molecule after META. Original Figure 1A explicitly permits linear and circular ligation products; this drawing illustrates one product. The 39-base META prefix is a read boundary. The physical lengths and sequences of the outer arms remain unresolved."
-LIBRARY_CAVEAT = (
-    "INFERRED — the defining article establishes META and omission of biotin pulldown. "
-    "The 2021 detailed protocol identifies the 39-base META read prefix. Exact MboI and sorting "
-    "implementation, native outer library strands and off-product fates remain open. "
-    'The related <a href="https://patents.google.com/patent/WO2018217912A1/en">META disclosure</a> '
-    "depicts two separate single-cycle primer-family additions before final amplification in Example X "
-    "and Figure 8. Example XI identifies META-C applied to chromatin contacts. Correspondence with the "
-    "exact Science preparation remains unresolved."
+CITATION = (
+    'Tan et al., <a href="https://doi.org/10.1126/science.aat5641"><i>Science</i> (2018)</a> '
+    'and the <a href="https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-All.pdf">'
+    'original Supplementary Materials</a>, pp. 19–22.'
 )
-SEQUENCING_UNAVAILABLE = "Exact study primers, transposon strands and acquisition geometry remain unassembled pending original supplementary/detailed methods. No publication-wide absence is established by this main-article pass."
-def contact_product(): return WORKFLOW.junction()
+SUMMARY = "Dip-C combines proximity ligation with multiplex end-tagging amplification of contact DNA."
 META_READ_PREFIX_NT = 39
-META_PATENT = "WO2018217912A1, shared priority US 62/509,981, Examples X–XI and Figure 8"
-def meta_tagged_contact(parts):
+META_MOSAIC_END = "AGATGTGTATAAGAGACAG"
+META_TAG_NT = META_READ_PREFIX_NT - len(META_MOSAIC_END)
+META_GAP_NT = 9
+ORIGINAL_METHODS = (
+    "Tan et al. 2018, NIHMS1005600 original supplementary methods, pp. 20–22"
+)
+INDEX_OLIGOS = (
+    "Illumina-compatible NEB E7335/E7500/E7710/E7730 multiplex oligos, "
+    "NEB manufacturer E7335 period manual pp. 7–9 and shared components"
+)
+META_TAG_1 = "AGAAGCCGTGTGCCGGTCTA"
+META_TAG_2 = "ATCGTGCGGACGAGACAGCA"
+META_PRIMER_CONTACT = "AGATGTGTATAAG"
+META_READ2_PCR_ARM = "GACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
+I7 = feature("dipc_i7", "sample_index", "unknown",
+             note="Six-base NEB indexed-primer family; study member and index acquisition open")
+LIBRARY_CAVEAT = (
+    "The diagram selects two different tags from the original twenty-member META pool and "
+    "one productive orientation with a representative NEB E7335 Set 1 primer. The original Methods specify HiSeq "
+    "2500 paired 250-base reads. The exact sample index and its acquisition remain open."
+)
+
+
+def contact_product():
+    return WORKFLOW.junction()
+
+
+def cut_contact_ends(digest):
+    scene = Scene()
+    left = Segment("left genomic flank", digest.left_flank, placeholder=True)
+    right = Segment("right genomic flank", digest.right_flank, placeholder=True)
+    left_complement = Segment("left flank complement", left.top, placeholder=True)
+    right_complement = Segment("right flank complement", right.top, placeholder=True)
+    left_tip = Segment("left cohesive end", revcomp(digest.enzyme.overhang))
+    right_tip = Segment("right cohesive end", digest.enzyme.overhang)
+    scene.strand("left top", [left])
+    scene.anneal("left bottom", [left_tip, left_complement], to="left top",
+                 pair=(left_complement.name, left.name), unpaired=(left_tip.name,))
+    scene.overhang("left bottom", left_tip.name, polarity="5-prime", owner="substrate")
+    scene.strand("right top", [right_tip, right])
+    scene.anneal("right bottom", [right_complement], to="right top",
+                 pair=(right_complement.name, right.name))
+    scene.overhang("right top", right_tip.name, polarity="5-prime", owner="substrate")
+    return scene
+
+
+def _staggered_flank(side):
+    return Segment(f"{side} staggered genomic interval", "X" * META_GAP_NT, placeholder=True)
+
+
+def tagged_contact(parts):
+    """Selected different-tag contact from the original META donor family."""
+    mosaic = Segment("transferred mosaic end", META_MOSAIC_END, "me")
+    left_tag = Segment("META tag 1", META_TAG_1, "cbc")
+    right_tag = Segment("META tag 2", META_TAG_2, "cbc")
+    sc = Scene()
+    sc.strand("top", [left_tag, mosaic, _staggered_flank("left"), *parts],
+              label="Representative tag 1 transfer")
+    sc.anneal("bottom", [right_tag, mosaic, _staggered_flank("right"), *complement_segments(parts)],
+              to="top", pair=(parts[1].name + "'", parts[1].name), label="Representative tag 2 transfer")
+    complement = Segment("short mosaic-end strand", revcomp(META_MOSAIC_END), "me")
+    sc.anneal("left short", [complement], to="top", pair=(complement.name, mosaic.name), mod5="p")
+    sc.anneal("right short", [complement], to="bottom", pair=(complement.name, mosaic.name),
+              above=True, mod5="p")
+    return compact_gapped_duplex(sc, top="top", bottom="bottom", left_short="left short",
+                                 right_short="right short", gap_nt=META_GAP_NT)
+
+
+def donor_view():
+    donors = Scene()
+    for member, sequence in ((1, META_TAG_1), (2, META_TAG_2)):
+        tag_name = f"Tag {member}"
+        long = f"Tag {member} transfer strand"
+        donors.strand(long, [
+            Segment(tag_name, sequence, "cbc"), Segment("mosaic end", META_MOSAIC_END, "me"),
+        ])
+        donors.anneal(f"Tag {member} short strand", [
+            Segment("short mosaic complement", revcomp(META_MOSAIC_END), "me"),
+        ], to=long, pair=("short mosaic complement", "mosaic end"), mod5="p")
+    return donors
+
+
+def copied_contact(tagged, parts):
+    opposite_end = tagged.strands["bottom"].segs[:-len(parts)]
     return Construct([
-        Segment("left META end", "[META END]", "me", placeholder=True, inferred=True),
-        *parts,
-        Segment("right META end", "[META END]", "me", placeholder=True, inferred=True),
-    ], name="META-tagged contact")
+        *tagged.strands["top"].segs, *complement_segments(opposite_end),
+    ], name="Copy-completed META sites on the retained contact")
 
 
-def final_library():
-    return unresolved_illumina_library(contact_product(), "Dip-C META-derived library", indexed=None)
+def meta_primer(name, tag, tail=None):
+    parts = [Segment(f"{name} tag", tag, "cbc"),
+             Segment(f"{name} mosaic contact", META_PRIMER_CONTACT, "me")]
+    if tail is not None:
+        parts.insert(0, Segment(f"{name} library handle", tail))
+    return Construct(parts, name=name)
+
+
+def primer_pairs():
+    return (
+        (meta_primer("Tag 1 from the 20-primer mix", META_TAG_1),
+         meta_primer("Tag 2 from the 20-primer mix", META_TAG_2),
+         len(META_TAG_1 + META_PRIMER_CONTACT), len(META_TAG_2 + META_PRIMER_CONTACT)),
+        (meta_primer("Read 1-tag 1 from the 40-primer mix", META_TAG_1, il.TRUSEQ_READ1),
+         meta_primer("Read 2-tag 2 from the 40-primer mix", META_TAG_2, META_READ2_PCR_ARM),
+         len(META_TAG_1 + META_PRIMER_CONTACT), len(META_TAG_2 + META_PRIMER_CONTACT)),
+        (Construct([
+            Segment("P5 outer bases", il.NEBNEXT_UNIVERSAL_PRIMER[:-len(il.TRUSEQ_READ1)], "p5"),
+            Segment("Read 1 site", il.TRUSEQ_READ1, "r1"),
+         ], name="NEB Universal primer"),
+         Construct([
+            Segment("P7", il.P7, "p7"), Segment("Six-base i7 in oligo", "N" * 6, "cbc", feature=I7),
+            Segment("Read 2 site", il.TRUSEQ_READ2, "r2"),
+         ], name="NEB E7335 Set 1 index primer family"),
+         len(il.TRUSEQ_READ1), len(META_READ2_PCR_ARM)),
+    )
+
+
+def product_duplex(product):
+    return Scene.duplex(product.segments, label=product.name)
 
 
 def protocol_graph() -> ProtocolGraph:
-    """Dip-C ligates before nucleus isolation, then uses META without biotin capture."""
+    """Dip-C ligates before cell sorting, then uses META without biotin capture."""
     g = ProtocolGraph(TITLE, authority=CITATION)
-    sample = g.input("sample", "fixed chromatin nuclei", MaterialKind.BIOLOGICAL,
+    sample = g.input("sample", "fixed, permeabilized cells for the GM12878 MboI branch", MaterialKind.BIOLOGICAL,
                      state=molecule("fixed chromatin", (role("chromosomal DNA"),)),
                      primary=True)
     mboi = g.input("mboi", "MboI restriction enzyme", MaterialKind.CATALYST)
+    digest = WORKFLOW.digest()
     cut = g.product("cut", "MboI-cut chromatin", MaterialKind.MOLECULAR,
-                    state=sample.state, chemical_state=WORKFLOW.digest())
+                    state=cut_contact_ends(digest), chemical_state=digest, inferred=True)
     g.react("digest", "Digest chromatin with MboI", StepKind.DIGESTION,
             ((sample, InputRole.TEMPLATE), (mboi, InputRole.CATALYST)), (cut,))
-    ligase = g.input("contact_ligase", "contact-ligation DNA ligase",
+    ligase = g.input("contact_ligase", "T4 DNA ligase from the defining Supplementary Methods",
                      MaterialKind.CATALYST)
     parts = list(contact_product())
     sealed = Scene.duplex(parts, label="Representative sealed contact for the depicted digest")
@@ -68,94 +167,124 @@ def protocol_graph() -> ProtocolGraph:
     g.react("contact_ligation", "Ligate compatible ends without biotin fill-in",
             StepKind.PROXIMITY_LIGATION,
             ((cut, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (contacts,))
-    isolation = g.input("isolation", "single-nucleus sorting", MaterialKind.CONDITION)
-    nucleus = g.product("nucleus", "one ligated nucleus", MaterialKind.MOLECULAR,
+    isolation = g.input("isolation", "40-µm filtration and single-cell flow sorting", MaterialKind.CONDITION)
+    cell = g.product("sorted_cell", "one ligated cell", MaterialKind.MOLECULAR,
                         state=contacts.state)
-    excluded = g.product("excluded", "other ligated nuclei", MaterialKind.WASTE)
-    g.react("isolate", "Isolate a nucleus after contact ligation", StepKind.SAMPLING,
+    excluded = g.product("excluded", "other ligated cells", MaterialKind.WASTE)
+    g.react("isolate", "Sort a single cell after contact ligation", StepKind.SAMPLING,
             ((contacts, InputRole.TEMPLATE), (isolation, InputRole.CONDITION)),
-            (nucleus, excluded), changes_molecule=False)
-    g.discard(excluded, "outside the retained single-nucleus reaction")
-    transposon = g.input("meta_transposon", "META transposon adapter",
-                         MaterialKind.ADAPTER, inferred=True,
-                         source=LIBRARY_CAVEAT)
-    transposase = g.input("meta_transposase", "META transposase",
-                          MaterialKind.CATALYST)
-    retained_contact = nucleus.state.strands["top"].segs
-    tagged_view = Scene.duplex(
-        list(meta_tagged_contact(retained_contact)),
-        label="INFERRED — retained contact duplex with unresolved META end geometry",
-        unpaired=("left META end", "right META end", "left META end'", "right META end'"),
-    )
-    tagged_view.junction("top", retained_contact[0].name, retained_contact[1].name,
-                         "Representative proximity ligation retained through META")
-    tagged = g.product("tagged", "META-tagged contact molecules",
-                       MaterialKind.MOLECULAR, state=tagged_view, inferred=True)
+            (cell, excluded), changes_molecule=False)
+    g.discard(excluded, "outside the retained single-cell reaction")
+    release = g.input("cell_lysis", "Single-cell META lysis, protease treatment and heat", MaterialKind.CONDITION)
+    released = g.product("released", "contact DNA released from the sorted cell", MaterialKind.MOLECULAR,
+                        state=cell.state, inferred=True)
+    g.react("release", "Release contact DNA from the sorted cell", StepKind.DEPROTEINIZATION,
+            ((cell, InputRole.TEMPLATE), (release, InputRole.CONDITION)), (released,), source=ORIGINAL_METHODS)
+    transposon = g.input("meta_transposon", "Original META twenty-member transposon family",
+                       MaterialKind.ADAPTER, state=donor_view(), inferred=True, source=ORIGINAL_METHODS)
+    transposase = g.input("meta_transposase", "META Tn5 transposase", MaterialKind.CATALYST,
+                         source=ORIGINAL_METHODS)
+    retained_contact = released.state.strands["top"].segs
+    tagged = g.product("tagged", "Representative contact duplex after META transfer",
+                       MaterialKind.MOLECULAR, state=tagged_contact(retained_contact), inferred=True)
     offproducts = g.product("meta_offproducts", "candidate META off-products; identities and fate unassigned",
-                            MaterialKind.MOLECULAR, inferred=True, source=LIBRARY_CAVEAT)
+                            MaterialKind.MOLECULAR, inferred=True, source=ORIGINAL_METHODS)
     g.react("meta_tag", "Tag contact DNA as part of META",
             StepKind.TAGMENTATION,
-            ((nucleus, InputRole.TEMPLATE), (transposon, InputRole.STRUCTURAL),
+            ((released, InputRole.TEMPLATE), (transposon, InputRole.STRUCTURAL),
              (transposase, InputRole.CATALYST)), (tagged, offproducts))
-    g.mark_terminal(Terminal(offproducts.id, Disposition.UNRESOLVED, "This is a model candidate class, not a source-observed inventory. No physical removal, yield or complete carryover is assigned without the original detailed method."))
-    precursor = tagged
-    for stage in (1, 2, 3):
+    g.mark_terminal(Terminal(offproducts.id, Disposition.UNRESOLVED,
+                             "The source reports partial and incompatible library arms. "
+                             "End eligibility does not determine physical removal."))
+    stop = g.input("meta_stop_mix", "Protease and salt/EDTA Stop Mix",
+                   MaterialKind.CONDITION, source=ORIGINAL_METHODS)
+    stopped = g.product("meta_stopped", "META contact after transposase removal",
+                        MaterialKind.MOLECULAR, state=tagged.state)
+    g.react("meta_stop", "Remove transposase while retaining tagged genomic DNA",
+            StepKind.DEPROTEINIZATION, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+            (stopped,), source=ORIGINAL_METHODS)
+    reference = copied_contact(stopped.state, retained_contact)
+    completed = g.product("meta_completed", "META-tagged duplex after copy completion",
+                          MaterialKind.MOLECULAR, state=product_duplex(reference), inferred=True)
+    fill_source = g.input("meta_initial_hold", "Initial 72 °C hold in the first Q5 PCR",
+                          MaterialKind.CONDITION, source=ORIGINAL_METHODS)
+    first_mix = g.input("meta_pcr_1_mix", "Q5 in PCR Mix 1",
+                        MaterialKind.CATALYST, source=ORIGINAL_METHODS)
+    carried_q5 = g.product("meta_pcr_1_carried_q5", "Q5 carried in the same PCR Mix 1",
+                           MaterialKind.CATALYST, source=ORIGINAL_METHODS)
+    g.react("meta_fill", "Complete the copied META sites in the first PCR hold",
+            StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), (fill_source, InputRole.CONDITION),
+                                 (first_mix, InputRole.CATALYST)),
+            (completed, carried_q5), source=ORIGINAL_METHODS)
+    precursor = completed
+    labels = (
+        "Amplify the representative contact with the matching META tag primers",
+        "Add the two sequencing-primer arms from the 40-primer mix",
+        "Add the universal P5 and indexed P7 library arms",
+    )
+    for stage, ((left, right, left_contact, right_contact), label) in enumerate(
+            zip(primer_pairs(), labels), 1):
         prefix = f"meta_pcr_{stage}"
-        forward = g.input(prefix + "_left", f"META round {stage} left-end primer class; order unassigned",
-                          MaterialKind.OLIGO)
-        reverse = g.input(prefix + "_right", f"META round {stage} right-end primer class; order unassigned",
-                          MaterialKind.OLIGO)
-        polymerase = g.input(prefix + "_mix", f"META round {stage} amplification mix; recipe unassigned",
-                             MaterialKind.CATALYST)
-        # Only the depicted retained contact interval is known here.
-        copied_contact = precursor.state.strands["top"].segs[1:-1]
-        if stage == 3:
-            state = unresolved_illumina_library(
-                Construct(copied_contact), "Dip-C META-derived library", indexed=None,
-            )
-        else:
-            state = Scene.duplex(
-                list(meta_tagged_contact(copied_contact)),
-                label=f"INFERRED — round {stage} daughter with retained contact interval",
-                unpaired=("left META end", "right META end", "left META end'", "right META end'"),
-            )
-            state.junction("top", copied_contact[0].name, copied_contact[1].name,
-                           "Copied proximity-ligation boundary")
-        product = g.product("library" if stage == 3 else prefix + "_product",
-                            f"Representative META round {stage} product",
-                            MaterialKind.LIBRARY if stage == 3 else MaterialKind.MOLECULAR,
-                            state=state, inferred=True, source=LIBRARY_CAVEAT)
-        label = "Copy the retained contact into the sequencing library" if stage == 3 else f"META PCR round {stage}"
+        source = f"{ORIGINAL_METHODS}; {INDEX_OLIGOS}" if stage == 3 else ORIGINAL_METHODS
+        forward = g.input(prefix + "_left", left.name, MaterialKind.OLIGO,
+                          state=left, inferred=True, source=source)
+        reverse = g.input(prefix + "_right", right.name, MaterialKind.OLIGO,
+                          state=right, inferred=True, source=source)
+        polymerase = (carried_q5 if stage == 1 else
+                      g.input(prefix + "_mix", f"Q5 PCR Mix {stage}", MaterialKind.CATALYST, source=source))
+        product_id = prefix + "_product"
+        geometry = PCRGeometry.exact(
+            reference, PCRPrimer(left.name, left.top(), left_contact, inferred=True),
+            PCRPrimer(right.name, right.top(), right_contact, inferred=True),
+            statement="Inferred productive geometry for the selected pair of distinct META tags. "
+                      "The general pool contains additional tag and orientation products.",
+            amplicon_id=product_id,
+        )
+        reference = pcr_product(geometry, left, right, name=f"Representative META PCR {stage} duplex",
+                                whole_placeholders=True)
+        product = g.product(product_id, reference.name, MaterialKind.MOLECULAR,
+                            state=product_duplex(reference), inferred=True, source=source)
         g.react(prefix, label, StepKind.PCR,
                 ((precursor, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (product,),
-                geometry=PCRGeometry.unavailable(
-                    precursor.state, reason=(
-                        "The first PCR consumes META-tagged genomic DNA. " if stage == 1 else
-                        "This PCR consumes the preparation after the preceding primer-removal step. "
-                    ) + "Round-specific primer orders and occupied contacts remain unresolved. "
-                    + META_PATENT + " identifies a staged single-copy comparator. The precise 2018 "
-                    "workflow depends on the linked NIHMS1005600-supplement-All.pdf, which remains open."))
+                geometry=geometry, source=source)
+        precursor = product
         if stage == 3:
-            library = product
-            continue
-        removal = g.input(prefix + "_removal", "Inter-round exonuclease treatment; exact original mix unresolved",
-                          MaterialKind.CATALYST)
+            break
+        removal = g.input(prefix + "_removal", "Exonuclease I for unused primers",
+                          MaterialKind.CATALYST, source=ORIGINAL_METHODS)
         removed = g.product(prefix + "_primer_products", "Primer-derived digestion products in the same tube",
                             MaterialKind.MOLECULAR)
         cleaned = g.product(prefix + "_retained", "META DNA after primer removal",
                             MaterialKind.MOLECULAR, state=product.state)
-        g.react(prefix + "_remove_primers", "Remove primers before the next META PCR",
-                StepKind.DIGESTION, ((product, InputRole.TEMPLATE),
-                                     (removal, InputRole.CATALYST)), (cleaned, removed))
+        g.react(prefix + "_remove_primers", "Digest unused primers before the next META PCR",
+                StepKind.DIGESTION, ((product, InputRole.TEMPLATE), (removal, InputRole.CATALYST)),
+                (cleaned, removed), source=ORIGINAL_METHODS)
         g.mark_terminal(Terminal(removed.id, Disposition.UNRESOLVED,
-                                 "Primer digestion does not specify a physical separation or recovery."))
+                                 "Primer digestion takes place in the same tube."))
         precursor = cleaned
+    for key, label in (("column", "Recover amplified DNA from the cleanup column"),
+                       ("size_select", "Select the retained library size fraction with AMPure")):
+        selection = g.input(key + "_reagent", label, MaterialKind.SELECTION, source=ORIGINAL_METHODS)
+        recovered = g.product(key + "_kept", label, MaterialKind.MOLECULAR, state=precursor.state)
+        waste = g.product(key + "_waste", "Excluded fraction", MaterialKind.WASTE)
+        g.react(key, label, StepKind.CLEANUP if key == "column" else StepKind.SELECTION,
+                ((precursor, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                (recovered, waste), changes_molecule=False, source=ORIGINAL_METHODS)
+        g.discard(waste, "Outside the retained library fraction.")
+        precursor = recovered
+    qc = g.product("qpcr_aliquot", "Analytical library aliquot for qPCR", MaterialKind.QC,
+                   state=precursor.state)
+    library = g.product("library", "Retained full-ended META library", MaterialKind.LIBRARY,
+                        state=precursor.state, inferred=True)
+    g.react("allocate_qpcr", "Retain the library and reserve an aliquot for qPCR",
+            StepKind.SPLIT, ((precursor, InputRole.TEMPLATE),), (library, qc),
+            changes_molecule=False, source=ORIGINAL_METHODS)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Measures full-ended molecules in the sample."))
     g.sequence(library, SequencingPlan(
-        acquired_roles=("Read 1","Read 2"),
-        limitation=SEQUENCING_UNAVAILABLE + f" The later Dip-C protocol assigns the first "
-                   f"{META_READ_PREFIX_NT} bases of each mate to META transposon DNA. NCBI RunInfo for the 61 SRP149125 runs records "
-                   "paired Illumina HiSeq 2500 acquisition with a mean 500 bases per spot. "
-                   "Individual mate cycle counts and index acquisition remain open."))
+        library=reference, primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["R2"]),
+        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 250, "Read 2": 250},
+        limitation=LIBRARY_CAVEAT,
+    ))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)
     return g.require_publishable()

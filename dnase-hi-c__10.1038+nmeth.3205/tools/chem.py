@@ -9,7 +9,7 @@ from chemdraw import Scene, Segment, Construct, MolecularState, Row, Workflow, c
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
-                            SourceItem, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
+                            SourceItem, SourceCoverage, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -24,11 +24,11 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state):
+def cleanup(g, ident, source, template, state, label=None):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
     out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
-    g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
+    g.react(ident + '_step', label or source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
@@ -52,18 +52,16 @@ def render_page():
     ):
         retained.react(label, g.materials[endpoint].state.rows(), name=label, note=caption)
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-        '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Both mates report ends of the K562 whole-genome contact fragment. '
-        'The analysis removes adapter or primer sequence and maps the genomic '
-        'intervals to assign a contact. All three K562 deposits store two fixed '
-        '101-base reads, as reported in the library Methods. The general mapping '
-        'Methods report 150 bases. The eight-base index in the reference identifies '
-        'the library. The selected index member and acquired index recipe remain open.</p>',
-        sp.diagram(library, MATE_REFERENCE_PRIMERS,
-                   caption='INFERRED — paired genomic read directions on the '
-                           'conditional library duplex. Native occupied sites remain open.'),
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
+        '<p>DNase Hi-C fragments fixed chromatin with DNase I instead of a restriction enzyme. '
+        'Biotin-labelled bridge adaptors are ligated to the fragment ends, and proximity ligation '
+        'inside an agarose gel joins bridges on nearby fragments. Streptavidin then selects '
+        'bridge-bearing DNA, and each read pair reports the two genomic ends of a contact. The page '
+        'follows the K562 whole-genome library.</p>',
+        info(SOURCE + ' INFERRED — the adapter-ligated contact and its PCR copies are representative; '
+             'genomic loci, the occupied strands of the recovered population and the study index member '
+             'remain open. <a href="#sequencing-readout">Sequencing readout</a>'),
+        render_annotations(g, AnnotationSlot.INTRO),
         '<h2>From the in-gel contact to the sequencing library</h2>',
         '<p>The biotin bridge records the contact during in-gel ligation. '
         'Recovered DNA receives sequencing adapters. Streptavidin selects '
@@ -73,24 +71,36 @@ def render_page():
         '<details><summary>Full retained contact-library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'library_at_acquisition')),
         '</details>',
-        '<details><summary>Read table and acquisition evidence</summary>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of the contact fragment after adapter and primer removal',
-                          'include') for role in plan.acquired_roles),
-            plan.limitation),
-        deposited_read_layouts(plan), '</details>',
         '<details><summary>Streptavidin capture reagent preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'washed_beads')), '</details>',
         '<details><summary>Final library quantification</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'nanodrop_measurement', stop_steps={'allocate_library_qc'}), reference=True),
         '</details>',
-        '<details><summary>Ordering oligos and source limits</summary>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Both mates report ends of the K562 whole-genome contact fragment. '
+        'The analysis removes adapter or primer sequence and maps the genomic '
+        'intervals to assign a contact. All three K562 deposits store two fixed '
+        '101-base reads, as reported in the library Methods. The eight-base index in the '
+        'reference identifies the library; the selected index member and acquired index '
+        'recipe remain open.</p>',
+        sp.diagram(library, MATE_REFERENCE_PRIMERS,
+                   caption='INFERRED — paired genomic read directions on the '
+                           'conditional library duplex. Native occupied sites remain open.'),
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the contact fragment after adapter and primer removal',
+                          'include') for role in plan.acquired_roles),
+            plan.limitation),
+        '<details><summary>Archived run lengths</summary>',
+        deposited_read_layouts(plan), '</details>',
+        '</section>',
+        '<details><summary>Ordering oligos, dA-tailing concentration discrepancy and reference contacts</summary>',
         info(CAVEAT), *oligos(),
-        render_annotations(g, AnnotationSlot.INTRO),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '</details></main>',
+        '</details>',
+        '<p><a href="' + NOTES + '">Research notes and source scope</a></p></main>',
     ))
 
 PAGE_FILE='dnase-hi-c.html'
@@ -272,11 +282,11 @@ def treatment(g,ident,label,kind,template,reagent_label,reagent_kind,reagent_rol
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Ma et al., version of record Online Methods and publisher Supplementary Note 2/Table 23; whole-genome K562 route')
     cells=g.input('cells','K562 chromatin',K.MOLECULAR,state=ChromatinState('input'),primary=True)
-    fixed=treatment(g,'fix','Fix K562 with1% formaldehyde,10min room temperature',S.CROSS_LINKING,cells,'1% formaldehyde',K.CONDITION,R.CONDITION,ChromatinState('fixed'))
-    quenched=treatment(g,'quench','Quench10min with0.125M glycine',S.QUENCHING,fixed,'0.125M glycine',K.CONDITION,R.CONDITION,fixed.state)
+    fixed=treatment(g,'fix','Cross-link K562 chromatin with formaldehyde',S.CROSS_LINKING,cells,'1% formaldehyde for 10 min at room temperature',K.CONDITION,R.CONDITION,ChromatinState('fixed'))
+    quenched=treatment(g,'quench','Quench the cross-linking with glycine',S.QUENCHING,fixed,'0.125 M glycine for 10 min',K.CONDITION,R.CONDITION,fixed.state)
     washed=cleanup(g,'cell_wash','Wash fixed cells with PBS',quenched,quenched.state)
-    resuspended = treatment(g, 'resuspend_fixed_cells', 'Resuspend in cold lysis buffer I for 10 min',
-                            S.GENERIC, washed, 'Cold lysis buffer I', K.CONDITION,
+    resuspended = treatment(g, 'resuspend_fixed_cells', 'Resuspend the fixed cells in lysis buffer',
+                            S.GENERIC, washed, 'Cold lysis buffer I for 10 min', K.CONDITION,
                             R.CONDITION, washed.state, changes_molecule=False)
     frozen = treatment(g, 'freeze_cells', 'Snap-freeze the resuspended fixed cells',
                        S.THERMAL_TREATMENT, resuspended, 'Source snap-freezing condition',
@@ -286,10 +296,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('resuspend_fixed_cells_reagent', 'resuspend_fixed_cells',
                               'freeze_cells_reagent', 'freeze_cells', 'thaw_cells_reagent',
                               'thaw_cells'), 'PMC4281301 Online Methods: Formaldehyde cross-linking and DNase I digestion')
-    sds=treatment(g,'sds','SDS/TE lysis,37C10min',S.THERMAL_TREATMENT,washed,'TE lysis buffer with1%SDS',K.CONDITION,R.CONDITION,washed.state)
-    nuclei=cleanup(g,'nuclei_wash','Collect nuclei;0.15%Igepal wash; resuspend in DNase/RNase buffer',sds,sds.state)
-    rnase=treatment(g,'rnase_buffer','Source RNase-containing DNase buffer,37C10min; RNA products remain until bead workup',S.DIGESTION,nuclei,'0.5xDNase buffer/MnCl2/CaCl2 with RNaseA',K.CATALYST,R.CATALYST,nuclei.state)
-    digested=treatment(g,'dnase','DNaseI5min25C; genomic cut coordinates unassigned',S.DIGESTION,rnase,'source0.015U/µL DNaseI',K.CATALYST,R.CATALYST,ChromatinState('digested'))
+    sds=treatment(g,'sds','Open the nuclei with SDS',S.THERMAL_TREATMENT,washed,'TE lysis buffer with 1% SDS, 37 °C for 10 min',K.CONDITION,R.CONDITION,washed.state)
+    nuclei=cleanup(g,'nuclei_wash','Collect nuclei, wash with 0.15% Igepal and resuspend in DNase/RNase buffer',sds,sds.state,label='Collect and wash the nuclei')
+    rnase=treatment(g,'rnase_buffer','Digest RNA in the DNase buffer; RNA products remain until the bead workup',S.DIGESTION,nuclei,'0.5× DNase buffer with MnCl2, CaCl2 and RNase A, 37 °C for 10 min',K.CATALYST,R.CATALYST,nuclei.state)
+    digested=treatment(g,'dnase','Fragment chromatin with DNase I; genomic cut coordinates unassigned',S.DIGESTION,rnase,'0.015 U/µL DNase I, 25 °C for 5 min',K.CATALYST,R.CATALYST,ChromatinState('digested'))
     stopped=treatment(g,'stop_dnase','Stop with source SDS/EDTA solution',S.QUENCHING,digested,'10xstop:10%SDS/250mMEDTA,one-tenth volume',K.CONDITION,R.CONDITION,digested.state)
     bead_mix = g.input('digest_ampure', 'Two reaction volumes of AMPure XP SPRI beads', K.SELECTION)
     mixed = g.product('digest_bead_mix', 'Stopped digest mixed with AMPure XP', K.MOLECULAR,
@@ -306,9 +316,9 @@ def protocol_graph():
     for aliquot in aliquots[1:]:
         g.mark_terminal(Terminal(aliquot.id, Disposition.UNRESOLVED,
                                  'Parallel aliquot follows the same workup outside this selected-tube route.'))
-    repaired=treatment(g,'repair','End-repair1h room temperature',S.END_REPAIR,ready,'T4DNA polymerase/Klenow/dNTPs in source ligation buffer',K.CATALYST,R.CATALYST,ChromatinState('repaired'))
-    ready=cleanup(g,'repair_clean','SDS stop; equal volume20%PEG/2.5MNaCl; bead recovery and80%ethanol washes',repaired,repaired.state)
-    tailed=treatment(g,'a_tail','Klenow(exo−)/dATP37C1h',S.TAILING,ready,'source Klenow(exo−)/dATP in NEBbuffer2',K.CATALYST,R.CATALYST,ChromatinState('a_tail'))
+    repaired=treatment(g,'repair','End-repair the digested chromatin ends',S.END_REPAIR,ready,'T4 DNA polymerase, Klenow and dNTPs in ligation buffer, 1 h at room temperature',K.CATALYST,R.CATALYST,ChromatinState('repaired'))
+    ready=cleanup(g,'repair_clean','SDS stop; equal volume of 20% PEG/2.5 M NaCl; bead recovery and 80% ethanol washes',repaired,repaired.state,label='Stop the repair and recover chromatin on beads')
+    tailed=treatment(g,'a_tail','Add a 3′ dA to the repaired chromatin ends',S.TAILING,ready,'Klenow (exo−) with dATP in NEBuffer 2, 37 °C for 1 h',K.CATALYST,R.CATALYST,ChromatinState('a_tail'))
     ready=cleanup(g,'tail_clean','SDS stop and source bead workup',tailed,tailed.state)
     bio=g.input('biotin_bridge','10µM source internally biotinylated T-bridge',K.ADAPTER,state=bridge())
     block=g.input('blunt_blocker','20µM source nonbiotin blunt blocker; not an index',K.ADAPTER,state=bridge(True))
@@ -366,10 +376,10 @@ def protocol_graph():
     g.annotate(Highlight('proximity', 'Bridge sequence observed in archived reads',
         'Both mates of SRR1248177 and SRR1248178 contain the modeled bridge sequence. '
         'The reads support the sequenced interval. Strand-end chemistry and ligation occupancy remain inferred.'))
-    melted=treatment(g,'melt','Melt agarose70C10min',S.THERMAL_TREATMENT,joined,'70C10min',K.CONDITION,R.CONDITION,joined.state)
-    agarase=treatment(g,'agarase','Preincubate42C10min; agarase overnight',S.DIGESTION,melted,'source agarase; polymer digestion does not physically remove DNA',K.CATALYST,R.CATALYST,melted.state)
-    concentrated=cleanup(g,'concentrate','AmiconUltra15,30kDa concentration to near1mL',agarase,agarase.state)
-    deproteinized=treatment(g,'proteinase','ProteinaseK/SDS65C overnight; morePK55C2h',S.DEPROTEINIZATION,concentrated,'source ProteinaseK/SDS; de-crosslinking conditions',K.CATALYST,R.CATALYST,concentrated.state)
+    melted=treatment(g,'melt','Melt the agarose gel',S.THERMAL_TREATMENT,joined,'70 °C for 10 min',K.CONDITION,R.CONDITION,joined.state)
+    agarase=treatment(g,'agarase','Digest the agarose',S.DIGESTION,melted,'Agarase overnight after a 42 °C preincubation for 10 min; polymer digestion does not physically remove DNA',K.CATALYST,R.CATALYST,melted.state)
+    concentrated=cleanup(g,'concentrate','Amicon Ultra-15, 30 kDa, concentration to about 1 mL',agarase,agarase.state,label='Concentrate the digested gel solution')
+    deproteinized=treatment(g,'proteinase','Reverse cross-links and digest protein',S.DEPROTEINIZATION,concentrated,'Proteinase K with SDS at 65 °C overnight, then more Proteinase K at 55 °C for 2 h',K.CATALYST,R.CATALYST,concentrated.state)
     carrier = g.input('glycoblue', '3 µL GlycoBlue carrier for DNA precipitation', K.MOLECULAR)
     precipitant = g.input('precipitation_supplies', 'Sodium acetate and an equal volume of isopropanol',
                           K.SELECTION)
@@ -421,14 +431,14 @@ def protocol_graph():
     sheared_view.note('top', 'The represented shearing product retains the internal bridge interval. '
                              'Genomic flank lengths and the distribution of other products are open.')
     sheared_view.strand('other DNA', [role('Other sheared DNA classes, including fragments without a retained bridge')])
-    sheared=treatment(g,'covaris','CovarisS2 shear to100–300bp',S.FRAGMENTATION,diluted,'source Covaris parameters; resulting length distribution, not an exact insert',K.CONDITION,R.CONDITION,sheared_view)
-    recovered=cleanup(g,'shear_clean','AMPure recovery and two80%ethanol washes',sheared,sheared.state)
+    sheared=treatment(g,'covaris','Shear the contact DNA',S.FRAGMENTATION,diluted,'Covaris S2 shearing to 100–300 bp; a length distribution, not an exact insert',K.CONDITION,R.CONDITION,sheared_view)
+    recovered=cleanup(g,'shear_clean','AMPure recovery and two 80% ethanol washes',sheared,sheared.state,label='Recover the sheared DNA on AMPure beads')
     repaired = treatment(
         g, 'library_repair', 'Repair sheared contacts to blunt ends', S.END_REPAIR,
         recovered, 'Fermentas End Repair mix', K.CATALYST, R.CATALYST,
         mark_retained_bridge_biotin(blunt_duplex_scene(
             Construct(recovered.state.strands['top'].segs), label='Blunt library contact DNA')))
-    recovered=cleanup(g,'library_repair_clean','0.5%SDS stop and source bead recovery',repaired,repaired.state)
+    recovered=cleanup(g,'library_repair_clean','0.5% SDS stop and bead recovery',repaired,repaired.state,label='Stop the repair and recover the DNA on beads')
     klenow = g.input('library_a_tail_reagent', 'Klenow fragment (exo−)', K.CATALYST)
     datp = g.input('library_a_tail_datp', 'dATP for the sequencing-library dA ends', K.MOLECULAR)
     tail_buffer = g.input('library_a_tail_buffer', 'NEBuffer 2', K.CONDITION)
@@ -439,7 +449,7 @@ def protocol_graph():
             S.TAILING, ((recovered, R.TEMPLATE), (klenow, R.CATALYST),
                         (datp, R.STRUCTURAL), (tail_buffer, R.CONDITION)),
             (tailed,), source='PMC4281301 Online Methods: library end-repair, dA-tailing and sequencing adaptor ligation')
-    recovered=cleanup(g,'library_tail_clean','0.5%SDS stop and source bead recovery',tailed,tailed.state)
+    recovered=cleanup(g,'library_tail_clean','0.5% SDS stop and bead recovery',tailed,tailed.state,label='Stop the dA-tailing and recover the DNA on beads')
     adapter=g.input('library_adapter','3µM Table 23 T-tailed sequencing adapter',K.ADAPTER,state=library_adapter_scene())
     condition=g.input('library_ligation_condition','50 µL 1× Fermentas Rapid ligation buffer; historical formulation unreviewed',K.CONDITION)
     adapter_incubation = g.input('library_ligation_incubation', 'Room temperature for 30 minutes',
@@ -481,8 +491,13 @@ def protocol_graph():
     captured = g.product('captured', 'Streptavidin beads with biotin-enriched DNA',
                          K.MOLECULAR, state=recovered.state)
     flow = g.product('capture_flow', 'Physically removed binding supernatant', K.WASTE)
-    g.react('capture', 'Bind the biotin-bearing DNA at 25 °C for 20 min and remove the supernatant',
-            S.AFFINITY_CAPTURE, ((recovered, R.TEMPLATE), (washed_beads, R.SELECTION)),
+    capture_condition = g.input('capture_binding_condition',
+                                '25 °C for 20 min with constant rotation in 1× B&W buffer',
+                                K.CONDITION, source=capture_source)
+    g.declare_reviewed_scope((capture_condition.id,), capture_source)
+    g.react('capture', 'Bind the biotin-bearing DNA and remove the supernatant',
+            S.AFFINITY_CAPTURE, ((recovered, R.TEMPLATE), (washed_beads, R.SELECTION),
+                                 (capture_condition, R.CONDITION)),
             (captured, flow), source=capture_source)
     g.discard(flow, 'Capture supernatant; solute composition and recovery remain unresolved.')
     transfer_buffer = g.input('capture_transfer_buffer', 'Binding and Washing Buffer plus TE lysis buffer',
@@ -540,7 +555,7 @@ def protocol_graph():
                         state=selected.state)
     rest = g.product('parallel_aliquots', 'Other PCR aliquots of the same preparation',
                      K.MOLECULAR, state=selected.state)
-    g.react('allocate_pcr', 'Distribute the bead-bound preparation across about ten 100-µL reactions',
+    g.react('allocate_pcr', 'Distribute the bead-bound preparation across about ten PCR reactions',
             S.SPLIT, ((selected, R.TEMPLATE),), (aliquot, rest), source=amplification_source)
     whole_genome_program = g.input('whole_genome_pcr_program', 'Whole-genome DNase Hi-C 9–11-cycle range',
                                    K.CONDITION, source=amplification_source)
@@ -552,8 +567,8 @@ def protocol_graph():
     )
     products = []
     for key, precursor, label, output_label in (
-        ('pcr', aliquot, 'Amplify the representative aliquot for 9–11 cycles', 'Representative aliquot products'),
-        ('parallel_pcr', rest, 'Amplify the other aliquots in parallel for 9–11 cycles', 'Other aliquot products'),
+        ('pcr', aliquot, 'Amplify the representative aliquot', 'Representative aliquot products'),
+        ('parallel_pcr', rest, 'Amplify the other aliquots in parallel', 'Other aliquot products'),
     ):
         amplified = g.product(key + '_products', output_label,
                               K.MOLECULAR, state=pcr_mix, inferred=True)
@@ -647,12 +662,23 @@ def protocol_graph():
                                  'indexed library PCR orders. The K562 replicate SRX520273 establishes its '
                                  'paired insert acquisition. The occupied bridge and insert strands in the '
                                  'recovered library, selected index member and index acquisition remain open.'))
+    g.cover_source_item(SourceCoverage('native_bridge_and_index_geometry', 'modelled', 'sequencing_library',
+        'Reviewed 2026-12-20: version-of-record Online Methods (whole-genome route, bridge and '
+        'adaptor ligation, biotin pulldown, library amplification) and Supplementary Table 23. '
+        'The Methods amplify with "the standard Illumina paired-end indexed primer pairs" printed in '
+        'Table 23, so the outer library and read-primer contacts are standard Illumina chemistry, drawn '
+        'as inferred under the 2026-12-20 vendor rule. No further procedural original is delegated '
+        'for the library: the "previously described" citation concerns H1 cell culture, outside the '
+        'selected K562 route, and the 2021 Gridina cookbook is a later comparison, not a procedural '
+        'source. The occupied strands in the recovered population, the study index member and the '
+        'index cycles remain open questions shown on the page.'))
     g.annotate(SourceDiscrepancy('a_tail','Published first dA-tail dATP values differ',
         (SourceClaim('Version of record, end repair and dA-tailing', '0.15 mM dATP'),
          SourceClaim('Same paragraph, stock volume and reaction volume', '3 µL of 20 mM in 300 µL gives 0.20 mM')),
         'The first-stage concentration is left unassigned.',
         'The two source descriptions are numerically inconsistent.',
-        'The actual chromatin dA-tailing concentration remains unresolved.'))
+        'The actual chromatin dA-tailing concentration remains unresolved.',
+        slot=AnnotationSlot.AFTER_WORKFLOW))
     g.annotate(SourceDiscrepancy('sequencing_library','Published read lengths differ',
         (SourceClaim('Version of record, whole-genome library amplification', '101 bases per paired-end read'),
          SourceClaim('Version of record, mapping and processing', '150 bases per paired-end read')),
@@ -671,8 +697,8 @@ def selftest():
         text=re.sub(r'\s+','',source.path.read_text())
         for label,written in [('biotin bridge','/5Phos/GCTGAGGGA/iBiodT/C'),('bridge bottom',BIO_BOTTOM),('blunt blocker top',BLOCK_TOP),('blunt blocker bottom',BLOCK_BOTTOM)]:
             c(label+' complete source transcription',written in text)
-    g=protocol_graph();c('Private source boundary blocks finished publication',bool(g.publication_problems()))
-    c('No finished marker','data-protocol-complete=' not in render_page())
+    g=protocol_graph();c('Selected source scope satisfies publication requirements',g.publication_problems(),[])
+    c('Finished marker follows the publishable graph','data-protocol-complete="true"' in render_page())
     c('Capture uses physically washed beads',[port.material for port in g.steps['capture'].inputs if port.role is R.SELECTION],['washed_beads'])
     c('BSA is followed by a separate B&W wash before capture resuspension',
       (g.steps['prepare_beads_final_bw_step'].inputs[0].material,

@@ -5,16 +5,73 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
-from chemdraw import Scene,Segment,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct,Scene,Segment,MolecularState,Workflow,workflow_panel,feature,revcomp
 from protocol_model import role
 from protocol_handoff import declare_input_origin
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from illumina import TRIM_SEEN_IN_READ1
+from pcr import PCRGeometry,PCRPrimer
+from illumina import TRIM_SEEN_IN_READ1,P5,P7,P7_RC,TRUSEQ_READ2
 SOURCE='Dai et al.2017 DOI10.1038/nmeth.4294; published SupplementaryProtocol1 steps1–19 controls the selected preparation; associated manuscript NIHMS922173 supplies qualified mechanism/sequencing context, not final procedural equivalence.'
 PAGE_FILE='nm-seq.html'
 TRIM_SOURCE = 'Associated manuscript PMC5712428, Identification of Nm sites in the transcriptome, line 133'
 READ2_TRIM = "GATCGTCGGACTGTAGAACTCTGAACGTGTAGATCTCGGTGGTCGCCGTATCATT"
+# INFERRED standard NEBNext small-RNA oligos. Supplementary Protocol 1 step 19 names
+# E7330S; the E7300 v5.0 manual (May 2018) component table prints the shared SR oligos.
+# The manuscript prints the same 3′ adaptor body (rApp...-Alexa488) for its gel assay,
+# and both published trimming targets equal the resulting library ends.
+KIT_ORDERS = 'NEB E7300 manual v5.0 (May 2018), oligo table; SR oligos shared with E7330S'
+SR_ADAPTER_3 = "AGATCGGAAGAGCACACGTCT"          # 5′-rApp ... -NH2-3′
+SR_RT_PRIMER = "AGACGTGTGCTCTTCCGATCT"
+SR_ADAPTER_5_DNA = "GTTCAGAGTTCTACAGTCCGACGATC"    # supplied as RNA
+SR_PRIMER = P5 + SR_ADAPTER_5_DNA[:21]             # final A after a phosphorothioate
+SAMPLE_INDEX = feature("nmseq.nebnext.sample_index", "sample_index", "unknown")
+
+
+def adapter3_scene():
+    sc = Scene()
+    sc.strand('3′ SR adapter', (Segment('NEBNext 3′ SR adaptor', SR_ADAPTER_3, inferred=True),),
+              mod5='rApp', mod3='NH2', label='INFERRED — NEBNext 3′ SR adaptor')
+    sc.ligation_end('3′ SR adapter', 'NEBNext 3′ SR adaptor', kind='single-strand',
+                    polarity='5-prime', owner='adapter', text='preadenylated 5′ end')
+    return sc
+
+
+def adapter5_segment():
+    return Segment('NEBNext 5′ SR adaptor (RNA)', SR_ADAPTER_5_DNA.replace('T', 'U'), inferred=True)
+
+
+def adapter5_scene():
+    sc = Scene()
+    sc.strand('5′ SR adapter', (adapter5_segment(),), mod3='OH',
+              label='INFERRED — NEBNext 5′ SR RNA adaptor')
+    sc.ligation_end('5′ SR adapter', adapter5_segment().name, kind='single-strand',
+                    polarity='3-prime', owner='adapter', text='3′ hydroxyl')
+    return sc
+
+
+def rt_primer_segment():
+    return Segment('NEBNext SR RT primer', SR_RT_PRIMER, inferred=True)
+
+
+def index_primer():
+    return Construct((Segment('P7', P7, 'p7', inferred=True),
+                      Segment('i7 sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+                              feature=SAMPLE_INDEX),
+                      Segment('index primer arm', TRUSEQ_READ2, 'r2', inferred=True)),
+                     name='NEBNext index primer family')
+
+
+def final_library():
+    return Construct((
+        Segment('P5', P5, 'p5', inferred=True),
+        Segment('5′ SR adaptor-derived DNA', SR_ADAPTER_5_DNA, inferred=True),
+        Segment('RNA-derived insert', 'X' * 20, placeholder=True, inferred=True),
+        Segment('3′ SR adaptor-derived DNA', SR_ADAPTER_3, inferred=True),
+        Segment('index primer arm (copy)', revcomp(TRUSEQ_READ2)[len(SR_ADAPTER_3):], 'r2', inferred=True),
+        Segment('i7 sample index (copy)', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+                feature=SAMPLE_INDEX),
+        Segment('P7 (copy)', P7_RC, 'p7', inferred=True)),
+        name='Nm-seq NEBNext small-RNA library')
 
 @dataclass(frozen=True)
 class EndPath:
@@ -59,7 +116,7 @@ def end_classes(substrate=None, adapter=None):
         nm_parts.extend(adapter.strands["3′ SR adapter"].segs)
     sc.strand("nm", nm_parts, mod5=substrate.strands["nm"].mod5 if ligated else "phosphate",
               label="INFERRED — representative ligated class" if ligated else "Selected Nm-ended class",
-              mod3="adapter end unassigned" if ligated else "OH")
+              mod3="NH2" if ligated else "OH")
     if ligated:
         sc.junction("nm", nm_parts[0].name, nm_parts[1].name,
                     "INFERRED bond from the retained RNA 3′ end to the adapter 5′ end")
@@ -80,18 +137,23 @@ def end_classes(substrate=None, adapter=None):
 
 def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§2–3, later kit reference'
-    rt_primer = g.product(prefix + 'kit_rt_primer', 'NEBNext SR RT primer class', K.OLIGO, source=guide)
-    adapter5_state = Scene()
-    adapter5_state.strand('5′ SR adapter', (role('Historical strand order and ligating end unassigned'),))
-    adapter5 = g.product(prefix + 'kit_adapter5', 'NEBNext 5′ SR adaptor class', K.ADAPTER,
-                         state=adapter5_state, source=guide)
+    rt_primer = g.product(prefix + 'kit_rt_primer', 'NEBNext SR RT primer', K.OLIGO,
+                          state=Construct((rt_primer_segment(),), name='NEBNext SR RT primer'),
+                          inferred=True, source=KIT_ORDERS)
+    adapter5 = g.product(prefix + 'kit_adapter5', 'NEBNext 5′ SR adaptor', K.ADAPTER,
+                         state=adapter5_scene(), inferred=True, source=KIT_ORDERS)
     ligase5 = g.product(prefix + 'kit_ligase5', 'Kit T4 RNA ligase 1 class', K.CATALYST, source=guide)
     finishing_supplies = g.product(prefix + 'kit_finishing_supplies', 'Other kit finishing supplies', K.MOLECULAR)
     g.react(prefix + 'kit_5prime_inventory', 'Identify the subsequent supplies in the kit collection',
             S.GENERIC, ((remainder, R.TEMPLATE),),
             (rt_primer, adapter5, ligase5, finishing_supplies), changes_molecule=False, source=guide)
-    annealed = g.product(prefix + 'kit_annealed', 'Ligation material with free 3′ adapter and primer complexes',
-                         K.MOLECULAR, state=ligated.state)
+    selected_name = 'nm' if 'nm' in ligated.state.strands else next(iter(ligated.state.strands))
+    hybrid = deepcopy(ligated.state)
+    hybrid.anneal('SR RT primer', (rt_primer_segment(),), to=selected_name,
+                  pair=('NEBNext SR RT primer', 'NEBNext 3′ SR adaptor'),
+                  label='INFERRED — SR RT primer on the 3′ adaptor')
+    annealed = g.product(prefix + 'kit_annealed', 'Ligation material with the RT primer hybridized to the 3′ adapter',
+                         K.MOLECULAR, state=hybrid, inferred=True)
     carried_primer = g.product(prefix + 'kit_carried_rt_primer',
                                'RT primer retained in the annealed preparation', K.OLIGO,
                                state=rt_primer.state, source=guide)
@@ -107,9 +169,11 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                                     text="RNA 5′ monophosphate from earlier kinase treatment")
         selected = annealed.state.strands["nm"]
         blocked = annealed.state.strands["n"]
-        donor_body = role("5′ adapter body; exact oligo open", inferred=True)
+        donor_body = adapter5_segment()
         adapted_view.strand("nm", (donor_body, *selected.segs), mod3=selected.mod3,
-                            label="INFERRED — conditional 5′ and 3′ adapter-bearing RNA")
+                            label="INFERRED — 5′ and 3′ NEBNext adaptor-bearing RNA")
+        adapted_view.anneal('SR RT primer', (rt_primer_segment(),), to='nm',
+                            pair=('NEBNext SR RT primer', 'NEBNext 3′ SR adaptor'))
         adapted_view.junction("nm", donor_body.name, selected.segs[0].name,
                               "Conditional 5′ adapter-to-RNA junction")
         adapted_view.junction("nm", selected.segs[0].name, selected.segs[-1].name,
@@ -120,11 +184,17 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
         adapted_view.strand("eligible without 3′ adaptor", unoccupied.segs, mod3=unoccupied.mod3,
                             label="Possible RNA lacking its 3′ adapter; 5′ status unassigned")
     else:
-        retained = next(iter(annealed.state.strands.values()))
-        adapted_view.strand("retained control preparation", retained.segs,
-                            label="Untreated-input molecules after the reference 5′ ligation")
+        retained = annealed.state.strands[selected_name]
+        donor_body = adapter5_segment()
+        adapted_view.strand("retained control preparation", (donor_body, *retained.segs),
+                            mod3=retained.mod3,
+                            label="INFERRED — 5′ and 3′ NEBNext adaptor-bearing input RNA")
+        adapted_view.junction("retained control preparation", donor_body.name, retained.segs[0].name,
+                              "5′ adapter-to-RNA junction")
+        adapted_view.anneal('SR RT primer', (rt_primer_segment(),), to="retained control preparation",
+                            pair=('NEBNext SR RT primer', 'NEBNext 3′ SR adaptor'))
         adapted_view.note("retained control preparation",
-                          "The dual-adapter control class is expected. Exact end assignments and occupancy remain open.")
+                          "Representative class with a ligatable 3′ hydroxyl; occupancy remains open.")
     adapted = g.product(prefix + 'kit_adapted', 'Selected dual-adapter RNA and residual reaction material',
                         K.MOLECULAR, state=adapted_view, inferred=True)
     priming_component = g.product(prefix + 'kit_ligated_rt_primer',
@@ -133,13 +203,20 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     g.react(prefix + 'kit_ligate5', 'Ligate the 5′ adapter in the retained mixture', S.LIGATION,
             ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST),
              (carried_primer, R.STRUCTURAL)),
-            (adapted, priming_component), geometry=AdapterLigationGeometry.unavailable(
-                'The later guide gives the order and reagent classes. Historical adapter bodies '
-                'and occupied junctions remain open.', ligation_input, adapter5.state), source=guide)
+            (adapted, priming_component), geometry=AdapterLigationGeometry.known(
+                'single-strand', ligation_input, adapter5.state,
+                statement='T4 RNA ligase 1 joins the 5′ SR adaptor 3′ hydroxyl to the RNA 5′ '
+                          'monophosphate. INFERRED: the NEBNext 5′ SR adaptor printed in the E7300 '
+                          'v5.0 oligo table, shared by the E7330S set named in step 19.'), source=guide)
     finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
     polymerase = g.product(prefix + 'kit_reverse_transcriptase', 'Kit reverse-transcriptase contribution', K.CATALYST)
-    forward = g.product(prefix + 'kit_pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
-    reverse = g.product(prefix + 'kit_pcr_reverse', 'One index-primer contribution per reaction in the later guide; member open', K.OLIGO)
+    forward = g.product(prefix + 'kit_pcr_forward', 'NEBNext SR primer for Illumina', K.OLIGO,
+                        state=Construct((Segment('P5', P5, 'p5', inferred=True),
+                                         Segment('SR primer footprint', SR_ADAPTER_5_DNA[:21], inferred=True,
+                                                 note='Phosphorothioate before the 3′ A.')),
+                                        name='NEBNext SR primer'), inferred=True, source=KIT_ORDERS)
+    reverse = g.product(prefix + 'kit_pcr_reverse', 'One NEBNext index primer per reaction; member not reported',
+                        K.OLIGO, state=index_primer(), inferred=True, source=KIT_ORDERS)
     guide_program = g.input(
         prefix + 'kit_pcr_program_reference',
         'Later guide reference: 94 °C for 30 s, 12–15 cycles at 94 °C for 15 s, '
@@ -152,30 +229,29 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
             (polymerase, forward, reverse, pcr_mix), changes_molecule=False, source=finishing_guide)
     precursor = Scene()
     precursor.strand('first-strand cDNA', [
-        role('RT-primer region', inferred=True), role('RNA-derived DNA insert', inferred=True),
-        role('region copied from 5′ adapter', inferred=True),
-    ], label='INFERRED — representative first-strand preparation')
+        rt_primer_segment(), role('RNA-derived DNA insert', inferred=True),
+        Segment('copy of 5′ SR adaptor', revcomp(SR_ADAPTER_5_DNA), inferred=True),
+    ], label='INFERRED — representative first-strand cDNA')
     cdna = g.product(prefix + 'kit_first_strand', 'First-strand cDNA from selected adapter-bearing RNA',
                      K.MOLECULAR, state=precursor, inferred=True)
     g.react(prefix + 'kit_reverse_transcription', 'INFERRED — copy the selected adapter-bearing RNA',
             S.REVERSE_TRANSCRIPTION,
             ((adapted, R.TEMPLATE), (priming_component, R.STRUCTURAL), (polymerase, R.CATALYST)),
             (cdna,), source=finishing_guide)
-    library_view = Scene()
-    for role_name, trim in (("Read 1", TRIM_SEEN_IN_READ1), ("Read 2", READ2_TRIM)):
-        library_view.strand(role_name, (
-            Segment(f'{role_name} candidate adapter interval', trim, inferred=True),
-        ), label=f'INFERRED — {role_name} interval in read orientation')
-        library_view.note(role_name, 'Published trimming target. Physical placement and stock oligo remain open.')
+    final = final_library()
+    library_view = Scene.duplex(list(final), label='INFERRED — NEBNext small-RNA library')
     library = g.product(library_id, 'Amplified DNA-library material from the named kit',
-                        K.LIBRARY, state=library_view, source=TRIM_SOURCE, inferred=True)
+                        K.LIBRARY, state=library_view, chemical_state=final, source=TRIM_SOURCE, inferred=True)
     g.react(prefix + 'kit_pcr', 'INFERRED — amplify the first-strand preparation',
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST),
                     (guide_program, R.CONDITION)), (library,),
-            geometry=PCRGeometry.unavailable(
-                cdna.state, reason='The later guide establishes the reference template class. The candidate forward side is the copied 5′ adapter; the source does not qualify its historical sequence. '
-                                   'The historical primer identities, contacts and product geometry remain open.'),
+            geometry=PCRGeometry.exact(
+                final, PCRPrimer('NEBNext SR primer', SR_PRIMER, anneal_nt=21, inferred=True),
+                PCRPrimer('NEBNext index primer', index_primer().top(), anneal_nt=len(SR_RT_PRIMER), inferred=True),
+                statement='INFERRED NEBNext SR and index primers. The SR primer pairs with the copied '
+                          '5′ adaptor; the index primer arm pairs with the RT-primer interval. Both '
+                          'published trimming targets equal the resulting library ends.'),
             source=finishing_guide)
     g.declare_reviewed_scope((prefix + 'kit_rt_primer', prefix + 'kit_adapter5', prefix + 'kit_ligase5', prefix + 'kit_5prime_inventory',
                               prefix + 'kit_anneal', prefix + 'kit_ligate5'), guide)
@@ -244,19 +320,19 @@ def protocol_graph():
                   K.MOLECULAR, source='Published Supplementary Protocol 1, Materials and '
                   'steps 18–19. The local column eluate is the RNA template; the E7330S '
                   'collection supplies the ligation reagents.')
-    adapter3_state = Scene()
-    adapter3_state.strand('3′ SR adapter', (role('Historical strand order and ligating end unassigned'),))
-    adapter=g.product('kit_adapter3','Sourcekit3prime-adapter class; wholepolymer/modifications/geometry unassembled',
-                      K.ADAPTER,state=adapter3_state)
+    adapter=g.product('kit_adapter3','NEBNext 3′ SR adaptor (inferred standard kit oligo)',
+                      K.ADAPTER,state=adapter3_scene(),inferred=True,source=KIT_ORDERS)
     ligase=g.product('kit_ligase3','Source3prime-ligation catalystclass; identity/formulation unassigned',K.CATALYST)
     remainder=g.product('kit_remaining','Remaining actualkit reagentcollection; stockcount/composition/ordering unassembled',K.MOLECULAR)
     g.react('kit_inventory', 'View co-present ligation supplies from the same kit collection', S.GENERIC,
             ((kit,R.TEMPLATE),), (adapter,ligase,remainder), changes_molecule=False)
     ligation_condition=g.input('ligation3_condition','PublishedStep19override:3prime-adapterligation overnight16C',K.CONDITION)
     ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(kit_rna.state, adapter.state),inferred=True,source=SOURCE)
-    geometry=AdapterLigationGeometry.unavailable(
-        'The retained RNA contains the reported 3′ hydroxyl and 3′ phosphate classes. '
-        'The historical adapter order and occupied junctions remain open.', kit_rna.state, adapter.state)
+    geometry=AdapterLigationGeometry.known(
+        'single-strand', kit_rna.state, adapter.state,
+        statement='Only the retained 3′ hydroxyl class can accept the preadenylated adaptor; the 3′ '
+                  'phosphate class is blocked. INFERRED: the NEBNext 3′ SR adaptor '
+                  '(5′-rApp, 3′-NH2), whose body the manuscript also prints for its gel assay.')
     g.react('ligation3','Source overnight3prime-adapter ligation',S.LIGATION,((kit_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(ligated,),geometry=geometry)
     library = _finish_small_rna_kit(g, ligated, remainder, prefix='', library_id='library')
     selected=g.product('selected_library','SelectedDNA-library contribution for source clusterpreparation; volume unassigned',K.LIBRARY,state=library.state)
@@ -288,12 +364,8 @@ def protocol_graph():
     control_kit = g.input('control_kit_supply',
                           'Separately allocated small-RNA library kit supplies for the untreated input',
                           K.MOLECULAR)
-    control_adapter_state = Scene()
-    control_adapter_state.strand('control 3′ SR adapter', (
-        role('Historical control adapter order and ligating end unassigned'),
-    ))
-    control_adapter = g.product('control_adapter3', 'Untreated-input 3′ adapter contribution',
-                                K.ADAPTER, state=control_adapter_state)
+    control_adapter = g.product('control_adapter3', 'Untreated-input NEBNext 3′ SR adaptor contribution',
+                                K.ADAPTER, state=adapter3_scene(), inferred=True, source=KIT_ORDERS)
     control_ligase = g.product('control_ligase3', 'Untreated-input 3′ ligation catalyst', K.CATALYST)
     control_remaining = g.product('control_kit_remaining', 'Remaining untreated-input kit supplies',
                                   K.MOLECULAR)
@@ -304,17 +376,23 @@ def protocol_graph():
                                 'Source overnight 3′ adapter ligation; earlier end handling remains open',
                                 K.CONDITION)
     control_product = Scene()
-    control_product.strand('control ligation mixture', (
-        role('Untreated-input RNA, including possible adaptor-bearing molecules; junctions open'),
-    ))
+    control_insert = role('Untreated input RNA with a 3′ hydroxyl', inferred=True)
+    control_adapter_seg = adapter3_scene().strands['3′ SR adapter'].segs[0]
+    control_product.strand('control ligation mixture', (control_insert, control_adapter_seg),
+                           mod3='NH2', label='INFERRED — 3′-adaptor-bearing input class')
+    control_product.junction('control ligation mixture', control_insert.name, control_adapter_seg.name,
+                             'RNA 3′–adaptor 5′ bond')
+    control_product.note('control ligation mixture', 'Input molecules with other 3′ ends remain unligated; '
+                         'control end handling is not reported.')
     control_ligated = g.product('control_ligated', 'Untreated-input 3′ ligation mixture', K.MOLECULAR,
-                                state=control_product)
+                                state=control_product, inferred=True)
     g.react('control_kit_prep', 'Ligate the 3′ adapter to the untreated input overnight', S.LIGATION,
             ((control_rna, R.TEMPLATE), (control_adapter, R.STRUCTURAL),
              (control_ligase, R.CATALYST), (control_condition, R.CONDITION)),
-            (control_ligated,), geometry=AdapterLigationGeometry.unavailable(
-                'The manuscript reports overnight ligation. Control end handling, '
-                'adapter orders and occupied contacts remain open.', control_rna.state, control_adapter.state))
+            (control_ligated,), geometry=AdapterLigationGeometry.known(
+                'single-strand', control_rna.state, control_adapter.state,
+                statement='The manuscript reports overnight ligation. INFERRED: the NEBNext 3′ SR '
+                          'adaptor joins input RNA with a 3′ hydroxyl; control end handling is not reported.'))
     control_lib = _finish_small_rna_kit(g, control_ligated, control_remaining,
                                         prefix='control_', library_id='control_library')
     control_aliquot=g.product('control_loading_aliquot','Selected untreatedcontrol library-to-run contribution; volumeunassigned',K.LIBRARY,state=control_lib.state)
@@ -389,10 +467,10 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table(reads, "Paired-end HiSeq 2500. For the selected enriched library, "
                         "the first aligned base of Read 2 identifies the captured RNA 3′ end. "
-                        "Exact cycles, index acquisition and loaded primers remain open."),
+                        "Exact cycles, the index member and loaded sequencing primers are not reported."),
         panel(graph.materials["library"].state.rows(),
-              caption="Candidate adapter intervals from the published trimming targets, drawn "
-                      "in separate read orientations. Their physical placement and the complete library remain open."),
+              caption="INFERRED — NEBNext small-RNA library ends from the E7300 v5.0 oligo table. "
+                      "Both published trimming targets match these ends; the index member is not reported."),
         '<p>The <a href="https://doi.org/10.1038/nmeth0318-226c">2018 corrigendum</a> reports '
         'that mispriming in this original library produced false-positive mRNA calls and the '
         'reported AGAUC motif. It describes revised adapters for mRNA analysis. The original '
@@ -455,6 +533,21 @@ def selftest():
         c('Both read intervals match the manuscript trimming targets in order',
           tuple(''.join(target.split()) for target in trim_targets.split(' and ')),
           (TRIM_SEEN_IN_READ1, READ2_TRIM))
+    lib=final_library().top()
+    c('Read 1 trimming target follows the insert in the inferred library',
+      lib.split('X'*20,1)[1].startswith(TRIM_SEEN_IN_READ1),True)
+    c('Read 2 trimming target is the reverse complement of the inferred 5′ library end',
+      revcomp(lib.split('X'*20,1)[0]),READ2_TRIM)
+    manual=Source(sources_root()/'nm-seq__10.1038+nmeth.4294'/'source_pdf_6eacc5a50f5893acd9df.pdf.txt','NEB E7300 manual v5.0 oligo table')
+    if have(c,manual,label='NEBNext SR oligo transcription'):
+        flat=''.join(manual.path.read_text().split())
+        c('3′ SR adaptor order','5´-rApp'+SR_ADAPTER_3+'-NH2-3´' in flat,True)
+        c('SR RT primer order','5´-'+SR_RT_PRIMER+'-3´' in flat,True)
+        c('5′ SR adaptor order','5´-'+''.join('r'+b for b in SR_ADAPTER_5_DNA.replace('T','U'))+'-3´' in flat,True)
+        c('SR primer order','5´-'+SR_PRIMER[:-1]+'-s-'+SR_PRIMER[-1]+'-3´' in flat,True)
+        c('index primer family arm','GAGAT'+'CGTGAT'+TRUSEQ_READ2[:-1]+'-s-T-3´' in flat,True)
+    if have(c,model_source,label='manuscript 3′ adaptor body'):
+        c('manuscript gel-assay adaptor shares the 3′ SR body','rApp'+SR_ADAPTER_3+'-Alexa488' in ''.join(model_source.path.read_text().split()),True)
     g=protocol_graph()
     c('eight rounds repair and final ninthOE preserves blocking',sum(k.startswith('dephosphorylate_')for k in g.steps),8)
     c('source post-PNK purification feeds actual ligation',[p.material for p in g.steps['ligation3'].inputs if p.role is R.TEMPLATE],['post_pnk_cleanup_rna'])

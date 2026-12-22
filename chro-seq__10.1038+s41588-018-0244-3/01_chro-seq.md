@@ -46,7 +46,7 @@ is a reading aid, not proof that source information is absent.
 The local graph declares all three captures, both adapter ligations and their source
 order. Extraction and binding/wash removed fractions have physical discard fates; these
 are not computational deduplication or a guarantee that every unbound molecule lacks label.
-The graph does not infer an exact adapter-ligation or PCR geometry from a finished endpoint.
+The inferred TruSeq library is derived from the two adapter junctions and successive primer extensions.
 
 ## ChRO and leChRO differ
 
@@ -75,10 +75,9 @@ sequenced bases. Original Table 1 actually marks samples, including `UMU94-13_le
 rows. Blank cells and combined rows do not define an immutable ordered adapter identity.
 The previous statement that sample membership was undocumented was incorrect.
 
-The public page lists predecessor sequences without assigning them unchanged to every
-ChRO sample. The endpoint retains molecular roles while exact study-specific adapter arms,
-UMI-bearing variants, primer sites and run masks remain open model questions. This does
-not assert that those details were never published.
+The public page uses the predecessor orders for the reconstructed Jurkat TruSeq branch.
+The sample-specific VRA5 evidence supports selecting this option. Other UMI-bearing
+library variants, reagent lots and run masks remain open.
 
 ## Bounded pass 2026-10-17 (round 08)
 
@@ -105,7 +104,7 @@ No missing-information claim is accepted at this checkpoint.
 first pairs the RNA 3′ hydroxyl role with the inferred adapter phosphate
 role. The second uses the RNA 5′ phosphate installed by PNK and the
 inferred adapter hydroxyl role. PCR references the resulting incoming
-cDNA. Exact study adapter and primer identities remain open.
+cDNA. The map below traces the inferred primer choice for the selected Jurkat class.
 
 ## Jurkat source linkage and representative 3′ adapter
 
@@ -121,8 +120,8 @@ Mahat et al. (2016), Table 1, prints the same VRA3 sequence and modifications.
 
 🟡 The schematic selects the Jurkat ChRO branch and displays the inherited
 VRA3 adapter as an inferred regional product. The later read screen below
-resolves the selected 5′ adapter interval. Exact stocks, complete primer
-orders and application to clinical or UMI-bearing libraries remain open.
+supports the selected 5′ adapter interval. Actual stock orders and application
+to clinical or UMI-bearing libraries remain open.
 The defining ChRO RNA end-repair steps govern the Jurkat route.
 
 
@@ -155,18 +154,19 @@ later Jurkat 5′ adapter check below.
 [Published article](https://doi.org/10.1038/s41588-018-0244-3)
 [NEB M0491 PCR protocol](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf)
 
-## Primer contact in the cited TruSeq option
+## Inferred primer contacts in the cited TruSeq option
 
-The two original Jurkat sample records delegate library preparation to
-Kwak et al. (2013). Its PRO-seq supplement describes two alternatives.
-The TruSeq option uses RP1 for reverse transcription and combines excess
-RP1 with an indexed RPI primer for PCR. The other option uses GX2/GX1.
-The companion panel checks the shared 21-base RPI 3′ contact on the
-single-stranded cDNA derived under the TruSeq option. The ChRO-seq
-Methods specify Q5 for PCR. The sample records leave the historical
-primer option and indexed oligo unassigned, so the checked contact
-remains conditional. No reads were sampled.
-[Cited PRO-seq method](https://doi.org/10.1126/science.1229386)
+The two Jurkat sample records delegate library preparation to Kwak et al. (2013).
+Its PRO-seq supplement matches the VRA5 adapter to the TruSeq option and describes RP1
+for RT, then carried-over RP1 and RPI for PCR. The alternative uses GX2/GX1 and a
+different 5′ adapter. Mahat et al., Table 1, prints the complete RP1 and RPI-n orders.
+
+The developed model uses the 21-base RP1 contact on VRA3. Reverse transcription copies
+through the VRA3–RNA junction and into VRA5. RPI-n pairs to the VRA5 copy, installs P7
+and the six-base sample index, and creates the reciprocal site for RP1. Q5 amplification
+follows the local ChRO Methods. The inferred duplex contains both full arms and the
+compatible VRA3-side read footprint. The sample's actual i7 sequence and the full instrument primer order remain open.
+[Cited PRO-seq method](https://doi.org/10.1126/science.1229386) ·
 [Original Jurkat sample GSM3309956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956)
 
 ## Reverse transcription in the cited GX option
@@ -175,13 +175,13 @@ Kwak et al. Supporting Online Material, p. 3, prints the alternative GX
 5′ adapter and GX2 reverse-transcription primer. The new conditional panel
 pairs GX2 to the shared VRA3 end and follows the selected cDNA copy toward
 the GX 5′ adapter. The supplement uses carried-over GX2 with GX1 in PCR.
-Exact GX1 ordering, contacts on the actual Jurkat cDNA and the option used
-for either replicate remain open. No reads were sampled.
+The GX comparison leaves the full GX1 order open. The read screen described below
+supports the VRA5-derived bases in both deposits.
 [Cited PRO-seq Supporting Online Material](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
 
 ### Paired Q5 product
 
-The [ChRO-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6204104/) name Q5 M0491L for cDNA amplification. The [NEB Q5 PCR guidance](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf) describes blunt products. The representative PCR output therefore draws both paired strands with blunt termini, using placeholder widths for the unassigned sequence. This view does not assign a study primer or adapter order.
+The [ChRO-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6204104/) name Q5 M0491L for cDNA amplification. The [NEB Q5 PCR guidance](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf) describes blunt products. The representative PCR output draws both paired strands with blunt termini and the inferred TruSeq arms.
 
 ## Wash before first streptavidin release
 
@@ -254,42 +254,16 @@ lots, molecular occupancy and index acquisition remain open.
 [SRR7616134](https://www.ebi.ac.uk/ena/browser/view/SRR7616134) ·
 [Kwak supplement](https://www.hoewonkwak.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
 
-## Jurkat final library and first reading
+## Jurkat final library and readout
 
-The version-of-record Methods distinguish the nascent RNA 3′ end
-reported by ChRO from the 5′ end reported by leChRO. The assembled
-Jurkat page leads with the ChRO run and the retained representative
-duplex. Both original ENA descriptors record a 76-base spot and a
-single forward application read starting at base 1. Those are archive
-fields. Instrument cycle settings and separate index acquisition
-remain unassigned.
+The visible route follows the first recovered Jurkat fragment through VRA3 ligation,
+phosphorylation, VRA5 ligation, reverse transcription and Q5 amplification. The
+submitted library retains the two inferred TruSeq arms from those transitions. The
+mapped 5′ end of Read 1 marks the original nascent RNA 3′ end in ChRO-seq.
+The article describes leChRO as mapping the original RNA 5′ end from the read's
+3′ end.
 
-The adapter ligation views now follow both regions of the recovered
-run-on RNA through the VRA3 and VRA5 junctions. The drawn sequencing
-endpoint comes from the same representative Q5 product as the
-submission step, with symbolic outer arms and read-supported VRA5.
-The checked RP1 contact remains a reference for the VRA5-bearing
-template. The separate GX comparator uses its own 5′ adapter.
-
-## From the nascent RNA end to Read 1
-
-The compact route starts at the first streptavidin-recovered Jurkat fragment.
-It follows VRA3 ligation, phosphorylation, VRA5 ligation, RT copying and PCR
-as one sequence-bearing route. The order of the library transformations follows
-the published ChRO Methods and the positions of both adapter-derived regions
-remain visible on the final duplex. The inferred VRA3 uses the PRO-seq
-predecessor order. Earlier, separately documented Jurkat read evidence supports
-the VRA5-derived interval, while the actual RT and PCR primer orders and
-landing sites remain open. The matched ENA archives identify one forward
-application read in a 76-base spot. The mapped 5′ end of that read identifies
-the nascent RNA 3′ end.
-
-The compatible TruSeq reference in the supporting diagrams now carries
-the full RP1 and RPI-n orders. The Kwak et al. supplement pp. 2–3 describes
-the RP1 RT/PCR and RPI option, and Mahat et al. Table 1 gives the RPI-n
-order. The complete reference duplex is calculated by copying the
-VRA5-bearing RT product with RPI-n, then copying that product with
-carried RP1. Its six-base i7 window follows the predecessor order.
-The Jurkat reads support the VRA5-derived interval, while the actual
-outer primer sequences and index acquisition remain open.
-[Published Methods](https://doi.org/10.1038/s41588-018-0244-3) · [Cited PRO-seq Table 1](https://doi.org/10.1038/nprot.2016.086)
+Both original ENA descriptors record a 76-base spot and a single forward application
+read starting at base 1. The archive fields leave instrument cycles and any separate
+index acquisition open. The read-through motif supports the VRA5-derived bases;
+actual outer-primer stock identities remain open.

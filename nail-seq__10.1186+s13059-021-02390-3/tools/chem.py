@@ -1,11 +1,11 @@
-"""Private NAIL source-owned sequential-label and two-fraction library graph."""
+"""NAIL-seq source-owned sequential-label and two-fraction library graph."""
 from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,AnnotationSlot
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,DepositedReadLayout,Terminal,Disposition,AnnotationSlot,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
 class B:
@@ -23,7 +23,7 @@ class B:
         y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual separation only, not perfect specificity or complete molecular cleanup.');self.x=y
 
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import P5,P7,P7_RC,TRUSEQ_READ1,TRUSEQ_READ2
 AUTHORITY='PublishedPMC8188667main169–183; publishedSI1FigS1c/d actualp1/captionp2; originalAdditionalfile5TableS4 workbook. Three originals only.'
 TAG_SOURCE = 'NAIL-seq Methods and Table S4; cited Yin 2019 PCR amplification for Illumina sequencing'
 PAIRED_ARCHIVES = {
@@ -39,10 +39,52 @@ BA2_DOWN='N'*6+revcomp(BA2_UP)
 P5_I5=P5+TRUSEQ_READ1[:22]
 P7_I7=P7+'N'*6+TRUSEQ_READ2[:23]
 SOURCE_ORDERINGS={'Bridge Adapter-1-up':"5'P-"+BA1_UP+'-NH2','Bridge Adapter-1-down':"5'-"+BA1_DOWN+'-NH2','Bridge Adapter-2-up':"5'-"+BA2_UP,'Bridge Adapter-2-down':"5'-"+BA2_DOWN+'-NH2','P5-I5':"5'-"+P5_I5,'P7-I7-Index':"5'-"+P7_I7}
+RMB_FEATURE = feature('nail.bridge_rmb', 'umi', 'degenerate',
+                      note='Random molecular barcode (RMB) of Bridge Adapter-1; the Methods '
+                           'collapse PCR duplicates on it after stitching the reads.')
+REF70 = ('Yin et al. 2019, Cell Discov 5:18 (PEM-seq, NAIL-seq ref. 70), PMC6434046 Materials and '
+         'methods, Bridge adapter ligation and PCR amplification for Illumina sequencing, and '
+         'Supplementary Table oligo list')
+
+
+def library_construct():
+    """Selected NAIL amplicon assembled from the Table S4 bridge and primer orders.
+
+    P5-I5 primes on the Bridge-1 tail of the captured strand; its copy runs through
+    the RMB, the Bridge-1 core, the genomic interval and Bridge-2. P7-I7-Index primes
+    on the copied Bridge-2. The two primers supply both outer ends.
+    """
+    tail = BA1_UP[len(CORE + BARCODE):]
+    copied_tail = revcomp(tail)[len(TRUSEQ_READ1[2:22]):]
+    if P5_I5[len(P5):][2:] + copied_tail != TRUSEQ_READ1[2:]:
+        raise AssertionError('P5-I5 and the copied Bridge-1 tail do not rebuild the Read 1 site')
+    copied_bridge2 = revcomp(BA2_UP)
+    primer_rc = revcomp(P7_I7[len(P7) + 6:])
+    contact = 20
+    if not copied_bridge2.endswith(primer_rc[:contact]):
+        raise AssertionError('P7-I7-Index 3′ region does not pair with the copied Bridge-2')
+    overhang = primer_rc[contact:]
+    return Construct([
+        Segment('P5', P5),
+        Segment('P5-I5 priming tail', P5_I5[len(P5):]),
+        Segment('copied Bridge-1 tail', copied_tail, inferred=True),
+        Segment('Bridge-1 RMB (copy)', revcomp(BARCODE), placeholder=True, inferred=True,
+                feature=RMB_FEATURE),
+        Segment('copied Bridge-1 core', revcomp(CORE), inferred=True),
+        Segment('genomic interval (copy of captured strand)', 'X' * 24, placeholder=True),
+        Segment('copied Bridge-2', copied_bridge2, inferred=True),
+        Segment('P7-I7 overhang', overhang),
+        Segment('i7 index', 'N' * 6, placeholder=True,
+                feature=feature('nail.i7', 'sample_index', 'unknown',
+                                note='Six-base window of the P7-I7-Index order; study indexes unassigned')),
+        Segment('P7 (complement)', P7_RC),
+    ], name='Selected NAIL library (top strand)')
+
+
 def adapter(which):
     s=Scene()
     if which==1:
-        s.strand('up',[Segment('duplex core',CORE),Segment('source inline barcode',BARCODE,placeholder=True,feature=feature('nail.bridge_barcode','inline_barcode','degenerate',note='Source calls bridge barcoded; identity/UMI use unassigned')),Segment('source tail',BA1_UP[len(CORE+BARCODE):])],mod5='P',mod3='NH2')
+        s.strand('up',[Segment('duplex core',CORE),Segment('source inline barcode',BARCODE,placeholder=True,feature=RMB_FEATURE),Segment('source tail',BA1_UP[len(CORE+BARCODE):])],mod5='P',mod3='NH2')
         s.anneal('down',[Segment('paired core',BA1_DOWN[:-6]),Segment('random splint','N'*6,placeholder=True,note='Random splint; not automatically an identifier')],to='up',pair=('paired core','duplex core'),unpaired=('random splint',),mod3='NH2')
         s.ligation_end('up','duplex core',kind='splinted',polarity='5-prime',owner='adapter',text='Source Bridge1up5P; adjacent N6 splint supplied, occupied DNA3end/full junction unassembled')
     elif which==2:
@@ -114,41 +156,42 @@ PAGE_FILE = 'nail-seq.html'
 
 def render_page():
     from page import head
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     title = 'NAIL-seq — BrdU and EdU sequencing libraries'
     start = graph.materials['brdu_bound']
     route = Workflow(MolecularState('Single-stranded BrdU DNA retained on antibody beads',
                                     tuple(start.state.rows())), track_graph=False)
     for key, label, caption in (
         ('brdu_ligate_product', 'Attach bridges to opposite ends of the retained strand',
-         'The inferred attachments show how the DNA acquires both primer-binding regions. '
-         'Terminal bases and the occupied splint members remain open.'),
+         'Each bridge brings a random six-base splint that pairs with the strand end, so the '
+         'phosphorylated Bridge-1 core joins the 3′ end and the Bridge-2 3′ OH joins the 5′ end.'),
         ('brdu_library', 'Copy the bridge-tagged insert into an Illumina library',
-         'The amplified duplex has the P5- and P7-derived ends. The native first-copy '
-         'transition and exact sequencing contacts remain open.'),
+         'P5-I5 primes on the Bridge-1 tail. P7-I7-Index primes on the copied Bridge-2 and adds '
+         'the sample index.'),
     ):
         output = graph.materials[key]
         route.react(label, output.state.rows(), name=label, note=caption)
+    readout = SequencingReadout(
+        'brdu_library',
+        note='Shown for the BrdU fraction; the EdU library has the same structure. Read 1 begins '
+             'with the 17-base random molecular barcode and the Bridge-1 core, then the genomic '
+             'sequence at the captured strand’s 3′ end. Read 2 begins at the strand’s 5′ end. The '
+             'pipeline stitches the mates, trims the bridges and collapses duplicates on the RMB. '
+             'Library assembly and sequencing primers are inferred from the Table S4 orders. The '
+             'archive records for BrdU (SRR14585513) and EdU (SRR14585512) store paired 150-base '
+             'reads on HiSeq 2500.',
+        caption='INFERRED — BrdU library assembled from the Table S4 orders, with TruSeq-compatible read sites',
+    )
     return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_nail-seq.html">Research notes</a></p>',
+        head(title),
+        f'<main class="wrap" data-protocol-complete="true" '
+        f'data-check-reaction-output-sequence="true"><h1>{title}</h1>',
+        '<p><a href="01_nail-seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<p>The BrdU and EdU fractions are separate libraries from the same sequentially labeled '
         'cell preparation. Each fraction carries genomic fragments selected before library construction.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 150, 'Sequences one end of the bridge-tagged genomic library.', 'include'),
-            read_spec('Read 2', 150, 'Sequences the opposite end for stitching with Read 1.', 'include'),
-        ), 'Both fractions were sequenced on HiSeq. The pipeline stitches the reads, trims '
-           'the bridges and uses random molecular barcodes to identify duplicates. Separate '
-           'enrichment identifies the BrdU or EdU fraction. The barcode’s exact drawn position '
-           'and the acquired index cycles remain open.'),
-        '<p>The K562 dual-label replicate 1 archive records for BrdU (SRR14585513) and EdU '
-        '(SRR14585512) each store paired 150-base reads on HiSeq 2500.</p>',
-        panel(graph.materials['brdu_library'].state.rows(), cls='long',
-              caption='INFERRED — BrdU library with primer-derived ends and unresolved interior'),
         '<h2>From BrdU-enriched single-stranded DNA to the final library</h2>',
         '<p>The EdU preparation starts with the supernatant of the BrdU capture. It uses '
         'streptavidin selection and the same bridge-to-library chemistry.</p>',
@@ -162,6 +205,7 @@ def render_page():
         '<details><summary>Primer contacts on the bridge-tagged copies</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
+        readout.render(graph),
         '</main>',
     ))
 
@@ -191,7 +235,7 @@ def protocol_graph():
                               'between_labels_condition', 'between_labels',
                               'brdu', 'brdu_conditions', 'brdu_pulse'), pulse_source)
     b.clean('harvest','Source harvest/PBSwash')
-    b.op('extract','Source gDNA extraction with ProteinaseK perref70',S.EXTRACTION,(b.stock('proteinasek','SourceProteinaseK',K.CATALYST,R.CATALYST),b.cond('extraction_conditions','Historicalref70 extraction internal stocks/fractions unassembled')))
+    b.op('extract','Source gDNA extraction with ProteinaseK perref70',S.EXTRACTION,(b.stock('proteinasek','SourceProteinaseK',K.CATALYST,R.CATALYST),b.cond('extraction_conditions','Proteinase K digestion conditions; not reported in the article or in ref. 70')))
     b.op('click_fragment','Source Click25C1h, copper hydrolyzesgDNA to~200–400bp',S.CHEMICAL_CONVERSION,
         (b.stock('biotin_peg_azide','Source100uMbiotinPEGazide molecular label',K.MOLECULAR,R.STRUCTURAL),b.stock('click_copper','Source2mMCuSO4',K.CATALYST,R.CATALYST),b.cond('click_conditions','Source4mMTHPTA/10mMsodiumascorbate;25C1h')),
         product='Source biotinEdU/BrdU/unlabelled fragmentedgDNA classes, free label and residual chemical stocks; length/end distributions unassembled, not purelabelpartition')
@@ -204,13 +248,14 @@ def protocol_graph():
     b.op('pnk','Phosphorylate the denatured DNA with T4 PNK',S.PHOSPHORYLATION,((kinase,R.CATALYST),(kinase_rest,R.STRUCTURAL),b.cond('pnk_conditions','37C30min')),
         product='Source phosphorylated5P candidateDNA plus incompletelytreated DNA and remaining stocks; not quantitativeconversion')
     g.declare_reviewed_scope(
-        ('harvest_condition', 'harvest', 'proteinasek', 'extract', 'biotin_peg_azide',
+        ('harvest_condition', 'harvest', 'proteinasek', 'extraction_conditions', 'extract', 'biotin_peg_azide',
          'click_copper', 'click_conditions', 'click_fragment', 'precipitate_condition',
          'precipitate', 'denature_conditions', 'denature', 'pnk_stock', 'pnk_components',
          'pnk_conditions', 'pnk'),
         'Published PMC8188667 Methods, NAIL-seq, line 179. The local article specifies '
         'harvest, extraction using Proteinase K, Click fragmentation, precipitation, '
-        'denaturation and T4 PNK treatment. Ref. 70 extraction internals and PNK donor remain open.',
+        'denaturation and T4 PNK treatment. Ref. 70 (PEM-seq) gives no extraction recipe; the '
+        'PNK buffer and phosphate donor are not reported.',
     )
     brdu_dna = genomic_ssdna('Selected BrdU-bearing ssDNA on Protein G beads')
     brdu = g.product('brdu_bound', 'Anti-BrdU bead-retained fraction', K.MOLECULAR, state=brdu_dna)
@@ -255,15 +300,12 @@ def protocol_graph():
         g.react(name+'_tagging_components','Samepreparedstockcomponents, not freshduplicateprimers',S.GENERIC,((stock,R.TEMPLATE),),(f,r,rest,enzyme),changes_molecule=False)
         g.annotate(DetailView(
             b.x.id, 'INFERRED — P7 on copied Bridge-2',
-            'Local 20-base 3′ footprint on a conditional daughter. The complete historical '
-            'primer transition and product remain unassigned.',
+            'The first P5-I5 copy ends in the complement of Bridge-2 up. The 3′ 20 bases of '
+            'P7-I7-Index pair there, leaving CAC, the six-base index and P7 as a 5′ flap.',
             state=copied_bridge_two_footprint(b.x.state, r.state),
         ))
-        amplicon = Scene.duplex([
-            *f.state.strands['primer'].segs,
-            Segment('Unassigned bridge-derived and genomic interval', 'X' * 24, placeholder=True),
-            *complement_segments(r.state.strands['primer'].segs),
-        ], label='INFERRED — representative duplex with the source primer-derived ends')
+        amplicon = Scene.duplex(list(library_construct()),
+                                label='INFERRED — NAIL library assembled from the Table S4 orders')
         amplification = deepcopy(amplicon)
         amplification.strand('parental DNA', [
             Segment('Bridge-tagged parental ssDNA', '[bridge-tagged DNA]', placeholder=True),
@@ -271,9 +313,9 @@ def protocol_graph():
         geometry = StrandPCRGeometry(
             b.x.state,
             (PCRStrandContact('bridge-tagged DNA', f.id, forward, 20),),
-            'Conditional first P5-I5 contact on the retained representative Bridge-1 arm. '
-            'The P7-I7 contact requires a daughter through Bridge-2. Complete native precursor '
-            'alignment and study cycle count remain open.',
+            'P5-I5 pairs over 20 bases with the Bridge-1 tail of the captured strand. P7-I7-Index '
+            'pairs with the copied Bridge-2 on the first daughter (detail view). The study cycle '
+            'count is not reported.',
         )
         b.op(name+'_tag','INFERRED — amplify the washed bridge-tagged DNA with P5-I5 and P7-I7',
              S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL),(enzyme,R.CATALYST)),
@@ -297,19 +339,22 @@ def protocol_graph():
             'recipe and native occupied junctions stay open.',
         )
         sample, run = PAIRED_ARCHIVES[name]
+        from seqprimers import TRUSEQ
         g.sequence(lib, SequencingPlan(
+            library=library_construct(),
+            primers=(TRUSEQ['R1'], TRUSEQ['I1'], TRUSEQ['R2']),
             acquired_roles=('Read 1', 'Read 2'),
+            unassigned_roles=('Index 1 (i7)',),
             deposited_reads=(DepositedReadLayout(
                 run, (('Read 1', 150), ('Read 2', 150)),
                 f'https://www.ncbi.nlm.nih.gov/sra/{run}',
             ),),
             read_lengths={'Read 1': 150, 'Read 2': 150},
-            read_uses={'Read 1': 'Stitch with Read 2 before trimming bridge adapters',
-                       'Read 2': 'Stitch with Read 1 before trimming bridge adapters'},
-            limitation='The Methods distinguish paired sequencing from subsequent stitching, trimming '
-                       'and random-molecular-barcode deduplication. The index cycle mask, primer '
-                       'sites and assignment of the positional barcode in the drawn bridge remain open. '
-                       f'The selected K562 replicate 1 example {sample} / {run} stores 150/150 on HiSeq 2500.',
+            read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include'},
+            limitation='The Methods report 2 × 150 HiSeq reads, stitching with PEAR, custom bridge '
+                       'trimming and RMB deduplication. The i7 index read and the study indexes are '
+                       'not reported. TruSeq-compatible sequencing primers are inferred from the '
+                       f'assembled ends. Example {sample} / {run} stores 150/150 on HiSeq 2500.',
         ))
     g.declare_reviewed_scope(
         ('brdu_capture', 'brdu_antibody', 'protein_g', 'brdu_capture_conditions',
@@ -320,11 +365,17 @@ def protocol_graph():
     )
     g.add_source_item(SourceItem(
         'unassembled', 'Delegated extraction, historical stocks and native bridge-to-library geometry',
-        'The local Methods name Proteinase K and reference 70. The extraction inventory, '
-        'PNK stock composition, actual splint junctions, first-copy geometry and native read '
-        'contacts are unresolved. The reference PCR supplies an operation, while its precise '
-        'conditions and precursor do not establish the NAIL-specific implementation.',
+        'Reviewed 2026-12-20: NAIL Methods lines 179–183 and 217, Additional file 5 Table S4 and '
+        'the delegated original, ' + REF70 + '. Ref. 70 gives no extraction recipe, so the '
+        'Proteinase K step stays as reported; the PNK buffer is unreported. Table S4 fixes the '
+        'bridge junctions: each N6 splint pairs with six genomic bases beside the phosphorylated '
+        'Bridge-1 core or the Bridge-2 3′ OH. P5-I5 pairs over 20 bases with the Bridge-1 tail, '
+        'and P7-I7-Index pairs over 20 bases with the copied Bridge-2. Ref. 70 uses a short '
+        'nested PCR before P5/P7 tagging. The NAIL orders already carry full P5 and P7, and the '
+        'sibling EdU-seq-HU Methods report a single 13-cycle tagging PCR. The assembled ends '
+        'are TruSeq-compatible, so the read primers are drawn as inferred standard Illumina chemistry.',
     ))
+    g.cover_source_item(SourceCoverage('unassembled', 'modelled', 'brdu_library'))
     return g
 
 def selftest():
@@ -346,5 +397,11 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1186/s13059-021-02390-3')):
         t=''.join(p.read_text().split())
         for name,order in SOURCE_ORDERINGS.items():c('Original modifiedwholeordering '+name,''.join(order.split()) in t,True)
-    c('Privatepartial remainsunready',bool(g.publication_problems()),True);c.report()
+    c('Every authoritative source item is accounted for', g.publication_problems(), [])
+    lib = library_construct()
+    from seqprimers import locate
+    c('Read 1 starts in the Bridge-1 RMB', locate(lib, g.sequencing['brdu_library'].primers[0]).reads_from,
+      'Bridge-1 RMB (copy)')
+    c('Publishable page carries the graph-complete marker', 'data-protocol-complete="true"' in render_page(), True)
+    c.report()
 if __name__=='__main__':selftest()

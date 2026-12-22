@@ -70,3 +70,14 @@ The main physical path retains possible original-RNA hydrolysates/residual RNA a
 ## Follow-up audit of the indexing PCR
 
 The 2020 Reagents section (PMC7779467 XML text 292–298) identifies RP1, randomhexRT, and the indexed RPi example. The PCR indexing procedure (text 908–930) uses one mix for both classes. In each representative strand class, 15 bases of RP1 pair to the copied RA5 region. Copying produces the 21-base RPi footprint. The indexed strand then templates the copy that completes the duplex. Molecular class labels describe co-resident products in that mix. The source gave the full PCR program and the primer sequences. The primer order follows from checked sequence matches on these selected strands. Run-specific sequencer priming, fragment coordinates, and unresolved companion material remain outside that local check.
+
+The open route follows both indexed molecular classes into the shared PCR
+mixture and through both AMPure XP recoveries. The 2020 procedure then
+describes library quantification, QC, dilution and pooling for paired-end
+NextSeq 500 sequencing. The two readout diagrams show the transcript-derived
+and DamID-derived classes in one recovered contribution to that pool. The
+2019 analysis and the 2020 processing instructions put the transcript
+identifiers on Read 1 and the transcript sequence on Read 2. The 2020
+overview swaps these labels. DamID analysis uses Read 1. The occupied
+sequencing-primer contacts, technical index acquisition and exact pooling
+assignments remain open. [2020 detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC7779467/) · [2019 analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC6609448/)

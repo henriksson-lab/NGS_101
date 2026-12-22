@@ -6,7 +6,7 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 from chemdraw import Construct,Scene,Segment,complement_segments,revcomp,feature,oligo
 from dataclasses import replace
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
@@ -132,21 +132,26 @@ WELL_NT,UMI_NT,RANDOM_NT=6,4,3
 NOTES="01_mars-seq.html"
 SOURCE="https://doi.org/10.1126/science.1247651"
 RT2="TCTAGCCTTCTCGCAGCACATC"
-READ_LIMIT = ("The 2014 supplementary Methods specify paired-end HiSeq 2500. Cycle counts "
-              "and index acquisition remain unassigned. The inferred TruSeq sites show "
-              "compatible priming positions on the expected PCR daughter.")
+# Table S7 prints RT2 right to left: read 5′→3′ it is the exact reverse complement of the
+# adapter ligation handle (the 3′ 22 nt of TruSeq Read 1), and Supplementary Fig. S2 step 9
+# labels the RT2 primer "partial rd1 primer". The model uses that reading, marked inferred.
+RT2_ORIENTED=RT2[::-1]
+READ_LIMIT = ("The 2014 supplementary Methods specify paired-end HiSeq 2500 but do not "
+              "state cycle counts or whether index reads were acquired. The inferred TruSeq "
+              "sites show compatible priming positions on the expected PCR daughter.")
 CAVEAT = ("Supplementary Table S7 prints RT2 as <code>TCTAGCCTTCTCGCAGCACATC</code>. "
-          "The Methods describe a primer complementary to the ligated adapter, which "
-          "gives <code>CTACACGACGCTCTTCCGATCT</code> in 5′→3′ order. The printed sequence "
-          "may be in 3′→5′ order. Its physical contact remains unresolved, so the "
-          "Read 1 side of the final library is inferred.")
+          "Read right to left this is <code>CTACACGACGCTCTTCCGATCT</code>, the exact "
+          "complement of the ligated adapter handle. The Methods call RT2 complementary to "
+          "the adapter and Supplementary Fig. S2 labels it a partial Read 1 primer, so the "
+          "model uses the reversed string. The RT2 step and the Read 1 side of the final "
+          "library are therefore inferred.")
 # Original2014TableS7 splits each printed PCR primer across sequence/role-label lines.
 SOURCE_OLIGO_EXCEPTIONS={"pcr_forward":"Jaitin2014TableS7: role label interrupts two printed sequence lines; assembled directly from the original table.","pcr_reverse":"Jaitin2014TableS7: role label interrupts two printed sequence lines; assembled directly from original table."}
 
 TITLE=PROTOCOL+" — native three-level indexed T7 amplification"
 SUMMARY=("Read 1 carries adapter random bases, the pool barcode and the RNA tag. "
          "Read 2 carries the cell-well barcode and UMI added at first-strand synthesis. "
-         "The 2014 study reports paired-end HiSeq 2500 sequencing and leaves cycle counts unassigned.")
+         "The 2014 study reports paired-end HiSeq 2500 sequencing without stating cycle counts.")
 ADAPTER_MOD3="C3 spacer; no3′OH"
 INDEX=feature("pool_barcode","sample_index","fixed",note="Representative ix1 source adapter; inline4-base identity, not an instrument index read")
 CELL=feature("cell_barcode_well","cell_barcode","whitelist",whitelist=PROTOCOL+" RT1 set")
@@ -164,8 +169,8 @@ def adapter_state():
  return sc
 def rt2_head():
  if IS_MARS2: return [Segment("native RT2",RT2,"r1"),*rc_parts(adapter_parts()[:2])]
- return [role("native printed-RT2-derived end; orientation/landing unresolved",inferred=True),*rc_parts(adapter_parts()[:2])]
-RT2_LABEL="actual RT2-extended single-stranded DNA; no completed P5/P7 arms" if IS_MARS2 else "INFERRED—actual RT2copy class; printed2014 RT2 orientation/landing unresolved"
+ return [Segment("RT2 (Table S7 string read 5′→3′)",RT2_ORIENTED,"r1",inferred=True),*rc_parts(adapter_parts()[:2])]
+RT2_LABEL="actual RT2-extended single-stranded DNA; no completed P5/P7 arms" if IS_MARS2 else "INFERRED — RT2-extended single-stranded DNA; no completed P5/P7 arms"
 from illumina import P5,P7_RC,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_P5_FULL,P7
 P5_PCR=TRUSEQ_P5_FULL
 P7_PCR=P7+TRUSEQ_READ2
@@ -194,7 +199,8 @@ else:
 def oligos():
  yield oligo("native RT1",rt_parts())
  yield oligo("representative ix1 pool adapter",adapter_parts(),mods="/5Phos/ … /3SpC3/")
- yield oligo("source-written RT2",[Segment("RT2",RT2)])
+ yield oligo("RT2 as printed in Table S7",[Segment("RT2",RT2)])
+ yield oligo("INFERRED — RT2 read 5′→3′ (reversed Table S7 string)",[Segment("RT2",RT2_ORIENTED,inferred=True)])
  yield oligo("source P5/Read1 PCR",[Segment("P5/Read1",P5_PCR)])
  yield oligo("source P7/Read2 PCR",[Segment("P7/Read2",P7_PCR)])
 
@@ -252,37 +258,60 @@ def protocol_graph():
  geom=pool_ligation_geometry(arna.state)
  arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(arna.state, adapter.state),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
- rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)
+ rt2=g.input("rt2","INFERRED — second RT primer, Table S7 string read 5′→3′",MaterialKind.OLIGO,
+             state=Construct([Segment("RT2 (Table S7 string read 5′→3′)",RT2_ORIENTED,"r1",inferred=True)]),inferred=True)
  rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")
  copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),rt2_state(arna.state))
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
  f=inp("pcr_forward","source P5/Read1 enrichment oligo",MaterialKind.OLIGO,P5_PCR)
  reverse_primer = Construct([Segment("P7/Read2 enrichment oligo", P7_PCR)])
  r = inp("pcr_reverse", "source P7/Read2 enrichment oligo", MaterialKind.OLIGO, reverse_primer)
- pol=inp("pcr_mix","KAPAHiFi;example14cycles2at57°C+12at65°C;calibrate11–17" if IS_MARS2 else "KAPA PCR ready mix; source calls nested PCR, exact cycle count unassigned")
+ pol=inp("pcr_mix","KAPA PCR ready mix")
+ pcr_cycles=inp("pcr_cycles","Nested PCR; the 2014 supplement does not state the cycle number",MaterialKind.CONDITION)
  library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY)
  # The RT2-order ambiguity limits the other end, but does not erase the
  # copied RT1 handle in this representative incoming strand.
  p7_reference = PrimerExtension(
      Construct(copied.state.strands["second RT cDNA"].segs),
      reverse_primer, len(HANDLE),
-     "The P7 primer can copy from the retained RT1-derived interval. Its daughter still carries the unresolved RT2 boundary.")
+     "The P7 primer copies from the retained RT1-derived interval through the inferred RT2 end.")
  geometry = StrandPCRGeometry(
      copied.state,
      (PCRStrandContact("second RT cDNA", r.id, p7_reference.primer, len(HANDLE)),),
-     "The Table S7 P7 primer pairs with the retained copied RT1 handle. The opposite "
-     "contact and full founder geometry remain open because the printed RT2 orientation is unresolved.",
+     "The Table S7 P7 primer pairs with the retained copied RT1 handle. The P5 primer "
+     "then pairs with the copied inferred RT2 end on the P7 daughter (detail view).",
  )
- g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=geometry)
+ g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(pcr_cycles,InputRole.CONDITION)),(library,),geometry=geometry)
 
  if not IS_MARS2:
+  daughter = p7_reference.product()
+  if P5_PCR[-len(RT2_ORIENTED):] != RT2_ORIENTED:
+   raise ValueError("The P5/Read1 primer 3′ end must equal the oriented RT2 sequence")
+  p5_parts = [Segment("P5/Read1 primer 5′ tail", P5_PCR[:-len(RT2_ORIENTED)], "p5"),
+              Segment("P5/Read1 primer 3′ contact", RT2_ORIENTED, "r1")]
+  PrimerExtension(daughter, Construct([Segment("P5/Read1 enrichment oligo", P5_PCR)]),
+                  len(RT2_ORIENTED),
+                  "The P5/Read1 primer 3′ end equals the inferred RT2 sequence, so it pairs "
+                  "with the RT2 copy on the P7 daughter.").product()
   first_daughter = Scene()
-  first_daughter.strand("P7 daughter", list(p7_reference.product()),
-                        label="INFERRED — new P7 daughter")
-  g.annotate(DetailView("library_pcr", "INFERRED — product of the RT1-side contact",
-                        "This strand is copied from the second-RT cDNA. It precedes the "
-                        "opposite PCR contact, which remains open because the 2014 RT2 "
-                        "order is unresolved.", state=first_daughter))
+  first_daughter.strand("P7 daughter", list(daughter), label="INFERRED — new P7 daughter")
+  first_daughter.anneal("P5 primer", p5_parts, to="P7 daughter",
+                        pair=("P5/Read1 primer 3′ contact", list(daughter)[-1].name),
+                        unpaired=("P5/Read1 primer 5′ tail",),
+                        label="P5/Read1 enrichment oligo")
+  g.annotate(DetailView("library_pcr", "INFERRED — P5 contact on the P7 daughter",
+                        "The P7 daughter ends in the copy of the inferred RT2 sequence. "
+                        "The 3′ 22 nt of the P5/Read1 primer pair there.", state=first_daughter))
+  g.annotate(SourceDiscrepancy(
+      "rt2", "Table S7 prints RT2 in reverse order",
+      (SourceClaim("Supplementary Table S7, second RT primer", "5′-TCTAGCCTTCTCGCAGCACATC-3′ as printed"),
+       SourceClaim("Supplementary Methods RT2 description and Fig. S2 step 9",
+                   "RT2 is complementary to the ligated adapter (a partial Read 1 primer): 5′-CTACACGACGCTCTTCCGATCT-3′")),
+      "The model uses the printed string read right to left, CTACACGACGCTCTTCCGATCT.",
+      "Read right to left, the printed string is exactly the reverse complement of the printed adapter "
+      "handle AGATCGGAAGAGCGTCGTGTAG and the 3′ end of the printed P5/Read1 PCR primer; as printed it "
+      "pairs with neither.",
+      "No 2014 source prints RT2 in the reversed order, so the corrected orientation is an inference."))
 
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
  qc_source = SOURCE + " Supplementary Methods §5.4"
@@ -307,7 +336,7 @@ def protocol_graph():
  g.declare_reviewed_scope(("final_qc", retained.id), qc_source)
  g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={}, read_uses={"Read 1":"extract_then_include","Read 2":"extract"},
                                      limitation=READ_LIMIT))
- scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
+ scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","pcr_cycles","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
  if IS_MARS2: scope.extend(("ligation_cleanup_selection","ligation_cleanup"))
  else: scope.extend(("peer_wells","pool_initial","bind_intermediate_wells","first_elution_buffer"))
  g.declare_reviewed_scope(scope,SOURCE)

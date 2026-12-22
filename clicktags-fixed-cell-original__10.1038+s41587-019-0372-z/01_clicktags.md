@@ -116,3 +116,20 @@ study revision, fragment distribution, adapters and library read geometry
 remain open. No public sequencing reads were sampled.
 [Chromium v2 guide CG00052 Rev D, §§3.1–3.2](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf) ·
 [Source-author patent, Example 5](https://patents.google.com/patent/US20190276818A1/en)
+
+## Version of record read — 2026-12-21
+
+The published Nature Biotechnology PDF was obtained by institutional access and read
+(main text, Methods, references). 🟢 Methods: ClickTags carry poly(dA) tails that are
+captured and copied at reverse transcription in the 10x v2 Single Cell 3′ workflow; after
+co-amplification the 0.6× SPRI supernatant is brought to 1.5× SPRI to recover the tags,
+which are amplified with R1-P5 and indexed reverse primers (Supplementary Table 4),
+KAPA HiFi, 16 cycles, and size-selected by PippinPrep (200–250 bp). The proof-of-concept
+tag library was read 26 × 98 on MiSeq v3; the species-mixing pool was NovaSeq 2 × 150.
+
+The Methods say library preparation "was adapted from the REAP-Seq protocol6", but
+reference 6 is Kang et al. (demuxlet); REAP-Seq is reference 22, and the overview cites
+references 5 and 22. This citation-number conflict is in the central discrepancy register.
+REAP-Seq (on disk) and Cell Hashing (open access, not yet fetched) are delegated
+procedural sources and remain to be reviewed. The graph rebuild (fixed-cell tagging,
+poly(dA) capture, tag PCR and readout) has not been done; the protocol stays disabled.

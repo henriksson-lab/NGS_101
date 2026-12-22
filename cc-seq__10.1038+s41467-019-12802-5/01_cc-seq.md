@@ -156,3 +156,11 @@ and a regional PCR view. Native occupancy, the historical kit revision
 and actual read-primer contacts remain open.
 [Published Supplementary Fig. 1](https://doi.org/10.1038/s41467-019-12802-5)
 [Manufacturer end-preparation description](https://www.neb.com/en-us/tools-and-resources/video-library/nebnext-ultra-ii-dna-library-prep-protocol)
+
+## Library assembly review (2026-12-21)
+
+🟢 Published Methods (PMC6813358 lines 217–225): the NEBNext Ultra II kit performs end repair and dA-tailing; the PCR step of the same kit uses the universal primer at the P5 end and indexed primers at the P7 end; libraries are sequenced paired-end on MiSeq (v3, 150 cycles, 75-base mates) or NextSeq 500 (v2, 75 cycles, 42-base mates).
+
+🟡 The custom P5 core of Supplementary Table 5 is the TruSeq Read 1 sequence and the custom P7 core is the NEBNext/TruSeq Read 2 arm, so the standard NEBNext Universal PCR Primer and NEBNext Index Primers pair with them. Following the 2026-12-20 rule for standard vendor chemistry, the schematic draws those primers and the standard Illumina Read 1, Read 2 and Index 1 sequencing primers from `lib/illumina.py`, marked inferred, without an exact historical Ultra II manual revision. The final library is {{= len(chem.FINAL_LIBRARY) }} nt with a 16-nt insert placeholder and a 6-nt i7 window. Read 1 begins at the formerly TOP2-linked 5′ nucleotide; Read 2 begins at the sheared end.
+
+🔴 The i7 index member and width used for each sample and the index cycles are not reported; the readout declares Index 1 as unassigned. The schematic draws the 42-base NextSeq layout.

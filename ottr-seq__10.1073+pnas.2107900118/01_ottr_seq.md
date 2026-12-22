@@ -14,13 +14,15 @@ not a claim that the published oligos are absent.
   library branches.
 - 🟢 Universal adapters use Q5 PCR (4–8 cycles); full-length adapters use
   RNase A/H treatment and omit PCR.
-- 🟡 The graph selects the universal-adapter branch. Complete adapter and index
-  orders remain unassigned; the published MiniSeq 75-cycle kit does not by
+- 🟡 The graph selects the universal-adapter branch. Complete study adapter and index
+  orders are printed only in the unretrieved SI Appendix Table S1; the published MiniSeq 75-cycle kit does not by
   itself establish the split of acquired reads and indexes.
 
 ## Positive sequence evidence
 
 🟢 Published Figure 3B and the original Results identify R1/R2 universal adapter roles and P5-i5/P7-i7 indexing primers. The amplified library diagram shows the canonical P7 interval and the reverse complement of the canonical P5 interval in the primer-oriented strand. The complete historical primers and sample indexes remain open.
+
+🟡 2026-12-20 unresolved-primer round: the R2 DNA primer ("complement of R2", Fig. 3B legend) is drawn as the standard Illumina TruSeq Read 2 site (`illumina.TRUSEQ_READ2`), and the P5-i5 / P7-i7 indexing primers as standard TruSeq dual-index PCR primers: P5 + 8-nt i5 window + the first 20 nt of the TruSeq Read 1 site, and P7 + 8-nt i7 window + the first 20 nt of the Read 2 site. All are marked inferred (2026-12-20 user rule for standard Illumina parts). The study's own orders are in SI Appendix Table S1, still unretrieved (HTTP 403); its index lengths and members are not known, so the 8-nt windows are placeholders. The superseded bioRxiv v1 primer table prints the same P5-i5 and P7-i7 layout; it is noted only as consistent and was not used as the source. The PCR view checks the P5-i5 contact on the copied terminating-template arm of the ss relay cDNA; the P7-i7 contact exists only on the first copy.
 
 🟡 [Ferguson et al., RNA (2025), Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC11789487/) attributes `c3t_NoUMI_6RNA` to Upton et al. (2021). The terminating template and the second-relay product show the shared fixed DNA arm from that entry, in the template and its reverse-complement orientation respectively. The 2021 Results corroborate the R1 terminating-template role. The historical terminal chemistry and complete reagent order remain open. Later recommended adapters and conditions are outside this model.
 

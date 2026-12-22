@@ -356,21 +356,25 @@ def protocol_graph() -> ProtocolGraph:
                    (Row(chunks=[("SMART handle — cell barcode — UMI — dT — cDNA — TSO", None, False)]),))
     sealed = mol("sealed_atac", "gap-filled, splint-ligated, bead-extended chromatin template",
                  gap_filled_scene())
+    add_input("rt_ligation_condition", "Room temperature 30 min, then 42 °C 90 min", MaterialKind.CONDITION)
     add_step("rt_ligation", "One RT/ligation mix on the beads: RT with template switching, "
-             "gap fill and splint-side ligation (RT 30 min, then 42 °C 90 min)",
+             "gap fill and splint-side ligation",
              StepKind.REVERSE_TRANSCRIPTION,
              (Input(wash_material.id, InputRole.TEMPLATE),
+              Input("rt_ligation_condition", InputRole.CONDITION),
               Input("tso", InputRole.STRUCTURAL),
               Input("reverse_transcriptase", InputRole.CATALYST),
               Input("gap_fill_polymerase", InputRole.CATALYST),
               Input("t7_ligase", InputRole.CATALYST)), (rna_cdna, sealed))
-    add_input("exonuclease_i", "Exonuclease I (37 °C, 45 min)", MaterialKind.CATALYST)
+    add_input("exonuclease_i", "Exonuclease I", MaterialKind.CATALYST)
+    add_input("exo_i_condition", "37 °C for 45 min", MaterialKind.CONDITION)
     exo_beads = mol("exo_treated_beads", "beads carrying barcoded cDNA and chromatin templates")
     exo_waste = mol("exo_digested", "single-stranded oligos digested by Exonuclease I",
                     kind=MaterialKind.WASTE)
     add_step("exo_i", "Exonuclease I treatment of the beads", StepKind.DIGESTION,
              (Input(rna_cdna.id, InputRole.TEMPLATE), Input(sealed.id, InputRole.TEMPLATE),
-              Input("exonuclease_i", InputRole.CATALYST)), (exo_beads, exo_waste))
+              Input("exonuclease_i", InputRole.CATALYST),
+              Input("exo_i_condition", InputRole.CONDITION)), (exo_beads, exo_waste))
     graph.mark_terminal(Terminal(exo_waste.id, Disposition.DISCARD,
                                  "digested by Exonuclease I; which bead-bound species it removes "
                                  "is not stated (Drop-seq: unextended primers)"))
@@ -506,10 +510,21 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)),
                 (neutralized,), changes_molecule=False, source=neutralize_source)
     graph.declare_reviewed_scope((nt_buffer.id, "neutralize_rna_tagmentation"), neutralize_source)
-    add_input("rna_finish_p5", "Bead-end PCR primer contribution; study order unassigned",
-              MaterialKind.OLIGO)
-    add_input("rna_finish_p7", "Kit-side indexed PCR primer contribution; study member unassigned",
-              MaterialKind.OLIGO)
+    # Chen et al. Methods: "constructed with Nextera XT kit as described previously" (ref. 3,
+    # Macosko et al. 2015). Macosko Extended Experimental Procedures pp. 3-4 replace the kit
+    # primers with P5-TSO_Hybrid and Nextera_N70x (Table S6 prints N701-N703). Inherited for
+    # this step only; Chen et al. do not report which N70x member each RNA library received.
+    add_input("rna_finish_p5", "P5-TSO Hybrid primer (Drop-seq Table S6, inherited)",
+              MaterialKind.OLIGO, state=Construct([
+                  Segment("P5", il.P5, "p5", inferred=True),
+                  Segment("Read1CustSeqB site", READ1_CUSTOM, inferred=True)],
+                  name="P5-TSO Hybrid"))
+    add_input("rna_finish_p7", "Nextera N70x index primer (Drop-seq family; member not reported by Chen et al.)",
+              MaterialKind.OLIGO, state=Construct([
+                  Segment("P7", il.P7, "p7", inferred=True),
+                  Segment("N70x i7", "N" * 8, "cbc", placeholder=True, inferred=True),
+                  Segment("Nextera S7", nx.S7, "s7", inferred=True)],
+                  name="Nextera N70x"))
     mix_source = ("Macosko et al. Extended Experimental Procedures, cDNA library preparation; "
                   "Illumina Nextera XT guide 15031942 Rev C, PCR Amplification.")
     pcr_mix = graph.input("rna_xt_pcr_mix", "Nextera PCR Master Mix (NPM)",
@@ -527,7 +542,8 @@ def protocol_graph() -> ProtocolGraph:
         "Chen et al. cite the Drop-seq Nextera XT cDNA preparation. Macosko et al., "
         "Extended Experimental Procedures pp. 3–4, replace the kit primers with their custom pair. "
         "Illumina 15031942 Rev C names NPM as the library PCR master mix. "
-        "The SNARE-seq sample's primer orders and tagmented first-copy geometry remain unresolved.",
+        "SNARE-seq inherits that pair (P5-TSO Hybrid and a Nextera N70x primer); Chen et al. "
+        "do not report which N70x index each RNA library received.",
     ))
     rna_library = mol("rna_library", "SNARE-seq RNA library", RNA, MaterialKind.LIBRARY)
     add_step("finish_rna", "Amplify eligible tagmented bead-end cDNA",
@@ -538,9 +554,9 @@ def protocol_graph() -> ProtocolGraph:
               Input(rna_pcr_enzyme.id, InputRole.CATALYST),
               Input(rna_pcr_components.id, InputRole.STRUCTURAL)), (rna_library,),
              geometry=PCRGeometry.unavailable(
-                 neutralized.state, reason="The companion view uses the cited Drop-seq reference. "
-                 "The actual incoming fragment ends, first copies and study primer members "
-                 "remain unresolved."))
+                 neutralized.state, reason="The inherited Drop-seq primers bind the bead SMART "
+                 "handle and the Nextera XT S7 end. The tagmented input is drawn only at its "
+                 "bead end, so the paired sites are checked on the Drop-seq contact view."))
     contact = dropseq_rna_contact_reference()
     graph.annotate(DetailView(tagged.id, "INFERRED — Primer contacts in the cited Drop-seq route",
                               contact.statement, state=contact.rows()))
@@ -646,8 +662,8 @@ def protocol_graph() -> ProtocolGraph:
         "barcode_bead_oligo", "capture", "droplet_breaker", "harvest_beads",
         "nextera_r1_bk", "nextera_ad2_bk", "blocking_ssc", "block",
         "wash_ssc_again_stock", "wash_ssc_again", "wash_rt_buffer_stock", "wash_rt_buffer",
-        "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
-        "exonuclease_i", "exo_i", "preamp_bead_count", "allocate_preamp_beads",
+        "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation_condition", "rt_ligation",
+        "exonuclease_i", "exo_i_condition", "exo_i", "preamp_bead_count", "allocate_preamp_beads",
         "preamp_bead_spin", "pellet_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
         "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrichment_primer", "rna_enrichment_polymerase", "rna_enrich",
         "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",

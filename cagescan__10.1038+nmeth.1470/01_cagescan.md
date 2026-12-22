@@ -47,21 +47,21 @@ The graph keeps cap-linked cDNA, other first-strand templates and primer artifac
 it does not physically discard every artifact. Removed bead-cleanup fractions and QC
 aliquots have separate fates. CAGEscan does not inherit nanoCAGE's EcoP15I cleavage/ligation.
 
-## Eight published oligos and unfinished assembly
+## Eight published oligos
 
 All eight source oligos remain displayed on the schematic. Six structural inputs have
 local molecular states: RT handle plus N6, TSO handle plus variable inline barcode and RNA
-tail, both semi-suppressive primers and both final PCR primers. The barcode has structured
-sample-identifier meaning; there is no invented eight-base instrument index.
+tail, both semi-suppressive primers and both final PCR primers. The barcode is an inline
+sample identifier copied from the template-switch oligo.
 
 Table 8 prints `TAGTCGAACGAAG...` in the RT primer and `TAGTCGAACTGAAG...` in the
 semi-suppressive reverse primer. The difference is preserved. A shorter exact 3′ match
 exists, so this is not classified as a proven ordered-oligo error.
 
-Both custom sequencing primers are source-positive. Their complete assembled landing
-geometry, exact study barcode members and instrument cycle counts remain model questions.
-The selected first DNA copy and both later-cycle semi-suppressive sites have checked geometry.
-The adapter-replacement PCR and sequencing endpoint remain unresolved in the model.
+Table 8 gives both custom sequencing primers. The selected first DNA copy and both
+later-cycle semi-suppressive sites have checked geometry. The inward adapter-replacement
+primer pair produces a library with both complete custom primer contacts. Further study
+barcode assignments and instrument cycle counts remain open.
 
 ## Representative semi-suppressive PCR (🟡)
 
@@ -74,7 +74,7 @@ is shorter than its alternative match of opposite orientation in the semi-revers
 insert and junction bases, the barcode member and the distribution of molecular classes remain
 unassigned.
 
-## Inferred primer contacts on the candidate amplicon
+## Inferred sequencing library and primer contacts
 
 The two Table 8 sequencing primers have unique, full-length contacts on opposite
 strands of the computed inward-PCR product. Read 1 starts immediately in the inline
@@ -82,12 +82,13 @@ three- or six-base template-switch barcode and proceeds toward the cap-linked in
 Read 2 starts in the random N6 region and proceeds into the downstream insert. The
 template-switch junction bases remain unassigned.
 
-The candidate uses a 15-base forward contact and an 18-base reverse contact on the
+The selected product uses a 15-base forward contact and an 18-base reverse contact on the
 semi-suppressive precursor. The reverse primer replaces the upstream semi-suppressive
 sequence, in keeping with the Online Methods. A separate 16-base forward-primer match
-in the opposite orientation leaves native final PCR occupancy open. The diagrams
-therefore show both sequencing contacts as conditional on the inward product. Barcode
-members across the study and the instrument cycle mask remain open.
+faces the same direction as the reverse primer. The inward pair explains both full
+sequencing contacts, the reported replacement of the semi-suppressive reverse end and
+the published paired read assignments. The product and contacts are inferred for that
+selected class. The relative occupancy of the possible contacts remains open.
 
 Supplementary Table 1 matches the HepG2 cytoplasmic library I75 to
 [DRX000214](https://www.ncbi.nlm.nih.gov/sra/DRX000214). The associated DRR000409
@@ -114,18 +115,17 @@ mapping pairs are computational operations, not physical library purification.
 
 The Online Methods associate SRA008390 with the nanoCAGE tags. The HepG2
 CAGEscan section describes paired FASTQ and processed EdgeExpressDB alignments.
-The matching raw HepG2 CAGEscan run has yet to be verified.
+The I75 accession and its read partition were verified from archive metadata. Raw reads
+were outside this bounded pass. Their adapter-labelled interval would need a separate
+review after the remaining procedural source checks.
 
 Reference 16 explains Genome Analyzer bridge amplification and paired-end
 sequencing on opposite strands. The CAGEscan Online Methods supply the
 library-preparation route and Supplementary Table 8 supplies the two custom
 sequencing primers. The graph shows them as separate instrument inputs.
-Exact primer contacts and the acquired cycle mask remain open. The
-remaining source review includes the cited nanoCAGE/RT methods,
-manufacturer instructions for RNAClean XP and AMPure XP, and the
-rest of the supplement. [Bentley et al., Fig. 1](https://www.nature.com/articles/nature07517.pdf)
-
-The final adapter-replacement PCR now shows one checked contact on the representative semi-suppressive amplicon. The Table 8 reverse primer pairs over 18 terminal bases across the RT-side boundary. The forward-primer register and whole reaction remain unresolved. [Defining paper and corrected Supplementary Table 8](https://doi.org/10.1038/nmeth.1470)
+The inferred contacts are derived from the CAGEscan oligos. The acquired cycle mask
+remains open. Further source review covers the earlier cited RT methods, historical
+RNAClean XP and AMPure XP instructions, and the rest of the supplement. [Bentley et al., Fig. 1](https://www.nature.com/articles/nature07517.pdf)
 
 ## Pilot and production amplification programs
 
@@ -144,12 +144,7 @@ The associated manuscript’s Supplementary Methods, final CAGEscan PCR paragrap
 
 ## Source follow-up
 
-The printed Table 8 final forward primer has a compatible 15-base terminal register on the bottom strand of the computed semi-suppressive amplicon at the TSO-side boundary. It also has a 16-base complementary match on the opposite strand of this representative duplex. The public workflow shows the shorter register as a conditional contact. Study occupancy and the final full primer-to-product relation remain open.
-
-
-The semi-suppressive pilot and production reactions start on recovered first-strand cDNA. The separately displayed two-primer register belongs to the modeled first forward copy. The final adapter PCR still checks a single reverse contact on its actual recovered semi-suppressive duplex.
-
-The production semi-suppressive PCR now includes the representative founding
-forward copy on the recovered first-strand pool. The later primer geometry
-uses the resulting duplex. The pilot qPCR remains a separate analytical
-aliquot with unresolved template occupancy.
+The production semi-suppressive PCR passes through a representative founding copy
+before the duplex supplies both later primer sites. The first pilot PCR starts on a
+separate first-strand aliquot. The adapter-PCR pilot and production reactions share
+prepared semi-suppressive material and use the same reported program.

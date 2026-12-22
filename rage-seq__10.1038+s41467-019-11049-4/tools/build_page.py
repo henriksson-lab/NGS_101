@@ -1,69 +1,103 @@
 #!/usr/bin/env python3
-"""Build native RAGE-Seq library paths and source-qualified readouts."""
+"""Build native RAGE-seq library paths and source-qualified readouts."""
 from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
-import chem as M
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels, strand_row
+from chemdraw import Construct, MolecularState, Workflow, panel, strand_row, workflow_panel
+import chem as M
 from page import head, info
-from protocol_views import HandoffSection, assemble_page
+from protocol_views import HandoffSection, SequencingReadout, SourceRead, WorkflowSection, assemble_page
+import seqprimers as sp
 
 OUT = HERE.parent / "rage-seq.html"
 
 
+def route(graph, start, reactions):
+    input_material = graph.materials[start]
+    workflow = Workflow(MolecularState(input_material.label, tuple(input_material.state.rows())),
+                        track_graph=False)
+    for endpoint, label, note in reactions:
+        material = graph.materials[endpoint]
+        state = material.state
+        rows = [strand_row(state)] if isinstance(state, Construct) else state.rows()
+        workflow.react(label, rows, name=material.label, note=note)
+    return workflow_panel(workflow, cls="long")
+
+
 def render() -> str:
     graph = M.protocol_graph()
-    long_read = graph.materials["long_loaded"]
-    expression = graph.sequencing["expression_loaded"]
-    expression_reads = (
-        sp.read_spec("Read 1", "unassigned", "Cell barcode and UMI in the Chromium 3′ v2 reference",
-                     "extract"),
-        sp.read_spec("Index 1 (i7)", "unassigned", "Sample index in the Chromium 3′ v2 reference",
-                     "undetermined"),
-        sp.read_spec("Index 2 (i5)", "unassigned", "Study acquisition unassigned", "undetermined"),
-        sp.read_spec("Read 2", "unassigned", "Transcript sequence in the Chromium 3′ v2 reference",
-                     "include"),
+    receptor = route(graph, "receptor_branch", (
+        ("pre_capture_clean", "Amplify and purify the reserved full-length cDNA",
+         "The primary lymph-node aliquot retains both end primer sites, the cell barcode and the UMI."),
+        ("capture1_captured", "Keep cDNA hybridized to the capture probes",
+         "Target-bearing cDNA is enriched during hybridization and bead recovery."),
+        ("mid_capture_cleanup_kept", "Copy and recover the first capture products",
+         "The cited Roche workup supports PCR from bead-associated cDNA and column recovery. "
+         "The study uses its own R1 and TSO primers."),
+        ("capture2_captured", "Capture the enriched stock again",
+         "A second hybridization and recovery enriches the same target-bearing class."),
+        ("post_capture_cleanup_kept", "Amplify and recover the retained full-length cDNA",
+         "The inferred silica workup retains the R1 and TSO sites, cell barcode and UMI in the eluate for end preparation."),
+        ("lsk108_end_cleanup_kept", "Prepare ends for the motor adapter",
+         "A compatible SQK-LSK108 preparation supports end repair, dA tailing and recovery."),
+        ("long_loaded", "Ligate AMX1D and deliver the recovered cDNA to the flow cell",
+         "The inferred setup has two priming-port additions and a separate SpotON sample load. "
+         "Both cDNA ends receive the inferred AMX1D AATGT start, arm and dT; ONT does not publish the motor protein or leader."),
+    ))
+    expression = route(graph, "expression_branch", (
+        ("expression_size_select_kept", "Fragment and select the expression cDNA",
+         "The selected fragment retains the partial Read 1 handle, cell barcode and UMI."),
+        ("expression_ligated", "Ligate the PN-220026 Read 2 arm",
+         "The complementary dT and dA ends align at the cut opposite the barcode-bearing side."),
+        ("expression_indexed", "Add flow-cell arms and the sample index",
+         "The 10x reference primers copy from partial Read 1 and the ligated Read 2 arm. "
+         "Reciprocal extension retains both ends."),
+        ("expression_loaded", "Recover the indexed expression library",
+         "The selected duplex retains P5, P7 and the physical i7 window after size selection."),
+    ))
+    short_readout = SequencingReadout(
+        "expression_loaded", caption="Compatible Chromium 3′ v2 expression duplex",
+        note="The guide supports both read-entry contacts "
+             "and one physical i7 window. Acquired mate and index lengths remain open.",
+        reads=(SourceRead("Read 1", None, "16-base cell barcode and 10-base UMI", "extract"),
+               SourceRead("Read 2", None, "Transcript sequence", "include")),
     )
+    long_read = graph.materials["long_loaded"]
     return assemble_page(graph, (
-        head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
+        head(M.TITLE), '<div class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE), info(M.SUMMARY),
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+        '<h2>Retained molecular routes</h2>',
+        '<h3>Long-read receptor library</h3>', receptor,
+        '<h3>Matched expression library</h3>', expression,
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
         '<h3>Long-read receptor library</h3>',
-        sp.read_spec_table(M.READ_SPECS["Long-read receptor library"],
-                           "The selected MinION 1D route uses SQK-LSK108 and R9.4.1. "
-                           "Read processing searches both ends and both orientations for the "
-                           "cell barcode from the matched Illumina library. It removes the "
-                           "UMI-bearing interval before receptor consensus assembly."),
         panel(long_read.state.rows(omit=("background",)),
-              caption="One inferred AMX1D ligation orientation. Native motor body and opposite junction remain open."),
+              caption="INFERRED — one AMX1D orientation. The read strand runs from the AMX1D AATGT start (ONT Dorado LSK109 template) through the arm and dT, inferred from read starts in ERR3268990, to the cDNA 3′ dA. The motor proteins and leaders, which ONT does not publish, are shown as separate rows."),
+        sp.read_spec_table((sp.read_spec("Sequencing output", None,
+                                        "GridION 1D receptor cDNA with a 16-base cell barcode and 10-base UMI",
+                                        "extract_then_include"),),
+                           "The selected lymph-node library uses SQK-LSK108 and FLO-MIN106. "
+                           "Processing searches both ends and orientations for the cell barcode "
+                           "from the matched expression library."),
+        f'<p><a href="{M.ARCHIVED_LONG_LIBRARY}">ENA ERR3268990</a> lists the lymph-node GridION '
+        'FASTQ. The Methods identify Albacore 2.2.7. A bounded sample of its first 10,000 reads '
+        'shows the AMX1D arm and dT at about one read start in six, followed by either cDNA end. '
+        'No read in the sample ends with the complementary adapter strand.</p>',
         '<h3>Matched expression library</h3>',
-        sp.read_spec_table(expression_reads,
-                           'The paper reports NextSeq 500 “150 bp, paired-end”. The assignments follow '
-                           "the Chromium 3′ v2 guide. Exact acquired mate and index lengths remain open."),
-        panel([strand_row(expression.library, prefix="", suffix="")],
-              caption="Matched expression-library regions with unassigned native outer ends"),
-        '<h2>How receptor and expression libraries share cell identifiers</h2>',
-        '<p>Both branches inherit a 16-base cell barcode and 10-base UMI from the '
-        'same full-length Chromium cDNA stock. The receptor aliquot goes through two '
-        'capture rounds before motor-adapter ligation. The expression aliquot is '
-        'fragmented and finished for short-read sequencing.</p>',
-        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
-            ("capture1_captured", "capture_input"),
-            ("capture2_captured", "post_capture1_pcr_product"),
-            ("lsk108_ligated", "lsk108_end_cleanup_kept"),
-            ("expression_fragments", "expression_branch"),
-            ("expression_ligated", "expression_size_select_kept"),
-            ("expression_indexed", "expression_ligation_cleanup_kept"),
-        )),
-        '<details><summary>Common cDNA input, full oligo orders and historical kit scope</summary>',
+        '<p>The Methods report NextSeq 500 and 150 bp paired-end. '
+        f'<a href="{M.ARCHIVED_EXPRESSION_LIBRARY}">ENA ERR3276429</a> lists NextSeq 550 '
+        'for this lymph-node library.</p>',
+        short_readout.render_library(graph), '</section>',
+        '<details><summary>Full capture, library recovery and material outcomes</summary>',
+        WorkflowSection("Complete molecular preparation"), '</details>',
+        '<details><summary>Common cDNA input, oligo orders and historical kit scope</summary>',
         HandoffSection(), f'<div class="caveat">{M.CAVEAT}</div><seq>',
-        *oligo_rows(M.oligos()), '</seq></details></div>',
+        *oligo_rows(M.oligos()), '</seq></details>',
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p></div>',
     ))
 
 

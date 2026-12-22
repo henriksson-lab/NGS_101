@@ -4,22 +4,51 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Scene,Segment,feature,complement_segments,MolecularState,Workflow,workflow_panel
-from protocol_graph import InputRole as R,MaterialKind as K,StepKind as S,ProtocolGraph,SequencingPlan
+from chemdraw import Construct,Scene,Segment,feature,complement_segments,MolecularState,Workflow,workflow_panel,revcomp
+from protocol_graph import InputRole as R,MaterialKind as K,StepKind as S,ProtocolGraph,SequencingPlan,DepositedReadLayout
 from protocol_model import molecule,role
 from pcr import PCRGeometry
 from protocol_graph import AnnotationSlot, Terminal,Disposition
-from protocol_views import WorkflowSection, assemble_page
-from chemdraw import panel
+from protocol_views import WorkflowSection, SequencingReadout, assemble_page
 from page import head,info
 import seqprimers as sp
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 PAGE_FILE='nick-seq.html'
 TITLE='Nick-seq — complementary nick-translation and polyT libraries'
 NOTES='01_nick-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkaa473">Cao et al. (2020)</a>, published Materials and Methods, mechanism and supplementary source inventory.'
 SMART_SOURCE = 'Clontech DNA SMART ChIP-Seq Kit 030316, Figure 1 and §§V.D–E; Cao et al. (2020), TdT Methods.'
+SMART_END_SOURCE = (
+ 'Clontech DNA SMART ChIP-Seq Kit 030316, Fig. 1, index table and sequencing guidelines; '
+ 'Clontech 2015 ChIP-Seq FAQ, pp. 2–3; Illumina TruSeq HT reference ends; '
+ 'Nick-seq deposits SRR10203780 and SRR10203782, Read 2 read-through.'
+)
+# Read-supported poly(dA)-side adapter.  In the first 200,000 Read 1 records of SRR10203782 (TdT)
+# and SRR10203780 (NT), 105 and 184 reads run from the poly(T) tail into AGATCGG...; 96 and 155 of
+# them match the TruSeq Read 2 adapter exactly to the read end (longest exact run below, 22 bases,
+# SRR10203780).  The TruSeq HT Reverse PCR Primer family named by the kit FAQ supplies the rest.
+R2_OBSERVED = 'AGATCGGAAGAGCACACGTCTG'
+if not revcomp(TRUSEQ_READ2).startswith(R2_OBSERVED):
+ raise ValueError('Read-through interval must lie in the TruSeq Read 2 site')
+# Read 1 footprint seen in the opposite mate (2026-12 sample): up to 24 bases.
+R1_OBSERVED_LEN = 24
+READ_SAMPLE = ('ENA SRR10203782 (TdT) and SRR10203780 (NT), first 200,000 records per mate: '
+               'Read 1 runs from the poly(T) tail into AGATCGGAAGAGCACACGTCTG (TruSeq Read 2 adapter) '
+               'in 96 and 155 reads; NT Read 2 starts with an A run in most sampled reads.')
+
+
+def polyda_handle():
+ return (Segment('Poly(dA) primer 5′ handle, TruSeq Read 2 start (inferred)', TRUSEQ_READ2[:len(TRUSEQ_READ2) - len(R2_OBSERVED)], inferred=True),
+         Segment('Poly(dA) primer Read 2 handle (inferred, read-supported)', revcomp(R2_OBSERVED), inferred=True))
+
+
+def ht_primer(name, flow_cell, read_site, branch_feature):
+ return Construct((Segment(name+' flow-cell end', flow_cell, inferred=True),
+                   Segment(name+' index (family member open)', 'N'*8, 'cbc', placeholder=True,
+                           feature=branch_feature),
+                   Segment(name+' read site', read_site, inferred=True)), name=name)
 SUMMARY='Block old extendable ends, generate target nicks, then split DNA into phosphorothioate-protected nick-translation and TdT polyT-tailing branches. Separate libraries provide complementary mapping evidence.'
-CAVEAT='This graph represents non-pathogenic laboratory E. coli DH10B nickase-validation material and the two positive libraries. Corresponding negative-control PCR libraries enter at an explicitly unresolved preparation boundary and are pooled with their positive counterparts; their upstream full chemistry and alternative iodine/EndoIV front ends are not reconstructed. Known end/backbone classes are distinguished from unassigned genomic coordinates and reaction yields. SMART ChIP-seq kit internals/oligos remain explicit unvalidated boundaries. The published AP-site application differs in H2O2 concentration: Methods lists0.1/0.5/1/2mM; Results describes0.2mM. This nickase branch depends on neither value. Original supplemental graphics have now been inspected: S1/S2 show nickase/AP sequence-context analyses and TableS1 shows read-mapping statistics. Historical kit oligos remain separately unassembled; no sequence absence is inferred.'
+CAVEAT='This graph represents non-pathogenic laboratory E. coli DH10B nickase-validation material and the two positive libraries. Corresponding negative-control PCR libraries enter at an explicitly unresolved preparation boundary and are pooled with their positive counterparts; their upstream full chemistry and alternative iodine/EndoIV front ends are not reconstructed. Known end/backbone classes are distinguished from unassigned genomic coordinates and reaction yields. INFERRED — the SMART ChIP-seq poly(dA) primer handle, switch-oligo Read 1 region and HT PCR primers are drawn as TruSeq sequences; read-through in the deposited runs supports the Read 1 footprint and the first 22 Read 2 bases after the poly(T) tail. The kit does not print its oligos, and the selected index pair is not reported. The published AP-site application differs in H2O2 concentration: Methods lists0.1/0.5/1/2mM; Results describes0.2mM. This nickase branch depends on neither value. Original supplemental graphics have now been inspected: S1/S2 show nickase/AP sequence-context analyses and TableS1 shows read-mapping statistics. The sequencing panels mark both library arms as inferred.'
 def bsm_nick_scene():
  sc=Scene()
  left=Segment('recognition-site bases before nick','GAATG')
@@ -43,7 +72,7 @@ def tdt_tail_scene(*, primed=False):
  sc.strand('target',[role('nick-derived genomic strand'),T_TAIL],
            mod3='OH',label='Single-stranded DNA with a poly(dT) tail')
  if primed:
-  sc.anneal('primer',[role('unassigned 5′ primer sequence'),A_PRIMER],
+  sc.anneal('primer',[*polyda_handle(),A_PRIMER],
             to='target',pair=(A_PRIMER.name,T_TAIL.name),label='DNA SMART Poly(dA) primer')
  sc.note('target','T/A tracts are shown as pairing windows. Total tail and primer-tract lengths remain open.')
  sc.strand('other',[role('other denatured / old-end-blocked DNA strands')],
@@ -57,12 +86,14 @@ def tdt_switched_scene():
  insert=Segment('nick-derived genomic interval','X'*16,placeholder=True)
  sc.strand('template',[insert,T_TAIL],label='Original tailed DNA')
  copied, = complement_segments([insert])
- sc.anneal('daughter',[role('unassigned 5′ primer handle'),A_PRIMER,copied,
-                       role('unassigned switch-derived 3′ handle')],
+ sc.anneal('daughter',[*polyda_handle(),A_PRIMER,copied,
+                       role('copy of the three switch-oligo bases; mixed identities in reads', length_bp=3),
+                       Segment('Copied switch-oligo Read 1 region (inferred, read-supported)',
+                               revcomp(TRUSEQ_READ1[-R1_OBSERVED_LEN:]), inferred=True)],
            to='template',pair=(A_PRIMER.name,T_TAIL.name),
            label='INFERRED — extended daughter with a template-switch handle')
- sc.note('template','Poly(dA):poly(dT) marks the known pairing window. Exact handle bodies, '
-                    'transition bases and the genomic interval remain open.')
+ sc.note('template','Poly(dA):poly(dT) marks the pairing window. Handles inferred from read-through '
+                    'in the deposited runs; the kit does not print its oligos.')
  return sc
 
 
@@ -77,18 +108,32 @@ class NickState:
   if self.carryover:sc.strand('carryover',[role(self.carryover)],label='material still in reaction until physical cleanup')
   return sc.rows()
 
-def library_roles(prefix):return Construct((role('unassembled SMART ChIP library end'),role(prefix+' genome-derived sequence'),Segment('source sample barcode; position/member/length unassigned','[sample index]',placeholder=True,feature=feature('nick_'+prefix.lower()+'_sample_index','sample_index','unknown')),role('unassembled opposite SMART ChIP end')),name=prefix+' source library roles')
-NT_LIBRARY=library_roles('NT')
-TDT_LIBRARY=library_roles('TdT')
-FINAL_LIBRARY=Construct((role('branch-specific unassembled kit end'),role('NT or TdT genome-derived library sequence'),role('branch-specific unassembled opposite end')),name='Nick-seq library-role overview')
-FINAL_CAPTION='Role-only overview; distinct NT and TdT terminal libraries do not imply a common chemically assembled product or exact adapter architecture.'
-SEQ_PRIMERS=()
-SEQUENCING_UNAVAILABLE='NextSeq500 paired-end75bp; exact historical kit adapter/primer polymers, acquired barcode mask and selected barcode members remain unassigned.'
-SEQUENCING_ENDING='NT and TdT readouts are combined computationally. First3bp of Read1 are trimmed in source processing; they are not declared a UMI. GenomicT adjacency can confound tail-based calling, motivating complementary NT information.'
-READ_SPECS = (
- sp.read_spec('Read 1', 75, 'Nick-translation branch: mapped 5′ ends of the protected copy', 'include'),
- sp.read_spec('Read 2', 75, 'Tailing branch: mapped 5′ ends after tail removal', 'include'),
-)
+def indexed_library(branch):
+ def index(name):
+  return role(name, length_bp=8, molecular_feature=feature(
+      'nick.'+branch.lower()+'.'+name[:2], 'sample_index', 'unknown'))
+
+ tail = T_TAIL if branch == 'TdT' else Segment(T_TAIL.name, T_TAIL.top, inferred=True)
+ return Construct((
+     Segment('P5', P5, 'p5', inferred=True),
+     index('i5'),
+     Segment('TruSeq-compatible Read 1 site', TRUSEQ_READ1, inferred=True),
+     role('three template-switch-derived bases', length_bp=3),
+     role(branch+' genome-derived interval'),
+     tail,
+     Segment('TruSeq Read 2 site (inferred; first 22 bases read-supported)', revcomp(TRUSEQ_READ2), inferred=True),
+     index('i7 complement'),
+     Segment('P7 complement', revcomp(P7), 'p7', inferred=True),
+ ), name=branch+' positive library with inferred flow-cell ends')
+
+
+NT_LIBRARY = indexed_library('NT')
+TDT_LIBRARY = indexed_library('TdT')
+READ_ONE = sp.custom('Read 1', 'Inferred TruSeq-compatible Read 1', TRUSEQ_READ1,
+                     SMART_END_SOURCE, 'Read-through supports a shared matching interval.')
+SEQUENCING_LIMIT = ('The paper describes NextSeq 500 paired 75-base sequencing. '
+                    'The matching archived DH10B runs are labelled HiSeq 2000 and the sampled pairs have 40 bases per mate. '
+                    'The kit recommends a custom Read 2 primer. Its order, use in these runs, and the index acquisition remain open.')
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,representation='published_instance',authority='Cao2020 published Materials and Methods; positive nickase-validation NT/TdT branches')
@@ -177,8 +222,8 @@ def protocol_graph():
  tailmix=g.input('tail_nucleotides','Source1µl DNA SMART T-Tailing Mix; nucleotide-containing molecular supply, formulation unassembled',K.MOLECULAR)
  tailed=g.product('tdt_tailed','TdT polyT-tailed DNA',K.MOLECULAR,state=tdt_tail_scene())
  g.react('tail_t','Add source polyT tail to eligible3-prime ends',S.TAILING,((tdt_denatured,R.TEMPLATE),(enzyme,R.CATALYST),(tailmix,R.STRUCTURAL)),(tailed,))
- primer=g.input('tdt_polyda_primer','Clontech DNA SMART Poly(dA) primer',K.OLIGO,
-                state=Construct([A_PRIMER]))
+ primer=g.input('tdt_polyda_primer','Clontech DNA SMART Poly(dA) primer; Read 2 handle inferred from reads',K.OLIGO,
+                state=Construct([*polyda_handle(),A_PRIMER]),inferred=True)
  primed=g.product('tdt_primed','DNA SMART Poly(dA) primer paired to the TdT tail',
                   K.MOLECULAR,state=tdt_tail_scene(primed=True))
  g.react('tdt_anneal','Anneal the DNA SMART Poly(dA) primer',S.HYBRIDIZATION,
@@ -194,15 +239,24 @@ def protocol_graph():
          (switched,),source=SMART_SOURCE)
  for prefix,substrate,library_state in [('nt',purified,NT_LIBRARY),('tdt',switched,TDT_LIBRARY)]:
   kit=g.input(prefix+'_kit','Clontech SMART ChIP-seq kit; historical revision unassigned',K.CONDITION)
-  kit_oligos=g.input(prefix+'_kit_oligos','source kit adapter/primer polymers; exact members unassembled',K.OLIGO,state=molecule('kit oligos',(role('historical SMART ChIP-seq oligo polymers unassigned'),)))
+  fwd_state=ht_primer('Forward PCR Primer HT', P5, TRUSEQ_READ1, feature('nick.'+prefix+'.primer_i5','sample_index','unknown'))
+  rev_state=ht_primer('Reverse PCR Primer HT', P7, TRUSEQ_READ2, feature('nick.'+prefix+'.primer_i7','sample_index','unknown'))
+  oligo_scene=Scene()
+  oligo_scene.strand('forward',list(fwd_state),label='INFERRED TruSeq HT i5 primer family (kit FAQ)')
+  oligo_scene.strand('reverse',list(rev_state),label='INFERRED TruSeq HT i7 primer family (kit FAQ)')
+  kit_oligos=g.input(prefix+'_kit_oligos','SMART ChIP-seq Forward and Reverse PCR Primer HT families; selected index pair not reported',K.OLIGO,state=oligo_scene,inferred=True)
   kit_nt=g.input(prefix+'_kit_nucleotides','Aggregate source kit nucleotide-containing molecular supplies; formulation/packaging/stock count unassigned',K.MOLECULAR)
   kit_enzyme=g.input(prefix+'_kit_catalysts','SeqAmp PCR polymerase from the named kit; actual dose unassigned',K.CATALYST)
-  lib=g.product(prefix+'_kit_product',prefix+' indexed kit PCR library',K.MOLECULAR,state=library_state)
-  forward = g.product(prefix+'_pcr_forward', 'Forward primer from the kit stock', K.OLIGO)
-  reverse = g.product(prefix+'_pcr_reverse', 'Reverse primer from the kit stock', K.OLIGO)
+  lib=g.product(prefix+'_kit_product',prefix+' indexed kit PCR library',K.MOLECULAR,
+                state=library_state,inferred=True,source=SMART_END_SOURCE)
+  forward = g.product(prefix+'_pcr_forward', 'Forward PCR Primer HT (TruSeq HT i5 family, inferred)', K.OLIGO,
+                      state=fwd_state, inferred=True)
+  reverse = g.product(prefix+'_pcr_reverse', 'Reverse PCR Primer HT (TruSeq HT i7 family, inferred)', K.OLIGO,
+                      state=rev_state, inferred=True)
   inventory = [forward, reverse]
   if prefix == 'nt':
-   earlier_oligos = g.product('nt_upstream_oligos', 'DNA SMART reference poly(dA) priming oligo', K.OLIGO)
+   earlier_oligos = g.product('nt_upstream_oligos', 'DNA SMART reference poly(dA) priming oligo', K.OLIGO,
+                              state=Construct([*polyda_handle(),A_PRIMER]), inferred=True)
    inventory.append(earlier_oligos)
   g.react(prefix+'_pcr_oligo_inventory', 'Identify the amplification primer roles in the kit supply',
           S.GENERIC, ((kit_oligos, R.TEMPLATE),), tuple(inventory), changes_molecule=False)
@@ -247,20 +301,21 @@ def protocol_graph():
   g.react(prefix+'_kit_library', 'Amplify the '+prefix.upper()+'-derived library for 12 PCR cycles',
           S.PCR, ((substrate,R.TEMPLATE),(kit,R.CONDITION),(forward,R.STRUCTURAL),
                   (reverse,R.STRUCTURAL),(kit_nt,R.STRUCTURAL),(kit_enzyme,R.CATALYST)),(lib,),
-          source=SMART_SOURCE,geometry=PCRGeometry.unavailable(
-              substrate.state, reason='The defining Methods specify the final 12-cycle PCR. '
-                                      'The study-selected primer pair and occupied registers remain open.'))
-  control=g.input(prefix+'_matched_control','Actual corresponding source negative-control PCR library; upstream preparation/amount/whole polymers unassembled',K.LIBRARY,state=library_state)
-  pooled=g.product(prefix+'_positive_control_pool','Source positive plus corresponding negative-control PCR library pool',K.MOLECULAR,state=library_state)
+          source=SMART_END_SOURCE,geometry=PCRGeometry.unavailable(
+              substrate.state, reason='The defining Methods specify the final 12-cycle PCR. INFERRED — '
+                                      'TruSeq HT Forward and Reverse primers extend the Read 1 and Read 2 '
+                                      'handles; the Read 2-side contact forms only on the copied strand, '
+                                      'and the selected index pair is not reported.'))
+  control_label = ('NT control PCR library; water replaced DNA polymerase I in nick translation'
+                   if prefix == 'nt' else 'Matched TdT control PCR library; upstream preparation open')
+  control=g.input(prefix+'_matched_control',control_label,K.LIBRARY)
+  pooled=g.product(prefix+'_positive_control_pool','Representative positive library in its matched-control pool',K.MOLECULAR,state=library_state)
   g.react(prefix+'_control_pool','Combine positive PCR product with its corresponding negative control',S.POOL,((lib,R.TEMPLATE),(control,R.TEMPLATE)),(pooled,))
   selected=recover(prefix+'_final_cleanup',pooled,'AMPure source size selection after matched-control pooling',kind=K.LIBRARY)
   selected=select(prefix+'_loading',selected,'Selected source sequencing contribution; loading volume/concentration unassembled')
-  read_uses = {
-   'Read 1': 'Trim the adapter and the first three 5′ bases before alignment',
-   'Read 2': 'Trim the adapter before alignment',
-  }
-  selected_read = 'Read 1' if prefix == 'nt' else 'Read 2'
-  read_uses[selected_read] += '; select this mate for branch-specific strand and 5′ coverage analysis'
+  deposited = 'SRR10203780' if prefix == 'nt' else 'SRR10203782'
+  read_two = ('Opposite mate; NT coverage uses Read 1' if prefix == 'nt' else
+              'Read from the tail side toward the insert; use its mapped 5′ end for TdT coverage')
   acquisition_source='Cao et al. 2020, cellular library Methods, PMC7337925 JATS lines 145 and 149'
   platform=g.input(prefix+'_nextseq','Illumina NextSeq 500',K.CONDITION,source=acquisition_source)
   loaded=g.product(prefix+'_loaded','Selected branch library presented for paired-end acquisition',
@@ -269,9 +324,15 @@ def protocol_graph():
           S.GENERIC,((selected,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
           changes_molecule=False,source=acquisition_source)
   g.declare_reviewed_scope((platform.id,prefix+'_present_library',loaded.id),acquisition_source)
-  g.sequence(loaded, SequencingPlan(library=library_state, limitation=SEQUENCING_UNAVAILABLE,
-                                     read_lengths={'Read 1': 75, 'Read 2': 75},
-                                     acquired_roles=('Read 1', 'Read 2'), read_uses=read_uses))
+  g.sequence(loaded, SequencingPlan(
+      library=library_state, primers=(READ_ONE,), limitation=SEQUENCING_LIMIT,
+      read_lengths={'Read 1': 75}, acquired_roles=('Read 1',),
+      read_uses={'Read 1': 'include' if prefix == 'nt' else 'not_used'},
+      unplaced_reads=(sp.read_spec('Read 2', 75, read_two,
+                                  'include' if prefix == 'tdt' else 'not_used'),),
+      unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+      deposited_reads=(DepositedReadLayout(deposited, (('Read 1', 40), ('Read 2', 40)),
+                                           'https://www.ebi.ac.uk/ena/browser/view/'+deposited),)))
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','tdt_polyda_primer','tdt_anneal','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
  return g.require_publishable()
 
@@ -360,7 +421,9 @@ def molecular_walkthroughs():
 
 
 def library_rows(plan):
- return molecule(plan.library.name, tuple(plan.library)).rows()
+ parts = tuple(plan.library)
+ return Scene.duplex(parts, label=plan.library.name,
+                     unpaired=tuple(part.name+"'" for part in parts if part.is_role_token())).rows()
 
 
 def retained_routes(graph, nt_rows, tdt_rows):
@@ -375,9 +438,16 @@ def retained_routes(graph, nt_rows, tdt_rows):
           graph.materials['nt_oligo_cleanup_dna'].state.rows(),
           name='Recovered phosphorothioate-bearing oligonucleotide class',
           note='Digestion removes susceptible DNA to enrich the protected copied tract.')
- nt.react('Recover the NT library for Read 1 analysis', nt_rows,
-          name='Library pool including its matched control',
-          note='The historical SMART kit yields the amplified library. Its exact end sequences remain open.')
+ nt.react('INFERRED — attach partial handles through tail priming and template switching',
+          graph.materials['nt_pcr_template'].state.rows(),
+          name='SMART-prepared NT copy before PCR',
+          note='The Clontech guide describes poly(T) addition, priming, copying and switching. The native NT tail and handle junctions remain open.')
+ nt.react('Add the indexed sequencing ends by PCR', nt_rows,
+          name='Representative NT amplicon',
+          note='The forward HT primer supplies the i5 side and the reverse HT primer supplies the i7 side. The P5 and P7 ends are inferred.')
+ nt.react('Pool with the matched control and recover the NT library for sequencing', nt_rows,
+          name='Representative positive NT library in the size-selected pool',
+          note='The NT control replaces polymerase I with water. AMPure selects the pooled PCR material before loading.')
  tdt_input = graph.materials['tdt_denatured']
  tdt = Workflow(MolecularState('Denatured DNA from the separate nicked aliquot',
                                tuple(tdt_input.state.rows())), track_graph=False)
@@ -389,9 +459,12 @@ def retained_routes(graph, nt_rows, tdt_rows):
            graph.materials['tdt_switched'].state.rows(),
            name='Inferred switched DNA with partial library handles',
            note='The tail is on the other nick-side class, complementary to the NT evidence.')
- tdt.react('Recover the TdT library for Read 2 analysis', tdt_rows,
-           name='Library pool including its matched control',
-           note='The recovered amplification product is modeled at role level.')
+ tdt.react('Add the indexed sequencing ends by PCR', tdt_rows,
+           name='Representative TdT amplicon',
+           note='The i5 end lies on the switch side. The i7 end lies on the poly(T) side used for Read 2.')
+ tdt.react('Pool with the matched control and recover the TdT library for sequencing', tdt_rows,
+           name='Representative positive TdT library in the size-selected pool',
+           note='AMPure selects the pooled PCR material. The PCR-installed ends stay with the retained molecules.')
  return [
      '<h3>Nick translation</h3>', workflow_panel(nt, cls='long'),
      '<h3>Poly(T) tailing</h3>', workflow_panel(tdt, cls='long'),
@@ -406,26 +479,10 @@ def render_page():
      head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>Nick-seq</h1>',
      '<p>Map DNA nicks in a laboratory DH10B validation sample with two complementary '
      'library readouts. <a href="https://doi.org/10.1093/nar/gkaa473">Cao et al. (2020)</a>.</p>',
-     '<h2 id="sequencing-readout">Sequencing readout</h2>',
-     '<p><strong>Read 1</strong> in the nick-translation library maps the start of the '
-     'protected DNA copy. <strong>Read 2</strong> in the tailing library maps the '
-     'opposite strand near its added poly(T) tail. The analysis uses the two signals '
-     'together to call nicks. The primer sites and index acquisition remain unassigned.</p>',
-     panel(nt_rows, caption='Nick-translation library at role level. Read 1 supplies the branch-specific mapping signal.'),
-     panel(tdt_rows, caption='Poly(T)-tailing library at role level. Read 2 supplies the branch-specific mapping signal.'),
-     '<p>Adjacent genomic T bases can complicate tail-based calls. The complementary '
-     'nick-translation signal is analyzed separately before comparison.</p>',
      '<h2>Retained molecular routes</h2>',
      '<p>The branches start with separate aliquots of the nicked DNA. Each prepared '
      'library is pooled with its own matched negative control before sequencing.</p>',
      *retained_routes(graph, nt_rows, tdt_rows),
-     '<details><summary>Mate assignments and read processing</summary>',
-     sp.read_spec_table(
-         READ_SPECS,
-         "The Methods report paired 75-base NextSeq 500 reads. Analysis removes "
-         "adapters and trims the first three bases of Read 1 before alignment."),
-     AnnotationSlot.SEQUENCING,
-     '</details>',
      '<details><summary>Full nick-validation preparation and library workup</summary>',
      WorkflowSection('Complete molecular preparation'),
      '</details>',
@@ -439,6 +496,16 @@ def render_page():
      AnnotationSlot.BEFORE_WORKFLOW,
      AnnotationSlot.AFTER_WORKFLOW,
      '</details>',
+     '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+     '<p><strong>Read 1</strong> maps the start of the protected copy in the NT library '
+     'after trimming three switch-derived bases. <strong>Read 2</strong> enters the TdT '
+     'library from the poly(T) side and maps the complementary nick-side boundary. '
+     'Adjacent genomic T bases can complicate the tail-based calls.</p>',
+     info(SEQUENCING_LIMIT),
+     SequencingReadout('nt_loaded', caption='Nick translation · inferred ends and Read 1 contact').render_library(graph),
+     SequencingReadout('tdt_loaded', caption='Poly(T) tailing · inferred ends and Read 1 contact').render_library(graph),
+     AnnotationSlot.SEQUENCING,
+     '</section>',
      '<p class="research-notes"><a href="'+NOTES+'">Research notes</a></p></main>',
  ), collapse_detail_views=True)
 
@@ -458,6 +525,11 @@ def selftest():
   c(prefix+' actual matched-control pooling',prefix+'_matched_control' in ports(prefix+'_control_pool'),True)
   c(prefix+' kit nucleotide contribution',prefix+'_kit_nucleotides' in ports(prefix+'_kit_library'),True)
   c(prefix+' loading remainder terminal',g.terminals[prefix+'_loading_remaining'].disposition is Disposition.UNRESOLVED,True)
+  plan = g.sequencing[prefix+'_loaded']
+  c(prefix+' PCR and loading retain the same library',g.materials[prefix+'_kit_product'].state is plan.library and
+    g.materials[prefix+'_loaded'].state is plan.library,True)
+  c(prefix+' Read 1 contact enters the switch-derived bases',
+    sp.locate(plan.library, READ_ONE).reads_from, 'three template-switch-derived bases')
  c('pooling consumes the three separately cleaned digests',ports('pool_digests'),
    ('ncii_cleanup_dna','hindiii_xhoi_cleanup_dna','sali_xbai_ndei_cleanup_dna'))
  c('no publication gate problems',g.publication_problems(),[])

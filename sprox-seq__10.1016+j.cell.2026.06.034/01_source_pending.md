@@ -44,3 +44,26 @@ run uses a NextSeq 550 and custom sequencing primers. The exact Visium
 guide revision and separate oligo tables still need review. [Cell publisher proof](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Spatial%20proximity%20sequencing%20maps%20developmental%20dynamics%20in%20the%20germinal%20center.pdf)
 
 The official tonsil D1 RNA run stores fixed 28- and 90-base mates on NextSeq 2000. The published run plan specifies both ten-cycle indexes, which do not have stored fields in this record. The graph links the reported 0.6× separation and the Rev F reference finish to their distinct sources. [Matched SRA run SRR34894003](https://www.ncbi.nlm.nih.gov/sra/SRR34894003) [Publisher proof DOI](https://doi.org/10.1016/j.cell.2026.06.034)
+
+## Published version and Visium hold review (2026-12-20)
+
+Europe PMC lists the published article as **PMC13825199** (author manuscript NIHMS2223203 of Cell
+189:6153–6169.e5). A `pmccloud:PMC13825199` row now fetches its JATS text. Its supplementary
+tables are behind the PMC download gate and are not on disk.
+
+- 🟢 STAR Methods, "Sprox-seq on 10x Visium platform": after cDNA amplification a 0.6× SPRIselect
+  cut keeps mRNA-derived cDNA on the beads and leaves proximity products in the supernatant.
+  "For cDNA library preparation, standard Visium instructions were followed." The U-Fwd primer
+  is added during second-strand synthesis and cDNA amplification, which is upstream of this page.
+- 🟢 Next generation sequencing: the RNA library, with 1% PhiX, runs on NextSeq 2000 P3 at
+  28/10/10/90 cycles.
+- 🟡 Visium library construction is standard vendor chemistry, so the user rule of 2026-12-20
+  applies. The adaptor (PN-2000094: `GATCGGAAGAGCACACGTCTGAACTCCAGTCAC` with a short strand
+  carrying a 3′ T), the Dual Index TT Set A primer patterns (`P5–i5(10)–ACACTCTTTCCCTACACGACGCTC`
+  and `P7–i7(10)–GTGACTGGAGTTCAGACGTGT`) and the final library pattern come from CG000239 Rev F,
+  Appendix pp. 70–71. They are drawn as inferred and built from `lib/illumina.py` constants.
+  The guide revision and index wells used by the study are not reported.
+
+The `visium_revision` hold is covered as modelled. The page now shows the RNA route, then the
+graph-driven sequencing readout. The proximity library is still not modelled. Its oligos are in
+Tables S3 and S9, which are behind the PMC download gate.

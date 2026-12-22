@@ -6,8 +6,15 @@ from chemdraw import Segment, feature, oligo
 from base_conversion import BasePath
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
-from pcr import PCRGeometry
+from illumina import CANONICAL_ARM_READ2, P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+
+PCR_PRIMER_EXCEPTIONS = {
+    "measure_index_cycles": (
+        "Supplementary Protocol 2 (MOESM6, Library preparation note) says only to use qPCR to "
+        "choose the final amplification cycle number. It names no primers or qPCR kit, and the "
+        "Swift v2.0 guide does not describe this test."),
+}
 
 NEURON_DEPOSITS = tuple(
     DepositedReadLayout(run, (('Read 1', 150),),
@@ -53,19 +60,32 @@ DEFINITION = SimpleNamespace(
         doi="10.1038/nbt.4204", source="Schutsky et al., Nature Biotechnology (2018)",
         summary="β-GT protects 5hmC before APOBEC3A deaminates C and 5mC, giving a bisulfite-free readout in which only original 5hmC remains C.",
         sequencing="The defining experiment used single-end NextSeq sequencing of Accel Methyl-NGS libraries.", notes="01_ace_seq.html",
-        caveat="INFERRED — exact Accel-NGS Methyl-Seq adapter and sequencing-primer assignments remain unresolved in this model; Swift guide v2.0 supplies the staged Accel workflow and the fixed Set A P5 arm. The study revision and occupied intermediate ends are unassigned. The supplement publishes four spike-in QC primers, shown below; these assay conversion controls and do not construct the library. The main Methods specify single-end NextSeq 500 using a 150-cycle kit; the actual acquisition mask is unassigned. Deamination leaves U at original C/5mC positions; T is the PCR readout.")
+        caveat="INFERRED — Swift guide v2.0 supplies the staged Accel workflow and prints the full-length Set A P5 and P7 adapters, but not the truncated adapter bodies. The model draws each truncated adapter as the insert-proximal arm of the printed full-length adapter on its side (Adapter 1: Read 2 arm; Adapter 2: Read 1 arm), the minimum the indexing primers need; truncation boundaries, the Adapter 2 partner strand and the study kit revision are not printed. The supplement publishes four spike-in QC primers, shown below; these assay conversion controls and do not construct the library. The main Methods specify single-end NextSeq 500 using a 150-cycle kit; the actual acquisition mask is unassigned. Deamination leaves U at original C/5mC positions; T is the PCR readout.")
 
 SWIFT_MANUAL = (
     "Swift Accel-NGS Methyl-Seq DNA Library Kit v2.0, pp. 2, 11–12 and 18–20; "
     "catalogues 30024 and 36024; study revision unassigned"
 )
 
+# Swift v2.0 Appendix D prints the full-length adapters (p. 18).  The P7 adapter
+# begins 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-[index]; the P5 adapter ends
+# ...ACACTCTTTCCCTACACGACGCTCTTCCGATCT.  The guide does not print the truncated
+# Adapter 1 and Adapter 2 bodies.  INFERRED (scope: this model): each truncated
+# adapter carries the insert-proximal arm of the full-length adapter on its side,
+# because the indexing primers must find those arms in the first PCR cycles.
+# The 5'/3' truncation boundaries beyond these arms are not printed.
+SWIFT_ADAPTER1_ARM = CANONICAL_ARM_READ2
+SWIFT_ADAPTER2_ARM = revcomp(TRUSEQ_READ1)
+SWIFT_P7_SHARED = revcomp(P7_RC[2:])
+INDEX_PLACEHOLDER = feature("ace_sample_index", "sample_index", "unknown")
+
 FINAL_LIBRARY = Construct([
     Segment("Set A P5 arm", TRUSEQ_P5_FULL, inferred=True),
     role("PCR copy of ACE-treated insert", inferred=True),
+    role("Adaptase tail copy", inferred=True),
     Segment("Set A shared Read 2 arm sequence", revcomp(TRUSEQ_READ2)[1:], inferred=True),
     role("Unassigned study index", inferred=True,
-         molecular_feature=feature("ace_sample_index", "sample_index", "unknown")),
+         molecular_feature=INDEX_PLACEHOLDER),
     role("Variant-specific bases next to the index", inferred=True),
     Segment("Shared Set A P7 arm sequence", P7_RC[2:], inferred=True),
 ], name="ACE-seq Set A library (representative model)")
@@ -128,8 +148,10 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 note="Physical DNA uracil before PCR"),
         Segment("Unknown 3′ genomic flank", "X" * 5, placeholder=True),
     ]
-    adaptase_tail = role("Adaptase 3′ tail; sequence and span unassigned")
-    adapter_one = role("Ligated truncated Adapter 1; order unassigned")
+    adaptase_tail = Segment("Adaptase low-complexity tail (about 8 nt on average; composition not printed)",
+                            "X" * 8, placeholder=True)
+    adapter_one = Segment("INFERRED truncated Adapter 1 Read 2 arm (Swift P7 adapter arm)",
+                          SWIFT_ADAPTER1_ARM, inferred=True)
     adapted_view = Scene()
     adapted_view.strand("original ACE-treated strand", (*inserts, adaptase_tail, adapter_one),
                         label="INFERRED — Swift v2.0 Adaptase product")
@@ -143,19 +165,20 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 (adapted,), source=SWIFT_MANUAL)
     extension_primer = graph.input('extension_primer', 'Truncated adapter 1 extension primer',
                                   MaterialKind.OLIGO, source=SWIFT_MANUAL,
-                                  state=Construct([role('Truncated Adapter 1 primer region')]))
+                                  inferred=True,
+                                  state=Construct(complement_segments([adapter_one])))
     extension_enzyme = graph.input('extension_enzyme', 'Swift extension enzyme',
                                   MaterialKind.CATALYST, source=SWIFT_MANUAL)
     copied_insert = complement_segments(inserts)
-    primer_region = role("Truncated Adapter 1 primer-derived 5′ region; occupied span unassigned")
+    primer_region, = extension_primer.state.segments
+    tail_copy, = complement_segments([adaptase_tail])
     def extension_duplex():
         view = Scene()
         view.strand('original ACE-treated strand', (*inserts, adaptase_tail, adapter_one))
         view.junction('original ACE-treated strand', adaptase_tail.name, adapter_one.name,
                       'Retained tail-to-adapter attachment')
-        view.anneal('new Adapter 1 extension strand', (primer_region, *copied_insert),
-                    to='original ACE-treated strand', pair=(copied_insert[1].name, inserts[1].name),
-                    unpaired=(primer_region.name,))
+        view.anneal('new Adapter 1 extension strand', (primer_region, tail_copy, *copied_insert),
+                    to='original ACE-treated strand', pair=(copied_insert[1].name, inserts[1].name))
         return view
 
     copied_view = extension_duplex()
@@ -178,7 +201,10 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     graph.discard(extension_reject, 'Removed during bead recovery. Class-specific carryover is unassigned.')
     graph.declare_reviewed_scope((extension_beads.id, 'recover_extension_eluate'), SWIFT_MANUAL)
     adapter_view = Scene()
-    adapter_view.strand('adapter 2 stock', [role('truncated adapter 2; native ends unassigned')])
+    adapter_two_region = Segment('INFERRED truncated Adapter 2 Read 1 arm (complement of the Swift P5 adapter end)',
+                                 SWIFT_ADAPTER2_ARM, inferred=True)
+    adapter_view.strand('adapter 2 ligating strand', [adapter_two_region],
+                        label='INFERRED ligating strand; any partner strand and native ends are not printed')
     ligation_source = 'Swift Accel-NGS Methyl-Seq v2.0, workflow and steps 14–16'
     ligation_mix = graph.input('ligation_mix', 'Guide premix of Buffer B1, Reagent B2 and Enzyme B3',
                                MaterialKind.MOLECULAR, source=ligation_source)
@@ -203,15 +229,14 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                      label='Retained original with truncated Adapter 1')
     precursor.junction('original ACE-treated strand', original.segs[-2].name,
                        original.segs[-1].name, 'Retained tail-to-adapter attachment')
-    adapter_two_region = role('Truncated Adapter 2 region; ligating register unresolved', inferred=True)
     precursor.anneal('new Adapter 1 extension strand', (*copy.segs, adapter_two_region),
                       to='original ACE-treated strand',
                       pair=(copied_insert[1].name, inserts[1].name),
                       unpaired=(copy.segs[0].name, adapter_two_region.name),
                       label='INFERRED — retained complementary copy with Adapter 2')
     precursor.note('new Adapter 1 extension strand',
-                   'Swift v2.0 places Adapter 2 on this copied strand. Exact terminal pairing '
-                   'and the native seal remain unresolved.')
+                   'Swift v2.0 places Adapter 2 on this copied strand. Its arm is inferred from the '
+                   'printed P5 adapter; the guide does not print the adapter partner or seal.')
     ligated = graph.product('ligated_dna', 'Copied strand with truncated adapter 2',
                             MaterialKind.MOLECULAR, state=precursor)
     graph.react('bottom_strand_ligation', 'Guide reference — add ligation mix to the recovered extension eluate',
@@ -260,9 +285,18 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                     reason='Supplementary Protocol 2 specifies an empirical cycle test; its primer orders and binding sites remain open.'))
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Assayed separately from production DNA.'))
     graph.declare_reviewed_scope(('allocate_cycle_test', qf.id, qr.id, qp.id, 'measure_index_cycles'), qc_source)
-    p5 = graph.product('p5_primer', 'Reference Set A forward-primer role',
-                       MaterialKind.OLIGO, inferred=True)
-    p7 = graph.input('p7_primer', 'Indexed Set A P7 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
+    p5_state = Construct([Segment("Swift P5 TruSeq LT primer", TRUSEQ_P5_FULL, inferred=True)],
+                         name="Swift P5 primer")
+    p7_state = Construct([
+        Segment("Shared Set A P7 region", SWIFT_P7_SHARED, inferred=True),
+        role("Variant-specific bases next to the index", inferred=True),
+        role("Unassigned study index", inferred=True, molecular_feature=INDEX_PLACEHOLDER),
+        Segment("Set A Read 2 arm primer region", revcomp(SWIFT_ADAPTER1_ARM), inferred=True),
+    ], name="Swift Set A P7 primer")
+    p5 = graph.product('p5_primer', 'Reference Set A P5 primer (Swift Appendix D)',
+                       MaterialKind.OLIGO, inferred=True, state=p5_state)
+    p7 = graph.input('p7_primer', 'Indexed Set A P7 primer (Swift Appendix D)', MaterialKind.OLIGO,
+                     source=SWIFT_MANUAL, inferred=True, state=p7_state)
     pcr_reference = "Swift v2.0 standard protocol, p. 13, steps 18–21"
     mix = graph.input('indexing_reference_mix', 'Reference prepared Swift Indexing PCR Reaction Mix',
                       MaterialKind.MOLECULAR, inferred=True, source=pcr_reference)
@@ -282,9 +316,14 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 ((production, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
                  (remaining, InputRole.STRUCTURAL), (cycle_selection, InputRole.CONDITION)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    production.state, reason='Swift Appendix D prints completed arms. The first-cycle '
-                    'primer footprints on the truncated-adapter precursor remain unresolved.'),
+                geometry=StrandPCRGeometry(
+                    production.state,
+                    (PCRStrandContact('new Adapter 1 extension strand', 'p5_primer', p5_state,
+                                      len(SWIFT_ADAPTER2_ARM)),
+                     PCRStrandContact('original ACE-treated strand', 'p7_primer', p7_state,
+                                      len(SWIFT_ADAPTER1_ARM))),
+                    'INFERRED — the Swift Appendix D primers end in the arms inferred for the '
+                    'truncated adapters; the index member and variant bases remain unassigned.'),
                 source=SWIFT_MANUAL)
     beads = graph.input('library_cleanup', 'Post-PCR bead purification', MaterialKind.SELECTION,
                         source=SWIFT_MANUAL)

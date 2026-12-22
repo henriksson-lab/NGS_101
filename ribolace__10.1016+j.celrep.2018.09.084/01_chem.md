@@ -92,3 +92,32 @@ The original SRX3849510 archive for HEK-293 sample GSM3068264 confirms
 that SRR6900519 has one populated, fixed 50-base field on HiSeq 2500.
 The empty field and fixed stored length do not establish any index read
 or complete acquisition mask. [Matched sequencing archive](https://www.ncbi.nlm.nih.gov/sra/SRR6900519)
+
+## Library structure from the cited Ingolia method (2026-12-21)
+
+Ingolia et al. (2012), Reagents (PMC3535016 JATS and the corrected
+published protocol), print the oligos the RiboLace Table S2 reproduces:
+🟢 Linker 1 `/5rApp/CTGTAGGCACCATCAAT/3ddC/` is identical; 🟢 the
+Table S2 reverse primers have the Ingolia indexed-reverse architecture
+(P7, six-base index, `GTGACTGGAGTTCAGACGTGTGCTCTTCCG`) extended by
+`ATCT`; 🟢 the Table S2 forward primer is the Ingolia forward primer
+`AATGATACGGCGACCACCGAGATCTACAC` without its last base.
+
+🟢 The Ingolia RT primer is
+`(Phos)-AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGC-(SpC18)-CACTCA-(SpC18)-TTCAGACGTGTGCTCTTCCGATCTATTGATGGTGCCTACAG`.
+Table S2 prints only `/5Phos/AGATCGGAAGAGCGTCGT/`, its first 18 bases.
+As printed, that oligo pairs with only two bases of the
+linker and has neither the forward- nor the reverse-primer site that the
+Table S2 PCR primers need. This is recorded as a published discrepancy.
+
+🟡 The page therefore draws the full Ingolia RT primer, marked inferred,
+with the 18 printed bases at its 5′ end. The forward primer pairs with
+{{= chem.FORWARD_CONTACT }} bases of the RT 5′ tract on the closed cDNA,
+copies across the circle closure and stops at the spacer; the indexed
+reverse primer pairs with the copied 24-base reverse site. The resulting
+library is P5 – TruSeq Read 1 site – footprint – linker – TruSeq index
+site – index – P7. Read 1 (TruSeq Read 1 primer) begins at the footprint
+5′ end and runs into the linker, consistent with the authors' adapter and
+first-base trimming of the deposited 50-base reads. Ribo-Seq 1 is shown;
+Ribo-Seq 2 differs only in the index. The index read and programmed cycle
+counts are not reported.

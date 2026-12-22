@@ -97,3 +97,13 @@ retained library feeds the paired-end NextSeq run. This measurement is
 separate from the earlier qPCR that sets production PCR cycles. The final
 assay’s kit, aliquot volume and cycling program remain unspecified.
 [Published Methods](https://www.nature.com/articles/ng.3646)
+
+## Unresolved-primer round, 2026-12-20
+
+The queue flagged the continued-PCR statement "physical index members remain unassigned".
+Both primers are already drawn from the printed v2_Ad1/v2_Ad2 families (2015 MOESM36); only
+the eight-base barcode window is study-specific. Corces et al. (2016) do not report which
+barcode pair each sample received, so the windows stay N8 and the statement now says so.
+A read-backed assignment was not attempted: a sample index would identify only one deposited
+sample, and the representative page does not need a particular member.
+The 5 µl/45 µl split volumes were removed from the visible material labels.

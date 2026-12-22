@@ -105,3 +105,7 @@ primer and a 30-hour movie. The movie duration applies to acquisition.
 The primer bases, occupied landing site and particular library
 barcode within the four-library kidney run remain open.
 [PacBio product record](https://www.pacb.com/wp-content/uploads/SDS-Sequencing-Primer-v4.pdf)
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Blocker: the version of record (Nature, [doi:10.1038/s41586-024-07532-8](https://www.nature.com/articles/s41586-024-07532-8)) was fetched, but nature.com served only the paywalled view; PMC11216816 is an author manuscript and its Supplementary Notes docx is behind the PMC download gate. The `pending` hold stays until the published Methods and Supplementary Notes are downloaded.

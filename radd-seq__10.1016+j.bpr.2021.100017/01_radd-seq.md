@@ -82,3 +82,25 @@ and occupied primer orders remain open.
 Illumina's [TruSeq Nano guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf), Rev. D, distinguishes kit formats LT and HT. The [Illumina Adapter Sequences guide](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf), v22 pp. 78–80, gives the same proximal insert-facing intervals for both. The inferred ligated and amplified molecules carry those shared intervals. The separate LT adapter 1 comparator retains its candidate-specific index. The selected stock, distal adapter regions and actual occupied PCR sites are still open.
 
 [GSE166843 sample GSM5086321](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5086321) is the immediate-damage U2OS hOGG1 preparation. Its HiSeq 2500 run [SRR13576545](https://www.ncbi.nlm.nih.gov/sra/SRR13576545) contains 72,344,889 single reads of 51 bases. The Methods separately report 50 bases. No TruSeq read-through prefix matched at 20 or more bases in a bounded inspection of the first 2,000 archived reads. This subset provides no evidence about the study's exact adapter member or primer contacts.
+
+## Standard TruSeq library geometry (2026-12-21)
+
+The earlier hold listed the TruSeq Nano adapter and primer orders, the
+GenElute and QIAquick guides, and the volume bridge from repair through
+sonication to IP. This pass reread the published Methods (lines 76–108)
+and the Document S1 figure captions.
+
+- 🟡 The study names TruSeq Nano without naming an adapter member. Under
+  the 2026-12-20 standard-chemistry rule, the schematic draws the TruSeq
+  single-index Y adapter (universal and indexed strands, 6-base i7) and
+  the P5/P7 PCR primer cocktail from Illumina Adapter Sequences, marked
+  inferred. The P7 primer pairs with the indexed arm of each ligated
+  strand. The final library is P5, Read 1, insert, Read 2/Index 1, i7,
+  P7.
+- GenElute and QIAquick are standard silica cleanups. Their guides add no
+  molecular geometry.
+- The volume and mass bridge between steps stays an unassigned quantity
+  in the graph. It is not a missing reaction.
+- The open schematic starts at the dA-tailed enriched DNA, because the
+  insert bases are unknown. Lesion repair labelling and biotin capture
+  are in a labelled disclosure above it.

@@ -1,8 +1,12 @@
 """SurePlex15053626v02 and VeriSeq15052877v05 native molecular routes."""
-from chemdraw import Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import molecule,role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from assembly_geometry import pcr_product
+from pcr import PCRGeometry, PCRPrimer
+from tagmentation import compact_gapped_duplex
+import illumina as il
+import nextera as nx
 import seqprimers as sp
 TITLE='SurePlex with VeriSeq PGS library preparation'
 NOTES='01_sureplex.html'
@@ -10,14 +14,19 @@ SOURCE='Illumina <a href="https://support.illumina.com/content/dam/illumina-supp
 SUMMARY = ("Bead normalization yields the single-stranded genomic library. The guide "
            "describes a 36-cycle MiSeq read and separate index options. Exact acquired cycles "
            "for the selected dual-index preparation remain open.")
-CAVEAT = ("The PCR view uses N701 as an inferred index example. Native primer and adapter "
-          "ends, the selected index pair, and the identity of the retained strand remain open.")
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
+CAVEAT = (
+    "The inferred library uses the manufacturer's S504/N701 compatible example. "
+    "The actual well, ATM lot, normalized single-strand orientation and loaded "
+    "sequencing-primer stocks remain open."
+)
 SEQUENCING_ENDING = ("The guidance note describes a 36-cycle MiSeq short-read assay. "
                     "The selected dual-index route uses the S503/S504 and N701–N712 families. "
                     "Exact index acquisition remains open.")
-SOURCE_LIMITATION='Final library is source single-stranded normalization product. Exact native tagged-end/PCR/sequence-primer assembly is unassigned; no completed duplex is supplied as its physical state.'
+SOURCE_LIMITATION = (
+    "The source identifies the alkaline eluate as single-stranded DNA. The two "
+    "drawn orientations are possible individual strands of the compatible library. "
+    "The stock present in an executed run and the exact read setup remain open."
+)
 SEQUENCING_UNAVAILABLE=''  # No duplicate duplex endpoint: final ssDNA is drawn by the graph.
 SHOW_READ_CONTENT=False
 READ_SPECS = (
@@ -25,22 +34,81 @@ READ_SPECS = (
     sp.read_spec('Index 1 (i7)', 'unassigned', 'N701–N712 family', 'demultiplex'),
     sp.read_spec('Index 2 (i5)', 'unassigned', 'S503/S504 family', 'demultiplex'),
 )
-I5=feature('sureplex_i5','sample_index','unknown',note='S503/S504 sourcefamily; nativewidth/member unassigned')
-N701_BASES = 'TCGCCTTA'
-N701 = feature('sureplex_i7_example', 'sample_index', 'fixed', note='N701 example; sample assignments and historical lot unverified')
-I7=feature('sureplex_i7','sample_index','unknown',note='N701–N712 sourcefamily; nativewidth/member unassigned')
+I5 = feature('sureplex_i5_example', 'sample_index', 'fixed',
+             note='S504 example from Illumina’s named family; sample assignment open')
+I7 = feature('sureplex_i7_example', 'sample_index', 'fixed',
+             note='N701 example from Illumina’s named family; sample assignment open')
 
-def ss(label,parts):return molecule(label,tuple(parts))
-def native(stage,indexed=False,single=False,show_n701=False):
- sc=Scene()
- parts=[role('native left boundary; exactgeometry unassigned',molecular_feature=I5 if indexed else None),role('SurePlex-derived DNA fragment: '+stage),role('native opposite boundary; exactgeometry unassigned',molecular_feature=I7 if indexed else None)]
- if show_n701:
-  parts[-1:] = [role('native i7-end inner flank'),
-                Segment('representative N701 i7', N701_BASES, inferred=True, feature=N701),
-                role('native i7-end outer flank')]
- sc.strand('strandA',parts,label='normalized ssDNA; nativeorientationunassigned' if single else 'nativeDNA strandA')
- if not single:sc.strand('strandB',[role('opposite native fragmentstrand: '+stage)],label='separate oppositeDNA strand; pairing/gap/extent unassigned')
- return sc
+
+def ss(label, parts):
+    return molecule(label, tuple(parts))
+
+
+def nextera_precursor():
+    """Compatible product from the guide's loaded ATM and Nextera primer family."""
+    strand = Segment('SurePlex-derived insert', 'N' * 26, placeholder=True)
+    left = Segment('Left insert stagger', 'N' * nx.TAGMENTATION_GAP, placeholder=True)
+    right = Segment('Right insert stagger', 'N' * nx.TAGMENTATION_GAP, placeholder=True)
+    me = Segment('Mosaic end', nx.ME, 'me', inferred=True)
+    me_rc = Segment('Mosaic complement', nx.ME_RC, 'me', inferred=True)
+    tagged = Scene()
+    tagged.strand('left', [
+        Segment('S5 handle', nx.S5, 'r1', inferred=True), me, left, strand,
+    ], label='Inferred S5 transfer strand')
+    tagged.anneal('right', [
+        Segment('S7 handle', nx.S7, 'r2', inferred=True), me, right,
+        *complement_segments((strand,)),
+    ], to='left', pair=(strand.name+"'", strand.name), label='Inferred S7 transfer strand')
+    tagged.anneal('left short', [me_rc], to='left', pair=(me_rc.name, me.name))
+    tagged.anneal('right short', [me_rc], to='right', pair=(me_rc.name, me.name), above=True)
+    compact_gapped_duplex(tagged, top='left', bottom='right', left_short='left short',
+                          right_short='right short', gap_nt=nx.TAGMENTATION_GAP)
+    copied = Construct([
+        *tagged.strands['left'].segs,
+        *complement_segments(tagged.strands['right'].segs[:-1]),
+    ], name='Inferred copy-completed Tn5 sites')
+    return tagged, copied
+
+
+def index_primers():
+    return (
+        Construct([
+            Segment('P5', il.P5, 'p5', inferred=True),
+            Segment('S504', 'AGAGTAGA', 'cbc', feature=I5, inferred=True),
+            Segment('S5 handle', nx.S5, 'r1', inferred=True),
+        ], name='Illustrative S504 indexing primer'),
+        Construct([
+            Segment('P7', il.P7, 'p7', inferred=True),
+            Segment('N701', 'TCGCCTTA', 'cbc', feature=I7, inferred=True),
+            Segment('S7 handle', nx.S7, 'r2', inferred=True),
+        ], name='Illustrative N701 indexing primer'),
+    )
+
+
+def loaded_atm():
+    """INFERRED Nextera-type ATM adapters: S5–ME and S7–ME, each paired with the ME complement.
+
+    Illumina does not print the ATM oligos. The guide's Nextera-family S5xx/N7xx index
+    primers prime only on S5 and S7 handles, so the transferred strands must carry them.
+    """
+    sc = Scene()
+    for name, prefix, tag in (('S5', nx.S5, 'r1'), ('S7', nx.S7, 'r2')):
+        sc.strand(name, [Segment(name + ' handle', prefix, tag, inferred=True),
+                         Segment('ME ' + name, nx.ME, 'me', inferred=True)],
+                  label='INFERRED — ' + name + '–ME transferred strand')
+        sc.anneal('ME complement ' + name, [Segment('ME complement ' + name, nx.ME_RC, 'me', inferred=True)],
+                  to=name, pair=('ME complement ' + name, 'ME ' + name), mod5='phos',
+                  label='INFERRED — non-transferred ME complement')
+    return sc
+
+
+def normalized_strands(indexed):
+    state = Scene()
+    state.strand('P5-first', indexed.segments, label='Possible isolated P5-first strand')
+    state.strand('P7-first', complement_segments(indexed.segments),
+                 label='Possible isolated P7-first strand')
+    return state
+
 
 def cleanup(g,key,current,label,selection=False):
  beads=g.input(key+'_reagent',label,M.SELECTION)
@@ -119,34 +187,52 @@ def protocol_graph():
  rest=g.product('wga_remainder','WGA outside selected1nginput',M.MOLECULAR,state=wga.state)
  g.react('sample_input','Dilute/select1ng SurePlexinput',K.SAMPLING,((wga,I.TEMPLATE),(amount,I.CONDITION)),(chosen,rest),changes_molecule=False)
  g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Material outside selected libraryaliquot; disposition unassigned.'))
- donor=g.input('transposome','VeriSeqATM loaded adapters; nativeoligos unassigned',M.ADAPTER)
- tn5=g.input('tn5','nativeATM transposase;55C5min',M.CATALYST)
- tagged=g.product('tagged','native partially tagged SurePlexDNA',M.MOLECULAR,state=native('tagmented; nativegap andtransferredstrand geometry unassigned'))
+ donor=g.input('transposome','VeriSeq ATM adapters (inferred Nextera-type S5/S7–ME; Illumina does not print the ATM oligos)',M.ADAPTER,state=loaded_atm(),inferred=True,source='Illumina Adapter Sequences 1000000002694 v22, Nextera Transposase Adapters (applied to ATM by inference)')
+ tn5=g.input('tn5','ATM transposase',M.CATALYST)
+ tag_program=g.input('tagment_program','55 °C 5 min',M.CONDITION)
+ tagged_geometry, copied = nextera_precursor()
+ tagged=g.product('tagged','Inferred S5/S7-tagged SurePlex DNA',M.MOLECULAR,state=tagged_geometry,
+                  inferred=True)
  other=g.product('other_tagged','other nativeTn5 endclasses',M.MOLECULAR)
- g.react('tagment','Tagment SurePlexDNA withTD/ATM',K.TAGMENTATION,((chosen,I.TEMPLATE),(donor,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,other))
+ g.react('tagment','Tagment SurePlexDNA withTD/ATM',K.TAGMENTATION,((chosen,I.TEMPLATE),(donor,I.STRUCTURAL),(tn5,I.CATALYST),(tag_program,I.CONDITION)),(tagged,other))
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Endeligibility is not physical removal orproof of zeroamplification; nativeclass recovery through beads unassigned.'))
  nt=g.input('nt','5µlNT;roomtemperature5min',M.CONDITION)
  neutral=g.product('neutralized','native NT-neutralized taggedDNA',M.MOLECULAR,state=tagged.state)
  g.react('neutralize','Neutralize tagmentation withNT',K.QUENCHING,((tagged,I.TEMPLATE),(nt,I.CONDITION)),(neutral,),changes_molecule=False)
- f=g.input('index5','namedS503/S504 primerfamily; nativewidth/member/strand unassigned',M.OLIGO)
- r=g.input('index7','namedN701–N712 primerfamily; nativewidth/member/strand unassigned',M.OLIGO)
- pol=g.input('npm','NexteraPCRMasterMix',M.CATALYST)
- extended=g.product('extended','native first-extension products before thermalPCR',M.MOLECULAR,state=native('72C3min nativeextension; exact gap/end derivation unassigned'))
+ forward, reverse = index_primers()
+ f = g.input('index5', forward.name, M.OLIGO, state=forward, inferred=True)
+ r = g.input('index7', reverse.name, M.OLIGO, state=reverse, inferred=True)
+ pol = g.input('npm', 'Nextera PCR Master Mix', M.CATALYST)
+ extended = g.product('extended','Inferred copy-completed Tn5 ends', M.MOLECULAR,
+                      state=Scene.duplex(copied.segments, label=copied.name), inferred=True)
  first_hold = ((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST))
  carried = tuple((g.product('carried_'+stock.id, stock.label+' remaining in the same PCR mix',
                             stock.kind, state=stock.state), role) for stock,role in first_hold)
- g.react('initial_extension','Initial 72 °C extension in the indexing PCR program',K.EXTENSION,
-         ((neutral,I.TEMPLATE),*first_hold),(extended,*(stock for stock,_ in carried)))
- amplified=g.product('amplified','sourceindexed double-stranded library population',M.MOLECULAR,state=native('indexed PCR product', indexed=True, show_n701=True))
- residual=g.product('pcr_residual','co-carriedoriginals and off-targetPCR products',M.MOLECULAR,state=extended.state)
- g.react('index_pcr','INFERRED — representative N701 indexing: 95 °C, 12 cycles at 95/55/72 °C, final 72 °C for 5 min',K.PCR,((extended,I.TEMPLATE),*carried),(amplified,residual),geometry=PCRGeometry.unavailable(extended.state,reason='The VeriSeq guide starts with the NT-neutralized tagged DNA, NPM and both primer stocks. Cycling uses the carried extension mixture. The staged reference index does not assign physical occupancy or the filled ends.'))
+ ext_program = g.input('initial_extension_program', '72 °C initial extension of the indexing PCR program', M.CONDITION)
+ g.react('initial_extension','Polymerase fills the Tn5 gaps and copies the adapter ends',K.EXTENSION,
+         ((neutral,I.TEMPLATE),*first_hold,(ext_program,I.CONDITION)),(extended,*(stock for stock,_ in carried)))
+ geometry = PCRGeometry.exact(
+     copied, PCRPrimer(forward.name, forward.top(), len(nx.S5), inferred=True),
+     PCRPrimer(reverse.name, reverse.top(), len(nx.S7), inferred=True),
+     statement='Both compatible primer tips pair to the copied S5 and S7 arms. '
+               'S504 and N701 are a manufacturer example; the actual library members remain open.',
+     amplicon_id='amplified',
+ )
+ indexed = pcr_product(geometry, forward, reverse, name='Inferred P5/P7 SurePlex library',
+                       whole_placeholders=True)
+ amplified = g.product('amplified', 'Inferred indexed duplex before normalization', M.MOLECULAR,
+                       state=Scene.duplex(indexed.segments, label=indexed.name), inferred=True)
+ residual = g.product('pcr_residual','Co-carried original templates and off-target PCR products',
+                      M.MOLECULAR,state=extended.state)
+ g.react('index_pcr','Inferred — add P5 and P7 during indexing PCR',K.PCR,
+         ((extended,I.TEMPLATE),*carried),(amplified,residual),geometry=geometry)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not erase originaltemplates or physically remove off-targets; later bead recovery unassigned.'))
  cleaned=cleanup(g,'ampure',amplified,'45µlAMPure per45µlPCR1:1; two80%EtOH washes andRSBelution')
  bound=cleanup(g,'norm_bind',cleaned,'LNA1/LNB1 normalizationbeads;30minbinding; discard unboundlibrary',True)
  washed1=cleanup(g,'norm_wash1',bound,'First45µlLNW1wash; discard washsolution')
  washed2=cleanup(g,'norm_wash2',washed1,'Second45µlLNW1wash; discard washsolution')
  alkali=g.input('naoh','30µl0.1NNaOH;5min normalizationelution',M.CONDITION)
- normalized=g.product('normalized_ss','alkaline-eluted source single-stranded library',M.MOLECULAR,state=native('normalized source library',indexed=True,single=True))
+ normalized=g.product('normalized_ss','alkaline-eluted source single-stranded library',M.MOLECULAR,state=normalized_strands(indexed), inferred=True)
  bead_remaining=g.product('normalization_remaining','normalizationbead-associated/untransferredDNA; exactstrandclass unassigned',M.MOLECULAR)
  g.react('elute_ss','Elute source ssDNA fromnormalizationbeads withNaOH',K.STRAND_SEPARATION,((washed2,I.TEMPLATE),(alkali,I.CONDITION)),(normalized,bead_remaining))
  g.mark_terminal(Terminal(bead_remaining.id,Disposition.UNRESOLVED,'Source transferssupernatant; bead-associated counterpart/remainder molecularidentity unassigned.'))
@@ -155,7 +241,7 @@ def protocol_graph():
  untransferred=g.product('untransferred','source alkalineeluate outside25µltransfer',M.MOLECULAR,state=normalized.state)
  g.react('transfer_lns1','Transfer25µlss eluate into25µlLNS1',K.SAMPLING,((normalized,I.TEMPLATE),(stop,I.CONDITION)),(transferred,untransferred),changes_molecule=False)
  g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'Outside source transfer; physicalfate unassigned.'))
- pool=g.input('pool_context','other independentlyprepared normalizedss libraries; equalvolumes/sample indices retained',M.MOLECULAR,state=native('other source-normalized libraries; members unassigned',indexed=True,single=True))
+ pool=g.input('pool_context','other independentlyprepared normalizedss libraries; equalvolumes/sample indices retained',M.MOLECULAR,state=ss('Independent normalized libraries', (role('Library strands; members unassigned'),)))
  pooled=g.product('pooled','equal-volume normalizedlibrary pool',M.MOLECULAR,state=transferred.state)
  g.react('pool','Pool equalvolumes of normalizedlibraries',K.POOL,((transferred,I.TEMPLATE),(pool,I.TEMPLATE)),(pooled,),changes_molecule=False)
  loading_source = "Illumina VeriSeq PGS Library Prep 15052877 v05, Pool Libraries, procedure 4–11"
@@ -181,7 +267,9 @@ def protocol_graph():
          ((denatured, I.TEMPLATE), (chilled, I.CONDITION)), (library,), changes_molecule=False, source=loading_source)
  g.declare_reviewed_scope(('select_pool_aliquot', 'dilute_pool', denature.id, chilled.id, 'finish_loading'),
                           loading_source)
- g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
+ g.sequence(library, SequencingPlan(library=indexed,
+                  acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)'),
+                  limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cell','lysis','extract','no_cell','sample_preamp_pool','sample_preamp_stage','sample_amp_pool','sample_wga_stage','control_preamp_pool','control_preamp_stage','control_amp_pool','control_wga_stage','control_wga','input_amount','sample_input','transposome','tn5','tagment','nt','neutralize','index5','index7','npm','initial_extension','index_pcr','ampure_reagent','ampure','norm_bind_reagent','norm_bind','norm_wash1_reagent','norm_wash1','norm_wash2_reagent','norm_wash2','naoh','elute_ss','lns1','transfer_lns1','pool_context','pool','ht1','prepare_loading','library')
+REVIEWED=('cell','lysis','extract','no_cell','sample_preamp_pool','sample_preamp_stage','sample_amp_pool','sample_wga_stage','control_preamp_pool','control_preamp_stage','control_amp_pool','control_wga_stage','control_wga','input_amount','sample_input','transposome','tn5','tagment_program','tagment','nt','neutralize','index5','index7','npm','initial_extension_program','initial_extension','index_pcr','ampure_reagent','ampure','norm_bind_reagent','norm_bind','norm_wash1_reagent','norm_wash1','norm_wash2_reagent','norm_wash2','naoh','elute_ss','lns1','transfer_lns1','pool_context','pool','ht1','prepare_loading','library')

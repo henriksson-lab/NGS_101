@@ -10,7 +10,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow, revcomp, feature,
                      panel, workflow_from_protocol_graph, workflow_panel)
-from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ2
+from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ2, P7, P7_RC
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -163,48 +164,72 @@ def adapted_cdna_view(substrate):
 
 
 def vendor_index_contact(retained):
-    """Reference contact for an E7335-family index primer, with no kit assignment."""
+    """Inferred NEBNext index-primer contact on the adapter-ligated cDNA."""
     scene = deepcopy(retained)
     adapter = scene.strands['cDNA'].segs[-1]
-    footprint = Segment('candidate index-primer 3′ contact',
-                        TRUSEQ_READ2[-len(adapter.top):], inferred=True)
-    extension = Segment('candidate index-primer 5′ region', '[index and upstream sequence]',
-                        placeholder=True, inferred=True)
-    scene.anneal('candidate index primer', [extension, footprint], to='cDNA',
-                 pair=(footprint.name, adapter.name), unpaired=(extension.name,),
-                 label='Conditional NEB E7335-family contact')
+    primer = neb_index_primer().segments
+    head = [replace(primer[0]), replace(primer[1]),
+            Segment('Read 2 arm 5′ part', TRUSEQ_READ2[:-len(adapter.top)], inferred=True)]
+    footprint = Segment('Read 2 arm 3′ contact', TRUSEQ_READ2[-len(adapter.top):], inferred=True)
+    scene.anneal('NEBNext index primer', [*head, footprint], to='cDNA',
+                 pair=(footprint.name, adapter.name), unpaired=tuple(x.name for x in head),
+                 label='NEBNext index primer')
     return scene
 
 def vendor_index_extension(retained):
-    """Reference first copy from the occupied adapter-side window."""
+    """First copy from the NEBNext index primer on the adapter-ligated cDNA."""
     template = Construct(retained.strands["cDNA"].segs,
                          name="Representative adapter-ligated first strand")
-    index_contact = Construct([
-        Segment("Index primer 5′ region", "[5′ primer region]",
-                placeholder=True, inferred=True),
-        Segment("Conditional library index", "N" * 6, placeholder=True, inferred=True,
-                feature=feature("m6aorl.reference_index", "sample_index", "unknown")),
-        Segment("NEB-family index 3′ tract", TRUSEQ_READ2[-len(DNA_ADAPTER_BODY):],
-                inferred=True),
-    ])
     return PrimerExtension(
-        template, index_contact, len(DNA_ADAPTER_BODY),
-        "The indexed contact can initiate copying of the cDNA through the RT-primer arm.",
+        template, neb_index_primer(), len(DNA_ADAPTER_BODY),
+        "The index primer copies the cDNA through the RT-primer arm.",
         template_mod3="SpC3",
     )
 
 
 def vendor_universal_contact(retained):
-    """Reference contact after copying the RT-derived end of the ligated cDNA."""
-    indexed_copy = vendor_index_extension(retained).product("Reference index-initiated first copy")
-    universal = Construct([
-        Segment("NEB universal PCR primer", TRUSEQ_P5_FULL, inferred=True,
-                note="Vendor order includes a phosphorothioate bond before the terminal T"),
-    ])
+    """Universal-primer contact on the copied RT-primer region."""
+    indexed_copy = vendor_index_extension(retained).product("Index-initiated first copy")
     return PrimerExtension(
-        indexed_copy, universal, len(RT_PRIMER),
+        indexed_copy, neb_universal_primer(), len(RT_PRIMER),
         "The universal primer’s terminal tract pairs to the copied RT-primer region.",
     )
+
+
+NEB_SOURCE = ('NEBNext Multiplex Oligos for Illumina (E7335/E7500/E7710/E7730) manual, p. 5: '
+              'universal primer and index-primer frame. Standard vendor chemistry, inferred '
+              'for the NEB universal and index primers named in published ESI §10f.')
+
+
+def neb_universal_primer():
+    """Inferred NEBNext universal primer named in ESI §10f (vendor order, PS bond omitted)."""
+    return Construct([Segment('NEBNext universal primer', TRUSEQ_P5_FULL, inferred=True,
+                              note='Vendor order includes a phosphorothioate bond before the terminal T')],
+                     name='NEBNext universal primer')
+
+
+def neb_index_primer():
+    """Inferred NEBNext single-index primer frame: P7, six-base index, TruSeq Read 2 arm."""
+    return Construct([
+        Segment('P7 arm of the NEBNext index primer', P7, inferred=True),
+        Segment('Sample index (i7)', 'N' * 6, placeholder=True, inferred=True,
+                feature=feature('m6aorl.sample_index', 'sample_index', 'unknown')),
+        Segment('Read 2 arm of the NEBNext index primer', TRUSEQ_READ2, inferred=True),
+    ], name='NEBNext index primer')
+
+
+def amplified_library(cdna_parts):
+    """Inferred final duplex made by the NEBNext universal and index primers."""
+    tail = revcomp(TRUSEQ_READ2)[len(DNA_ADAPTER_BODY):]
+    return Scene.duplex([
+        Segment('P5 and Read 1 arm from the universal primer', TRUSEQ_P5_FULL[:-len(RT_PRIMER)],
+                inferred=True),
+        *cdna_parts,
+        Segment('Read 2 arm completed by the index primer', tail, inferred=True),
+        Segment('Sample index (i7) complement', 'N' * 6, placeholder=True, inferred=True,
+                feature=feature('m6aorl.sample_index', 'sample_index', 'unknown')),
+        Segment('P7 complement from the index primer', P7_RC, inferred=True),
+    ], label='INFERRED — NEBNext-indexed library retaining the source fragment barcode')
 
 
 def sequence_of(sc):
@@ -428,33 +453,30 @@ def protocol_graph():
         'Published ESI §10f, PCR amplification reagent table. This primer '
         'has its own entry with no catalogue number.'
     )
-    pf = g.input('neb_universal', '1 µL NEB universal primer, sequence unassigned',
-                 K.OLIGO, source=pcr_reagent_source)
-    pr = g.input('neb_index', '1 µL NEB index primer, sequence and index unassigned',
-                 K.OLIGO, source=pcr_reagent_source)
+    pf = g.input('neb_universal', '1 µL NEB universal primer (inferred NEBNext order)',
+                 K.OLIGO, state=neb_universal_primer(), source=pcr_reagent_source + ' ' + NEB_SOURCE)
+    pr = g.input('neb_index', '1 µL NEB index primer (inferred NEBNext frame, index unassigned)',
+                 K.OLIGO, state=neb_index_primer(), source=pcr_reagent_source + ' ' + NEB_SOURCE)
     native_cDNA = x.state
-    retained_parts = native_cDNA.strands['cDNA'].segs
     copied_parts = [
         replace(part, top='XXXXXXXX', inferred=True) if part.is_role_token()
         else replace(part, inferred=True)
-        for part in retained_parts
+        for part in native_cDNA.strands['cDNA'].segs
     ]
-    amplified = Scene.duplex(
-        [Segment('Unassigned amplified outer arm', 'XXXXXXXX', placeholder=True),
-         *copied_parts,
-         Segment('Unassigned distal amplification arm', 'XXXXXXXX', placeholder=True)],
-        label='INFERRED — tracked barcode-bearing preparative PCR subclass',
-    )
-    amplified.note('top', 'The source fragment barcode is retained in this selected class. '
-                         'Its run placement, outer primer arms and sample index remain open.')
+    amplified = amplified_library(copied_parts)
+    amplified.note('top', 'The source fragment barcode is retained. The NEBNext primer arms are '
+                          'inferred from the vendor frame; the selected sample index is unassigned.')
     pcr_mixture = MolecularState(
-        'Tracked barcode-bearing duplex and possible original adapter-ligated cDNA',
+        'Indexed library and possible original adapter-ligated cDNA',
         (*amplified.rows(), Row(), *x.state.rows()),
     )
     op('pcr','Amplify the selected cDNA with the primer stocks listed in ESI 10f',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
        state=pcr_mixture,
-       geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family pair supports consecutive contacts on the adapter body and the copied RT handle. Actual reagent assignments and occupied products remain open.'))
+       geometry=StrandPCRGeometry(native_cDNA, (PCRStrandContact('cDNA', pr.id, pr.state, len(DNA_ADAPTER_BODY)),),
+           'INFERRED — the NEBNext index primer 3′ tract pairs across the 22-base DNA adapter body '
+           'on the adapter-ligated cDNA. The universal primer then pairs with the copied RT-primer '
+           'region of the index-initiated strand (see the detail views). The sample index is unassigned.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — index-initiated first copy on retained cDNA',
         'The comparator extends across the actual modeled adapter and fragment barcode. '
@@ -529,16 +551,20 @@ def protocol_graph():
             ((stored, R.TEMPLATE), (device, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((device.id, 'load', lib.id), run_source)
-    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    library = Construct(lib.state.strands['top'].segs,
+                        name='Inferred NEBNext-indexed m6A-ORL-seq library')
+    g.sequence(lib, SequencingPlan(
+        library=library, primers=sp.standard_primers(library, ('Read 1', 'Index 1 (i7)', 'Read 2')),
+        acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={'Read 1': 'The author script trims 10 bases from the 3′ end after deduplication.',
-                   'Read 2': 'The author script trims 10 bases from the 5′ end after deduplication.'},
+        read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
+        unassigned_roles=('Index 1 (i7)',),
         limitation='HiSeq X Ten paired-end 2 × 150. The treated 293T replicate deposit '
                    'GSM5623229 (SRA run SRR16301592) reports 300 bases per paired spot on average. '
-                   'The author mapping script applies the terminal trims after Trim Galore '
-                   'and FASTUniq. These are positions in the processed mates. Exact NEB primer '
-                   'and index identities, index acquisition, primer landing and loading '
-                   'allocation remain open.'))
+                   'The author mapping script trims 10 bases from the Read 1 3′ end and the '
+                   'Read 2 5′ end after Trim Galore and FASTUniq. The NEBNext primer arms and '
+                   'TruSeq sequencing-primer sites are inferred from the vendor frame. The selected '
+                   'sample index, index acquisition and loading allocation remain open.'))
     g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
     g.add_source_item(SourceItem('barcode_discrepancy', 'Published barcode-length discrepancy', AUTHORITY))
     g.cover_source_item(SourceCoverage('barcode_discrepancy', 'modelled', 'dna5_ligate'))
@@ -563,20 +589,18 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('chemistry_limits', 'modelled', 'dtt_release2'))
     g.add_source_item(SourceItem('preparative_primers', 'Study-specific preparative PCR oligos and indexing',
         'Published ESI §10f identifies M0544L as the Q5 master mix. The NEB universal and index primers are separate entries without catalogue numbers; their applicable set, occupied contacts and selected index remain open.'))
+    g.cover_source_item(SourceCoverage('preparative_primers', 'modelled', 'pcr',
+        'Standard NEBNext universal primer and single-index primer frame drawn as inferred '
+        '(user rule 2026-12-20); the selected index stays a placeholder feature.'))
     return g
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
-    from seqprimers import ReadContent, read_spec_table
+    from protocol_views import assemble_page, SequencingReadout
 
     graph = protocol_graph()
-    plan = graph.sequencing['library']
     precursor = graph.materials[graph.steps['pcr'].inputs[0].material].state
     universal_contact = vendor_universal_contact(precursor)
-    conditional_product = Scene()
-    conditional_product.strand('conditional amplicon strand',
-                               universal_contact.product().segments)
     released = graph.materials['pooled_eluates'].state
     route = Workflow(MolecularState('Recovered 293T RNA with the retained thiolated adduct',
                                     tuple(released.rows())), track_graph=False)
@@ -586,27 +610,17 @@ def render_page():
         ('rt_product', 'INFERRED — copy the RNA from the linker-bound primer'),
         ('rna_hydrolysis_product', 'Hydrolyze the RNA template and retain the first cDNA'),
         ('dna5_ligate_product', 'Attach the DNA adapter and its ten-base fragment barcode'),
-        ('pcr_clean_kept', 'INFERRED — recover the amplified barcode-bearing duplex'),
+        ('pcr_clean_kept', 'INFERRED — add P5/P7 arms and a sample index with the NEB universal and index primers'),
     ):
         route.react(title, graph.materials[key].state.rows())
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>m6A-ORL-seq</h1>',
-        f'<p><a href="{NOTES}">Research notes</a></p>',
+    return assemble_page(graph, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>m6A-ORL-seq</h1>',
         info('The 293T poly(A) preparation enriches RNA fragments bearing an m6A-derived '
-             'chemical tag. The sequenced cDNA retains a fragment barcode supplied by the DNA adapter.'),
-        '<h2>Sequencing readout</h2>',
-        read_spec_table(
-            (ReadContent(role, str(plan.read_lengths[role]), 'RNA-derived cDNA',
-                         plan.read_uses[role]) for role in plan.acquired_roles),
-            plan.limitation,
-        ),
-        info('Paired reads map the recovered fragments to the human reference. '
-             'The analysis uses clusters of cDNA ends near candidate m6A sites. Model RNA '
-             'supports an RT stop at the chemical adduct. The stop position in the '
-             'representative transcript diagram remains open.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — representative sequenced duplex with the source fragment barcode'),
+             'chemical tag. The sequenced cDNA retains a fragment barcode supplied by the DNA adapter. '
+             'The NEB universal and index primers named in the ESI are drawn from the standard NEBNext '
+             'frame (inferred); the selected sample index is unassigned. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        AnnotationSlot.INTRO,
         '<h2>From the recovered RNA fragment to the sequencing library</h2>',
         workflow_panel(route),
         '<details><summary>Full chemical enrichment and library workflow</summary>',
@@ -617,24 +631,26 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'cycle_qc_assay',
                                                     stop_steps={'cycle_qc_split'}), reference=True),
         '</details>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '<details><summary>RT primer binding and conditional preparative PCR contacts</summary>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — NEBNext-indexed library with the source fragment barcode and TruSeq primer sites.',
+            note='Paired reads map the recovered fragments to the human reference. The analysis uses '
+                 'clusters of cDNA ends near candidate m6A sites. Read 2 starts in the N10 fragment '
+                 'barcode, which the author script trims after deduplication. Model RNA supports an RT '
+                 'stop at the chemical adduct; the stop position in the representative diagram remains open.'),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>RT primer binding and NEBNext PCR primer contacts</summary>',
         panel(rt_binding_scene().rows(),
               caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),
-        '<h2>Conditional preparative PCR contacts</h2>',
         panel(vendor_index_contact(precursor).rows(),
-              caption='INFERRED — the documented NEB E7335-family index primer tail can '
-                      'pair to the published cDNA adapter body. The study primer set, '
-                      'index choice and exact occupied substrate remain open.'),
+              caption='INFERRED — the NEBNext index primer Read 2 arm pairs to the published cDNA adapter body. '
+                      'The selected index remains open.'),
         panel(universal_contact.rows(),
-              caption='INFERRED — the documented NEB universal primer pairs to the '
-                      'RT-primer region after index-initiated copying. This is a '
-                      'vendor-family reference with no study index assignment.'),
-        panel(conditional_product.rows(),
-              caption='INFERRED — conditional PCR product retaining the source fragment barcode '
-                      'and a separate unassigned library-index window.'),
-        '</details></main>',
-    ))
+              caption='INFERRED — the NEBNext universal primer pairs to the RT-primer region after '
+                      'index-initiated copying.'),
+        '</details>',
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p></main>',
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -670,11 +686,9 @@ def selftest():
     c('PCRfrompostQC23ultransfer',g.steps['pcr'].inputs[0].material,'pcr_transfer_used')
     c('qPCRnotproduction',g.terminals['cycle_qc_assay'].disposition,Disposition.QC)
     c('QCmasteronephysicalstock',g.steps['qpcr_components'].inputs[0].material,'qpcr_master')
-    c('NoNEBbodyborrowedbyname',g.materials['neb_universal'].state,None)
+    c('NEB universal primer drawn as inferred vendor order',g.materials['neb_universal'].state.segments[0].inferred,True)
     c('Untransferredstocknotwaste',g.terminals['pcr_transfer_remainder'].disposition,Disposition.UNRESOLVED)
-    c('Preparative primer source remains a required publication item',
-      g.publication_problems(),
-      ["authoritative source item 'preparative_primers' is not accounted for"])
+    c('Publishable graph', g.publication_problems(), [])
     c.report()
 
 if __name__=='__main__':selftest()

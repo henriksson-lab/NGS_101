@@ -6,6 +6,8 @@ import sys
 H=Path(__file__).resolve().parent
 sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import chem as P
+import nextera as nx
+import seqprimers as sp
 from build_page import render
 from checks import Check,Source,have
 from chemdraw import workflow_from_protocol_graph
@@ -29,6 +31,23 @@ g=P.protocol_graph()
 route=workflow_from_protocol_graph(g,"atac_sequencing_pool",stop_steps=frozenset({"firstwell"}))
 c("pooled route retains the tracked ATAC library from the first indexing well",
   route.initial.name,g.materials["firstwell_out"].label)
-c("one open ATAC workflow with the hash branch in supporting material",
-  measure(render())["visible_workflows"],1)
+c("both independent recovery routes are visible",
+  measure(render())["visible_workflows"], 2)
+atac, hashes = g.sequencing.values()
+c("both inferred amplified libraries have P5/P7 termini",
+  tuple((plan.library.top().startswith(nx.P5), plan.library.top().endswith(P.revcomp(nx.P7)))
+        for plan in (atac, hashes)), ((True, True), (True, True)))
+c("hash VN pairing preserves all ten hash bases in the reported 199-bp product",
+  (len(hashes.library), sp.locate(hashes.library, P.HASH_SEQ_PRIMERS[1]).reads_from),
+  (199, "Sample hash"))
+c("the physical hash R1 and I2 entries reflect the capture and PCR oligo order",
+  (sp.locate(hashes.library, P.HASH_SEQ_PRIMERS[0]).reads_from,
+   sp.locate(hashes.library, P.HASH_SEQ_PRIMERS[3]).reads_from),
+  ("Hash UMI", "PCR P5 index"))
+c("the physical ATAC I2 contact starts at T5; the source recipe discrepancy is visible",
+  (sp.locate(atac.library, P.CUSTOM_SEQ_PRIMERS[3]).reads_from,
+   "reports P5 before T5" in render()), ("T5 Tn5 index", True))
+c("the two-level PCR handoff restores the source Tween-20 formulation",
+  ("pcr_tween" in {port.material for port in g.steps["initial_extension"].inputs},
+   set(g.materials) & {"pcr_water", "pcr_bsa"}), (True, set()))
 c.report()

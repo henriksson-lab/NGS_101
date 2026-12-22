@@ -17,7 +17,7 @@
   phenol:chloroform extraction and ethanol precipitation.
 - 🟢 Bulk PCR in NEBNext HiFi 2x master mix: 72 °C 5 min gap fill, 98 °C 30 s, 17 cycles of 98 °C 10 s / 63 °C 30 s,
   72 °C 1 min; 1.1x AMPure XP cleanup.
-- 🟡 The bulk method names barcoded i5 and i7 amplification primers. Published Table S1 lists adapter-loading and sequencing oligos. The full PCR primer boundaries remain open, and the schematic marks the P5–i5 and i7–P7 arms as inferred from the custom index-primer context.
+- 🟡 The bulk method names "barcoded i5 and i7 primers" (published STAR Methods, Bulk multi-CUT&Tag); neither the paper nor published Table S1 (mmc1) prints them, and the per-sample index pairs are not reported. Every Table S1 A oligo begins with the Nextera S5 sequence (`{{= nextera.S5 }}`) and every B oligo with S7 (`{{= nextera.S7 }}`), so the model (2026-12-20) draws the bulk PCR with the standard Illumina Nextera S5xx/N7xx index primers (P5–i5–S5 and P7–i7–S7, inferred) and an exact PCR geometry whose 3′ arms land on those adapter ends. A different primer 3′ length on the same Read1/Read2 sequence would not change the final library or read layout.
 - 🟢 Single-cell: no concanavalin A, Dig-wash washes with 600 g pelleting, equal volume of 20 mM MgCl2, then 10x
   scATAC GEMs with 72 °C 5 min and a single 98/59/72 °C cycle (vendor recommends more, to avoid
   incorporating uninserted adapters), SILANE/AMPure cleanup, 14-cycle sample-index PCR and double AMPure size

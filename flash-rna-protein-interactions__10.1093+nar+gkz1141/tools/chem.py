@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, iupac_complement, panel, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from circular import CircularizationGeometry, circularize_ssdna
-from protocol_model import role
+from protocol_model import molecule, role
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head,info
 
@@ -86,6 +86,42 @@ def circle_precursor_parts():
             role('IDT internal Spacer 18 (hexaethylene glycol)'),
             Segment('Self-priming s-oligo DNA arm', RIGHT, inferred=True),
             *copied_tags, Segment('Variable copied target interval', 'N' * 24, placeholder=True))
+
+
+PRIMER_REFERENCE = ('Article Methods line 126 (universal P5, barcoded P3); XF2 v1 recipe step 19 '
+                    '(NEBNext E7600 or Index Primers Set 1 named as compatible); NEB E7600 manual v6.0 '
+                    'primer bodies; standard vendor chemistry drawn as inferred')
+P3_INDEX = feature('flash.production_sample', 'sample_index', 'unknown',
+                   note='Barcoded P3 primer; study barcode member unassigned')
+
+
+def production_primer_constructs():
+    """INFERRED standard Illumina production primers named by the article roles."""
+    from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7
+    p5 = Construct([Segment('NEBNext Universal PCR Primer body', NEBNEXT_UNIVERSAL_PRIMER,
+                            inferred=True)], 'INFERRED — universal P5 production primer')
+    p3 = Construct([Segment('P7', P7, inferred=True),
+                    Segment('P3 primer i7 barcode', 'NNNNNN', placeholder=True, feature=P3_INDEX),
+                    Segment('P3 primer Read 2 arm', TRUSEQ_READ2, inferred=True)],
+                   'INFERRED — barcoded P3 production primer')
+    if not TRUSEQ_READ2.endswith(RIGHT) or revcomp(NEBNEXT_UNIVERSAL_PRIMER)[:len(LEFT)] != LEFT:
+        raise ValueError('Production primer references must repeat the s-oligo DNA arms')
+    return p5, p3
+
+
+def library_segments(circle_state):
+    """Linear PCR product read through the circle from the second arm to the first arm."""
+    from illumina import NEBNEXT_UNIVERSAL_PRIMER
+    _, p3 = production_primer_constructs()
+    circle = tuple(circle_state.linear.segments)
+    first_arm, _spacer, second_arm, *copied = circle
+    p7, barcode, read2 = p3.segments
+    return (p7, barcode,
+            Segment('P3 primer Read 2 arm outside the s-oligo', read2.top[:-len(RIGHT)], inferred=True),
+            replace(second_arm, name='Second s-oligo DNA arm'), *copied,
+            replace(first_arm, name='First s-oligo DNA arm'),
+            Segment('Complement of the universal P5 primer tail',
+                    revcomp(NEBNEXT_UNIVERSAL_PRIMER)[len(LEFT):], inferred=True))
 
 def protocol_graph():
     b=B('FLASH selectedXF2 dual-affinity/RNAhairpin/selfprimedcDNAcircle preparation',AUTHORITY,'SourcepreparedinducedQKI3xFlag-HBHcells; constructengineering/upstreamcultureunassembled',K.BIOLOGICAL);g=b.g
@@ -194,27 +230,33 @@ def protocol_graph():
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical cycle-estimation material.'))
     b.x=prod
     master=g.input('q5_master','Actual20ul2xNEBNextQ5MasterMix',K.MOLECULAR);enz=g.product('q5_enzyme','SameactualmasterQ5enzymecomponent',K.CATALYST);nt=g.product('q5_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);buffer=g.product('q5_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('q5_components','SamephysicalPCRmastercomponents, nonewseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buffer),changes_molecule=False)
-    p5=g.input('production_p5','Actual1ul10uMuniversalP5productionprimer; wholebodyunassembled',K.OLIGO);p3=g.input('production_p3','Actual1ul10uMbarcodedP3productionprimer; wholebody/indexunassembled',K.OLIGO,chemical_state={'sample_index':feature('flash.production_sample','sample_index','unknown',note='SourcebarcodedP3; sequence/coordinateunassembled')})
-    copied_interval = prod.state.linear.segments[3:]
-    library_view = Scene.duplex([
-        Segment("P5-side primer-derived region; exact order unassigned", "XXXXXX", placeholder=True),
-        *copied_interval,
-        Segment("P3-side primer-derived index region; exact order and width unassigned", "XXXXXX",
-                placeholder=True, feature=p3.chemical_state["sample_index"]),
-    ], label="INFERRED — conditional tag-bearing product copied from the circle")
-    library_view.note('top', 'The copied region represents molecules that retain the illustrated '
-                             'circle-derived tags and insert. The displayed tag sequence is a Table S1 example. '
-                             'Native production primer sites and complete read placement remain open.')
+    p5_view, p3_view = production_primer_constructs()
+    p5 = g.input('production_p5', 'INFERRED — universal P5 production primer (NEBNext Universal PCR Primer reference)',
+                 K.OLIGO, state=p5_view,
+                 inferred=True, source=PRIMER_REFERENCE)
+    p3 = g.input('production_p3', 'INFERRED — barcoded P3 production primer (NEBNext i7 index primer reference)',
+                 K.OLIGO, state=p3_view,
+                 inferred=True, source=PRIMER_REFERENCE,
+                 chemical_state={'sample_index': P3_INDEX})
+    contact = PCRStrandContact('circle', p5.id, p5_view, len(LEFT))
+    library_view = Scene.duplex(list(library_segments(prod.state)),
+                                label='INFERRED — tag-bearing library copied from the circle')
+    library_view.note('top', 'Standard Illumina P5/P7 primer bodies are inferred from NEBNext references. '
+                             'The displayed tags are a Table S1 example; the study P3 barcode is unassigned.')
     pcr_source = 'Published PMC7026646 Methods line 126, FLASH circle and production PCR'
     water = g.input('production_pcr_water', '8 µL water in the reported production PCR',
                     K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope((water.id,), pcr_source)
-    b.op('production_pcr', 'Amplify the retained 9 µL circularized cDNA with the production primers',
+    b.op('production_pcr', 'Amplify the retained circularized cDNA with the production primers',
          S.PCR, ((p5, R.STRUCTURAL), (p3, R.STRUCTURAL), (enz, R.CATALYST),
                  (nt, R.NUCLEOTIDES), (buffer, R.CONDITION), (water, R.CONDITION),
                  (cycles, R.CONDITION)),
-         geometry=PCRGeometry.unavailable(
-             prod.state, reason='The production primer orders, native landing sites and exact duplex remain open.'),
+         geometry=StrandPCRGeometry(
+             prod.state, (contact,),
+             'INFERRED — the universal P5 primer 3′ end pairs with the first s-oligo DNA arm of the '
+             'representative circle. The P3 primer 3′ end repeats the second arm and primes the copy. '
+             'Polymerase cannot cross iSp18, so products run from the second arm through the tags '
+             'and insert to the first arm.'),
          product='Source production PCR reaction, including library products', state=library_view)
     b.clean('ampure_first', 'Actual1.5xAMPurecleanup', state=b.x.state)
     b.clean('ampure_second', 'Actualsecond1.5xAMPurecleanup/elute10mMTris8/.1percentTween', state=b.x.state)
@@ -227,14 +269,19 @@ def protocol_graph():
             ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
             changes_molecule=False, source=acquisition)
     g.declare_reviewed_scope((instrument.id, 'load', library.id), acquisition)
+    import seqprimers as sp
     g.sequence(library, SequencingPlan(
+        library=Construct(library.state.strands['top'].segs, 'INFERRED — FLASH XF2 library'),
+        primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2'], sp.TRUSEQ['I1']),
         acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)',),
+        read_lengths={'Read 1': 75, 'Read 2': 75},
+        read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
         deposited_reads=(ARCHIVE,),
-        read_uses={'Read 1': 'Clip 13 bases from the 3′ end before paired alignment.',
-                   'Read 2': 'Supply the second mate for paired alignment after read processing.'},
         limitation='GSM3323934 / SRR7657635 records two 75-base archived mates on a NextSeq 500 '
-                   'for QKI-A XF2 replicate A. The published processing Methods describe clipping 13 bases '
-                   'from the 3′ end of the first mate. The physical cycle mask and native primer contacts remain open.',
+                   'for QKI-A XF2 replicate A. Read primer contacts are inferred from the standard '
+                   'Illumina arms of the s-oligo. Acquisition of the P3 barcode as an index read '
+                   'is not reported.',
     ))
     g.declare_reviewed_scope(
         ('source', 'uv', 'uv_conditions', 'cell_pellet', 'cell_pellet_condition',
@@ -272,6 +319,17 @@ def protocol_graph():
         'Published PMC7026646 Methods line 126 and Supplementary Table S1, '
         'separate analytical qPCR and the Ct-guided production cycling decision')
     g.cover_source_item(SourceCoverage('spacer', 'modelled', 's_oligo'))
+    g.cover_source_item(SourceCoverage(
+        'tag_meaning', 'modelled', 's_oligo',
+        reason='Reviewed 2026-12-21: Table S1 r2A-P order, article lines 150 and 172 and XF2 v1 '
+               'step 21 (NNNNNXXXXXXNN at the start of Read 2). The model keeps the Table S1 order '
+               'and the five-random, six-condition, two-replicate roles of the selected pipeline.'))
+    g.cover_source_item(SourceCoverage(
+        'source_programmes', 'modelled', 'production_pcr',
+        reason='Reviewed 2026-12-21: article line 96 and XF2 v1 step 1 both print a UV-C dose in '
+               'mJ/cm² (0.15 and 0.15–0.2), so the literal value is kept without repair. The article '
+               'production PCR lists 20+1+1+9+8 µL; v1 lists 10 µL Q5 and 19 µL water. These are '
+               'different revisions, not a published error; the article formulation is used.'))
     g.annotate(SourceDiscrepancy(
         's_oligo', 'Spacer description in the Methods and supplier order',
         (SourceClaim('Published FLASH Methods, oligonucleotide design',
@@ -285,11 +343,10 @@ def protocol_graph():
     return g
 
 def render_page():
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
-    graph = protocol_graph()
-    plan = graph.sequencing['library']
+    graph = protocol_graph().require_publishable()
     start = graph.materials['rt_product']
     retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
@@ -297,52 +354,52 @@ def render_page():
          'The copied tags stay on the DNA. Cleavage exposes the 5′ phosphate at the first DNA base.'),
         ('circle_product', 'Close the recovered first-strand cDNA',
          'The compatible 5′ phosphate and 3′ hydroxyl permit circularization. The source-derived tags are already DNA.'),
-        ('production_pcr_product', 'Copy the retained cDNA circle for sequencing',
-         'Production PCR uses the retained circle aliquot. The selected duplex carries the copied condition '
-         'tag, replicate tag and UMI separately from the PCR sample index.'),
+        ('production_pcr_product', 'Copy the retained cDNA circle with the P5 and P3 primers',
+         'INFERRED — copying runs from the second s-oligo arm through the tags and insert to the first arm, '
+         'because polymerase cannot cross the spacer. The primers add P5, P7 and the P3 barcode.'),
         ('library', 'Recover the sequenced cDNA library',
-         'The cleanup retains the indexed products. The separate analytical qPCR determines the cycle count.'),
+         'The cleanup retains the amplified products. The separate analytical qPCR determines the cycle count.'),
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_flash.html">Research notes</a></p>',
-        '<p>The QKI XF2 library sequences cDNA copied from RNA recovered with QKI.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(
-            (read_spec(read, length, plan.read_uses[read], "include") for read, length in ARCHIVE.reads),
-            plan.limitation,
-        ),
-        '<p>The processing uses five random positions for deduplication, six bases for the pull-down '
-        'condition and two semi-random positions for replicate identity. Clipping 13 bases from the '
-        'first mate removes possible readthrough. The physical cycle positions of the tags and '
-        'the production primer contacts remain open.</p>',
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — conditional tag-bearing duplex with a separate PCR sample-index region'),
-        '<h2>From the RNA–cDNA hybrid to the sequenced library</h2>',
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        '<p>The QKI XF2 library sequences cDNA copied from RNA recovered with QKI. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('INFERRED — the article names a universal P5 and a barcoded P3 primer without sequences. '
+             'The P5/P7 bodies follow NEBNext references, which the cited XF2 v1 recipe names as compatible. '
+             'The read primer contacts follow the standard Illumina arms printed in the s-oligo. '
+             'The study P3 barcode and the RNA insert are placeholders.'),
         '<p>The diagram uses the /iSp18/ connector printed in the order table. '
         'The Methods describe a spacer of a different length.</p>',
+        AnnotationSlot.INTRO,
+        '<h2>From the RNA–cDNA hybrid to the sequenced library</h2>',
         workflow_panel(retained),
         '<details><summary>Full retained preparation and independent qPCR</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
-        '<details><summary>Spacer discrepancy and selected XF2 archive</summary>',
-        render_annotations(graph, AnnotationSlot.INTRO), deposited_read_layouts(plan), '</details>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — FLASH library with standard Illumina read primer contacts.',
+            note='Read 2 starts with five random positions for deduplication, six bases for the '
+                 'pull-down condition and two semi-random replicate positions, then enters the cDNA. '
+                 'Read 1 reads the cDNA from the other end; 13 bases are clipped from its 3′ end to '
+                 'remove possible read-through into the tags.',
+            reads=(SourceRead('Read 1', 75, 'cDNA from the P5 end', 'include'),
+                   SourceRead('Read 2', 75, 'UMI, condition tag and replicate tag, then cDNA',
+                              'extract_then_include'))),
         '<details><summary>XF2 v1 and kit comparisons</summary>',
         info(f'The cited <a href="{XF2_V1}">XF2 v1 recipe</a> gives separate protocol settings. '
              'For example, step 19 lists 10 µL Q5 mix and 19 µL water, while the article lists '
              '20 µL mix and 8 µL water. The schematic follows the article formulation. '
-             'Step 21 labels the first 13 Read 2 bases for its general tag interpretation. '
-             'The study-specific processing rule distinguishes replicate positions from its UMI, '
-             'and their exact coordinate mapping remains open.'),
-        info('XF2 v1 names NEBNext E7600. The vendor describes a combinatorial i5/i7 kit '
-             'that can also use one fixed i5 primer and acquire a single index read. '
+             'Step 21 labels the first 13 Read 2 bases for its general tag interpretation.'),
+        info('XF2 v1 names NEBNext E7600 and NEBNext Index Primers Set 1 as compatible primer sets. '
              'The article specifies a universal P5 and barcoded P3. The exact study stocks '
              'and how its index read was configured remain open.'),
         f'<p><a href="{CIRCLIGASE_GUIDE}">Lucigen CircLigase II manual</a></p>',
         '</details>',
-        '</main>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<p class="research-notes"><a href="01_flash.html">Research notes</a></p></main>',
     ))
 
 
@@ -369,7 +426,7 @@ def selftest():
     c('CopiedRNAdegradationqualified','originalRNAadaptersegment'in g.materials['rnase_h_product'].label,True)
     output = g.materials['library'].state.strands['top'].segs
     c('Library retains the same copied tag and insert interval as the circle',
-      tuple(output[1:-1]), tuple(g.materials['production_aliquot'].state.linear.segments[3:]))
+      tuple(output[4:-2]), tuple(g.materials['production_aliquot'].state.linear.segments[3:]))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkz1141_supp_gkz1141_supplemental_files_Supplementary_Table_1.xlsx.txt'
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkz1141')):
         rows={}
@@ -385,5 +442,5 @@ def selftest():
         c('Matched QKI-A XF2 record stores both 75-base mates',
           [(read.get('average'), read.get('stdev')) for read in reads],
           [(str(length), '0') for _, length in ARCHIVE.reads])
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

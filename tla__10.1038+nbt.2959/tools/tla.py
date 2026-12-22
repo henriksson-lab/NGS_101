@@ -23,12 +23,6 @@ def duplex(label, *names):
     return sc
 
 
-def circle(label, *names):
-    # One reference strand of the duplex circle is opened at the drawing origin.
-    # Its role ordering is inferred; exact closure bases are unassigned.
-    return closed_circle(label + "; reference-strand schematic", tuple(role(name, inferred=True) for name in names),
-        closure_label="circle closure; exact boundary bases unassigned")
-
 PAGE_FILE = "tla.html"
 TITLE = "TLA — targeted locus amplification"
 SOURCE = "de Vree et al., Nat Biotechnol32:1019–1025 (2014), doi10.1038/nbt.2959. Published main Online Methods: TLA sample preparation and Bioinformatics; Supplementary Fig1 and generic tissue-culture Supplementary Protocol through TLA PCR. Generic locus only, not a target-specific demonstration."
@@ -80,12 +74,30 @@ def ligated_junction():
     return sc
 
 
+def secondary_circle():
+    """Draw the NspI closure on one strand, with captured DNA represented by roles."""
+    core, site = restriction_hierarchy()
+    return closed_circle("INFERRED chimeric circle order; one reference strand", (
+        Segment("NspI pyrimidine flank", site[-1], placeholder=True),
+        role("anchor fragment context", inferred=True),
+        role("captured fragments", inferred=True),
+        Segment("NspI purine flank", site[0], placeholder=True),
+        Segment("paired CATG extension", core),
+    ), closure_label="sealed NspI junction; specific R and Y bases unassigned")
+
+
 # Supplementary Table 2, patient-derived CCR row, PSD2 anchor.
 PSD2_PRIMERS = ("CTTGGGCTTTGGGATGAT", "TTTCCCACAAGTCTGATTTC")
 
 
 PCR_COUNT = 8
 PCR_ALIQUOT_UL = 25
+PCR_PRIMER_EXCEPTIONS = dict.fromkeys(
+    (f"pcr{i}_reaction" for i in range(1, PCR_COUNT + 1)),
+    "The Supplementary Protocol's generic TLA PCR uses one locus-specific primer set "
+    "split across all eight aliquots. Supplementary Table 2 assigns orders to named "
+    "experiments. The generic setup shown here does not select one of those experiments.",
+)
 
 
 def _qc(g, key, stock, amount):
@@ -120,11 +132,21 @@ def protocol_graph():
         state=cohesive_ends())
     g.react("digest_primary","Digest crosslinked DNA with NlaIII",S.DIGESTION,[(accessible,R.TEMPLATE),(nla,R.CATALYST)],[fragments])
     fragments=_qc(g,"digested_qc",fragments,"5µl")
+    primary_stop_source = "de Vree et al., Supplementary Protocol, steps 20–21"
+    primary_stop = g.input("primary_stop", "65 °C for 20 min, then 1 min on ice",
+                           K.CONDITION, source=primary_stop_source)
+    primary_stopped = g.product("primary_stopped", "NlaIII fragments after heat treatment and cooling",
+                                K.MOLECULAR, state=fragments.state, source=primary_stop_source)
+    g.react("stop_primary_digest", "Heat-inactivate NlaIII and cool before proximity ligation",
+            S.THERMAL_TREATMENT, [(fragments,R.TEMPLATE),(primary_stop,R.CONDITION)],
+            [primary_stopped], changes_molecule=False, source=primary_stop_source)
+    g.declare_reviewed_scope((primary_stop.id, primary_stopped.id, "stop_primary_digest"),
+                             primary_stop_source)
     ligase=g.input("ligase","Actual first Roche ligase addition: 20U, SI step24",K.CATALYST)
     contact_state=ligated_junction()
     contact=g.product("contact","proximity-ligated chimeric DNA",K.MOLECULAR,state=contact_state)
     g.react("proximity","INFERRED molecule order — ligate proximal primary fragments",S.PROXIMITY_LIGATION,
-        [(fragments,R.TEMPLATE),(ligase,R.CATALYST)],[contact])
+        [(primary_stopped,R.TEMPLATE),(ligase,R.CATALYST)],[contact])
     contact=_qc(g,"ligated_qc",contact,"10µl")
     protease=g.input("protease","Proteinase K and heat; reverse crosslinks",K.CATALYST)
     released=g.product("released","de-crosslinked chimeric DNA",K.MOLECULAR,state=contact_state)
@@ -155,12 +177,22 @@ def protocol_graph():
         state=cohesive_ends(secondary=True))
     g.react("digest_secondary","INFERRED fragment arrangement — trim at NspI sites",S.DIGESTION,[(clean,R.TEMPLATE),(nsp,R.CATALYST)],[trimmed])
     trimmed=_qc(g,"secondary_digest_qc",trimmed,"5µl")
+    secondary_stop_source = "de Vree et al., Supplementary Protocol, step 43"
+    secondary_stop = g.input("secondary_stop", "65 °C for 25 min",
+                             K.CONDITION, source=secondary_stop_source)
+    secondary_stopped = g.product("secondary_stopped", "NspI fragments after heat treatment",
+                                  K.MOLECULAR, state=trimmed.state, source=secondary_stop_source)
+    g.react("stop_secondary_digest", "Heat-inactivate NspI before the dilute ligation",
+            S.THERMAL_TREATMENT, [(trimmed,R.TEMPLATE),(secondary_stop,R.CONDITION)],
+            [secondary_stopped], changes_molecule=False, source=secondary_stop_source)
+    g.declare_reviewed_scope((secondary_stop.id, secondary_stopped.id, "stop_secondary_digest"),
+                             secondary_stop_source)
     secondary_ligase=g.input("secondary_ligase","Actual second Roche ligase addition: 100U, SI step44; not recovered first ligase",K.CATALYST)
     diluted=g.input("dilution","dilute ligation conditions promoting intramolecular closure",K.CONDITION)
     circular=g.product("circular","circular chimeric template classes",K.MOLECULAR,
-        state=circle("INFERRED chimeric circle order", "anchor fragment context", "captured fragments"))
+        state=secondary_circle())
     g.react("circularize","INFERRED circle layout — re-ligate secondary fragments",S.CIRCULARIZATION,
-        [(trimmed,R.TEMPLATE),(secondary_ligase,R.CATALYST),(diluted,R.CONDITION)],[circular],
+        [(secondary_stopped,R.TEMPLATE),(secondary_ligase,R.CATALYST),(diluted,R.CONDITION)],[circular],
         geometry=CircularizationGeometry.known("double-strand intramolecular ligation",
             statement="Dilution promotes self-ligation of NspI fragments through their 3′ CATG cohesive ends. Segment order and the actual occupied locus remain unspecified."))
     cleanup_source = "de Vree et al., Supplementary Protocol, steps 46–53"
@@ -272,7 +304,20 @@ def protocol_graph():
     library_stock=g.product("library_stock","Untransferred prepared library stock; amount unassigned",K.LIBRARY,state=library.state)
     g.react("select_loading","Select the source sequencing contribution",S.SPLIT,[(library,R.TEMPLATE)],[loading,library_stock])
     g.mark_terminal(Terminal(library_stock.id,Disposition.UNRESOLVED,"No whole-stock consumption or additional pool is invented."))
-    g.sequence(loading,SequencingPlan(acquired_roles=("Read 1","Read 2"),limitation="Published Methods identifies paired-end Illumina sequencing on MiSeq, HiSeq2000 and HiSeq2500. Exact kit, sequencing-primer geometry, indexes and cycle counts are unassigned in this generic graph. Paired ends were mapped independently in the general analysis owing to sequence reshuffling; this is computational handling, not physical read removal."))
+    sequencer = g.input("illumina_sequencer", "Illumina instrument for paired-end sequencing",
+                        K.CONDITION, source=SOURCE)
+    loaded = g.product("loaded_library", "TLA library presented for paired-end Illumina sequencing",
+                       K.LIBRARY, state=loading.state)
+    g.react("load_library", "Present the selected library for paired-end acquisition", S.GENERIC,
+            ((loading, R.TEMPLATE), (sequencer, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=SOURCE)
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        limitation="Published Methods identifies paired-end Illumina sequencing on MiSeq, HiSeq 2000 "
+                   "and HiSeq 2500. The kit, sequencing-primer geometry, indexes and cycle counts "
+                   "remain unassigned. The analysis maps each mate independently because the "
+                   "amplicon can join reordered genomic intervals."))
+    g.declare_reviewed_scope((sequencer.id, "load_library", loaded.id), SOURCE)
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
     return g.require_publishable()
 
@@ -346,35 +391,44 @@ def walkthrough(g):
     add('10 · Prepare the fragmented amplicons for sequencing',g.materials['library'].state,
         'INFERRED — library-end chemistry remains an explicit source boundary',
         'Supplementary Fig1 distinguishes this extra TLA library-preparation step from the adapter-tailed 4C endpoint. The main Methods delegate Illumina preparation to manufacturer protocols; no particular TruSeq/Nextera kit, tagmentation enzyme, primer sequence or index is assigned by this generic model.')
-    add('10 · Select a loading aliquot and sequence paired ends',g.materials['loading'].state,
+    add('11 · Select a loading aliquot and sequence paired ends',g.materials['loaded_library'].state,
         'INFERRED — chimeric library reference reaches the sequencer',
         'The article names MiSeq, HiSeq 2000 and HiSeq 2500 paired-end sequencing, without assigning an exact run recipe here. Reads can cross captured genomic junctions. The source maps mates independently because the sequence is reshuffled and splits some unaligned sequence at NlaIII motifs computationally. This does not physically cut or discard the prepared library.')
     return w
 
 
-def retained_route(graph):
-    fragments = graph.materials['fragments']
-    workflow = Workflow(MolecularState('Crosslinked primary restriction fragments',
-                                       tuple(fragments.state.rows())), track_graph=False)
+def retained_route(graph, library):
+    template = graph.materials['accessible']
+    workflow = Workflow(MolecularState('Restriction-accessible crosslinked material',
+                                       tuple(template.state.rows())), track_graph=False)
     for endpoint, title, note in (
+        ('fragments', 'Cut crosslinked chromatin with NlaIII',
+         'The primary cut produces cohesive CATG ends. DNA fragments can remain proximal through crosslinks.'),
         ('contact', 'Join DNA fragments that were held in proximity',
-         'Ligation makes a covalent junction. The representative join restores the CATG core.'),
-        ('circular', 'Recover, re-cut and close the chimeric DNA',
-         'After crosslink reversal and DNA purification, NspI re-cuts a subset of the primary '
-         'sites. Dilute ligation yields circular templates with an inferred fragment order.'),
+         'After NlaIII heat inactivation and cooling, ligation makes a covalent junction. '
+         'The representative join restores the CATG core.'),
+        ('trimmed', 'Cut purified chimeric DNA with NspI',
+         'After crosslink reversal and DNA purification, NspI re-cuts a subset of the primary sites.'),
+        ('circular', 'Close the secondary restriction fragments',
+         'After NspI heat inactivation, dilute ligation yields circular templates. The drawn closure '
+         'shows the restored RCATGY site class. The exact flanking bases and fragment order remain open.'),
         ('amplified', 'Amplify across the retained circular template',
          'The outward-facing anchor primers copy neighboring captured fragments. '
          'Exact native contacts and product spans remain open.'),
-        ('loading', 'Fragment the amplicons and prepare the sequencing library',
-         'Random fragmentation precedes Illumina library preparation. Library-end '
-         'chemistry and primer occupancy remain unassigned.'),
+        ('random_fragments', 'Randomly fragment the pooled amplicons',
+         'The fragmented duplexes supply the separate Illumina library-preparation step.'),
     ):
         workflow.react(title, graph.materials[endpoint].state.rows(), note=note)
+    workflow.react('Prepare the TLA library and present it for paired-end sequencing',
+                   library.state.rows(), name=library.label,
+                   note='The Illumina adapter boundaries and primer occupancy remain open.')
+    workflow.graph_sequencing_endpoint = library.id in graph.sequencing
     return workflow_panel(workflow, cls='long')
 
 
 def render_page():
     graph = protocol_graph().require_publishable()
+    library = graph.materials['loaded_library']
     primers = []
     for number, sequence in enumerate(PSD2_PRIMERS, start=1):
         scene = Scene()
@@ -384,29 +438,30 @@ def render_page():
     return assemble_page(graph, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
         '<p>Read genomic sequence around a native anchor using proximity ligation and inverse PCR. '
-        '<a href="https://doi.org/10.1038/nbt.2959">de Vree et al. (2014)</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(
-            (read_spec(role, None, "Fragmented TLA amplicon", "include")
-             for role in graph.sequencing["loading"].acquired_roles),
-            "The mates are mapped independently. Exact cycles and loaded primer placements are unassigned."),
-        panel(graph.materials['loading'].state.rows(), caption='Inferred library interior after random fragmentation. '
-              'The two Illumina library ends remain open.'),
-        '<p>The study sequences both mates. Analysis maps them independently because '
-        'amplified fragments can span junctions between rearranged genomic intervals.</p>',
-        '<h2>Retained molecular route</h2>',
-        retained_route(graph),
+        '<a href="https://doi.org/10.1038/nbt.2959">de Vree et al. (2014)</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<details><summary>Full proximity ligation, recovery and library preparation</summary>',
         WorkflowSection("Complete molecular preparation"),
         '</details>',
         '<details><summary>Generic source preparation and molecular references</summary>',
         workflow_panel(walkthrough(graph), reference=True),
         '</details>',
+        '<h2>Retained molecular route</h2>',
+        retained_route(graph, library),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, None, "Fragmented TLA amplicon", "include")
+             for role in graph.sequencing[library.id].acquired_roles),
+            "The mates are mapped independently. Exact cycles and loaded primer placements are unassigned."),
+        panel(library.state.rows(), caption='Inferred library interior after random fragmentation. '
+              'The two Illumina library ends remain open.'),
+        '<p>The study sequences both mates. Analysis maps them independently because '
+        'amplified fragments can span junctions between rearranged genomic intervals.</p></section>',
         '<details><summary>Published PSD2 anchor example and source boundaries</summary>',
         *primers,
         panel(psd2_product_reference().rows(), caption='Inferred primer-derived termini of a '
               'representative product. Exact internal product span remains open.'),
-        PlanLimitationSection("loading"),
+        PlanLimitationSection(library.id),
         '</details>',
         f'<p class="research-notes"><a href="01_tla.html">Research notes</a></p></main>',
     ), collapse_detail_views=True)
@@ -418,7 +473,15 @@ def selftest():
     from storage import sources_root
     from chemistry_validation import Status, check_graph
     check=Check()
-    check("no contradictory molecular claims",[c for c in check_graph(protocol_graph()) if c.status is Status.CONTRADICTORY],[])
+    graph = protocol_graph()
+    check("no contradictory molecular claims",[c for c in check_graph(graph) if c.status is Status.CONTRADICTORY],[])
+    check("each ligation receives the corresponding heat-treated digest",
+          tuple(graph.steps[step].inputs[0].material for step in ("proximity", "circularize")),
+          ("primary_stopped", "secondary_stopped"))
+    circle_row = graph.materials["circular"].state.rows()[0]
+    circle_chunks = tuple(chunk[0] for chunk in circle_row.chunks)
+    check("the circle diagram places the NspI class across its covalent return bond",
+          "".join((*circle_chunks[-2:], circle_chunks[0])), restriction_hierarchy()[1])
     directory=sources_root()/Path(__file__).resolve().parents[1].name
     main=Source(directory/MAIN,"https://www.hubrecht.eu/app/uploads/2017/11/DeLaat_Key_2014_DeVree_Targeted-sequencing-by-proximity-ligation-for-comprehensive-variant-deletion-and-local-haplotyping.pdf")
     supp=Source(directory/SUPPLEMENT,"Published Supplementary Text and Figures linked from https://doi.org/10.1038/nbt.2959")
@@ -431,6 +494,9 @@ def selftest():
     if have(check,supp,label="published generic Supplementary Protocol"):
         text=' '.join(supp.path.read_text().split())
         check("generic source protocol independently names the PCR polymerase", "Phire Polymerase" in text,True)
+        check("both digestion-to-ligation heat treatments match the source",
+              all(phrase in text for phrase in ("20 minutes at 65°C", "on ice for 1 min",
+                                                "65°C for 25 minutes")), True)
         check("source distinguishes TLA primers from adapter-tailed 4C primers", "TLA primers do not contain dangling sequences" in text,True)
         table = text.split("Supplementary Table 2 De Vree et al.", 1)[1]
         check("both PSD2 primer sequences match Supplementary Table 2",

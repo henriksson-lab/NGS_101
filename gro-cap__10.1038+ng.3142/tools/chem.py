@@ -1,71 +1,49 @@
-from dataclasses import dataclass
-from types import SimpleNamespace
-
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
-from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (AnnotationSlot, DetailView, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
-from protocol_model import molecule as drawn_molecule
-
-@dataclass(frozen=True)
-class Definition:
-    title: str
-    doi: str
-    citation: str
-    summary: str
-    endpoint: str
-    notes: str
-    caveat: str = ""
-
-
-def make_spec(d: Definition, final: Construct, *, unavailable: str,
-              oligos=lambda: ()):
-    """Assemble page fields from choices declared by the owning protocol."""
-    return SimpleNamespace(
-        TITLE=d.title, NOTES=d.notes,
-        SOURCE=f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>.',
-        SUMMARY=d.summary, CAVEAT=d.caveat, FINAL_LIBRARY=final, SEQ_PRIMERS=(),
-        FINAL_CAPTION=d.endpoint, SEQUENCING_INTRO=d.endpoint, READ_LENGTHS=None,
-        SEQUENCING_ENDING=d.endpoint, SEQUENCING_UNAVAILABLE=unavailable,
-        oligos=oligos)
-
 
 KRUESI = 'Kruesi et al., eLife 2013, doi:10.7554/eLife.00808, Methods pp. 22–23'
 ILLUMINA = 'Illumina TruSeq Small RNA adapter sequences, document 1000000002694 v22'
-RA3 = TRUSEQ_SMALL_RNA_RA3
-RA5 = TRUSEQ_SMALL_RNA_RA5
+CORE_2008 = 'Core et al. 2008 original Science SOM pp. 18–19, inherited explicitly by Kruesi GRO-cap'
+SOURCE = 'Core et al., Nature Genetics (2014), doi:10.1038/ng.3142'
+TITLE = 'GRO-cap — capped global run-on sequencing'
+NOTES = '01_gro_cap.html'
+RA3 = il.TRUSEQ_SMALL_RNA_RA3
+RA5 = il.TRUSEQ_SMALL_RNA_RA5
 RP1_REFERENCE = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
+TRANSCRIPT = role('Nascent transcript interval from its 5′ end')
+RTP = Segment('RTP binding the RA3 adapter', revcomp(RA3), inferred=True)
+RP1 = Construct((
+    Segment('P5', il.P5, 'p5', inferred=True),
+    Segment('RP1 3′ footprint', RP1_REFERENCE[len(il.P5):], 'r1', inferred=True),
+), name='Compatible Illumina RP1')
+RPI = Construct((
+    Segment('P7', il.P7, 'p7', inferred=True),
+    Segment('Example six-base sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+            feature=feature('grocap.rpi.sample_index', 'sample_index', 'fixed')),
+    Segment('RPI 3′ arm', il.TRUSEQ_SMALL_RNA_PCR_ARM, 'r2', inferred=True),
+), name='Compatible Illumina RPI family')
+READ1 = sp.custom('Read 1', 'Inferred Illumina Small RNA RA5 footprint', RA5, ILLUMINA,
+                  'The actual 2014 loaded sequencing oligo is unassigned.')
 RT_PROGRAM = ((44, 15), (52, 45))  # Core 2008 original SOM p. 19
 PCR_CYCLES = 15
 PAGE_MIN_NT = 90  # strictly greater than this threshold
-DEFINITION = Definition("GRO-cap — capped global run-on sequencing", "10.1038/ng.3142", "Core et al., Nature Genetics (2014)", "BrUTP-labelled global run-on RNA is subjected to enzymatic cap selection, enriching the capped 5′ ends of nascent promoter and enhancer transcripts.", "The informative base is the first transcribed nucleotide immediately downstream of the ligated 5′ adapter.", "01_gro_cap.html", "Kruesi et al. (2013), explicitly followed by Core et al. (2014), ligate RA3 before cap selection and RA5 afterward. Unlike Kruesi's GRO-seq, the GRO-cap run-on RNA is not base-hydrolysed before the first anti-BrU bead enrichment. The published no-TAP aliquot measures background; this schematic follows the TAP+ library. Illumina's 2011 guide corroborates Kruesi's RA3 and RA5 part numbers, while its current sequence table prints their bases. Kruesi also prints the RA3 read-through trimming target; this is not a full modified ordering strand. Exact historical reagent-sequence continuity and the 2014 GRO-cap primer/index assignment remain unverified. A separate local panel shows a compatible RP1 footprint from the adjacent GRO-seq method.")
-
-# The GRO-seq paragraph next to GRO-cap prints an RPI six-base-index family.
-# That adjacent method does not assign a primer/index to the GRO-cap library.
-FINAL_LIBRARY = Construct([
-    role("unassembled library left end"), role("GRO-cap assay-derived cDNA"),
-    role("unassembled library right end"),
-], name=DEFINITION.title + " unresolved physical endpoint")
-globals().update(vars(make_spec(DEFINITION, FINAL_LIBRARY,
-    unavailable='The historical GRO-cap primer pair, indexing assignment and completed molecular endpoint are not assembled. The adjacent GRO-seq RPI family does not establish a GRO-cap index or its length. Core et al. 2008 identifies the inherited RT, RNA digestion, PCR and PAGE operations.',
-    oligos=lambda: (
-        f'<b>RA3, named by Kruesi; current Illumina kit reference</b> — 5′-<inf>{RA3}</inf>-3′ (RNA 3′ adapter; vendor uses T spelling)',
-        f'<b>RA5, named by Kruesi; current Illumina kit reference</b> — 5′-<inf>{RA5.replace("T", "U")}</inf>-3′ (vendor RNA spelling; model uses T for construct arithmetic)',
-    ))))
-SUMMARY = ("The single-end cDNA read reports the nascent RNA start. Analysis trims "
-           "it to 30 bases before alignment; acquired cycles and index reads remain "
-           "unassigned. The opening RNA already carries RA3 and the BrU label from "
-           "the preceding run-on and first ligation, shown in the full preparation. "
-           "Cap selection and RA5 ligation remain in the open workflow.")
 ACQUIRED_ROLES=("Read 1",)
-READ_SPECS=(sp.read_spec("Read 1", "acquired cycles unassigned",
-    "Deposited GRO-cap experiments declare single-end HiSeq 2000 acquisition; mapped reads are trimmed to 30 bases.",
-    "include"),)
-SEQUENCING_ENDING="GEO-linked SRA experiments SRX682016–SRX682019 declare single-end Illumina HiSeq 2000 acquisition. Read 1 was trimmed to 30 bases before alignment. TSS prediction uses mapped GRO-cap data summarized in fixed 10-base intervals. Acquired cycle count remains unassigned."
+
+
+def oligos():
+    return (
+        f'RA3 — 5′-{RA3}-3′',
+        f'RA5 — 5′-{RA5.replace("T", "U")}-3′',
+        f'Compatible RTP — 5′-{RTP.top}-3′',
+        f'Compatible RP1 — 5′-{RP1.top()}-3′',
+        f'Compatible RPI family — 5′-{RPI.top()}-3′',
+    )
 
 
 def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed):
@@ -74,11 +52,15 @@ def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed)
     donor = Segment(prefix.upper(), sequence, inferred=True)
     donor_end = '5-prime' if position == '3-prime' else '3-prime'
     donor_scene = Scene()
-    donor_scene.strand('adapter', [donor], label=label)
+    donor_scene.strand('adapter', [donor], label=label,
+                       mod3='OH' if position == '5-prime' else '')
     donor_scene.ligation_end('adapter', donor.name, kind='single-strand',
                               polarity=donor_end, owner='adapter')
-    adapter = graph.input(prefix + '_adapter', label, MaterialKind.ADAPTER, state=donor_scene)
+    adapter = graph.input(prefix + '_adapter', label, MaterialKind.ADAPTER, state=donor_scene,
+                          source=ILLUMINA, inferred=True)
     ligase = graph.input(prefix + '_ligase', 'T4 RNA ligase I', MaterialKind.CATALYST)
+    atp = graph.input(prefix + '_atp', 'ATP supplied to the RNA ligation', MaterialKind.MOLECULAR,
+                      source=KRUESI)
     precursor = template.state.strands['molecule']
     if position == '3-prime':
         parts = (*precursor.segs, donor)
@@ -89,8 +71,7 @@ def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed)
                      (precursor.segs[-2].name, precursor.segs[-1].name, 'prior ligation'))
     product = graph.product(prefix + '_product', label + '-ligated RNA',
                             MaterialKind.MOLECULAR,
-                            state=drawn_molecule(label + '-ligated RNA', parts,
-                                                 junctions=junctions))
+                            state=molecule(label + '-ligated RNA', parts, junctions=junctions))
     geometry = AdapterLigationGeometry.known(
         'single-strand', template.state, adapter.state,
         statement=f'{KRUESI} names {label} and its ligation position. Illumina Rev C (2011) '
@@ -99,45 +80,61 @@ def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed)
     graph.react(prefix + '_ligation', 'INFERRED — ligate ' + label + ' using current kit-reference bases',
                 StepKind.LIGATION,
                 ((template, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (product,),
+                 (ligase, InputRole.CATALYST), (atp, InputRole.STRUCTURAL)), (product,),
                 geometry=geometry, source=KRUESI)
-    reviewed.extend((prefix + '_adapter', prefix + '_ligase', prefix + '_ligation'))
+    reviewed.extend((prefix + '_adapter', prefix + '_ligase', atp.id, prefix + '_ligation'))
     return product
 
-def first_strand_parts():
-    return (
-        role("historical RT-primer-derived region", inferred=True),
-        role("nascent RNA cDNA"),
-        Segment("copied RA5", revcomp(RA5), inferred=True),
-    )
+def reference_library(retained_strand, tagged_rna):
+    """Derive both termini from the retained cDNA and compatible primer contacts."""
+    first = PrimerExtension(Construct(retained_strand.segs), RP1, len(RP1.segments[-1].top),
+                            'RP1 binds the copied RA5 and contributes P5.')
+    indexed = PrimerExtension(first.product('RP1 daughter'), RPI, len(RTP.top),
+                              'RPI binds the copied RTP interval and contributes P7 and the sample-index region.')
+    ra5, transcript, ra3 = tagged_rna.segs
+    library = Construct((
+        RP1.segments[0],
+        Segment('RA5-derived Read 1 site', ra5.top.replace('U', 'T'), 'r1', inferred=True),
+        transcript,
+        Segment('RA3 copy', ra3.top, 'r2', inferred=True),
+        Segment('RPI arm extension', revcomp(RPI.segments[-1].top[:-len(RTP.top)]), inferred=True),
+        *complement_segments(RPI.segments[:2], suffix=' copy'),
+    ), name='Compatible GRO-cap TAP+ library')
+    if not PrimerExtension.matches_reference(
+        Construct(complement_segments(indexed.product().segments)), library
+    ):
+        raise ValueError('The reciprocal kit-reference PCR products must account for both GRO-cap ends')
+    return library, first, indexed
 
 
-def forward_reference_anneal(retained_strand):
-    """Check the adjacent assay's RP1 against the retained cDNA reference."""
-    anneal_nt = len(RP1_REFERENCE) - len("AATGATACGGCGACCACCGAGATCTACAC")
-    primer = Construct([
-        Segment("RP1 free 5′ tail", RP1_REFERENCE[:-anneal_nt], inferred=True),
-        Segment("RP1 3′ arm", RP1_REFERENCE[-anneal_nt:], inferred=True),
-    ], name="INFERRED — compatible RP1 reference")
-    return PrimerExtension(
-        Construct(retained_strand.segs, name=retained_strand.label),
-        primer, anneal_nt,
-        "RP1 from the adjacent GRO-seq library pairs to the copied RA5 arm.",
-        template_mod3=retained_strand.mod3,
-    )
+def protocol_graph():
+    graph = ProtocolGraph(TITLE, authority=SOURCE)
+    reviewed = []
 
+    def recover_rna(key, route, state):
+        condition = graph.input(key + '_conditions', 'Source organic extraction and precipitation',
+                                MaterialKind.CONDITION, source=KRUESI)
+        recovered = graph.product(key + '_recovered', 'Recovered RNA after ' + route.label,
+                                  MaterialKind.MOLECULAR, state=state)
+        removed = graph.product(key + '_reject', 'Excluded workup fractions', MaterialKind.WASTE)
+        graph.react(key, 'Extract and recover RNA', StepKind.CLEANUP,
+                    ((route, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
+                    (recovered, removed), source=KRUESI, changes_molecule=False)
+        graph.discard(removed, 'Material outside the retained RNA fraction.')
+        reviewed.extend((condition.id, key))
+        return recovered
 
-def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
-    source = f'{d.citation}; doi:{d.doi}'
-    graph = ProtocolGraph(d.title, authority=source)
-    nuclei = graph.input('nuclei', 'isolated nuclei containing engaged RNA polymerases', MaterialKind.BIOLOGICAL, state=molecule('isolated nuclei', (role('engaged RNA polymerase'), role('nascent RNA'))), primary=True)
+    nuclear_state = molecule('isolated nuclei', (role('Nascent nuclear RNA'),))
+    nuclear_state.strand('polymerases', [role('Engaged RNA polymerases')], label='Nuclear enzyme class')
+    nuclei = graph.input('nuclei', 'Isolated nuclei from K562 or GM12878 cells',
+                         MaterialKind.BIOLOGICAL, state=nuclear_state, primary=True)
     label_name = 'BrUTP'
     # Kruesi 2013 Methods p.21 'NRO reaction': 500 uM ATP/GTP/Br-UTP, 2 uM CTP (+32P-CTP),
     # 1% sarkosyl, 5 min at 30 C; GRO-cap RNA is then NOT base-hydrolysed (p.22).
     label = graph.input('labelled_ntp', 'Br-UTP with ATP, GTP and limiting CTP (1% sarkosyl run-on, 5 min, 30 °C)', MaterialKind.MOLECULAR, source=KRUESI)
     polymerase = graph.input('engaged_polymerase', 'engaged endogenous RNA polymerase', MaterialKind.CATALYST)
     capped = role('capped nascent 5-prime end')
-    body = role('nascent RNA body')
+    body = TRANSCRIPT
     runon_state = molecule('labelled run-on RNA', (capped, body))
     runon_state.strands['molecule'].mod3 = 'OH'
     runon_state.ligation_end('molecule', body.name, kind='single-strand',
@@ -145,13 +142,16 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     runon = graph.product('runon_rna', 'affinity-labelled nuclear run-on RNA',
                           MaterialKind.MOLECULAR, state=runon_state)
     graph.react('run_on', 'Extend engaged polymerases with ' + label_name, StepKind.RUN_ON, ((nuclei, InputRole.TEMPLATE), (label, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (runon,))
+    extracted_runon = recover_rna('extract_runon', runon, runon.state)
     capture_label = 'anti-deoxyBrU agarose beads (Santa Cruz sc-32323-ac)'  # Kruesi p.21 'Bead pre-wash'
     capture = graph.input('runon_capture', capture_label, MaterialKind.SELECTION)
     enriched = graph.product('enriched_runon', 'affinity-enriched run-on RNA', MaterialKind.MOLECULAR, state=runon.state)
     unlabelled = graph.product('unlabelled_rna', 'RNA not extended in the run-on', MaterialKind.WASTE)
-    graph.react('enrich_runon', 'Affinity-enrich full-length (not base-hydrolysed) run-on RNA', StepKind.AFFINITY_CAPTURE, ((runon, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched, unlabelled))
+    graph.react('enrich_runon', 'Affinity-enrich the non-hydrolysed run-on RNA', StepKind.AFFINITY_CAPTURE,
+                ((extracted_runon, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched, unlabelled))
     graph.discard(unlabelled, 'did not acquire the run-on affinity label')
-    reviewed = ['nuclei', 'labelled_ntp', 'engaged_polymerase', 'run_on', 'runon_capture', 'enrich_runon']
+    reviewed.extend(('nuclei', 'labelled_ntp', 'engaged_polymerase', 'run_on',
+                     'runon_capture', 'enrich_runon'))
     ligated3 = _ligate_named_adapter(graph, 'ra3', enriched, '3-prime', RA3, reviewed)
     capture2 = graph.input('second_capture', 'second anti-BrdU affinity capture', MaterialKind.SELECTION)
     enriched2 = graph.product('twice_enriched_rna', 'RA3-ligated run-on RNA after second BrU capture', MaterialKind.MOLECULAR, state=ligated3.state)
@@ -161,30 +161,43 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 (enriched2, rejected2), source=KRUESI, changes_molecule=False)
     graph.discard(rejected2, 'not recovered by the second BrU affinity capture')
     terminator = graph.input('terminator', 'Terminator 5-prime phosphate-dependent exonuclease', MaterialKind.CATALYST)
-    terminator_selected = graph.product('terminator_selected', 'capped RNA retained after 5-prime-monophosphate digestion', MaterialKind.MOLECULAR, state=enriched2.state)
-    degraded_uncapped = graph.product('degraded_uncapped', 'uncapped monophosphate RNA degraded by Terminator', MaterialKind.WASTE)
+    terminator_selected = graph.product('terminator_selected', 'RNA and Terminator digestion products',
+                                        MaterialKind.MOLECULAR, state=enriched2.state)
     graph.react('terminator_digest', 'Degrade uncapped 5-prime-monophosphate RNA', StepKind.DIGESTION,
                 ((enriched2, InputRole.TEMPLATE), (terminator, InputRole.CATALYST)),
-                (terminator_selected, degraded_uncapped), source=KRUESI)
-    graph.discard(degraded_uncapped, 'Terminator exonuclease removes uncapped 5-prime-monophosphate RNA')
+                (terminator_selected,), source=KRUESI)
+    terminator_recovered = recover_rna('extract_terminator', terminator_selected, enriched2.state)
     phosphatase = graph.input('phosphatase', 'Antarctic phosphatase', MaterialKind.CATALYST)
     dephosphorylated = graph.product('dephosphorylated_rna', 'RNA after residual uncapped-end dephosphorylation', MaterialKind.MOLECULAR, state=terminator_selected.state)
-    graph.react('dephosphorylate', 'Dephosphorylate residual uncapped 5-prime ends', StepKind.DEPHOSPHORYLATION, ((terminator_selected, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,), source=KRUESI)
+    graph.react('dephosphorylate', 'Dephosphorylate residual uncapped 5-prime ends', StepKind.DEPHOSPHORYLATION, ((terminator_recovered, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,), source=KRUESI)
+    cap_input = recover_rna('extract_phosphatase', dephosphorylated, dephosphorylated.state)
+    tap_input = graph.product('tap_input', 'RNA for the TAP+ library', MaterialKind.MOLECULAR,
+                              state=cap_input.state)
+    mock_input = graph.product('mock_input', 'RNA for the separate no-TAP control',
+                               MaterialKind.MOLECULAR, state=cap_input.state)
+    graph.react('split_control', 'Separate the TAP+ and no-TAP aliquots', StepKind.SPLIT,
+                ((cap_input, InputRole.TEMPLATE),), (tap_input, mock_input),
+                changes_molecule=False, source=KRUESI)
+    graph.mark_terminal(Terminal(mock_input.id, Disposition.UNRESOLVED,
+                                 'The original method prepares a parallel library without TAP.'))
     tap = graph.input('tap', 'tobacco acid pyrophosphatase', MaterialKind.CATALYST)
-    body, ra3 = dephosphorylated.state.strands['molecule'].segs[-2:]
-    decapped = drawn_molecule('GRO-cap cap-selected RNA', (body, ra3),
-                              junctions=((body.name, ra3.name, 'ligation'),))
+    body, ra3 = tap_input.state.strands['molecule'].segs[-2:]
+    decapped = molecule('GRO-cap cap-selected RNA', (body, ra3),
+                        junctions=((body.name, ra3.name, 'ligation'),))
     decapped.strands['molecule'].mod5 = 'P'
     decapped.ligation_end('molecule', body.name, kind='single-strand',
                           polarity='5-prime', owner='substrate')
     cap_selected = graph.product('cap_selected_rna',
                                  'decapped nascent RNA with ligatable 5-prime monophosphate',
                                  MaterialKind.MOLECULAR, state=decapped)
-    graph.react('decap', 'Decap protected RNA ends with TAP', StepKind.CHEMICAL_CONVERSION, ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected,))
+    graph.react('decap', 'Decap protected RNA ends with TAP', StepKind.CHEMICAL_CONVERSION,
+                ((tap_input, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected,),
+                source=KRUESI)
     reviewed.extend(('second_capture', 'enrich_after_ra3', 'terminator',
-                     'terminator_digest', 'phosphatase', 'dephosphorylate',
+                     'terminator_digest', 'phosphatase', 'dephosphorylate', 'split_control',
                      'tap', 'decap'))
-    ligated5 = _ligate_named_adapter(graph, 'ra5', cap_selected, '5-prime', RA5, reviewed)
+    cap_rna = recover_rna('extract_tap', cap_selected, cap_selected.state)
+    ligated5 = _ligate_named_adapter(graph, 'ra5', cap_rna, '5-prime', RA5.replace('T', 'U'), reviewed)
     capture3 = graph.input('third_capture', 'third anti-BrdU affinity capture', MaterialKind.SELECTION)
     enriched3 = graph.product('fully_ligated_enriched', 'RA5/RA3-ligated RNA after third BrU capture', MaterialKind.MOLECULAR, state=ligated5.state)
     rejected3 = graph.product('third_capture_reject', 'RNA not retained by third BrU capture', MaterialKind.WASTE)
@@ -193,14 +206,20 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 (enriched3, rejected3), source=KRUESI, changes_molecule=False)
     graph.discard(rejected3, 'not recovered by the third BrU affinity capture')
     reviewed.extend(('third_capture', 'enrich_after_ra5'))
-    completion_source = 'Core et al. 2008 original Science SOM pp. 18–19, inherited explicitly by Kruesi GRO-cap'
-    rt_primer = graph.input('library_rt_primer', 'Illumina Small RNA kit RT primer; historical strand unassigned', MaterialKind.OLIGO, source=completion_source)
+    completion_source = CORE_2008
+    rt_primer = graph.input('library_rt_primer', 'Compatible Illumina Small RNA RTP',
+                            MaterialKind.OLIGO, state=Construct((RTP,)),
+                            source=ILLUMINA, inferred=True)
     rt_enzyme = graph.input('library_reverse_transcriptase', 'SuperScript III', MaterialKind.CATALYST, source=completion_source)
     hybrid_view = Scene()
-    hybrid_view.strand("RNA template", list(enriched3.state.strands["molecule"].segs),
-                       label="adapter-ligated RNA template")
-    hybrid_view.strand("first-strand cDNA", list(first_strand_parts()),
-                       label="INFERRED — regional cDNA path")
+    tagged_rna = enriched3.state.strands['molecule']
+    hybrid_view.strand('RNA template', tagged_rna.segs, label='Double-adapted RNA template')
+    rtp, = rt_primer.state.segments
+    first_strand = (rtp, tagged_rna.segs[1],
+                    Segment('Copied RA5', revcomp(tagged_rna.segs[0].top), inferred=True))
+    hybrid_view.anneal('First-strand cDNA', first_strand, to='RNA template',
+                       pair=(rtp.name, 'RA3'), unpaired=(TRANSCRIPT.name,),
+                       label='Inferred first-strand cDNA')
     hybrid = graph.product('library_cdna', 'reverse-transcribed RNA/cDNA material', MaterialKind.MOLECULAR,
                            state=hybrid_view, inferred=True)
     programme = ', then '.join(f'{temperature}°C for {minutes} min' for temperature, minutes in RT_PROGRAM)
@@ -208,7 +227,8 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 ((enriched3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt_enzyme, InputRole.CATALYST)),
                 (hybrid,), source=completion_source)
     rnases = graph.input('library_rnases', 'RNase cocktail and RNase H', MaterialKind.CATALYST, source=completion_source)
-    pcr_preparation = molecule('INFERRED — selected cDNA after RNA digestion', first_strand_parts())
+    retained_cDNA = hybrid.state.strands['First-strand cDNA']
+    pcr_preparation = molecule('Inferred first-strand cDNA after RNA digestion', retained_cDNA.segs)
     pcr_preparation.strand('RNA digest', [role('possible co-carried RNA digestion products')],
                            label='RNA digestion products. Physical separation is unassigned.')
     cdna = graph.product('library_rna_free_cdna', 'cDNA-containing mixture after RNA-template digestion',
@@ -216,19 +236,25 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     graph.react('library_digest_rna', 'Digest the RNA template before PCR', StepKind.DIGESTION,
                 ((hybrid, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)),
                 (cdna,), source=completion_source)
-    forward = graph.input('library_pcr_forward', 'Illumina kit PCR forward primer; historical strand unassigned', MaterialKind.OLIGO, source=completion_source)
-    reverse = graph.input('library_pcr_reverse', 'Illumina kit PCR reverse primer; index assignment unresolved', MaterialKind.OLIGO, source=completion_source)
+    forward = graph.input('library_pcr_forward', 'Compatible Illumina RP1 primer', MaterialKind.OLIGO,
+                          state=RP1, source=ILLUMINA, inferred=True)
+    reverse = graph.input('library_pcr_reverse', 'Compatible Illumina RPI family', MaterialKind.OLIGO,
+                          state=RPI, source=ILLUMINA, inferred=True)
     phusion = graph.input('library_pcr_polymerase', 'Phusion high-fidelity DNA polymerase', MaterialKind.CATALYST, source=completion_source)
-    amplified = graph.product('library_amplified', 'PCR-amplified cDNA before PAGE', MaterialKind.MOLECULAR, state=final)
+    reference, first_copy, indexed_copy = reference_library(cdna.state.strands['molecule'], tagged_rna)
+    final = Scene.duplex(reference.segments, label=reference.name, unpaired=(TRANSCRIPT.name + "'",))
+    amplified = graph.product('library_amplified', 'PCR-amplified cDNA before PAGE',
+                              MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react('library_pcr', f'Amplify {PCR_CYCLES} cycles with the inherited kit PCR primers', StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (phusion, InputRole.CATALYST)),
-                (amplified,), source=completion_source, geometry=PCRGeometry.unavailable(
-                    cdna.state, reason='The DNA template is first-strand cDNA after RNA-template digestion. The copied RA5 region is a source-derived reference; the historical GRO-cap primer pair and occupied sites remain open.'))
-    graph.annotate(DetailView("library_pcr", "INFERRED — compatible RP1 footprint",
-        "Kruesi prints RP1 for the adjacent GRO-seq library. Its compatible footprint on the copied RA5 reference does not identify the historical GRO-cap primer pair.",
-        state=forward_reference_anneal(cdna.state.strands["molecule"])))
+                (amplified,), source=completion_source, geometry=StrandPCRGeometry(
+                    cdna.state, (PCRStrandContact('molecule', forward.id, forward.state, first_copy.anneal_nt),),
+                    'RP1 matches first-strand cDNA at copied RA5. Its daughter provides the RPI contact.'))
+    for label, extension in (('RP1 bound to the copied RA5 site', first_copy),
+                             ('RPI bound to the RP1 daughter', indexed_copy)):
+        graph.annotate(DetailView('library_pcr', label, extension.statement, state=extension))
     selection = graph.input('library_page_selection', f'inherited non-denaturing PAGE selection above {PAGE_MIN_NT} nt', MaterialKind.SELECTION, source=completion_source)
     band = graph.product('library_page_band', 'Excised PAGE fraction containing library cDNA',
                          MaterialKind.MOLECULAR, state=final)
@@ -255,9 +281,13 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
                 (library, excluded), source=completion_source)
     graph.discard(excluded, 'Outside the recovered sequencing library.')
-    graph.sequence(library, SequencingPlan(library=final, primers=(), acquired_roles=ACQUIRED_ROLES,
+    graph.sequence(library, SequencingPlan(library=reference, primers=(READ1,), acquired_roles=ACQUIRED_ROLES,
                                           read_uses={"Read 1": "include"},
-                                          limitation=SEQUENCING_UNAVAILABLE))
+                                          unassigned_roles=('Index 1 (i7)',),
+                                          limitation='The K562 and GM12878 deposits are single-end HiSeq 2000. '
+                                                     'The reported 30-base trimming was performed before alignment. '
+                                                     'The actual 2014 kit revision, primer stocks, index architecture '
+                                                     'and instrument cycle count remain open.'))
     graph.annotate(SourceDiscrepancy(
         target="ra3_ligation",title="Deposited protocol volume units differ from the original paper",
         claims=(
@@ -272,9 +302,5 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     reviewed.extend(('library_rt_primer', 'library_reverse_transcriptase', 'library_rt', 'library_rnases',
                      'library_digest_rna', 'library_pcr_forward', 'library_pcr_reverse', 'library_pcr_polymerase',
                      'library_pcr', 'library_page_selection', 'library_page', 'library_page_elution', 'library_page_elute', 'library_page_workup', 'library_page_recovery', 'library_library'))
-    graph.declare_reviewed_scope(reviewed, source)
+    graph.declare_reviewed_scope(reviewed, SOURCE)
     return graph.require_publishable()
-
-
-def protocol_graph():
-    return _runon_cap_graph(DEFINITION, FINAL_LIBRARY)

@@ -2,6 +2,30 @@
 
 [FICC-Seq: a method for enzyme-specified profiling of methyl-5-uridine in cellular RNA](https://doi.org/10.1093/nar/gkz658), published NAR2019. Inspected published PMC6821191 main identity, introduction/Fig1 mechanism, Methods FICC-Seq and computation, plus the original SupplementaryMethods DOCX. Two originals; complete current-source/absence review is not claimed.
 
+## Current readout inference
+
+The published Supplementary Methods print both Solexa PCR primers, the
+5′-phosphorylated RT primer, L3 and the BamHI annealing oligo. The 3′
+end of the RT primer pairs to the terminal nine bases of the L3 body
+in the representative contact. Extension copies the remaining L3 bases
+before the RNA fragment. The terminal ddC lies outside the copied
+interval. The model preserves that L3 copy and the split UMI through
+circularization and reopening at the source BamHI site. P5 binds the
+linearized first strand. Its daughter restores the complete L3 interval
+that supports the printed P3 primer. Reciprocal copying accounts for
+both outer PCR ends.
+
+The compatible P5-side Read 1 primer then faces three UMI bases, four
+sample-code bases, and two more UMI bases before the cDNA insert. The
+first three bases derive from the RT primer's last UMI segment because
+the indexed library carries its reverse complement. Actual sample barcode
+values, the loaded sequencing primer and full native insert sequences
+remain unassigned. The supplement reports a single-end 50-cycle
+HiSeq 4000 run. [Published FICC-Seq article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6821191/)
+
+Earlier statements about open P3-side geometry below describe the
+previous model.
+
 ## Physical principle and scope
 
 🟢 HEK293 or HAP1 cultures receive100µM5-fluorouracil for24h. Its FUTP metabolite competes with uridine incorporation into nascent RNA. Endogenous TRMT2A methylation proceeds through a covalent enzyme–base intermediate;5FU prevents normal release. This is a chemical catalytic trap, not UV crosslinking, cytidine5aza incorporation or an imported mutant-miCLIP construct. Select HEK293/endogenousTRMT2A. The source compares HAP1/iCLIP/mutant-miCLIP and LCMS controls separately; those are not additional counted methods or silently merged preparations. Covalent protein/RNA adduct classes and unreacted/off-target molecules remain unresolved.
@@ -18,7 +42,7 @@
 
 🟢 L3-App: `rAppAGATCGGAAGAGCGGTTCAG/ddC/`. Preadenylation is an activated5prime end; terminalddC is an additional physical C nucleotide, not an omitted nonnucleotide label.
 
-🟢 RT: `5Phos/NNXXXXNNNAGATCGGAAGAGCGTCGTGGATCCTGAACCGC`. N positions are the five random UMI bases, split2+3; X is a fixed4nt sample-demultiplexing code with actual sequence unassigned. The fixed adapters and BamHIsite are local source components; complete occupied cDNA/circle products remain unassembled.
+🟢 RT: `5Phos/NNXXXXNNNAGATCGGAAGAGCGTCGTGGATCCTGAACCGC`. N positions are the five random UMI bases, split2+3; X is a fixed 4-nt sample-demultiplexing code; the paper and Supplementary Methods print it only as XXXX. In the RT-primer contact view, the 23 nt 5′ of the 9-nt L3 contact are named by their printed roles: the 18-nt TruSeq Read 1-site complement and the first 5 nt of the BamHI site. Read 1 is drawn as the standard TruSeq Read 1 primer (🟡 inferred; the loaded sequencing primer is not named). The fixed adapters and BamHIsite are local source components; complete occupied cDNA/circle products remain unassembled.
 
 🟢 BamHIoligo: `GTTCAGGATCCACGACGCTCTTCAAAA`.
 
@@ -71,4 +95,4 @@ The occupied sites and trapping yield remain open.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6821191/)
 
 
-The library PCR starts with the recovered linear BamHI product. The P5 register is displayed separately as a conditional contact after a complementary copy forms. The founding P3 contact remains unresolved.
+The library PCR starts with the recovered linear BamHI product. The P5 primer contacts the incoming strand directly. The inferred P3 contact pairs to the reconstructed L3 interval on the P5 daughter.

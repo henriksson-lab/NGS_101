@@ -5,15 +5,15 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
-from illumina import STEM, TRUSEQ_READ1
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from illumina import STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceCoverage, SourceItem, Terminal, Disposition, DetailView
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
-from seqprimers import read_spec, read_spec_table
+from seqprimers import custom, read_spec, read_spec_table
 
 PAGE_FILE = 'chip-bs-seq.html'
 SOURCE = 'Brinkman et al.2012 DOI10.1101/gr.133728.111; published PMC3371717 Methods140–150 and Fig1A.'
@@ -26,9 +26,55 @@ READOUT = (
     '35 bases. The archive groups them under one accession and leaves fraction assignments open.'
 )
 ADAPTER_REFERENCE = (
-    'Illumina Genomic DNA oligo listing, doc. 1000000002694 v22, Adapters, '
-    'and Smith et al. (2009), End Repair and Adapter Ligation of DNA Fragments'
+    'Gu et al. (2011) Nat Protoc 6:468–481, doi:10.1038/nprot.2010.190, Table 2 '
+    '(ATDBio methylated standard adapter, PCR primers LPX1.1/LPX2.1), cited by Brinkman '
+    'Methods line 150 as a source of this preparation; same sequences as the Illumina '
+    'Genomic DNA oligos, Illumina Adapter Sequences #1000000002694 v16'
 )
+# Gu et al. 2011 Table 2. Every C of both adapter oligos is 5mC; the top oligo and both
+# primers carry a phosphorothioate before the 3′ T. Brinkman Methods line 144 names
+# "Illumina genomic DNA adapters containing 5-methylcytosine instead of cytosine (ATDBio)"
+# and line 148/150 the "Illumina primers LPX 1.1 and 2.1".
+METHYL_ADAPTER_TOP = TRUSEQ_READ1
+METHYL_ADAPTER_BOTTOM = STEM + 'TCGTATGCCGTCTTCTGCTTG'
+LPX1_1 = TRUSEQ_P5_FULL
+LPX2_1 = 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'
+# Illumina Adapter Sequences v16, Genomic DNA (obsolete): Genomic DNA Sequencing Primer.
+GENOMIC_READ1_PRIMER = TRUSEQ_READ1
+GENOMIC_PRIMER_SOURCE = ('Illumina Adapter Sequences #1000000002694 v16, Oligonucleotide '
+                         'Sequences for Genomic DNA (obsolete), Genomic DNA Sequencing Primer')
+
+
+def methylated_adapter_parts(side):
+    """Gu 2011 methylated standard adapter oligos as segments for one ligated end."""
+    return {
+        'top arm': Segment(f'{side} adapter top arm (5mC)', METHYL_ADAPTER_TOP[:-len(STEM) - 1], inferred=True),
+        'top stem': Segment(f'{side} adapter top stem (5mC)', METHYL_ADAPTER_TOP[-len(STEM) - 1:-1], inferred=True),
+        'dT': Segment(f'{side} adapter 3′ dT (phosphorothioate)', 'T', inferred=True),
+        'bottom stem': Segment(f'{side} adapter bottom stem (5mC)', STEM, inferred=True),
+        'bottom arm': Segment(f'{side} adapter bottom arm (5mC)', METHYL_ADAPTER_BOTTOM[len(STEM):], inferred=True),
+    }
+
+
+def two_ended_strands(top_genome, bottom_genome, *, top_tail, bottom_tail):
+    """5′→3′ segments of both strands after forked adapters seal both ends."""
+    left, right = methylated_adapter_parts('Left'), methylated_adapter_parts('Right')
+    top = (left['top arm'], left['top stem'], left['dT'], top_genome, top_tail,
+           right['bottom stem'], right['bottom arm'])
+    bottom = (right['top arm'], right['top stem'], right['dT'], bottom_genome, bottom_tail,
+              left['bottom stem'], left['bottom arm'])
+    return top, bottom, left, right
+
+
+def two_ended(top_genome, bottom_genome, label, *, top_tail, bottom_tail):
+    """Forked adapters sealed to both ends of one duplex."""
+    top, bottom, left, right = two_ended_strands(top_genome, bottom_genome,
+                                                 top_tail=top_tail, bottom_tail=bottom_tail)
+    sc = Scene()
+    sc.strand('top', top, label=label)
+    sc.anneal('bottom', bottom, to='top', pair=(bottom_genome.name, top_genome.name),
+              unpaired=(right['top arm'].name, left['bottom arm'].name))
+    return sc, left, right
 
 
 def protocol_graph():
@@ -114,23 +160,22 @@ def protocol_graph():
     dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)), state=tailed)
     dna = recover('tail_extract', dna, 'Recover aqueous DNA after phenol extraction', molecular_reagent=True)
     dna = recover('tail_cleanup', dna, 'Recover dA-tailed DNA by ethanol precipitation', molecular_reagent=True)
-    adapter_stem = Segment('Genomic adapter stem interval', STEM, inferred=True)
-    adapter_bottom = Segment('Opposite stem interval', TRUSEQ_READ1[-len(STEM)-1:-1],
-                             inferred=True)
+    parts = methylated_adapter_parts('Supplied')
     adapter_view = Scene()
-    adapter_view.strand('stem donor', (adapter_stem,),
-                        label='INFERRED — legacy genomic adapter stem, C supplied as 5mC')
+    adapter_view.strand('adapter bottom oligo', (parts['bottom stem'], parts['bottom arm']), mod5='p',
+                        label='INFERRED — methylated adapter bottom oligo, every C supplied as 5mC')
     adapter_view.anneal(
-        'methylated adapter end', (adapter_bottom, Segment('terminal dT', 'T', inferred=True)),
-        to='stem donor', pair=(adapter_bottom.name, adapter_stem.name),
-        label='Reciprocal adapter stem and 3′ dT, C supplied as 5mC',
+        'adapter top oligo', (parts['top arm'], parts['top stem'], parts['dT']),
+        to='adapter bottom oligo', pair=(parts['top stem'].name, parts['bottom stem'].name),
+        unpaired=(parts['top arm'].name,),
+        label='INFERRED — methylated adapter top oligo with phosphorothioate 3′ dT',
     )
-    adapter_end = adapter_view.ligation_end('methylated adapter end', 'terminal dT', kind='cohesive',
+    adapter_end = adapter_view.ligation_end('adapter top oligo', parts['dT'].name, kind='cohesive',
                               polarity='3-prime', owner='adapter',
-                              text='Inferred dT overhang complementary to the source dA tail')
+                              text='dT overhang complementary to the source dA tail')
     adapter = g.input(
         'methylated_adapter',
-        'Preannealed ATDBio Illumina genomic adapters, with 5mC at adapter cytosines',
+        'Preannealed ATDBio methylated Illumina genomic DNA adapter (Gu 2011 Table 2 sequences)',
         K.ADAPTER, state=adapter_view, inferred=True,
         source=SOURCE + ' Adapter model from ' + ADAPTER_REFERENCE,
     )
@@ -138,15 +183,14 @@ def protocol_graph():
     ligase = g.input('ligase', 'Actual2000UT4DNA ligase;16°C16–20h', K.CATALYST)
     retained_insert, paired_tail = dna.state.strands['top'].segs
     shown_tail, = (end for end in dna.state.overhangs if end.strand == 'top')
-    local_seal = Scene.duplex(
-        (retained_insert, paired_tail, adapter_stem),
-        label='INFERRED — one sealed dA/dT junction with the legacy stem interval',
-    )
-    local_seal.note('top', 'Adapter-stem C positions represent supplied 5mC.')
-    local_seal.note('bottom', 'Adapter-stem C positions represent supplied 5mC.')
-    local_seal.junction('top', paired_tail.name, adapter_stem.name, 'Genomic 3′ dA to adapter 5′ end')
-    local_seal.junction('bottom', retained_insert.name + "'", paired_tail.name + "'",
-                        'Adapter 3′ dT to genomic 5′ end')
+    bottom_insert, bottom_tail = dna.state.strands['bottom'].segs
+    local_seal, left_parts, right_parts = two_ended(
+        retained_insert, bottom_insert,
+        'INFERRED — methylated adapters sealed to both dA-tailed ends', top_tail=paired_tail,
+        bottom_tail=bottom_tail)
+    local_seal.note('top', 'Adapter C positions are 5mC.')
+    local_seal.junction('top', left_parts['dT'].name, retained_insert.name, 'Adapter 3′ dT to genomic 5′ end')
+    local_seal.junction('top', paired_tail.name, right_parts['bottom stem'].name, 'Genomic 3′ dA to adapter 5′ end')
     ligated = g.product(
         'ligated', 'Adapter-ligated DNA plus free methylated adapters, ligase and possible unligated DNA',
         K.MOLECULAR, state=local_seal, inferred=True,
@@ -156,9 +200,9 @@ def protocol_graph():
         statement=('Brinkman et al. use a dA-tailed substrate and preannealed methylated Illumina '
                    'genomic adapters. Smith et al. (2009), End Repair and Adapter Ligation of DNA '
                    'Fragments, describes the corresponding adapter 3′ dT overhang and protection '
-                   'of adapter cytosines by methylation. The historical vendor family supports '
-                   'the inferred stem. The ATDBio fork arms and full orders remain open.'))
-    g.react('ligate', 'INFERRED dA/dT contact — ligate methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
+                   'of adapter cytosines by methylation. Gu et al. (2011), cited by Brinkman as a '
+                   'source of this preparation, prints the ATDBio methylated adapter orders used here.'))
+    g.react('ligate', 'INFERRED — ligate methylated adapters to both dA-tailed ends', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
     dna = recover('ligation_extract', ligated, 'Recover aqueous DNA after phenol extraction', molecular_reagent=True)
     dna = recover('ligation_cleanup', dna, 'Recover ligated DNA by ethanol precipitation', molecular_reagent=True)
     carrier = g.input('carrier', 'Source50ng sheared/dephosphorylated E.coli K12 DNA carrier; no assumed adapter or experimental barcode', K.MOLECULAR)
@@ -168,28 +212,30 @@ def protocol_graph():
                       K.MOLECULAR, state=before_conversion)
     g.react('add_carrier', 'Add source carrier for gel isolation and bisulfite conversion',
             S.GENERIC, ((dna, R.TEMPLATE), (carrier, R.SPIKE_IN)), (mixed,), changes_molecule=False)
+    converted = role('Converted genomic interval (unmethylated C read as T)')
+    converted_reciprocal = role('Converted reciprocal genomic interval')
+    converted_top, converted_bottom, _, _ = two_ended_strands(
+        converted, converted_reciprocal, top_tail=paired_tail, bottom_tail=bottom_tail)
     after_conversion = Scene()
-    after_conversion.strand(
-        'retained converted strand',
-        (role('Converted genomic interval'), paired_tail, adapter_stem),
-        label='INFERRED — surviving strand across the original dA-to-adapter seal',
-    )
-    after_conversion.junction('retained converted strand', paired_tail.name, adapter_stem.name,
-                              'Retained ligation boundary in this surviving strand')
-    after_conversion.note('retained converted strand', 'Supplied adapter 5mC is protected in this model.')
-    opposite_adapter, opposite_tail, _ = local_seal.strands['bottom'].segs
-    opposite_tail = replace(opposite_tail, name='Adapter terminal dT retained at the seal')
-    opposite_strand = 'reciprocal converted strand'
-    opposite_genome = role('Converted genomic interval on the reciprocal strand')
-    after_conversion.strand(
-        opposite_strand, (opposite_adapter, opposite_tail, opposite_genome),
-        label='INFERRED — reciprocal surviving strand across the adapter-to-genomic seal',
-    )
-    after_conversion.junction(opposite_strand, opposite_tail.name, opposite_genome.name,
-                              'Retained reciprocal ligation boundary')
-    after_conversion.note(opposite_strand, 'Supplied adapter 5mC is protected in this model.')
+    after_conversion.strand('retained converted strand', converted_top,
+                            label='INFERRED — converted strand carrying both adapter oligos')
+    after_conversion.note('retained converted strand', 'Adapter 5mC is protected from deamination.')
+    after_conversion.strand('reciprocal converted strand', converted_bottom,
+                            label='INFERRED — separated reciprocal converted strand')
+    after_conversion.note('reciprocal converted strand', 'Adapter 5mC is protected from deamination.')
     after_conversion.strand('carrier and degradation products',
                             (role('Possible carrier DNA and conversion degradation products'),))
+    lpx1_state = Construct([Segment('LPX1.1', LPX1_1, inferred=True)], name='LPX1.1')
+    lpx2_state = Construct([Segment('LPX2.1', LPX2_1, inferred=True)], name='LPX2.1')
+    retained_strand = after_conversion.strands['retained converted strand']
+    first_copy = PrimerExtension(
+        Construct(retained_strand.segs, name='Retained converted strand'), lpx2_state, len(LPX2_1),
+        'LPX2.1 pairs across the methylated bottom-oligo sequence and the adjoining dA of the '
+        'converted strand (Gu 2011 Table 2 orders).')
+    reciprocal_copy = PrimerExtension(
+        first_copy.product('LPX2.1 copy of the converted strand'), lpx1_state, len(TRUSEQ_READ1),
+        'The 3′ end of LPX1.1 pairs to the copied top-oligo sequence and adds the P5 tail.')
+    library_construct = reciprocal_copy.product('ChIP-BS library')
     low = g.product('low', 'Excised low-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     high = g.product('high', 'Excised high-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     rejected = g.product('gel_reject', 'Physically excluded gel fractions; composition unassigned', K.WASTE)
@@ -204,6 +250,18 @@ def protocol_graph():
             ((mixed, R.TEMPLATE), (gel, R.SELECTION), (band_guide, R.CONDITION)),
             (low, high, rejected))
     g.discard(rejected, 'Actual unexcised gel fractions; migration ranges are not exact final molecular lengths.')
+    def diagnostic_geometry(state, converted, primer_id):
+        if converted:
+            return StrandPCRGeometry(state, (
+                PCRStrandContact('retained converted strand', primer_id, lpx2_state, len(LPX2_1)),
+                PCRStrandContact('reciprocal converted strand', primer_id, lpx2_state, len(LPX2_1))),
+                'Analytical aliquot of the converted stock. LPX2.1 primes each separated strand; '
+                'LPX1.1 needs the copied top-oligo sequence.')
+        return StrandPCRGeometry(state, (
+            PCRStrandContact('top', primer_id, lpx2_state, len(LPX2_1)),
+            PCRStrandContact('bottom', primer_id, lpx2_state, len(LPX2_1))),
+            'Analytical aliquot of the unconverted ligation product. LPX2.1 primes each adapter-'
+            'ligated strand; LPX1.1 needs the copied top-oligo sequence.')
     for branch, sample in (('low', low), ('high', high)):
         sample = recover(branch + '_gel_extract', sample, 'Recover DNA from this slice using MinElute Gel Extraction')
         # Diagnostic PCR consumes an aliquot; it is never the preparative bisulfite input.
@@ -212,14 +270,14 @@ def protocol_graph():
             aliquot=g.product(key+'_aliquot','Actual three0.3ul template aliquots for source diagnostic cycle-comparison reactions',K.MOLECULAR,state=material.state)
             g.react(key,'Allocate actual diagnosticPCR material before separate retained preparation'+stage,S.SPLIT,((material,R.TEMPLATE),),(main,aliquot))
             supplies=g.input(key+'_supplies','Actual three10ul diagnosticPCR reagent inventories; packaging/stockcount unassigned',K.MOLECULAR)
-            f=g.product(key+'_f','LPX1.1 diagnostic primer0.3uM; body unreviewed',K.OLIGO)
-            r=g.product(key+'_r','LPX2.1 diagnostic primer0.3uM; body unreviewed',K.OLIGO)
+            f=g.product(key+'_f','LPX1.1 diagnostic primer (Gu 2011 Table 2 order)',K.OLIGO,state=lpx1_state)
+            r=g.product(key+'_r','LPX2.1 diagnostic primer (Gu 2011 Table 2 order)',K.OLIGO,state=lpx2_state)
             cat=g.product(key+'_cat','Actual0.5UPfuTurboCx per diagnostic10ul reaction',K.CATALYST)
             nt=g.product(key+'_nt','Actual0.25mMeach diagnostic dNTP contribution',K.MOLECULAR)
             buffer=g.product(key+'_buffer','Actual1xTurboCx buffer contribution',K.CONDITION)
             g.react(key+'_components','Expose actual diagnostic supply classes; not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(f,r,cat,nt,buffer),changes_molecule=False)
             qc=g.product(key+'_qc','Diagnostic PCR products for analytical gel',K.MOLECULAR)
-            g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=PCRGeometry.unavailable(aliquot.state,reason='The diagnostic PCR uses an analytical aliquot of the '+('converted stock' if 'after' in stage else 'unconverted stock')+'. The LPX orders and local contacts on that aliquot remain open.'))
+            g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=diagnostic_geometry(aliquot.state,'after' in stage,r.id))
             gel = g.input(key + '_gel', 'Analytical gel for comparing diagnostic PCR cycle counts',
                           K.CONDITION)
             assay = g.product(key + '_gel_assay', 'Diagnostic PCR material analyzed on the gel', K.QC)
@@ -272,26 +330,22 @@ def protocol_graph():
         g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, peer_templates, backup))
         g.mark_terminal(Terminal(backup.id, Disposition.STORED, 'Source backup stored at−80°C; not chemically destroyed or added to the library.'))
         pcr_source = 'Published PMC3371717 Methods, ChIP-BS post-bisulfite amplification, line 150'
-        f = g.input(branch + '_lpx1', 'Illumina LPX1.1 at 0.3 µM per preparative reaction',
-                    K.OLIGO, source=pcr_source)
-        r = g.input(branch + '_lpx2', 'Illumina LPX2.1 at 0.3 µM per preparative reaction',
-                    K.OLIGO, source=pcr_source)
+        f = g.input(branch + '_lpx1', 'LPX1.1 (P5-tailed forward primer)',
+                    K.OLIGO, state=lpx1_state, inferred=True,
+                    source=pcr_source + '; order from ' + ADAPTER_REFERENCE)
+        r = g.input(branch + '_lpx2', 'LPX2.1 (reverse primer on the methylated bottom oligo)',
+                    K.OLIGO, state=lpx2_state, inferred=True,
+                    source=pcr_source + '; order from ' + ADAPTER_REFERENCE)
         nts=g.input(branch+'_pcr_nt','Actual0.25mMeachdNTP for each25ul preparativePCR; stockcount unassigned',K.MOLECULAR)
         buffer=g.input(branch+'_pcr_buffer','Actual1xTurboCx buffer for preparativePCR',K.CONDITION)
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
         pcr_products = []
-        retained = pcr_input.state.strands['retained converted strand']
         amplified_region = Scene.duplex(
-            list(retained.segs[1:]),
-            label='INFERRED — internal copied dA-to-adapter interval of a preparative amplicon',
+            list(library_construct),
+            label='INFERRED — LPX-amplified ChIP-BS library duplex',
+            unpaired=tuple(seg.name + "'" for seg in library_construct if seg.is_role_token()),
         )
-        amplified_region.note('top', 'The copy preserves the adapter base identities at the '
-                              'internal seal. LPX-derived ends remain open.')
-        amplified_region.junction('top', paired_tail.name, adapter_stem.name,
-                                  'Copied position of the original dA-to-adapter seal')
-        amplified_region.strand(
-            'residual material', (role('Possible converted template, carrier and primer material'),),
-        )
+        amplified_region.note('top', 'Copies carry unmodified C; adapter-derived bases are retained.')
         extra_inputs = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),
                         (nts, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION))
         for suffix, template, label in (
@@ -303,10 +357,12 @@ def protocol_graph():
             pcr_products.append(output)
             g.react(branch + '_amplify' + suffix, label, S.PCR,
                     ((template, R.TEMPLATE), *extra_inputs), (output,),
-                    source=pcr_source, geometry=PCRGeometry.unavailable(
-                        template.state, reason='LPX1.1 and LPX2.1 also amplify the retained preparative aliquots. Their original '
-                                               'ordered bases and occupied sites on the converted methyl-adapter strands '
-                                               'remain unresolved. The diagnostic gel supplies cycle selection.'))
+                    source=pcr_source, geometry=StrandPCRGeometry(template.state, (
+                        PCRStrandContact('retained converted strand', r.id, lpx2_state, len(LPX2_1)),
+                        PCRStrandContact('reciprocal converted strand', r.id, lpx2_state, len(LPX2_1))),
+                        'LPX2.1 primes each separated converted strand across the methylated bottom '
+                        'oligo and dA. LPX1.1 pairs to the copied top-oligo sequence of the first '
+                        'copy (shown in the primer detail view).'))
         product = g.product(branch + '_pcr', 'Eight preparations entering the MinElute workup',
                             K.MOLECULAR, state=amplified_region)
         g.react(branch + '_collect_pcrs', 'Track the completed preparations for purification',
@@ -372,10 +428,13 @@ def protocol_graph():
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((instrument.id, branch+'_submit', submitted.id), run_source)
         g.sequence(submitted, SequencingPlan(
+            library=library_construct,
+            primers=(custom('Read 1', 'Illumina Genomic DNA Sequencing Primer', GENOMIC_READ1_PRIMER,
+                            GENOMIC_PRIMER_SOURCE),),
             acquired_roles=('Read 1',),
             read_lengths={'Read 1': 36},
-            read_uses={'Read 1': 'Map the bisulfite-derived read and infer cytosine methylation from the aligned base.'},
-            limitation=READOUT + ' Occupied sequencing-primer sites and index acquisition remain open.'))
+            read_uses={'Read 1': 'include'},
+            limitation=READOUT + ' The standard Illumina Genomic DNA sequencing primer is drawn as inferred.'))
     g.declare_reviewed_scope(('gel','gel_ladder','marker_stain','mark_size_windows','marker_windows','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),
                              'Published PMC3371717 Methods, gel selection and analytical PCR, JATS lines 146–148')
@@ -418,32 +477,42 @@ def protocol_graph():
                 '_amplify')),
             'Published PMC3371717 Methods line 150, repeated FFPE treatment, diagnostic cycle '
             'selection, preparative amplification and stored remainder; exact LPX orders remain open.')
+    g.annotate(DetailView('low_pcr_input', 'INFERRED — LPX2.1 then LPX1.1 on a converted strand',
+                          first_copy.statement + ' ' + reciprocal_copy.statement,
+                          state=reciprocal_copy.rows()))
     g.add_source_item(SourceItem('predecessors', 'Remaining directly cited originals and historical kit geometry',
-                                 'The scoped Gu 2010 comparator confirms distinct cycle-selection and '
-                                 'production PCR. Local ChIP-BS conditions and stock assignments control. '
-                                 'Brinkman Methods lines 144–150 assigns dA tailing, ATDBio methylated '
-                                 'adapters and Illumina LPX 1.1/2.1 to this library. Smith 2009, '
-                                 'End Repair and Adapter Ligation of DNA Fragments and Size Selection, '
-                                 'supports the dA/dT contact and names the same PCR primers. '
-                                 'The legacy Illumina Genomic DNA stem is inferred. Exact ATDBio '
-                                 'arms, LPX orders and occupied contacts remain open.'))
+                                 'Brinkman Methods lines 144–150 assign dA tailing, ATDBio methylated '
+                                 'Illumina genomic DNA adapters and Illumina LPX 1.1/2.1, and state that '
+                                 'the preparation was adapted from Smith et al. (2009) and Gu et al. '
+                                 '(2010, 2011). The scoped Gu 2010 comparator confirms distinct cycle-'
+                                 'selection and production PCR. Smith 2009 supports the dA/dT contact. '
+                                 'Gu et al. 2011 (Nat Protoc 6:468, Table 2 and Fig. 4) prints the ATDBio '
+                                 'methylated standard adapter (all C as 5mC, phosphorothioate 3′ T) and '
+                                 'LPX1.1/LPX2.1 orders, identical to the Illumina Genomic DNA oligos '
+                                 '(Adapter Sequences v16). Their application to this study is inferred '
+                                 'from the shared vendor, names and cited derivation.'))
+    g.cover_source_item(SourceCoverage('predecessors', 'modelled', 'low_amplify'))
     return g
 
 
 def render_page():
-    g = protocol_graph()
+    import seqprimers as sp
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    g = protocol_graph().require_publishable()
+    plan = g.sequencing['low_submitted']
     return '\n'.join((
-        head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>',
-        '<p><a href="01_chip_bs.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>', info(g.sequencing['low_submitted'].limitation),
-        info('The alignment compares C and T calls at reference cytosine sites on '
-             'H3K27me3-enriched fragments. Bisulfite separates the two parental '
-             'sequence histories before PCR. The schematic shows both surviving '
-             'strand classes and one representative copied interval.'),
+        head('ChIP-BS-seq'),
+        '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>ChIP-BS-seq</h1>',
+        '<p><a href="01_chip_bs.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>', info(SOURCE),
         '<h2>From dA-tailed ChIP DNA to the low-size sequencing library</h2>',
-        info('INFERRED — the local adapter stem follows the legacy Illumina Genomic DNA '
-             'reference, with the study’s 5mC substitution. The ATDBio fork arms, '
-             'exact LPX primers and their occupied sites remain open.'),
+        info('INFERRED — the methylated adapter and LPX primer sequences are the ATDBio orders '
+             'printed by Gu et al. (2011), a source the Methods cite for this preparation; they '
+             'match the Illumina Genomic DNA oligos. Every adapter C is 5mC, so bisulfite leaves '
+             'the adapter intact while unmethylated genomic C becomes U.'),
         workflow_panel(workflow_from_protocol_graph(
             g, 'low_library', stop_steps={'tail_cleanup_step'},
             omit_unchanged={
@@ -453,18 +522,24 @@ def render_page():
                 'low_assessment',
             })),
         '<details><summary>Full low-size preparation</summary>',
-        info(SOURCE),
-        info('The paired adapter window describes one insert end. The terminal EpiTect '
-             'workup is inferred from the 09/2009 FFPE handbook.'),
+        info('The terminal EpiTect workup is inferred from the 09/2009 FFPE handbook.'),
         workflow_panel(workflow_from_protocol_graph(g, 'low_submitted')),
         '</details>',
         '<details><summary>Independent high-size library</summary>',
         workflow_panel(workflow_from_protocol_graph(g, 'high_submitted')),
         '</details>',
-        '<details><summary>Reported sequencing and deposited length</summary>',
-        read_spec_table((read_spec('Read 1', 36, 'Bisulfite-derived genomic fragment', 'include'),),
-                        'The article reports 36 bases. SRR363943 stores fixed 35-base reads.'),
-        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(plan.library, plan.primers,
+                   caption='INFERRED — single-end read entry on the LPX-amplified library'),
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', 36, 'Bisulfite-derived genomic sequence; aligned C/T calls at reference '
+            'cytosines report methylation on H3K27me3-enriched fragments.', 'include'),),
+            'The article reports a standard 36-base run. SRR363943 stores fixed 35-base reads. '
+            'Low and high size-fraction reads were combined after sequencing.'),
+        info(READOUT),
+        '</section>',
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 
@@ -484,6 +559,19 @@ def selftest():
     c('Source ATP derives from actual working buffer',g.producer_of('repair_buffer_atp').id,'repair_buffer_components')
     c('Diagnostic PCR material does not feed preparative template',g.steps['low_bisulfite'].inputs[0].material,'low_pre_qc_retained')
     c('Final analytical fractions are QC, not production library',tuple(g.terminals[k].disposition for k in ('low_gel_qc_result','low_quant_qc_result')),(Disposition.QC,Disposition.QC))
-    c('Unassembled geometry prevents public completion', bool(g.publication_problems()))
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
+    c('Every authoritative source item is accounted for', g.publication_problems(), [])
+    c('LPX2.1 is the reverse complement of the dA-joined methylated bottom oligo',
+      LPX2_1, revcomp('A' + METHYL_ADAPTER_BOTTOM))
+    c('Publishable page carries the graph-complete marker', 'data-protocol-complete="true"' in render_page())
+    from checks import Source, have
+    from storage import sources_root
+    import re
+    gu = Source(sources_root() / 'oxbs-seq__10.1126+science.1220671' / 'nprot.2010.190.pdf.txt',
+                'Gu et al. 2011 Table 2')
+    if have(c, gu, label='Gu 2011 Table 2 orders'):
+        text = re.sub(r'\s+', '', gu.path.read_text()).replace('x', '').replace('X', '')
+        for name, seq in (('methylated adapter top', METHYL_ADAPTER_TOP),
+                          ('methylated adapter bottom', 'p' + METHYL_ADAPTER_BOTTOM),
+                          ('LPX1.1', LPX1_1), ('LPX2.1', LPX2_1)):
+            c('Gu 2011 ' + name, seq in text.upper().replace('P', 'p') or seq.upper() in text.upper(), True)
     c.report()

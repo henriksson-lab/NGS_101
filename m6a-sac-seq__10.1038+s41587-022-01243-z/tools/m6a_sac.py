@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, panel
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
 from protocol_views import assemble_page, WorkflowSection
 from page import head, info
@@ -18,6 +18,41 @@ SOURCE_OLIGO_EXCEPTIONS={'rna_adapter':'Publisher Table 1 whole RNA adapter orde
 RNA_ADAPTER_WRITTEN='rAppNNNNNATCACGAGATCGGAAGAGCACACGTC/iBiodT//3SpC3/'
 CDNA_ADAPTER_WRITTEN='Phos-'+'N'*5+revcomp(il.TRUSEQ_SMALL_RNA_RA5)+'/3SpC3/'
 RT_PRIMER=il.TRUSEQ_READ2[-21:]
+# Production/qPCR primers (INFERRED, 2026-12-20 standard-vendor rule). The study names only
+# "NEBNext Ultra II Q5 Master Mix and NEBNext adaptors". Its Table 1 cDNA adapter is the
+# reverse complement of the small-RNA RA5 body and its RT primer is the 3′ 21 nt of TruSeq
+# Read 2, i.e. the NEBNext Small RNA design. The matching NEB primers are the NEBNext
+# Multiplex index primer (P7–i7–TruSeq Read 2, 3′ end = RT primer) and the E7300 SR PCR
+# primer (P5 + RA5[:21]).
+INDEX_PRIMER=il.nebnext_i7_primer('N'*6)
+SR_PRIMER=il.P5+il.TRUSEQ_SMALL_RNA_RA5[:21]
+PRIMER_BASIS=('INFERRED. The study names only NEBNext adaptors for amplification. The Table 1 '
+              'RT primer equals the 3′ end of the NEBNext index primer and the Table 1 cDNA adapter '
+              'is the RA5 complement bound by the NEBNext Small RNA (E7300) SR primer, so the pair is '
+              'drawn as NEBNext index primer + SR primer. The per-sample index is not reported.')
+
+def index_primer_construct():
+    return Construct([Segment('P7 arm', il.P7, 'p7', inferred=True),
+                      Segment('i7 sample index', 'N'*6, 'cbc', placeholder=True, inferred=True,
+                              feature=feature('sac_pcr_i7', 'sample_index', 'unknown')),
+                      Segment('TruSeq Read 2 arm', il.TRUSEQ_READ2, 'r2', inferred=True)],
+                     name='NEBNext index primer (inferred)')
+
+def sr_primer_construct():
+    return Construct([Segment('P5 arm', il.P5, 'p5', inferred=True),
+                      Segment('RA5 arm', il.TRUSEQ_SMALL_RNA_RA5[:21], 'r1', inferred=True)],
+                     name='NEBNext SR PCR primer (inferred)')
+
+def amplified_library(template_segs):
+    """Inferred PCR product: index-primer 5′ arm + copied cDNA + SR-primer complement."""
+    body=[replace(part, inferred=True) for part in template_segs]
+    return Construct([Segment('P7 arm', il.P7, 'p7', inferred=True),
+                      Segment('i7 sample index', 'N'*6, 'cbc', placeholder=True, inferred=True,
+                              feature=feature('sac_pcr_i7', 'sample_index', 'unknown')),
+                      Segment('TruSeq Read 2 5′ part', il.TRUSEQ_READ2[:-len(RT_PRIMER)], 'r2', inferred=True),
+                      *body,
+                      Segment('P5 (rc)', il.P5_RC, 'p5', inferred=True)],
+                     name='INFERRED amplified m6A-SAC-seq library')
 
 @dataclass(frozen=True)
 class AdenosinePath:
@@ -153,7 +188,7 @@ def source_supplies(b,key,label,enzyme_label):
     g=b.g;stock=g.input(key,label,MaterialKind.MOLECULAR)
     enzyme=g.product(key+'_enzyme',enzyme_label,MaterialKind.CATALYST)
     nts=g.product(key+'_nts','Copresent source nucleotide component; no extra dose',MaterialKind.MOLECULAR)
-    buffer=g.product(key+'_buffer','Copresent source buffer component; formulation/stock quantities unassigned',MaterialKind.CONDITION)
+    buffer=g.product(key+'_buffer','Buffer component of the same supplied mix',MaterialKind.CONDITION)
     outputs=(enzyme,nts,buffer)
     g.react(key+'_inventory','Same actual supplies: component bookkeeping, not physical separation or a claimed premix factory',StepKind.GENERIC,((stock,InputRole.TEMPLATE),),tuple(outputs),changes_molecule=False)
     return tuple((x,InputRole.CATALYST if x is enzyme else InputRole.CONDITION if x is buffer else InputRole.STRUCTURAL)for x in outputs)
@@ -169,7 +204,7 @@ def graph_for_control(control):
     if control not in {'input','FTO-','FTO+'}:raise ValueError('source controls are input,FTO-,FTO+')
     b=Preparation(control);g=b.g
     b.op('polya_remove','Oligo(dT) annealing; RNase H/DNase I treatment',StepKind.DIGESTION,
-         (b.material('oligodt','Actual oligo(dT) reagent; whole ordering unassigned',MaterialKind.OLIGO),b.catalyst('rnaseh_upstream','Actual RNase H'),b.catalyst('dnase','Actual DNase I')))
+         (b.material('oligodt','Oligo(dT) reagent (sequence and length not reported)',MaterialKind.OLIGO),b.catalyst('rnaseh_upstream','Actual RNase H'),b.catalyst('dnase','Actual DNase I')))
     b.clean('rna_cleanup','RNA Clean & Concentrator recovery',(b.material('rna_column','Actual source cleanup materials; exact inventory unassembled',MaterialKind.SELECTION),))
     b.op('sonicate','Source Bioruptor 30 cycles 30 s on/off; roughly 150 nt fragments',StepKind.FRAGMENTATION,(b.condition('sonication_condition','Actual source sonication operation; size distribution unassembled'),))
     b.op('pnk','PNK treatment 37°C 30 min; source intended 3OH end class',StepKind.CHEMICAL_CONVERSION,(b.catalyst('pnk_enzyme','Actual PNK; ATP and 5P creation not inferred'),))
@@ -177,7 +212,7 @@ def graph_for_control(control):
     rna_substrate.strand("selected RNA", [role("Biological RNA or calibration RNA")], mod3="OH",
                          label="Selected ligation-competent 3′ end")
     b.op('spike','Add actual 0.6% calibration RNA mix',StepKind.POOL,((g.input('calibration','Actual calibration RNA population; independent of endogenous target methylation/sequence',MaterialKind.MOLECULAR),InputRole.TEMPLATE),), state=rna_substrate)
-    adapter=g.input('rna_adapter','Actual source preadenylated RNA 3′ DNA adapter; Table 1 component-qualified, study index member unassigned',MaterialKind.OLIGO,state=published_adapter_inventory_scene(),chemical_state={'raw_source_order':RNA_ADAPTER_WRITTEN,'modifications':'5rApp; internal physical biotin-dT; non-nucleotide 3SpC3','scope':'Known free stock pattern; reference index not assigned to study sample; full occupied RNA/end occupancy unassembled'})
+    adapter=g.input('rna_adapter','Table 1 preadenylated RNA 3′ DNA adapter (printed example index; per-sample index not reported)',MaterialKind.OLIGO,state=published_adapter_inventory_scene(),chemical_state={'raw_source_order':RNA_ADAPTER_WRITTEN,'modifications':'5rApp; internal physical biotin-dT; non-nucleotide 3SpC3','scope':'Known free stock pattern; reference index not assigned to study sample; full occupied RNA/end occupancy unassembled'})
     b.op('rna_ligate','INFERRED — RNA 3′ adapter ligation; activation AMP remains until workup',StepKind.LIGATION,((adapter,InputRole.STRUCTURAL),b.catalyst('rnl2','Actual T4 RNA ligase 2 truncated KQ')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,adapter.state,statement='Source activated 5rApp donor; intended RNA 3OH class. The selected ligated class has a variable RNA/adapter junction.'),
          inferred=True,state=ligated_rna_reference())
     b.op('deadenylate','Add 1 µl 5′ deadenylase; 30°C 1 h',StepKind.DIGESTION,(b.catalyst('deadenylase','Actual source 1 µl 5′ deadenylase'),),
@@ -242,10 +277,12 @@ def graph_for_control(control):
         b, 'qpcr_supplies', 'Analytical amplification mix; Q5 in the later reference',
         'Analytical polymerase; Q5 in the later reference',
     )
-    qc_forward = g.input('qpcr_forward', 'Analytical universal primer role',
-                         MaterialKind.OLIGO, inferred=True, source=QPCR_REFERENCE)
-    qc_reverse = g.input('qpcr_reverse', 'Analytical index primer role',
-                         MaterialKind.OLIGO, inferred=True, source=QPCR_REFERENCE)
+    qc_forward = g.input('qpcr_forward', 'Analytical index primer (inferred NEBNext form)',
+                         MaterialKind.OLIGO, inferred=True, source=QPCR_REFERENCE,
+                         state=index_primer_construct())
+    qc_reverse = g.input('qpcr_reverse', 'Analytical SR primer (inferred NEBNext form)',
+                         MaterialKind.OLIGO, inferred=True, source=QPCR_REFERENCE,
+                         state=sr_primer_construct())
     dye = g.input('qpcr_dye', 'Separate analytical dye; SYBR Green I in the later reference',
                   MaterialKind.MOLECULAR, inferred=True, source=QPCR_REFERENCE)
     water = g.input('qpcr_water', 'Water added separately in the later analytical recipe',
@@ -258,10 +295,20 @@ def graph_for_control(control):
     )
     retained = [replace(part, inferred=True)
                 for part in production.state.strands['ligated cDNA'].segs]
+    pcr_template_construct = Construct(production.state.strands['ligated cDNA'].segs,
+                                       name='Selected ligated cDNA')
+    library_construct = amplified_library(production.state.strands['ligated cDNA'].segs)
     tracked_copy = Scene.duplex(
-        retained, label='INFERRED — selected full copy of the retained adapter-bearing cDNA')
-    tracked_copy.note('top', 'The copied donor bases and random window remain separate from '
-                      'the unknown primer footprints. The physical donor 3′ block is not copied.')
+        tuple(library_construct.segments),
+        label='INFERRED — amplified library with NEBNext index and SR primer arms')
+    tracked_copy.note('top', 'P7, i7 and P5 come from the inferred NEBNext primers; both random '
+                      'windows and the copied adapter index lie between the Read 2 and RA5 sites.')
+    def pcr_geometry():
+        return PCRGeometry.exact(
+            pcr_template_construct,
+            PCRPrimer('NEBNext index primer (inferred)', INDEX_PRIMER, len(RT_PRIMER), inferred=True),
+            PCRPrimer('NEBNext SR primer (inferred)', SR_PRIMER, 21, inferred=True),
+            statement=PRIMER_BASIS)
     measured = g.product('qpcr_readout', 'Spent analytical qPCR with amplified DNA and dye',
                          MaterialKind.QC, state=tracked_copy)
     cycles = g.product('qpcr_cycle_choice', 'Production cycle selection from analytical fluorescence',
@@ -272,25 +319,20 @@ def graph_for_control(control):
              (qc_reverse, InputRole.STRUCTURAL), (dye, InputRole.STRUCTURAL),
              (water, InputRole.CONDITION), (reference_program, InputRole.CONDITION)),
             (measured, cycles),
-            geometry=PCRGeometry.unavailable(
-                qc.state, reason='The study reports qPCR. The later author protocol supports '
-                                 'the universal and index primer roles and cycle selection, '
-                                 'with exact study orders and occupied contacts unassigned.'),
+            geometry=pcr_geometry(),
             source=QPCR_REFERENCE)
     g.mark_terminal(Terminal(measured.id, Disposition.QC,
                              'Analytical reaction material remains outside the production library.'))
-    b.x=production;supplies=source_supplies(b,'q5','Actual NEBNext Ultra II Q5 Master Mix allocation; amount unassigned','Actual copresent Q5 polymerase')
-    oligos=g.input('pcr_oligo_supplies','Actual source NEBNext amplification oligo inventory; exact bodies/member choices/packaging unassembled',MaterialKind.MOLECULAR)
-    pf=g.product('pcr_forward','Forward functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
-    pr=g.product('pcr_reverse','Reverse functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
-    g.react('pcr_oligo_inventory','Actual copresent functional primer classes; no extra fresh oligo dose',StepKind.GENERIC,((oligos,InputRole.TEMPLATE),),(pf,pr),changes_molecule=False)
-    b.op('pcr', 'Amplify the separate production library; cycle count unassigned', StepKind.PCR,
+    b.x=production;supplies=source_supplies(b,'q5','NEBNext Ultra II Q5 Master Mix (amount not reported)','Actual copresent Q5 polymerase')
+    oligos=g.input('pcr_oligo_supplies','NEBNext amplification primers named by the study',MaterialKind.MOLECULAR)
+    pf=g.product('pcr_forward','NEBNext index primer (inferred)',MaterialKind.OLIGO,inferred=True,state=index_primer_construct())
+    pr=g.product('pcr_reverse','NEBNext SR primer (inferred)',MaterialKind.OLIGO,inferred=True,state=sr_primer_construct())
+    g.react('pcr_oligo_inventory','Identify the two NEBNext primers in the supplied oligos',StepKind.GENERIC,((oligos,InputRole.TEMPLATE),),(pf,pr),changes_molecule=False)
+    b.op('pcr', 'INFERRED primers — add P7/i7 and P5 to the production aliquot', StepKind.PCR,
          supplies + ((pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL),
                      (cycles, InputRole.CONDITION)),
          state=tracked_copy, inferred=True,
-         geometry=PCRGeometry.unavailable(
-             production.state, reason='The selected ligated first-strand class represents the '
-             'incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))
+         geometry=pcr_geometry())
     b.clean('ampure','Actual 0.8× AMPure library purification',(b.material('ampure_beads','Actual source AMPure cleanup beads',MaterialKind.SELECTION),))
     loading=g.product('loading','Actual selected HiSeq X Ten library loading contribution; amount unassigned',
                       MaterialKind.LIBRARY, state=b.x.state, inferred=True)
@@ -303,7 +345,7 @@ def graph_for_control(control):
     g.react("send_for_sequencing", "Transfer the prepared library for sequencing", StepKind.GENERIC,
             ((loading, InputRole.TEMPLATE),), (received,), changes_molecule=False, source=transfer_source)
     g.declare_reviewed_scope(("send_for_sequencing", received.id), transfer_source)
-    g.sequence(received,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. The published analysis retains R1 after adapter and barcode processing for its downstream calls. Whole library, acquired index cycles, study index choices and read-primer landing remain open.'))
+    g.sequence(received,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. The published analysis retains R1 after adapter and barcode processing for its downstream calls. The paper reports no sequencing primers, index cycles or per-sample NEBNext index; the P5/P7 arms are inferred from the NEBNext primers.'))
     g.declare_reviewed_scope(REVIEWED_COMMON,SOURCE)
     g.declare_reviewed_scope(
         ('qpcr_supplies', 'qpcr_supplies_inventory', 'qpcr_supplies_enzyme',
@@ -348,7 +390,7 @@ def retained_route(graph):
         ('cdna_ligate_product', 'Ligate the cDNA 3′ adapter', 'Adapter-bearing cDNA',
          'This phosphorylated donor supplies the other random 5-base window.'),
         ('pcr_product', 'Amplify the production aliquot', 'Selected duplex library interval',
-         'The analytical qPCR aliquot stays separate. Primer sites and index architecture remain open.'),
+         'The analytical qPCR aliquot stays separate. INFERRED NEBNext index and SR primers add P7/i7 and P5.'),
     ):
         workflow.react(title, graph.materials[key].state.rows(), name=outcome, note=note)
     return workflow_panel(workflow, cls='long')
@@ -370,10 +412,13 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The study acquired 150 bases in each mate and used trimmed <strong>Read 1</strong> '
         'to call mismatches at RNA adenosines. The two end barcodes inform deduplication. '
-        'Read 2’s role in calling, physical read-primer positions and acquired index cycles are unresolved.</p>',
+        'The paper does not report its sequencing primers, Read 2’s role in calling or index cycles. '
+        'With the inferred NEBNext primer arms, Read 1 would start at the RA5 site and first read the '
+        'cDNA-adapter random window (the five bases the study trims from the left), and Read 2 would '
+        'start at the TruSeq Read 2 site.</p>',
         panel(selected_graph.materials['sequencing_facility_library'].state.rows(),
-              caption='INFERRED — selected duplex interval after amplification. The full '
-                      'terminal sequences and study index remain unresolved.'),
+              caption='INFERRED — amplified library with NEBNext index-primer (P7–i7–Read 2) and '
+                      'SR-primer (RA5–P5) arms. The study does not report its NEBNext index member.'),
         '<h2>From captured RNA to the amplified library</h2>',
         '<p>RNA enters this route after 3′ adapter ligation, primer annealing and bead '
         'capture. The manuscript’s labeling repeat admits two readings. The complete '
@@ -396,7 +441,7 @@ def render_page():
         '<details><summary>Adapter orders and conditional primer details</summary>',
         panel(selected_graph.materials['pcr_template'].state.rows(),
               caption='INFERRED — adapter-bearing cDNA entering production PCR. The printed '
-                      'stock index is an example, and the final library geometry remains open.'),
+                      'stock index is an example member.'),
         '<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p>',
         '<p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',
         panel(published_adapter_inventory_scene().rows(),
@@ -408,14 +453,17 @@ def render_page():
     selected_sequence = Construct(selected.segs).top()
     universal_site = revcomp(il.NEBNEXT_UNIVERSAL_PRIMER[-21:])
     if universal_site in selected_sequence:
-        raise ValueError('The unresolved NEB universal-primer comparison now has a candidate site.')
-    pieces.append('<p>The detailed author protocol names an NEB universal primer for production PCR. '
-                  'The 3′ arm printed for the similarly named E7350 universal primer has no '
-                  'exact site in the disclosed intervals of the selected first strand. The '
-                  'ligated adapter contains the reverse complement of the small-RNA RA5 body. '
-                  'A historical kit order that matches this retained adapter remains unresolved. '
+        raise ValueError('The NEB universal primer now lands on the Table 1 cDNA adapter.')
+    pieces.append('<p>The study names only “NEBNext adaptors” for amplification. Its Table 1 RT primer '
+                  'is the 3′ end of the NEBNext index primer, and its cDNA adapter is the complement '
+                  'of the small-RNA RA5 body, the site of the NEBNext Small RNA (E7300) SR primer. '
+                  'The model therefore uses the index primer and SR primer, both INFERRED. The later '
+                  'author protocol names an NEB Universal PCR Primer, but it also changes the adapters '
+                  '(a Read 1-side RNA adapter and a Read 2-side cDNA adapter); the universal primer has '
+                  'no site on the study’s Table 1 cDNA adapter. '
                   '<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7350.pdf#page=7">'
-                  'NEB E7350 primer table</a>.</p>')
+                  'NEB E7350 primer table</a> · '
+                  '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9485529/">later author protocol</a>.</p>')
     sr_primer = Construct([
         Segment('E7300 reference SR PCR primer', il.P5 + il.TRUSEQ_SMALL_RNA_RA5[:21],
                 inferred=True, note='Printed terminal phosphorothioate bond'),
@@ -426,8 +474,8 @@ def render_page():
         template_mod3=selected.mod3,
     )
     pieces.append(panel(sr_contact.rows(),
-                        caption='INFERRED — conditional E7300 v5.0 SR primer contact on the retained cDNA. '
-                                'The study production primer order remains unresolved.'))
+                        caption='INFERRED — E7300 v5.0 SR primer contact on the retained cDNA, as used '
+                                'in the production PCR model.'))
     pieces.append('</details>')
     for g in (graphs[0], graphs[2]):
         pieces.extend(('<details><summary>'+g.name+' control workflow</summary>',
@@ -463,7 +511,8 @@ def selftest():
     c('Spent analytical amplification remains QC',
       g.terminals['qpcr_readout'].disposition, Disposition.QC)
     c('Production input retains the ligated class through cleanup and allocation',
-      g.steps['pcr'].geometry.template, g.materials['cdna_ligate_product'].state)
+      g.steps['pcr'].geometry.template.top(),
+      Construct(g.materials['cdna_ligate_product'].state.strands['ligated cDNA'].segs).top())
     c('RNA adapter non-nucleotide block not added to backbone',published_adapter_inventory_scene().strands['stock adapter'].mod3,'SpC3')
     c('No experimental labeling on input','label_0' in graph_for_control('input').steps,False)
     c('FTO control retains erasure and residual paths',sorted(p.fto_erased for p in graph_for_control('FTO+').materials['demethylate_product'].chemical_state.selected_reacted_paths if p.original=='m6A'),[False,True])

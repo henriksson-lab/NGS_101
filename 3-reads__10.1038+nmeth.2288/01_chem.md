@@ -161,3 +161,42 @@ applies in read analysis. The version-of-record Methods and native
 primer assignments remain open.
 [Associated Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/figure/F1/)
 [Published oligo supplement](https://www.nature.com/articles/nmeth.2288#Sec21)
+
+## 2026-12-20 hold review: RT/PCR geometry and published Methods
+
+Sources re-read: published Supplementary Table 1 (Springer MOESM157, version of record supplement),
+associated author manuscript PMC3560312 Methods (3′READS paragraph). The publisher article page
+(https://www.nature.com/articles/nmeth.2288) was fetched but serves only a subscription preview;
+the article PDF route returned an HTML page. The version-of-record main text and its Methods are
+therefore still unread.
+
+🟡 **Published discrepancy in Supplementary Table 1 (computed).** As printed, the forward-labelled
+5′ adapter (CCUUGGCACCCGAGAAUUCCA) gives the forward route two P7-primer sites and no P5-primer site,
+and the reverse-labelled 5′ adapter (GUUCAGAGUUCUACAGUCCGACGAUC) gives the reverse route two P5 sites
+and no P7 site, so neither route could be amplified by the single printed P5/P7 primer pair. The
+“Reverse” RT primer (GCCTTGGCACCCGAGAATTCCA) pairs with the forward 3′ adapter including its ddC; the
+“Forward” RT primer (CTAGCAGCCTGACATCTTGAGACTTG) pairs with no printed adapter as written, but read
+3′→5′ (GTTCAGAGTTCTACAGTCCGACGATC) it pairs with the whole reverse 3′ adapter body. The model uses the
+swapped 5′ adapter and RT primer assignment. Each route then has an RT primer on its own 3′ adapter
+and one site per printed PCR primer, and the forward route equals the standard TruSeq small RNA
+layout. The reverse route reads NNNN, then Ts, then insert, matching the Methods. Declared as a
+SourceDiscrepancy and shown on the page; the authors' intended labels are inferred.
+
+The `pending_rt` hold is covered as modelled (both routes now carry concrete RT, PCR daughter and
+indexed library duplexes). The `published_methods` hold stays: the final published Methods are not
+available on disk or through the fetchers. The page keeps no graph-complete marker.
+
+## 2026-12-21 published version of record
+
+The user supplied the published Nature Methods PDF and the published Supplementary Information
+(browser download 2026-12-21, `user_3-reads_*` in the source directory). 🟢 The published Online
+Methods “3′READS” paragraph gives the same recipe as the author manuscript: one round of
+Poly(A)Purist MAG selection, Ambion fragmentation (70 °C, 5 min), CU5T45 capture on MyOne C1 beads
+in 10 mM Tris pH 7.5/150 mM NaCl/1 mM EDTA with a low-salt formamide wash, RNase H release
+(5 U in 50 µl, 37 °C, 1 h), phenol:chloroform and ethanol precipitation, T4 PNK, RNeasy, truncated
+T4 RNA ligase 2 then T4 RNA ligase 1, SuperScript III, 12 cycles of Phusion PCR, and GAIIx 72 nt
+single read. The only change is the table citation (published: Supplementary Table 1; manuscript:
+Supplementary Table 2). The published supplement is byte-identical to the one already read, so the
+oligo inventory and the Table 1 route-label discrepancy are unchanged. This supersedes the earlier
+statements above that the final published Methods remain open: the `published_methods` hold is
+covered and the page now carries the graph-complete marker.

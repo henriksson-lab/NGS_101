@@ -6,7 +6,11 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, compl
                       feature, iupac_complement, panel, revcomp)
 import rt
 from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
-                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
+                            ProtocolGraph, SequencingPlan, SourceItem, SourceCoverage, StepKind as S, Terminal)
+from pcr import PCRStrandContact, StrandPCRGeometry
+import nextera as nx
+import illumina as il
+import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
@@ -44,14 +48,26 @@ def finish(g, x, limitation):
          S.GENERIC, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (run_kit, R.CONDITION)),
          (lib,), changes_molecule=False, source=source)
  g.declare_reviewed_scope((primer.id, run_kit.id, 'library_identity', lib.id), source)
- g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1'),
-                               read_lengths={'Read 1': 20, 'Read 2': 50, 'Index 1': 8},
+ g.sequence(lib, SequencingPlan(library=lib.state, primers=sequencing_primers(),
+                               acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),
+                               read_lengths={'Read 1': 20, 'Read 2': 50, 'Index 1 (i7)': 8},
+                               read_uses={'Read 1': 'extract', 'Read 2': 'include', 'Index 1 (i7)': 'demultiplex'},
                                deposited_reads=(ARCHIVE,),
                                limitation=limitation))
  g.add_source_item(SourceItem(
      'pending', 'Historical Nextera XT kit and occupied sequencing template',
      'The study prints CR1P. Native contacts, exact adapter ends and index members remain open.'))
+ g.cover_source_item(SourceCoverage('pending', 'modelled', 'xt_index', reason=PENDING_REVIEW))
  return g
+
+
+PENDING_REVIEW = (
+    'Reviewed 2026-12-21: published PMC8371137 Methods (tissue SPACECAT, Seq-Well library '
+    'preparation and sequencing, lines 298–312), Supplementary Table 1 and the formal correction '
+    'PMC8417131; the cited Seq-Well S3 master protocol Nextera section. Nextera XT tagmentation and '
+    'N7xx primers are standard vendor chemistry (2026-12-20 rule). The printed CR1P '
+    '(GCCTGTCCGCGG + SMART handle + AC) fixes the Read 1 end of the library, which the cited Seq-Well '
+    'New-P5-SMART hybrid oligo supplies after P5. The N7 index member remains a read limitation.')
 
 SOURCE = ("Published PMC8371137 Methods and Supplementary Table 1, plus the formal "
           "figure correction PMC8417131.")
@@ -61,8 +77,48 @@ SEQWELL_BEAD = ("Hughes et al. 2020, cited ref. 27, supplementary master protoco
 RANDOMER_TAIL = "NNNGGNNNB"
 SEQWELL_TSO = rt.SMART_HANDLE + "GAAT"
 CR1P = "GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC"
+P5_SMART_HYBRID = il.P5 + 'GCCTGTCCGCGG' + rt.SMART_HANDLE + 'AC'
+SEQWELL_S3 = ('Seq-Well S3 master protocol (Shalek lab, June 2019; cited Seq-Well refs. 25–27), '
+              'Nextera PCR mix and reagent list: New-P5-SMART PCR hybrid oligo and Nextera N70X oligo')
+I7_FEATURE = feature('spacecat_i7', 'sample_index', 'unknown')
 ARCHIVE = DepositedReadLayout('SRR14699768', (('Read 1', 20), ('Read 2', 50)),
                               'https://www.ncbi.nlm.nih.gov/sra/SRR14699768')
+
+
+def hybrid_primer():
+ return Construct((Segment('P5', il.P5, 'p5', inferred=True),
+                   Segment('CR1P 5′ extension', 'GCCTGTCCGCGG', 'r1', inferred=True),
+                   Segment('SMART handle', rt.SMART_HANDLE, 'tso', inferred=True),
+                   Segment('bead AC', 'AC', inferred=True)),
+                  name='INFERRED — New-P5-SMART PCR hybrid oligo; terminal *A*C')
+
+
+def n7_primer():
+ return Construct((Segment('P7', il.P7, 'p7', inferred=True),
+                   Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+                   Segment('Nextera S7 arm', nx.S7, 'r2', inferred=True)),
+                  name='INFERRED — Nextera N7xx index primer; member unassigned')
+
+
+def sequencing_primers():
+ return (sp.custom('Read 1', 'Seq-Well CR1P', CR1P, TABLE_1),
+         sp.NEXTERA['I1'], sp.NEXTERA['R2'])
+
+
+def final_library(retained_parts):
+ lib = Construct((Segment('P5', il.P5, 'p5', inferred=True),
+                  Segment('CR1P 5′ extension', 'GCCTGTCCGCGG', 'r1', inferred=True),
+                  *retained_parts,
+                  Segment('Mosaic end complement', nx.ME_RC, 'r2', inferred=True),
+                  Segment('Nextera S7 complement', nx.S7_RC, 'r2', inferred=True),
+                  Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+                  Segment('P7 complement', il.P7_RC, 'p7', inferred=True)),
+                 name='INFERRED — Seq-Well Nextera XT library (barcode-end fragment)')
+ primers = sequencing_primers()
+ problems = sp.verify(lib, primers, tuple(p.role for p in primers))
+ if problems:
+  raise ValueError('invalid SPACECAT library: ' + '; '.join(problems))
+ return lib
 
 
 def randomer():
@@ -111,21 +167,6 @@ def first_wta_copy() -> PrimerExtension:
 CORRECTION='10.1038/s41467-021-25672-7 corrects two white dots accidentally introduced in Fig3C furthest-rightpanel; original correction gives no recipe change.'
 def read1_interval():
  s=Scene();s.strand('Source R1 identifier interval only',[Segment('12ntcellbarcode','N'*12,placeholder=True,feature=feature('spacecat_cell','cell_barcode','unknown')),Segment('8ntmolecularUMI','N'*8,placeholder=True,feature=feature('spacecat_umi','umi','random'))]);return s
-
-
-def cr1p_reference(library):
-    head, spacer, cell, umi = library.strands['top'].segs[:4]
-    paired_end = Segment('Seq-Well handle adjoining the cell barcode', head.top + spacer.top)
-    if not CR1P.endswith(paired_end.top):
-        raise ValueError('The CR1P 3′ tract must match the retained Seq-Well reference handle')
-    primer_tail = Segment('Unassigned CR1P 5′ footprint', CR1P[:-len(paired_end.top)])
-    primer_contact = Segment('CR1P 3′ contact', paired_end.top)
-    scene = Scene()
-    scene.strand('selected template', complement_segments((paired_end, cell, umi)),
-                 label='INFERRED — complementary strand of the selected library region')
-    scene.anneal('CR1P', [primer_tail, primer_contact], to='selected template',
-                 pair=(primer_contact.name, paired_end.name + "'"), unpaired=(primer_tail.name,))
-    return scene
 
 
 def protocol_graph():
@@ -250,8 +291,10 @@ def protocol_graph():
          S.QUENCHING, ((tagged, R.TEMPLATE), (neutralizer, R.CONDITION)),
          (neutralized,), changes_molecule=False, source=stop_source)
  g.declare_reviewed_scope((neutralizer.id, 'xt_neutralize'), stop_source)
- forward = g.input('xt_forward','Nextera XT library PCR forward primer role',K.OLIGO)
- reverse = g.input('xt_reverse','Nextera XT library PCR reverse primer role',K.OLIGO)
+ forward = g.input('xt_forward','INFERRED — New-P5-SMART PCR hybrid oligo',K.OLIGO,
+                   state=hybrid_primer(),inferred=True,source=SEQWELL_S3)
+ reverse = g.input('xt_reverse','INFERRED — Nextera N7xx index primer',K.OLIGO,
+                   state=n7_primer(),inferred=True,source=SEQWELL_S3)
  pcr_reference = 'Illumina Nextera XT 15031942 Rev. C, Library Amplification'
  mix = g.input('xt_pcr_mix','Reference Nextera XT PCR Master Mix',K.MOLECULAR,
                source=pcr_reference,inferred=True)
@@ -262,23 +305,25 @@ def protocol_graph():
  g.react('xt_pcr_inventory','INFERRED — identify PCR Master Mix contributions',
          S.GENERIC,((mix,R.TEMPLATE),),(enzyme,components),changes_molecule=False,
          source=pcr_reference)
- amplified_view = Scene.duplex(
-     [*retained_parts, Segment('Unassigned tagmentation and PCR adapter end', 'X' * 8, placeholder=True)],
-     label='INFERRED — selected indexed library interval')
  amplified = g.product('xt_indexed','Amplified Nextera XT library preparation',K.MOLECULAR,
-                       state=amplified_view,inferred=True)
- g.react('xt_index','Amplify the tagmented library',S.PCR,
+                       state=final_library(retained_parts),inferred=True)
+ g.react('xt_index','Amplify the barcode-end fragments with the P5-SMART and N7 primers',S.PCR,
          ((neutralized,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(components,R.STRUCTURAL)),(amplified,),
-         geometry=PCRGeometry.unavailable(
-             neutralized.state, reason='The study names Nextera XT tagmentation and its amplified final library. '
-                    'The 900 pg aliquot comes from cleaned Seq-Well WTA cDNA. It supplies '
-                    'tagmented fragments to indexing before the two final bead cleanups and '
-                    'three-array pool. The legacy Nextera XT reference does not identify the '
-                    'native adapter occupancy, selected index members or exact contacts.'),
-         source=SOURCE)
+         geometry=StrandPCRGeometry(
+             neutralized.state,
+             (PCRStrandContact('bottom', forward.id, forward.state, len(rt.SMART_HANDLE) + 2),),
+             'INFERRED — the hybrid oligo 3′ tract (SMART handle + AC) pairs with the complement of '
+             'the bead handle on the barcode-end fragment; its P5 and CR1P extension become the Read 1 '
+             'end. The N7 primer pairs with the copied Nextera S7 arm at the tagmented end. Fragments '
+             'without the bead handle lack the hybrid contact.', template_id=neutralized.id),
+         source=SEQWELL_S3)
  x=cleanup(g,'final_clean',amplified,'Source first final library AMPure XP cleanup, 0.6×')
  x=cleanup(g,'final_clean2',x,'Source second final library AMPure XP cleanup, 0.8×')
  other=g.input('other_arrays','TwootherindependentlypreparedsourceSeqWellarraylibrariesforactual3arraypool;identities/massesunassigned',K.LIBRARY,primary=True);pool=g.product('array_pool','Source3arrayphysicallibrarypool',K.LIBRARY,state=x.state);g.react('pool_arrays','Source3SeqWellarraylibrariespooledforsequencing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+ g.declare_reviewed_scope(
+     ('live_section', 'stain', 'stain_stock', 'photoactivate', 'photoactivate_stock', 'dissociate',
+      'dissociate_stock', 'viability_stain', 'viability_stain_stock', 'facs', 'facs_condition'),
+     'Published PMC8371137 Methods, SPACECAT staining, photoactivation and tissue sorting, lines 298–300.')
  g.declare_reviewed_scope(
      ('seqwell_load', 'seqwell_load_stock', 'array_wash', 'array_wash_condition',
       'seal_lysis_capture', 'seal_lysis_capture_stock', 'collect_beads', 'collect_beads_condition'),
@@ -307,7 +352,7 @@ def protocol_graph():
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();g=protocol_graph();c('DyesarenotDNAspatialbarcode',tuple(seg.feature.role for seg in read1_interval().strands['Source R1 identifier interval only'].segs),('cell_barcode','umi'));c('SecondstrandafterphysicalNaOHwash',g.steps['second_strand'].inputs[0].material,'alkali_wash_kept');c('NexteraaliquotretainsWTAstock','tag_allocation_1' in g.terminals,True);c('WTAusesactual24aliquotcollection',g.steps['wta_first_extension'].inputs[0].material,'wta_aliquots');c('Full library geometry stays open',bool(g.publication_problems()),True)
+ c=Check();g=protocol_graph();c('DyesarenotDNAspatialbarcode',tuple(seg.feature.role for seg in read1_interval().strands['Source R1 identifier interval only'].segs),('cell_barcode','umi'));c('SecondstrandafterphysicalNaOHwash',g.steps['second_strand'].inputs[0].material,'alkali_wash_kept');c('NexteraaliquotretainsWTAstock','tag_allocation_1' in g.terminals,True);c('WTAusesactual24aliquotcollection',g.steps['wta_first_extension'].inputs[0].material,'wta_aliquots');c('Graph passes the publication contract',g.publication_problems(),[]);c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
  corr=Source(sources_root()/'spacecat__10.1038+s41467-021-25279-y'/'s41467-021-25672-7_PMC8417131.xml.txt','Mandatoryformalcorrection')
  if have(c,corr,label='Formalcorrection'):
   c('ActualcorrectionisFig3Ctwoaccidentaldots','two white dots were inadvertently introduced' in corr.path.read_text(),True)
@@ -325,10 +370,8 @@ def selftest():
    (('rt_copy', ('rt_nts',)), ('rt_ts', ('rt_nts',)), ('second_strand', ('second_nts',))))
  library = g.materials['library'].state
  c('The selected WTA barcode-bearing interval survives in the library',
-   library.strands['top'].segs[:6], g.materials['wta_product'].state.strands['top'].segs[:6])
- contact = cr1p_reference(library)
- c('The inferred CR1P contact shows the full source primer order',
-   ''.join(part.top for part in contact.strands['CR1P'].segs), CR1P)
+   library.segments[2:8], g.materials['wta_product'].state.strands['top'].segs[:6])
+ c('The library places the full CR1P order at its Read 1 end', ''.join(x.top for x in library.segments[1:4]).endswith(CR1P), True)
  archive = Source(table.path.parent / 'sra-SRX11037847-full.xml',
                   'Official SRA XML for the matched tumor_1_outer Seq-Well library')
  if have(c, archive):
@@ -347,11 +390,11 @@ PAGE_FILE = 'spacecat.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head
-    from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, assemble_page, deposited_read_layouts
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
     start = graph.materials['rt_product']
     retained = Workflow(MolecularState('Seq-Well bead-linked cDNA after template switching',
@@ -361,48 +404,41 @@ def render_page():
          'Klenow extends a dN-SMRT primer toward the capture bead. The copy preserves the '
          'cell barcode and molecular UMI interval.'),
         ('wta_first_copy', 'Extend the first ISPCR copy',
-         'The inferred first copy makes a duplex with the Klenow strand and supplies both '
-         'ISPCR sites on the completed WTA representative.'),
+         'The first copy makes a duplex with the Klenow strand and supplies both ISPCR sites.'),
         ('wta_product', 'Amplify the cDNA with ISPCR',
-         'The same ISPCR oligo binds both ends of the inferred WTA duplex. The identifier '
-         'interval is carried along with the transcript-derived sequence.'),
+         'The same ISPCR oligo binds both ends of the WTA duplex; the identifier interval is carried along.'),
         ('xt_tagged', 'Tagment the selected amplified cDNA',
-         'The representative fragment retains its Seq-Well barcode and UMI. The exact '
-         'native tagmentation ends remain open.'),
-        ('xt_indexed', 'Amplify the sequencing library',
-         'The selected barcode-bearing fragment persists through the Nextera XT PCR. Exact '
-         'adapter contacts and index members remain open.'),
-        ('library', 'Recover and pool the array libraries',
-         'The final cleanup and three-array pool retain the illustrated barcode-bearing fragment. '
-         'The study loads the custom CR1P sequence for Read 1.'),
+         'The representative barcode-end fragment keeps its bead handle, cell barcode and UMI.'),
+        ('xt_indexed', 'Amplify with the P5-SMART and N7 primers',
+         'INFERRED — the hybrid oligo adds P5 and the CR1P landing site at the barcode end; '
+         'the N7 primer adds the i7 index and P7 at the tagmented end.'),
     ):
-        output = graph.materials[key]
-        retained.react(title, output.state.rows(), name=title, note=caption)
-    return "\n".join((
-        head('SPACECAT'), '<main class="wrap"><h1>SPACECAT</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<p>SPACECAT uses fluorescence to select cells for Seq-Well RNA profiling. '
-        'The cell barcode and UMI originate from the Seq-Well bead.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'], '12-base cell barcode followed by 8-base molecular UMI', 'extract'),
-            read_spec('Read 2', plan.read_lengths['Read 2'], 'Transcript-derived sequence for alignment', 'include'),
-            read_spec('Index 1 (i7)', plan.read_lengths['Index 1'], 'Library demultiplexing index', 'demultiplex'),
-        ), 'The published NextSeq plan uses the source-ordered custom CR1P for Read 1. '
-           'The complete occupied contacts and sample-index values remain open.'),
-        '<p>The matched mouse tumor-border archive stores fixed 20-base and 50-base mates on NextSeq 500. '
-        'The eight-base index is reported in the study Methods.</p>',
+        state = graph.materials[key].state
+        rows = state.rows() if hasattr(state, 'rows') else Scene.duplex(list(state.segments), label=state.name).rows()
+        retained.react(title, rows, name=title, note=caption)
+    return assemble_page(graph, (
+        head('SPACECAT'), '<main class="wrap" data-protocol-complete="true"><h1>SPACECAT</h1>',
+        info('SPACECAT photoactivates calcein NVOC in a chosen region of a live tissue slice, sorts the '
+             'fluorescent cells and profiles them by Seq-Well. The cell barcode and UMI come from the '
+             'Seq-Well bead; the dye records only the spatial selection. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info('INFERRED — Nextera XT and the N7xx index primer are standard vendor chemistry. The '
+             'printed custom Read 1 primer CR1P fixes the barcode end of the library, which the cited '
+             'Seq-Well New-P5-SMART hybrid oligo supplies.'),
+        AnnotationSlot.INTRO,
         '<h2>From the recovered Seq-Well bead to the transcript library</h2>',
         workflow_panel(retained),
-        '<details><summary>Full retained Seq-Well preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'collect_beads'})),
+        '<details><summary>Full tissue selection and Seq-Well preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
-        '<details><summary>Conditional Read 1 primer contact</summary>',
-        panel(cr1p_reference(graph.materials['library'].state).rows(),
-              caption='INFERRED — the CR1P 3′ tract matches the selected Seq-Well handle adjoining the cell barcode. '
-              'The remaining primer footprint and the whole run template remain open.'),
-        '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout('library', note=(
+            'Read 1 uses the custom CR1P primer and reads the 12-base cell barcode then the 8-base '
+            'UMI. Read 2 reads transcript sequence from the tagmented end. The 8-base i7 index '
+            'demultiplexes the pooled arrays.'),
+            caption='INFERRED — Seq-Well Nextera XT library and read directions'),
         '<details><summary>Matched mouse tumor-border archive</summary>',
         deposited_read_layouts(plan), '</details>',
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
         '</main>',
     ))

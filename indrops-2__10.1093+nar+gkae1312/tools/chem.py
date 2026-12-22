@@ -8,12 +8,15 @@ corrected Supplementary Tables workbook, Table S1 (xlsx.txt lines 16-55), S2/S4 
 The two branches use different beads (v1 vs v2) and different library construction, so
 they split before encapsulation rather than after a shared RT.
 """
+from dataclasses import replace
+
 import illumina as il
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
-from assembly_geometry import pcr_product
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from assembly_geometry import dna_window, pcr_product
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import chain, molecule, role
 from extended_protocols import Definition, CELL, UMI, ident
@@ -39,30 +42,21 @@ CAVEAT = (
     'the full-length primer as /5Acryd/PC/CGATGACG…ATACCACCATGG…CCGATCT[11 positions]'
     'GAGTGATTGCTTGTGACGCCTT[8]NNNNNNNN(T)19, whereas corrected Table S1 prints '
     'CGATTGATCAACG…[10 positions]…[8]NNNNNN(T)19V; Table S2 bc2 primers carry an N8 window '
-    'and (A)19, and Table S2 bc1 barcodes vary in length. The model draws only role-level '
-    'barcode/UMI segments and does not choose a UMI length or 5′ stub. '
+    'and (A)19, and Table S2 bc1 barcodes vary in length. The model shows the fixed linker and eight-base second barcode. The first barcode width, '
+    'UMI length and 5′ stub remain open. '
     'SOURCE DISCREPANCY — v2 (TS) bead stub: Methods prints /5Acryd/CGATGACG(PC)CTACACGACGCTCTTC-3′, '
     'while Table S1 lists a "V4 DNA stub" ending …CTCTTCCGATCT; the Methods full-length v2 primer '
     'ends in (T)18, Table S1 in (T)19. The differing stub and terminal poly(dT) extent remain unassigned. '
+    'The IVT Methods and corrected Table S1 give a CCTT-ended linker, while Supplementary '
+    'Protocol 1 and STAR use CCAA. Protocol 1 also shortens the upstream PE1 region. '
+    'Both PE1 variants support the same completed Read 1 arm. '
     'INFERRED — the TS adapter alignment and local 3′ dA-to-adapter bond are derived from '
     'the printed adapter strands and the reported dA-tailed substrate. The companion junction '
     'requires a fragment 5′ phosphate, which remains unassigned for this model.')
 
-FINAL_LIBRARY = Construct((
-    role("PE1 / Illumina Read 1 end"), CELL, UMI, role("oligo(dT)"),
-    role("3-prime transcript insert"), role("PE2 / Illumina Read 2 site"), SAMPLE,
-    role("P7 end")), name=TITLE + " final library roles")
-SEQ_PRIMERS = ()
-FINAL_CAPTION = DEFINITION.endpoint
-SEQUENCING_INTRO = DEFINITION.endpoint
-READ_LENGTHS = None
-SEQUENCING_ENDING = (
-    'Reported acquisition: IVT branch R1 54, i7 8, R2 ≥35 cycles (NextSeq550/HiSeq2500); '
-    'TS branch R1 28, i7 8, R2 35–92 cycles (MiSeq/HiSeq2500/NextSeq550/NovaSeq6000). '
-    'The printed PE2 indexes are 6 nt, so the 8-cycle i7 read extends past the index.')
-SEQUENCING_UNAVAILABLE = (
-    "The article does not print the sequencing primers; this role-level model does not place them "
-    "on the PE1/PE2 sites.")
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
+FINISH_SCOPE = ("Published inDrops-2 Methods, branch-specific sequencing library preparation; "
+                "corrected supplementary workbook, Table S1.")
 
 _IVT_SEQ = ("IVT branch: R1 54 cycles (cell barcode + UMI), i7 8 cycles, R2 ≥35 cycles "
             "(insert), per Methods 'inDrops-2 (IVT) sequencing library preparation'.")
@@ -90,6 +84,58 @@ TS_INDEX_FWD = IVT_INDEX_FWD + "CGCTCTTCCGATCT"
 TS_CDNA_FWD = "CTACACGACGCTCTTCCGATCT"
 TS_CDNA_REV = "AAGCAGTGGTATCAACGCAGAGT"
 TS_TSO_DNA = TS_CDNA_REV + "ACAT"
+
+IVT_PROMOTER = "TAATACGACTCACTATAGGG"
+IVT_HANDLE = "ATACCACCATGGCTCTTTCCCTACACGACGCTCTTCCGATCT"
+IVT_PROTOCOL_HANDLE = "ATACCACCATGGCTTTCCCTACACGACGCTCTTCCGATCT"
+IVT_PE1_CORE = "CTTTCCCTACACGA"
+IVT_LINKER = "GAGTGATTGCTTGTGACGCCTT"
+IVT_BC1 = ident("Cell barcode 1", "ivt_barcode_1", "cell_barcode")
+IVT_BC2 = ident("Cell barcode 2", "ivt_barcode_2", "cell_barcode", length=8)
+TS_BC1 = ident("Cell barcode 1", "ts_barcode_1", "cell_barcode", length=8)
+TS_BC2 = ident("Cell barcode 2", "ts_barcode_2", "cell_barcode", length=8)
+TS_UMI = ident("UMI", "ts_umi", "umi", length=8, tag="umi")
+TS_LINKER = "CATG"
+
+
+def label_copy(parts, transcript):
+    labelled = []
+    for part in parts:
+        name = part.name.rsplit(" / ", 1)[-1].rstrip("'")
+        if "transcript" in name.lower():
+            part = role(transcript)
+        elif name == "Copied poly(U)":
+            part = role("Poly(dA/dT) capture interval")
+        else:
+            part = replace(part, name=name)
+        labelled.append(part)
+    return labelled
+
+
+def indexed_read1_library(daughter, branch):
+    """Orient the computed selected duplex along Read 1 and label its segments."""
+    parts = label_copy(complement_segments(daughter.segments), "Antisense transcript fragment")
+    read1_count = len(TS_INDEX_FWD)
+    read2_count = len(il.TRUSEQ_READ2)
+    raw = Construct(parts)
+    index_name = next(part.name for part in raw if part.feature == SAMPLE.feature)
+    index_start = raw.span(index_name)[0]
+    read2_start = index_start - read2_count
+    upstream = raw.top()[:read1_count]
+    read2 = raw.top()[read2_start:index_start]
+    if upstream != TS_INDEX_FWD or read2 != revcomp(il.TRUSEQ_READ2):
+        raise ValueError(f"{branch} primer copies do not recreate both sequencing sites")
+    insert = dna_window(raw, read1_count, read2_start, prefix="", whole_placeholders=True)
+    index, p7 = dna_window(raw, index_start, len(raw), prefix="", whole_placeholders=True)
+    return Construct([
+        Segment("P5 arm", upstream[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
+        Segment("Read 1 site", il.TRUSEQ_READ1, "r1", inferred=True),
+        *insert,
+        Segment("Read 2 site", read2, "r2", inferred=True),
+        replace(index, name="Sample index", tag="i7"),
+        replace(p7, name="P7 arm", tag="p7"),
+    ], name=f"inDrops-2 {branch} selected duplex")
+
 
 TS_LIGATION_FWD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 TS_LIGATION_REV = "GCTCTTCCGATCT"
@@ -120,13 +166,12 @@ def ts_adapter_scene():
     return scene
 
 
-def ts_fragment_parts():
-    body = [role("Read 1 site"), CELL, UMI, role("oligo(dT)"), role("3-prime transcript insert")]
+def ts_fragment_parts(body):
     return body, [*body, Segment("3′ dA tail", "A", inferred=True)], complement_segments(body)
 
 
-def ts_ligation_fragment():
-    body, tailed, partner = ts_fragment_parts()
+def ts_ligation_fragment(body):
+    body, tailed, partner = ts_fragment_parts(body)
     scene = Scene()
     scene.strand("tailed", tailed, label="INFERRED — barcode-end fragment with a dA tail")
     scene.anneal("companion", partner, to="tailed", pair=(partner[0].name, body[-1].name),
@@ -136,8 +181,8 @@ def ts_ligation_fragment():
     return scene
 
 
-def ts_ligation_product():
-    body, tailed, partner = ts_fragment_parts()
+def ts_ligation_product(body):
+    body, tailed, partner = ts_fragment_parts(body)
     forward, reverse = ts_adapter_parts()
     scene = Scene()
     scene.strand("joined", [*tailed, *forward],
@@ -187,7 +232,6 @@ def workflow():
 
 def protocol_graph() -> ProtocolGraph:
     d = DEFINITION
-    final = FINAL_LIBRARY
     source = f"{d.citation}; doi:{d.doi}; Methods and corrected Table S1"
     graph = ProtocolGraph(d.title, authority=source)
     reviewed: list[str] = []
@@ -240,7 +284,7 @@ def protocol_graph() -> ProtocolGraph:
         beads = inp(prefix + "_size_beads", "0.6–0.8× SPRIselect dual-size selection",
                     MaterialKind.SELECTION)
         library = graph.product(prefix + "_library", "Size-selected inDrops-2 library",
-                                MaterialKind.LIBRARY, state=final)
+                                MaterialKind.LIBRARY, state=amplified.state)
         offsize = graph.product(prefix + "_offsize", "Nonretained size-selection fractions",
                                 MaterialKind.WASTE)
         step(prefix + "_size_select", "Select the post-PCR library size window",
@@ -281,14 +325,19 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.SPLIT, ((cells, InputRole.TEMPLATE),), (ivt_cells, ts_cells),
          changes_molecule=False)
 
-    first_parts = (CELL, UMI, role("oligo(dT)"), role("3-prime transcript cDNA"))
+    ivt_first_parts = (IVT_BC1, Segment("Barcode linker", IVT_LINKER),
+                       IVT_BC2, UMI, role("oligo(dT)"), role("Antisense transcript cDNA"))
+    ts_first_parts = (TS_BC1, Segment("Barcode linker", TS_LINKER), TS_BC2,
+                      TS_UMI, role("oligo(dT)"), role("Antisense transcript cDNA"))
 
     # IVT branch -------------------------------------------------------------
     v1 = inp("v1_bead_primer", "photo-released v1 bead primer (T7 promoter, PE1 Read 1 site, "
              "two-part cell barcode, UMI, oligo(dT))", MaterialKind.OLIGO)
     maxima = inp("ivt_rt_enzyme", "Maxima H minus reverse transcriptase", MaterialKind.CATALYST)
+    promoter = Segment("T7 promoter", IVT_PROMOTER)
+    handle = Segment("Middle and PE1", IVT_HANDLE)
     ivt_first = prod("ivt_first_strand", "v1-barcoded first-strand cDNA (T7 promoter 5′)",
-                     (role("T7 promoter"), role("PE1 Read 1 site"), *first_parts))
+                     (role("uncertain upstream stub"), promoter, handle, *ivt_first_parts))
     step("ivt_rt", "Encapsulate, photo-release (350 nm), lyse and reverse-transcribe in droplets",
          StepKind.REVERSE_TRANSCRIPTION,
          ((ivt_cells, InputRole.TEMPLATE), (v1, InputRole.STRUCTURAL),
@@ -296,9 +345,7 @@ def protocol_graph() -> ProtocolGraph:
     recovered_ivt = recover_droplet_cdna("ivt", ivt_first)
     sss = inp("ivt_second_strand_module", "NEBNext Ultra II non-directional second strand synthesis module",
               MaterialKind.CATALYST)
-    promoter = Segment("T7 promoter", "TAATACGACTCACTATAGGG")
-    handle = Segment("middle and PE1", "ATACCACCATGGCTCTTTCCCTACACGACGCTCTTCCGATCT")
-    coding = Construct((role("uncertain upstream stub"), promoter, handle, *first_parts),
+    coding = Construct(recovered_ivt.state.strands["molecule"].segs,
                        name="Selected v1 cDNA with source-invariant promoter and PE1 regions")
     duplex = Scene.duplex(list(coding), label=coding.name,
                           unpaired=tuple(part.name + "'" for part in coding if part.is_role_token()))
@@ -316,7 +363,8 @@ def protocol_graph() -> ProtocolGraph:
     transcript.strand("aRNA", (
         Segment("Initial transcribed GGG", start),
         Segment(retained_handle.name, retained_handle.top.replace("T", "U")),
-        CELL, UMI, role("copied poly(U)"), role("transcript RNA copy"),
+        *[replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+          for part in ivt_first_parts[:-2]], role("Copied poly(U)"), role("Antisense transcript RNA"),
     ), at=retained_coding.span(retained_promoter.name)[1] - len(start),
         label="Released antisense RNA in the transcribed register")
     arna = graph.product("ivt_rna", "amplified antisense RNA",
@@ -342,10 +390,11 @@ def protocol_graph() -> ProtocolGraph:
     step("allocate_ivt_qc", "Withdraw a BioAnalyzer RNA Pico aliquot", StepKind.SPLIT,
          ((purified, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the post-IVT RNA Pico assay."))
-    frag = inp("ivt_rna_fragmentation", "Ambion RNA fragmentation reagent (70 °C, 2.5 min)",
+    frag = inp("ivt_rna_fragmentation", "Ambion RNA fragmentation reagent (70 °C, 1.5 min)",
                MaterialKind.CONDITION)
-    arna_frag = prod("ivt_rna_fragments", "barcode-bearing amplified RNA fragments",
-                     (role("PE1 Read 1 site"), CELL, UMI, role("copied poly(U)"), role("3-prime transcript fragment")))
+    retained_rna = retained.state.strands["aRNA"].segs
+    arna_frag = prod("ivt_rna_fragments", "Barcode-bearing amplified RNA fragment",
+                     (*retained_rna[:-1], role("Antisense transcript fragment")))
     other_frag = graph.product("ivt_internal_fragments", "internal RNA fragments lacking the barcode end",
                                MaterialKind.MOLECULAR,
                                state=molecule("internal RNA fragment", (role("transcript RNA fragment"),)))
@@ -372,18 +421,17 @@ def protocol_graph() -> ProtocolGraph:
          ((stopped, InputRole.TEMPLATE), (fragment_beads, InputRole.SELECTION)),
          (recovered, fragment_waste), changes_molecule=False)
     graph.discard(fragment_waste, "Removed during recovery; individual fragment-class recovery is unassigned.")
-    pe2_arm = Segment("PE2 priming handle", "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT")
+    pe2_arm = Segment("PE2 priming handle", il.TRUSEQ_READ2, "r2")
     random_arm = Segment("Random RT hexamer", "N" * 6, placeholder=True)
     pe2n6 = inp("pe2_n6", "PE2-N6 random-hexamer RT primer", MaterialKind.OLIGO,
                 state=Construct([pe2_arm, random_arm]))
-    primescript = inp("ivt_second_rt_enzyme", "PrimeScript reverse transcriptase", MaterialKind.CATALYST)
+    rt2 = inp("ivt_second_rt_enzyme", "Maxima H minus reverse transcriptase", MaterialKind.CATALYST)
     second_rt_view = Scene()
+    retained_rna = recovered.state.strands["barcode-bearing RNA"].segs
+    copied = label_copy(complement_segments(retained_rna), "Sense transcript fragment")
     second_rt_view.strand(
-        "barcode-bearing cDNA", [pe2_arm, random_arm, role("Copied transcript fragment"),
-                                role("Copied poly(U) interval"),
-                                *complement_segments([UMI, CELL]),
-                                role("Copied PE1-side interval, extent unresolved")],
-        label="Representative barcode-bearing second-step cDNA",
+        "barcode-bearing cDNA", [pe2_arm, random_arm, *copied],
+        label="Inferred barcode-bearing second-step cDNA",
     )
     second_rt_view.strand(
         "internal cDNA", [pe2_arm, random_arm, role("Copied internal RNA fragment")],
@@ -394,7 +442,7 @@ def protocol_graph() -> ProtocolGraph:
     step("ivt_second_rt", "Random-prime the RNA fragments with PE2-N6 and reverse-transcribe",
          StepKind.REVERSE_TRANSCRIPTION,
          ((recovered, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
-          (primescript, InputRole.CATALYST)), (ivt_cdna,))
+          (rt2, InputRole.CATALYST)), (ivt_cdna,))
     cdna_beads = inp("ivt_cdna_recovery_beads", "SPRIselect for second-step cDNA recovery",
                      MaterialKind.SELECTION)
     purified_cdna = graph.product("ivt_purified_cdna", "Purified second-step cDNA mixture",
@@ -410,16 +458,25 @@ def protocol_graph() -> ProtocolGraph:
     pe2ind = inp("ivt_pe2_ind", "PE2-Ind1–6 indexing primer", MaterialKind.OLIGO,
                  state=pe2_index_primer(), source="Published corrected Table S1, inDrops-2 (IVT).")
     kapa = inp("ivt_kapa", "KAPA HiFi HotStart PCR mix", MaterialKind.CATALYST)
-    ivt_amp = graph.product("ivt_amplified", "inDrops-2 (IVT) sequencing library",
-                            MaterialKind.LIBRARY, state=final)
-    step("ivt_pcr", "Index PCR (12 cycles)",
+    ivt_indexing = StrandPCRGeometry(
+        purified_cdna.state,
+        (PCRStrandContact("barcode-bearing cDNA", pe1.id, pe1.state, len(IVT_PE1_CORE)),),
+        "The 14-base PE1 contact is shared by the copied v1 handle in the Methods and "
+        "the variant printed in Supplementary Protocol 1.")
+    ivt_founding, = ivt_indexing.bindings()
+    ivt_reverse = PrimerExtension(ivt_founding.product("PE1 extension"), pe2ind.state,
+                                  len(PE2_INDEX_TAIL),
+                                  "PE2-Ind uses its 13-base tail on the first PE1 extension.")
+    ivt_final = indexed_read1_library(ivt_reverse.product("Indexed IVT strand"), "IVT")
+    ivt_amp = graph.product("ivt_amplified", "Indexed inDrops-2 IVT library",
+                            MaterialKind.LIBRARY, state=ivt_final, inferred=True)
+    step("ivt_pcr", "Extend PE1 from the copied bead handle and add the PE2 index",
          StepKind.PCR,
          ((purified_cdna, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
           (pe2ind, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (ivt_amp,),
-         geometry=PCRGeometry.unavailable(
-             purified_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
-             "does not establish the PE1 footprint on the actual cleaned second-step cDNA; "
-             "the selected PE2-Ind member and both occupied contacts remain unresolved."))
+         geometry=ivt_indexing)
+    graph.annotate(DetailView("ivt_pcr", "PE2 index contact on the IVT PE1 copy",
+                              FINISH_SCOPE, ivt_reverse))
     ivt_lib = select_library("ivt", ivt_amp)
     ivt_prepared = prepare_sequencing("ivt", ivt_lib, 1, 10, 11, "10 pM for the HiSeq2500 reference setup")
     phix = inp("ivt_phix", "PhiX Control v3 loading library (FC-110-3001)", MaterialKind.MOLECULAR,
@@ -436,11 +493,15 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.GENERIC, ((ivt_prepared, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN)),
          (ivt_loaded,), changes_molecule=False, source="Published Supplementary Protocol 1, step 11.")
     graph.sequence(ivt_loaded, SequencingPlan(
+        library=ivt_final, primers=SEQ_PRIMERS,
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 54, "Index 1 (i7)": 8, "Read 2": 58},
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
-        limitation="Selected Supplementary Protocol 1 step 11 HiSeq 2500 reference uses "
-                   "58 cycles for Read 2. " + _IVT_SEQ))
+        read_length_basis="minimum",
+        limitation="IVT bead synthesis gives different barcode and UMI widths across sources. "
+                   "The displayed linker uses the Methods and corrected Table S1 sequence. "
+                   "Supplementary Protocol 1 gives a different linker and a shorter upstream handle. "
+                   "Both handle variants give the same completed Read 1 site. " + _IVT_SEQ))
     reviewed.extend(("ivt_library", "ivt_loaded"))
 
     # Template-switching branch ---------------------------------------------
@@ -448,7 +509,7 @@ def protocol_graph() -> ProtocolGraph:
              "N8 UMI, oligo(dT))", MaterialKind.OLIGO)
     ts_rt_enzyme = inp("ts_rt_enzyme", "Maxima H minus reverse transcriptase", MaterialKind.CATALYST)
     ts_first = prod("ts_first_strand", "v2-barcoded first-strand cDNA",
-                    (role("Read 1 site"), *first_parts))
+                    (Segment("Read 1 handle", TS_CDNA_FWD), *ts_first_parts))
     step("ts_rt", "Encapsulate, photo-release, lyse and reverse-transcribe in droplets",
          StepKind.REVERSE_TRANSCRIPTION,
          ((ts_cells, InputRole.TEMPLATE), (v2, InputRole.STRUCTURAL),
@@ -457,7 +518,7 @@ def protocol_graph() -> ProtocolGraph:
               state=Construct([Segment("TSO DNA", TS_TSO_DNA),
                                Segment("RNA G tail", "GGG", note="Table S1 rGrGrG")]))
     switched_reference = Construct((
-        Segment("retained Read 1 handle", TS_CDNA_FWD), *first_parts,
+        Segment("retained Read 1 handle", TS_CDNA_FWD), *ts_first_parts,
         role("native template-switch junction"),
         Segment("copied TSO DNA", revcomp(TS_TSO_DNA), inferred=True),
     ), name="Representative barcoded switched strand")
@@ -574,8 +635,13 @@ def protocol_graph() -> ProtocolGraph:
     fs = inp("ts_fs_enzyme", "NEB FS DNA Library Prep Kit enzymes for 50 ng cDNA. "
              "Fragmentation for 8 min at 37 °C, then end repair and dA-tailing for 30 min at 65 °C.",
              MaterialKind.CATALYST)
+    sense_fragments = label_copy(complement_segments(amplified.chemical_state.segments),
+                                 "Antisense transcript fragment")
+    boundary = next(i for i, part in enumerate(sense_fragments)
+                    if part.name == "Antisense transcript fragment")
+    barcode_fragment = sense_fragments[:boundary + 1]
     fragments = graph.product("ts_fragments", "end-repaired, dA-tailed barcode-end fragment",
-                              MaterialKind.MOLECULAR, state=ts_ligation_fragment())
+                              MaterialKind.MOLECULAR, state=ts_ligation_fragment(barcode_fragment))
     internal = graph.product("ts_internal_fragments", "internal or TSO-end fragments",
                              MaterialKind.MOLECULAR,
                              state=molecule("internal fragment", (role("cDNA fragment"),)))
@@ -586,7 +652,7 @@ def protocol_graph() -> ProtocolGraph:
                   MaterialKind.ADAPTER, state=ts_adapter_scene())
     ligase = inp("ts_ligase", "NEB FS kit ligation reagents", MaterialKind.CATALYST)
     ligated = graph.product("ts_ligated", "Ligation mixture containing barcode-end and other fragments",
-                            MaterialKind.MOLECULAR, state=ts_ligation_product())
+                            MaterialKind.MOLECULAR, state=ts_ligation_product(barcode_fragment))
     step("ts_ligate", "INFERRED — ligate the modified adapter at one dA-tailed end (15 min, 20 °C)",
          StepKind.LIGATION,
          ((fragments, InputRole.TEMPLATE), (internal, InputRole.TEMPLATE),
@@ -618,26 +684,40 @@ def protocol_graph() -> ProtocolGraph:
          changes_molecule=False, source=ts_finish_source)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "The study assigns no further use to the remainder."))
-    fidx = inp("ts_forward_index", "Forward PCR index primer", MaterialKind.OLIGO,
-               state=Construct([Segment("Published forward index primer", TS_INDEX_FWD)]),
-               chemical_state={"source_ordering": TS_INDEX_FWD[:-1] + "*" + TS_INDEX_FWD[-1]})
+    fidx = inp("ts_forward_index", "Forward PCR index primer (terminal phosphorothioate)",
+               MaterialKind.OLIGO, state=Construct([
+                   Segment("Published forward index primer", TS_INDEX_FWD,
+                           note="Terminal C*T phosphorothioate bond in Table S1")]))
     ridx = inp("ts_pe2_ind", "PE2-ind1–6 indexing primer", MaterialKind.OLIGO,
                state=pe2_index_primer(ts=True), source="Published corrected Table S1, inDrops-2 (TS).")
     q5 = inp("ts_q5", "NEBNext Ultra II Q5 Master Mix", MaterialKind.CATALYST)
-    ts_amp = graph.product("ts_indexed", "inDrops-2 (TS) sequencing library",
-                           MaterialKind.LIBRARY, state=final)
-    step("ts_pcr", "Index PCR (14 cycles)",
+    ts_indexing = StrandPCRGeometry(
+        indexing_input.state,
+        (PCRStrandContact("joined", ridx.id, ridx.state, len(TS_PE2_INDEX_TAIL)),),
+        "PE2-ind primes directly on the adapter FWD strand covalently joined to the barcode-end "
+        "fragment. This contact uses the sealed junction shown in the ligation product.")
+    ts_founding, = ts_indexing.bindings()
+    p7_copy = ts_founding.product("Indexed copy of joined fragment")
+    ts_forward = PrimerExtension(
+        p7_copy, fidx.state, len(TS_CDNA_FWD),
+        "The 21-base bead-derived handle on the indexed daughter supplies the Forward PCR contact.")
+    ts_daughter = Construct(complement_segments(ts_forward.product().segments),
+                            name="Complete TS opposite strand")
+    ts_final = indexed_read1_library(ts_daughter, "TS")
+    ts_amp = graph.product("ts_indexed", "Indexed inDrops-2 TS library",
+                           MaterialKind.LIBRARY, state=ts_final, inferred=True)
+    step("ts_pcr", "Copy the joined adapter from PE2-ind and add P5 from the capture end",
          StepKind.PCR,
          ((indexing_input, InputRole.TEMPLATE), (fidx, InputRole.STRUCTURAL),
           (ridx, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (ts_amp,),
-         geometry=PCRGeometry.unavailable(
-             indexing_input.state, reason="The local adapter end is reconstructed. Only DNA with the "
-             "necessary upstream and downstream primer sites can be amplified. Full fragment and "
-             "index primer landing geometry remain unassigned."))
+         geometry=ts_indexing)
+    graph.annotate(DetailView("ts_pcr", "Forward PCR contact on the indexed copy",
+                              FINISH_SCOPE, ts_forward))
     ts_lib = select_library("ts", ts_amp)
     ts_prepared = prepare_sequencing("ts", ts_lib, 2, 9, 10,
                                      "Platform-dependent final concentration for the TS library")
     graph.sequence(ts_prepared, SequencingPlan(
+        library=ts_final, primers=SEQ_PRIMERS,
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 28, "Index 1 (i7)": 8},
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},

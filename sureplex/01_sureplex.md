@@ -1,5 +1,26 @@
 # SurePlex with VeriSeq PGS
 
+## Sequencing boundary review — 2026-12-19
+
+VeriSeq guide 15052877 v05 names Nextera PCR Master Mix, S503/S504 and
+N701–N712. Illumina Adapter Sequences v22 prints the matching Nextera
+S5/S7 arms and primer bodies, the physical S504 (AGAGTAGA), and the
+physical N701 (TCGCCTTA). The linked pooling guide gives S504/N701
+as one example. The N701 sequence entered in the MiSeq sample sheet
+is TAAGGCGA. The inferred route follows one compatible selection.
+The exact historical ATM lot and well assignment remain open.
+[Illumina adapter and primer sequences v22](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+[Illumina Index Adapters Pooling Guide v17](https://support-docs.illumina.com/SHARE/IndexAdaptersPooling/Content/ColorBalance.htm)
+
+The visible route follows the representative gapped Tn5 product,
+copies its adapter sites during the source's initial 72 °C hold,
+then shows both indexed PCR arms. NaOH releases single-stranded
+DNA. The readout shows the two possible isolated orientations with
+the same primer-derived sequences through pool preparation. The
+strand released in a particular reaction, index acquisition cycles
+and exact MiSeq reagent insert 15055896 remain open.
+
+
 ## Defining source revisions
 
 🟢 SurePlex Summary Protocol **15053626 v02, September 2020**; VeriSeq PGS Library Prep Reference Guide **15052877 v05, August 2021**; Guidance Note **1000000138837 v00**. Printed titles/revision identities were checked. The source bundle scraper returned zero oligos; that is not evidence of source-wide absence. Later adapter-sequence tables do not supply historical native strands or index widths here.
@@ -30,3 +51,7 @@ This implementation uses the parent's three-original source handoff, with the sa
 ## Regional N701 example
 
 The VeriSeq PGS v05 guide identifies N701 among the i7 primers in the dual-indexed preparation. Illumina’s [Nextera DNA indexes table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera-DNAIndexes.htm) gives the physical N701 bases as `TCGCCTTA` and the sample-sheet orientation as `TAAGGCGA`. The schematic shows the physical interval on one representative PCR product strand, inferred from the matching identifier. It leaves the flanks, sample assignment, exact VeriSeq lot, and the identity of the strand recovered by normalization open.
+
+## ATM adapters (round 2026-12-20-unresolved-primers)
+
+The VeriSeq PGS guide (15052877 v05, Tagment Input) names ATM (Amplicon Tagment Mix) but prints no oligos. 🟡 The model now draws the loaded ATM adapters as the standard Nextera transposase adapters printed in Illumina Adapter Sequences 1000000002694 v22, "Nextera Transposase Adapters": Read 1 `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG` and Read 2 `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG`, each paired with the mosaic-end complement `CTGTCTCTTATACACATCT`. This is inferred standard vendor chemistry. The guide's S503/S504 and N701–N712 index primers prime only on the S5 and S7 handles, so the transferred strands must carry them. Illumina does not print the ATM composition itself. The tagmentation and initial-extension temperatures are now graph conditions rather than visible labels.

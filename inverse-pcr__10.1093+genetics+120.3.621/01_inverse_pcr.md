@@ -19,7 +19,12 @@ abstract-only review remains historical.
 
 The published schematic is illustrated with generic DNA and
 source-supported EcoRI chemistry. Actual primer orders and lengths
-depend on the locus. The paper's separate clinical-isolate example
+depend on the locus. The outward primers are therefore drawn without bases
+(2026-12-20 recheck): the generic locus has no sequence to carry them, and
+the article's own locus-specific primer orders were not transcribed. The
+published PDF could not be fetched again (OUP HTTP 403, PMC download gate;
+Europe PMC full-text XML HTTP 500). Reading it in an interactive browser
+would show whether the article prints them. The paper's separate clinical-isolate example
 does not supply the illustrative target sequence.
 
 ## Molecular relation

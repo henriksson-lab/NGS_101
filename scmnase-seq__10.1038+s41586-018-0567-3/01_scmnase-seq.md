@@ -118,3 +118,16 @@ Deposited GB3722 follows a different preparation through Jin and selects
 vendor adapter as a compatibility reference. Optional digest, recovery,
 conditional contacts and primer orders are under their own labels.
 [Published Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-018-0567-3/MediaObjects/41586_2018_567_MOESM1_ESM.pdf) · [Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm) · [GSM2906179](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179)
+
+## Kit 1005709 primers in the PCR (2026-12-20)
+
+🟡 The index PCR now uses the three kit 1005709 primers as inferred inputs
+(Illumina 1000000002694 v22, pp. 100–101): Multiplexing PCR Primer 1.0
+`AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT`, PCR Primer 2.0
+`GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT` and PCR Primer, Index 1
+`CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTC`. Primers 1.0 and 2.0 land on the
+two ligated adapter arms. The index primer anneals to the 13-base Read 2
+start added by Primer 2.0. Index 1 (`CGTGAT`, read as `ATCACG`) represents the
+12 kit indexes. 🔴 Lai et al. and the cited Barski and Jin methods print no
+primer orders, and Lai et al. do not list the index each cell received or the
+run cycle counts.

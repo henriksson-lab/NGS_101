@@ -43,3 +43,28 @@ barcode member, native read-primer footprint, directly cited RD backbone
 methods, and historical kit details remain open. The publication explicitly builds a Gateway-compatible vector from a ribosome-display backbone (SI OnlineMethods); this is a component-level inheritance claim, not evidence that an existing PhIP-Seq or modern ribosome-display recipe applies. No unverified catalogue ancestry edge is proposed. No missing-information or whole-protocol completion claim is made.
 
 The published Supplementary Online Methods specify Platinum SYBR Green qPCR SuperMix and a P5/P7_2 primer mixture for the 7500 Fast library measurement. The graph assigns the two primer roles to one analytical stock and retains the production library separately for the HiSeq pool. Native study amplicon contacts and stock primer occupancy remain open.
+
+## Publication review, 2026-12-21
+
+🟢 The complete published Table 4 (MOESM15, "Primers for PLATO system") was
+re-read. T7B, TolAk, P5 and P7_2 now carry their printed sequences in the
+graph, alongside the TolA100RT, Adaptor-(dT)24, P5-PRDREV, INDEX and
+PRDREV-attB2-SP orders. The second PCR is drawn with both printed primers:
+P5-PRDREV pairs to the copied PRDREV interval and INDEX pairs to the copied
+adaptor handle. The first PCR uses the Adaptor-(dT)24 left over from the
+single-cycle extension as its reverse primer.
+
+🟡 The adaptor handle `GTGACTGGAGTTCAGACGTGT` is the 3′ end of the standard
+TruSeq Index 1 primer site. The page therefore shows that primer as a
+candidate contact for the seven-base sample barcode. This is inferred under the
+standard-chemistry rule. The paper reports a "multiplex single-end" run but
+does not give the index cycles or barcode members.
+
+🟡 The cited ribosome-display backbone (ref. 5: Amstutz, Binz, Zahnd &
+Plückthun 2006, *Cell Biology: A Laboratory Handbook*, 3rd ed., Vol. 1,
+497–509, Elsevier) was not read. It describes the plasmid from which pRD-DEST
+was built, so the T7B/TolAk sites and the spacer between TolA100RT and PRDREV
+are not placed on a template. The sequenced amplicon starts at the printed
+PRDREV site, so this interval is not part of the readout. The chapter is
+therefore judged outside the procedural scope of the sequenced library (user
+decision, 2026-12-21; recorded in the source review).

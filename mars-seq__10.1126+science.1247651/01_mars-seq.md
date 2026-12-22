@@ -429,3 +429,18 @@ concentration by Qubit and mean molecule size on an Agilent 2200
 TapeStation after SPRI cleanup. Separate analytical samples feed the
 measurements, and the retained library proceeds to paired-end HiSeq 2500.
 The amount withdrawn for either assay is unassigned.
+
+## Unresolved-primer round, 2026-12-20 — RT2 drawn in the reversed orientation
+
+The queue flagged the PCR input labels and the "RT2 orientation/landing unresolved" route.
+Three source observations agree: (1) the printed Table S7 RT2 read right to left is exactly
+`CTACACGACGCTCTTCCGATCT`, the reverse complement of the printed adapter handle; (2) the
+Supplementary Methods call RT2 complementary to the ligated adapter; (3) Supplementary Fig. S2
+step 9 (NIHMS666898 Sup_Figures text line 136 area) labels the RT2 primer "partial rd1 primer",
+and that sequence is the 3′ 22 nt of TruSeq Read 1 and of the printed P5/Read1 PCR primer.
+🟡 The model now uses the reversed string as RT2, marked inferred. The RT2 cDNA therefore
+carries a defined Read 1-side end. A detail view shows the P5/Read1 primer pairing with its
+copy on the P7 daughter. The apparent 3′→5′ printing is declared as a `SourceDiscrepancy` on the
+page. It moved from `catalogue/published_discrepancies_extra.tsv` into the graph. The 2014
+supplement does not state the PCR cycle number; that is now a condition input rather than part of
+the polymerase label.

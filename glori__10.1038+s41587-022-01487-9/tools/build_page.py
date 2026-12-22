@@ -7,40 +7,40 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as M
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "glori.html"
 
 
 def render() -> str:
     graph = M.protocol_graph().require_publishable()
-    plan = graph.sequencing["submitted_library"]
-    library = plan.library
-    unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
+    readout = SequencingReadout(
+        "submitted_library", caption=M.FINAL_CAPTION,
+        note="The modified-eCLIP branch used paired 150-base reads on HiSeq X Ten. "
+             "Converted adenosines appear as G in the RNA-sense Read 2. Retained A "
+             "supports m6A estimates.",
+        reads=(
+            SourceRead("Read 1", 150, "Antisense paired-end mate, excluded from GLORI site quantification.",
+                       "not_used"),
+            SourceRead("Read 2", 150, "Ten-base UMI followed by RNA-sense insert. Deduplicate using "
+                       "the UMI and trim it before measuring the conversion signal.", "extract_then_include"),
+        ),
+    )
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table(M.READ_SPECS),
-        panel(duplex_rows(library, label="modified-eCLIP library", unpaired=unpaired),
-              caption=M.FINAL_CAPTION),
-        info("The original modified-eCLIP branch reports HiSeq X Ten paired 150-base "
-             "reads. RNA-sense Read 2 supplies the ten-base UMI and the A/G conversion "
-             "signal. After removing the UMI, converted adenosines appear as G; retained "
-             "A supports candidate m6A. The archive reports a single stored read per spot "
-             "without an identified mate or sample-specific library-kit assignment."),
-        info(M.SEQUENCING_UNAVAILABLE),
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From chemically converted RNA to the Read 2 UMI library</h2>',
         info("Fragmented RNA undergoes guanosine protection and adenosine conversion. "
              "The RNA linker supplies the reverse-transcription contact. The cDNA then "
              "receives the UMI adapter, which supplies the Read 2 end, before index PCR "
-             "and size selection."),
+             "and size selection. The E7335 example accounts for both sequencing ends "
+             "using the primer family specified in the authors’ detailed procedure."),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("deaminate_product", "input"),
             ("deprotect_product", "conversion_precipitation_product"),
@@ -51,12 +51,13 @@ def render() -> str:
             ("library_amplified", "adapted_purification_product"),
             ("library_library", "library_cleanup_product"),
         )),
+        readout.render(graph),
         '<details><summary>Printed RNA linker, RT primer and UMI adapter orders</summary><seq>',
         *oligo_rows(M.oligos()), '</seq></details>',
         '<details><summary>Conditional PCR contacts and recovery scope</summary>',
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Modified-eCLIP branch, alternate kits and archive scope</summary>',
-        info(M.CAVEAT), info(plan.limitation), '</details></div>',
+        info(M.CAVEAT), info(M.SEQUENCING_ENDING), '</details></div>',
     ))
 
 

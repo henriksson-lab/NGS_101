@@ -70,9 +70,9 @@ remain unchanged.
 🟡 Conditional end references now check both inward ISPCR sites for one physical
 primer species and the P7xx/S5xx footprints on an adapter-retaining later fragment.
 The former uses source adapter–RT prefix and the copied TSO DNA handle/GAAT,
-leaving the RNA-derived/switch interval unassigned. The latter retains the source
-ME-long extra AG beyond the fourteen-base S5 foot; it is not normalized to a
-canonical Nextera arm. Source primer/template contributions are enforced in the
+leaving the RNA-derived/switch interval unassigned. The latter uses the source
+33-nt ME-long (14-nt S5 foot + 19-nt mosaic end). An earlier repository
+transcription added an extra AG here; corrected 2026-12-20. Source primer/template contributions are enforced in the
 constructors, and all four identifier identities survive into the indexed reference.
 PCR copies DNA sequence, not the original adapter's biotin modification.
 
@@ -95,3 +95,26 @@ The cited Smart-seq2 original describes template switching and preamplification
 with the same ISPCR sequence. PCL-seq's own Supplemental Table 2 controls the
 TSO and indexing oligos for this route.
 [Smart-seq2 original](https://doi.org/10.1038/nmeth.2639)
+
+## Visible-text pass, 2026-12-20
+
+🟢 Supplemental Table 2 (original p. 10) writes the Linker as
+`CGAAUGCUCUGGCCUCTCAAGCACGTGGAT`: U in the 16 positions that pair with the RT
+handle and T in the arm that pairs with the adapter. It gives no r or dU prefix,
+although the TSO row uses rGrGrG. 🔴 The study therefore does not say whether the U
+positions are ribo- or deoxyuridines. The page now states this instead of calling
+the sugar partition unassigned. The linker places the adapter 3′ end against the
+illuminated cDNA 5′ phosphate at a nick, and T4 DNA ligase seals it. In the same
+way it places the Block 3′ end against an uncapped handle, so the blocked product
+joins BLOCK directly to RT_PREFIX.
+
+🟡 The sequencing plan now declares the standard Nextera Read 1 primer on the
+Tn5A end (Supplemental Figure 2B) and the TruSeq Read 2 primer on the adapter
+Read 2 arm. Both land with no unpaired 5′ bases. Acquisition stays `unspecified`
+because the Methods name NovaSeq at Novogene without cycle settings.
+
+Repository correction: the long ME was modelled as 35 nt, with
+TCGTCGGCAGCGTCAG followed by the full mosaic end. That duplicated the AG.
+Table S2 prints `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG` (33 nt). The model and a
+transcription check now use the printed oligo. This was a repository error, not a
+published discrepancy.

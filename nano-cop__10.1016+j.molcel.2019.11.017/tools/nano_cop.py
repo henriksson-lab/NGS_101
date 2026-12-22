@@ -204,10 +204,10 @@ def custom_adapter_parts():
                if OLIGO_C10_BODY.endswith(revcomp(OLIGO_A[:length])))
     ligating = [
         Segment("Oligo A paired 5′ core", OLIGO_A[:stem]),
-        Segment("Oligo A unpaired arm", OLIGO_A[stem:]),
+        Segment("Oligo A 3′ overhang (RMX ligation contact, inferred)", OLIGO_A[stem:]),
     ]
     splint = [
-        Segment("C10 oligo unpaired arm", OLIGO_C10_BODY[:-stem]),
+        Segment("C10 oligo 5′ tail (probable tether site, inferred)", OLIGO_C10_BODY[:-stem]),
         Segment("C10 oligo paired core", OLIGO_C10_BODY[-stem:]),
         Segment("C10 recognition tract", "C" * C10_LENGTH),
     ]
@@ -374,7 +374,7 @@ def selected_graph():
     from chemdraw import Scene
     from protocol_model import role
     motor_donor = Scene()
-    adapter_region = role('Sequencing adapter; terminal chemistry unassigned')
+    adapter_region = role('ONT RNA Adapter (RMX) kit component; ONT publishes no RMX strand sequence; it ligates at the Oligo A 3′ overhang (inferred)')
     motor_donor.strand('sequencing adapter', [adapter_region],
                       label='Adapter component of the preloaded sequencing stock')
     loaded_stock = deepcopy(motor_donor)

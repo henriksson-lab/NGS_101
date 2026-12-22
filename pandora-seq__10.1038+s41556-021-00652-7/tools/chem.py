@@ -1,9 +1,9 @@
 """PANDORA source-owned native pretreatment and historical-kit boundaries."""
 from copy import deepcopy
-from chemdraw import Construct,Scene,Segment,feature,revcomp
-from protocol_model import molecule,role
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry,PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView,Highlight,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from illumina import P5, P7, TRUSEQ_READ2
 import seqprimers as sp
@@ -11,46 +11,75 @@ TITLE='PANDORA-seq — pan-small-RNA sequencing'
 NOTES='01_pandora_seq.html'
 SOURCE='Shi et al., Nature Cell Biology(2021), <a href="https://doi.org/10.1038/s41556-021-00652-7">doi:10.1038/s41556-021-00652-7</a>; published PMC8236090 Methods RNA isolation/treatments/library preparation.'
 SUMMARY='Pre-size-selected small RNA undergoes terminal repair and internal demethylation, then the source NEBNext E7330S adapter/RT/PCR route.'
-CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The inferred 3′ and 5′ adapters come from the same catalogue number in the 2025 manual. The separate Takara assay in the paper corroborates the bases. The displayed first strand represents a copy that reaches the inferred 5′ adapter. The historical NEB lot, occupied primer and complete library geometry remain unassigned.'
-SEQ_PRIMERS=()
-READ_LENGTHS=None
-SEQUENCING_INTRO='Source SE50 generally; sperm-head libraries useSE75. Sample-specific index acquisition/width and exact historical sequencing-primer sites remain unassigned.'
-SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE='Native E7330S kit end/junction and primer-binding geometry have not been reconstructed for the2021 version.'
-READ_SPECS = (
-    sp.read_spec("Read 1", "50 (BGI) or 75 (UC San Diego sperm-head libraries)",
-                 "Small-RNA sequence after kit adapter; exact entry site unassigned", "include"),
-    sp.read_spec("Index 1 (i7)", None, "Acquisition and selected index species/width unassigned", "undetermined"),
-    sp.read_spec("Index 2 (i5)", None, "Presence and acquisition unassigned for the historical kit", "undetermined"),
+CAVEAT = (
+    "This model follows the PNK-first somatic route. The source also compares the "
+    "reversed treatment order and uses SE75 for sperm-head libraries. E7330S is "
+    "named for adapter ligation. The study's PCR Primer Cocktail and PCR Master Mix "
+    "are identified by role. The historical vendor family names the SR and Index "
+    "primers separately and uses the same PCR temperatures and step durations. "
+    "The inferred library leaves the physical index width, member, kit lot and "
+    "index acquisition open."
 )
-READ_SPECS_NOTE = ("The paper reports two sample-specific run strategies. The graph describes their "
-                   "shared read role and leaves a single cycle count unassigned.")
-FINAL_LIBRARY=Construct([role('E7330S flow-cell/read end; historical bases unassigned'),role('15–45nt small-RNA-derived DNA'),role('opposite E7330S end; sample index placement unassigned',molecular_feature=feature('pandora_sample','sample_index','unknown'))],name='PANDORA source-limited historical E7330S endpoint')
-FINAL_CAPTION='Expected kit endpoint only; actual first-strand cDNA is the PCR input. No2025 index sequence or width is assigned.'
-SR3_BASES = 'AGATCGGAAGAGCACACGTCT'
-SR5_BASES = 'GUUCAGAGUUCUACAGUCCGACGAUC'
-SR_PCR_CONTACT = 'GTTCAGAGTTCTACAGTCCGA'
+KIT_SOURCE = (
+    "Shi et al. 2021 Methods, Small RNA library construction; NEB protocols.io "
+    "t7qermw V.1 and its attached E7300 v5.0 (May 2018), pp. 8–9, 18; "
+    "NEB E7330 v9.0 (July 2025), p. 20."
+)
+SR3_BASES = "AGATCGGAAGAGCACACGTCT"
+SR5_BASES = "GUUCAGAGUUCUACAGUCCGACGAUC"
+SR5_DNA = SR5_BASES.replace("U", "T")
+SR_PCR_CONTACT = "GTTCAGAGTTCTACAGTCCGA"
+RT_PRIMER = Construct((
+    Segment("SR RT primer", revcomp(SR3_BASES), inferred=True),
+), name="Inferred SR RT primer")
+FORWARD = Construct((
+    Segment("P5", P5, "p5", inferred=True),
+    Segment("SR PCR annealing arm", SR_PCR_CONTACT, "r1", inferred=True),
+), name="Inferred P5 SR PCR primer")
+SAMPLE = feature("pandora.sample", "sample_index", "unknown")
+REVERSE = Construct((
+    Segment("P7", P7, "p7", inferred=True),
+    role("Sample index span", molecular_feature=SAMPLE),
+    Segment("Indexed PCR annealing arm", TRUSEQ_READ2, "r2", inferred=True),
+), name="Inferred P7 indexed primer family")
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "Inferred SR Read 1 contact", SR5_DNA, KIT_SOURCE,
+              "NEB's SR library layout places the start immediately before the insert."),
+    sp.TRUSEQ["I1"],
+)
 
 
-def forward_copy_reference(first_strand):
- first_strand_regions = first_strand.strands['molecule'].segs
- template = Construct([
-     Segment('E7330 SR RT primer reference', revcomp(SR3_BASES), inferred=True),
-     *first_strand_regions[1:],
- ], name='Conditional 5′-adapter copy on the retained first-strand model')
- primer=Construct([Segment('2025 SR PCR primer', P5+SR_PCR_CONTACT, inferred=True)],
-                  name='E7330 forward PCR comparator')
- return PrimerExtension(template, primer, len(SR_PCR_CONTACT),
-                        'NEB E7330 manual p. 20; conditional on copying through the 5′ SR adapter.')
+def library_copies(first_strand):
+    forward = PrimerExtension(
+        first_strand, FORWARD, len(SR_PCR_CONTACT),
+        "The SR primer pairs to the copied 5′ SR adapter and supplies P5.",
+    )
+    reverse = PrimerExtension(
+        forward.product("P5-bearing first PCR daughter"), REVERSE, len(SR3_BASES),
+        "The indexed primer pairs to the copied 3′ adapter and supplies P7.",
+    )
+    library = Construct((
+        FORWARD.segments[0],
+        Segment("Read 1 arm", SR5_DNA, "r1", inferred=True),
+        role("Small-RNA insert"),
+        Segment("Read 1 trim-through arm", revcomp(TRUSEQ_READ2), "r2", inferred=True),
+        *complement_segments(REVERSE.segments[:-1]),
+    ), name="Inferred PANDORA-seq somatic library")
+    if not PrimerExtension.matches_reference(
+            reverse.product(), Construct(complement_segments(library.segments))):
+        raise ValueError("Both inferred PANDORA library termini must come from the PCR copies")
+    return library, forward, reverse
 
-oligos = lambda: ('2025 comparator only — NEBNext E7330 3′ SR adapter — 5′-rApp'+SR3_BASES+'-NH2-3′',
- '2025 comparator only — NEBNext E7330 5′ SR adapter — '
- '5′-' + ''.join('r' + base for base in SR5_BASES) + '-3′',
- '2025 comparator only — NEBNext E7330 SR RT primer — 5′-AGACGTGTGCTCTTCCGATCT-3′',
- '2025 comparator only — NEBNext E7330 SR PCR primer — '
- '5′-' + P5 + SR_PCR_CONTACT[:-1] + '*A-3′',
- "2025 comparator only — NEBNext E7330 index 1 PCR primer (kit example; experiment's index choice unstated) — "
- '5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′')
+
+def oligos():
+    return (
+        "3′ SR adapter 5′-rApp" + SR3_BASES + "-NH2-3′",
+        "5′ SR adapter 5′-" + "".join("r" + base for base in SR5_BASES) + "-3′",
+        "SR RT primer 5′-" + RT_PRIMER.top() + "-3′",
+        "SR PCR primer 5′-" + FORWARD.top()[:-1] + "*A-3′",
+        "Indexed PCR primer family 5′-" + P7 + "[index span]" + TRUSEQ_READ2[:-1] + "*T-3′",
+    )
+
 
 def sr3_segment():
  return Segment('E7330S 3′ SR adapter', SR3_BASES, inferred=True)
@@ -109,8 +138,9 @@ def protocol_graph():
  selected=g.product('library_rna','15–45nt treated RNA for library preparation',MaterialKind.MOLECULAR,state=recovered.state)
  off=g.product('library_offsize','RNA outside15–45nt excision',MaterialKind.WASTE)
  g.react('library_size_select','Reselect15–45nt RNA for source library preparation',StepKind.SELECTION,((recovered,InputRole.TEMPLATE),(second_size,InputRole.SELECTION)),(selected,off));g.discard(off,'Not present in excised library-preparation gel stripe.')
- a3=g.input('three_adapter','E7330S 3′ SR adapter inferred from vendor catalogue number',MaterialKind.ADAPTER,state=sr3_donor())
- l3=g.input('three_ligation_system','Source3′adapter system;70°C2min,25°C1h or sperm16°C18h',MaterialKind.CATALYST)
+ a3=g.input('three_adapter','Inferred E7330S 3′ SR adapter',MaterialKind.ADAPTER,
+            state=sr3_donor(), inferred=True, source=KIT_SOURCE)
+ l3=g.input('three_ligation_system','Somatic 3′ adapter system; 70 °C 2 min, 25 °C 1 h',MaterialKind.CATALYST)
  native = selected.state.strands['RNA']
  donor = a3.state.strands['donor']
  ligated_three = Scene()
@@ -120,15 +150,22 @@ def protocol_graph():
  lig3 = g.product('three_ligated', '3′ adapter-ligated RNA',
                   MaterialKind.MOLECULAR, state=ligated_three)
  g.react('three_ligation','INFERRED — ligate the E7330S 3′ adapter before RT-primer annealing',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(a3,InputRole.STRUCTURAL),(l3,InputRole.CATALYST)),(lig3,),geometry=AdapterLigationGeometry.known('single-strand', selected.state, a3.state, statement='Regional single-strand donor geometry inferred from the same catalogue number; 2021 lot unverified.'))
- primer=g.input('rt_primer','HistoricalE7330S RT primer;physical sequence unassigned',MaterialKind.OLIGO)
- anneal=g.input('anneal_conditions','75°C5min,37°C15min,15°C15min',MaterialKind.CONDITION)
- annealed = deepcopy(lig3.state)
- annealed.strand('RTprimer', [role('separate source RT primer; binding geometry unassigned')],
-                 label='RNA-bound/free primer population unresolved')
- primed=g.product('primer_annealed','3′adapted RNA plus RT primer before5′ligation',MaterialKind.MOLECULAR,state=annealed)
+ primer=g.input('rt_primer', RT_PRIMER.name, MaterialKind.OLIGO,
+                state=RT_PRIMER,inferred=True,source=KIT_SOURCE)
+ anneal=g.input('anneal_conditions','75 °C 5 min, 37 °C 15 min and 15 °C 15 min',MaterialKind.CONDITION)
+ ligated_strand = lig3.state.strands['RNA']
+ annealed = Scene()
+ annealed.strand('RNA', ligated_strand.segs, label=ligated_strand.label,
+                 mod5=ligated_strand.mod5, mod3=ligated_strand.mod3)
+ annealed.junction('RNA', native.segs[-1].name, donor.segs[0].name, 'RNA 3′ ligation')
+ annealed.anneal('RT primer', RT_PRIMER.segments, to='RNA',
+                 pair=('SR RT primer', 'E7330S 3′ SR adapter'),
+                 label='Inferred SR RT-primer contact')
+ primed=g.product('primer_annealed','3′-adapted RNA carrying the annealed RT primer',
+                  MaterialKind.MOLECULAR,state=annealed,inferred=True)
  source_primer = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing, line 331.'
  carried_primer=g.product('rt_primer_in_5_ligation','RT primer carried into the 5′ adapter reaction',
-                          MaterialKind.OLIGO,state=primer.state)
+                          MaterialKind.OLIGO,state=primer.state,inferred=True)
  g.react('anneal_rt_primer','Add and anneal RT primer before 5′ adapter mix',StepKind.HYBRIDIZATION,
          ((lig3,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(anneal,InputRole.CONDITION)),
          (primed,carried_primer),source=source_primer)
@@ -143,36 +180,39 @@ def protocol_graph():
  two_adapter_rna.junction('RNA', donor.segs[-1].name, retained.segs[0].name, 'RNA 5′ ligation')
  two_adapter_rna.junction('RNA', retained.segs[-2].name, retained.segs[-1].name, 'RNA 3′ ligation')
  adapted = deepcopy(two_adapter_rna)
- primer_view = primed.state.strands['RTprimer']
- adapted.strand('RTprimer', primer_view.segs, label=primer_view.label)
+ adapted.anneal('RT primer', RT_PRIMER.segments, to='RNA',
+                pair=('SR RT primer', 'E7330S 3′ SR adapter'),
+                label='Same inferred primer carried through 5′ ligation')
  dual=g.product('adapted_rna','two-adapter RNA/RT-primer population',MaterialKind.MOLECULAR,state=adapted)
  rtp_for_rt=g.product('rt_primer_in_rt','RT primer remaining in the same reaction after 5′ ligation',
-                      MaterialKind.OLIGO,state=carried_primer.state)
+                      MaterialKind.OLIGO,state=carried_primer.state,inferred=True)
  g.react('five_ligation','INFERRED adapter strands — ligate the 5′ adapter after RT-primer addition',
          StepKind.LIGATION,((primed,InputRole.TEMPLATE),(a5,InputRole.STRUCTURAL),
                             (carried_primer,InputRole.STRUCTURAL),(l5,InputRole.CATALYST)),
          (dual,rtp_for_rt),source=source_primer,geometry=AdapterLigationGeometry.known(
      'single-strand', primed.state, a5.state,
      statement='The matching 2025 E7330 manual supplies the RNA donor. Its 3′ OH joins '
-               'the repaired small-RNA 5′ phosphate. The historical lot and RT-primer pairing '
-               'remain unassigned.'))
+               'the repaired small-RNA 5′ phosphate. The historical lot remains unassigned.'))
  rt=g.input('reverse_transcriptase','Source first-strand system;70°C2min,50°C1h',MaterialKind.CATALYST)
  source_five = two_adapter_rna.strands['RNA'].segs[0]
  copied_five = Segment('copy through the inferred 5′ SR adapter',
                        revcomp(source_five.top.replace('U','T')), inferred=True)
- ss=molecule('INFERRED — representative first cDNA reaching the 5′ adapter',
-             (role('source RT primer retained in cDNA'),
-              role('copied 3′ adapter span beyond primer; extent unassigned'),
-              role('small-RNA-derived cDNA'), copied_five))
- cdna=g.product('first_strand','first-strand cDNA target including an inferred full-copy class',
-                MaterialKind.MOLECULAR,state=ss,inferred=True)
+ first_strand = Construct((
+     *RT_PRIMER.segments,
+     role("Small-RNA insert"),
+     copied_five,
+ ), name='Inferred first cDNA reaching the 5′ adapter')
+ ss = Scene()
+ ss.strand('first cDNA', first_strand.segments, label=first_strand.name)
+ cdna=g.product('first_strand','First-strand cDNA target including an inferred full-copy class',
+                MaterialKind.MOLECULAR,state=ss,chemical_state=first_strand,inferred=True)
  residual = g.product('rt_rna', 'RNA templates after RT', MaterialKind.MOLECULAR,
                       state=two_adapter_rna)
  g.react('reverse_transcribe','INFERRED full-copy class — reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(rtp_for_rt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
  pcr_source = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing.'
  cocktail=g.input('pcr_primer_cocktail','Study PCR Primer Cocktail',MaterialKind.MOLECULAR,source=pcr_source)
- f=g.product('pcr_forward','Forward primer role in the supplied cocktail',MaterialKind.OLIGO)
- r=g.product('pcr_reverse','Reverse primer role in the supplied cocktail',MaterialKind.OLIGO)
+ f=g.product('pcr_forward', FORWARD.name, MaterialKind.OLIGO, state=FORWARD, inferred=True, source=KIT_SOURCE)
+ r=g.product('pcr_reverse', REVERSE.name, MaterialKind.OLIGO, state=REVERSE, inferred=True, source=KIT_SOURCE)
  g.react('inventory_pcr_cocktail','Identify both primer roles in the same PCR Primer Cocktail',
          StepKind.GENERIC,((cocktail,InputRole.TEMPLATE),),(f,r),changes_molecule=False,source=pcr_source)
  g.declare_reviewed_scope((cocktail.id,'inventory_pcr_cocktail'),pcr_source)
@@ -188,35 +228,41 @@ def protocol_graph():
  g.react('inventory_pcr_master','Identify contributions of the PCR Master Mix',StepKind.GENERIC,
          ((mix,InputRole.TEMPLATE),),(pol,remaining_mix),changes_molecule=False,source=pcr_source)
  g.declare_reviewed_scope((mix.id,'inventory_pcr_master'),pcr_source)
- amp=g.product('amplified','amplified historical kit endpoint',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(remaining_mix,InputRole.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))
- forward_reference=forward_copy_reference(cdna.state)
- g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 forward primer contact',
-                      'The comparator primer pairs if reverse transcription copied the 5′ adapter. '
-                      'The 2018 same-catalogue protocol names the SR and Index primers separately. '
-                      'The defining study identifies its two functions in one PCR Primer Cocktail. '
-                      'Historical primer identity remains open.',
-                      state=forward_reference))
- index_example = Construct((
-    Segment('Index 1 example P7', P7, inferred=True),
-    Segment('Index 1 example code', 'CGTGAT', inferred=True,
-            feature=feature('pandora.e7330_reference_index_1', 'sample_index', 'fixed')),
-    Segment('Common indexed-primer arm', TRUSEQ_READ2, inferred=True,
-            note='Vendor prints the terminal internucleotide bond as phosphorothioate.'),
- ), name='2025 E7330 Index 1 comparator')
- reverse_reference=PrimerExtension(
-    forward_reference.product('Conditional 2025 E7330 SR-primer daughter'),
-    index_example, len(SR3_BASES),
-    'The 2025 E7330 indexed-primer suffix pairs with the copied SR RT-primer region '
-    'if the forward daughter reaches it. The historical cocktail and sample index remain open.',
- )
- g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 index primer on the SR-primer daughter',
-                      reverse_reference.statement, state=reverse_reference.rows()))
- page=g.input('final_page','Source postPCR PAGE purification;exact selected window unassigned',MaterialKind.SELECTION)
- lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=amp.state)
+ library, forward_copy, reverse_copy = library_copies(first_strand)
+ duplex = Scene.duplex(library.segments, label=library.name,
+                       unpaired=tuple(part.name + "'" for part in library if part.is_role_token()))
+ amp=g.product('amplified','Amplified PANDORA small-RNA library',
+               MaterialKind.MOLECULAR,state=duplex,chemical_state=library,inferred=True,source=KIT_SOURCE)
+ g.react('library_pcr','Amplify the first-strand cDNA and add the inferred P5 and P7 ends',
+         StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
+                       (pol,InputRole.CATALYST),(remaining_mix,InputRole.STRUCTURAL)),(amp,),
+         source=KIT_SOURCE,geometry=StrandPCRGeometry(
+             cdna.state, (PCRStrandContact('first cDNA', f.id, FORWARD, len(SR_PCR_CONTACT)),),
+             'The first-strand target receives the forward primer. The reverse primer uses '
+             'the first PCR daughter. The study index span and historical stocks remain open.'))
+ g.annotate(DetailView('library_pcr', 'Inferred forward PCR contact',
+                      forward_copy.statement, state=forward_copy.rows()))
+ g.annotate(DetailView('library_pcr', 'Inferred reverse PCR contact on the first daughter',
+                      reverse_copy.statement, state=reverse_copy.rows()))
+ page=g.input('final_page','Source post-PCR PAGE purification; exact excision window unassigned',
+              MaterialKind.SELECTION)
+ lib=g.product('library','PAGE-purified PANDORA library',
+               MaterialKind.LIBRARY,state=amp.state,chemical_state=library,inferred=True)
  waste=g.product('final_offsize','postPCR fractions outside selected gel band',MaterialKind.WASTE)
  g.react('purify_library','PAGE-purify source amplified library',StepKind.SELECTION,((amp,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(lib,waste));g.discard(waste,'Outside physically excised postPCR gel band.')
- g.sequence(lib,SequencingPlan(library=lib.state,acquired_roles=('Read 1',),
-                             read_uses={'Read 1': 'include'}, limitation=SEQUENCING_ENDING))
+ g.sequence(lib, SequencingPlan(
+     library=library, primers=SEQ_PRIMERS, acquired_roles=('Read 1',),
+     read_lengths={'Read 1': 50}, read_uses={'Read 1': 'include'},
+     unassigned_roles=('Index 1 (i7)',),
+     limitation=('The fixed ends and compatible entry are inferred from the matched NEBNext design. '
+                 'The study index span, sample-index member and index acquisition remain open. '
+                 'The sampled HeLa archive carries 15–44 nt insert reads and does not resolve the ends.'),
+ ))
  g.declare_reviewed_scope(('total_rna','initial_page','initial_size_select','pnk','end_repair','pnk_recovery','recover_pnk','alkb','demethylate','alkb_recovery','recover_alkb','library_page','library_size_select','three_adapter','three_ligation_system','three_ligation','rt_primer','anneal_conditions','anneal_rt_primer','five_adapter','five_ligation_system','five_ligation','reverse_transcriptase','reverse_transcribe','pcr_forward','pcr_reverse','pcr_mix','library_pcr','final_page','purify_library','library'),SOURCE)
  return g.require_publishable()
+
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": "The original Methods names a PCR Primer Cocktail. The matching E7330S and "
+    "historical kit-family oligos support fixed parts of the forward and indexed reverse orders. "
+    "The study's reverse-primer index span has unknown width and member.",
+}

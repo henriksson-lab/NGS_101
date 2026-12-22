@@ -1,105 +1,55 @@
 # Methyl-CODEC
 
-The model carries each bridge UMI through the two linked Phi29 products, strand separation, conversion, amplification and final cleanup. The UMIs support deduplication with paired alignment endpoints. The selected NA12878 run has no index cycles, and the precise UMI cycle placement remains unassigned.
-
 Methyl-CODEC enables simultaneous methylation and duplex sequencing. Nucleic Acids Research (2025), [doi:10.1093/nar/gkaf482](https://doi.org/10.1093/nar/gkaf482).
 
-🟢 Sources read: published PMC12135180 main75–99/111/141; publishedSI first-pageMethods and originalTableS1p9; originalp8FigS7 was also viewed while locating the table, without adopting chemistry from it. TWO originals, counted before opening. Table text extraction is garbled; the rendered original was inspected, not treated as absent because the scraper missed it. Mandatory scraper reviewed5candidates/1file. Exact12full modified adapter orderings/folding remain unassembled in this bounded model. Published sources take precedence over superseded2024preprint, which was not read.
+The schematic follows the NA12878 library copied with 5-hydroxymethyl-dCTP from sheared genomic DNA to the paired NovaSeq S4 readout. Each read pair reports both strands of one original duplex: one mate reads a conversion-protected copy and the other the enzymatically converted original strand.
 
-🟢 Main141 explicitly adapts CODEC(10.1038/s41588-023-01376-0) strand-displacing linkage using conversion-resistant dCTPs, followed by EM-seq conversion. This is a documented component-adaptation relation, not permission to import all CODEC reaction assumptions. Each input duplex can give two reciprocal products: converted original strand linked to a protected reverse-complement copy of the other original strand. Sampling may recover only one product; no perfect duplex yield or both-product recovery is assumed. Hemi-methylation requires both relevant products. Chemical DNA uracil and T reported after PCR remain distinct.
+## Sources read
 
-🟢 Genomic DNA is Covaris-fragmented to mean150bp and AMPure-cleaned. Mainuses20ng; SIpermits10–20ng. The selected graph follows NA12878/5hydroxymethyl-dCTP copying; methyl/carboxyl/propargylamino dCTP comparison arms and HCT116 controls remain independent. The quadruplex is prepared from eacholigo5µM in40µllowTE/100mMNaCl,85°C3min→20°C→RT12h. TableS1 lists three index sets with5mC notation `/mC/`, a `/5Me-dC/` adapter end, `/5Phos/` bridger ends and terminal phosphorothioate `*` bonds. `DDD` represents A/G/T, supporting non-C UMIs; it must not become unconstrained NNN. Those source facts are known, not claims of missing disclosure; complete chemical inventories and USER cleavage sites are unassembled.
+- 🟢 Published article, [PMC12135180](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/): Methods (JATS lines 75–99), deduplication (line 111), Results on the strand-displacement adaptation (line 141) and Figure 1 caption (line 145).
+- 🟢 Published Supplementary Information: Supplementary Methods (p. 1), Supplementary Figure S1A–C (p. 2) and Supplementary Table S1 (p. 9). The table has no text layer; it was rendered at 400 dpi and transcribed with its modification marks. Supplementary Table S2 (same page) gives read-pair and product-class counts.
+- 🟢 NEB E7645/E7103 manual v7.0_9/22, sections 1–2. The Methods name this kit for end preparation and ligation. Step 2.5 adds USER to open the uracil loop of the NEBNext adaptor.
+- 🟢 The CODEC paper ([doi:10.1038/s41588-023-01376-0](https://doi.org/10.1038/s41588-023-01376-0)), Methods “CODEC” and Fig. 1b. Methyl-CODEC adapts its quadruplex and strand-displacing extension (main line 141). Its Supplementary Table 5 prints the same base sequences for the -1 quartet without the methylation marks. Methyl-CODEC prints its own table, so nothing is imported from the CODEC model.
+- 🟡 Roche KR0408 v8.17 (KK2623) identifies the primer mix as targeting P5 and P7 without printing the oligos. NEB M0515 instructions describe Q5U as an enzyme with a separate buffer.
+- The superseded 2024 bioRxiv preprint was not used (published version first).
+- Mandatory scraper run on the source bundle. The image-only Table S1 gives no hits, so the rendered table was read.
 
-🟢 Endprep50µlDNA+7µlbuffer+3µlenzyme20°C30min/65°C30min;1.8×AMPure/elute60µl. Ligate30µlMasterMix+1µlEnhancer+3µl5′deadenylase+2.5µl500nMquadruplex20°C1h;0.9×AMPure/elute40µl. USER1.5µl37°C30min follows. AddPhi29 to the41.5µlUSER mixture:10µlbuffer+1µlenzyme+47µlwater+2µl10mMcustomdNTPs,30°C20min. The selected nucleotide mixture uses dATP/dTTP/dGTP/5hydroxymethyl-dCTP equally.0.75×AMPure/elute28µl. This is source linking extension, not an automatically imported unbounded RCA recipe.
+## Quadruplex adapter (Table S1, index set 1)
 
-🟢 TET2/BGT oxidation adds10µlbuffer,1µloxidationsupplement,1µlenhancer(BGT), printed `1 DTT`,4µlTET2 and5µldiluted1:1250FeIIsulfate;37°C1h. The DTT unit is unassigned; do not silently supply µl. StopReagent1µl37°C30min;0.75×AMPure/elute16µl. Add4µlformamide,85°C10min/ice, then68µlwater+10µlAPOBECbuffer+1µlAPOBEC+1µlBSA37°C3h.0.75×AMPure/elute16µl. Original and protected-copy conversion classes coexist; no quantitative perfect protection/conversion is imposed.
+🟢 Verbatim orders, as printed (`/mC/` 5-methyl-dC, `*` phosphorothioate, D = A, G or T):
 
-🟢 MainPCRuses20µlconvertedlibrary+25µlQ5UHotStart+5µlKAPAKK2623primer mix, whereas SIpostconversionelutes16µl. This apparent volume bridge remains unresolved; no extra4µl is silently added. Initialdenaturation30s has no stated temperature in selected SI;8–10cycles98°C20s/60°C30s/65°C2min;65°C5minfinal. Consecutive0.65×AMPure twice gives20µleluate. Qubit/AgilentHighSensitivityDNA are separate analyticalQC. NA12878 usesNovaSeqS4PE169 with noindexcycles; HCT116 usesNovaSeqXPE161 with8indexcycles. These acquisition routes are not merged.
+- adap5-1 `AATGATA/mC/GG/mC/GA/mC//mC/A/mC//mC/GAGAT/mC/TA/mC/A/mC/CTTGAACGGACTGTCCAC*T`
+- adap7-1 `/5Me-dC/AAG/mC/AGAAGA/mC/GG/mC/ATA/mC/GAGATCACCGAGCGTTAGACTAC*T`
+- brid5-1 `/5Phos/GTGGA/mC/AGT/mC//mC/GTT/mC/AAGDDDAGAT/mC/GGAAGAG/mC/GT/mC/GTGTAGGGAAAGAGTGTTTACATAGTTATCCGCTAGACTCTGACGTGTTGATCCTCGAAGC`
+- brid7-1 `/5Phos/GTAGT/mC/TAA/mC/G/mC/T/mC/GGTGDDDAGAT/mC/GGAAGAG/mC/A/mC/A/mC/GT/mC/TGAA/mC/T/mC//mC/AGT/mC/A/mC/CAATCTATAAGTTGCTTCGAGGATCAACACGTCAGAGTCTAGC`
 
-Open scope: full modified ordering/quadruplex/ligation/USER/PCR/read geometry, DTTunit/16-to20µlvolume bridge, historicalkit and precursor originals. No accepted missing-information or complete molecular-validation claim.
+The table uses colours to mark the parts of the adapter. In plain bases, adap5 is P5 followed by an 18-nt inline index and a 3′ T, and adap7 is P7 followed by its index and a 3′ T. Each brid 5′ end is the reverse complement of its adap inline index (checked at import), followed by a DDD UMI, the TruSeq Read 1 (brid5) or Read 2 (brid7) site complement, an unmodified spacer and a 30-nt bridge core. The two cores are mutual reverse complements. Three printed duplexes therefore hold the quadruplex together: adap5/brid5 index, adap7/brid7 index and brid5/brid7 core.
 
-The private preview now shows the local dA/dT ligation boundary in Supplementary
-Figure S1A. Supplementary Table S1 supplies the representative adap5-1 terminal
-arm, including the phosphorothioate bond immediately before the final dT. The
-full quadruplex fold, USER cleavage and product assembly remain unresolved.
+🟢 Methylation pattern: every C in the P5/P7 arms, the brid index complements and the read sites is 5mC. The adap inline indexes, spacers and cores carry unmodified C. UMIs contain no C (main line 111).
 
-The study specifies one addition of KAPA Library Amplification Primer Mix
-KK2623. Roche identifies P5 and P7 as its target regions. The model represents
-both primer components as part of the same stock. Exact primer sequences and
-occupied contacts on the converted DNA remain unresolved.
-[Vendor technical data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KR0408_KAPA-Library-Amplification-Kit-V.-8.17_KK2610-11-12-20-21-23.pdf)
+## How the molecule is built
 
-## PCR-template ends, 2026-12-04
+1. 🟢 Covaris shear to 150 bp mean, AMPure cleanup. E7645 end preparation, then 1.8× AMPure.
+2. 🟢 Ligation with 2.5 µL 500 nM quadruplex, 5′-deadenylase and 1 h at 20 °C. 🟡 Each adap 3′ T pairs with a genomic 3′ dA and is sealed to the 5′-phosphorylated genomic end. Each 5′-phosphorylated brid end abuts a genomic 3′ dA and is sealed to it. The result is a top chain (adap5 · top strand · brid7) and a bottom chain (adap7 · bottom strand · brid5) whose bridge cores pair, closing a loop (Figure S1A; CODEC main text “after adapter ligation seals both ends”).
+3. 🟡 USER (1.5 µL, 37 °C 30 min) follows the 0.9× cleanup. Table S1 prints no deoxyuridine, so the drawn adapter has no designed USER site. In the E7645 manual, USER opens the uracil loop of the NEBNext hairpin adaptor. The model treats it as that kit step, retained here without changing the drawn molecule.
+4. 🟡 Phi29 with dATP/dTTP/dGTP/5-hydroxymethyl-dCTP extends both bridge 3′ ends across the opposite chain. Each chain becomes one original strand, the bridge and a protected copy of the other original strand. The two extended chains are exact complements, and the self-test checks this.
+5. 🟢 TET2/BGT oxidation and glucosylation protect 5mC and the copied 5hmC. After a stop step and 0.75× cleanup, formamide and heat separate the two chains, and APOBEC deaminates unprotected C. 🟡 Representative unmodified C in each original strand become U. So do the unmodified C of the adap inline index, spacer and core on the original side. Copies and 5mC arms keep C.
+6. 🟡 PCR with Q5U and the KK2623 P5/P7 primer mix, 8–10 cycles. The inferred standard P7 primer (`CAAGCAGAAGACGGCATACGA`) pairs with the protected rcP7 copy at the 3′ end of product 1. The P5 primer (`AATGATACGGCGACCACCGA`) pairs with the rcP5 end of product 2. U is copied as T. Two consecutive 0.65× AMPure cleanups give 20 µL.
 
-Published Supplementary Figure S1A (PDF p. 2) gives the opposed strand orientations and shows two converted single-strand products before PCR. Supplementary Table S1 (PDF p. 9) prints the methylated adapter stock orders, including P5 in adap5 and P7 in adap7. The private preparation now shows the corresponding base-letter intervals before PCR. In each selected product the original adapter arm lies 5′ of the converted native segment. The protected copied segment is followed by the reverse complement of the opposing arm. The display tracks these defined intervals and leaves the complete adapter assembly and native versus copied cytosine chemistry beyond the pictured representative site open. [Published Supplementary Information](https://pmc-oa-opendata.s3.amazonaws.com/PMC12135180.1/gkaf482_supplemental_file.pdf)
+## Final library and read layout
 
-The Roche data sheet for the exact KK2623 stock identifies P5 and P7 targeting. The complete oligo orders and occupied contacts remain open, so the two-site PCR geometry remains unresolved on the two incoming single strands. The separate KAPA quantitative primer kit does not establish the KK2623 sequences. This pass did not sample public reads. [Roche technical data sheet](https://elabdoc-prod.roche.com/eLD/api/downloads/13ad78d2-bc2e-f011-2f91-005056a71a5d?countryIsoCode=XG)
+🟡 Product 1 (P5 left): P5 · adap5 index (converted) · T · converted original top · A · brid7 index complement · UMI7 · Read 2 site complement · converted spacer7/core7 · copied spacer5 · Read 1 site · UMI5 copy · index 5 · T · protected copy of the bottom strand · A · index 7 complement · P7 complement.
 
-Figure S1A places the bridge UMI between the native and protected intervals on the opposed converted templates. Table S1 prints three degenerate D bases in each of the two bridge-oligo families, with D defined as A, G or T. The two private reference panels now check canonical full-arm P7 and P5 oligos against the depicted terminal regions on the respective physical single strands. The panels establish pairing for the reference oligos. KK2623 composition, actual primer contacts and the two-site PCR relation remain open.
+TruSeq Read 1 and Read 2 primers bind inside the bridge and read outward (CODEC design). 🟢 NA12878: NovaSeq S4, 2 × 169, no index cycles (main line 99). Read 1 gives the UMI (3), inline index 5 (18), T and then the insert. Read 2 gives the UMI, inline index 7, T and then the insert. In product 1, Read 1 is protected and Read 2 converted; product 2 swaps them (Figure S1C). Methylation calls compare the aligned mates (Q30, terminal 12 bases ignored).
 
-The original [CODEC paper](https://doi.org/10.1038/s41588-023-01376-0), Methods “CODEC,” supplies the four-oligo architecture and documents a different amplification stock, IDT xGen Library Amplification Primer Mix 1077677. Its PCR chemistry does not establish KK2623 sequences or contacts in Methyl-CODEC. The exact Methyl-CODEC adapter/index assignment, linked kit details and final amplicon remain open. No reads were sampled.
+🟡 An earlier bounded read check of the separate NA12878 5mC library (SRR32914307) found `CTTGAACGGACTGTCCACT` at Read 1 cycles 4–22 and `CACCGAGCGTTAGACTACT` at Read 2 cycles 4–22. Both match index set 1 followed by the adapter T. The selected hydroxy-dCTP record SRR32914310 reports no stored bases, so its index set is unassigned. Set 1 is drawn as the representative.
 
-### Purification after library PCR
+## Published discrepancies (shown on the page)
 
-The [published supplementary methods, Library amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/#sup1) specify two consecutive 0.65× AMPure XP purifications and put the 20 µL elution after the second. The private preparation graph represents each cleanup and its excluded fractions separately. The first elution volume and recovery of individual DNA classes remain unassigned.
+- Main Methods: 20 µL converted library into PCR. Supplementary Methods: 16 µL final eluate after APOBEC cleanup.
+- Main Methods: 25 µL “Q5U Hot Start High-Fidelity DNA Polymerase (M0515)”. NEB lists M0515 as an enzyme used with a separate buffer. The volume fits a master-mix format.
+- Supplementary oxidation recipe prints “1 DTT” without a unit.
 
+## Remaining uncertainty
 
-## Linked strands entering APOBEC treatment
-
-Supplementary Figure S1A shows the selected Phi29 product as an
-annealed molecule. Each strand links an original genomic interval to
-a copy of the opposite original. The schematic preserves those paired
-intervals through oxidation and bead purification. The Supplementary
-Methods add 4 µL formamide to the 16 µL oxidation eluate before heating
-and cooling. This separates the strands while preserving the covalent
-links. The central adapter fold and USER cleavage sites remain unresolved.
-
-### Paired terminal tracts in the adapter bridge
-
-Supplementary Figure S1A shows the central adapter bridge as a duplex.
-The private schematic checks 30 complementary bases from the printed
-brid5-1 and brid7-1 terminal tracts in Supplementary Table S1. It shows
-the adjacent brid7-1 GTT outside the checked contact. The intervening
-fold and USER cleavage geometry remain open.
-[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)
-
-### USER cleavage before Phi29 extension
-
-Published Supplementary Methods identify NEB USER M5505 after adapter ligation. The vendor identifies uracil DNA glycosylase and Endonuclease VIII as components of the same dose. The graph follows the treated material to Phi29 and leaves the occupied cleavage register and complete fragment distribution open. [Published supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/) · [NEB M5505](https://www.neb.com/en/products/m5505-user-enzyme)
-
-The Methyl-CODEC article specifies 25 µL for NEB M0515. The [NEB M0515 instructions](https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515) identify a standalone enzyme with a separate reaction buffer and a separately added nucleotide mix. The source leaves the formulation delivering that volume unresolved. A separate [NEB M0597 EM-seq example](https://www.neb.com/protocols/reaction-setup-nebnext-q5u-master-mix-m0597) lists both volumes reported in the article. Its reagent is a different product, and the example leaves the study stock and the transfer from the reported conversion eluate unassigned. [Roche KR0408 v8.17](https://rochesequencingstore.com/wp-content/uploads/2017/10/KR0408_KAPA-Library-Amplification-Kit-V.-8.17_KK2610-11-12-20-21-23.pdf) identifies the separately reported KK2623 primer premix as targeting the P5 and P7 arms. The tested first-copy panels remain conditional canonical-arm references.
-
-## Native NA12878 archive status
-
-For the selected hydroxy-dCTP preparation, SRR32914310 metadata identify
-a paired NovaSeq 6000 record. The current [exact SRA record](https://www.ncbi.nlm.nih.gov/sra/SRR32914310)
-reports zero spots and bases at its run-set level, and the individual run
-has no stored counts or per-read statistics. The
-separate 5mC preparation SRR32914307 reports 166,089,466 paired spots and
-56,138,239,508 bases, a mean of 338 bases per spot. This is compatible
-with the Methods’ two 169-base mates across the NA12878 group. The
-existing bounded 5mC motif observation therefore remains specific to that
-preparation. The default molecular view starts with the linked copies and
-follows protection, strand separation, conversion and PCR. The full method
-and independent QC are folded.
-[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)
-[Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1243995)
-
-## What the two mates report
-
-The published Methods and Supplementary Figure S1C call cytosine methylation
-from the aligned overlap. Product 1 has protected Read 1 and converted Read 2.
-A protected C is called unmethylated when the aligned converted base is T and
-methylated when it is C. Product 2 swaps mate roles. In the aligned comparison,
-the complementary G/A and G/G pairs report the same two outcomes for the
-other original strand. The Methods require the supporting base calls to meet
-Q30 and omit the terminal 12 bases. A T/T pair in product 1 preserves an
-original thymine call. The Discussion states that 5mC and 5hmC share the
-same methylated call.
-
-The pre-conversion view follows one unmodified native C in each orientation.
-It preserves the adapter and the linked protected copy as the native C becomes
-U. The same-polarity amplified descendant carries T at the selected site.
-The drawings represent conditional strand classes from Figure S1A. Exact
-commercial primer boundaries and the full adapter fold remain open.
-[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)
+The sample-to-index-set assignment, the Q5U formulation and the DTT amount are not reported. The KK2623 and sequencing-primer sequences are standard Illumina chemistry and are drawn as inferred. Byproduct classes (Supplementary Table S2) are recorded as unresolved outputs. The methyl-, carboxyl- and propargylamino-dCTP arms and the HCT116 libraries (NovaSeq X, 2 × 161, 8 index cycles) are separate preparations.

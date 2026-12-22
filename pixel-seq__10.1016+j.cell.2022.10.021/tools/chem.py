@@ -220,14 +220,15 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         geometry=PCRGeometry.unavailable(
             random_templates.state,
             reason="Denatured seed strands are copied at the grafted primers. "
-                   "The exact occupied register during surface bridge cycling remains unassigned."))
-    user = graph.input("user_enzyme", "USER enzyme in CutSmart (37 °C, 1 h)", MaterialKind.CATALYST)
+                   "The source does not describe which register is occupied during surface bridge cycling."))
+    user = graph.input("user_enzyme", "USER enzyme", MaterialKind.CATALYST)
+    user_condition = graph.input("user_enzyme_condition", "CutSmart buffer, 37 °C, 1 h", MaterialKind.CONDITION)
     released = graph.product("user_released_strands", "USER-released PS-BA(+)-anchored strands",
                              MaterialKind.WASTE)
     graph.react(
         "user_linearize", "USER-linearize the polonies at the BA(+) uracil",
         StepKind.DIGESTION,
-        ((double_polonies, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
+        ((double_polonies, InputRole.TEMPLATE), (user, InputRole.CATALYST), (user_condition, InputRole.CONDITION)),
         (polonies, released))
     graph.discard(released, "is washed away (formamide/elution buffer) before stamping")
 
@@ -258,20 +259,23 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                             MaterialKind.OLIGO)
     copy_minus = graph.input("copy_minus_primer", "copy-gel bridge-PCR minus primer",
                              MaterialKind.OLIGO)
-    copy_polymerase = graph.input("copy_polymerase", "Bst bridge amplification, 20 cycles",
+    copy_polymerase = graph.input("copy_polymerase", "Bst bridge-amplification polymerase",
                                   MaterialKind.CATALYST)
+    copy_polymerase_condition = graph.input("copy_polymerase_condition", "20 bridge-amplification cycles", MaterialKind.CONDITION)
     dense_copy = graph.product("amplified_copy", "bridge-amplified copy-gel polonies",
                                MaterialKind.MOLECULAR, state=copied.state)
     graph.react(
         "amplify_copy", "Bridge-amplify the copied barcode pattern",
         StepKind.PCR,
         ((copied, InputRole.TEMPLATE), (copy_plus, InputRole.STRUCTURAL),
-         (copy_minus, InputRole.STRUCTURAL), (copy_polymerase, InputRole.CATALYST)),
+         (copy_minus, InputRole.STRUCTURAL), (copy_polymerase, InputRole.CATALYST), (copy_polymerase_condition, InputRole.CONDITION)),
         (dense_copy,), geometry=PCRGeometry.unavailable(
             copied.state,
             reason="The surface contains a spatial family of random-barcode polonies, not one fixed amplicon."))
 
-    taqi = graph.input("taqi", "TaqI restriction endonuclease (60 °C, 1.5 h)", MaterialKind.CATALYST)
+    taqi = graph.input("taqi", "TaqI restriction endonuclease", MaterialKind.CATALYST)
+
+    taqi_condition = graph.input("taqi_condition", "60 °C, 1.5 h", MaterialKind.CONDITION)
     capture_array = graph.product(
         "capture_array", "RNA-capture polony array with exposed poly(dT)",
         MaterialKind.MOLECULAR,
@@ -282,7 +286,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                             MaterialKind.WASTE)
     graph.react("taqi_digest", "TaqI-cut copied polonies to expose poly(dT)",
                 StepKind.DIGESTION,
-                ((dense_copy, InputRole.TEMPLATE), (taqi, InputRole.CATALYST)),
+                ((dense_copy, InputRole.TEMPLATE), (taqi, InputRole.CATALYST), (taqi_condition, InputRole.CONDITION)),
                 (capture_array, cleaved))
     graph.discard(cleaved, "is released while the gel-bound poly(dT) capture array is retained")
 
@@ -290,8 +294,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                              MaterialKind.BIOLOGICAL, primary=True)
     tso = graph.input("template_switch_oligo", "template-switching oligo AAGCTGGTATCAACGCAGAGTGAATrG+GrG",
                       MaterialKind.OLIGO)
-    reverse_transcriptase = graph.input("reverse_transcriptase", "Maxima H-minus reverse transcriptase (42 °C, 1 h)",
+    reverse_transcriptase = graph.input("reverse_transcriptase", "Maxima H-minus reverse transcriptase",
                                        MaterialKind.CATALYST)
+    reverse_transcriptase_condition = graph.input("reverse_transcriptase_condition", "42 °C, 1 h", MaterialKind.CONDITION)
     barcoded_cdna = graph.product(
         "barcoded_cdna", "gel-bound spatially barcoded first-strand cDNA",
         MaterialKind.MOLECULAR,
@@ -303,11 +308,13 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "capture_rt", "Hybridize tissue RNA for 15 min, then template-switch first-strand synthesis",
         StepKind.REVERSE_TRANSCRIPTION,
         ((capture_array, InputRole.STRUCTURAL), (tissue_rna, InputRole.TEMPLATE),
-         (tso, InputRole.STRUCTURAL), (reverse_transcriptase, InputRole.CATALYST)),
+         (tso, InputRole.STRUCTURAL), (reverse_transcriptase, InputRole.CATALYST), (reverse_transcriptase_condition, InputRole.CONDITION)),
         (barcoded_cdna,))
 
-    proteinase = graph.input("proteinase_k", "proteinase K in PKD buffer (55 °C, 30 min)",
+    proteinase = graph.input("proteinase_k", "proteinase K",
                              MaterialKind.CATALYST)
+
+    proteinase_condition = graph.input("proteinase_k_condition", "PKD buffer, 55 °C, 30 min", MaterialKind.CONDITION)
     cleaned = graph.product("cleaned_cdna_gel", "washed gel carrying first-strand cDNA",
                             MaterialKind.MOLECULAR, state=barcoded_cdna.state)
     tissue_debris = graph.product("tissue_debris", "digested proteins, genomic DNA and tissue debris",
@@ -315,15 +322,16 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react(
         "tissue_cleanup", "Proteinase-K digest the tissue and wash with 2× SSC/0.1% SDS and 0.1× SSC",
         StepKind.DEPROTEINIZATION,
-        ((barcoded_cdna, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)),
+        ((barcoded_cdna, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST), (proteinase_condition, InputRole.CONDITION)),
         (cleaned, tissue_debris))
     graph.discard(tissue_debris, "is washed out of the reaction chamber while cDNA stays gel-bound")
 
     tso_primer = graph.input("tso_primer", "biotinylated TSO primer /5’BIOSG/AAGCAGTGGTATCAACGCAGAGT",
                              MaterialKind.OLIGO)
     second_polymerase = graph.input("second_strand_polymerase",
-                                    "Bst 2.0 WarmStart DNA polymerase (65 °C, 15 min)",
+                                    "Bst 2.0 WarmStart DNA polymerase",
                                     MaterialKind.CATALYST)
+    second_polymerase_condition = graph.input("second_strand_polymerase_condition", "65 °C, 15 min", MaterialKind.CONDITION)
     duplex_on_gel = graph.product(
         "gel_duplex", "gel-bound first strand paired with its second strand",
         MaterialKind.MOLECULAR,
@@ -334,7 +342,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "second_strand", "Prime second-strand synthesis with the TSO primer",
         StepKind.EXTENSION,
         ((cleaned, InputRole.TEMPLATE), (tso_primer, InputRole.STRUCTURAL),
-         (second_polymerase, InputRole.CATALYST)), (duplex_on_gel,))
+         (second_polymerase, InputRole.CATALYST), (second_polymerase_condition, InputRole.CONDITION)), (duplex_on_gel,))
 
     elution = graph.input("strand_elution", "0.08 M KOH, 10 min RT, neutralized with Tris pH 7.0",
                           MaterialKind.CONDITION)
@@ -381,8 +389,10 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         ((eluted, InputRole.TEMPLATE), (umi_primer, InputRole.STRUCTURAL),
          (extension_polymerase, InputRole.CATALYST)), (umi_cdna,))
 
-    exo = graph.input("thermolabile_exo_i", "thermolabile Exonuclease I (37 °C 4 min, 80 °C 1 min)",
+    exo = graph.input("thermolabile_exo_i", "thermolabile Exonuclease I",
                       MaterialKind.CATALYST)
+
+    exo_condition = graph.input("thermolabile_exo_i_condition", "37 °C 4 min, then 80 °C 1 min", MaterialKind.CONDITION)
     universal_source = "Published Pixel-seq STAR Methods, RNA extraction and library construction"
     exo_cleaned = graph.product(
         "exo_cleaned_cdna", "UMI-extended cDNA in the same tube after Exonuclease I",
@@ -392,7 +402,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react(
         "exo_cleanup", "Digest non-incorporated UMI primer and heat-inactivate Exonuclease I",
         StepKind.DIGESTION,
-        ((umi_cdna, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
+        ((umi_cdna, InputRole.TEMPLATE), (exo, InputRole.CATALYST), (exo_condition, InputRole.CONDITION)),
         (exo_cleaned,), source=universal_source)
     universal_forward = graph.input("universal_forward", "TSO primer (Methods: 'TSO' primer for cDNA PCR)",
                                     MaterialKind.OLIGO)
@@ -429,16 +439,19 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         ((amplified, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
          (tn5, InputRole.CATALYST)), (tagmented, tn5_losses))
     graph.mark_terminal(Terminal(tn5_losses.id, Disposition.UNRESOLVED,
-        "Other tagmented molecules may remain in the tube; their recovery is unassigned."))
+        "Other tagmented molecules may remain in the tube; the source does not describe their removal."))
 
     index_forward = graph.input("index_forward", "TruSeq libP5 primer",
                                 MaterialKind.OLIGO,
                                 state=Construct([seg("TruSeq libP5 primer", TRUSEQ_LIB_P5)]))
     reverse_ref = NEXTERA_INDEX_PRIMER.replace("[INDEX]", "N"*8)
-    index_reverse = graph.input("index_reverse", "Nextera index primer with unassigned i7 member and width",
+    index_reverse = graph.input("index_reverse", "Nextera N7xx-format i7 index primer (authors print [INDEX] only)",
                                 MaterialKind.OLIGO,
                                 state=Construct([seg("P7",il.P7,"p7"),
-                                                 role("i7 index; sequence and width unassigned"),
+                                                 seg("i7 index (8 positions inferred from the Nextera XT "
+                                                     "N7xx design; the authors print [INDEX] without a member)",
+                                                     "N" * 8, "cbc", placeholder=True, inferred=True,
+                                                     feature=feature("sample_index_i7", "sample_index", "unknown")),
                                                  seg("Nextera s7",nx.S7,"s7")]))
     index_polymerase = graph.input("index_polymerase", "Nextera XT index-PCR polymerase",
                                   MaterialKind.CATALYST)
@@ -467,8 +480,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
             pcr_template, PCRPrimer("TruSeq libP5",TRUSEQ_LIB_P5,len(retained[0].top)),
             PCRPrimer("Nextera i7 index family",reverse_ref,len(nx.S7),inferred=True),
             statement="The informative capture-side fragment offers the 23-base retained TruSeq "
-                      "primer junction and copied 15-base Nextera s7 end. The i7 member stays unassigned; "
-                      "the drawing’s eight symbolic positions do not establish its study-specific width."))
+                      "primer junction and copied 15-base Nextera s7 end. The authors print the IDT index "
+                      "primer as CAAGCAGAAGACGGCATACGAGAT[INDEX]GTCTCGTGGGCTCGG and do not list the "
+                      "index members; the eight positions follow the Nextera XT N7xx design (INFERRED)."))
     graph.mark_terminal(Terminal(uninformative.id, Disposition.UNRESOLVED,
         "Lack of both primer sites does not establish physical removal."))
     graph.sequence(library, SequencingPlan(
@@ -481,17 +495,17 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "tagmentation. The P5 end is the UMI primer's TruSeq Read 1 arm without an i5 "
         "window; only the Tn5 end carries an i7 index. An earlier repository model drew a "
         "dual-indexed Nextera library with the UMI before the barcode. The inspected author "
-        "manuscript prints neither the i7 length nor run read lengths.",
+        "manuscript prints the i7 index as [INDEX] (no member list or length) and no run read lengths.",
         AnnotationSlot.SEQUENCING))
     graph.declare_reviewed_scope((
         "stamp_gel", "random_barcode_templates", "stamp_plus_primer", "stamp_minus_primer",
-        "stamp_polymerase", "seed_polonies", "user_enzyme", "user_linearize", "copy_gel", "transfer_polymerase",
-        "stamp_transfer", "copy_plus_primer", "copy_minus_primer", "copy_polymerase",
-        "amplify_copy", "taqi", "taqi_digest", "tissue_rna", "template_switch_oligo",
-        "reverse_transcriptase", "capture_rt", "proteinase_k", "tissue_cleanup",
-        "tso_primer", "second_strand_polymerase", "second_strand", "strand_elution",
+        "stamp_polymerase", "seed_polonies", "user_enzyme", "user_enzyme_condition", "user_linearize", "copy_gel", "transfer_polymerase",
+        "stamp_transfer", "copy_plus_primer", "copy_minus_primer", "copy_polymerase", "copy_polymerase_condition",
+        "amplify_copy", "taqi", "taqi_condition", "taqi_digest", "tissue_rna", "template_switch_oligo",
+        "reverse_transcriptase", "reverse_transcriptase_condition", "capture_rt", "proteinase_k", "proteinase_k_condition", "tissue_cleanup",
+        "tso_primer", "second_strand_polymerase", "second_strand_polymerase_condition", "second_strand", "strand_elution",
         "elute", "umi_primer", "umi_extension_polymerase", "umi_extension",
-        "thermolabile_exo_i", "exo_cleanup", "universal_forward",
+        "thermolabile_exo_i", "thermolabile_exo_i_condition", "exo_cleanup", "universal_forward",
         "universal_reverse", "universal_polymerase", "universal_pcr",
         "nextera_transposome", "tn5", "tagment", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "sequencing_library",
@@ -532,7 +546,7 @@ def get():
         FINAL_CAPTION="Representative informative Pixel-seq fragment: TruSeq libP5 end, UMI-primer UMI and T7-promoter anchor, the template's 24-base polony barcode, polony sequencing-primer site and poly(T), then antisense cDNA ending at a Nextera i7 end. The i7 window length is a placeholder (INFERRED).",
         SEQ_PRIMERS=primers,
         READ_LENGTHS=None,
-        SEQUENCING_INTRO="The compatible TruSeq Read 1 starts toward the UMI, T7-promoter anchor and spatial barcode. Read 2 enters the transcript from the Nextera end. The analysis links the extracted transcript-library barcodes to a separately sequenced map of 24-base polony barcodes. The inspected manuscript describes paired-end alignment and leaves the exact per-mate trimming boundaries, run lengths and index-read acquisition unassigned.",
+        SEQUENCING_INTRO="The compatible TruSeq Read 1 starts toward the UMI, T7-promoter anchor and spatial barcode. Read 2 enters the transcript from the Nextera end. The analysis links the extracted transcript-library barcodes to a separately sequenced map of 24-base polony barcodes. The inspected manuscript describes paired-end alignment and does not state the exact per-mate trimming boundaries, run lengths or index-read acquisition.",
         SEQUENCING_ENDING="", SEQUENCING_UNAVAILABLE="",
     )
     spec.protocol_graph = lambda: _protocol_graph(final, primers)

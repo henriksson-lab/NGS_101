@@ -41,7 +41,27 @@ reverse complement of dA + the bottom oligo) 🟡.
 
 All other oligos are 10x kit reagents (ATAC Enzyme B adapters, Multiome Gel Beads,
 Pre-Amp Primers, SI-PCR Primer B, Sample Index N, cDNA Primers, GEX adaptors) whose
-sequences ChAIR does not print 🔴.
+sequences ChAIR does not print 🔴. CG000338 Rev G lists their part numbers without bases
+(reagent tables, lines 333–357, 739–759). Other 10x guides print the same part numbers,
+and the graph uses them, marked inferred (2026-12-20 prose-round pass):
+
+- 🟡 SI-PCR Primer B PN-2000128 `5′-AATGATACGGCGACCACCGAGA-3′` and Single Index Plate N
+  Set A PN-3000427 `5′-CAAGCAGAAGACGGCATACGAGAT-N8-GTCTCGTGGGCTCGG-3′`
+  (CG000496 Rev A Appendix, Sample Index PCR).
+- 🟡 cDNA Primers PN-2000089 `5′-CTACACGACGCTCTTCCGATCT-3′` and
+  `5′-AAGCAGTGGTATCAACGCAGAG-3′` (CG000331 Rev E Appendix).
+- 🟡 Dual Index Kit TT Set A PN-1000215 `5′-AATGATACGGCGACCACCGAGATCTACAC-N10-ACACTCTTTCCCTACACGACGCTC-3′`
+  and `5′-CAAGCAGAAGACGGCATACGAGAT-N10-GTGACTGGAGTTCAGACGTGT-3′` (CG000317 Rev C Appendix §3.5;
+  the earlier model used a 20-nt i7 arm, now the printed 21 nt).
+- 🟡 Adaptor Oligos PN-2000094 `5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′` and
+  `3′-TCTAGCCTTCTCG-5′` (CG000317 Rev C Appendix §3.3); no 5′ phosphate is printed. The short
+  strand's 3′ dT pairs with the end-prepared cDNA dA, so the ligation is drawn as a cohesive
+  contact.
+- 🔴 Pre-Amp Primers PN-2000271: no inspected 10x guide prints bases for this part number
+  (CG000338 Rev G reagent tables, §4.1 and Appendix). Both pre-amplification PCRs carry a
+  source-scoped `PCR_PRIMER_EXCEPTIONS` entry.
+- 🔴 ChAIR does not report which N Set A or TT Set A wells it used; the index windows stay
+  placeholders.
 
 ## Steps (Methods line 179 and SI steps; conditions 🟢)
 
@@ -111,16 +131,18 @@ The model records none of these durations.
 incubation. The copying enzymes remain part of the same loaded master
 mix. The ChAIR-DNA and cDNA PCR views reference their own recovered or
 pre-amplified preparations, before sample indexing and GEX library
-construction. Exact primer landing sites and the historical GEX kit
-geometry remain open.
+construction. The DNA and cDNA intermediates are traced as barcode and insert
+roles, so the printed primers are assigned without drawn binding sites; only the TT
+Set A i7 contact on the ligated adaptor strand is placed.
 
-The ChAIR-RNA workflow follows Supplementary Information steps 78–81 through combined fragmentation and end preparation, SPRI size selection, adapter ligation, cleanup, sample-index PCR and final recovery. The dA-tailed duplex shows the expected local end class. The ligation panel shows the Adaptor Oligos stock (PN-2000094 in Rev G) and retains the cDNA duplex in the representative pre-indexing product. The exact study kit revision, ordered oligos, sealed junctions and primer occupancy remain open. [10x CG000338 Rev G, section 7](https://cdn.10xgenomics.com/image/upload/v1728078404/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevG.pdf.pdf)
+The ChAIR-RNA workflow follows Supplementary Information steps 78–81 through combined fragmentation and end preparation, SPRI size selection, adapter ligation, cleanup, sample-index PCR and final recovery. The dA-tailed duplex shows the expected local end class. The ligation panel shows the Adaptor Oligos PN-2000094 strands as printed in CG000317 Rev C and seals the long strand to the cDNA 3′ dA and the short strand's 3′ dT to the cDNA 5′ end. ChAIR does not state which CG000338 revision it followed. [10x CG000338 Rev G, section 7](https://cdn.10xgenomics.com/image/upload/v1728078404/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevG.pdf.pdf)
 
 The Rev G guide's p. 19 diagram places the Read 2-side tract on the
 GEX duplex before sample-index PCR. The representative ChAIR-RNA view
-uses the tract from the guide's final-library appendix, p. 80, with
-the intervening junction unassigned. This assignment remains inferred
-because the study cites CG000338 without a revision.
+uses the printed PN-2000094 long strand (CG000317 Rev C §3.3), which equals the
+Read 2-side tract of the Rev G final-library appendix, p. 80, ligated directly to the
+cDNA 3′ dA. This assignment remains inferred because the study cites CG000338 without
+a revision and does not reprint the adaptor.
 
 ### RNA library size selection
 

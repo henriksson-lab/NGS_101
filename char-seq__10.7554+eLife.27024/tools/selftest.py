@@ -24,11 +24,23 @@ if have(c,article,label="published sequencing statement"):
     c("defining single-end acquired length",P.READ_LENGTHS,{"Read 1":int(match.group(1))} if match else {})
 
 graph = P.protocol_graph()
-retained = graph.materials["submitted_library"].state
 library = graph.sequencing["submitted_library"].library
-retained_insert = tuple(part for part in retained.strands["top"].segs if not part.is_role_token())
-c("sequencing reference carries the same bridge-bearing insert as the retained product",
+opened = graph.materials["washed_opened_library"].state
+retained_insert = tuple(part for part in opened.strands["top"].segs
+                        if not part.is_role_token() and not part.name.startswith("upper "))
+c("sequencing reference carries the same bridge-bearing insert as the opened contact",
   tuple(library.segments[2:2 + len(retained_insert)]), retained_insert)
+c("the candidate ends remain on the material from PCR1 through submission",
+  tuple(graph.materials[key].state for key in ("pcr1", "production_aliquot", "pcr2_product",
+                                               "polished_eluate", "submitted_library")),
+  (library,) * 5)
+c("the two final ends follow the Universal and Indexing orders",
+  (library.top().startswith(P.NEB_UNIVERSAL),
+   library.top().endswith(P.revcomp(P.NEB_INDEX_FAMILY))), (True, True))
+c("vendor primer suffixes follow the candidate opened hairpin arms",
+  (P.NEB_UNIVERSAL.endswith(P.il.NEBNEXT_ARM_READ1),
+   P.NEB_INDEX_ARM.endswith(P.revcomp("A" + P.il.NEBNEXT_ARM_READ2))),
+  (True, True))
 repaired = graph.materials["repaired_contacts"].state
 tailed = graph.materials["tailed_contacts"].state
 c("end repair preserves the retained insert before adapter attachment",
@@ -36,4 +48,7 @@ c("end repair preserves the retained insert before adapter attachment",
 c("opposite dA overhangs",
   [(end.strand, end.polarity, tailed.strands[end.strand].segs[-1].top) for end in tailed.overhangs],
   [("top", "3-prime", "A"), ("bottom", "3-prime", "A")])
+c("USER-opened forks carry the NEBNext arms on both strands",
+  [opened.strands[k].segs[0].top + opened.strands[k].segs[1].top for k in ("top", "bottom")],
+  [P.il.NEBNEXT_ARM_READ1] * 2)
 c.report()

@@ -59,19 +59,22 @@ def render():
                    caption="Inferred ICICLE ATAC library from the ATAC-directed aliquot. "
                            "Read 2 enters the genomic insert. The 16-base cell barcode and "
                            "12-base UMI split is inferred from the v3.1 scaffold."),
-        '<p>Index 1 separates samples in each library. The source reports the antibody '
-        'read and its i7 acquisition. Their loaded primer placements remain open.</p>',
+        sp.diagram(adt.library, adt.primers,
+                   caption="Inferred ICICLE antibody-tag library from the ADT-directed aliquot. "
+                           "Index 1 and Read 2 use inferred TruSeq Small RNA contacts on the printed ADT-i7 arm."),
+        '<p>Index 1 separates samples in each library. For the antibody-tag library the source '
+        'names a TruSeq small RNA/i7 Read 2 site; the printed ADT-i7 arm forms the standard '
+        'TruSeq Small RNA index and Read 2 contacts, drawn as inferred.</p>',
         '<h2>From the barcoded GEM to the ATAC library</h2>',
         '<p>Gap filling creates the poly(A) interval that accepts the bead oligo on '
         'the selected ATAC fragment. Bead-primed copying gives both molecular classes their cell identifiers. '
         'After recovery and selection, separate aliquots supply the ATAC and antibody indexing PCRs.</p>',
         workflow_panel(atac_walkthrough(graph)),
-        '<details><summary>Antibody-tag library structure, indexing and reads</summary>',
-        sp.diagram(adt.library, adt.primers,
-                   caption="Inferred ICICLE antibody-tag library from the ADT-directed aliquot. "
-                           "Only the Read 1 contact is drawn."),
+        '<details><summary>Antibody-tag library indexing PCR and primer sites</summary>',
         info(adt.limitation),
-        sp.read_spec_table(M.READ_SPECS["Antibody-tag library"], sp.PARTIAL_GEOMETRY_NOTE),
+        sp.section(adt.library, adt.primers, required_roles=adt.required_roles,
+                   read_lengths=adt.read_lengths, read_uses=adt.read_uses,
+                   unplaced_reads=adt.unplaced_reads, unassigned_roles=adt.unassigned_roles),
         workflow_panel(workflow_from_protocol_graph(
             graph, "adt_spri_kept", stop_steps={"split"})),
         '</details>',

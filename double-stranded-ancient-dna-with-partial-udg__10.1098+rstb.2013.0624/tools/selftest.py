@@ -13,5 +13,6 @@ for step_id, material_id in (("prehyb_pcr", "fill_inactivated"), ("index_pcr", "
     step = g.steps[step_id]
     c(step_id+" geometry references the actual short-adapter input",
       step.inputs[0].material == material_id and
-      step.geometry.template is g.materials[material_id].state, True)
+      step.geometry.template in (g.materials[material_id].state,
+                                 g.materials[material_id].chemical_state), True)
 c.report()

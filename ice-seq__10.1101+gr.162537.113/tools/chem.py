@@ -14,9 +14,10 @@ import seqprimers as sp
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole,
-                            MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, Terminal, StepKind)
+                            MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, Terminal, StepKind,
+                            SourceCoverage, SourceClaim, SourceDiscrepancy)
 from protocol_model import molecule, role
-from protocol_views import deposited_read_layouts, render_annotations
+from protocol_views import SequencingReadout, deposited_read_layouts, render_annotations
 
 PAGE_FILE = "ice-seq.html"
 SOURCE = "Sakurai et al., doi:10.1101/gr.162537.113, Methods: ICE-seq, Fig. 1B and Supplementary Methods"
@@ -130,13 +131,13 @@ def protocol_graph():
     fragmented = prep_step("fragment_rna", "Fragment control RNA", rna, StepKind.FRAGMENTATION,
                             (("buffer", "Fragmentation buffer", MaterialKind.CONDITION, InputRole.CONDITION),))
     stop_source = SOURCE + "; Supplementary Methods, ICE-seq fragmentation and first-strand preparation"
-    stopped = prep_step("stop_fragmentation", "Add fragmentation stop solution and chill on ice",
+    stopped = prep_step("stop_fragmentation", "Stop RNA fragmentation",
                         fragmented, StepKind.QUENCHING,
                         (("solution", "Fragmentation stop solution from the published recipe",
                           MaterialKind.CONDITION, InputRole.CONDITION),), authority=stop_source)
     recovered = prep_step("recover_rna", "Recover RNA by ethanol precipitation", stopped, StepKind.CLEANUP,
                            (("ethanol", "Ethanol precipitation conditions", MaterialKind.CONDITION, InputRole.CONDITION),))
-    primed = prep_step("anneal_random_primer", "Heat RNA with random primer and chill on ice",
+    primed = prep_step("anneal_random_primer", "Anneal the random primer to the RNA fragments",
                        recovered, StepKind.HYBRIDIZATION, (
                            ("primer", "Random primer", MaterialKind.OLIGO, InputRole.STRUCTURAL),
                            ("program", "65 °C incubation and ice chill", MaterialKind.CONDITION, InputRole.CONDITION)),
@@ -163,7 +164,7 @@ def protocol_graph():
                 ((rna_template, InputRole.TEMPLATE), (retained_primer, InputRole.STRUCTURAL),
                  (enzyme, InputRole.CATALYST)), (first,), source=stop_source)
     prep_scope.extend(("first_strand_inventory", enzyme.id, "first_strand"))
-    heated = prep_step("finish_first_strand", "Heat the first-strand reaction at 70 °C before second-strand reagents",
+    heated = prep_step("finish_first_strand", "Heat-inactivate the first-strand reaction before second-strand synthesis",
                        first, StepKind.THERMAL_TREATMENT,
                        (("heat", "70 °C for 15 minutes followed by 4 °C hold",
                          MaterialKind.CONDITION,InputRole.CONDITION),), authority=stop_source)
@@ -192,7 +193,7 @@ def protocol_graph():
         dry = prep_step("dry_" + key, "Dry the recovered cDNA eluate", eluate,
                         StepKind.GENERIC, (), state=eluate.state,
                         authority=recovery_source, changes_molecule=False)
-        return prep_step("redissolve_" + key, f"Dissolve the dried cDNA in {volume} µL water",
+        return prep_step("redissolve_" + key, "Redissolve the dried cDNA in water",
                          dry, StepKind.GENERIC,
                          (("water", f"{volume} µL water", MaterialKind.CONDITION, InputRole.CONDITION),),
                          state=dry.state, authority=recovery_source, changes_molecule=False)
@@ -275,7 +276,7 @@ def protocol_graph():
                       MaterialKind.CONDITION, InputRole.CONDITION)),
                     state=adapted.state, authority=SOURCE + "; " + PE_PREP)
     concentrated_ligation = prep_step(
-        "concentrate_ligation", "Concentrate the adapter-ligation eluate to 10 µL before the first gel",
+        "concentrate_ligation", "Concentrate the adapter-ligated cDNA before the first gel",
         dna, StepKind.GENERIC, (), state=dna.state, changes_molecule=False)
     graph.declare_reviewed_scope(prep_scope, SOURCE + "; " + PE_PREP)
     first_eluate = recover_gel(graph, "before_pcr", concentrated_ligation,
@@ -340,7 +341,7 @@ def protocol_graph():
                               MaterialKind.MOLECULAR, state=amplified.state)
     excluded = graph.product("post_pcr_excluded", "Material outside the recovered cDNA fraction",
                              MaterialKind.WASTE)
-    graph.react("recover_pcr", "Recover amplified cDNA in the reported 50 µL eluate", StepKind.CLEANUP,
+    graph.react("recover_pcr", "Recover the amplified cDNA", StepKind.CLEANUP,
                 ((amplified,InputRole.TEMPLATE),(post_pcr_recovery,InputRole.SELECTION)),
                 (recovered,excluded), changes_molecule=False,source=pcr_source)
     graph.discard(excluded, "Only the source recovered fraction is carried into concentration.")
@@ -395,10 +396,12 @@ def protocol_graph():
     graph.sequence(sequenced, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
-        read_uses={
-            "Read 1": "Map the first mate to the references for candidate RNA-editing analysis.",
-            "Read 2": "Map the second mate to the references for candidate RNA-editing analysis.",
-        },
+        library=sequencing_stock.state,
+        primers=(
+            sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
+            sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),
+        ),
+        read_uses={"Read 1": "include", "Read 2": "include"},
         deposited_reads=(DepositedReadLayout(
             "DRR001622", (("Read 1", 76), ("Read 2", 76)),
             "https://www.ncbi.nlm.nih.gov/sra/DRR001622",
@@ -424,44 +427,71 @@ def protocol_graph():
         "sequencing_geometry", "Historical Genome Analyzer II loading and read template",
         "The selected untreated library has 11 lanes of paired 75-base reads. The "
         "run-specific template and primer contacts remain unassigned."))
+    # 2026-12-20 user rule: standard Illumina PE adapter, PCR Primer 1.0/2.0 and
+    # PE sequencing primers may be drawn from an authoritative vendor document,
+    # marked inferred, with the study's kit named. The study changes only the PCR
+    # cycle number, which does not change the drawn geometry.
+    graph.cover_source_item(SourceCoverage(
+        "geometry", "modelled", "ligate_adaptors",
+        "Study-named Illumina PE adapter mix and PCR Primers 1.0/2.0 are standard vendor "
+        "chemistry. The legacy Illumina PE oligo table supplies the inferred adapter and "
+        "primer orders; the study modifies only cycle number."))
+    graph.cover_source_item(SourceCoverage(
+        "sequencing_geometry", "modelled", "acquisition_input",
+        "Genome Analyzer II paired-end reads use the standard Illumina PE Read 1 and Read 2 "
+        "sequencing primers on the PE adapter arms; drawn as inferred vendor chemistry."))
+    graph.annotate(SourceDiscrepancy(
+        "acquisition_input", "Reported read length versus archived mates",
+        (SourceClaim("Published Supplemental Methods, Read mapping and data processing; "
+                     "Methods, Illumina sequencing",
+                     "Paired 75-nt reads from each end on Genome Analyzer II."),
+         SourceClaim("DDBJ/SRA DRR001622 run XML (submission DRA000478)",
+                     "Both deposited mates are 76 bases on Genome Analyzer IIx.")),
+        "The read table uses the published 75-base analysis length and lists the archived "
+        "76-base mates separately.",
+        "A 76-cycle run with a final base dropped before analysis would explain both values, "
+        "but neither source states the cycle program.",
+        "The programmed cycle count and the run-to-lane crosswalk remain open.",
+        slot=AnnotationSlot.AFTER_WORKFLOW))
     return graph
 
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing["acquisition_input"]
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     return "\n".join([
-        head("ICE-seq"), '<main class="wrap"><h1>ICE-seq</h1>',
+        head("ICE-seq"), f'<main class="wrap"{complete}><h1>ICE-seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 and Read 2 map opposite ends of a human-brain cDNA fragment. '
-        'The untreated library supplies the A-to-G mismatch signal. The separate '
-        'treated libraries show whether chemistry suppresses that signal at candidate editing sites.</p>',
-        sp.read_spec_table((
-            sp.read_spec(role, plan.read_lengths[role], 'Genomic alignment of one untreated '
-                         'cDNA fragment end', 'include')
-            for role in plan.acquired_roles
-        ), plan.limitation),
-        sp.diagram(graph.materials["acquisition_input"].state, (
-            sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
-            sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),
-        ), caption="INFERRED — legacy PE primers contact opposite ends of the reference insert."),
-        '<h2>From the first gel recovery to the sequenced library</h2>',
-        info("INFERRED — the displayed legacy PE amplicon is a reference. The study uses "
-             "20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
+        info("Untreated human-brain RNA (CE−) is fragmented, copied into double-stranded cDNA "
+             "and made into a paired-end Illumina library. Mismatches between the untreated "
+             "library and the separately prepared cyanoethylated libraries locate inosine. "
+             "INFERRED — adapter, PCR primer and sequencing primer bases come from Illumina's "
+             "legacy PE oligo table for the study-named PE adapter mix and PCR Primers 1.0 and 2.0. "
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
+        '<h2>From adapter ligation to the sequenced library</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "acquisition_input", stop_steps={"resuspend_before_pcr"})),
-        '<details><summary>Reported reads, archived run and legacy primer contacts</summary>',
-        deposited_read_layouts(plan), info(SOURCE),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details>',
-        '<details><summary>Full untreated library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input")),
+            graph, "acquisition_input", stop_steps={"ligate_adaptors"},
+            omit_unchanged={"concentrate_ligation", "resuspend_before_pcr", "recover_pcr",
+                            "recover_and_concentrate_pcr", "allocate_control_lanes"}),
+            caption="Untreated CE− library: dA-tailed cDNA through adapter ligation, two 300-bp "
+                    "selections and PCR"),
+        '<details><summary>RNA fragmentation, cDNA synthesis and end preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input"),
+                       caption="Full untreated library preparation from control RNA"),
         '</details>',
         '<details><summary>Independent size and quality assessment</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "bioanalyzer_checked", stop_steps={"allocate_bioanalyzer"}), reference=True),
         '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        SequencingReadout(
+            "acquisition_input",
+            note="Read 1 and Read 2 map opposite ends of one human-brain cDNA fragment. The "
+                 "untreated library supplies the A-to-G mismatch signal; the treated libraries "
+                 "show whether cyanoethylation suppresses it at candidate editing sites.",
+            caption="INFERRED — legacy PE primers on opposite ends of the representative library",
+        ).render(graph),
+        '<details><summary>Source scope</summary>', info(SOURCE), '</details>',
         "</main>",
     ])
 
@@ -477,5 +507,5 @@ def selftest():
           graph.steps["after_pcr"].inputs[0].material, "concentrated_pcr_product")
     check("The recovered band is physically separate from gel remainder",
           graph.terminals["after_pcr_remainder"].disposition, Disposition.DISCARD)
-    check("Private preview lacks a publication marker", "data-protocol-complete=" in render_page(), False)
+    check("Publishable graph carries the completion marker", "data-protocol-complete=" in render_page(), True)
     check.report()

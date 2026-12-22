@@ -7,15 +7,17 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Scene, Segment, feature, protocol_graph_panels, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, protocol_graph_panels, revcomp
 from cohesive_assembly import FivePrimeFragment
 from page import head, info
-from pcr import PCRGeometry
+from illumina import P5, P7
+import nextera as nx
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole as R, MaterialKind as K, MolecularRelation,
                             DepositedReadLayout, Disposition, ProtocolGraph, SequencingPlan,
                             StepKind as S, Terminal)
 from protocol_model import closed_circle, role
-from protocol_views import OligoEntry, OligoSection, assemble_page, deposited_read_layouts
+from protocol_views import OligoEntry, OligoSection, SequencingReadout, SourceRead, assemble_page
 import seqprimers as sp
 
 TITLE = "DIMPLE — Kir2.1 sublibrary assembly and sequencing"
@@ -44,6 +46,24 @@ SPECS = (
 )
 
 
+# Representative Kir2.1 oligo per sublibrary (first member in Additional file 1, the published OLS pool
+# csv) and primer landing windows on the Kir2.1 reference CDS (Additional file 4). The oligo ends,
+# BsaI spacers, overlaps and buffers are read from the member; the variant region is member-specific.
+# (sublibrary: member, left buffer, left spacer, left overlap, right overlap, right spacer, right buffer,
+#  (inverse-PCR forward anneal length, gene window) or None, (reverse anneal length, window) or None)
+REPRESENTATIVE = {
+    1: ('Kir21_DMS-1_Gly2Cys', 'CCGGCA', 'C', 'CTCA', 'AGAT', 'G', 'TGATTTCAGC', (21, 'AGATGGCCACTGTAATGTGCAGTTCATAAACGTGGGG'), None),
+    2: ('Kir21_DMS-2_Lys49Cys', 'ATA', 'C', 'CGCT', 'CTGC', 'G', 'GT', (21, 'CTGCGTTTTTTGGTTGATCGCTTTGTTGCATGGAGAT'), (16, 'GGTGCATACCCGCCAACAGTGCCGGTCACGCT')),
+    3: ('Kir21_DMS-3_Phe99Cys', 'CACT', 'C', 'TGGC', 'CACT', 'G', 'CTACTGA', (19, 'CACTATCGGATACGGGTTCCGATGCGTCACAGACG'), (19, 'GGTTATTTTTTGTCTCGCCTTCGTACTGTCTTGGC')),
+    4: ('Kir21_DMS-4_Gln148Cys', 'CA', 'C', 'ATCG', 'TGAG', 'G', 'AAGGG', (26, 'TGAGACATTGGTTTTCAGTCACAACGCTGTGATTGCCATGAG'), (23, 'AAGTAAATTCCTTTACCGCAGCTTTCCTTTTCTCTATCG')),
+    5: ('Kir21_DMS-5_Arg197Cys', 'GGTACT', 'C', 'CCCA', 'AGAA', 'G', 'CT', (23, 'AGAAGGAGAGTACATACCACTCGATCAGATTGATATCAA'), (20, 'TCATTGGGGCCGTGATGGCAAAAATGGCTAAGCCCA')),
+    6: ('Kir21_DMS-6_Thr245Cys', 'TGATTG', 'C', 'TCAC', 'CATC', 'G', 'GA', (22, 'CATCGACAACGCTGATTTCGAAATTGTCGTTATACTGG'), (22, 'CGTAGAGGCCCATGTACGAGCACAACTGCTGAAATCAC')),
+    7: ('Kir21_DMS-7_Gln293Cys', 'GACAC', 'C', 'CTCT', 'GCAC', 'G', 'CCCGAA', (27, 'GCACTATTATAAGGTCGACTACTCTAGGTTCCACAAAACATAC'), (25, 'CGTCCACGAGATTGATGAGGATTCTCCTCTTTATGACCTCT')),
+    8: ('Kir21_DMS-8_Glu341Cys', 'GCTTCT', 'C', 'TTGT', 'CACA', 'G', 'TTGGTAA', (26, 'CACATCAAAGGAAGAAGAAGAAGATTCAGAGAACGGAGTTCC'), (22, 'TGAAATCCTTTGGGGCCATCGCTACGAACCTGTCTTGT')),
+    9: ('Kir21_DMS-9_Ala389Cys', 'GAT', 'C', 'AACG', 'GAGA', 'G', 'CAC', None, (25, 'GTACATTCTGTCTAACGCAAACTCTTTCTGTTACGAGAACG')),
+}
+
+
 def bp(name, sequence, **kw):
     return Segment(name, sequence, **kw)
 
@@ -56,12 +76,41 @@ def handle(number, side, sequence):
 
 
 def oligo_architecture(number, forward, reverse):
-    return Construct((handle(number, "forward", forward), role("left variable length buffer"),
-        bp("left BsaI recognition", BSAI), role("left source cut spacer and fusion unassigned"),
-        role("left unmutated overlap", length_bp=4), role(f"subpool{number} variant-bearing gene region"),
-        role("right unmutated overlap", length_bp=4), role("right source fusion and cut spacer unassigned"),
-        bp("right BsaI recognition", revcomp(BSAI)), role("right variable length buffer"),
-        handle(number, "reverse", revcomp(reverse))), f"subpool{number} oligo architecture")
+    member, lbuf, lsp, lov, rov, rsp, rbuf = REPRESENTATIVE[number][:7]
+    return Construct((handle(number, "forward", forward), bp("left variable length buffer", lbuf),
+        bp("left BsaI recognition", BSAI), bp("left BsaI cut spacer", lsp),
+        bp("left overlap", lov), role(f"{member} variant-bearing gene region; member-specific"),
+        bp("right overlap", rov), bp("right BsaI cut spacer", rsp),
+        bp("right BsaI recognition", revcomp(BSAI)), bp("right variable length buffer", rbuf),
+        handle(number, "reverse", revcomp(reverse))), f"subpool{number} oligo ({member})")
+
+
+def reference_template(number):
+    """Reference-gene windows where the two inverse-PCR primers land (Additional file 4 CDS)."""
+    fwd, rev = REPRESENTATIVE[number][7:9]
+    middle = role("remaining Kir2.1 gene and source vector")
+    parts = [bp("reference gene window at the forward primer", fwd[1], inferred=True) if fwd else
+             role("source vector beside the gene; sequence not printed"), middle,
+             bp("reference gene window at the reverse primer", rev[1], inferred=True) if rev else
+             role("source vector beside the gene; sequence not printed")]
+    return Construct(tuple(parts), f"subpool{number} reference template")
+
+
+def backbone_geometry(number, gf, gr):
+    fwd, rev = REPRESENTATIVE[number][7:9]
+    template = reference_template(number)
+    scope = ("Primer landings are read on the Kir2.1 reference CDS of Additional file 4, taken as the "
+             "template vector's gene (INFERRED from the exact matches); the 5′ BsaI tails are not annealed. ")
+    forward = PCRPrimer(f"s{number} inverse-PCR forward", gf, anneal_nt=fwd[0]) if fwd else None
+    reverse = PCRPrimer(f"s{number} inverse-PCR reverse", gr, anneal_nt=rev[0]) if rev else None
+    if forward and reverse:
+        return PCRGeometry.exact(template, forward, reverse, statement=scope +
+            "The vector between the two gene windows is not printed.")
+    if forward:
+        return PCRGeometry.single_contact(template, forward, strand="bottom", statement=scope +
+            "The reverse primer's annealing 3′ portion lies in the source vector, whose sequence is not printed.")
+    return PCRGeometry.single_contact(template, reverse, strand="top", statement=scope +
+        "The forward primer's annealing 3′ portion lies in the source vector, whose sequence is not printed.")
 
 
 def backbone_fragment(number, forward, reverse):
@@ -82,7 +131,7 @@ class SourceAssemblyGeometry:
     backbone: FivePrimeFragment | None = None
     availability = "unavailable"
     ready_label = "source-scoped assembly inputs"
-    action_label = "Present source inputs without inventing unassigned ends"
+    action_label = "Show only the source-defined ends"
 
     def rows(self):
         rows = self.backbone.rows() if self.backbone is not None else []
@@ -111,26 +160,59 @@ def pool_view(products):
     return Drawing(tuple(rows))
 
 
+INDEX_SOURCE = (
+    "Macdonald et al., 2023, Methods, sequencing-library preparation. "
+    "Illumina Adapter Sequences #1000000002694 v11, pp. 3–4, "
+    "Nextera transposase adapters and IDT Nextera DNA UD index primers."
+)
+
+
+def index_family(side, cap, anneal):
+    return Construct((
+        bp("P" + side, cap, tag="p" + side, inferred=True),
+        bp("sample i" + side, "N" * 10, tag="idx", placeholder=True, inferred=True,
+           feature=feature("dimple.i" + side, "sample_index", "unknown")),
+        bp("Nextera S" + side, anneal, tag="r1" if side == "5" else "r2", inferred=True),
+    ), name="P" + side + " IDT Nextera UD primer family")
+
+
+I5 = index_family("5", P5, nx.S5)
+I7 = index_family("7", P7, nx.S7)
+INSERT = bp("Kir2.1 variant-bearing interval", "X" * 24, placeholder=True, inferred=True,
+            note="Display width only. Fragment coordinates and size vary.")
+
+
 def indexed_family():
-    return Construct((role("kit-derived left library adapter; sequence unassigned"),
-        role("sample i5", molecular_feature=feature("dimple.i5", "sample_index", "unknown",
-             note="IDT for Illumina UD index; exact product/version, length and sample value unassigned.")),
-        role("tagmented Kir2.1 variant-bearing fragment; endpoints unassigned"),
-        role("sample i7", molecular_feature=feature("dimple.i7", "sample_index", "unknown",
-             note="Partner UD index; no index length is inferred from the kit family name.")),
-        role("kit-derived right library adapter; sequence unassigned")), "indexed fragment family")
+    return Construct((
+        *I5.segments,
+        bp("left mosaic end", nx.ME, tag="me", inferred=True),
+        INSERT,
+        bp("right mosaic end reverse complement", revcomp(nx.ME), tag="me", inferred=True),
+        *complement_segments(I7.segments),
+    ), "Inferred IDT Nextera UD-indexed Kir2.1 fragment")
+
+
+def tagmented_view():
+    tagged = Scene()
+    tagged.strand("S5 transfer", [I5.segments[-1],
+                  bp("left mosaic end", nx.ME, tag="me", inferred=True),
+                  role("S5-bearing Kir2.1 strand")])
+    tagged.strand("S7 transfer", [I7.segments[-1],
+                  bp("right mosaic end", nx.ME, tag="me", inferred=True),
+                  role("opposite S7-bearing Kir2.1 strand")])
+    return tagged
 
 
 def protocol_graph():
     if [row[0] for row in SPECS] != list(range(1, 10)):
         raise ValueError("published Kir2.1 inventory must contain its nine distinct sublibraries")
     g = ProtocolGraph(TITLE, authority=SOURCE)
-    ols = g.input("ols", "source Kir2.1 oligo pool; concrete member sequences unassigned", K.OLIGO, primary=True)
-    reference = g.input("reference", "source Kir2.1 template vector; full sequence unassigned", K.MOLECULAR,
+    ols = g.input("ols", "Kir2.1 oligo-library-synthesis pool (members listed in Additional file 1)", K.OLIGO, primary=True)
+    reference = g.input("reference", "source Kir2.1 template vector (vector sequence not printed; gene as in Additional file 4)", K.MOLECULAR,
                         state=Construct((role("Kir2.1 source vector"),)))
     polymerase = g.input("primestar", "PrimeStar GXL", K.CATALYST)
     bsai = g.input("bsai", "BsaI-HF v2 Golden Gate mixture", K.CATALYST)
-    ligase = g.input("ligation", "source assembly ligation component; identity unassigned", K.CATALYST)
+    ligase = g.input("ligation", "T4 DNA ligase of the NEB Golden Gate Assembly Mix (E1601S, BsaI)", K.CATALYST)
     cleanup = g.input("cleanup", "source Zymo DNA cleanup", K.SELECTION)
     gel = g.input("gel", "source gel isolation", K.SELECTION)
     kan = g.input("kanamycin", "source kanamycin clone selection", K.SELECTION)
@@ -145,8 +227,11 @@ def protocol_graph():
         amplified = g.product(prefix + "_oligo_amp", oligo.name, K.MOLECULAR, state=oligo)
         g.react(prefix + "_oligo_pcr", "Amplify " + prefix + " with its sublibrary handles", S.PCR,
                 [(ols, R.TEMPLATE), (of_node, R.STRUCTURAL), (or_node, R.STRUCTURAL), (polymerase, R.CATALYST)],
-                [amplified], geometry=PCRGeometry.unavailable(oligo,
-                    reason="Table S3 assigns the handles; concrete Kir2.1 oligo members, buffering lengths and target-site coordinates are unassigned. Figure S2 supplies the generic architecture only."))
+                [amplified], geometry=PCRGeometry.exact(oligo,
+                    PCRPrimer(prefix + " oligo forward", of, anneal_nt=len(of)),
+                    PCRPrimer(prefix + " oligo reverse", orev, anneal_nt=len(orev)),
+                    statement="Table S3 handles anneal at the two ends of the representative oligo member "
+                              "(Additional file 1); all members of a sublibrary share them."))
         clean = g.product(prefix + "_oligo_clean", prefix + " purified oligo amplicon", K.MOLECULAR, state=oligo)
         waste = g.product(prefix + "_oligo_waste", prefix + " unretained oligo-PCR material", K.WASTE)
         g.react(prefix + "_oligo_cleanup", "Purify " + prefix + " oligo PCR", S.CLEANUP,
@@ -158,8 +243,7 @@ def protocol_graph():
         backbone = g.product(prefix + "_gene_amp", backbone_amp.name, K.MOLECULAR, state=backbone_amp)
         g.react(prefix + "_gene_pcr", "Make the matching " + prefix + " backbone by inverse PCR", S.PCR,
                 [(reference, R.TEMPLATE), (gf_node, R.STRUCTURAL), (gr_node, R.STRUCTURAL), (polymerase, R.CATALYST)],
-                [backbone], geometry=PCRGeometry.unavailable(backbone_amp,
-                    reason="Primer-written terminal sequences are known; full reference-vector identity and primer landing coordinates remain unassigned."))
+                [backbone], geometry=backbone_geometry(number, gf, gr))
         gene_clean = g.product(prefix + "_gene_clean", prefix + " gel-purified backbone PCR", K.MOLECULAR, state=backbone_amp)
         gene_waste = g.product(prefix + "_gene_waste", prefix + " unselected backbone-PCR material", K.WASTE)
         g.react(prefix + "_gene_cleanup", "Gel-isolate " + prefix + " backbone PCR", S.SELECTION,
@@ -168,19 +252,19 @@ def protocol_graph():
         g.discard(gene_waste, "Material outside the selected backbone band; no efficiency is inferred.")
         fragment = backbone_fragment(number, gf, gr)
         released_backbone = g.product(prefix + "_backbone", fragment.name, K.MOLECULAR, state=fragment, chemical_state=fragment)
-        insert = g.product(prefix + "_insert", prefix + " selected variant-bearing insert, ends unassigned", K.MOLECULAR,
-                           state=Construct((role("selected variant-bearing region; terminal sequences unassigned"),)))
+        insert = g.product(prefix + "_insert", prefix + " selected variant-bearing insert, ends carry member-specific overlaps", K.MOLECULAR,
+                           state=Construct((role("selected variant-bearing region; sublibrary overlaps and member-specific bases"),)))
         terminals = g.product(prefix + "_terminal_waste", prefix + " discarded handles/buffers/terminal fragments", K.WASTE)
         g.react(prefix + "_cut", "Release the paired " + prefix + " BsaI assembly substrates", S.DIGESTION,
                 [(clean, R.TEMPLATE), (gene_clean, R.TEMPLATE), (bsai, R.CATALYST)], [released_backbone, insert, terminals])
-        g.discard(terminals, "Amplification handles, variable external buffers and recognition-site terminal material stay outside the intended transferred variant region; exact fragment sequences are unassigned.")
+        g.discard(terminals, "Amplification handles, variable external buffers and recognition-site terminal material stay outside the intended transferred variant region; the discarded fragments are member-specific buffers and handles.")
         product = expected_product(number, fragment)
         joined = g.product(prefix + "_joined", "INFERRED insert junctions — " + product.name, K.MOLECULAR,
                            state=closed_circle(product.name, tuple(product)), chemical_state=product)
         g.react(prefix + "_join", "INFERRED insert junctions — assemble " + prefix, S.LIGATION,
                 [(released_backbone, R.TEMPLATE), (insert, R.STRUCTURAL), (ligase, R.CATALYST)], [joined],
-                geometry=SourceAssemblyGeometry("Variant-bearing oligo insert: actual terminal sequence unassigned",
-                    "Table S3 defines backbone primer-written ends. Compatible insert junctions are intended/inferred until actual Kir2.1 oligos and the full template map are assigned; no complete assembly-product relation is claimed.", fragment))
+                geometry=SourceAssemblyGeometry("Variant-bearing oligo insert: ends are the member-specific overlaps",
+                    "Table S3 defines backbone primer-written ends. Compatible insert junctions are intended/inferred; the oligo members are member-specific and the vector map is not printed, so no complete assembly-product relation is claimed.", fragment))
         retained = g.product(prefix + "_selected", "INFERRED insert junctions — selected " + prefix + " plasmid class", K.MOLECULAR,
                              state=joined.state, chemical_state=product)
         rejected = g.product(prefix + "_clone_waste", prefix + " unselected clone material", K.WASTE)
@@ -192,11 +276,11 @@ def protocol_graph():
     g.react("pool_sublibraries", "INFERRED insert junctions — pool separately constructed sublibraries", S.POOL,
             [(p, R.TEMPLATE) for p in selected], [pooled], changes_molecule=False)
     bsm = g.input("bsmbi", "source BsmBI transfer", K.CATALYST)
-    recipient = g.input("landing_recipient", "source landing-pad-compatible recipient; sequence/ends unassigned", K.MOLECULAR,
+    recipient = g.input("landing_recipient", "source landing-pad-compatible recipient (Methods name the BsmBI transfer; recipient map not printed)", K.MOLECULAR,
                          state=Construct((role("source landing-pad recipient"),)))
-    transfer = g.product("transfer_donor", "BsmBI-released donor classes, exact ends unassigned", K.MOLECULAR,
+    transfer = g.product("transfer_donor", "BsmBI-released donor classes (ends not printed for Kir2.1)", K.MOLECULAR,
                          state=Construct((role("source variant-bearing transfer donor"),)))
-    opened_recipient = g.product("transfer_recipient", "BsmBI-opened recipient, exact ends unassigned", K.MOLECULAR,
+    opened_recipient = g.product("transfer_recipient", "BsmBI-opened recipient (ends not printed for Kir2.1)", K.MOLECULAR,
                          state=Construct((role("source opened transfer recipient"),)))
     transfer_waste = g.product("transfer_waste", "unretained transfer-backbone/cassette material", K.WASTE)
     g.react("transfer_cut", "Prepare the separate BsmBI landing-pad transfer", S.DIGESTION,
@@ -206,9 +290,9 @@ def protocol_graph():
                             state=Construct((role("intended Kir2.1 variant-bearing constructs in source transfer backbone"),)))
     g.react("transfer_join", "Assemble the source landing-pad-compatible pool", S.LIGATION,
             [(transfer, R.TEMPLATE), (opened_recipient, R.STRUCTURAL), (ligase, R.CATALYST)], [transferred],
-            geometry=SourceAssemblyGeometry("Kir2.1 transfer ends and complete donor/recipient maps unassigned",
+            geometry=SourceAssemblyGeometry("Kir2.1 transfer ends and complete donor/recipient maps are not printed",
                 "The published source names a separate BsmBI transfer. CATG/GGGT values explicitly assigned to OPRM1/TRPV1 are not assigned to Kir2.1 by similarity."))
-    samples = g.input("samples", "source post-assay sample context; biological state unassigned", K.BIOLOGICAL, primary=True)
+    samples = g.input("samples", "source post-assay sample context (cell assay not modelled)", K.BIOLOGICAL, primary=True)
     recovery_source = ('Macdonald et al., published Methods, Sequencing library preparation and '
                        'genomic DNA extraction; Additional file 6, Table S3, primers for amplifying samples')
     sorted_cells = g.product('sorted_cells', 'Source sorted cell preparation', K.BIOLOGICAL)
@@ -218,7 +302,7 @@ def protocol_graph():
                    'boundary does not assign individual cell genotypes.')
     micro_kit = g.input('genomic_extraction_kit', 'Zymo genomic DNA Micro kit',
                         K.CONDITION, source=recovery_source)
-    genomic = g.product('genomic', 'Recovered genomic DNA; genotype unassigned', K.MOLECULAR,
+    genomic = g.product('genomic', 'Recovered genomic DNA (genotype not determined here)', K.MOLECULAR,
                         state=Construct((role('source genomic DNA'),)))
     g.react('extract_genomic', 'Recover genomic DNA from the sorted cells',
             S.EXTRACTION, ((sorted_cells, R.TEMPLATE), (micro_kit, R.CONDITION)),
@@ -256,7 +340,7 @@ def protocol_graph():
              (target_enzyme, R.CATALYST), (target_program, R.CONDITION)], [enriched], source=target_source,
             geometry=PCRGeometry.unavailable(target_aliquot.state,
                 reason="The exact sequencing-enrichment orders supply the expected daughter boundaries. "
-                       "The selected genomic input and copied interval remain sequence-unresolved."))
+                       "The selected genomic input and copied interval sequence is sample-specific."))
     g.declare_reviewed_scope((target_enzyme.id, target_program.id), target_source)
     clean = g.product("target_clean", "gel-isolated target amplicons", K.MOLECULAR, state=target)
     target_waste = g.product("target_waste", "unselected target-PCR material", K.WASTE)
@@ -284,31 +368,27 @@ def protocol_graph():
                               'allocate_genomic_qc', 'allocate_target_dna',
                               'allocate_target_qubit', 'allocate_tagment_input'), recovery_source)
     tn5 = g.input("nextera_xt", "source Nextera XT library-preparation component", K.CATALYST)
-    adapters = g.input("kit_adapters", "source kit adapters; exact sequences/version unassigned", K.ADAPTER)
-    tagged_view = Scene.duplex(
-        [role("Unassigned tagmented end", inferred=True),
-         bp("Kir2.1 variant-bearing interval", "XXXX...XXXX", placeholder=True, inferred=True),
-         role("Unassigned opposite end", inferred=True)],
-        on="Kir2.1 variant-bearing interval",
-        label="INFERRED — selected variant-bearing duplex interval from the gel-purified amplicon",
-        unpaired=("Unassigned tagmented end'", "Unassigned opposite end'"),
-    )
-    tagged_view.strand("other fragments", [role("Other tagmented molecules and companion material")],
-                       label="Independent unresolved fragments")
-    tagged = g.product("tagged", "tagmented fragment population; endpoints/adapters unassigned",
-                       K.MOLECULAR, state=tagged_view)
-    g.react("tagment", "Prepare Nextera XT fragments from enriched amplicons", S.TAGMENTATION,
-            [(tagment_input, R.TEMPLATE), (adapters, R.STRUCTURAL), (tn5, R.CATALYST)], [tagged])
-    i5 = g.input("index_i5", "IDT for Illumina UD i5 reagent; exact product unassigned", K.OLIGO,
-                 state=Construct((role("i5 index reagent sequence/length unassigned"),)))
-    i7 = g.input("index_i7", "IDT for Illumina UD i7 reagent; exact product unassigned", K.OLIGO,
-                 state=Construct((role("i7 index reagent sequence/length unassigned"),)))
-    kit_pcr = g.input("kit_pcr", "source sequencing-library PCR component", K.CATALYST)
-    indexed = g.product("indexed", "source-indexed fragment family", K.LIBRARY, state=indexed_family())
-    g.react("index_library", "Generate the source UD-indexed sequencing library", S.PCR,
+    adapters = g.input("kit_adapters", "Inferred Nextera XT S5 and S7 transfer arms", K.ADAPTER,
+                       inferred=True, source=INDEX_SOURCE)
+    tagged = g.product("tagged", "Representative fragment with opposite transfer arms",
+                       K.MOLECULAR, state=tagmented_view(), inferred=True)
+    other_fragments = g.product("other_tagged", "Other tagmented fragment classes", K.MOLECULAR)
+    g.react("tagment", "Tagment the selected amplicon with Nextera XT", S.TAGMENTATION,
+            [(tagment_input, R.TEMPLATE), (adapters, R.STRUCTURAL), (tn5, R.CATALYST)],
+            [tagged, other_fragments], source=INDEX_SOURCE)
+    g.mark_terminal(Terminal(other_fragments.id, Disposition.UNRESOLVED,
+                             "The selected fragment has opposite arms. Other fragment fates and coverage remain open."))
+    i5 = g.input("index_i5", I5.name, K.OLIGO, state=I5, inferred=True, source=INDEX_SOURCE)
+    i7 = g.input("index_i7", I7.name, K.OLIGO, state=I7, inferred=True, source=INDEX_SOURCE)
+    kit_pcr = g.input("kit_pcr", "Source sequencing-library PCR component", K.CATALYST)
+    indexed = g.product("indexed", "IDT UD-indexed fragment with both flow-cell ends", K.LIBRARY,
+                        state=indexed_family(), inferred=True)
+    g.react("index_library", "Copy the transferred arms and add the dual-indexed PCR tails", S.PCR,
             [(tagged, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL), (kit_pcr, R.CATALYST)], [indexed],
             geometry=PCRGeometry.unavailable(tagged.state,
-                reason="The source names Nextera XT and IDT for Illumina UD indexes, without an assigned exact kit/index product in this model. Adapter sequences, index lengths, PCR sites and fragment endpoints are not filled from another kit recipe."))
+                reason="The representative complementary primer sites are supplied by copying the transferred arms. "
+                       "The founder fragment, gap geometry, product fractions and the DIMPLE PCR schedule are not printed."),
+            source=INDEX_SOURCE)
     spri = g.input("spriselect", "source SPRISelect library selection at a 0.9× beads-to-sample ratio", K.SELECTION)
     cleaned = g.product("cleaned_indexed", "selected indexed Kir2.1 fragment family", K.MOLECULAR, state=indexed.state)
     removed = g.product("library_waste", "unretained sequencing-library material", K.WASTE)
@@ -330,9 +410,12 @@ def protocol_graph():
     g.react("pool_libraries", "Pool indexed and checked samples for sequencing", S.POOL,
             [(retained, R.TEMPLATE), (peers, R.TEMPLATE)], [ready], changes_molecule=False)
     g.declare_reviewed_scope(("allocate_final_qc", "other_indexed_samples", "pool_libraries"), SOURCE)
-    g.sequence(ready, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+    g.sequence(ready, SequencingPlan(library=ready.state,
+        primers=(sp.NEXTERA["R1"], sp.NEXTERA["R2"]), acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "include", "Read 2": "include"},
         deposited_reads=(KIR21_DEPOSIT,),
-        limitation="Source NovaSeq6000 SP300 paired-end acquisition is recorded. SP300 capacity is not converted into per-read cycles. Exact Nextera XT/IDT UD product versions, molecular sequences, index lengths, sample values, fragment endpoints and sequencing-primer geometry remain unassigned; no per-variant coverage or fitness follows from these declarations."))
+        limitation="The kit names support the inferred fixed ends and compatible mate sites. "
+                   "The exact index product member, acquired index cycles and genomic fragment coordinates remain open."))
     # Independent, curator-written source inventory, populated as literal IDs below.
     g.declare_reviewed_scope(SOURCE_INVENTORY, SOURCE)
     return g.require_publishable()
@@ -472,38 +555,32 @@ SOURCE_INVENTORY = (
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing["sequencing_library"]
-    deposit, = plan.deposited_reads
+    readout = SequencingReadout(
+        "sequencing_library",
+        caption="Inferred Kir2.1 library with Nextera DNA UD ends",
+        reads=(SourceRead("Read 1", "151 cycles (SRR23304765)", "Sequence from one end of the variant-bearing fragment", "include"),
+               SourceRead("Read 2", "151 cycles (SRR23304765)", "Sequence from the opposite end of the fragment", "include")),
+        after_html="<p>The paired reads are aligned to identify variants. The sample-index regions identify pooled libraries.</p>",
+    )
     paths = []
     for number in range(1, 10):
         paths.extend(((f"s{number}_gene_clean", ()), (f"s{number}_selected", (f"s{number}_gene_cleanup",))))
     paths.append(("sequencing_library", tuple(f"s{i}_recover" for i in range(1, 10))))
     return assemble_page(graph, (
         head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
-        '<p class="research-notes"><a href="01_dimple.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_dimple.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         info('<a href="https://doi.org/10.1186/s13059-023-02880-6">Macdonald et al., Genome Biology (2023)</a>'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 and Read 2 provide paired sequence from the selected Kir2.1 fragment. '
-        'The analysis aligns the mates to identify variants. Sample indexes identify '
-        'the pooled libraries. The source reports a NovaSeq 6000 SP300 run and leaves '
-        'per-read cycle counts and the exact index acquisition unassigned.</p>',
-        f'<p>The sorted mouse Kir2.1 library in <a href="{deposit.source_url}">'
-        f'{deposit.accession}</a> has {deposit.reads[0][1]} deposited bases in Read 1 '
-        f'and {deposit.reads[1][1]} in Read 2.</p>',
         '<h2>From the recovered Kir2.1 amplicon to the sequencing pool</h2>',
-        '<p>The gel-purified amplicon enters downstream library preparation. Indexed '
-        'fragments pass through size selection and are pooled after QC. Exact fragment '
-        'ends and index primer contacts remain unassigned.</p>',
+        '<p>The gel-purified amplicon acquires Nextera transfer arms. Index PCR adds '
+        'the inferred IDT UD primer tails. The retained library passes through '
+        'size selection and QC before pooling for the NovaSeq run.</p>',
         protocol_graph_panels(graph, paths=tuple(paths), collapse_precursors=True,
                               first_view=(("sequencing_library", "tagment_input"),)),
-        '<details><summary>Read assignments</summary>',
-        sp.read_spec_table([sp.read_spec("Read 1", None, "variant-bearing fragment sequence", "include"),
-                            sp.read_spec("Read 2", None, "paired fragment sequence", "include")]),
-        deposited_read_layouts(plan),
-        '</details>',
+        readout.render(graph),
         '<details><summary>Kir2.1 source scope and primer orders</summary>',
-        info("Kir2.1 source branch, with all nine Table S3 primer sets. Concrete oligo variants, reference/transfer vector maps and some kit details remain unassigned. INFERRED: intended variant-side junctions are marked; actual insert ends are not inferred as source facts from a matching backbone. The cell-assay boundary is explicitly unmodelled. No sequence check establishes genotype, library balance, editing, protein function, coverage or fitness."),
-        info("Amplification handles and variable length buffers stay outside the transferred variant region. BsaI sublibrary assembly, pooling and BsmBI landing-pad transfer are separate operations. Target-specific CATG/GGGT values reported for other genes are not assigned to Kir2.1. Nextera XT/IDT UD names alone do not assign exact index oligos, lengths or sequencing cycles."),
+        info("Kir2.1 source branch, with all nine Table S3 primer sets. The vector map and the BsmBI transfer ends for Kir2.1 are not printed; oligo members shown are representative. INFERRED: intended variant-side junctions are marked; actual insert ends are not inferred as source facts from a matching backbone. The cell-assay boundary is explicitly unmodelled. No sequence check establishes genotype, library balance, editing, protein function, coverage or fitness."),
+        info("Amplification handles and variable length buffers stay outside the transferred variant region. BsaI sublibrary assembly, pooling and BsmBI landing-pad transfer are separate operations. Target-specific CATG/GGGT values reported for other genes are not assigned to Kir2.1. The representative IDT Nextera family has two ten-base variable index intervals. The installed index pair and sequencing cycles remain open."),
         OligoSection("Published Kir2.1 primers", tuple(OligoEntry(f"subpool{n} {label}", (bp(label, seq),))
             for n, of, orev, gf, gr in SPECS for label, seq in
             (("oligo forward", of), ("oligo reverse", orev), ("gene forward", gf), ("gene reverse", gr))) + (
@@ -522,6 +599,15 @@ def selftest():
     from plasmid import BsaI, Plasmid, digest
     from storage import sources_root
     check = Check(); graph = protocol_graph()
+    plan = graph.sequencing["sequencing_library"]
+    check("The sequenced pool carries the indexed product through cleanup and QC",
+          plan.library is graph.materials["indexed"].state, True)
+    check("The IDT Nextera family contributes both fixed arms and ten-base index slots",
+          tuple((primer.segments[0].top, len(primer.segments[1].top)) for primer in (I5, I7)),
+          ((P5, 10), (P7, 10)))
+    check("Both compatible deposited mates start on the Kir2.1 insert",
+          tuple(sp.locate(plan.library, primer).reads_from for primer in plan.primers),
+          (INSERT.name, INSERT.name))
     check("source-scoped Kir2.1 graph has no contradictory molecular claims",
           [c for c in check_graph(graph) if c.status is Status.CONTRADICTORY], [])
     for n, of, orev, gf, gr in SPECS:

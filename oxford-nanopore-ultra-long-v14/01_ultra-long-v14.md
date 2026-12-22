@@ -46,8 +46,11 @@ exact tag–adapter junction and complete motor-bearing assembly remain open. Th
 attachment reaction shows the known RA strand as a separate component of the
 motor-loaded reagent. The sequence comes from the kit family's RA entry in
 CHTD_500 v1 rev AV, 24 July 2026, section 15. Section 16 identifies RA as the
-motor-bearing reagent that attaches to the FRA-derived tag. The exact connection
-between the published RA strand and FRA tag is unassigned. The document prints
+motor-bearing reagent that attaches to the FRA-derived tag. 🔴 ONT does not print
+the FRA transposase-adapter (tag) sequence, a second RA strand, the motor protein or the
+enzyme-free chemistry that joins RA to the tag (CHTD §§15–16, 2026-12-20 re-check), so
+the page draws the RA strand beside the tagged DNA rather than at a junction. A bounded
+public-read check of RA read-through at read starts is the remaining route to place it. The document prints
 the same top sequence for other adapter classes, which have their own distinct
 or unassigned second strands. [ONT Chemistry Technical Document](https://oxfordnanoporedx.com/document/chemistry-technical-document)
 
@@ -61,3 +64,9 @@ Solution UL, followed by 30 minutes at room temperature. The graph shows
 one load and keeps the remaining library available for further loads or
 storage. Flow-cell priming uses its own mixture.
 [Oxford Nanopore, protocol §9](https://nanoporetech.com/document/ultra-long-dna-sequencing-kit-sqk-ulk114)
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 Same FRA tag as the Rapid V14 page: `GCTTGGGTGTTTAACC` + MuA end, from ONT's Dorado RAD template applied to ULK114 (class b), MuA identity inferred (class d). The printed RA top strand stays as class a.
+
+🔴 Still not published by ONT (class e): the chemistry joining the Rapid Adapter to the tag, which bases meet at that joint, the tag's complementary strand, the adapter bottom strand and the motor. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

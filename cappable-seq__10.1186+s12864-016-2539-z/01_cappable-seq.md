@@ -12,7 +12,7 @@ The front end distinguishes RNA 5′ end classes by adding a desthiobiotin-tagge
 
 🟢 RppH15U/3.3µl Thermopol buffer,37°C60min removes the introduced cap to leave a5′ monophosphate;0.5µl0.5M EDTA and94°C2min terminate the reaction. AMPure recovery gives20µl. Historical NEBNext Small RNA library preparation and15PCR cycles precede E.coli MiSeqV3 single-end100nt acquisition. No current kit adapter is substituted. The source's non-enriched control omits streptavidin capture; its local route leaves intermediate allocation/workup unassembled rather than borrowing the enriched capture fractions.
 
-🟡 The graph distinguishes the cap donor, capping catalyst and SAM-containing buffer. Representative 5′ end labels show the acquired desthiobiotin cap and the monophosphate exposed by RppH. The EDTA/heat stop precedes physical RNA cleanup. Exact cap structure, historical kit internals and primer/read geometry remain open. The analysis trimming string is not treated as an ordering oligo. No missing-information conclusion or public schematic is claimed.
+🟡 The graph distinguishes the cap donor, capping catalyst and SAM-containing buffer. Representative 5′ end labels show the acquired desthiobiotin cap and the monophosphate exposed by RppH. The EDTA/heat stop precedes physical RNA cleanup. Exact cap structure, historical kit internals and primer/read geometry remain open. The analysis trimming string is not treated as an ordering oligo. No missing-information conclusion is claimed.
 
 ## MG1655 sequencing and library kit scope
 
@@ -115,3 +115,20 @@ contact, while the actual historical kit revision, primer stock and
 index acquisition remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4782308/),
 [Vendor read-trimming guidance](https://www.neb.com/en/faqs/how-should-my-nebnext-small-rna-library-be-trimmed)
+
+## Hold review for publication (2026-12-20)
+
+The remaining hold covered the native small-RNA kit assignment and sequencing contacts.
+The published Methods (PMC4782308 lines 150–190) and the complete Additional file 1
+Supplemental text (Notes A–D, figure legends and Table S2) were reread. The library step
+names only the NEBNext Small RNA Library Prep kit and 15 PCR cycles, with no study
+modification. Under the user decision of 2026-12-20, this standard vendor chemistry needs
+no exact historical revision. The November 2015 NEBNext Multiplex Small RNA manual supplies
+the inferred adapters, SR RT primer, SR PCR primer and index-primer family, marked inferred
+with the kit named. The hold is discharged as modelled at the sequenced library.
+
+Open questions remain open on the page: the study's catalogue number (E7300 versus E7330),
+the index member and the index acquisition. The published 100-base read versus the two
+101-base enriched MG1655 SRA runs is declared as a source discrepancy. The page now opens
+with the capping, selection and decapping explanation. The adapter route follows, and the
+sequencing readout comes after the workflow.

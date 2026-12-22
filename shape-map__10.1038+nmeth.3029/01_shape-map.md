@@ -11,7 +11,7 @@ SHAPE-MaP measures RNA structural flexibility by chemically modifying flexible n
 - 🟢 Busan S & Weeks KM. *Accurate detection of chemical modifications in RNA by mutational profiling (MaP) with ShapeMapper 2.* RNA (2018), open full text at https://pmc.ncbi.nlm.nih.gov/articles/PMC5769742/.
 - 🟢 SHAPE electrophiles acylate RNA 2′-hydroxyls in a structure-dependent manner; MaP RT reads through adducts while introducing sequence changes.
 - 🟢 Modified, untreated and denatured controls separate reagent reactivity from background and sequence-dependent RT error.
-- 🟡 Library adapters depend on the chosen targeted or transcriptome implementation; the schematic now keeps the native fragmented-route molecular mixtures and leaves unassigned adapter/primer/read geometry explicit.
+- 🟡 Library adapters depend on the chosen targeted or transcriptome implementation; the schematic follows the fragmented 16S route with an inferred full TruSeq fork and candidate primer contacts.
 
 ## 3. Oligos recovered from the defining paper
 
@@ -50,10 +50,45 @@ Deferred: historical ordered TruSeq adapter/primer originals; detailed NEB modul
 
 The schematic follows the fragmented *E. coli* DH5α 16S rRNA preparation. The defining paper’s Online Methods describe RNA isolation and the fragmented RNA route (PMC4259394 JATS lines 94, 106 and 108). The model-RNA supplement gives `UGGCUCAGAUUGAACGCUGG` at 16S rRNA positions 20–39 in the fourth column of `model_RNAs_DATA/16S.1m7.map`. The schematic shows this reference window on the incoming RNA, modified RNA and a representative fragment covering the interval. Individual fragment ends, adduct sites and observed cDNA changes vary. [Publisher model-RNA archive](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3029/MediaObjects/41592_2014_BFnmeth3029_MOESM235_ESM.zip).
 
-Williams et al. is cited for emulsion PCR. Their published protocol describes water-in-oil compartmentalization and illustrates a same-linker library. The SHAPE-MaP paper specifies forked TruSeq adapters and a Q5 reaction. The ordered adapter strands, library PCR primers and read/index layout for that route remain unassigned. [Williams et al., Nature Methods (2006)](https://doi.org/10.1038/nmeth896).
+Williams et al. is cited for emulsion PCR. Their published protocol describes water-in-oil compartmentalization and illustrates a same-linker library. The SHAPE-MaP paper specifies forked TruSeq adapters and a Q5 reaction. The study's own adapter orders and read/index layout are not printed. [Williams et al., Nature Methods (2006)](https://doi.org/10.1038/nmeth896).
 
-## Local adapter attachment in the fragmented 16S library
+🟡 Library PCR primers (2026-12-20): the paper does not print its emulsion-PCR primers. The ligated TruSeq forks already carry complete P5 and P7 ends, and the TruSeq v2 guide (15026486 Rev. A p. 89) states that enrichment primers anneal to the adapter ends. The model therefore draws the standard Illumina P5 (`{{= illumina.P5 }}`) and P7 (`{{= illumina.P7 }}`) terminal sequences as inferred primers with exact sites on the finished library. Any study-specific 5′ extension beyond P5/P7 is unpublished.
 
-For the existing *E. coli* DH5α 16S branch, the defining Methods name dA-tailed cDNA and forked Illumina-compatible TruSeq adapters. The [NEB M2200 guide](https://www.neb.com/en-us/protocols/quick-ligation-protocol) confirms support for single-base overhang ligation. The [Illumina TruSeq Single Indexes reference](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf), printed p. 80, gives the two adapter orders used in the example. They establish the fork, its 12-base paired stem and the opposing 3′ dT end.
+## Compatible full TruSeq finish for the fragmented 16S library
 
-The selected view shows the dA/dT pair and both sealed bonds at one end of the cDNA. It uses vendor index 1 solely as a reference. The study's adapter member, fragment-end sequences, subsequent PCR contacts and read cycles remain open. No reads were sampled.
+The 2014 Online Methods specify fragmented bacterial RNA, random nonamers,
+dA-tailed cDNA and forked Illumina-compatible TruSeq adapters. Illumina’s
+period TruSeq v2 datasheet Fig. 4D shows the fork at both ends of a
+dA-tailed fragment. The full forks already carry P5, P7, the two
+sequencing-primer regions and the single index. Fig. 4E shows completion
+after amplification. The August 2011 guide’s “Enrich DNA Fragments”
+section explains that the cocktail anneals at the adapter ends and
+enriches fragments with adapters at both ends. The 2014 16S preparation
+uses Q5 and emulsion PCR, so this guide supplies the matching family’s
+molecular logic while the paper supplies the local amplification method.
+[2014 SHAPE-MaP Methods](https://doi.org/10.1038/nmeth.3029) ·
+[TruSeq v2 datasheet, Fig. 4](https://www.illumina.com/Documents/products/datasheets/datasheet_truseq_sample_prep_kits.pdf#page=3) ·
+[2011 guide, printed p. 89](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/TruSeq_DNA_SamplePrep_v2_Guide_15026486_A.pdf#page=97)
+
+The [Illumina TruSeq Single Indexes reference](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf#page=84), printed p. 80,
+gives the universal and indexed strands used for the illustrated fork.
+The universal strand ends in the ligating dT. The leading A in
+parentheses on the indexed side of the schematic is added to the insert
+during dA-tailing. Index 1 is the vendor’s example of a six-base
+index member. Both forks attach to the same representative cDNA
+duplex. The amplified daughter preserves these terminal arms and
+the reference interval through the reported pooled-library handoff.
+The [NEB M2200 guide](https://www.neb.com/en-us/protocols/quick-ligation-protocol)
+supports single-base overhang compatibility.
+
+The open readout displays three candidate primer contacts on the
+completed reference duplex. Read 1 and Read 2 enter opposing cDNA
+ends, and Index 1 enters the six-base sample identifier. The native
+adapter lot and index member, both ordered PCR primers, executed
+primer and cycle assignments, 16S fragment endpoints and exact
+individual mutations remain open. No reads were sampled.
+
+The distinct 2015 companion protocol uses Nextera in its randomer
+workflow. Its SRP052065 example reads cannot by themselves assign the
+2014 ligated TruSeq library. [2015 companion protocol, Randomer
+Workflow](https://doi.org/10.1038/nprot.2015.103)

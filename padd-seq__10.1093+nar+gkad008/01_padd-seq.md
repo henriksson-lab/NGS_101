@@ -2,7 +2,7 @@
 
 [Genome-wide mapping of protein–DNA damage interaction by PADD-seq](https://doi.org/10.1093/nar/gkad008),2023.
 
-This source-positive private partial model uses the published main91–115/129 and published supplement TableS1 p2 plus Supplementary Protocol160–413 (printedpp13–17). Original oligo table p2 and PCR table p16 were rendered and inspected. Mandatory scraper pointers were checked there. Two originals were counted before opening; the source investigation is closed. Historical kit manuals and full molecular products remain open. A later bounded follow-up identifies the relevant predecessor scope and shows the Ad2 ligation precursor. No confirmed missing-information or full reaction-validation claim is made.
+This source-positive private partial model uses the published main91–115/129 and published supplement TableS1 p2 plus Supplementary Protocol160–413 (printedpp13–17). Original oligo table p2 and PCR table p16 were rendered and inspected. Mandatory scraper pointers were checked there. Two originals were counted before opening; the source investigation is closed. The NEBNext index primers are drawn from the standard vendor design (2026-12-20 rule). A later bounded follow-up identifies the relevant predecessor scope and shows the Ad2 ligation precursor. No confirmed missing-information or full reaction-validation claim is made.
 
 🟢 The source first selects protein-associated chromatin, reverses crosslinks and isolates DNA, then selects damage-containing DNA and maps stalled primer extension. This serial physical selection distinguishes PADD-seq from independent ChIP and damage profiles. The selected detailed supplement route is PolII/CPD with NVP-2, not the separate H3K9ac/cisplatin preparation or photolyase-repaired Input/ChIP-seq comparators.
 
@@ -40,58 +40,64 @@ from the lesion-bearing template. Its biotin/dU primer and subtractive workup
 are specific to that earlier route. The PADD-seq model uses O3P and the local
 ExoI/cleanup sequence.
 
-🟢 Allocate15µl to production,0.3µl to analytical22-cycleQ5PCR/5%PAGE, and leave the nominal0.2µl untransferred remainder explicit. Production PCR uses15cycles, not the QC cycle count:98°C30s;15×98°C10s/65°C75s;65°C5min. SI originalp16 literally specifies10mM i5/i7 stocks for both QC and production; this suspicious unit is retained as an unresolved source value, not silently changed toµM. Exact historical NEB multiplex primer orderings and selected index identities remain unassembled.
+🟢 Allocate15µl to production,0.3µl to analytical22-cycleQ5PCR/5%PAGE, and leave the nominal0.2µl untransferred remainder explicit. Production PCR uses15cycles, not the QC cycle count:98°C30s;15×98°C10s/65°C75s;65°C5min. SI original p16 literally specifies 10 mM i5/i7 stocks for both QC and production; this is a declared published discrepancy against the vendor's 10 μM, not silently changed. Index identities remain unassigned.
 
 🟢 Final size selection adds50µlTE then40µlbeads, transfers the supernatant, then adds50µlfresh beads, discards that second supernatant, washes twice70%ethanol and elutes16µlTris8, nominal300–1000bp. The first bead-bound fraction's later fate is unassigned. QubitHS and NovaSeq PE150 follow. The two-nucleotide-upstream damage-site inference and read filters are computational, not physical DNA loss.
 
 Main77/99 explicitly describes a modified Damage-seq component; ancestry is scoped to that component, without importing a predecessor constructor or unreviewed historical recipe. Independent critical review checked the stated main/SI scope and literal original tables; it is not a complete linked-source or absence audit.
 
-## Production PCR precursor
+## Production PCR and indexed library ends (review 2026-12-20)
 
-In the human fibroblast Pol II/CPD route, Supplementary Protocol
-steps 51–53 recover the Ad2 ligation eluate, split off the analytical
-aliquot, and amplify the production aliquot. The PCR input now shows
-the selected O3P-derived strand joined to Ad2T, with its terminal C3
-block. The five-base terminal window remains symbolic. Splint
-occupancy after cleanup remains open. Step 53 identifies the i5/i7
-PCR primer functions and Ultra II Q5 mix. The E7645 vendor manual
-describes different primer supply formats, and the study’s actual
-primer orders and annealing registers remain unresolved. The source
-reports NovaSeq paired-end 150-base acquisition.
-[Published article and Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
-· [NEB E7645 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)
+Methods line 99 names NEBNext Ultra II Q5 Master Mix and "NEBNext Multiplex
+Oligos for Illumina ... according to the manufacturer's instructions";
+Supplementary Protocol steps 52–53 add separate i5 and i7 primers. Under the
+2026-12-20 standard-vendor rule, the schematic draws the standard NEBNext
+dual-index primer bodies (P5–i5–TruSeq Read 1 and P7–i7–TruSeq Read 2, from
+`lib/illumina.py`, compared with the E7600 v6.0 tables, pp. 11–12) as
+🟡 inferred. The index set (E7600, E7780 or another dual-index set) and the
+index identities are not stated and stay as 8-nt placeholders.
 
-### Reference i5 contact on the production template
+🟡 Computed contacts: the i5 Read 1 arm pairs with all 33 bases of the printed
+Ad2T on the sealed strand. The 3′ 32 bases of the i7 Read 2 arm are identical
+to the printed O3P, so the i7 primer pairs, including its 3′ T, with the
+O3P complement at the end of the first i5 copy. The final library therefore
+reads P5–i5–Read 1 site–[Ad2-junction bases]–[copied insert]–O3P-derived
+Read 2 site–AC–i7–P7. Read 1 starts at the Ad2 junction, next to the end of
+the lesion-stalled copy; Read 2 starts from the O3P (Ad1) side. Index-read
+acquisition is not reported and is left unassigned.
 
-Supplementary Table S1 prints the Ad2T body. The i5 table in the NEB
-E7600 manual, revision 6.0 (June 2024), supplies a comparison primer arm
-that pairs with all 33 bases of that body on the selected ligated
-strand. The private schematic checks this contact and preserves the
-Ad2T terminal block. The manual postdates the study. Its primer identity
-and indexed portion are unassigned to the experiment, and the actual
-i7 contact and full PCR geometry remain open.
-[Published Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
-· [NEB E7600 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)
+Model correction (repository, not publication): an earlier model truncated
+O3P to 31 nt by omitting the printed 3′ T. Table S1 prints the 32-mer
+`GACTGGAGTTCAGACGTGTGCTCTTCCGATCT`; the model now uses it, and the
+selftest checks the complete order.
 
-## Retained extension strand and Ad2 product
+The Ad2 junction is drawn with one compatible member of the random N5 splint
+pool. Its bases are genomic and differ between molecules; no fixed native
+junction exists to be assigned.
 
-The Ad2 preview now uses the same O3P-derived strand that proceeds
-through exonuclease treatment, cleanup and denaturation. The inferred
-sealed strand keeps that backbone through bead recovery and allocation
-into production and analytical fractions. The analytical aliquot is amplified
-and checked on a separate gel. Splint occupancy after cleanup
-and the selected PCR contacts remain open.
+### Published discrepancies (shown on the schematic and declared in the graph)
 
-## Conditional i7 overlap and lesion readout
+- Primer stock unit: Supplementary Protocol steps 52A and 53A (p. 16, rendered
+  original checked) print "10 mM" i5 and i7 primers; NEB supplies these
+  primers at 10 μM (E7600 v6.0, pp. 11–12). The model keeps the printed
+  volumes and does not use a working concentration.
+- Anti-RPB1 amount: Methods (ChIP paragraph) gives 25 μg per 167 μg
+  chromatin; Supplementary Protocol step 19 gives 25 μl. No stock
+  concentration links them; the model leaves the amount unassigned.
 
-In the E7600 v6.0 reference, a 31-base internal interval of i7 exactly
-pairs with the O3P-derived end of the conditional i5 copy. The terminal
-i7 T lies beyond that interval, opposite an unassigned insert base.
-The diagram therefore shows the internal overlap and leaves productive
-3′ pairing, the historical primer stocks and index orders open. The
-vendor reference lists 10 μM stocks, while Step 53 of the study's
-supplement prints 10 mM. The historical working concentration remains open.
-[NEB E7600 v6.0, pp. 11–12](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf) · [PADD-seq Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/#supplementary-material)
+### Delegated Damage-seq method
+
+Methods line 99 calls the route a "modified Damage-seq procedure (23)" and
+the damage IP "as previously described (23,24)". The detailed Supplementary
+Protocol specifies every step of the selected Pol II–CPD route (steps 1–56),
+including the anti-CPD bead preparation and washes, so the modified local
+procedure is modelled from it. Ref. 24 (Hu et al. 2016, PNAS, Damage-seq SI,
+"Oligonucleotides and adapteors") prints Ad1T/Ad1B/Ad2T/Ad2B identical to
+PADD-seq Table S1, a biotinylated Bio3 extension primer that O3P replaces,
+and NEB "Universal and Index primers for Illumina" for the final PCR. Ref. 23
+(Hu et al. 2017) Results "HS-Damage-Seq", Fig. 1A and Fig. S1 caption were
+read in an earlier round; its full text is not in the PMC open-access bucket
+and is not used for any modelled detail (the local supplement supersedes it).
 
 The open route follows the recovered CPD-bearing DNA through the retained
 copy and size-selected sequencing library. The readout shows the paired

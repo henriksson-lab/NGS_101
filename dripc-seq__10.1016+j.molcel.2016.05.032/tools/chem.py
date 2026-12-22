@@ -1,9 +1,12 @@
 """Source-owned 2016 DRIPc-seq pathway; the 2019 procedure is a comparator."""
 import seqprimers as sp
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment
-from pcr import PCRGeometry
-from protocol_graph import (DepositedReadLayout, Disposition, Highlight, InputRole, MaterialKind,
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import P7_RC, STEM, STEM_COMPLEMENT, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (DepositedReadLayout, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -11,60 +14,117 @@ TITLE = "DRIPc-seq — strand-specific sequencing of R-loop RNA"
 NOTES = "01_dripc_seq.html"
 GINNO = "https://doi.org/10.1016/j.molcel.2012.01.017"
 BIORAD = "https://www.bio-rad.com/webroot/web/pdf/lsr/literature/10020178.pdf"
+SUPPLEMENT = "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516301964-mmc1.pdf"
+SUPP_SCOPE = "Published 2016 Supplemental Information, Fig. S1A and DRIP-seq procedure."
 SOURCE = (
     '<a href="https://doi.org/10.1016/j.molcel.2016.05.032">Sanz et al. (2016)</a>, '
     'Experimental Procedures. '
     f'<a href="{GINNO}">Ginno et al. (2012)</a>, genome-wide R-loop profiling. '
-    f'<a href="{BIORAD}">Bio-Rad iScript Supermix</a>, bulletin 10020178.'
+    f'<a href="{SUPPLEMENT}">Published Supplemental Information</a>.'
 )
 SUMMARY = ("This view starts with RNA recovered from selected S9.6-captured hybrids "
            "after DNA digestion. Reverse transcription and dUTP second-strand synthesis "
            "prepare the cDNA. UDG acts on that second strand before first-strand library PCR.")
-CAVEAT = (
-    "The 2016 manuscript reports oligo(dT) and random hexamers in its first-strand "
-    "reaction. The oligo(dT) drawing shows a representative local sequence window. "
-    "Stock length, primer occupancy, 2016 library adapters and instrument cycle settings remain open. "
-    "The 2019 PCR primers are comparison inventory. UDG affects the uracil-containing "
-    "strand; its physical recovery remains unassigned."
-)
+CAVEAT = ("INFERRED adapter and PCR contacts: the 2016 Methods name no adapter or primer stock. "
+          "The indexed TruSeq single-index arm is observed in the archived reads, and the "
+          "Illumina PCR Primer 1.0/2.0 sequences are those printed in the authors' 2019 protocol. "
+          "UDG changes the uracil-containing strand; the 2016 Methods do not say whether that "
+          "strand is physically removed before PCR.")
 PCR_PRIMER_P5 = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGA"
 PCR_PRIMER_P7 = "CAAGCAGAAGACGGCATACGAGAT"
-FINAL_LIBRARY = Construct([
-    role("2016 library left end; unassigned", inferred=True),
-    role("amplified first-strand cDNA from R-loop RNA"),
-    role("2016 library right end; unassigned", inferred=True),
-], name="2016 DRIPc-seq role-level sequencing library")
-SEQ_PRIMERS = ()
-READ_LENGTHS = None
-ARCHIVE_READS = DepositedReadLayout('SRR2075679', (('Read 1', 50),),
-                                    'https://www.ebi.ac.uk/ena/browser/api/xml/SRR2075679')
-SEQUENCING_INTRO = ("The archived NT2 replicate 1 HiSeq 2000 run contains one 50-base application read. "
-                    "Instrument cycles, index acquisition and primer direction relative to the original RNA "
-                    "remain unassigned. The later 2019 SE100 protocol is a separate example.")
-SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = "Exact 2016 sequencing-primer sites and acquisition mask await the applicable originals."
-READ_SPECS = (sp.read_spec("Read 1", None,
-                          "Library derived from first-strand cDNA of RNA in the captured hybrids",
-                          "include"),)
-READ_SPECS_NOTE = SEQUENCING_INTRO
-FINAL_CAPTION = "INFERRED — unknown-length 2016 library ends; strand selection retains first-strand cDNA."
+INDEX = "ATCACG"
+REPLICATE_2_INDEX = "GATCAG"
+READ_SOURCE = "Original SRP059800 NT2 DRIPc-seq archive, SRR2075679 and SRR2075680."
+END_SCOPE = f"{SUPP_SCOPE} {READ_SOURCE} TruSeq single-index family and the related 2019 comparator."
+INDEXED_ARM = revcomp(TRUSEQ_READ2)[1:]
+INSERT = Segment("Sonicated first-cDNA interval", "X" * 24, placeholder=True,
+                 note="Schematic width; cDNA fragment lengths and sequences vary.")
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "TruSeq-compatible Read 1 footprint", TRUSEQ_READ1,
+              f"{SUPP_SCOPE} {READ_SOURCE}",
+              "Candidate placement consistent with the indexed arm observed in read-through."),
+)
+ARCHIVE_READS = tuple(
+    DepositedReadLayout(run, (("Read 1", 50),), f"https://www.ebi.ac.uk/ena/browser/api/xml/{run}")
+    for run in ("SRR2075679", "SRR2075680")
+)
+SEQUENCING_INTRO = ("The two archived NT2 HiSeq 2000 replicates each contain a single 50-base application read. "
+                    "The indexed arm includes ATCACG in replicate 1 and GATCAG in replicate 2. "
+                    "The archive does not assign an independent acquisition mask or the ordered sequencing primer.")
+FINAL_CAPTION = "Inferred P5/P7-ended DRIPc DNA for NT2 replicate 1"
 
 
 def pcr_primer_p5():
-    """Printed 2019 comparator, not a 2016 molecular input."""
-    return Construct([Segment("2019 P5 primer", PCR_PRIMER_P5)])
+    return Construct([Segment("P5 amplification primer reference", PCR_PRIMER_P5, inferred=True)])
 
 
 def pcr_primer_p7():
-    """Printed 2019 comparator, not a 2016 molecular input."""
-    return Construct([Segment("2019 P7 primer", PCR_PRIMER_P7)])
+    return Construct([Segment("P7 amplification primer reference", PCR_PRIMER_P7, inferred=True)])
 
 
 def oligos():
     return (
-        f"<b>2019 comparator PCR primer 1.0 P5</b> — 5′-{PCR_PRIMER_P5}-3′",
-        f"<b>2019 comparator PCR primer 2.0 P7</b> — 5′-{PCR_PRIMER_P7}-3′",
+        f"<b>Related 2019 P5 amplification primer</b> — 5′-{PCR_PRIMER_P5}-3′",
+        f"<b>Related 2019 P7 amplification primer</b> — 5′-{PCR_PRIMER_P7}-3′",
     )
+
+
+def y_adapter():
+    sc = Scene()
+    sc.strand("P5 side", (
+        Segment("P5 and Read 1 fork", TRUSEQ_P5_FULL[:-13], inferred=True),
+        Segment("Y stem", STEM_COMPLEMENT, inferred=True),
+        Segment("Adapter dT", "T", inferred=True),
+    ), label="Inferred full-length indexed Y adapter")
+    sc.anneal("P7 side", (
+        Segment("Complementary Y stem", STEM, inferred=True),
+        Segment("Distal indexed fork", INDEXED_ARM[len(STEM):], inferred=True),
+        Segment("Replicate 1 index", INDEX, "idx",
+                feature=feature("dripc_i7", "sample_index", "fixed")),
+        Segment("P7 complement", P7_RC, "p7", inferred=True),
+    ), to="P5 side", pair=("Complementary Y stem", "Y stem"), mod5="P",
+        unpaired=("Distal indexed fork", "Replicate 1 index", "P7 complement"))
+    sc.overhang("P5 side", "Adapter dT", polarity="3-prime", owner="adapter")
+    return sc
+
+
+def ligated_cdna(adapter):
+    sc = Scene()
+    left, right = adapter.strands["P5 side"].segs, adapter.strands["P7 side"].segs
+    for name, body in (("top", INSERT), ("bottom", complement_segments([INSERT])[0])):
+        parts = (*left, body, Segment("Insert 3′ A", "A", inferred=True), *right)
+        if name == "top":
+            sc.strand(name, parts, label="Inferred adapter-bearing first cDNA")
+        else:
+            sc.anneal(name, parts, to="top", pair=(body.name, INSERT.name),
+                      unpaired=("P5 and Read 1 fork", "Distal indexed fork",
+                                "Replicate 1 index", "P7 complement"),
+                      label="Adapter-bearing second DNA, marked by dUTP in the insert")
+        sc.junction(name, "Adapter dT", body.name, "Candidate dT-to-insert seal")
+        sc.junction(name, "Insert 3′ A", "Complementary Y stem", "Candidate A-to-adapter seal")
+    return sc
+
+
+def pcr_product(retained, p5, p7):
+    template = Construct(retained.strands["first cDNA"].segs, name="Inferred intact first-strand library precursor")
+    first = PrimerExtension(template, p7, len(p7), END_SCOPE)
+    daughter = first.product("Copy after extending the P7 primer")
+    second = PrimerExtension(daughter, p5, len(p5), END_SCOPE)
+    sense = second.product()
+    if Construct(complement_segments(list(sense))).top().upper() != daughter.top().upper():
+        raise ValueError("Reciprocal DRIPc reference strands must be complementary")
+    parts = (
+        Segment("P5 prefix", TRUSEQ_P5_FULL[:-len(TRUSEQ_READ1)], "p5", inferred=True),
+        Segment("Read 1 binding region", TRUSEQ_READ1, "r1", inferred=True),
+        INSERT, Segment("Read-through dA", "A", inferred=True),
+        Segment("TruSeq indexed arm", INDEXED_ARM, "r2", inferred=True),
+        next(part for part in sense if part.feature),
+        Segment("P7 complement", P7_RC, "p7", inferred=True),
+    )
+    final = Construct(parts, name="Inferred indexed NT2 DRIPc DNA")
+    if final.top() != sense.top():
+        raise ValueError("The drawn DRIPc library must match the calculated amplicon")
+    return second, final
 
 
 def rloop_state():
@@ -108,11 +168,8 @@ def marked_duplex(*, fragmented=False):
 
 def retained_precursor(marked):
     scene = Scene()
-    retained = marked.strands["top"].segs
-    scene.strand("first cDNA",
-                 (role("2016 first-strand library end; unassigned", inferred=True),
-                  *retained, role("opposite library end; unassigned", inferred=True)),
-                 label="Retained first-strand cDNA entering PCR")
+    scene.strand("first cDNA", marked.strands["top"].segs,
+                 label="Intact first-strand cDNA in the inferred adapter-bearing precursor")
     return scene
 
 
@@ -129,19 +186,29 @@ def protocol_graph():
     g.react("restriction_digest", "Prepare DRIP fragments under the referenced method", StepKind.DIGESTION,
             ((extracted, InputRole.TEMPLATE), (restriction, InputRole.CATALYST)), (fragments,))
     antibody = g.input("s96", "S9.6 hybrid antibody", MaterialKind.SELECTION)
-    support = g.input("capture_support", "DRIP capture support; detailed formulation unassigned", MaterialKind.SELECTION)
+    support = g.input("capture_support", "Protein A/G agarose beads", MaterialKind.SELECTION, source=SUPP_SCOPE)
     captured = g.product("captured", "captured RNA:DNA hybrids and displaced DNA", MaterialKind.MOLECULAR, state=rloop_state())
     unbound = g.product("unbound", "non-retained immunoprecipitation fraction", MaterialKind.WASTE)
     g.react("immunoprecipitate", "Capture hybrids by the referenced DRIP method", StepKind.AFFINITY_CAPTURE,
             ((fragments, InputRole.TEMPLATE), (antibody, InputRole.SELECTION), (support, InputRole.SELECTION)), (captured, unbound))
     g.discard(unbound, "non-retained material is separated in immunoprecipitation; detailed washes remain unassigned")
+    wash = g.input("drip_wash", "Wash material for preparation of the Protein A/G bead fraction",
+                   MaterialKind.SELECTION, source=SUPP_SCOPE)
+    washed = g.product("washed_capture", "Washed S9.6 hybrid fraction", MaterialKind.MOLECULAR,
+                        state=captured.state)
+    washes = g.product("drip_washes", "Removed wash fractions", MaterialKind.WASTE)
+    g.react("wash_capture", "Wash the bead-bound hybrids", StepKind.CLEANUP,
+            ((captured, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+            (washed, washes), source=SUPP_SCOPE)
+    g.discard(washes, "The published supplement describes washes before elution.")
+    g.declare_reviewed_scope((wash.id, "wash_capture"), SUPP_SCOPE)
     elution = g.input("drip_eluent", "DRIP elution before DNase; exact 2016 conditions open",
                      MaterialKind.CONDITION)
     eluate = g.product("drip_eluate", "Eluted DRIP hybrid material", MaterialKind.MOLECULAR,
                        state=captured.state)
     spent = g.product("capture_residual", "Capture matrix after eluate recovery", MaterialKind.WASTE)
     g.react("elute", "Recover the DRIP eluate before removing DNA", StepKind.EXTRACTION,
-            ((captured, InputRole.TEMPLATE), (elution, InputRole.CONDITION)), (eluate, spent))
+            ((washed, InputRole.TEMPLATE), (elution, InputRole.CONDITION)), (eluate, spent))
     g.discard(spent, "The recovered eluate leaves capture support behind.")
     dnase = g.input("dnase", "2016: 4 U DNase I, 35 min at 37 °C", MaterialKind.CATALYST)
     rna = g.product("released_rna", "R-loop RNA after DNA digestion", MaterialKind.MOLECULAR,
@@ -173,7 +240,7 @@ def protocol_graph():
     g.react("reverse_transcription", "Reverse-transcribe with the primers and enzyme already in the mixture",
             StepKind.REVERSE_TRANSCRIPTION,
             ((setup, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
-    second_mix = g.input("second_strand_mix", "2016 second-strand synthesis preparation; enzyme identities unassigned", MaterialKind.CATALYST)
+    second_mix = g.input("second_strand_mix", "Second-strand synthesis enzymes (not named in the 2016 Methods)", MaterialKind.CATALYST)
     dutp = g.input("dutp", "dUTP replaces dTTP in second-strand synthesis", MaterialKind.MOLECULAR)
     duplex = g.product("marked_duplex", "first cDNA paired to dUTP-containing second DNA", MaterialKind.MOLECULAR, state=marked_duplex())
     other_rna = g.product("rt_rna_fate", "RNA-derived material after second-strand synthesis", MaterialKind.MOLECULAR)
@@ -205,20 +272,30 @@ def protocol_graph():
             ((bulk, InputRole.TEMPLATE), (sonication, InputRole.CONDITION),
              (enrichment, InputRole.CONDITION)), (sheared,), source=measurement_source,
             reason="The source verifies enrichment before proceeding. Its acceptance threshold is open.")
-    construction = g.input("construction_reagents", "2016 library-construction reagents; identities and ordering unassigned", MaterialKind.CONDITION)
-    tagged = g.product("udg_input", "Library-processed cDNA with a retained uracil-marked strand",
-                       MaterialKind.MOLECULAR, state=sheared.state, inferred=True)
-    construction_source = "Sanz et al. 2016, Experimental Procedures, PMC4955522 line 137"
-    g.react("library_construction", "INFERRED — unresolved 2016 library-end construction", StepKind.MAGIC,
-            ((sheared, InputRole.TEMPLATE), (construction, InputRole.CONDITION)), (tagged,),
-            source=construction_source,
-            reason="The original places library construction after sonication and UDG before PCR. "
-                   "The duplex view retains only the supported uracil-marked core into that step. "
-                   "The associated NIHMS800865 supplementary procedures remain access-gated. "
-                   "Methods reports size selection during library construction, but leaves its position "
-                   "relative to UDG open. The matched NT2 DRIPc replicate GEO GSM1720613 gives only "
-                   "a generic Illumina preparation. The 2019 authors’ ordered end-repair, dA-tailing "
-                   "and ligation protocol describes its own preparation.")
+    end_prep = g.input("candidate_end_prep", "Reference end-repair and A-tailing activity",
+                       MaterialKind.CATALYST, source=END_SCOPE, inferred=True)
+    tailed = g.product("candidate_tailed", "Inferred dA-tailed sonicated cDNA", MaterialKind.MOLECULAR,
+                      state=dA_tailed_scene(EndPreparedDuplex(Construct((INSERT,)), overhang_inferred=True)),
+                      inferred=True)
+    g.react("candidate_end_repair", "Prepare candidate ends for the Y adapters",
+            StepKind.END_REPAIR, ((sheared, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
+            (tailed,), source=END_SCOPE)
+    adapters = g.input("candidate_adapters", "Inferred TruSeq single-index Y adapter, index ATCACG (read-observed)",
+                       MaterialKind.ADAPTER, state=y_adapter(), source=END_SCOPE, inferred=True)
+    ligase = g.input("candidate_ligase", "DNA ligase (not named in the 2016 Methods)", MaterialKind.CATALYST,
+                      source=END_SCOPE, inferred=True)
+    tagged = g.product("udg_input", "Inferred indexed cDNA with uracil-marked second strand",
+                       MaterialKind.MOLECULAR, state=ligated_cdna(adapters.state), inferred=True)
+    g.react("library_construction", "Ligate the candidate indexed Y adapters",
+            StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                                (ligase, InputRole.CATALYST)), (tagged,), source=END_SCOPE,
+            geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapters.state,
+                 statement="The published figure places Y adapters on both ends before UDG. "
+                           "The reads support the indexed arm. The shown dA/dT geometry follows the compatible family."))
+    g.annotate(Highlight("library_construction", "Size selection during library construction",
+                         "The study reports size selection and a hybrid detection limit above 50 bases. "
+                         "The chemistry, exact fragment window and placement within library construction remain open."))
+    g.declare_reviewed_scope((end_prep.id, "candidate_end_repair", adapters.id, ligase.id), END_SCOPE)
     udg = g.input("udg", "UDG DNA glycosylase before PCR", MaterialKind.CATALYST)
     retained = g.product("retained_cdna", "retained first-strand library precursor", MaterialKind.MOLECULAR,
                          state=retained_precursor(tagged.state), inferred=True)
@@ -234,25 +311,29 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=affected_state)
     g.react("udg_treatment", "INFERRED ends — retain first cDNA after UDG treatment", StepKind.CHEMICAL_CONVERSION,
             ((tagged, InputRole.TEMPLATE), (udg, InputRole.CATALYST)), (retained, affected))
-    forward = g.input("pcr_forward", "2016 library forward primer; identity unassigned", MaterialKind.OLIGO)
-    reverse = g.input("pcr_reverse", "2016 library opposite-end primer; identity unassigned", MaterialKind.OLIGO)
-    pol = g.input("pcr_polymerase", "2016 library amplification preparation; identity unassigned", MaterialKind.CATALYST)
+    p5, p7 = pcr_primer_p5(), pcr_primer_p7()
+    forward = g.input("pcr_forward", "Inferred Illumina PCR Primer 1.0 (P5)",
+                      MaterialKind.OLIGO, state=p5, source=END_SCOPE, inferred=True)
+    reverse = g.input("pcr_reverse", "Inferred Illumina PCR Primer 2.0 (P7)",
+                      MaterialKind.OLIGO, state=p7, source=END_SCOPE, inferred=True)
+    pol = g.input("pcr_polymerase", "Library PCR polymerase (not named in the 2016 Methods)", MaterialKind.CATALYST)
+    second, final = pcr_product(retained.state, p5, p7)
     amplified = g.product("amplified_library", "Strand-specific 2016 DRIPc library preparation",
-                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True)
+                          MaterialKind.MOLECULAR, state=final, inferred=True)
     g.react("library_pcr", "INFERRED ends — amplify the retained cDNA library strand", StepKind.PCR,
             ((retained, InputRole.TEMPLATE), (affected, InputRole.TEMPLATE),
              (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(
-                retained.state, reason="The retained first cDNA is the intended PCR precursor. "
-                "The UDG-affected second strand remains in the reaction inventory. The article "
-                "does not assign its productive copying, the native primer contact on the first "
-                "strand, or the reciprocal daughter site. The 2019 primer pair is comparative."))
+            geometry=StrandPCRGeometry(retained.state,
+                (PCRStrandContact("first cDNA", reverse.id, p7, len(p7)),),
+                END_SCOPE, template_id=retained.id))
+    g.annotate(DetailView("library_pcr", "Inferred P5 contact on the P7 extension product",
+                          "The candidate P5 primer contacts the complementary strand after the P7 copy.", second))
     bioanalyzer = g.input("bioanalyzer_condition", "Agilent BioAnalyzer library quality check",
                           MaterialKind.CONDITION)
     qc_sample = g.product("bioanalyzer_qc", "Analytical sample from the amplified library", MaterialKind.QC)
     library = g.product("library", "Strand-specific 2016 DRIPc library after analytical allocation",
-                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+                        MaterialKind.LIBRARY, state=final, inferred=True)
     g.react("sample_final_library", "Allocate library material for the BioAnalyzer",
             StepKind.SAMPLING,
             ((amplified, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
@@ -270,22 +351,18 @@ def protocol_graph():
             ((library,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(loaded,),
             changes_molecule=False,source=SOURCE)
     g.declare_reviewed_scope((platform.id,"load_library",loaded.id),SOURCE)
-    g.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
-                                     limitation=SEQUENCING_INTRO, deposited_reads=(ARCHIVE_READS,)))
+    g.sequence(loaded, SequencingPlan(library=final, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
+                                     limitation=SEQUENCING_INTRO, deposited_reads=ARCHIVE_READS))
     g.annotate(Highlight("digest_dna", "Separate protocol versions",
         "The 2016 graph uses its source value: 4 U DNase I for 35 min. The later 2019 protocol states 6 U for 45 min; that later procedure and its exact P5/P7 primers are comparators, not a conflict or substitutes for the 2016 implementation."))
     g.declare_reviewed_scope(("rloop_chromatin", "extraction_condition", "extract", "restriction_mix", "restriction_digest",
         "s96", "capture_support", "immunoprecipitate", "drip_eluent", "elute", "dnase", "digest_dna", "rna_recovery", "recover_rna",
         "iscript_supermix", "rt_primers", "reverse_transcriptase", "prepare_rt", "rt_setup", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
-        "qc_sampling", "sample_qc", "sonication", "fragment_cdna", "construction_reagents", "library_construction",
+        "qc_sampling", "sample_qc", "sonication", "fragment_cdna", "library_construction",
         "udg", "udg_treatment", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
         "bioanalyzer_condition", "sample_final_library", "measure_library_profile", "library"), SOURCE)
     return g.require_publishable()
 
 
 SPEC = SimpleNamespace(TITLE=TITLE, NOTES=NOTES, SOURCE=SOURCE, SUMMARY=SUMMARY, CAVEAT=CAVEAT,
-    FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS, READ_LENGTHS=READ_LENGTHS,
-    FINAL_CAPTION=FINAL_CAPTION, SEQUENCING_INTRO=SEQUENCING_INTRO,
-    SEQUENCING_ENDING=SEQUENCING_ENDING, SEQUENCING_UNAVAILABLE=SEQUENCING_UNAVAILABLE,
-    READ_SPECS=READ_SPECS, READ_SPECS_NOTE=READ_SPECS_NOTE,
     oligos=oligos, protocol_graph=protocol_graph)

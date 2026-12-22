@@ -4,11 +4,11 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-import illumina as il
-import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Row, Scene, Segment, feature
+import illumina as il
+from chemdraw import Scene, Segment, feature
 from protocol_model import molecule, role
+from protocol_views import SourceRead
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -26,56 +26,36 @@ KIT_SOURCE = ('NuGEN <a href="https://patents.google.com/patent/US20150299767A1/
 KIT_WORKFLOW = ('<a href="https://catalog.takara-bio.co.jp/PDFS/inda-c.pdf">'
                 'Takara Bio InDA-C product bulletin, p. 1</a>, Ovation Human Blood RNA-Seq '
                 'Multiplex System workflow')
-SUMMARY = ("A five-minute 4-thiouridine pulse marks newly made RNA. Fragmenting RNA before "
-           "thiol capture makes only the newly synthesized pieces recoverable for sequencing.")
-CAVEAT = ("The paper names the NuGEN Ovation Human Blood RNA-seq kit but does not print its "
-          "adapter oligos. The Illumina-compatible library below is therefore an inferred "
-          "run geometry. The supplement delegates 4sU purification to "
-          '<a href="https://doi.org/10.1261/rna.1136108">Dölken et al. (2008)</a>, '
-          "which specifies EZ-Link Biotin-HPDP, streptavidin capture and DTT release. "
-          "The indicated single-stranded PCR input and adaptor cleavage are inferred from the named kit family. " + KIT_SOURCE)
-
-FINAL_LIBRARY = Construct([
-    # Single-index adapter: P5 and the Read 1 arm are one oligo, so their shared ACAC
-    # occurs once (canonical universal adapter, illumina.TRUSEQ_P5_FULL).
-    seg("P5", il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], "p5", inferred=True),
-    seg("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True),
-    seg("strand-specific cDNA from captured RNA", "X" * 38, placeholder=True),
-    seg("dA junction", "A", inferred=True),
-    seg("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True),
-    seg("six-base i7 index reverse complement", "I" * 6, "cbc",
-        placeholder=True, inferred=True,
-        feature=feature("sample_i7", "sample_index", "unknown")),
-    seg("P7 reverse complement", il.P7_RC, "p7", inferred=True),
-], name="inferred single-index TT-seq library")
-SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
-if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS,
-                         required_roles=tuple(p.role for p in SEQ_PRIMERS)):
-    raise ValueError("TT-seq final library: " + "; ".join(problems))
-
-FINAL_CAPTION = ("INFERRED — Illumina-compatible paired-end, six-base single-index geometry; "
-                 "the defining supplement reports paired 50-base reads plus a six-base barcode.")
-SEQUENCING_INTRO = ("The inferred standard primer sites show how the named HiSeq run enters the "
-                    "captured cDNA. Adapter bases are not asserted as NuGEN kit disclosures.")
-
-
-def sections():
-    return [
-        ("Pulse-label nascent RNA", [
-            Row(chunks=[("pre-existing RNA     --------------------------", None, False)]),
-            Row(chunks=[("new RNA (5 min)      ----4sU---------4sU-------", "umi", False)]),
-        ], "Cells receive 500 µM 4sU for five minutes; labelled spike-ins are added during extraction."),
-        ("Fragment before selection", [
-            Row(chunks=[("long labelled RNA -- BioRuptor 30 s ON / 30 s OFF --> shorter labelled RNA pieces", None, False)]),
-        ], "Fragmentation precedes labelled-RNA purification; that ordering is the distinguishing TT-seq step."),
-        ("Biotinylate and capture labelled pieces", [
-            Row(chunks=[("RNA—4sU  + EZ-Link Biotin-HPDP  ->  RNA—4sU—biotin", "umi", False)]),
-            Row(chunks=[("RNA—4sU—biotin  -> streptavidin capture -> DTT elution", None, False)]),
-        ], "The cited Dölken method describes magnetic column capture, a distinct unbound-RNA fraction and DTT release."),
-        ("INFERRED — convert captured RNA to the sequencing library", [
-            Row(chunks=[("DNase treatment -> strand-specific NuGEN Ovation library preparation -> paired-end library", None, True)]),
-        ], "The defining supplement delegates this construct-changing step to the commercial kit."),
-    ]
+KIT_FRAGMENTATION_SOURCE = (
+    '<a href="https://edoc.ub.uni-muenchen.de/19272/1/Fruehauf_Katja.pdf#page=37">'
+    'Frühauf, LMU Munich dissertation (2015), §6.5.3</a>, separate use of '
+    'Ovation Human Blood RNA-Seq systems 0337 and 0338'
+)
+MICHEL_SOURCE = (
+    '<a href="https://edoc.ub.uni-muenchen.de/19932/13/Michel_Margaux.pdf#page=38">'
+    'Michel, LMU Munich dissertation (2016), §2.2.3.6</a>, TT-seq library preparation and sequencing.'
+)
+ARCHIVE_BARCODE_LABELS = (("SRR5243202", "AAGCCT"), ("SRR5243203", "GTCGTA"))
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": (
+        "The original supplement assigns the NuGEN Ovation Human Blood RNA-seq kit. "
+        "NuGEN's Encore Whole Blood example uses primers directed at the ligated "
+        "adaptors but leaves their order and site unresolved for the study. The "
+        "0337/0338 original kit instructions and exact study variant are still open."
+    ),
+}
+READS = (
+    SourceRead("Read 1", 50, "One end of the cDNA fragment.", "include"),
+    SourceRead("Sequencing output", 6, "Separate sample barcode read. The index-read register is open.", "demultiplex"),
+    SourceRead("Read 2", 50, "Opposite end of the cDNA fragment.", "include"),
+)
+SEQUENCING_LIMITATION = (
+    "The source reports a six-base barcode read. The study cites only the NuGEN Ovation "
+    "Human Blood RNA-Seq kit; NuGEN's adaptor, PCR-primer and barcode-read primer sequences "
+    "are not printed in any source read (the M01345 v5 kit guide could not be retrieved), so "
+    "the barcode register and primer sites are not drawn. The original paired archive entries each have two "
+    "fixed 50-base stored mates."
+)
 
 
 def pcr_input_scene(retained_parts, *, after_indac=False, extended_probe=False):
@@ -84,15 +64,15 @@ def pcr_input_scene(retained_parts, *, after_indac=False, extended_probe=False):
                  label="INFERRED — retained strand before library PCR")
     if extended_probe:
         scene.strand("probe target", [
-            Segment("Unresolved adaptor site", "X" * 8, placeholder=True, inferred=True),
+            Segment("InDA-C adaptor site (NuGEN sequence not printed)", "X" * 8, placeholder=True, inferred=True),
             role("probe-targeted cDNA", inferred=True),
         ], label="INFERRED — affected cDNA with a local adaptor duplex")
         scene.anneal("extended probe", [
             Segment("Complementary adaptor site", "x" * 8, placeholder=True, inferred=True),
-        ], to="probe target", pair=("Complementary adaptor site", "Unresolved adaptor site"),
+        ], to="probe target", pair=("Complementary adaptor site", "InDA-C adaptor site (NuGEN sequence not printed)"),
             label="INFERRED — adaptor-contact portion of the extended probe")
-        scene.note("extended probe", "Drawn span is schematic. Native sequence, length "
-                   "and full probe register remain unresolved.")
+        scene.note("extended probe", "Drawn span is schematic. NuGEN does not print the "
+                   "InDA-C probe or adaptor-site sequences in the sources read.")
     if after_indac:
         scene.strand("probe target after cleavage", [
             role("remaining adapter-derived region", inferred=True),
@@ -118,7 +98,8 @@ def cdna_duplex_view():
 def _capture_cleanup(graph, substrate, key, label, reagent, retained, reject):
     selection = graph.input(key + "_selection", reagent, MaterialKind.SELECTION,
                             source=CAPTURE_SOURCE)
-    recovered = graph.product(key + "_recovered", retained, MaterialKind.MOLECULAR)
+    recovered = graph.product(key + "_recovered", retained, MaterialKind.MOLECULAR,
+                              state=substrate.state)
     waste = graph.product(key + "_reject", reject, MaterialKind.WASTE)
     graph.react(key, label, StepKind.CLEANUP,
                 ((substrate, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
@@ -274,36 +255,70 @@ def protocol_graph():
         "libraries from the labelled and total RNA portions. Its use of this wash fraction remains open.",
     ))
     graph.discard(later_washes, "Separated washes outside the inherited labelled RNA route.")
-    dtt = graph.input("dtt", "DTT elution reagent", MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    dtt = graph.input("dtt", "Fresh DTT elution reagent", MaterialKind.CONDITION, source=CAPTURE_SOURCE)
     eluted_view = Scene()
     eluted_view.strand("labelled", labelled_fragment, label="Released 4sU-containing RNA")
-    eluted = graph.product("eluted", "Released 4sU-labelled RNA from the two DTT elutions",
+    first_eluate = graph.product("first_dtt_eluate", "Labelled RNA in the first DTT eluate",
+                                 MaterialKind.MOLECULAR, state=eluted_view)
+    partially_eluted = graph.product("partially_eluted_beads", "Column beads after the first DTT elution",
+                                     MaterialKind.MOLECULAR, state=captured.state)
+    graph.react("release_first", "Reduce the biotin disulfide linkage and collect the first RNA eluate",
+                StepKind.CHEMICAL_CONVERSION,
+                ((captured, InputRole.TEMPLATE), (dtt, InputRole.CONDITION)),
+                (first_eluate, partially_eluted), source=CAPTURE_SOURCE)
+    second_dtt = graph.input("second_dtt", "Repeat DTT elution after five minutes",
+                             MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    eluted = graph.product("eluted", "Further labelled RNA in the second DTT eluate",
                            MaterialKind.MOLECULAR, state=eluted_view)
     residual_beads = graph.product("post_elution_beads", "Column beads and possible unreleased material",
                                    MaterialKind.MOLECULAR)
-    graph.react("release", "Release captured RNA by reducing the disulfide linkage with DTT",
+    graph.react("release", "Release further captured RNA in the second DTT elution",
                 StepKind.CHEMICAL_CONVERSION,
-                ((captured, InputRole.TEMPLATE), (dtt, InputRole.CONDITION)),
+                ((partially_eluted, InputRole.TEMPLATE), (second_dtt, InputRole.CONDITION)),
                 (eluted, residual_beads), source=CAPTURE_SOURCE)
     graph.mark_terminal(Terminal(residual_beads.id, Disposition.UNRESOLVED,
                                 "The recovered eluates proceed to RNA purification. "
                                 "The study fate of the retained column fraction remains open."))
     graph.declare_reviewed_scope((
         "capture_heat", "prepare_capture", "streptavidin", "bind_streptavidin", "capture_column",
-        "capture_wash_buffer", "capture", "dtt", "release",
+        "capture_wash_buffer", "capture", "dtt", "release_first", second_dtt.id, "release",
     ), CAPTURE_SOURCE)
-    purified = _capture_cleanup(
-        graph, eluted, "purify_captured_rna", "Recover released RNA on RNeasy MinElute columns",
-        "RNeasy MinElute spin column", "Purified labelled RNA for DNase treatment",
-        "Separated column fractions"
-    )
+    minelute = graph.input("purify_captured_rna_selection", "RNeasy MinElute spin column",
+                           MaterialKind.SELECTION, source=CAPTURE_SOURCE)
+    purified = graph.product("purify_captured_rna_recovered", "Purified labelled RNA for DNase treatment",
+                             MaterialKind.MOLECULAR, state=eluted.state)
+    column_fractions = graph.product("purify_captured_rna_reject", "Separated MinElute fractions",
+                                     MaterialKind.WASTE)
+    graph.react("purify_captured_rna", "Recover labelled RNA from both DTT eluates on MinElute columns",
+                StepKind.CLEANUP, ((first_eluate, InputRole.TEMPLATE), (eluted, InputRole.TEMPLATE),
+                                   (minelute, InputRole.SELECTION)),
+                (purified, column_fractions), changes_molecule=False, source=CAPTURE_SOURCE)
+    graph.discard(column_fractions, "Physically separated in the cited purification method.")
+    graph.declare_reviewed_scope(("purify_captured_rna", minelute.id), CAPTURE_SOURCE)
     dnase=graph.input("turbo_dnase","2 U Turbo DNase",MaterialKind.CATALYST,source=SOURCE)
     dnase_treated=graph.product("dnase_treated","Labelled RNA in the DNase-treated mixture",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=purified.state)
     graph.react("dnase","Treat purified labelled RNA with Turbo DNase",StepKind.DIGESTION,
                 ((purified,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),
                 (dnase_treated,))
-    # The supplement names no separation between digestion and library preparation.
+    inactivation = graph.input("dnase_inactivation", "TURBO DNase inactivation reagent",
+                               MaterialKind.CONDITION, source=MICHEL_SOURCE)
+    stopped = graph.product("dnase_stopped", "Labelled RNA after DNase inactivation",
+                            MaterialKind.MOLECULAR, state=dnase_treated.state)
+    graph.react("stop_dnase", "Stop the DNase reaction", StepKind.QUENCHING,
+                ((dnase_treated, InputRole.TEMPLATE), (inactivation, InputRole.CONDITION)),
+                (stopped,), changes_molecule=False, source=MICHEL_SOURCE)
+    spin = graph.input("dnase_clearance_spin", "Centrifugation to remove inactivation reagent",
+                       MaterialKind.SELECTION, source=MICHEL_SOURCE)
+    cleared_rna = graph.product("dnase_cleared_rna", "DNase-treated labelled RNA in the clarified fraction",
+                               MaterialKind.MOLECULAR, state=stopped.state)
+    removed_reagent = graph.product("dnase_clearance_waste", "Removed DNase inactivation reagent",
+                                    MaterialKind.WASTE)
+    graph.react("clear_dnase_reagent", "Recover RNA after removing the inactivation reagent",
+                StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (spin, InputRole.SELECTION)),
+                (cleared_rna, removed_reagent), changes_molecule=False, source=MICHEL_SOURCE)
+    graph.discard(removed_reagent, "Removed by centrifugation before library preparation.")
+    graph.declare_reviewed_scope((inactivation.id, "stop_dnase", spin.id, "clear_dnase_reagent"), MICHEL_SOURCE)
     rt_primer=graph.input("rt_primer","NuGEN strand-specific RT primer",MaterialKind.OLIGO,
                           inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     rt=graph.input("reverse_transcriptase","NuGEN reverse transcriptase",
@@ -313,7 +328,7 @@ def protocol_graph():
                        source=SOURCE+" (commercial kit construct)")
     graph.react("reverse_transcribe","Convert captured RNA to strand-specific cDNA",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((dnase_treated,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
+                ((cleared_rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
     second_strand_mix = graph.input(
         'second_strand_mix', 'Kit-family second-strand enzyme mixture', MaterialKind.CATALYST,
@@ -328,13 +343,13 @@ def protocol_graph():
                                      (second_strand_mix, InputRole.CATALYST),
                                      (analogue, InputRole.STRUCTURAL)),
                 (duplex,), source=KIT_SOURCE)
-    shearing = graph.input('kit_cdna_shearing', 'Covaris cDNA fragmentation in the kit-family workflow',
-                           MaterialKind.CONDITION, inferred=True, source=KIT_WORKFLOW)
+    shearing = graph.input('kit_cdna_shearing', 'cDNA shearing in the kit-family workflow',
+                           MaterialKind.CONDITION, inferred=True, source=KIT_FRAGMENTATION_SOURCE)
     fragmented = graph.product('kit_fragmented_cdna', 'Representative fragmented cDNA duplex interval',
                                MaterialKind.MOLECULAR, state=duplex.state, inferred=True)
     graph.react('kit_fragment_cdna', 'INFERRED — fragment the double-stranded cDNA',
                 StepKind.FRAGMENTATION, ((duplex, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)),
-                (fragmented,), source=KIT_WORKFLOW)
+                (fragmented,), source=KIT_FRAGMENTATION_SOURCE)
     end_mix = graph.input('kit_end_repair_mix', 'Kit-family end-repair reagents; composition unassigned',
                           MaterialKind.CATALYST, inferred=True, source=KIT_WORKFLOW)
     repaired = graph.product('kit_ligation_input', 'End-repaired cDNA for adaptor ligation',
@@ -342,8 +357,8 @@ def protocol_graph():
     graph.react('kit_repair_cdna', 'INFERRED — end-repair the fragmented cDNA',
                 StepKind.END_REPAIR, ((fragmented, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
                 (repaired,), source=KIT_WORKFLOW)
-    graph.declare_reviewed_scope((shearing.id, end_mix.id, 'kit_fragment_cdna', 'kit_repair_cdna'),
-                                 KIT_WORKFLOW)
+    graph.declare_reviewed_scope((shearing.id, 'kit_fragment_cdna'), KIT_FRAGMENTATION_SOURCE)
+    graph.declare_reviewed_scope((end_mix.id, 'kit_repair_cdna'), KIT_WORKFLOW)
     donor = Scene()
     donor_body = seg('adapter duplex interior', 'X' * 12, placeholder=True, inferred=True)
     donor_partner = seg('complementary adapter interior', 'x' * 12, placeholder=True, inferred=True)
@@ -433,13 +448,21 @@ def protocol_graph():
     rev=graph.input("pcr_reverse","NuGEN PCR reverse primer",MaterialKind.OLIGO,
                     inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    eligible_parts = selected.state.strands["retained cDNA"].segs
+    # Any Illumina library ends in the P5 and P7 flow-cell sequences. Under the 2026-12-20
+    # standard-chemistry rule they are drawn as generic inferred ends with the kit named; the
+    # NuGEN adaptor interiors between them and the orientation of the insert stay open.
+    eligible_parts = (
+        Segment("P5 (generic Illumina end; NuGEN Ovation kit)", il.P5[:25], "p5", inferred=True),
+        *selected.state.strands["retained cDNA"].segs,
+        Segment("P7 (rc; generic Illumina end; NuGEN Ovation kit)", il.P7_RC, "p7", inferred=True),
+    )
     eligible_duplex = Scene.duplex(
-        list(eligible_parts), label="INFERRED — amplified class from eligible adaptor-bearing cDNA",
+        list(eligible_parts), label="INFERRED — amplified library with generic P5/P7 ends",
         unpaired=tuple(part.name + "'" for part in eligible_parts if part.is_role_token()),
     )
-    eligible_duplex.note("top", "Both adaptor regions are retained; native primer sites remain open.")
-    amplified=graph.product("library_amplicons",FINAL_LIBRARY.name,MaterialKind.MOLECULAR,
+    eligible_duplex.note("top", "P5/P7 ends are generic and inferred; the NuGEN adaptor interiors, "
+                         "primer sites and insert orientation remain open.")
+    amplified=graph.product("library_amplicons","Amplified directional cDNA library",MaterialKind.MOLECULAR,
                           state=eligible_duplex,inferred=True, source=KIT_SOURCE)
     graph.react("library_pcr","Amplify the retained adapter-bearing cDNA",StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
@@ -448,17 +471,30 @@ def protocol_graph():
                     selected.state, reason="The representative PCR input is the adapter-bearing material after "
                                            "kit-family depletion. The study names the Ovation Human Blood kit but "
                                            "does not assign its revision, primer orders or founding contacts."))
-    assay = graph.product('library_quantification_aliquot', 'Library material for comparative quantification',
-                          MaterialKind.QC, state=amplified.state, inferred=True)
-    stock = graph.product('retained_library_stock', 'Library retained for HiSeq 1500',
-                            MaterialKind.LIBRARY, state=amplified.state, inferred=True)
+    assay = graph.product('library_quantification_aliquot', 'Late-cycle PCR product aliquot for quantification',
+                          MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+    retained_pcr = graph.product('retained_pcr_product', 'Amplification product retained during the QC check',
+                                 MaterialKind.LIBRARY, state=amplified.state, inferred=True)
     graph.react('allocate_library_quantification',
-                'INFERRED — allocate library for the kit-family quantification check',
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, stock),
-                changes_molecule=False, source=KIT_SOURCE)
-    graph.mark_terminal(Terminal(assay.id, Disposition.QC,
-        'NuGEN Example 4 quantifies the library before flow-cell application. The TT-seq study '
-        'does not establish the assay method or aliquot volume.'))
+                'Reserve a late-cycle PCR aliquot for concentration measurement',
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, retained_pcr),
+                changes_molecule=False, source=MICHEL_SOURCE)
+    qubit = graph.input('library_qubit_br', 'Qubit dsDNA BR assay from PCR cycle 13 onward',
+                        MaterialKind.CONDITION, source=MICHEL_SOURCE)
+    assayed = graph.product('library_assayed_aliquot', 'Assayed late-cycle PCR aliquot', MaterialKind.QC)
+    measurement = graph.product('library_concentration_check', 'Successive late-cycle concentration measurements',
+                                MaterialKind.CONDITION)
+    graph.react('check_library_amplification', 'Measure PCR product concentration during amplification',
+                StepKind.GENERIC, ((assay, InputRole.ANALYTE), (qubit, InputRole.CONDITION)),
+                (assayed, measurement), changes_molecule=False, source=MICHEL_SOURCE)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical aliquot.'))
+    stock = graph.product('retained_library_stock', 'Library retained after stopping amplification',
+                          MaterialKind.LIBRARY, state=retained_pcr.state, inferred=True)
+    graph.react('stop_library_amplification', 'Stop amplification after the late-cycle concentration check',
+                StepKind.GENERIC, ((retained_pcr, InputRole.TEMPLATE), (measurement, InputRole.CONDITION)),
+                (stock,), changes_molecule=False, source=MICHEL_SOURCE)
+    graph.declare_reviewed_scope(('allocate_library_quantification', qubit.id,
+                                  'check_library_amplification', 'stop_library_amplification'), MICHEL_SOURCE)
     acquisition_source = "Schwalb et al. 2016, supplementary Methods, aad9841-Schwalb-SM.pdf pp. 2–3"
     hiseq = graph.input('hiseq_1500', 'Illumina HiSeq 1500', MaterialKind.CONDITION,
                         source=acquisition_source)
@@ -473,20 +509,16 @@ def protocol_graph():
                                  'The original does not assign a remaining amount or fate.'))
     library = graph.product('library', 'Retained library presented for sequencing',
                             MaterialKind.LIBRARY, state=load_input.state)
-    graph.react('load_library', 'Present the retained library for paired-end and index acquisition',
+    graph.react('load_library', 'Present the retained library for paired-end and barcode acquisition',
                 StepKind.GENERIC, ((load_input, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
                 (library,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((hiseq.id, 'allocate_library_load', 'load_library'), acquisition_source)
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS),
-                                          acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
-                                          read_lengths={"Read 1": 50, "Index 1 (i7)": 6, "Read 2": 50},
-                                          read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
-                                                     "Read 2": "include"},
-                                          limitation=("Published TT-seq supplement names HiSeq 1500. "
-                                                      "Four matched K562 TT-seq runs average 50 and two "
-                                                      "average 100 deposited bases per paired spot. "
-                                                      "The archive does not resolve per-arm lengths.")))
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=tuple(read.role for read in READS),
+        read_lengths={read.role: read.cycles for read in READS},
+        read_uses={read.role: read.use for read in READS},
+        limitation=SEQUENCING_LIMITATION,
+    ))
     graph.declare_reviewed_scope((
         "cell_culture","cellular_transcription_roles","cells","s4u","rna_polymerase","pulse_label","harvest_spin","harvest","trizol","rna_spike_ins","extract_rna",
         "split_rna","fragmentation_condition",
@@ -498,5 +530,5 @@ def protocol_graph():
         'adapter_ligase', 'attach_adapter', 'adapter_fill_polymerase', 'fill_adapters',
         'strand_selection_mix', 'select_strand',
         'indac_probes', 'indac_hybridization', 'indac_polymerase', 'indac_extension',
-        'indac_nuclease', 'indac_cleavage', 'allocate_library_quantification'), KIT_SOURCE)
+        'indac_nuclease', 'indac_cleavage'), KIT_SOURCE)
     return graph.require_publishable()

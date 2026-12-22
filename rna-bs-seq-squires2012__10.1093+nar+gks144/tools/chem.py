@@ -1,4 +1,4 @@
-"""Private reference for the Squires RNA-BS-seq SOLiD library handoff."""
+"""Squires RNA-BS-seq SOLiD Whole Transcriptome library handoff."""
 from pathlib import Path
 import sys
 
@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_
 from page import head, info
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            Disposition, DepositedReadLayout, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind, Terminal)
+                            Disposition, DepositedReadLayout, SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 
 PAGE_FILE = "rna-bs-seq-squires2012.html"
@@ -20,6 +20,8 @@ RUN_XML = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
            "db=sra&id=SRR088928&rettype=full&retmode=xml")
 P1 = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
 P2 = "CTGCCCCGGGTTCCTCATTCTCTGTGTAAGAGGCTGCTGTACGGCCAAGGCG"
+if P2[:21] != "CTGCCCCGGGTTCCTCATTCT":
+    raise AssertionError("Rev. F 3′ PCR primer must begin with the SOLiD P2 21-mer")
 
 
 def recover(graph, name, label, material, *, selection=False, kind=MaterialKind.MOLECULAR):
@@ -74,9 +76,10 @@ def protocol_graph():
         "decap_recovery_method", pnk.id, "phosphorylate", "ready_step", "ready_method",
     ), preparation_source)
 
-    adapters = graph.input("adapters", "SOLiD kit RNA adapter mix",
-                           MaterialKind.ADAPTER,
-                           state=molecule("Kit adapter end class unresolved", (role("Kit adapter stock"),)))
+    adapters = graph.input("adapters", "INFERRED — SOLiD kit Adaptor Mix A (oligo bases not printed by the vendor)",
+                           MaterialKind.ADAPTER, inferred=True, source=KIT + ", pp. 9 and 25",
+                           state=molecule("Adaptor Mix A; vendor-undisclosed oligo bases",
+                                          (role("Kit adapter stock"),)))
     hybrid_view = Scene()
     hybrid_view.strand("fragment", ready.state.strands["fragment"].segs,
                        label="Selected 5′-phosphorylated RNA fragment", mod5="p")
@@ -202,8 +205,13 @@ def protocol_graph():
                                   MaterialKind.CATALYST, source=BEAD_GUIDE, inferred=True)
     epcr_forward = graph.input("epcr_forward", "SOLiD ePCR primer 1",
                                MaterialKind.OLIGO, state=p1.state, source=KIT, inferred=True)
-    epcr_reverse = graph.input("epcr_reverse", "SOLiD ePCR primer 2",
-                               MaterialKind.OLIGO, source=BEAD_GUIDE, inferred=True)
+    # INFERRED — standard SOLiD P2 21-mer: the 5′ end of the Rev. F 3′ PCR primer (Appendix A),
+    # printed as Library PCR Primer 2 in the SOLiD 4 Library Preparation Guide PN 4445673B.
+    epcr_reverse = graph.input("epcr_reverse", "INFERRED — SOLiD ePCR primer 2 (P2)",
+                               MaterialKind.OLIGO, source=BEAD_GUIDE + "; P2 bases from " + KIT
+                               + " Appendix A and SOLiD 4 Library Preparation Guide PN 4445673B",
+                               state=Construct([Segment("P2", P2[:21], inferred=True)]),
+                               inferred=True)
     epcr_contact = StrandPCRGeometry(
         library.state,
         (PCRStrandContact("bottom", epcr_forward.id, epcr_forward.state, len(P1)),),
@@ -269,8 +277,8 @@ def protocol_graph():
                    "The paper cites submission SRA027832.1. The linked SRR088928 run "
                    "reports a single-end SOLiD System 3.0 run with a fixed 50-position color-space read. "
                    "Its taxon field conflicts with the human HeLa sample description. "
-                   "Optional multiplex barcode acquisition and the exact study "
-                   "sequencing-primer geometry remain unresolved."))
+                   "The unbarcoded kit route is drawn; the SOLiD P1 sequencing-primer "
+                   "landing depends on undisclosed adaptor bases and is not drawn."))
     graph.annotate(SourceDiscrepancy(
         deposited.id, "Taxon label in the archived run differs from the paper",
         (SourceClaim("Squires et al. 2012, Methods and SRA027832 submission description",
@@ -293,11 +301,17 @@ def protocol_graph():
         'selected 50–120 nt inserts. Native PCR orders and occupancies remain unassigned.')
     graph.add_source_item(SourceItem(
         "open", "Study-specific adapter and bead workflow",
-        "Squires et al. 2012, p. 5025, enters kit adapter hybridization with already "
-        "fragmented bisulfite-converted RNA after decapping, kinase treatment and workup. "
-        "PN 4409491 Rev. F, printed pp. 19–20 and Appendix A, provides the conditional PCR "
-        "continuation and sends the user to PN 4407421 for bead preparation. The actual "
-        "adapter mix, study-era revision and occupied primer sites remain unassigned."))
+        "Squires et al. 2012, p. 5025, enters the SOLiD Whole Transcriptome Analysis kit at "
+        "adapter hybridization with already fragmented bisulfite-converted RNA after decapping, "
+        "kinase treatment and workup; no other kit modification is reported. Reviewed 2026-12-20 "
+        "under the standard-vendor-chemistry rule: PN 4409491 Rev. F (pp. 9, 25–27, Appendix A) "
+        "and the PN 4407421 Rev. B bead guide are drawn as inferred with the kit named; an exact "
+        "study-era revision is not required. Adaptor Mix A is inferred: the study made one library, "
+        "Rev. F directs a single library to Mix A, and the paper discards reads mapping antisense to "
+        "the transcript reference, which Mix B would produce. Rev. F prints only the 5′ (P1) and 3′ "
+        "PCR primers, so the adaptor oligo bases, the internal-adaptor interval and the first-copy "
+        "PCR contacts stay drawn as placeholders."))
+    graph.cover_source_item(SourceCoverage("open", "modelled", "deposited_beads"))
     return graph
 
 
@@ -306,23 +320,20 @@ def render_page():
     from protocol_views import deposited_read_layouts, render_annotations
     from seqprimers import READ_USES, ReadContent, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing["deposited_beads"]
     read, = plan.acquired_roles
     return "\n".join((
-        head("Squires RNA-BS-seq"), '<main class="wrap"><h1>Squires RNA-BS-seq</h1>',
-        '<p><a href="01_pending_review.html">Research notes</a></p>',
-        info("The transcriptome-wide library starts with bisulfite-treated HeLa RNA. "
-             "The inferred library and bead products use the vendor reference primer pair. "
-             "The study adapter mix, bead protocol revision and read-primer contact remain open."),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((ReadContent(read, str(plan.read_lengths[read]), plan.read_uses[read],
-                                     READ_USES["include"]),),
-                        "Squires et al., p. 5026. Each reported color encodes a base transition."),
-        info("On the RNA-sense reference, a converted RNA cytosine is represented as T in "
-             "the mapped DNA sequence. A retained C is a candidate modification signal. "
-             "The raw SOLiD output is a series of colors."),
-        info(plan.limitation),
+        head("Squires RNA-BS-seq"),
+        '<main class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>Squires RNA-BS-seq</h1>',
+        '<p><a href="01_pending_review.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info("The transcriptome-wide library starts with bisulfite-treated HeLa RNA and follows the "
+             "SOLiD Whole Transcriptome Analysis kit without its fragmentation step. INFERRED — the "
+             "kit route, Adaptor Mix A and the bead preparation are drawn from the vendor guides. "
+             "The vendor prints only the two PCR primers, so the adaptor bases and internal-adaptor "
+             "interval stay as placeholders."),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the recovered gel slice to deposited beads</h2>',
         workflow_panel(workflow_from_protocol_graph(
@@ -331,6 +342,17 @@ def render_page():
         '<details><summary>Adapter ligation, cDNA recovery and bead preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((ReadContent(read, str(plan.read_lengths[read]), plan.read_uses[read],
+                                     READ_USES["include"]),),
+                        "Squires et al., p. 5026. Each reported color encodes a base transition."),
+        info("Adaptor Mix A places P1 at the RNA 5′ end, so the color-space read starts in the "
+             "RNA-sense insert. On the RNA-sense reference, a converted RNA cytosine is represented "
+             "as T in the mapped DNA sequence. A retained C is a candidate modification signal. "
+             "The raw SOLiD output is a series of colors."),
+        info(plan.limitation),
+        '</section>',
         '<details><summary>Archived acquisition and layout</summary>',
         deposited_read_layouts(plan), '</details>', '</main>',
     ))
@@ -351,8 +373,9 @@ def selftest():
     check("The archived layout records one fixed-length color-space read",
           graph.sequencing["deposited_beads"].deposited_reads[0].reads,
           (("SOLiD color-space read", 50),))
-    check("Source-limited model does not pass publication",
-          graph.publishable, False)
+    check("Every authoritative source item is accounted for", graph.publication_problems(), [])
+    check("Publishable page carries the graph-complete marker",
+          'data-protocol-complete="true"' in render_page(), True)
     check.report()
 
 

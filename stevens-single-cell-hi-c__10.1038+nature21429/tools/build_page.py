@@ -22,9 +22,6 @@ def render() -> str:
     plan, = graph.sequencing.values()
     xt_graph = M.nextera_graph()
     xt_plan, = xt_graph.sequencing.values()
-    xt_order = Scene()
-    xt_order.strand("XT identifier order", xt_plan.library.segments,
-                    label="Regional Nextera XT reference")
     return "\n".join((
         head(M.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>', info(M.SOURCE),
@@ -35,12 +32,11 @@ def render() -> str:
         'displayed CAA molecule, cycle 4 crosses the adapter–insert junction '
         'before the genomic sequence. The remaining sequences map the two '
         'genomic arms. The analysis assigns them to MboI restriction fragments '
-        'and filters the pair before calling a contact. A separate index '
-        'acquisition recipe remains unassigned.</p>',
+        'and filters the pair before calling a contact. The source reports no '
+        'index read for this route.</p>',
         sp.read_spec_table(M.READ_SPECS, sp.PARTIAL_GEOMETRY_NOTE),
-        panel(duplex_rows(plan.library, label="sequencing library",
-                          unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())),
-              cls="long",
+        sp.diagram(plan.library, plan.primers, short_labels=True,
+              role_labels={r: r + " (candidate)" for r in plan.unassigned_roles},
               caption="Representative adapter-ligation library with the published CAA tag. "
                       "Reads enter the insert from opposite AluI-fragment ends. "
                       "The interior biotin-filled MboI junction records the ligated contact."),
@@ -64,8 +60,10 @@ def render() -> str:
         '<p>The Nextera XT route starts from captured contacts and uses a separate '
         'dual-index library preparation.</p>',
         info(xt_plan.limitation),
-        panel(xt_order.rows(), caption="Regional Nextera XT endpoint. The exact i5/i7 "
-                                      "members and physical sequencing contacts remain open."),
+        sp.diagram(xt_plan.library, xt_plan.primers,
+                   caption="INFERRED — standard Nextera XT dual-index library around the captured contact. "
+                           "Stevens et al. do not list the i5/i7 members used for each nucleus.",
+                   short_labels=True, role_labels={r: r + " (candidate)" for r in xt_plan.unassigned_roles}),
         protocol_graph_panels(xt_graph, collapse_precursors=True),
         '</details>',
         '<details><summary>CAA primer placement and ordered oligos</summary>',

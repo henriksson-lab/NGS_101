@@ -8,9 +8,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from page import head, info
-from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
+from illumina import P5, P7, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
+import seqprimers as sp
 from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
-                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
+                            ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -59,6 +60,106 @@ def indexing_geometry():
     )
 
 
+# Inferred post-USER geometry (reviewed 2026-12-21 against Methods line 193 and Fig. 1d).
+# USER (UDG + Endo VIII) excises both dU of the Adapter 1 3' arm.  The original strand keeps
+# the hairpin 5' arm, loop and GCATCG at its 3' end (3' phosphate removed by T4 PNK) and the
+# 3'-terminal adapter T, with its new 5' phosphate, at its 5' end.  The 3' end folds back on
+# CGATGC and Klenow exo- copies the strand; its non-templated 3' A receives the Y adapter T.
+HAIRPIN_KEPT = ADAPTER1[:22]                     # 5' arm, loop and the 3'-arm bases before the first dU
+REMNANT_T = ADAPTER1[26:]                        # adapter 3' T left on the opposite strand's 5' end
+COPIED_ARM = revcomp(ADAPTER1[:4])               # Klenow copy of the 5'-arm bases past the fold
+INDEX5 = feature('five_six_letter.i5', 'sample_index', 'unknown')
+INDEX7 = feature('five_six_letter.i7', 'sample_index', 'unknown')
+
+
+def deaminated(seq):
+    """Unprotected (unmethylated) cytosines read as T after A3A and PCR."""
+    return seq.replace('C', 'T')
+
+
+def hairpin_construct_segments(*, converted=False):
+    """One covalent strand: original, kept hairpin, and the new copy, 5'->3'."""
+    copy_arm = deaminated(COPIED_ARM) if converted else COPIED_ARM
+    return (
+        [Segment('Adapter T left by USER', REMNANT_T, inferred=True),
+         Segment('Original genomic strand', 'X' * 12, placeholder=True),
+         Segment('Original dA tail', 'A'),
+         Segment('Hairpin 5′ arm (5mC)', HAIRPIN_KEPT[:10]),
+         Segment('Hairpin loop (5mC)', HAIRPIN_KEPT[10:16])],
+        [Segment('Hairpin 3′ arm bases kept after USER', HAIRPIN_KEPT[16:]),
+         Segment('Copied 5′-arm bases' + (' after deamination' if converted else ''), copy_arm,
+                 inferred=True),
+         Segment('Copy of the dA tail', 'T', inferred=True),
+         Segment('Copy genomic strand' + (' after deamination' if converted else ''),
+                 'x' * 12, placeholder=True),
+         Segment('Copy of the adapter T', 'A', inferred=True),
+         Segment('Klenow exo- non-templated 3′ A', 'A', inferred=True)],
+    )
+
+
+def folded_hairpin_scene():
+    original, copy = hairpin_construct_segments()
+    scene = Scene()
+    scene.strand('original', original, label='INFERRED — original strand and kept hairpin',
+                 mod5='P (from USER)')
+    scene.anneal('copy', copy, to='original',
+                 pair=('Copied 5′-arm bases', 'Hairpin 5′ arm (5mC)'),
+                 unpaired=('Klenow exo- non-templated 3′ A',), mod3='OH',
+                 label='INFERRED — copy synthesized from the folded 3′ end')
+    scene.overhang('copy', 'Klenow exo- non-templated 3′ A', polarity='3-prime', owner='substrate')
+    scene.note('original', 'The loop joins the two rows: one covalent hairpin construct.')
+    return scene
+
+
+def y_ligated_scene():
+    original, copy = hairpin_construct_segments()
+    n = 12
+    top = [Segment('Y forward fork', Y_TOP[:-n-1]), Segment('Y forward stem', Y_TOP[-n-1:-1]),
+           Segment('Y forward 3′ T', Y_TOP[-1:])] + original
+    bottom = copy + [Segment('Y reverse stem', Y_BOTTOM[:n]), Segment('Y reverse fork', Y_BOTTOM[n:])]
+    scene = Scene()
+    scene.strand('original', top, label='INFERRED — Y forward strand joined to the original 5′ end')
+    scene.anneal('copy', bottom, to='original',
+                 pair=('Copied 5′-arm bases', 'Hairpin 5′ arm (5mC)'),
+                 unpaired=('Y reverse fork',), mod3='OH',
+                 label='INFERRED — Y reverse strand joined to the copy 3′ A')
+    scene.junction('original', 'Y forward 3′ T', 'Adapter T left by USER', 'Y forward 3′ T sealed to the USER 5′ phosphate')
+    scene.junction('copy', 'Klenow exo- non-templated 3′ A', 'Y reverse stem', 'Copy 3′ A sealed to the Y reverse strand')
+    scene.note('original', 'The loop joins the two rows. All Y-adapter and hairpin cytosines are 5mC.')
+    return scene
+
+
+def deaminated_strand_scene():
+    original, copy = hairpin_construct_segments(converted=True)
+    scene = Scene()
+    scene.strand('converted construct', [Segment('Y forward strand (5mC)', Y_TOP), *original,
+                                         *copy, Segment('Y reverse strand (5mC)', Y_BOTTOM)],
+                 label='INFERRED — opened and deaminated hairpin construct')
+    scene.note('converted construct', 'UvrD opens the construct. Unprotected C in the copy reads as T; '
+               'protected 5mC/5hmC in the original and adapters reads as C.')
+    return scene
+
+
+FINAL_LIBRARY = Construct((
+    Segment('P5 from the i5 primer', P5, inferred=True),
+    Segment('i5 sample index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=INDEX5),
+    Segment('Read 1 site from the Y forward strand', Y_TOP),
+    Segment('Adapter T left by USER', REMNANT_T, inferred=True),
+    Segment('Original genomic strand (converted)', 'X' * 12, placeholder=True),
+    Segment('Original dA tail', 'A'),
+    Segment('Kept hairpin and converted copied arm', HAIRPIN_KEPT + deaminated(COPIED_ARM), inferred=True),
+    Segment('Copy of the dA tail', 'T', inferred=True),
+    Segment('Copy genomic strand (converted)', 'x' * 12, placeholder=True),
+    Segment('Copy of the adapter T', 'A', inferred=True),
+    Segment('Klenow exo- non-templated 3′ A', 'A', inferred=True),
+    Segment('Read 2 site from the Y reverse strand', Y_BOTTOM),
+    Segment('i7-primer base completing the Read 2 site', revcomp(TRUSEQ_READ2[:1]), inferred=True),
+    Segment('i7 sample index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=INDEX7),
+    Segment('P7 from the i7 primer', P7_RC, inferred=True),
+), name='INFERRED — RK21624-indexed five-letter library')
+SEQ_PRIMERS = (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['I2'], sp.TRUSEQ['R2'])
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[source whole molecule/end geometry unassembled]',placeholder=True)]);return sc
 def methylation(seq):return tuple((i,'5mC')for i,b in enumerate(seq)if b=='C')
@@ -98,16 +199,16 @@ def graph_for_letters(letters=5):
         if geometry is not None:kw['geometry']=geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
-    def clean(key,label):
+    def clean(key,label,condition=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically recovered DNA; recovery/carryover unassigned',K.MOLECULAR,state=x.state,inferred=x.inferred);w=g.product(key+'_waste','Source separated SPRI/workup fractions',K.WASTE)
+        c=g.input(key+'_condition',condition or label,K.CONDITION);a=g.product(key+'_kept','Source physically recovered DNA; recovery/carryover unassigned',K.MOLECULAR,state=x.state,inferred=x.inferred);w=g.product(key+'_waste','Source separated SPRI/workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Physical source workup; no complete purity/recovery inferred.');x=a
     def split(key,label,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
         a=g.product(key+'_used',label,K.MOLECULAR,state=x.state,inferred=x.inferred);b=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,disp,rest));x=a
-    op('sonicate','Source sonicate extractedgDNA to~250bp; cfDNA unfragmented route separate',S.FRAGMENTATION,(cond('sonicate_condition','Source mechanical sonication'),))
+    op('sonicate','Shear the genomic DNA by sonication',S.FRAGMENTATION,(cond('sonicate_condition','Sonication to about 250 bp (cfDNA is not fragmented)'),))
     spike=stock('spike_stock','Source1ul0.5ngul ground-truth spike stock for>=80ng input; selected composition/proportions of controls unassigned',K.MOLECULAR,R.SPIKE_IN,{'scope':'Source185–193 describes synthetic5hmC/pUC19/lambda controls; no all-controls-in-every-sample assertion'})
-    op('spike','Source add ground-truth spike before endprep',S.GENERIC,(spike,))
+    op('spike','Add the ground-truth spike-in controls',S.GENERIC,(spike,))
     genomic = Construct([Segment('Selected sheared genomic DNA', 'XXXXXXXX', placeholder=True)])
     first_ligation_input = dA_tailed_scene(
         EndPreparedDuplex(genomic, five_prime_phosphates=(None, None), overhang_inferred=True),
@@ -117,70 +218,46 @@ def graph_for_letters(letters=5):
                       cond('endprep_condition', 'End repair and A-tailing reported in Methods')),
        state=first_ligation_input, inferred=True)
     hp=stock('adapter1','Source3.75ul adapter1 hairpin stock; allC5mC and deoxyU',K.ADAPTER,R.STRUCTURAL,hairpin_fold(),hairpin_scene())
-    op('ligate1','Source3.75ul adapter1+0.5ulenhancer+15ulligationmastermix E7647,20C15min',S.LIGATION,(hp,stock('ligase1','Source first fresh E7647 ligation master mix'),cond('ligation1_condition','Source enhancer/ligation temperature')),geometry=local_geometry(1, x.state))
-    clean('ligate1_clean','Source SPRI after first ligation; elute23.75ul')
-    op('user','Source23.75ulDNA+3ul10xrCutSmart+3.25ulUSER37C30min; source deoxyU in paired stem, not generic loop-opening recipe',S.DIGESTION,(stock('user_enzyme','Source USER'),cond('user_condition','Source rCutSmart buffer')),product='Source USER-processed hairpin-linked DNA classes and cleavage fragments; exact strand separation/new end/genomic junction paths unassembled, not assumed ideal full opening')
-    clean('user_clean','Source SPRI after USER; elute12ul')
+    op('ligate1','Ligate the Adapter 1 hairpin to both dA-tailed ends',S.LIGATION,(hp,stock('ligase1','E7647 ligation master mix'),cond('ligation1_condition','3.75 µL Adapter 1, 0.5 µL ligation enhancer, 15 µL ligation master mix; 20 °C 15 min')),geometry=local_geometry(1, x.state))
+    clean('ligate1_clean','Recover the ligated DNA on SPRI beads','SPRIselect; elute in 23.75 µL water')
+    op('user','USER excises the dU in the hairpin 3′ arm',S.DIGESTION,(stock('user_enzyme','USER enzyme (M5505)'),cond('user_condition','23.75 µL DNA, 3 µL 10× rCutSmart, 3.25 µL USER; 37 °C 30 min')),product='Source USER-processed hairpin-linked DNA classes and cleavage fragments; exact strand separation/new end/genomic junction paths unassembled, not assumed ideal full opening')
+    clean('user_clean','Recover the USER-treated DNA on SPRI beads','SPRIselect; elute in 12 µL 10 mM Tris-HCl pH 8.0')
     copying=[stock('klenow','Source2ul Klenow exo-minus'),stock('pnk','Source2ul T4PNK'),stock('copy_nts','Source2ul10mM each dNTP',K.MOLECULAR,R.STRUCTURAL),cond('copy_condition','Source12ulDNA+2ul10xNEBbuffer4,37C30min; source3prime-end copying relation unassembled, no external primer addition')]
     if letters==6:copying.extend([stock('early_bgt','Source extra1ulT4BGT added in same PNK/Klenow reaction'),stock('early_udp','Source extra2.5ulUDPglucose in same reaction',K.MOLECULAR,R.STRUCTURAL)])
-    insert = Segment('Unassigned template and copy interval', 'XXXXXXXX', placeholder=True)
-    copied_view = Scene.duplex([insert], label='Selected original and newly copied DNA interval')
-    copied_view.note('top', 'The hairpin connection and outer ends are outside this local view.')
-    op('copy','Source simultaneous PNK/Klenow'+('/earlyBGT'if letters==6 else '')+' treatment; original plus newly synthesized unmodified copy linked by hairpin',S.EXTENSION,copying,product='Source original/template-copy linked DNA classes; no perfect copy completion/sequence/ligation topology imposed', state=copied_view, inferred=True)
+    copied_view = folded_hairpin_scene()
+    op('copy','INFERRED — the original strand folds back and Klenow copies it'+(' (with early BGT)' if letters==6 else ''),S.EXTENSION,copying,product='Hairpin construct joining the original strand to its unmodified copy', state=copied_view, inferred=True)
+    linear_original, linear_copy = hairpin_construct_segments()
     denatured_view = Scene()
-    denatured_view.strand('original', x.state.strands['top'].segs,
-                          label='Selected original DNA interval')
-    denatured_view.strand('copy', x.state.strands['bottom'].segs,
-                          label='Selected newly synthesized DNA interval')
-    denatured_view.note('copy', 'The hairpin connection remains outside this local view.')
-    op('denature_before_reanneal', 'Denature the copied preparation for 2 min at 95 °C',
+    denatured_view.strand('construct', [*linear_original, *linear_copy],
+                          label='INFERRED — denatured hairpin construct', mod5='P', mod3='OH')
+    denatured_view.note('construct', 'The genomic partner strand, carrying its own construct, separates.')
+    op('denature_before_reanneal', 'Denature the copied preparation',
        S.THERMAL_TREATMENT, (cond('reanneal_heat', '95 °C for 2 min'),),
-       product='Denatured template and copy preparation', state=denatured_view)
-    paired = Scene()
-    paired.strand('top', x.state.strands['original'].segs, label='Reannealed original')
-    paired.anneal('bottom', x.state.strands['copy'].segs, to='top',
-                  pair=(insert.name + "'", insert.name), label='Reannealed copy')
-    paired.note('top', 'The hairpin connection and outer ends are outside the paired interval.')
-    op('reanneal', 'INFERRED — reanneal paired intervals during controlled cooling', S.FOLDING,
+       product='Denatured hairpin constructs', state=denatured_view, inferred=True)
+    op('reanneal', 'INFERRED — each construct refolds into its own hairpin duplex', S.FOLDING,
        (cond('cool_condition', 'Cool at 0.1 °C per second'),),
-       product='Reannealed template and copy preparation', state=paired, inferred=True)
+       product='Intramolecularly refolded hairpin constructs', state=folded_hairpin_scene(), inferred=True)
     ya=stock('adapter2','Source2.5ul TOTAL ready Y-adapter stock; not2.5ul of each free strand',K.ADAPTER,R.STRUCTURAL,{'source_top':Y_TOP,'source_bottom':Y_BOTTOM,'top_modified_bases':methylation(Y_TOP),'bottom_modified_bases':methylation(Y_BOTTOM),'top_phosphorothioate_after':(len(Y_TOP)-2,),'five_prime':'unassigned'},y_scene())
-    adapted_interval = Scene.duplex(x.state.strands['top'].segs,
-                                     label='Selected paired interior after Y-adapter ligation')
-    adapted_interval.note('top', 'The newly attached outer adapter and sealed termini are outside this view.')
-    def copy_intervals(*, conversion=False):
-        view = Scene()
-        for name, description in (('top', 'Original DNA interval'), ('bottom', 'Newly copied DNA interval')):
-            view.strand(name, adapted_interval.strands[name].segs, label=description)
-        view.note('top', 'Local strand intervals. Hairpin connectivity and outer junctions are outside the view.')
-        if conversion:
-            view.note('bottom', 'Represented as separate intervals. Converted bases and pairing are unassigned.')
-        return view
+    adapted_interval = y_ligated_scene()
 
-    op('ligate2','Source2.5ul ready adapter2+0.5ulenhancer+15ulligationmix+12ulwater20C15min',S.LIGATION,(ya,stock('ligase2','Source fresh second ligation master mix'),cond('ligation2_condition','Source stated ligation programme')),geometry=local_geometry(2, x.state), state=adapted_interval, inferred=True)
-    clean('ligate2_clean','Source SPRI after second ligation; five-letter elute30ul; six-letter source uses15ulDNA forDNMT5')
+    op('ligate2','Ligate the Y adapter to the open end',S.LIGATION,(ya,stock('ligase2','E7647 ligation master mix'),cond('ligation2_condition','2.5 µL Y adapter, 0.5 µL enhancer, 15 µL ligation master mix, 12 µL water; 20 °C 15 min')),geometry=local_geometry(2, x.state), state=adapted_interval, inferred=True)
+    clean('ligate2_clean','Recover the adapted DNA on SPRI beads','SPRIselect; elute in 30 µL (six-letter: 15 µL enters DNMT5)')
     if letters==6:
-        split('dnmt_aliquot','Source15ulDNA into DNMT5 reaction','Untransferred second-ligation eluate; exact amount/fate unassigned')
-        op('dnmt5','Source15ulDNA+3.95water+0.75ul100mMATP+1.5ul100mMMgCl2+0.4ulSAM+6ul5xbuffer+2.4ulDNMT5,37C3h',S.CHEMICAL_CONVERSION,(stock('dnmt5_enzyme','Source DNMT5'),stock('dnmt5_sam','Source SAM methyl donor',K.MOLECULAR,R.STRUCTURAL),cond('dnmt5_condition','Source5xbuffer250mMTris8/10mMDTT and ATP/Mg')),product='Source DNMT5 methyl-copying mixture after early5hmC glucosylation; unconverted species/free reagents retained', state=adapted_interval, inferred=True)
-        op('dnmt_bridge','Source post-DNMT5 preparation to30ul protection input; transfer/cleanup bookkeeping unassembled, no invented SPRI or perfect enzyme removal',S.MAGIC, state=x.state, inferred=True)
-    op('protect','Source30ulDNA+10ulTET2 5xsupplement+1ulUDPglucose+1ulT4BGT+1ul100mMDTT+2ulTET2+5ulfresh1:1250dilution500mMFeSO4,37C60min',S.CHEMICAL_CONVERSION,(stock('tet2','Source TET2'),stock('protect_bgt','Source fresh protection-stage T4BGT'),stock('protect_udp','Source protection-stage UDPglucose',K.MOLECULAR,R.STRUCTURAL),cond('protection_condition','Source5xsupplement10mMalphaKG/0.25MTris8/10mMATP; fresh iron dilution retained literally')),product='Source oxidized/glucosylated protected cytosine derivatives and residual substrates; no complete protection yield assumed', state=copy_intervals(), inferred=True)
-    clean('protect_clean','Source SPRI after protection; elute31ul')
-    op('deaminate','Source31ulDNA+12.75water+17.5ul4xbuffer+1.75ul100mMATP+3.5ul100mMMgCl2+2ulA3A+2.5ulUvrD,37C1.5h',S.CHEMICAL_CONVERSION,(stock('apobec','Source APOBEC-A3A'),stock('uvrd','Source UvrD helicase'),cond('deam_condition','Source4xbuffer200mMBisTris6.1/0.4percentTween stock')),product='Source C-to-U and protected original/copy strand classes with residual unprocessed DNA; chemicalU is distinct from PCR-reportedT', state=copy_intervals(conversion=True), inferred=True)
-    clean('deam_clean','Source SPRI after deamination; elute20ul')
+        split('dnmt_aliquot','Transfer DNA into the DNMT5 reaction','Untransferred second-ligation eluate; exact amount/fate unassigned')
+        op('dnmt5','DNMT5 copies methylation onto the new strand',S.CHEMICAL_CONVERSION,(stock('dnmt5_enzyme','Source DNMT5'),stock('dnmt5_sam','Source SAM methyl donor',K.MOLECULAR,R.STRUCTURAL),cond('dnmt5_condition','15 µL DNA, 3.95 µL water, 0.75 µL 100 mM ATP, 1.5 µL 100 mM MgCl2, 0.4 µL SAM, 6 µL 5× buffer (250 mM Tris pH 8, 10 mM DTT), 2.4 µL DNMT5; 37 °C 3 h')),product='Source DNMT5 methyl-copying mixture after early5hmC glucosylation; unconverted species/free reagents retained', state=adapted_interval, inferred=True)
+        op('dnmt_bridge','Carry the DNMT5 product into the protection reaction (transfer unreported)',S.MAGIC, state=x.state, inferred=True)
+    op('protect','TET2 and BGT protect 5mC and 5hmC',S.CHEMICAL_CONVERSION,(stock('tet2','Source TET2'),stock('protect_bgt','Source fresh protection-stage T4BGT'),stock('protect_udp','Source protection-stage UDPglucose',K.MOLECULAR,R.STRUCTURAL),cond('protection_condition','30 µL DNA, 10 µL TET2 5× supplement (10 mM α-ketoglutarate, 0.25 M Tris pH 8, 10 mM ATP), 1 µL UDP-glucose, 1 µL T4 BGT, 1 µL 100 mM DTT, 2 µL TET2, 5 µL fresh 1:1250 dilution of 500 mM FeSO4; 37 °C 60 min')),product='Source oxidized/glucosylated protected cytosine derivatives and residual substrates; no complete protection yield assumed', state=y_ligated_scene(), inferred=True)
+    clean('protect_clean','Recover the protected DNA on SPRI beads','SPRIselect; elute in 31 µL water')
+    op('deaminate','APOBEC3A deaminates unprotected C while UvrD opens the construct',S.CHEMICAL_CONVERSION,(stock('apobec','Source APOBEC-A3A'),stock('uvrd','Source UvrD helicase'),cond('deam_condition','31 µL DNA, 12.75 µL water, 17.5 µL 4× buffer (200 mM Bis-Tris pH 6.1, 0.4% Tween), 1.75 µL 100 mM ATP, 3.5 µL 100 mM MgCl2, 2 µL A3A, 2.5 µL UvrD; 37 °C 1.5 h')),product='Source C-to-U and protected original/copy strand classes with residual unprocessed DNA; chemicalU is distinct from PCR-reportedT', state=deaminated_strand_scene(), inferred=True)
+    clean('deam_clean','Recover the deaminated DNA on SPRI beads','SPRIselect; elute in 20 µL water')
     pair=g.input('udi_pair','Source 5 µl ABclonal RK21624 Set A UDI primer pair; selected member unassigned',K.OLIGO,chemical_state={'identifier_role':'unique dual sample indexes','sequence_status':'Vendor-documented family bodies with unassigned 8-base study indexes'})
     forward=g.product('udi_forward','i5 primer component of the supplied pair',K.OLIGO,state=udi_primer_scene('i5'));reverse=g.product('udi_reverse','i7 primer component of the supplied pair',K.OLIGO,state=udi_primer_scene('i7'))
     g.react('udi_components','Represent two co-supplied primer components of ONE stock, no physical split or extra additions',S.GENERIC,((pair,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
-    indexed_view = Scene.duplex([
-        *udi_primer_segments('i5', inferred=True),
-        Segment('Original and copy in the sequenced fragment', 'XXXXXXXX', placeholder=True),
-        *complement_segments(udi_primer_segments('i7', inferred=True)),
-    ], label='INFERRED — possible primer-derived library arms')
-    indexed_view.note('top', 'The primer-derived arms bound an unassigned insert. '
-                      'The reference assigns neither actual study indexes nor both precursor junctions.')
-    op('pcr','INFERRED — index PCR. Source20ulDNA+5ulUDIprimerpair+25ul2xKAPAHiFiU+KK2802;98C30s,6x98C10s/62C30s/65C60s,65C5min for80nggDNA',S.PCR,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),stock('pcr_kapa','Source KAPA HiFi UracilPlus master mix')),product='Source amplified original/copy-encoded products and off-products; source six-cycle80ng route, cfDNA7/8cycles separate',geometry=indexing_geometry(), state=indexed_view, inferred=True)
-    clean('pcr_clean','Source SPRI after PCR; elute15ul10mMTris8')
+    indexed_view = Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
+    op('pcr','INFERRED — add P5, P7 and both sample indexes by UDI PCR',S.PCR,((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),stock('pcr_kapa','KAPA HiFi HotStart Uracil+ ReadyMix (KK2802)'),cond('pcr_program','20 µL DNA, 5 µL UDI primer pair, 25 µL 2× KAPA HiFi U+; 98 °C 30 s, 6 × (98 °C 10 s, 62 °C 30 s, 65 °C 60 s), 65 °C 5 min for 80 ng gDNA')),product='Source amplified original/copy-encoded products and off-products; source six-cycle80ng route, cfDNA7/8cycles separate',geometry=indexing_geometry(), state=indexed_view, inferred=True)
+    clean('pcr_clean','Recover the library on SPRI beads','SPRIselect; elute in 15 µL 10 mM Tris-HCl pH 8.0')
     split('tapestation','Production library retained','Source TapeStationD5000 QC aliquot, allocation unassigned',Disposition.QC)
-    op('dilute','Source dilute library1.2–1.8nM forNovaSeqS4; pool allocation unassigned',S.GENERIC,(cond('loading_condition','Source NovaSeqS4 loading preparation'),),
+    op('dilute','Dilute the library for NovaSeq S4 loading',S.GENERIC,(cond('loading_condition','1.2–1.8 nM for NovaSeq S4'),),
        state=x.state, inferred=True)
     phix = g.input('phix_stock', 'Illumina FC-110-3001 PhiX loading control', K.LIBRARY, primary=True)
     lib = g.product('library', 'Diluted converted NovaSeq S4 library with PhiX control', K.LIBRARY, state=x.state, inferred=True)
@@ -215,7 +292,7 @@ def graph_for_letters(letters=5):
         ('protect', 'tet2', 'protect_bgt', 'protect_udp', 'protection_condition',
          'protect_clean', 'protect_clean_condition', 'deaminate', 'apobec', 'uvrd',
          'deam_condition', 'deam_clean', 'deam_clean_condition', 'udi_pair',
-         'udi_components', 'pcr', 'pcr_kapa', 'pcr_clean', 'pcr_clean_condition',
+         'udi_components', 'pcr', 'pcr_kapa', 'pcr_program', 'pcr_clean', 'pcr_clean_condition',
          'tapestation'),
         figure_one + '; named protection, conversion, amplification and library preparation roles',
     )
@@ -224,15 +301,26 @@ def graph_for_letters(letters=5):
                             'https://www.ncbi.nlm.nih.gov/sra/' + run)
         for run in ('SRR23360431', 'SRR23360433')
     ) if letters == 5 else ()
-    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
-        read_lengths={'Index 1': 8, 'Index 2': 8},
+    g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
+        read_lengths={'Read 1': 151, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8, 'Read 2': 151},
         deposited_reads=deposited,
-        read_uses={'Read 1': 'P7-primed read of the original strand.',
-                   'Read 2': 'P5-primed read of its complementary copy.'},
+        read_uses={'Read 1': 'include', 'Index 1 (i7)': 'demultiplex',
+                   'Index 2 (i5)': 'demultiplex', 'Read 2': 'include'},
         limitation='Study-wide 111/8/8/111 or 151/8/8/151 alternatives. The Methods identify '
-                   'PE151 five-letter data trimmed to PE111 for comparison. Native primer '
-                   'contacts, actual study index members and exact run programming remain open.'))
-    g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
+                   'PE151 five-letter data trimmed to PE111 for comparison; the 151-base '
+                   'layout of the deposited NA12878 runs is drawn. Study index members are '
+                   'not reported.'))
+    item=SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.')
+    g.add_source_item(item)
+    if letters==5:
+        g.cover_source_item(SourceCoverage('pending','modelled','pcr',
+            'Reviewed 2026-12-21: Methods line 193, Fig. 1d,e caption, Results line 123 and the '
+            'ABclonal RK21624 guide section 6. The post-USER construct, fold-back copy, Y-adapter '
+            'junctions and final library are drawn as inferences from the stated reagents (USER = '
+            'UDG + Endo VIII, T4 PNK, Klenow exo-, T-overhang Y adapter). The i5/i7 primer bodies '
+            'are the vendor-documented families; the study members are not reported. The six-letter '
+            'DNMT5 transfer is outside this five-letter graph.'))
     return g
 def protocol_graph():return graph_for_letters(5)
 
@@ -242,57 +330,60 @@ PAGE_FILE = 'five-six-letter-epigenetic-sequencing.html'
 
 
 def render_page():
-    from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, assemble_page, deposited_read_layouts
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['submitted_library']
     states = graph.materials
-    precursor = states['copy_product']
-    retained = Workflow(MolecularState('Linked original DNA and representative copy interval',
-                                       tuple(precursor.state.rows())), track_graph=False)
+    retained = Workflow(MolecularState('INFERRED — original strand folded back and copied by Klenow',
+                                       tuple(states['copy_product'].state.rows())), track_graph=False)
     for key, action, note in (
-        ('ligate2_product', 'Add the outside Y-adapter ends',
-         'The original strand and its complementary copy remain connected by the hairpin.'),
-        ('deaminate_product', 'Convert unprotected cytosines',
-         'Uracil at a converted position can be reported as T after amplification.'),
-        ('submitted_library', 'Copy and recover the paired-read library',
-         'The pictured index-primer arms remain representative and the native sites unassembled.'),
+        ('reanneal_product', 'INFERRED — the construct refolds after denaturation',
+         'The genomic partner strand leaves with its own construct.'),
+        ('ligate2_product', 'INFERRED — the Y adapter joins the open end',
+         'Its T pairs with the Klenow 3′ A; the forward strand joins the original 5′ end.'),
+        ('deaminate_product', 'Convert unprotected cytosines in the opened construct',
+         'Protected 5mC/5hmC stays C; unmodified C in the copy becomes U and reads as T.'),
+        ('pcr_product', 'INFERRED — UDI PCR adds P5, P7 and both sample indexes',
+         'The library carries the original, the hairpin junction and the copy in one insert.'),
     ):
-        material = states[key]
-        retained.react(action, material.state.rows(), name=material.label, note=note)
-    return "\n".join((
-        head('Five-letter epigenetic sequencing'), '<main class="wrap"><h1>Five-letter epigenetic sequencing</h1>',
-        '<p class="research-notes"><a href="01_five-six-letter.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 enters from the P7 side and reports the original DNA strand. '
-        'Read 2 enters from the P5 side and reports its complementary copy. '
-        'At a five-letter cytosine call, T/G represents an unmodified C and '
-        'C/G represents 5mC or 5hmC. The copy supplies the underlying genetic base.</p>',
-        panel(states['submitted_library'].state.rows(), cls='long',
-              caption='INFERRED — regional sequencing-library arms of the native NA12878 preparation'),
-        '<p>Both NA12878 five-letter replicates have a verified SRA run with '
-        'paired 151-base deposits. The study trimmed five-letter PE151 reads '
-        'to PE111 for comparison. Eight-base i7 and i5 reads supply sample '
-        'identity. The exact study index members and instrument program remain open.</p>',
-        '<h2>From the copied fragment to the reported base pair</h2>',
+        retained.react(action, states[key].state.rows(), name=action, note=note)
+    title = 'Five-letter epigenetic sequencing'
+    return assemble_page(graph, (
+        head(title), f'<div class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        info('A hairpin adapter links each original genomic strand to a newly synthesized, '
+             'unmodified copy. After protection of 5mC/5hmC and deamination of unprotected C, '
+             'the two reads of one fragment report the original and the copy, and each base '
+             'pair is resolved into A, C, G, T or modC. '
+             '<a href="#sequencing-readout">Sequencing readout</a>.'),
+        '<h2>From the copied fragment to the indexed library</h2>',
         workflow_panel(retained, cls='long'),
-        '<details><summary>Mate assignments, cycle configurations and archive scope</summary>',
-        read_spec_table((
-            read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
-            read_spec('Index 1 (i7)', 8, 'Sample index', 'demultiplex'),
-            read_spec('Index 2 (i5)', 8, 'Sample index', 'demultiplex'),
-            read_spec('Read 2', None, plan.read_uses['Read 2'], 'include'),
-        ), plan.limitation),
+        info('INFERRED — the post-USER ends, the fold-back copy, the Y-adapter junctions and the '
+             'adapter T at the start of each read are reconstructed from the reagents in the '
+             'Methods (USER, T4 PNK, Klenow exo-, T-overhang Y adapter). The Adapter 1 and Y '
+             'adapter sequences are printed in the Methods; the ABclonal RK21624 i5/i7 primer '
+             'bodies come from the vendor guide. The study index members are not reported.'),
+        '<details><summary>Complete five-letter preparation and source-qualified intermediates</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            'submitted_library',
+            note='Read 1 reports the original strand and Read 2 its complementary copy; both '
+                 'start with the base left by the Adapter 1 T (inferred). At a cytosine, T/G '
+                 'represents unmodified C and C/G represents 5mC or 5hmC. Eight-base i7 and i5 '
+                 'reads identify the sample.',
+            caption='INFERRED — UDI-indexed five-letter library and read directions'),
+        '<details><summary>Cycle configurations and archive scope</summary>',
+        info(plan.limitation),
         deposited_read_layouts(plan),
         '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208549">GSE208549</a> '
         'links replicate 1 (GSM6348303) to SRX16351681 and replicate 2 (GSM6348304) '
         'to SRX16351682. The linked SRA records distinguish two reads per spot. '
         'The ENA run summary labels the same runs SINGLE and reports 302 bases per spot.</p>',
         '</details>',
-        '<details><summary>Complete five-letter preparation and source-qualified intermediates</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
-        "</main>",
+        '<p class="research-notes"><a href="01_five-six-letter.html">Research notes and source checklist</a></p>',
+        '</div>',
     ))
 
 
@@ -330,6 +421,9 @@ def selftest():
         guide_text=''.join(guide.read_text().split())
         for index,(arm,foot) in UDI_FAMILIES.items():
             c(f'Vendor section 6 {index} constant arms',f"5'-{arm}[{index}index]{foot}-3'" in guide_text,True)
-    c('Both branch graphs stay private/incomplete',all(g.publication_problems()for g in(a,b)),True)
+    c('Five-letter graph is publishable',a.publication_problems(),[])
+    c('Copied arm after deamination reads TTAT',deaminated(COPIED_ARM),'TTAT')
+    c('Read 1 starts with the adapter T remnant',sp.locate(FINAL_LIBRARY,sp.TRUSEQ['R1']).reads[:2],'TX')
+    c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c.report()
 if __name__=='__main__':selftest()

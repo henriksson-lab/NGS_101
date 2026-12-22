@@ -2,7 +2,7 @@
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -10,31 +10,19 @@ import seqprimers as sp
 TITLE = 'PRO-cap — original 2013 capped precision run-on sequencing'
 NOTES = '01_pro_cap.html'
 SOURCE = '<a href="https://doi.org/10.1126/science.1229386">Kwak et al., Science (2013)</a>; original author-hosted SOM contains both PRO-seq and PRO-cap.'
-SUMMARY = ("The view starts with 3′-adapter-ligated RNA retained by its biotin label, "
-           "installed during the earlier run-on of engaged polymerases. PRO-cap leaves "
-           "the native capped 5′ end intact until AP/TAP treatment and 5′ adapter ligation.")
-CAVEAT = ('The original 2013 branch omits fragmentation and PNK; Antarctic phosphatase precedes TAP. The later 2016 protocol adds an exonuclease branch and is not substituted here. '
-          'The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1032759">GSM1032759</a> Description identifies Small RNA Preparation v1.5. '
-           'Its shared Extraction protocol lists base hydrolysis and its Data processing field lists reverse complementation. '
-           'The PRO-cap-specific supplement omits fragmentation and maps reads without reverse complementation. The workflow follows the PRO-cap-specific instructions. '
-           'The <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm">'
-           'Illumina sequence table</a> supplies the 5-prime adapter shared by v1.5 and TruSeq Small RNA. '
-           'The 3-prime reagent, full RT/PCR oligos, index configuration and loaded run primers remain unassigned. '
-           'INFERRED — the Small RNA v1.5 3-prime adapter is shown as a candidate, with its documented 5-prime rApp and 3-prime ddC. '
-          'INFERRED — possible uncapped, biotin-labelled 5-prime-OH RNA is a logical outcome class, not a physically separated fraction. Its later fate is unresolved; streptavidin selects biotin rather than cap status.')
-FINAL_LIBRARY = Construct((role('library end unresolved'),
-                           role('nascent RNA-derived cDNA'),
-                           role('opposite end and index unresolved')),
-                          name='original 2013 PRO-cap role-level endpoint')
-FINAL_CAPTION = 'Original 2013 library roles only. The complete historical adapter/primer architecture and index width are unassigned; later comparator oligos are not asserted as historical reagents.'
-SEQ_PRIMERS = ()
-SEQUENCING_ENDING = 'Original SOM maps PRO-cap reads in the sequenced orientation and calls initiation from the aligned 5′ coordinate. This coordinate is derived after mapping. GenomeAnalyzer 2/HiSeq 2000 are named; acquired cycles and loaded primers are unassigned.'
-SEQUENCING_UNAVAILABLE = 'A complete original 2013 loaded sequencing-primer set and corresponding library geometry have not been declared in this model.'
-READ_SPECS = (sp.read_spec("Read 1", "unassigned",
-                         "Nascent-RNA sense 5′ boundary used to identify initiation", "include"),)
-READ_SPECS_NOTE = ("The 2013 PRO-cap supplement maps reads in their sequenced orientation. "
-                   "The shared GEO processing description instead lists reverse complementation. "
-                   "The displayed readout follows the PRO-cap supplement.")
+CAVEAT = (
+    "GSM1032759's sample-specific description names Small RNA v1.5. "
+    "The 3′ adapter, RT/PCR primers and final library are inferred for that sample from the "
+    "Illumina v1.5 oligo table and the original PRO-cap supplement. The shared GEO extraction "
+    "field mentions TruSeq as well. The original branch omits fragmentation and uses AP before TAP. "
+    "A co-retained uncapped 5′-OH RNA class is possible."
+)
+FINAL_CAPTION = "Inferred Small RNA v1.5 library for the original Drosophila S2 sample GSM1032759."
+SEQUENCING_UNAVAILABLE = (
+    "The inferred v1.5 sequencing-primer position is computed from the vendor oligo order. "
+    "The original loaded primer and acquired cycle count are unverified."
+)
+PCR_PRIMER_EXCEPTIONS = {}
 
 # Later2016 Table1 comparator declarations, deliberately not primary graph inputs.
 RA3_2016 = il.TRUSEQ_SMALL_RNA_RA3.replace('T','U')
@@ -45,7 +33,7 @@ RPI_2016 = il.P7 + 'N'*6 + 'GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
 
 # Original SOM names the standard Illumina 5′ adapter. GEO GSM1032759
 # identifies Small RNA Preparation v1.5, which shares this sequence with TruSeq.
-ADAPTER_5_SOURCE = (
+V15_SOURCE = (
     '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1032759">GSM1032759</a>, '
     'Description; Illumina <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm">'
     'Small RNA v1 and v1.5 oligonucleotide sequences</a>.'
@@ -53,30 +41,28 @@ ADAPTER_5_SOURCE = (
 ADAPTER_5 = Segment('standard Illumina 5′ RNA adapter', il.TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), 'r1')
 NAS_CAPPED = role('cap-origin nascent RNA')
 NAS_UNCAPPED = role('uncapped nascent RNA', inferred=True)
-ADAPTER_3_REGION = role('3′ RNA adapter; selected reagent unassigned')
+ADAPTER_3_REGION = Segment("Small RNA v1.5 3′ adapter", il.P7_RC, "p7", inferred=True)
+RT_PRIMER = Construct((Segment("v1.5 RT / PCR Primer 1", "CAAGCAGAAGACGGCATACGA",
+                                "p7", inferred=True),), name="v1.5 RT / PCR Primer 1")
+PCR_PRIMER_2 = Construct((Segment("v1.5 PCR Primer 2",
+                                   "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
+                                   "p5", inferred=True),), name="v1.5 PCR Primer 2")
+SEQ_PRIMERS = (sp.SeqPrimer("Read 1", "Inferred v1.5 sequencing primer",
+                           "CGACAGGTTCAGAGTTCTACAGTCCGACGATC"),)
 
 
-def _three_prime_reference():
-    """Local reference for the historically plausible Small RNA v1.5 stock."""
-    fragment = role('eligible nascent RNA')
-    # Illumina Small RNA v1.5 vendor table gives the same core as P7_RC.
-    adapter = Segment('Small RNA v1.5 adapter body', il.P7_RC, inferred=True)
-    ready = Scene()
-    ready.strand('nascent RNA', (fragment,), mod3='OH')
-    ready.strand('candidate adapter', (adapter,), mod5='rApp', mod3='ddC')
-    ready.ligation_end('nascent RNA', fragment.name, kind='single-strand',
-                       polarity='3-prime', owner='substrate', text='Eligible RNA 3′ hydroxyl')
-    ready.ligation_end('candidate adapter', adapter.name, kind='single-strand',
-                       polarity='5-prime', text='Candidate adapter 5′ rApp')
-    joined = Scene()
-    joined.strand('candidate ligated RNA', (fragment, adapter), mod3='ddC')
-    joined.junction('candidate ligated RNA', fragment.name, adapter.name,
-                    'sealed local 3′ adapter junction')
-    return ready, joined
+def _final_library(daughter):
+    primer, continuation, insert, *right = daughter
+    return Construct((
+        primer,
+        Segment("5′ adapter continuation", continuation.top, "r1", inferred=True),
+        Segment("cap-origin nascent RNA", insert.top, placeholder=True),
+        Segment("v1.5 3′ adapter", "".join(segment.top for segment in right), "p7", inferred=True),
+    ), name=FINAL_CAPTION)
 
 
 def _show_uncapped_class(scene):
-    scene.strand('possible uncapped RNA', (NAS_UNCAPPED, ADAPTER_3_REGION), mod5='OH',
+    scene.strand('possible uncapped RNA', (NAS_UNCAPPED, ADAPTER_3_REGION), mod5='OH', mod3='ddC',
                  label='INFERRED — co-carried uncapped RNA')
     scene.junction('possible uncapped RNA', NAS_UNCAPPED.name, ADAPTER_3_REGION.name,
                    'retained 3′ adapter junction')
@@ -84,7 +70,7 @@ def _show_uncapped_class(scene):
 
 def _cap_selection_state(label, end):
     scene = Scene()
-    scene.strand('cap-origin RNA', (NAS_CAPPED, ADAPTER_3_REGION), mod5=end, label=label)
+    scene.strand('cap-origin RNA', (NAS_CAPPED, ADAPTER_3_REGION), mod5=end, mod3='ddC', label=label)
     scene.junction('cap-origin RNA', NAS_CAPPED.name, ADAPTER_3_REGION.name,
                    'retained 3′ adapter junction')
     _show_uncapped_class(scene)
@@ -94,7 +80,7 @@ def _cap_selection_state(label, end):
 def _cap_ligation_product():
     scene = Scene()
     scene.strand('ligated RNA', (ADAPTER_5, NAS_CAPPED, ADAPTER_3_REGION),
-                 label='5′-adapter-ligated RNA')
+                 label='5′-adapter-ligated RNA', mod3='ddC')
     scene.junction('ligated RNA', ADAPTER_5.name, NAS_CAPPED.name,
                    'sealed 5′ adapter junction')
     scene.junction('ligated RNA', NAS_CAPPED.name, ADAPTER_3_REGION.name,
@@ -118,9 +104,9 @@ def _cap_ligation_geometry():
 
 
 def _ligate_adapter(graph, end, template, state, adapter_label, ligase_label, geometry,
-                    *, adapter_state=None, source=None):
+                    *, adapter_state=None, source=None, inferred=False):
     adapter = graph.input(end + '_adapter', adapter_label, MaterialKind.ADAPTER,
-                          state=adapter_state, source=source)
+                          state=adapter_state, source=source, inferred=inferred)
     ligase = graph.input(end + '_ligase', ligase_label, MaterialKind.CATALYST)
     product = graph.product(end + '_product', end + '-adapter-ligated nascent RNA',
                             MaterialKind.MOLECULAR, state=state)
@@ -133,7 +119,6 @@ def _ligate_adapter(graph, end, template, state, adapter_label, ligase_label, ge
 
 def protocol_graph():
     source = SOURCE
-    final = FINAL_LIBRARY
     graph = ProtocolGraph(TITLE, authority=source)
     nuclei = graph.input('nuclei', 'isolated nuclei containing engaged RNA polymerases', MaterialKind.BIOLOGICAL, state=molecule('isolated nuclei', (role('engaged RNA polymerase'), role('nascent RNA'))), primary=True)
     label_name = 'four biotin-NTPs'
@@ -180,34 +165,25 @@ def protocol_graph():
     graph.react('enrich_runon', 'Affinity-enrich labelled run-on RNA', StepKind.AFFINITY_CAPTURE, ((extracted, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched, unlabelled))
     graph.discard(unlabelled, 'did not acquire the run-on affinity label')
     stock3 = Scene()
-    donor = role('historical single-stranded Illumina adapter; sequence unassigned')
-    stock3.strand('adapter donor', (donor,))
-    stock3.ligation_end('adapter donor', donor.name, kind='single-strand',
-                        polarity='5-prime', owner='adapter', text='Adapter donor 5′ end')
-    ligated3 = _ligate_adapter(graph, 'three_prime', enriched,
-                              molecule('3-prime-adapter-ligated capped-or-uncapped RNA',
-                                       (role('capped or uncapped nascent 5-prime end'), role('nascent RNA body'),
-                                        role('3-prime RNA adapter')),
-                                       junctions=(('nascent RNA body', '3-prime RNA adapter', '3′ adapter attachment'),)),
-                              'standard Illumina 3-prime RNA adapter (SOM; sequence/modifications unassigned)',
-                              'T4 RNA ligase I (NEB), 6 h 20C in the SOM first-ligation passage; PRO-cap changes only the adapter',
-                              AdapterLigationGeometry.known(
-                                  'single-strand', enriched.state, stock3,
-                                  statement='The named T4 RNA ligase I joins the adapter 5′ donor end '
-                                            'to the run-on RNA 3′ hydroxyl. Exact donor bases, '
-                                            'activation state and distal modification remain open.'),
-                              adapter_state=stock3)
-    ready3, joined3 = _three_prime_reference()
-    graph.annotate(DetailView('three_prime_ligation',
-        'INFERRED — Small RNA v1.5 candidate ligation-ready ends',
-        'Illumina document 1000000002694 v22 specifies a 5′-preadenylated adapter with a '
-        '3′ ddC block. The GEO sample refers to both versions in its shared extraction field.',
-        state=ready3))
-    graph.annotate(DetailView('three_prime_ligation',
-        'INFERRED — Small RNA v1.5 candidate sealed junction',
-        'In this candidate reaction the nascent RNA 3′ hydroxyl is joined to the adapter '
-        'and the distal 3′ block remains. The historical occupied donor is unresolved.',
-        state=joined3))
+    stock3.strand("v1.5 3′ adapter", (ADAPTER_3_REGION,), mod5="rApp", mod3="ddC")
+    stock3.ligation_end("v1.5 3′ adapter", ADAPTER_3_REGION.name, kind="single-strand",
+                        polarity="5-prime", owner="adapter", text="Inferred v1.5 adapter 5′ rApp")
+    ligated3_view = Scene()
+    ligated3_view.strand("3′-ligated RNA",
+                        (*enriched_view.strands["selected run-on RNA"].segs, ADAPTER_3_REGION),
+                        mod3="ddC", label="Inferred v1.5 3′ ligation product")
+    ligated3_view.junction("3′-ligated RNA", "nascent RNA body", ADAPTER_3_REGION.name,
+                           "sealed 3′ adapter junction")
+    ligated3 = _ligate_adapter(
+        graph, "three_prime", enriched, ligated3_view,
+        "Inferred Small RNA v1.5 3′ adapter",
+        "T4 RNA ligase I (NEB) in the original first-ligation passage",
+        AdapterLigationGeometry.known(
+            "single-strand", enriched.state, stock3,
+            statement="Inferred v1.5 donor: the RNA 3′ hydroxyl joins the preadenylated donor "
+                      "and the distal ddC block remains.",
+        ), adapter_state=stock3, source=V15_SOURCE, inferred=True,
+    )
     enriched3 = graph.product('enriched_three_prime_ligated_rna', 'biotin-enriched 3-prime-adapter-ligated RNA', MaterialKind.MOLECULAR, state=ligated3.state)
     rejected3 = graph.product('rejected_three_prime_ligated_rna', 'unlabelled RNA removed after 3-prime ligation', MaterialKind.WASTE)
     graph.react('enrich_three_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 3-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated3, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched3, rejected3))
@@ -235,55 +211,41 @@ def protocol_graph():
                               'standard Illumina 5′ RNA adapter',
                               '5-prime ligation enzyme; not named in the original SOM',
                               _cap_ligation_geometry(), adapter_state=ADAPTER_5,
-                              source=ADAPTER_5_SOURCE)
+                              source=V15_SOURCE)
     enriched5 = graph.product('enriched_five_prime_ligated_rna', 'biotin-enriched RNA with both adapters', MaterialKind.MOLECULAR, state=ligated5.state)
     rejected5 = graph.product('rejected_five_prime_ligated_rna', 'unlabelled RNA removed after 5-prime ligation', MaterialKind.WASTE)
     graph.react('enrich_five_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 5-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated5, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched5, rejected5))
     graph.discard(rejected5, 'lacks the run-on biotin label')
-    rt_primer = graph.input('rt_primer', 'original standard Illumina RT primer (25 pmol); exact sequence unassigned; excess also primes PCR', MaterialKind.OLIGO)
-    rt = graph.input('reverse_transcriptase', 'source reverse-transcription enzyme', MaterialKind.CATALYST)
-    copied_adapter = Segment('Copied 5′ RNA adapter',
-                             revcomp(ADAPTER_5.top.replace('U', 'T')), inferred=True)
-    copied_strand = Construct((role('original primer-derived region unassigned'),
-                              role('reverse-transcribed nascent RNA'), copied_adapter),
-                             name='Selected first strand reaching the 5′ RNA adapter')
-    rt_preparation = Scene()
-    rt_preparation.strand('cDNA', copied_strand.segments, label=copied_strand.name)
-    rt_preparation.strand('RNA template', enriched5.state.strands['ligated RNA'].segs,
-                          label='Co-carried adapter-bearing RNA. Occupancy after RT is unassigned.')
-    _show_uncapped_class(rt_preparation)
-    cdna = graph.product('cdna', 'PRO-cap first-strand RT preparation', MaterialKind.MOLECULAR,
-                         state=rt_preparation, inferred=True)
-    excess_rt_primer = graph.product(
-        'excess_rt_primer', 'Unincorporated RT primer remaining in the RT reaction',
-        MaterialKind.OLIGO)
-    graph.react('reverse_transcribe', 'INFERRED — selected cDNA copy from the original standard Illumina RT reaction', StepKind.REVERSE_TRANSCRIPTION,
-        ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,excess_rt_primer))
-    reference_template = Construct((
-        Segment('Illumina 5′ RNA adapter', ADAPTER_5.top.replace('U', 'T'), inferred=True),
-        enriched5.state.strands['ligated RNA'].segs[1],
-        Segment('Small RNA v1.5 3′ adapter body', il.P7_RC, inferred=True),
-    ), name='Candidate v1.5 ligated RNA, with U represented as T for the pairing calculation')
-    reference_primer = Construct((
-        Segment('Small RNA v1.5 RT primer', 'CAAGCAGAAGACGGCATACGA', inferred=True),
-    ))
+    rt_primer = graph.input("rt_primer", "Inferred v1.5 RT / PCR Primer 1", MaterialKind.OLIGO,
+                            state=RT_PRIMER, source=V15_SOURCE, inferred=True)
+    rt = graph.input("reverse_transcriptase", "source reverse-transcription enzyme", MaterialKind.CATALYST)
+    ligated_template = enriched5.state.strands["ligated RNA"]
     reference_copy = PrimerExtension(
-        reference_template, reference_primer, len(reference_primer),
-        'The vendor v1.5 RT primer pairs to the candidate 3′ adapter body and can copy '
-        'through the 5′ RNA adapter. This is conditional on both candidate kit components '
-        'being present in the selected PRO-cap preparation.',
-        template_mod3='ddC',
+        Construct(ligated_template.segs, name="v1.5 adapter-bearing RNA"),
+        RT_PRIMER, len(RT_PRIMER), "Inferred v1.5 RT primer contact on the 3′ adapter.",
+        template_mod3=ligated_template.mod3,
     )
-    graph.annotate(DetailView('reverse_transcribe', 'INFERRED — conditional v1.5 RT contact',
+    copied_strand = reference_copy.product("Inferred v1.5 first-strand cDNA")
+    rt_preparation = Scene()
+    rt_preparation.strand("cDNA", copied_strand.segments, label=copied_strand.name)
+    rt_preparation.strand("RNA template", enriched5.state.strands["ligated RNA"].segs,
+                          mod3="ddC", label="Co-carried RNA; occupancy after RT is unassigned")
+    _show_uncapped_class(rt_preparation)
+    cdna = graph.product("cdna", "PRO-cap first-strand RT preparation", MaterialKind.MOLECULAR,
+                         state=rt_preparation, inferred=True)
+    excess_rt_primer = graph.product("excess_rt_primer", "Unincorporated RT primer",
+                                     MaterialKind.OLIGO, state=RT_PRIMER, inferred=True)
+    graph.react("reverse_transcribe", "Copy the RNA from the inferred v1.5 RT primer",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((enriched5, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (rt, InputRole.CATALYST)), (cdna, excess_rt_primer))
+    graph.annotate(DetailView("reverse_transcribe", "Inferred v1.5 RT contact",
                               reference_copy.statement, state=reference_copy))
     trial_mixture = Scene()
     trial_mixture.strand('trial first strand', copied_strand.segments,
                          label='Representative first-strand DNA in the trial aliquot')
     trial_mixture.strand('carried RNA', rt_preparation.strands['RNA template'].segs,
                          label='Co-carried RNA in the trial aliquot. Its fate is unassigned.')
-    trial_mixture.strand('possible excess primer', [
-        role('Co-carried unincorporated RT primer; role in trial PCR unassigned'),
-    ])
     trial = graph.product('trial_pcr_aliquot', 'RT mixture aliquot removed for trial amplification',
                           MaterialKind.MOLECULAR, state=trial_mixture, inferred=True)
     production = graph.product(
@@ -292,24 +254,33 @@ def protocol_graph():
     )
     carried_primer = graph.product(
         'production_rt_primer', 'Excess RT primer carried into production PCR',
-        MaterialKind.OLIGO)
+        MaterialKind.OLIGO, state=RT_PRIMER, inferred=True)
+    trial_forward = graph.product('trial_rt_primer', 'Excess RT primer carried into the trial aliquot',
+                                  MaterialKind.OLIGO, state=RT_PRIMER, inferred=True)
     graph.react('allocate_rt', 'Remove an RT-product aliquot for trial amplification',
                 StepKind.SPLIT, ((cdna, InputRole.TEMPLATE), (excess_rt_primer, InputRole.TEMPLATE)),
-                (trial, production, carried_primer),
+                (trial, production, carried_primer, trial_forward),
                 changes_molecule=False)
-    trial_forward = graph.input('trial_forward', 'Trial PCR forward primer contribution',
-                                MaterialKind.OLIGO)
-    trial_reverse = graph.input('trial_reverse', 'Trial PCR reverse primer contribution',
-                                MaterialKind.OLIGO)
-    trial_mix = graph.input('trial_mix', 'Trial PCR polymerase contribution', MaterialKind.CATALYST)
+    trial_reverse = graph.input('trial_reverse', 'Inferred v1.5 PCR Primer 2 for the trial PCR',
+                                MaterialKind.OLIGO, state=PCR_PRIMER_2, source=V15_SOURCE,
+                                inferred=True)
+    trial_mix = graph.input('trial_mix', 'Phusion polymerase (original SOM)', MaterialKind.CATALYST)
+    trial_contact = StrandPCRGeometry(
+        trial.state,
+        (PCRStrandContact("trial first strand", trial_reverse.id, PCR_PRIMER_2, 21),),
+        "INFERRED — the trial sets the cycle number for the final PCR, so it is drawn with the "
+        "final pair: the carried RT primer and v1.5 PCR Primer 2, which lands on the copied "
+        "5′ adapter of the first-strand cDNA.",
+    )
+    trial_copy, = trial_contact.bindings()
     trial_products = graph.product('trial_pcr_products', 'Trial amplification products for assessment',
-                                   MaterialKind.MOLECULAR)
+                                   MaterialKind.MOLECULAR,
+                                   state=_final_library(trial_copy.product("Inferred trial PCR daughter")),
+                                   inferred=True)
     graph.react('trial_pcr', 'Amplify the separate RT-product trial aliquot', StepKind.PCR,
                 ((trial, InputRole.TEMPLATE), (trial_forward, InputRole.STRUCTURAL),
                  (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
-                (trial_products,), geometry=PCRGeometry.unavailable(
-                    trial.state, reason='The original specifies trial amplification. '
-                    'Trial reagent identities, primer positions and products remain unassigned.'))
+                (trial_products,), geometry=trial_contact)
     cycle_choice = graph.product('production_cycle_choice', 'Production cycle count selected by the trial',
                                  MaterialKind.CONDITION)
     trial_assay = graph.product('trial_assessment', 'Trial amplification assessment', MaterialKind.QC)
@@ -317,45 +288,35 @@ def protocol_graph():
                 StepKind.GENERIC, ((trial_products, InputRole.TEMPLATE),),
                 (trial_assay, cycle_choice), changes_molecule=False)
     graph.mark_terminal(Terminal(trial_assay.id, Disposition.QC, 'Analytical material from the trial PCR.'))
-    pcr_reverse = graph.input('pcr_reverse', 'second PCR primer for PRO-cap; SOM names GX1 or RPI-index for PRO-seq, PRO-cap identity unassigned', MaterialKind.OLIGO)
+    pcr_reverse = graph.input("pcr_reverse", "Inferred v1.5 PCR Primer 2", MaterialKind.OLIGO,
+                              state=PCR_PRIMER_2, source=V15_SOURCE, inferred=True)
     polymerase = graph.input('pcr_polymerase', 'Phusion polymerase (original SOM)', MaterialKind.CATALYST)
-    library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final)
-    graph.react('library_pcr', 'Amplify retained RT product for the trial-selected 12–18 cycles', StepKind.PCR,
-        ((production,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
-         (cycle_choice, InputRole.CONDITION)),(library,),
-        geometry=PCRGeometry.unavailable(production.state,reason='The selected first strand carries '
-            'the copied 5′ RNA adapter and directly supplies the production template. The trial assessment controls cycle choice. The original PRO-cap primer orders, occupied contacts '
-            'and selected indexing variant remain unassigned. The carried primer is the RT primer; '
-            'the trial only supplies the cycle decision.'),
-        source=SOURCE)
-    v15_primer2 = Construct((
-        Segment('Illumina Small RNA PCR Primer 2',
-                'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA', inferred=True),
-    ))
-    first_pcr_copy = PrimerExtension(
-        reference_copy.product('Conditional standard PRO-cap RT product'),
-        v15_primer2, 21,
-        'The v1.5 PCR Primer 2 reference pairs with the copied 5′ RNA adapter '
-        'in the retained first strand. The vendor reference and sample kit name '
-        'leave original primer occupancy and the full pair unresolved.',
+    pcr_contact = StrandPCRGeometry(
+        production.state,
+        (PCRStrandContact("cDNA", pcr_reverse.id, PCR_PRIMER_2, 21),),
+        "Inferred v1.5 PCR Primer 2 lands on the copied 5′ adapter of the first-strand cDNA.",
     )
-    graph.annotate(DetailView('library_pcr', 'INFERRED — conditional v1.5 PCR Primer 2 contact',
-                              first_pcr_copy.statement, state=first_pcr_copy))
+    first_pcr_copy, = pcr_contact.bindings()
+    daughter = first_pcr_copy.product("Inferred PCR Primer 2 daughter")
+    final = _final_library(daughter)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final, inferred=True)
+    graph.react("library_pcr", "Amplify retained RT product for the trial-selected 12–18 cycles",
+                StepKind.PCR,
+                ((production, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
+                 (pcr_reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (cycle_choice, InputRole.CONDITION)), (library,), geometry=pcr_contact, source=SOURCE)
     rt_primer_contact = PrimerExtension(
-        first_pcr_copy.product('Conditional PCR Primer 2 daughter'),
-        reference_primer, len(reference_primer),
-        'If the standard kit comparator applies and the daughter reaches the RT-primer '
-        'interval, excess primer from the same RT stock can act at the reciprocal site.',
+        daughter, RT_PRIMER, len(RT_PRIMER),
+        "The carried RT primer binds the reciprocal site on the inferred PCR daughter.",
     )
-    graph.annotate(DetailView('library_pcr', 'INFERRED — carried RT-primer contact on a later copy',
-                              rt_primer_contact.statement, state=rt_primer_contact.rows()))
+    graph.annotate(DetailView("library_pcr", "Inferred carried RT-primer contact",
+                              rt_primer_contact.statement, state=rt_primer_contact))
     graph.annotate(DetailView(
         'assess_trial', 'Later mammalian PRO-cap cycle-selection reference',
         'Mahat et al. 2016, steps 93–105, uses four-fold dilutions of the RT trial portion '
         'and 21 analytical amplification cycles. The remaining RT stock supplies full-scale PCR '
         'with the cycle choice from the trial. The comparator uses the PRO-cap RTP at reverse '
-        'transcription in step 84. The original 2013 trial conditions and standard Illumina '
-        'primer choice remain open.',
+        'transcription in step 84. The 2013 SOM does not print the trial cycle numbers.',
         state=trial.state,
     ))
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
@@ -364,7 +325,8 @@ def protocol_graph():
     graph.react('purify_library','PAGE-purify amplified library',StepKind.CLEANUP,
         ((library,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(purified,excluded))
     graph.discard(excluded,'Original SOM reports PAGE purification; exact excluded molecular species unassigned.')
-    graph.sequence(purified,SequencingPlan(library=final,limitation=SEQUENCING_UNAVAILABLE))
+    graph.sequence(purified, SequencingPlan(library=final, primers=SEQ_PRIMERS,
+                                           acquired_roles=("Read 1",), limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
         'nuclei','labelled_ntp','engaged_polymerase','run_on','rna_preparation','extract_rna','runon_ethanol','precipitate_rna','p30_column','desalt_rna','runon_capture','enrich_runon',
         'three_prime_adapter','three_prime_ligase','three_prime_ligation','enrich_three_prime_ligated_rna',
@@ -372,6 +334,6 @@ def protocol_graph():
         'five_prime_adapter','five_prime_ligase','five_prime_ligation',
         'enrich_five_prime_ligated_rna','rt_primer','reverse_transcriptase','reverse_transcribe',
         'trial_pcr_aliquot','production_rt_remainder','allocate_rt',
-        'trial_forward','trial_reverse','trial_mix','trial_pcr','assess_trial','production_cycle_choice',
+        'trial_rt_primer','trial_reverse','trial_mix','trial_pcr','assess_trial','production_cycle_choice',
         'pcr_reverse','pcr_polymerase','library_pcr','library','page_selection','purified_library','purify_library'),source)
     return graph.require_publishable()

@@ -74,3 +74,20 @@ mapping, original read cycles and the indexed library contacts open.
 No reads were sampled.
 [20-target SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR5295457&rettype=full&retmode=xml) ·
 [50-target SRA archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=ERR5295458&rettype=full&retmode=xml)
+
+## Delegated Drop-seq library and publication-hold review (2026-12-21)
+
+The Transparent Methods state that Drop-seq library preparation was "performed
+as described previously (Macosko et al., 2015)". They also say the Constellation
+branch continues "the standard Drop-Seq protocol for library preparation with PCR
+amplification and tagmentation". The schematic therefore takes the following
+🟡 inferred components from Macosko Table S6 and the Extended Experimental
+Procedures: the barcoded bead oligo (SeqB drawn), the SMART PCR primer,
+P5-TSO_Hybrid, the Nextera N7 primer structure and Read1CustomSeqB. The LDHB
+linear-extension product is drawn copying through the bead oligo, which
+supplies the copied SMART tract for the first SMART PCR contact. The amplicon
+then carries full SMART sites at both ends. After Nextera XT tagmentation, the
+bead-end fragment is amplified with P5-TSO_Hybrid and an N7xx primer. Read 1
+(20 bases) reads the cell barcode and UMI, and Read 2 (50 bases) reads the
+targeted transcript. The study does not report its bead batch, so SeqA would use
+Read1CustomSeqA. It also does not report the N7 index member.

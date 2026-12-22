@@ -1,12 +1,15 @@
-"""Private Nm-Mut-seq selected Extended-protocol polyA-RNA downstream preparation."""
+"""Nm-Mut-seq selected Extended-protocol polyA-RNA downstream preparation."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
                       feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
-from illumina import P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
-from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
+from protocol_graph import (DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,
+                            SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage,SourceDiscrepancy,
+                            SourceClaim)
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 PAGE_FILE = 'nm-mut-seq.html'
@@ -20,6 +23,22 @@ SOURCE_ORDERINGS={'adapter3':'5rApp-'+'N'*5+A3_FIXED+'-3biotin','adapter5':A5_FI
 SR_RT = 'AGACGTGTGCTCTTCCGATCT'
 SR_PCR_ORDER = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A'
 SR_PCR = SR_PCR_ORDER.replace('*', '')
+# Supplementary Table S11 SR-RT and SR orders match the NEBNext E7300 kit orders letter
+# for letter. The Extended protocol names that kit and an unspecified "indexed primer";
+# the index-primer family below is the standard kit order with its index window open.
+KIT_REFERENCE = ('NEBNext Multiplex Small RNA Library Prep Set for Illumina (E7300) manual, '
+                 'adaptor and primer table; standard kit-family reference, revision not study-specific')
+INDEX_PCR_PRIMER = Construct((
+    Segment('P7', P7, 'p7', inferred=True),
+    Segment('i7 sample-index window', 'N' * 6, 'cbc', placeholder=True, inferred=True,
+            feature=feature('nmmut.nebnext.sample_index', 'sample_index', 'fixed')),
+    Segment('Index primer arm', TRUSEQ_READ2, 'r2', inferred=True,
+            note='The kit order marks a terminal phosphorothioate bond.'),
+), name='NEBNext index primer family (inferred)')
+READ_PRIMER = sp.custom('Read 1', 'Inferred 5′ SR adapter read contact', TRUSEQ_SMALL_RNA_RA5,
+                        KIT_REFERENCE, 'The loaded Read 1 primer order is not stated by the study.')
+CYCLE_WORDING = ('Published wording: 15 cycles permissive or 21 cycles restrictive in the prose; '
+                 'the adjacent program prints 12–15 cycles')
 HELA_RUNS = {
     'permissive': DepositedReadLayout('SRR14562314', (('Read 1', 83),),
                                      'https://www.ncbi.nlm.nih.gov/sra/SRR14562314'),
@@ -102,6 +121,31 @@ def conditional_indexed_contact(first_copy):
     return sc
 
 
+def final_library():
+    """Inferred amplified library from the selected full-length cDNA."""
+    if not SR_PCR.startswith(P5) or not TRUSEQ_SMALL_RNA_RA5.startswith(SR_PCR[len(P5):]):
+        raise ValueError('Table S11 SR primer must be P5 followed by the 5′ adapter start')
+    rt_site = revcomp(SR_RT)
+    if A3_FIXED[-len(rt_site):] != rt_site or not revcomp(TRUSEQ_READ2).startswith(rt_site):
+        raise ValueError('The index-primer arm must extend the 3′ adapter RT-primer site')
+    parts = (
+        Segment('P5', P5, 'p5', inferred=True),
+        Segment('5′ adapter copy', TRUSEQ_SMALL_RNA_RA5, 'r1'),
+        Segment('5′ random window copy', 'NNNNN', placeholder=True),
+        role('RNA-derived insert', inferred=True),
+        Segment('3′ random window copy', 'NNNNN', placeholder=True),
+        Segment('3′ adapter fixed prefix', A3_FIXED[:-len(rt_site)]),
+        *complement_segments(INDEX_PCR_PRIMER.segments),
+    )
+    return Construct(parts, name='Inferred Nm-Mut-seq library (NEBNext E7300 index-primer family)')
+
+
+def library_duplex():
+    lib = final_library()
+    return Scene.duplex(lib.segments, label='INFERRED — amplified library duplex',
+                        unpaired=tuple(part.name + "'" for part in lib if part.is_role_token()))
+
+
 def adapter(which):
     s=Scene();parts=([Segment('random5','N'*5,placeholder=True),Segment('fixed',A3_FIXED)]if which==3 else[Segment('fixed',A5_FIXED),Segment('random5','N'*5,placeholder=True)])
     s.strand('adapter',parts,mod5='rApp'if which==3 else'',mod3='biotin'if which==3 else'');return s
@@ -126,21 +170,21 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source operation positive; whole stock identity/product geometry unassembled, not confirmed absent.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(k,label,*,state=None):
+    def clean(k,label,condition,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Source retained fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Source separated workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selection.');x=y
-    op('fragment','Source45ulRNA+5ul1McarbonatepH9.2,95C8min/ice1min',S.CHEMICAL_CONVERSION,(cond('fragment_buffer','SourceNa2CO3/NaHCO3buffer/heat'),))
-    clean('fragment_clean','SourceOCCelute40ul')
-    op('pnk1','Source40ulRNA+5ulbuffer+1ulPNK37C30min',S.DEPHOSPHORYLATION,(inp('pnk1_enzyme','SourcePNK'),))
-    op('pnk2','Sourceadd5ul10mMATP+1uladditionalPNK37C30min/65C10min',S.PHOSPHORYLATION,(inp('pnk2_enzyme','SourceadditionalPNK'),nt('pnk_atp','SourceATPphosphate donor')))
-    clean('pnk_clean','SourceOCC;eluteappropriatevolume>100ng/6ul')
+        y=g.product(k+'_kept','Source retained fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Source separated workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',condition)),(y,w));g.discard(w,'Physical workup, not perfect molecular selection.');x=y
+    op('fragment','Fragment the poly(A)+ RNA with alkaline heat',S.CHEMICAL_CONVERSION,(cond('fragment_buffer','1 µg RNA in 45 µL plus 5 µL 1 M Na2CO3/NaHCO3 pH 9.2; 95 °C 8 min, ice 1 min'),))
+    clean('fragment_clean','Recover the RNA fragments on a column','Oligo Clean & Concentrator; elute 40 µL')
+    op('pnk1','Remove 3′ phosphates with PNK',S.DEPHOSPHORYLATION,(inp('pnk1_enzyme','T4 PNK'),cond('pnk1_conditions','40 µL RNA, 5 µL PNK buffer, 1 µL enzyme; 37 °C 30 min')))
+    op('pnk2','Phosphorylate 5′ ends with PNK and ATP',S.PHOSPHORYLATION,(inp('pnk2_enzyme','Additional T4 PNK'),nt('pnk_atp','ATP phosphate donor'),cond('pnk2_conditions','5 µL 10 mM ATP and 1 µL PNK; 37 °C 30 min, then 65 °C 10 min')))
+    clean('pnk_clean','Recover the end-repaired RNA on a column','Oligo Clean & Concentrator; elute to over 100 ng per 6 µL')
     rna_view = Scene()
     rna_view.strand('fragment', (role('end-prepared poly(A)-selected RNA fragment'),),
                     mod5='P', mod3='OH')
-    a=g.product('rna3ul','Source3ulRNA selected for ligation',K.MOLECULAR,state=rna_view);r=g.product('rna_stock_remainder','Untransferred PNKRNA stock, volume/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Source3ulselected aliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
+    a=g.product('rna3ul','Source3ulRNA selected for ligation',K.MOLECULAR,state=rna_view);r=g.product('rna_stock_remainder','Untransferred PNKRNA stock, volume/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Take an RNA aliquot for adapter ligation',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
     ad=g.input('adapter3','Source0.5ul12uM '+SOURCE_ORDERINGS['adapter3'],K.ADAPTER,state=adapter(3),chemical_state={'source_ordering':SOURCE_ORDERINGS['adapter3'],'five_prime':'rApp','three_prime':'biotin'})
-    op('anneal3','Source70C2min/ice with3adapter',S.HYBRIDIZATION,((ad,R.STRUCTURAL),))
-    t=g.product('rna_component','Same-tube RNA component',K.MOLECULAR);ad=g.product('retained_adapter3','Same-tube retained3adapter',K.ADAPTER,state=adapter(3));g.react('components3','Represent same-tube components,notphysicalfractions',S.GENERIC,((x,R.TEMPLATE),),(t,ad),changes_molecule=False);x=t
+    op('anneal3','Denature the RNA with the 3′ adapter',S.HYBRIDIZATION,((ad,R.STRUCTURAL),cond('anneal3_conditions','3 µL RNA with 0.5 µL adapter; 70 °C 2 min, then ice')))
+    t=g.product('rna_component','Same-tube RNA component',K.MOLECULAR);ad=g.product('retained_adapter3','Same-tube retained3adapter',K.ADAPTER,state=adapter(3));g.react('components3','Same-tube RNA and 3′ adapter components',S.GENERIC,((x,R.TEMPLATE),),(t,ad),changes_molecule=False);x=t
     op('ligate3','INFERRED — attach the 3′ adapter',S.LIGATION,((ad,R.STRUCTURAL),inp('ligase3','Source 1.5 µL kit 3′ ligation enzyme'),cond('ligate3_conditions','5 µL 3′ ligation buffer, 25 °C for 2 h')),AdapterLigationGeometry.known('single-strand',ends(3),statement='Source adapter 5′ rApp and selected RNA 3′ OH.'),state=ligated_reference())
     primer=g.input('sr_rt_primer','Source 0.5 µL SR-RT primer diluted to 2.75 µL',K.OLIGO,
                    state=Construct([Segment('SR-RT primer', SR_RT)]),chemical_state={'source_ordering':SR_RT})
@@ -150,11 +194,11 @@ def protocol_graph():
     ad=g.input('adapter5','Source1ul12uM RNA5adapter separately70C2min/ice '+SOURCE_ORDERINGS['adapter5'],K.ADAPTER,state=adapter(5),chemical_state={'source_ordering':SOURCE_ORDERINGS['adapter5'],'sugar':'RNA'})
     op('ligate5','INFERRED — attach the 5′ adapter',S.LIGATION,((ad,R.STRUCTURAL),inp('ligase5','Source 1.25 µL kit 5′ ligation enzyme'),cond('ligate5_conditions','0.5 µL 5′ ligation buffer, 25 °C for 2 h or overnight')),AdapterLigationGeometry.known('single-strand',x.state,ends(5),statement='The local 5′ contact projects the selected PNK-treated RNA from the retained 3′-adapter and RT-primer complex.'),
        state=ligated_reference(five_prime=True,primer=True))
-    clean('ligated_clean','SourceOCCelute21ul; RTprimer occupancy/recovery unassigned',state=x.state)
-    arms={a:g.product(a+'_rna','Source10ulRNA preparation for'+a+'RT; actual table10ul versus equal-halves wording retained',K.MOLECULAR,state=x.state)for a in('permissive','restrictive')};rem=g.product('rt_rna_remainder','Nominal1ul from21ul after two10ul transfers; equal-halves wording reconciliation unassigned',K.MOLECULAR);g.react('rt_split','Source table two10ul aliquots; text says equal halves of21ul, not silently corrected',S.SPLIT,((x,R.TEMPLATE),),(*arms.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source allocation wording unresolved.'))
+    clean('ligated_clean','Recover the doubly ligated RNA on a column','Oligo Clean & Concentrator; elute 21 µL',state=x.state)
+    arms={a:g.product(a+'_rna','Source10ulRNA preparation for'+a+'RT; actual table10ul versus equal-halves wording retained',K.MOLECULAR,state=x.state)for a in('permissive','restrictive')};rem=g.product('rt_rna_remainder','Nominal1ul from21ul after two10ul transfers; equal-halves wording reconciliation unassigned',K.MOLECULAR);g.react('rt_split','Divide the ligated RNA between the two RT arms',S.SPLIT,((x,R.TEMPLATE),),(*arms.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source allocation wording unresolved.'))
     g.declare_reviewed_scope(
         ('polya_rna', 'fragment', 'fragment_buffer', 'fragment_clean',
-         'fragment_clean_condition', 'pnk1', 'pnk1_enzyme', 'pnk2', 'pnk2_enzyme',
+         'fragment_clean_condition', 'pnk1', 'pnk1_enzyme', 'pnk1_conditions', 'pnk2', 'pnk2_enzyme', 'pnk2_conditions', 'anneal3_conditions',
          'pnk_atp', 'pnk_clean', 'pnk_clean_condition', 'rna_aliquot', 'adapter3',
          'anneal3', 'components3', 'ligase3', 'ligate3_conditions', 'ligate3',
          'sr_rt_primer', 'rt_primer_annealing', 'anneal_rt', 'adapter5', 'ligase5',
@@ -165,7 +209,7 @@ def protocol_graph():
     for arm,start in arms.items():
         x=start
         t=g.product(arm+'_template','Same-tube ligatedRNA component; primer occupancy remains conditional',K.MOLECULAR,state=x.state);p=g.product(arm+'_retained_primer','Previously added SRRTprimer component; occupancy/recovery unassigned, no new stock',K.OLIGO,
-                    state=Construct([Segment('SR-RT primer', SR_RT)]));g.react(arm+'_components','Same-tube components from anneal_rt provenance; no physicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+                    state=Construct([Segment('SR-RT primer', SR_RT)]));g.react(arm+'_components','Same-tube ligated RNA and retained SR-RT primer',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
         ins=[(p,R.STRUCTURAL),inp(arm+'_rt_enzyme','Source2ul10uM evolvedRT41B4'),nt(arm+'_dntp','Source2ul10mMdNTP'if arm=='permissive'else'Source2ul20uMdNTP; source mixture dilution convention retained'),cond(arm+'_rt_buffer','Source 4 µL 5× RT buffer and 0.5 µL RNase inhibitor; 37 °C for 1 h, 80 °C for 10 min')]
         if arm=='restrictive':ins.append(nt(arm+'_datp','Sourceadditional2ul10mMdATP'))
         op(arm+'_rt','INFERRED — selected full-length cDNA with '+arm+' nucleotides',
@@ -183,15 +227,15 @@ def protocol_graph():
                           state=Construct((Segment('SR PCR forward primer', SR_PCR,
                                                    note='Printed terminal phosphorothioate bond'),)),
                           source=qc_source)
-        reverse = g.input(arm + '_qc_reverse', 'Indexed primer for qPCR; specific index unresolved',
-                          K.OLIGO,source=qc_source)
+        reverse = g.input(arm + '_qc_reverse', 'Indexed primer for qPCR (NEBNext index-primer family; index unassigned)',
+                          K.OLIGO,state=INDEX_PCR_PRIMER,source=qc_source)
         mix = g.input(arm + '_qc_master','Roche FastStart SYBR Master Mix',K.CATALYST,source=qc_source)
         water = g.input(arm + '_qc_water', '7 µL water added to the qPCR', K.CONDITION,
                         source=qc_source)
         measured = g.product(arm + '_qc','Analytical qPCR products and library quality assessment',K.QC)
         cycle_choice = g.product(arm + '_cycle_choice', 'Source qPCR-based production cycle choice',
                                  K.CONDITION)
-        g.react(arm + '_measure_qpcr','Inspect the library with analytical qPCR and the melt program',
+        g.react(arm + '_measure_qpcr','Measure library amplification by analytical qPCR',
                 S.PCR, ((aliquot,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                         (mix,R.CATALYST),(water,R.CONDITION)),(measured,cycle_choice),source=qc_source,
                 geometry=StrandPCRGeometry(
@@ -228,13 +272,19 @@ def protocol_graph():
             first_copy.segments, label='INFERRED — paired interval from the selected SR copy',
             unpaired=tuple(part.name + "'" for part in first_copy if part.is_role_token()),
         )
-        op(arm+'_pcr','Add the prepared SR-containing PCR mix and 0.625 µL indexed primer',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),(carried_sr,R.STRUCTURAL),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL),
-            (cycle_choice,R.CONDITION)), StrandPCRGeometry(
+        index_primer = g.input(arm + '_index', 'Indexed primer (NEBNext index-primer family; index unassigned)',
+                               K.OLIGO, state=INDEX_PCR_PRIMER, source=pcr_source)
+        index_amount = g.input(arm + '_index_amount', '0.625 µL indexed primer', K.CONDITION,
+                               source=pcr_source)
+        cycles = g.input(arm + '_pcr_program', CYCLE_WORDING, K.CONDITION, source=pcr_source)
+        op(arm+'_pcr','INFERRED — amplify the full-length cDNA and add P7 with a sample index',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),(carried_sr,R.STRUCTURAL),(index_primer,R.STRUCTURAL),
+            (index_amount,R.CONDITION),(cycles,R.CONDITION),(cycle_choice,R.CONDITION)), StrandPCRGeometry(
                 x.state, (PCRStrandContact('cdna', carried_sr.id, carried_sr.state, 21),),
                 'Table S11 SR primer contact on the selected full-length cDNA entering production PCR. '
-                'RT truncation, the indexed contact and precise amplicon remain unresolved.'),
-            state=copied_duplex)
-        clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul', state=x.state)
+                'The SR-primer daughter supplies the RT-primer-site complement that the inferred '
+                'kit index primer pairs with; RT truncation products are not amplified by this pair.'),
+            state=library_duplex())
+        clean(arm+'_gel','Select the 160–200 bp library by gel extraction','2.5% low-melt agarose, 90 V 90 min; MinElute, elute 13 µL', state=x.state)
         q = g.product(arm + '_qubit', 'Final Qubit aliquot', K.QC)
         retained = g.product(arm + '_retained_library', 'Library retained after final Qubit allocation',
                              K.MOLECULAR, state=x.state)
@@ -263,23 +313,100 @@ def protocol_graph():
         g.declare_reviewed_scope(
             (arm + suffix for suffix in (
                 '_longamp', '_sr', '_pcr_water', '_prepare_pcr_mix', '_pcr_components',
-                '_pcr', '_index', '_gel', '_gel_condition', '_final_split',
+                '_pcr', '_index', '_index_amount', '_pcr_program', '_gel', '_gel_condition', '_final_split',
             )),
             'Published MOESM2 Extended Protocol, Day 3 §3, library amplification, '
             'size selection and assessment. Exact index choice and the cycle discrepancy remain open.',
         )
-        g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
+        g.sequence(library, SequencingPlan(library=final_library(), primers=(READ_PRIMER,),
+            acquired_roles=('Read 1',), read_lengths={'Read 1':75},
+            read_uses={'Read 1': 'include'},
             deposited_reads=(HELA_RUNS[arm],),
-            limitation='Exact library primer landing and the function of both N5 windows remain unassigned.'))
-    g.add_source_item(SourceItem('pending','SelectedExtendedDay2/3only. SIshortMethodsstart50ug→100ugintermediate differs fromExtended50ug; not imported upstream. Actual21ul/equal-halves/table10ul and PCR15/21vs12–15wordings retained.','No confirmedabsence or complete source review.'));return g
+            limitation='Single-end 75-base NextSeq 550 reads are reported. The Read 1 contact is the '
+                       'inferred NEBNext 5′ SR adapter site; the loaded primer order, sample index '
+                       'and any index read are not stated. The role of both N5 windows is not stated.'))
+    si = 'Published Supplementary Information (MOESM2)'
+    g.annotate(SourceDiscrepancy(
+        'polya_rna', 'Total-RNA amounts before poly(A) enrichment differ',
+        (SourceClaim(si + ', Materials and Methods, PolyA+ RNA library preparation (printed p. 10)',
+                     '~50 µg total RNA as starting material; two rounds of poly(A)+ enrichment with '
+                     '100 µg of the resulting RNA'),
+         SourceClaim(si + ', Extended protocols, Day 1 §§1 and 3 (printed p. 23)',
+                     '80–100 µg total RNA DNase-treated; 50 µg of the cleaned RNA processed in two '
+                     'rounds of mRNA purification')),
+        'The schematic starts at the Extended protocol Day 2 input of 1 µg poly(A)+ RNA and '
+        'does not draw either upstream amount.',
+        'Both values are printed in the same published supplement; the short Methods cannot '
+        'yield 100 µg from a ~50 µg start.',
+        'Which amount was used for the deposited libraries is not stated. The difference is '
+        'upstream of every drawn molecular change.'))
+    g.annotate(SourceDiscrepancy(
+        'rt_split', 'Ligated-RNA elution and RT allocation wording differ',
+        (SourceClaim(si + ', Extended protocols, Day 2 §3.3d and Day 3 §1 (printed pp. 25)',
+                     'elute with 21 µL; split the RNA into equal halves; the RT table uses 10 µL RNA'),
+         SourceClaim(si + ', Materials and Methods, PolyA+ RNA library preparation (printed p. 11)',
+                     'elute with 40 µL after ligation; two RT reactions each with 10 µL RNA')),
+        'Use the Extended protocol: two 10 µL aliquots from the 21 µL eluate, with the '
+        'untransferred remainder kept as an unresolved material.',
+        'The Extended protocol is the step-by-step procedure the Methods cite for biological '
+        'libraries; both texts agree on 10 µL per RT reaction.',
+        'Whether the remainder was used or discarded is not stated.'))
+    g.annotate(SourceDiscrepancy(
+        'restrictive_rt', 'The published restrictive RT dNTP concentration differs',
+        (SourceClaim('Published article (Cell Research 33:727–730), main text, RT development paragraph (p. 727)',
+                     '“restrictive RT condition” of 10 µM dNTP and 1 mM dATP; permissive 1 mM dNTP; '
+                     'then “the optimized NGS conditions” build the pipeline'),
+         SourceClaim(si + ', Materials and Methods (printed p. 10) and Extended protocols Day 3 §1 (printed p. 25)',
+                     '2 µM dNTP + 1 mM dATP (2 µL 20 µM dNTP + 2 µL 10 mM dATP in the 20 µL RT); '
+                     'permissive 2 µL 10 mM dNTP')),
+        'The restrictive RT uses the supplement’s library recipe (2 µM dNTP + 1 mM dATP).',
+        'The main-text value is reported with the fluorescence screen (Fig. 1d, e); the '
+        'supplement gives the step-by-step biological-library recipe.',
+        'The main text does not state whether its 10 µM screening value was changed for the '
+        'NGS libraries or whether the two figures refer to different conventions. Neither '
+        'value changes the drawn molecules.'))
+    g.annotate(SourceDiscrepancy(
+        'restrictive_pcr', 'Production PCR cycle numbers differ',
+        (SourceClaim(si + ', Extended protocols, Day 3 §3 prose (printed p. 26)',
+                     '15 cycles for the permissive and 21 cycles for the restrictive condition, '
+                     'based on the qPCR results'),
+         SourceClaim(si + ', Extended protocols, Day 3 §3 thermocycling program (printed p. 26)',
+                     '12~15 cycles')),
+        'The PCR keeps both published wordings as its condition and draws no cycle-dependent '
+        'product difference.',
+        'Both are printed together; the prose ties the number to each arm’s qPCR result.',
+        'The cycle numbers used for the deposited libraries are not stated.'))
+    g.annotate(SourceDiscrepancy(
+        'restrictive_load', 'Published sequencing setting and deposited runs differ',
+        (SourceClaim(si + ', Materials and Methods, PolyA+ RNA library preparation (printed p. 11)',
+                     'Illumina NextSeq 550, single-end 75 bp'),
+         SourceClaim('GEO GSE174518 / SRA SRX10905644 and SRX10905647 (HeLa poly(A)+ samples 4 and 7)',
+                     'NovaSeq 6000, single-end, one stored 83-base read')),
+        'The read table uses the published 75-base NextSeq 550 setting; the deposited 83-base '
+        'reads are shown separately.',
+        'The published Methods take precedence for the described run; the archive records '
+        'report what was deposited.',
+        'The archive does not explain the platform or length difference.'))
+    g.add_source_item(SourceItem('pending','SelectedExtendedDay2/3only. SIshortMethodsstart50ug→100ugintermediate differs fromExtended50ug; not imported upstream. Actual21ul/equal-halves/table10ul and PCR15/21vs12–15wordings retained.','No confirmedabsence or complete source review.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'restrictive_library',
+        '2026-12-21 review of the published article PDF (Cell Research 33:727–730; main text, '
+        'figure legend and Data availability; its Methods are in the supplement) and the '
+        'published supplement (Materials and Methods pp. 9–11; '
+        'Extended protocols Days 1–3, pp. 23–27), Table S11 and the NEBNext E7300 kit '
+        'manual. Day 2/3 is the drawn route from the named 1 µg poly(A)+ RNA input; Day 1 '
+        'enrichment is upstream of that boundary. The three internal wording conflicts and '
+        'the platform difference are declared as published discrepancies. The indexed '
+        'primer and Read 1 contact are standard NEBNext small-RNA kit chemistry drawn as '
+        'inferred (2026-12-20 rule).'))
+    return g
 
 def render_page():
     from page import head
-    from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import (AnnotationSlot, SequencingReadout, SourceRead, assemble_page,
+                                deposited_read_layouts)
 
-    graph = protocol_graph()
-    plan = graph.sequencing['restrictive_library']
+    graph = protocol_graph().require_publishable()
     sr_extension = sr_pcr_extension_view(graph.materials['permissive_pcr_input'].state)
     retained = Workflow(MolecularState(
         'End-prepared fragment of poly(A)-selected RNA',
@@ -288,6 +415,8 @@ def render_page():
         ('ligate3_product', 'Attach the 3′ adapter',
          'The selected RNA gains the fixed reverse-transcription primer site and an adjacent '
          'five-base random region.'),
+        ('anneal_rt_product', 'Pair the SR-RT primer with the 3′ adapter',
+         'The primer is added before the 5′ ligation and stays on the adapter.'),
         ('ligate5_product', 'Add the 5′ adapter to the primed RNA',
          'The 5′ adapter adds the sequence whose copy supplies the forward PCR contact. '
          'It also carries a separate five-base random region.'),
@@ -295,33 +424,34 @@ def render_page():
          'The retained primer extends into the RNA-derived interval. A modified Am, Cm or '
          'Gm can be recorded through dA misincorporation in the copying strand. '
          'This representative molecule leaves the exact outcome open.'),
-        ('restrictive_library', 'Enrich the selected full-length cDNA for sequencing',
-         'The modeled copy retains both adapter-derived landmarks. The occupied native index-primer '
-         'site and the use of the two random regions remain open.'),
+        ('restrictive_pcr_product', 'INFERRED — amplify the full-length copy and add P7 with a sample index',
+         'The Table S11 SR primer adds P5 on the copied 5′ adapter. The inferred NEBNext index '
+         'primer pairs with the RT-primer site and adds an i7 index and P7. Only copies that '
+         'reach the 5′ adapter carry both primer sites.'),
     ):
         state = graph.materials[key].state
         retained.react(action, state.rows(), name=action, note=caption)
 
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+    return assemble_page(graph, (
+        head(TITLE),
+        '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
         '<p>Nm-Mut-seq compares base calls from two separate cDNA libraries prepared from '
         'the same poly(A)-selected RNA. The restrictive arm reports a modification-associated '
-        'mismatch and the permissive arm supplies the background.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'],
-                      'RNA-derived cDNA in each arm, compared for modification-associated mismatches', 'include'),
-        ), 'Published poly(A)+ Methods: single-end sequencing on NextSeq 550.'),
-        '<p>Aligned T substitutions in the restrictive library can support a candidate '
-        '2′-O-methylated A, C or G site relative to the permissive library. The methyl group '
-        'is on the RNA. The cDNA records a copying outcome. The matched HeLa input and treated '
-        'archives name NovaSeq 6000 and each store one 83-base read. The paper describes a '
-        '75-base NextSeq read. Native primer placement and index acquisition remain open.</p>',
+        'mismatch and the permissive arm supplies the background. '
+        '<a href="https://doi.org/10.1038/s41422-023-00836-w">Chen et al. (2023)</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p>The drawing follows the published Extended protocol from poly(A)+ RNA. '
+        'The study’s adapters and SR primers come from the supplement; the indexed PCR primer '
+        'and Read 1 contact are inferred from the NEBNext Multiplex Small RNA kit the protocol names. '
+        'The supplement prints conflicting upstream RNA amounts, RT allocation wording and PCR '
+        'cycle numbers, the main text gives a different restrictive dNTP concentration, and the '
+        'published sequencing setting differs from the deposited runs; see the '
+        '<a href="#published-discrepancies">published source discrepancies</a>.</p>',
         '<h2>From the RNA fragment to the selected restrictive-arm library</h2>',
         workflow_panel(retained),
-        '<details><summary>Full restrictive-arm preparation and source discrepancies</summary>',
-        '<p>The RT table specifies two 10 µL aliquots from a 21 µL eluate described as equal halves. '
-        'The PCR prose gives 15 and 21 cycles and the nearby chart gives 12–15.</p>',
+        '<details id="published-discrepancies"><summary>Published source discrepancies</summary>',
+        AnnotationSlot.INTRO, '</details>',
+        '<details><summary>Full restrictive-arm preparation and material outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'restrictive_library')),
         '</details>',
         '<details><summary>Separate permissive-arm library</summary>',
@@ -332,17 +462,29 @@ def render_page():
             graph, arm + '_qc', stop_steps={arm + '_cdna_split'}), reference=True)
           for arm in ('permissive', 'restrictive')),
         '</details>',
-        '<details><summary>Conditional PCR contacts</summary>',
+        '<details><summary>SR and index primer contacts</summary>',
         panel(sr_extension.rows(),
               caption='INFERRED — SR forward primer on the copied 5′ adapter of a representative full-length cDNA'),
         panel(conditional_indexed_contact(sr_extension.product()).rows(),
-              caption='INFERRED — conditional indexed-primer contact on an SR PCR copy'),
+              caption='INFERRED — NEBNext index-primer contact on an SR PCR copy'),
         '</details>',
+        SequencingReadout(
+            'restrictive_library',
+            caption='INFERRED — restrictive-arm library with the NEBNext Read 1 contact',
+            note='Read 1 starts in the 5′ random window and continues into the RNA-derived cDNA. '
+                 'Aligned T substitutions in the restrictive library, relative to the permissive '
+                 'library, can support a candidate 2′-O-methylated A, C or G. The permissive '
+                 'library has the same structure. The sample index is carried by the molecule; '
+                 'no index read is reported.',
+            reads=(SourceRead('Read 1', 75,
+                              'RNA-derived cDNA after the 5′ random window; compared between arms',
+                              'include'),),
+        ),
         '<details><summary>Matched stored HeLa read lengths</summary>',
         *(deposited_read_layouts(graph.sequencing[arm + '_library'])
           for arm in ('permissive', 'restrictive')),
         '</details>',
-        '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p></main>',
     ))
 
 
@@ -363,5 +505,11 @@ def selftest():
     if have(c,Source(path,'https://doi.org/10.1038/s41422-023-00836-w')):
         text=path.read_text();c('Originalwhole3adapter','5’rApp-NN NNN TTA GGC AG ATC GGA AGA GCA CAC GTC T-3’biotin'in text,True);c('Originalwhole5adapter','5’-GU UCA GAG UUC UAC AGU CCG ACG AUC NNN NN-3’'in text,True)
         c('Modeledwhole3ordering','N'*5+A3_FIXED,'NNNNNTTAGGCAGATCGGAAGAGCACACGTCT');c('Modeledwhole5ordering',A5_FIXED+'N'*5,'GUUCAGAGUUCUACAGUCCGACGAUCNNNNN')
-    c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
+    c('Publication gate passes',g.publication_problems(),[])
+    c('Read 1 contact enters the 5′ random window',sp.locate(final_library(),READ_PRIMER).reads_from,'5′ random window copy')
+    c('Table S11 SR-RT and SR primers equal the NEBNext E7300 orders',(SR_RT,SR_PCR_ORDER),('AGACGTGTGCTCTTCCGATCT','AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A'))
+    if have(c,Source(path,'https://doi.org/10.1038/s41422-023-00836-w')):
+        text=' '.join(path.read_text().split())
+        for label,needle in [('Source equal-halves wording','Split the resulting RNA into equal halves'),('Source 21 µL elution','Elute RNA with 21 μL of RNA water'),('Source cycle prose','15 cycles for “Permissive condition” and 21 cycles for “Restrictive'),('Source Extended Day 1 50 µg','Process 50 μg of the RNA sample'),('Source short Methods 100 µg','enrichment with 100 μg of the resulting RNA')]:c(label,needle in text,True)
+    c.report()
 if __name__=='__main__':selftest()

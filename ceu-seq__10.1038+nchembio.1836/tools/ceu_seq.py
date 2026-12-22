@@ -13,7 +13,7 @@ from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
 import seqprimers as sp
-from protocol_graph import AnnotationSlot,DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
+from protocol_graph import AnnotationSlot,DepositedReadLayout,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,SourceClaim,SourceDiscrepancy
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813'
@@ -29,6 +29,17 @@ ICLIP = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/'
 ICLIP_SUPPLEMENT = 'König et al. 2010 published Supplementary Methods pp. 2–4 (PDF pp. 15–17)'
 BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
 SOURCE='Li et al.2015 DOI10.1038/nchembio.1836; publisher SI FigS2(b), S3 caption, Supplementary NoteS21–S22; Online Methods, Library construction'
+VERSION_OF_RECORD = 'https://www.nature.com/articles/nchembio.1836'
+PCR_REVIEW = ('Published Online Methods, Library construction (nature.com version of record, re-read 2026-12-20): '
+              'both PCR primer orders printed in full; König et al. 2010 Supplementary Methods pp. 2–4 give the '
+              'same P5/P3 Solexa orders for the BamHI-opened iCLIP cDNA. The P5 3′ end pairs 19 bases with the '
+              'RT-primer handle at the opened 3′ end; the P3 (P7) 3′ end pairs 20 bases with the copy of the '
+              'cut-site handle plus the RT-copied linker bases on the first P5 copy.')
+ACQUISITION_REVIEW = ('Published Online Methods, Library construction and CeU-Seq data preprocessing: Illumina HiSeq 2000 '
+                      'or HiSeq 2500, single-end 50-base reads, samples demultiplexed by the inline RT-primer barcode and '
+                      'two post-barcode bases removed; the P3 PCR primer carries no index, so no index read exists. '
+                      'GSM1554813/SRR1663494 identify the selected HiSeq 2500 run. Read 1 uses the standard Illumina '
+                      'Read 1 sequencing primer site built by the P5 primer (vendor chemistry, inferred).')
 
 @dataclass(frozen=True)
 class ProbeSite:
@@ -61,7 +72,9 @@ def protocol_graph():
         'The selected GSM1554813 recipe reports 50-base single-end sequencing. The '
         'linked SRR1663494 archive stores one fixed 51-base read per spot. Native cycles, '
         'read-primer occupancy and physical index acquisition remain open.'))
-    return g
+    g.cover_source_item(SourceCoverage('native_pcr_occupancy', 'modelled', 'pcr'))
+    g.cover_source_item(SourceCoverage('native_ceu_acquisition', 'modelled', 'submit_ceu_library'))
+    return g.require_publishable()
 
 
 def prepare_linker_bearing_rna(graph):
@@ -328,11 +341,11 @@ def add_linearization(graph, prepared):
         if part.is_role_token() else replace(part, inferred=True)
         for part in daughter
     ]
-    duplex_view = Scene.duplex(duplex_parts, label='Conditional CeU-seq amplicon')
-    duplex_view.note('top', 'Native occupancy and recovery remain open.')
+    duplex_view = Scene.duplex(duplex_parts, label='INFERRED — CeU-seq PCR amplicon')
+    duplex_view.note('top', 'Both primer contacts follow the published orders; the RNA insert and RT stop are symbolic.')
     duplex_view.strand('possible original cDNA', linear.state.strands['cDNA'].segs,
                        label='Possible original opened cDNA in the PCR reaction')
-    selected_duplex_view = Scene.duplex(duplex_parts, label='Conditional gel-selected amplicon')
+    selected_duplex_view = Scene.duplex(duplex_parts, label='INFERRED — gel-selected CeU-seq library')
     amplified = graph.product('amplified_cdna', 'CeU-seq PCR products with a conditional duplex',
                               K.MOLECULAR, state=duplex_view, inferred=True)
     graph.react('pcr', 'Amplify the opened cDNA preparation', S.PCR,
@@ -342,9 +355,9 @@ def add_linearization(graph, prepared):
                     linear.state,
                     (PCRStrandContact('cDNA', forward.id, first_copy.primer,
                                       first_copy.anneal_nt),),
-                    'The published P5 primer has a local contact on the retained representative '
-                    'cDNA reopened at the designed BamHI site. Native occupancy and whole '
-                    'PCR products remain open.'))
+                    'The published P5 primer pairs with the RT-primer handle at the 3′ end of '
+                    'the cDNA reopened at the BamHI site. The published P7 primer then pairs '
+                    'with the first P5 copy (detail view). Insert length is variable.'))
     graph.annotate(DetailView('pcr', 'INFERRED — P7 on the full P5 copy',
                               second_copy.statement, state=second_copy))
     gel = graph.input('library_gel', '8% TBE gel for final PCR product purification', K.SELECTION)
@@ -354,7 +367,7 @@ def add_linearization(graph, prepared):
     selected = graph.product('selected_cdna_gel_region', 'Excised region containing the cDNA library',
                              K.MOLECULAR, state=selected_duplex_view, inferred=True)
     gel_source = PUBLISHED_METHODS + ' (Online Methods: Library construction)'
-    graph.react('select_pcr_gel_region', 'Select amplified cDNA on the 8% TBE gel',
+    graph.react('select_pcr_gel_region', 'Select the amplified cDNA library on a native gel',
                 S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)),
                 (selected, excluded), changes_molecule=False, source=gel_source)
     spent_gel = graph.product('spent_library_gel', 'Gel matrix outside the recovered cDNA', K.WASTE)
@@ -364,67 +377,55 @@ def add_linearization(graph, prepared):
     graph.discard(spent_gel, 'Residual gel and unassigned recovery losses.')
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     acquisition_source = PUBLISHED_METHODS + ' (Library construction); GSM1554813 and linked SRR1663494'
-    hiseq = graph.input('hiseq_2500', 'Illumina HiSeq 2500 for the selected deposited run',
+    hiseq = graph.input('hiseq_2500', 'Illumina HiSeq 2500 single-end 50-base run (selected deposit)',
                         K.CONDITION, source=acquisition_source)
     loaded = graph.product('loaded_cdna', 'Retained CeU-seq library at single-end acquisition',
                            K.LIBRARY, state=retained.state, inferred=retained.inferred)
     graph.react('submit_ceu_library', 'Submit the gel-purified CeU-seq library for sequencing',
                 S.GENERIC, ((retained, R.TEMPLATE), (hiseq, R.CONDITION)), (loaded,),
                 changes_molecule=False, source=acquisition_source)
-    graph.declare_reviewed_scope((hiseq.id, 'submit_ceu_library', loaded.id), acquisition_source)
+    graph.declare_reviewed_scope((hiseq.id, 'submit_ceu_library', loaded.id),
+                                 acquisition_source + '; ' + ACQUISITION_REVIEW)
     read_reference = Construct(loaded.state.strands['top'].segs,
-                               name='Retained conditional CeU-seq duplex')
+                               name='Inferred gel-selected CeU-seq library')
     read_primer = sp.TRUSEQ['R1']
-    reference_read = PrimerExtension(
-        read_reference, Construct([Segment('TruSeq Read 1 reference', read_primer.seq,
-                                           inferred=True)]),
-        len(read_primer.seq),
-        'The standard Read 1 reference pairs to the copied P5-side region. '
-        'The study instrument primer order remains unresolved.',
-    )
-    barcode, = sp.feature_spans(read_reference, (read_primer,), {'Read 1': 50})
-    graph.annotate(DetailView(
-        'submit_ceu_library', 'INFERRED — Read 1 reference and inline barcode',
-        reference_read.statement + f' The compatible read would encounter the inline '
-        f'sample barcode at cycles {barcode.cycles}, followed by the two source '
-        f'preprocessing bases. This reference leaves actual sequencing occupancy open.',
-        state=reference_read,
-    ))
     graph.sequence(loaded, SequencingPlan(
+        library=read_reference, primers=(read_primer,),
         acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 50},
         read_uses={'Read 1': 'extract_then_include'},
         deposited_reads=(DEPOSIT,),
-        limitation='Demultiplex by barcode and remove the two post-barcode bases before '
-                   'transcriptome alignment. GSM1554813 specifies 50-base single-end sequencing. '
-                   'The linked HiSeq 2500 archive run SRR1663494 stores one fixed '
-                   '51-base read per spot. The exact acquisition '
-                   'cycles, primer site and index acquisition remain open.',
+        limitation='Demultiplex by the inline barcode and remove the two post-barcode bases before '
+                   'transcriptome alignment. The published Methods and GSM1554813 specify 50-base '
+                   'single-end sequencing; the linked HiSeq 2500 archive run SRR1663494 stores one '
+                   'fixed 51-base read per spot. The Read 1 primer is the standard Illumina primer '
+                   'whose site the P5 PCR primer supplies (inferred). The unindexed P7 primer means '
+                   'no index read was acquired.',
     ))
     graph.annotate(SourceDiscrepancy(
         retained.id, 'Reported acquisition and archive length',
         (SourceClaim('GSM1554813, Extraction protocol', '50-base single-end sequencing'),
          SourceClaim('SRR1663494, official SRA run statistics',
                      'One fixed 51-base read per spot, with zero length standard deviation')),
-        'Keep Read 1 as the acquired role and leave the exact cycle count open.',
+        'Model the published 50-base single-end recipe and record the 51-base archive separately.',
         'The source values describe the reported recipe and the deposited spots, respectively.',
         'The reason for the one-base difference is unresolved.',
-        slot=AnnotationSlot.AFTER_WORKFLOW,
+        slot=AnnotationSlot.SEQUENCING,
     ))
     graph.declare_reviewed_scope(
         ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize',
          'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'pcr', 'library_gel', 'select_pcr_gel_region', 'purify_pcr', 'purified_cdna'],
         PUBLISHED_METHODS + ' (Online Methods, Library construction); ' + GEO +
         ' (WT_Pulldown_Rep1); ' + ICLIP_SUPPLEMENT +
-        '; BamHI recognition and cut positions from ' + BAMHI_REFERENCE,
+        '; BamHI recognition and cut positions from ' + BAMHI_REFERENCE + '; ' + PCR_REVIEW,
     )
 
 
 def render_page():
     from page import head
-    from protocol_views import render_annotations
+    from protocol_views import assemble_page, SequencingReadout, SourceRead
 
     graph = protocol_graph()
-    plan = graph.sequencing['loaded_cdna']
     start = graph.materials['recover_linker_rna_product']
     route = Workflow(MolecularState('Recovered pseudouridine-enriched RNA with its 3′ linker',
                                     tuple(start.state.rows())), track_graph=False)
@@ -437,34 +438,42 @@ def render_page():
         ('recovered_circle', 'Close the recovered single-stranded cDNA',
          'The copied RNA region and primer-derived barcode travel together on the circle.'),
         ('linear_cdna', 'Open the DNA circle at the BamHI site',
-         'The supplied cut oligo pairs at the selected window to support cleavage.'),
+         'The supplied cut oligo pairs at the selected window to support cleavage. '
+         'The barcode now sits next to the RT-primer handle at the new 3′ end.'),
         ('purified_cdna', 'Copy the opened DNA into the retained library',
-         'The inferred product retains the inline barcode and cDNA-derived interval. '
-         'Native primer occupancy remains open.'),
+         'P5 pairs with the RT-primer handle and P7 with the copied cut-site handle. '
+         'The product keeps the inline barcode beside the cDNA stop end.'),
     ):
         output = graph.materials[key]
         route.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+    return assemble_page(graph, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
+        '<p>CeU-seq labels pseudouridine with an azido-CMC adduct, pulls the labelled RNA down '
+        'through a clicked biotin and reads the reverse-transcription stops through a modified '
+        'iCLIP library. <a href="#sequencing-readout">Sequencing readout</a></p>',
         '<p><a href="01_ceu_seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', None,
-                                        'Four-base sample barcode, two trimmed bases and RNA-derived sequence',
-                                        plan.read_uses['Read 1']),),
-                           'CeU-seq compares cDNA stops with a mock control. An aligned start '
-                           'one nucleotide 3′ of the adduct provides evidence for native Ψ. '
-                           + plan.limitation),
-        f'<p><a href="{GEO}">WT pulldown sample</a> · '
-        f'<a href="{DEPOSIT.source_url}">Matched archive</a></p>',
         '<h2>From the recovered RNA to the retained cDNA library</h2>',
         workflow_panel(route),
-        '<details><summary>RNA-linker, cut-oligo and sequencing-primer contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        SequencingReadout(
+            'loaded_cdna',
+            caption='INFERRED — gel-selected CeU-seq library with the published PCR arms and the standard Read 1 site.',
+            note='Read 1 starts with four random bases, the four-base sample barcode (cycles 5–8) and two '
+                 'further random bases, then the cDNA stop end. An aligned start one nucleotide 3′ of the '
+                 'adduct, compared with the mock control, provides evidence for native Ψ.',
+            reads=(SourceRead('Read 1', 50,
+                              'Four random bases, four-base sample barcode, two trimmed bases and RNA-derived sequence',
+                              'extract_then_include'),),
+        ),
+        AnnotationSlot.SEQUENCING,
+        f'<p><a href="{GEO}">WT pulldown sample</a> · '
+        f'<a href="{DEPOSIT.source_url}">Matched archive</a></p>',
+        '<details><summary>RNA-linker, cut-oligo and PCR contacts; reported read length</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
         '<details><summary>Full selected pulldown, cDNA and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_cdna')), '</details>',
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -490,5 +499,16 @@ def selftest():
     if have(c,original,label='source figure caption'):
         text=' '.join(original.path.read_text().split())
         c('source distinguishes click conjugation from RNA deletion','Biotin can be conjugated by click chemistry.' in text,True)
+    plan = graph.sequencing['loaded_cdna']
+    barcode, = sp.feature_spans(plan.library, plan.primers, plan.read_lengths)
+    c('Read 1 reads four random bases before the inline barcode (GEO NNNNTCGANN)', barcode.cycles, '5–8')
+    article = Source(sources_root()/'ceu-seq__10.1038+nchembio.1836'/'nchembio.1836_article.html.txt',
+                     VERSION_OF_RECORD + ' Online Methods, Library construction')
+    if have(c, article, label='published Online Methods'):
+        text = article.path.read_text()
+        c('Published PCR primer orders match the modelled primers',
+          (TRUSEQ_P5_FULL in text, PE_PCR_PRIMER_2 in text), (True, True))
+        c('Published Methods report 50-base single-end reads',
+          'single end reads (50 bp)' in text, True)
     c.report()
 if __name__=='__main__':selftest()

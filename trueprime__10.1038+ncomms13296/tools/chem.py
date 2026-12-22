@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from chemdraw import Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceItem, StepKind, Terminal)
+                            SourceCoverage, SourceItem, StepKind, Terminal)
+from adapter_ligation import AdapterLigationGeometry
 import seqprimers as sp
 
 # Picher 2016: principal primase products and purified-DNA WGA Methods.
@@ -24,18 +25,6 @@ ION_GUIDE = ('https://documents.thermofisher.com/TFS-Assets/LSG/manuals/'
              'MAN0006846_PrepAmpliconLibr_using_IonPlusFragLibraryKit_UB.pdf#page=23')
 ION_A_BODY = "CCATCTCATCCCTGCGTGTCTCCGACTCAG"
 ION_P1_BODY = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
-
-
-def ion_adapter_reference(name, sequence):
-    """Vendor amplicon adapter from the separate Ion Plus reference."""
-    core = Segment("Adapter body", sequence)
-    reverse = Segment("Complementary body", revcomp(sequence))
-    tail = Segment("Opposed strand terminal dT tract", "TT", note="Two phosphorothioate linkages")
-    scene = Scene()
-    scene.strand("top", [core], label=name)
-    scene.anneal("bottom", [reverse, tail], to="top", pair=(reverse.name, core.name), label="")
-    scene.mark("bottom", tail.name, tail.note)
-    return panel(scene.rows(), caption=name)
 
 
 def local_priming_view(neutralized, primer, *, extended=False):
@@ -103,17 +92,113 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     return product
 
 
+ION_KIT = "Ion Plus Fragment Library Kit (Cat. No. 4471252)"
+ION_DECISION = ("User decision 2026-12-20: the unpublished Supplementary Figure 2 library is drawn as a "
+                "standard non-barcoded Ion fragment library with the platform A and P1 adapters. "
+                "Fragmentation method, insert size, barcoding and any library amplification remain open.")
+
+
+def ion_insert():
+    return Segment("Fragmented TruePrime DNA", "N" * 12, placeholder=True)
+
+
+def ion_adapter_scene(name, body, *, side):
+    """Ion adapter duplex with its fragment-facing blunt end and distal 3' TT."""
+    core = Segment(name + " top strand", body, inferred=True)
+    lower = Segment(name + " lower strand", revcomp(body), inferred=True)
+    tail = Segment(name + " lower-strand 3′ TT", "TT", inferred=True,
+                   note="Two phosphorothioate linkages")
+    sc = Scene()
+    sc.strand("adapter " + side, [core], label="INFERRED — Ion " + name + " adapter")
+    sc.anneal("adapter " + side + " lower", [lower, tail], to="adapter " + side,
+              pair=(lower.name, core.name), label="", unpaired=(tail.name,))
+    sc.ligation_end("adapter " + side, core.name, kind="blunt", polarity="3-prime", owner="adapter",
+                    text="fragment-facing blunt end; top strand 3′ end ligates")
+    return sc
+
+
+def ion_library_construct(insert):
+    return [Segment("Ion A adapter", ION_A_BODY, "p5", inferred=True), insert,
+            Segment("Ion P1 adapter (complement)", revcomp(ION_P1_BODY), "p7", inferred=True)]
+
+
+def ion_nicked_scene(insert):
+    """After ligation: each adapter top strand is joined to a fragment 5′-phosphate; the
+    unphosphorylated adapter lower strands leave a nick on the other strand at each end."""
+    a, ins, p1 = ion_library_construct(insert)
+    sc = Scene()
+    sc.strand("top", [a, ins], label="INFERRED — A adapter joined to the fragment top strand")
+    bottom = [Segment("Ion P1 adapter top strand", ION_P1_BODY, "p7", inferred=True)] + \
+        [s for s in Scene.duplex([ins]).strands["bottom"].segs]
+    sc.anneal("bottom", bottom, to="top", pair=(ins.name + "'", ins.name),
+              label="INFERRED — P1 adapter joined to the fragment bottom strand")
+    a_lower = [Segment("Ion A lower strand", revcomp(ION_A_BODY), inferred=True),
+               Segment("A lower-strand 3′ TT", "TT", inferred=True)]
+    sc.anneal("A lower", a_lower, to="top", pair=(a_lower[0].name, a.name),
+              unpaired=(a_lower[1].name,), label="")
+    p1_upper = [Segment("Ion P1 lower strand", revcomp(ION_P1_BODY), inferred=True),
+                Segment("P1 lower-strand 3′ TT", "TT", inferred=True)]
+    sc.anneal("P1 lower", p1_upper, to="bottom", pair=(p1_upper[0].name, bottom[0].name),
+              unpaired=(p1_upper[1].name,), label="", above=True)
+    sc.same_line("bottom", "A lower", inner_ends=False)
+    sc.same_line("top", "P1 lower", inner_ends=False)
+    return sc
+
+
 def add_reported_sequencing(graph, amplified, *, authority: str):
-    """Supplementary Fig. 2 Ion Torrent check; its library preparation is not described."""
+    """Supplementary Fig. 2 Ion Torrent check, drawn as a standard Ion fragment library."""
     supp = authority + " Supplementary Fig. 2 legend"
-    library = graph.product("sequencing_library", "Genomic interval carried into the Ion Torrent library",
-                            MaterialKind.LIBRARY, state=amplified.state, inferred=True, source=supp)
-    graph.react("library_prep", "Prepare an Ion Torrent library from 6 h TruePrime products",
-                StepKind.MAGIC, ((amplified, InputRole.TEMPLATE),), (library,),
-                reason=("Supplementary Fig. 2 states only that 1 ng, 1 pg and 1 fg purified-DNA inputs were "
-                        "amplified for 6 h and sequenced on Ion Torrent; fragmentation, library kit and "
-                        "adapters are not described."),
-                source=supp)
+    ion = (ION_GUIDE + "; MAN0006846 Rev B.0 workflow p. 5, end repair, ligation and nick repair "
+           "pp. 13–14, adapter sequences p. 23; " + ION_DECISION)
+    insert = ion_insert()
+    fragments = Scene.duplex([insert], label="INFERRED — fragment; ends unassigned")
+    fragmenter = graph.input("ion_fragmentation", "Unreported fragmentation of the 6 h product",
+                             MaterialKind.CONDITION, source=supp)
+    fragmented = graph.product("ion_fragments", "Fragmented TruePrime DNA", MaterialKind.MOLECULAR,
+                               state=fragments, inferred=True, source=ion)
+    graph.react("ion_fragment", "INFERRED — fragment the amplified DNA", StepKind.FRAGMENTATION,
+                ((amplified, InputRole.TEMPLATE), (fragmenter, InputRole.CONDITION)), (fragmented,),
+                source=ion)
+    from endprep import blunt_duplex_scene
+    blunt = blunt_duplex_scene([insert], label="INFERRED — blunt 5′-phosphorylated fragment",
+                               five_prime_phosphates=(True, True))
+    repair_mix = graph.input("ion_end_repair", "Reference Ion Plus End Repair Enzyme and buffer",
+                             MaterialKind.CATALYST, source=ion)
+    repaired = graph.product("ion_end_repaired", "Blunt end-repaired fragments", MaterialKind.MOLECULAR,
+                             state=blunt, inferred=True, source=ion)
+    graph.react("ion_repair", "INFERRED — repair fragment ends to blunt, 5′-phosphorylated ends",
+                StepKind.END_REPAIR, ((fragmented, InputRole.TEMPLATE), (repair_mix, InputRole.CATALYST)),
+                (repaired,), source=ion)
+    adapters = graph.input("ion_adapters", "Reference non-barcoded Ion A and P1 adapters",
+                           MaterialKind.ADAPTER, source=ion)
+    ligase = graph.input("ion_ligase", "Reference Ion Plus DNA Ligase", MaterialKind.CATALYST, source=ion)
+    substrate = blunt_duplex_scene([insert], label="INFERRED — blunt 5′-phosphorylated fragment",
+                                   five_prime_phosphates=(True, True))
+    substrate.ligation_end("top", insert.name, kind="blunt", owner="substrate",
+                           text="blunt fragment ends")
+    geometry = AdapterLigationGeometry.known(
+        "blunt", ion_adapter_scene("A", ION_A_BODY, side="A"),
+        ion_adapter_scene("P1", ION_P1_BODY, side="P1"), substrate,
+        statement=("MAN0006846 p. 23 prints both non-barcoded adapter duplexes without 5′ phosphates; "
+                   "the fragment-facing end is blunt and each lower strand carries a distal "
+                   "phosphorothioate 3′ TT. Only the adapter top strand can join a 5′-phosphorylated fragment end."))
+    nicked = graph.product("ion_ligated", "A–fragment–P1 molecule with one nick at each adapter",
+                           MaterialKind.MOLECULAR, state=ion_nicked_scene(insert), inferred=True, source=ion)
+    graph.react("ion_ligate", "INFERRED — ligate the Ion A and P1 adapters to the fragment ends",
+                StepKind.LIGATION, ((repaired, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                                    (ligase, InputRole.CATALYST)), (nicked,),
+                geometry=geometry, source=ion)
+    nick_pol = graph.input("ion_nick_repair", "Reference Nick Repair Polymerase in the ligation tube",
+                           MaterialKind.CATALYST, source=ion)
+    dntps = graph.input("ion_dntps", "Reference dNTP Mix in the ligation tube", MaterialKind.MOLECULAR,
+                        source=ion)
+    final = Scene.duplex(ion_library_construct(insert),
+                         label="INFERRED — non-barcoded Ion fragment library")
+    library = graph.product("sequencing_library", "Ion A–fragment–P1 library", MaterialKind.LIBRARY,
+                            state=final, inferred=True, source=ion)
+    graph.react("library_prep", "INFERRED — nick-translate from each fragment 3′ end through the adapter",
+                StepKind.EXTENSION, ((nicked, InputRole.TEMPLATE), (nick_pol, InputRole.CATALYST),
+                                     (dntps, InputRole.NUCLEOTIDES)), (library,), source=ion)
     instrument = graph.input("ion_torrent", "Ion Torrent platform in Supplementary Fig. 2",
                              MaterialKind.CONDITION, source=supp)
     submitted = graph.product("submitted_library", "Prepared library at Ion Torrent acquisition",
@@ -122,16 +207,23 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=supp)
     graph.declare_reviewed_scope(("ion_torrent", "submit_library", "submitted_library"), supp)
+    graph.declare_reviewed_scope(("ion_fragmentation", "ion_fragment", "ion_fragments", "ion_end_repair",
+                                  "ion_repair", "ion_end_repaired", "ion_adapters", "ion_ligase",
+                                  "ion_ligate", "ion_ligated", "ion_nick_repair", "ion_dntps",
+                                  "library_prep", "sequencing_library"), ion)
     graph.sequence(submitted, SequencingPlan(
-        acquisition="unspecified",
+        acquired_roles=("Read 1",),
         limitation=("Supplementary Figure 2 uses uniquely human-assigned Ion Torrent reads to "
-                    "assess the origin of amplified purified DNA. The original does not "
-                    "assign its read layout or library construction. The main Methods’ "
-                    "Covaris, NEBNext and HiSeq workflow is a separate acquisition description.")))
+                    "assess the origin of amplified purified DNA. Ion reads start at the TCAG key "
+                    "that ends the A adapter and run into the fragment towards P1. "
+                    "The study reports no read length, chip, barcode or accession. "
+                    "The main Methods’ Covaris, NEBNext and HiSeq workflow is a separate acquisition.")))
     graph.add_source_item(SourceItem(
         "study_ion_library_prep", "Applicable original Ion Torrent library method for Supplementary Figure 2",
         "The original supplement identifies the instrument family. The actual fragmentation, adapter "
         "stock, occupied contacts, and run accession remain unresolved."))
+    graph.cover_source_item(SourceCoverage(
+        "study_ion_library_prep", "modelled", "sequencing_library"))
     return submitted
 
 
@@ -198,7 +290,7 @@ def protocol_graph() -> ProtocolGraph:
     supp = authority + " Supplementary Fig. 2 legend"
     genomic_span = Segment("Human genomic DNA interval", "N" * 24, placeholder=True)
     ion_input = graph.input(
-        "ion_input_dna", "Selected 1 ng purified Promega genomic DNA allocation",
+        "ion_input_dna", "Selected purified Promega genomic DNA sample",
         MaterialKind.BIOLOGICAL, source=supp,
         state=Scene.duplex([genomic_span], label="Representative purified genomic DNA duplex"),
         primary=True)
@@ -216,43 +308,53 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.MOLECULAR, source=supp,
                             state=Scene.duplex([genomic_span], label="INFERRED — local interval in amplified DNA"),
                             inferred=True)
-    graph.react("ion_amplify", "Amplify purified genomic DNA with TruePrime for 6 h",
+    ion_time = graph.input("ion_wga_condition", "1 ng input; 6 h amplification", MaterialKind.CONDITION,
+                           source=supp)
+    graph.react("ion_amplify", "Amplify purified genomic DNA with TruePrime",
                 StepKind.EXTENSION,
-                ((ion_input, InputRole.TEMPLATE), (ion_enzymes, InputRole.CATALYST),
+                ((ion_input, InputRole.TEMPLATE), (ion_time, InputRole.CONDITION),
+                 (ion_enzymes, InputRole.CATALYST),
                  (ion_nucleotides, InputRole.NUCLEOTIDES)),
                 (ion_wga,), source=supp)
     add_reported_sequencing(graph, ion_wga, authority=authority)
     graph.declare_reviewed_scope([
-        "ion_input_dna", "ion_wga_mix", "ion_wga_stock", "ion_amplify",
-        "library_prep", "sequencing_library"], supp)
+        "ion_input_dna", "ion_wga_mix", "ion_wga_stock", "ion_amplify", "ion_wga_condition",
+        ], supp)
     return graph
 
 
 def render_page():
     from page import head
+    from protocol_views import SequencingReadout, SourceRead
 
     graph = protocol_graph()
-    plan = graph.sequencing["submitted_library"]
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    readout = SequencingReadout(
+        "submitted_library",
+        caption="INFERRED — standard non-barcoded Ion fragment library",
+        note=("The study reports only the Ion Torrent platform. The A and P1 ends follow the "
+              "standard Ion Plus fragment library; the fragment size, barcode and read length are open."),
+        reads=(SourceRead("Read 1", None,
+                          "TCAG key at the end of the A adapter, then amplified DNA towards P1; "
+                          "reads assigned uniquely to human DNA",
+                          "include"),))
     return "\n".join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        head(TITLE), f'<main class="wrap"{complete}><h1>{TITLE}</h1>',
         f'<p><a href="{NOTES}">Research notes</a> · {SOURCE}</p>',
-        '<p>TruePrime copies purified DNA before sequencing. The selected 1 ng '
-        'sample belongs to the six-hour Ion Torrent comparison in Supplementary Figure 2.</p>',
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec("Sequencing output", None, "Genomic sequence assigned to human DNA", "include"),
-        ), plan.limitation),
+        '<p>TruePrime copies purified DNA before sequencing. The selected sample belongs to '
+        'the Ion Torrent comparison in Supplementary Figure 2. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p>INFERRED — the study does not describe its Ion Torrent library. Following a user '
+        'decision (2026-12-20), the library steps show a standard non-barcoded fragment library '
+        'built with the Ion Plus Fragment Library Kit, whose A and P1 adapters are printed in '
+        f'the <a href="{ION_GUIDE}">manufacturer bulletin MAN0006846</a>. How the DNA was fragmented, '
+        'whether it was barcoded or amplified, and the read length are not reported.</p>',
         '<h2>From the purified DNA aliquot to the sequencing library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_library")),
+        readout.render(graph),
         '<details><summary>Independent three-hour amplification and yield assay</summary>',
         '<p>Local priming and displacement follow the Figure 4 preparation. The inferred '
         'contacts illustrate topology. The 7–9-base values describe the separate pulse–chase assay.</p>',
         workflow_panel(workflow(), reference=True), '</details>',
-        '<details><summary>Ion Plus adapter reference</summary>',
-        f'<p>The manufacturer’s <a href="{ION_GUIDE}">period non-barcoded amplicon example</a> '
-        'identifies two compatible platform adapters. The study-specific library ends '
-        'and index remain unassigned.</p>',
-        ion_adapter_reference("Ion A adapter", ION_A_BODY),
-        ion_adapter_reference("Ion P1 adapter", ION_P1_BODY), '</details>',
         '</main>',
     ))

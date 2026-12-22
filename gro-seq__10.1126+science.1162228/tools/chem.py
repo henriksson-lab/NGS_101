@@ -2,9 +2,9 @@
 from copy import deepcopy
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -18,18 +18,22 @@ SOURCE = (
     '<a href="https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/11251913_smallrna_sample_prep.pdf">'
     'Illumina 11251913 Rev. A</a>, pp. 4–5, 9–12. '
     '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/">Independent 2008-era kit use</a>, '
-    'Illumina miRNA sequencing Methods.'
+    'Illumina miRNA sequencing Methods. '
+    '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm">'
+    'Illumina Small RNA v1 and v1.5 oligo orders</a>.'
 )
 SUMMARY = ("Already-engaged polymerases incorporate BrUTP during nuclear run-on. After RNA recovery, "
            "base hydrolysis and end repair, the original method ligates the 5′ adapter before the 3′ "
            "adapter, with three anti-BrU capture/elution rounds in total. Reverse transcription, "
            "RNA digestion, PCR and PAGE yield the sequencing library.")
 CAVEAT = (
-    "The 5′ RNA adapter body is inferred from the 2007 Illumina guide and a "
-    "contemporaneous implementation that prints its sequence. The GRO-seq paper "
-    "identifies the historical kit by name. Its exact revision, adapter terminal "
-    "modifications, 3′ adapter and primer assignments remain open. INFERRED — the "
-    "period Small RNA v1 adapter provides a conditional 3′ ligation reference."
+    "INFERRED: the 5′ adapter, both PCR termini and the Read 1 entry come from the shared "
+    "Illumina Small RNA v1 and v1.5 orders. The 3′ adapter is drawn as the Small RNA v1 "
+    "stock because the SOM ligates the 5′ adapter first and uses T4 RNA ligase 1 for both "
+    "adapters, as in the 2007 v1 guide (11251913 Rev. A). The v1.5 preadenylated DNA "
+    "adapter would add ATC at the 3′ insert junction. The v1 and v1.5 models contain 70 and "
+    "73 adapter-derived bases; the study supplement estimates about 90. The exact kit "
+    "revision is not stated."
 )
 # Historical sequence evidence is the miRNA Methods, not the name of the shared constant.
 ADAPTER_5_RNA = Segment(
@@ -39,25 +43,32 @@ ADAPTER_5_CDNA = Segment(
     "cDNA copy of 5′ RNA adapter", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True
 )
 GX2_REFERENCE = "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA"
+GX1_REFERENCE = "CAAGCAGAAGACGGCATACGA"
+READ1_REFERENCE = "CGACAGGTTCAGAGTTCTACAGTCCGACGATC"
+GX2_FOOTPRINT = 21
+KIT_ORDERS = "Illumina obsolete Small RNA v1 and v1.5 oligo table"
+COPY_PRIMER = Segment("SRA RT / GX1 body", GX1_REFERENCE, inferred=True)
+GX2 = Segment("GX2 PCR primer", GX2_REFERENCE, inferred=True)
 RNA_INSERT = role("BrU-containing RNA")
-ADAPTER_3_RNA = role("3′ RNA adapter")
-V1_ADAPTER_3 = Segment("candidate Illumina Small RNA v1 3′ adapter RNA body",
+V1_ADAPTER_3 = Segment("Small RNA v1 3′ adapter RNA body",
                        "UCGUAUGCCGUCUUCUGCUUGU", inferred=True)
+V15_ADAPTER_3 = Segment("Small RNA v1.5 3′ adapter DNA body",
+                        "ATCTCGTATGCCGTCTTCTGCTTG", inferred=True)
 FINAL_LIBRARY = Construct(
-    [Segment("5′ adapter-derived DNA", TRUSEQ_SMALL_RNA_RA5, inferred=True),
+    [Segment("GX2 terminal addition", GX2_REFERENCE[:-GX2_FOOTPRINT], inferred=True),
+     Segment("5′ adapter-derived DNA", TRUSEQ_SMALL_RNA_RA5, inferred=True),
      role("nascent-RNA-derived insert"),
-     role("historical library end derived from the 3′ RNA adapter")],
-    name="GRO-seq 2008 library",
+     Segment("GX1-derived 3′ end", revcomp(GX1_REFERENCE), inferred=True)],
+    name="GRO-seq 2008 library with inferred Small RNA v1 termini",
 )
-SEQ_PRIMERS = ()
+SEQ_PRIMERS = (sp.custom("Read 1", "Inferred Small RNA sequencing primer",
+                         READ1_REFERENCE, KIT_ORDERS),)
 READ_LENGTHS = {"Read 1": 33}
 ACQUIRED_ROLES = tuple(READ_LENGTHS)
 READ_SPECS = (sp.read_spec("Read 1", READ_LENGTHS["Read 1"],
-                           "5′ end of fragmented BrU-containing RNA; historical primer site unassigned", "include"),)
+                           "5′ end of fragmented BrU-containing RNA", "include"),)
 FINAL_CAPTION = (
-    "Historical library with the inferred 5′ adapter-derived DNA body. "
-    "The combined adapter contribution reported by the original supplement "
-    "leaves the exact remaining adapter and primer bases open."
+    "INFERRED Illumina Small RNA v1 termini and Read 1 contact"
 )
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = ("The original study obtained 33-base reads on the Illumina 1G Genome Analyzer, "
@@ -65,7 +76,7 @@ SEQUENCING_ENDING = ("The original study obtained 33-base reads on the Illumina 
                      "was used as the polymerase-position measurement. Only reads lacking a unique alignment "
                      "were retried after trimming one base at a time from the 3′ end, down to 29 bases. "
                      "This preserved the 5′ coordinate. Reads aligning to rRNA were excluded. "
-                     "Exact historical sequencing-primer binding sites remain unassigned.")
+                     + CAVEAT)
 SEQUENCING_UNAVAILABLE = ""
 
 
@@ -87,6 +98,43 @@ def _three_prime_reference():
     sealed.junction("candidate doubly adapted RNA", RNA_INSERT.name, V1_ADAPTER_3.name,
                     "sealed local 3′ adapter junction")
     return ready, sealed
+
+
+def _copying_reference(adapter, terminal_block):
+    """Derive a candidate full library from one versioned 3′ adapter stock."""
+    adapter_dna = adapter.top.replace("U", "T")
+    rt_start = adapter_dna.index(revcomp(GX1_REFERENCE))
+    rt_end = rt_start + len(GX1_REFERENCE)
+    junction = adapter.top[:rt_start]
+    distal = adapter.top[rt_end:]
+    rt_site = Segment("RT site on 3′ adapter", adapter.top[rt_start:rt_end], inferred=True)
+    linked_parts = [ADAPTER_5_RNA, RNA_INSERT]
+    if junction:
+        linked_parts.append(Segment("Version-specific 3′ linker addition", junction, inferred=True))
+    linked_parts.append(rt_site)
+    if distal:
+        linked_parts.append(Segment("Distal 3′ adapter base", distal, inferred=True))
+
+    scene = Scene()
+    scene.strand("Doubly adapted RNA", linked_parts, mod3=terminal_block)
+    scene.anneal("RT primer", [COPY_PRIMER], to="Doubly adapted RNA",
+                 pair=(COPY_PRIMER.name, rt_site.name))
+
+    copied_parts = [COPY_PRIMER]
+    if junction:
+        copied_parts.append(Segment("Copy of 3′ linker addition", revcomp(adapter_dna[:rt_start]),
+                                    inferred=True))
+    copied_parts.extend((RNA_INSERT, ADAPTER_5_CDNA))
+    template = Construct(copied_parts, name="Candidate first-strand cDNA")
+    gx2 = PrimerExtension(template, Construct([GX2], name="GX2"),
+                          GX2_FOOTPRINT, "GX2 primes the copied 5′ adapter on the first cDNA.")
+    gx1 = PrimerExtension(
+        gx2.product("GX2 daughter"), Construct([COPY_PRIMER], name="GX1"), len(GX1_REFERENCE),
+        "GX1 primes the copied RT-primer interval on the GX2 daughter.",
+    )
+    product = Construct(complement_segments(gx1.product().segments),
+                        name="Calculated compatibility library")
+    return scene, gx2, gx1, product
 
 
 def _state(label, *parts):
@@ -236,33 +284,25 @@ def protocol_graph():
                               "The donor body is assigned by historical kit inference; its distal end is unassigned."))
     second = _capture_elute(graph, "second", ligated5)
     adapter3_view = Scene()
-    adapter3_view.strand("historical 3′ adapter", (ADAPTER_3_RNA,),
-                         label="Kit 3′ adapter body and distal end unassigned")
-    adapter3_view.ligation_end("historical 3′ adapter", ADAPTER_3_RNA.name, kind="single-strand",
-                               polarity="5-prime", text="Adapter 5′ ligating end")
+    adapter3_view.strand("historical 3′ adapter", (V1_ADAPTER_3,), mod5="P", mod3="inverted dT",
+                         label="INFERRED — Small RNA v1 3′ RNA adapter")
+    adapter3_view.ligation_end("historical 3′ adapter", V1_ADAPTER_3.name, kind="single-strand",
+                               polarity="5-prime", text="Adapter 5′ phosphate")
     adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit",
-                           MaterialKind.ADAPTER, state=adapter3_view, source=ligation_source)
+                           MaterialKind.ADAPTER, state=adapter3_view, inferred=True,
+                           source=ligation_source + "; Small RNA v1 order, " + KIT_ORDERS)
     ligase3 = graph.input("ligase3", "T4 RNA ligase-1", MaterialKind.CATALYST)
+    _, sealed3 = _three_prime_reference()
     ligated3 = graph.product("ligated3", "RNA bearing both adapters", MaterialKind.MOLECULAR,
-                            state=molecule("Doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA),
-                                           junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),
-                                                      (RNA_INSERT.name, ADAPTER_3_RNA.name, "RNA 3′–adapter 5′ seal"))))
-    graph.react("ligate3", "INFERRED 5′ adapter body — ligate the 3′ RNA adapter second", StepKind.LIGATION,
+                             state=sealed3, inferred=True)
+    graph.react("ligate3", "INFERRED Small RNA v1 adapters — ligate the 3′ RNA adapter second", StepKind.LIGATION,
                 ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST), *ligation_conditions),
                 (ligated3,), geometry=AdapterLigationGeometry.known(
                     "single-strand", second.state, adapter3.state,
                     statement="T4 RNA ligase 1 joins the recaptured RNA’s repaired 3′ hydroxyl "
-                              "to the kit adapter’s 5′ terminus. The exact stock and terminal "
-                              "modifications remain unassigned."))
-    ready3, sealed3 = _three_prime_reference()
-    graph.annotate(DetailView("ligate3", "INFERRED — Small RNA v1 reference ends",
-        "Illumina's component table specifies a phosphorylated 5′ end and an inverted dT block "
-        "on the reference adapter. The GRO-seq study does not specify the kit revision.",
-        state=ready3))
-    graph.annotate(DetailView("ligate3", "INFERRED — Small RNA v1 reference junction",
-        "When this donor is used, the repaired RNA's 3′ hydroxyl forms the local sealed junction "
-        "with its 5′ phosphate. The distal inverted dT remains.",
-        state=sealed3))
+                              "to the adapter’s 5′ phosphate. INFERRED: the Small RNA v1 RNA adapter "
+                              "with its 3′ inverted dT, matching the SOM's 5′-first, ligase-1 workflow "
+                              "and the 2007 v1 guide. The study does not name the kit revision."))
     third = _capture_elute(graph, "third", ligated3)
     rt_source = "Core, Waterfall and Lis 2008 published SOM, Reverse transcription and amplification, lines 699–709"
     rt_input = graph.product("rt_input","Adapter-ligated RNA for the represented RT tube",
@@ -276,15 +316,24 @@ def protocol_graph():
                                  "A parallel RT tube is described. The combination point with the represented tube is unassigned."))
     graph.declare_reviewed_scope(("allocate_rt",),rt_source)
     rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit",
-                            MaterialKind.OLIGO, source=rt_source)
+                            MaterialKind.OLIGO,
+                            state=Construct([COPY_PRIMER], name="Period Illumina RT-primer candidate"),
+                            inferred=True, source=rt_source)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
-    cdna_parts = (role("3′ adapter-derived end"), role("Nascent-RNA-derived cDNA"), ADAPTER_5_CDNA)
+    # Small RNA v1: the RT primer covers the 3′ adapter from its first base, so the
+    # copy enters the insert with no adapter-derived junction bases.
+    cdna_parts = (COPY_PRIMER, role("Nascent-RNA-derived cDNA"), ADAPTER_5_CDNA)
     rt_state = deepcopy(rt_input.state)
     rt_state.strand("cdna", cdna_parts, label="Adapter-primed cDNA")
     cdna = graph.product("cdna", "RNA/cDNA after reverse transcription", MaterialKind.MOLECULAR,
                          state=rt_state)
-    graph.react("reverse_transcribe", "Reverse-transcribe the represented 10 µL reaction", StepKind.REVERSE_TRANSCRIPTION,
+    graph.react("reverse_transcribe", "Copy the doubly adapted RNA into first-strand cDNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
+    v1_rt, v1_gx2, v1_gx1, _ = _copying_reference(V1_ADAPTER_3, "inverted dT")
+    graph.annotate(DetailView("reverse_transcribe", "Small RNA v1 RT primer contact",
+        "INFERRED — the RT primer pairs with the first 21 bases of the Small RNA v1 3′ adapter, "
+        "leaving its final U and inverted dT uncopied. The study does not name the kit revision.",
+        state=v1_rt))
     rnases = graph.input("rnases", "RNase cocktail and RNase H", MaterialKind.CATALYST)
     pcr_preparation = molecule("Selected cDNA after RNA digestion", cdna_parts)
     pcr_preparation.strand("RNA digest", [role("possible co-carried RNA digestion products")],
@@ -293,30 +342,31 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=pcr_preparation)
     graph.react("digest_rna", "Digest RNA before PCR", StepKind.DIGESTION,
                 ((cdna, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)), (template,))
-    forward = graph.input("pcr_forward", "PCR forward primer specified by historical Illumina kit", MaterialKind.OLIGO)
-    reverse = graph.input("pcr_reverse", "PCR reverse primer specified by historical Illumina kit", MaterialKind.OLIGO)
+    forward = graph.input("pcr_forward", "Inferred Illumina GX2 primer", MaterialKind.OLIGO,
+                          state=Construct([GX2], name="Historical Small RNA GX2"),
+                          inferred=True, source=KIT_ORDERS)
+    reverse = graph.input("pcr_reverse", "Inferred Illumina GX1 primer", MaterialKind.OLIGO,
+                          state=Construct([COPY_PRIMER], name="Historical Small RNA GX1"),
+                          inferred=True, source=KIT_ORDERS)
     phusion = graph.input("phusion", "Phusion high-fidelity DNA polymerase", MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "amplified cDNA library", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("pcr", "Amplify the source library for 15 cycles", StepKind.PCR,
+    amplified = graph.product("amplified", "Amplified cDNA with inferred kit-family termini",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True)
+    graph.react("pcr", "Amplify cDNA with Illumina primers", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                 (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(template.state,
-                    reason="First-strand cDNA enters PCR after the RNA-template digestion. The historical primer pair and first-copy sites remain unresolved; the GX2 footprint is period comparison evidence only."))
-    contact_bases = TRUSEQ_SMALL_RNA_RA5[:21]
-    primer_arm = Segment("GX2 3′ contact", GX2_REFERENCE[-len(contact_bases):], inferred=True)
-    primer_tail = Segment("GX2 5′ tail", GX2_REFERENCE[:-len(contact_bases)], inferred=True)
-    retained_cdna = template.state.strands["molecule"]
-    gx2_window = PrimerExtension(
-        Construct(retained_cdna.segs, name=retained_cdna.label),
-        Construct((primer_tail, primer_arm), name="GX2 reference"),
-        len(contact_bases),
-        "The contemporaneous miRNA study prints GX2. Its terminal arm pairs with the "
-        "copied 5′ adapter on the retained representative cDNA.",
-        template_mod3=retained_cdna.mod3,
-    )
+                 (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.exact(
+                    FINAL_LIBRARY,
+                    PCRPrimer("GX2", GX2_REFERENCE, anneal_nt=GX2_FOOTPRINT, inferred=True),
+                    PCRPrimer("GX1", GX1_REFERENCE, anneal_nt=len(GX1_REFERENCE), inferred=True),
+                    statement="INFERRED Small RNA v1 primers. GX2 primes the copied 5′ adapter on the "
+                              "first cDNA; GX1 primes the RT-primer interval on the GX2 daughter. Both "
+                              "inward sites are checked on the derived duplex."))
     graph.annotate(DetailView(
-        "pcr", "INFERRED — period GX2 contact on the copied 5′ adapter",
-        gx2_window.statement + " The exact GRO-seq order and the opposite PCR contact stay unassigned.",
-        state=gx2_window.rows(),
+        "pcr", "Small RNA v1 GX2 contact on the first cDNA",
+        v1_gx2.statement, state=v1_gx2.rows(),
+    ))
+    graph.annotate(DetailView(
+        "pcr", "Small RNA v1 GX1 contact on the GX2 daughter",
+        v1_gx1.statement, state=v1_gx1.rows(),
     ))
     gel = graph.input("gel", "native 8% TBE PAGE; excise cDNA greater than 90 nt", MaterialKind.SELECTION)
     band = graph.product("gel_band", "Excised cDNA band larger than 90 nucleotides",
@@ -348,7 +398,8 @@ def protocol_graph():
     graph.react("submit_library","Submit the retained production library for sequencing",
                 StepKind.GENERIC,((retained,InputRole.TEMPLATE),(submission,InputRole.CONDITION)),
                 (library,),changes_molecule=False)
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
+    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+                                          acquired_roles=ACQUIRED_ROLES,
                                           read_lengths=READ_LENGTHS,read_uses={"Read 1":"include"},
                                           limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("ligate5", "Original 2008 adapter order",

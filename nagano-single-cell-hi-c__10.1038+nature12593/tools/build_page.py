@@ -34,7 +34,8 @@ def render() -> str:
         'molecule, cycle 4 crosses the adapter–insert junction. The genomic '
         'part of each mate maps an AluI-fragment end. The analysis assigns '
         'accepted pairs to the BglII fragment ends that formed the contact. '
-        'Separate index cycles remain unassigned.</p>',
+        'The amplification primers carry no index; the inline tags alone '
+        'separate the cells pooled in a lane.</p>',
         panel(rows, cls="long", caption=M.FINAL_CAPTION + ' The interior BglII '
               'junction records the ligated contact. The two AluI ends form '
               'the insert boundaries.'),

@@ -121,8 +121,12 @@ copied here.
 in Step 2.5 as `P5 · <16-nt GEM barcode> · TCGTCGGCAGCGTC` and the P5-side
 SI-PCR Primer B PN-2000128 in Step 4.1 as `AATGATACGGCGACCACCGAGA`. The paper
 replaces the opposing index primer with the custom i7 primer. The displayed
-forward-primer contact is compatible with the representative A/B duplex;
-the complete physical precursor geometry and occupancy remain unassigned.
+forward-primer contact is compatible with the representative A/B duplex.
+🟡 2026-12-20: both PCRs now use exact inferred geometry on that A/B
+fragment: the GEM PCR pairs the bead oligo's s5 tract at the A end and the
+printed Short SBS at the B end; the library PCR pairs SI-PCR Primer B within
+P5 and P7.S701 through its Short SBS tract (computed by `pcr.PCRGeometry.exact`).
+Products of the other GEM fragment classes are not drawn.
 [10x CG000209 Rev D](https://assets.ctfassets.net/an68im79xiti/7L2MU4QSWfrEgd2h13Efac/d5326fcdc6363aa04e4fdf11b2a1f2f8/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf)
 
 ### How they interlock — 🟡 (computed with `lib/`)
@@ -288,7 +292,7 @@ model uses was re-read in the published article, Additional file 5 or protocols.
 - 🔴 The blocking oligo's barcode `CTATGATG` — a deliberate non-barcode, or a leftover
   from another plate?
 - 🟡 The cited Rev D and later Rev G print the same SI-PCR Primer B sequence.
-  Complete native pre-index geometry and occupancy in the study remain unassigned.
+  Both PCRs are drawn on the representative A/B fragment; other fragment classes are not drawn.
 - 🟡 Why exponential PCR helps: the paper argues it outcompetes swapping; the mechanism
   of swapping (free Tn5ME-B priming on other fragments in the droplet vs. something else)
   is only sketched in Fig. S1c.

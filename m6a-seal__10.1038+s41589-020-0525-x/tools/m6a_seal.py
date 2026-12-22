@@ -1,25 +1,73 @@
-"""Private selected HEK293T m6A-SEAL preparation and matched input."""
+"""m6A-SEAL: HEK293T affinity-enriched library and matched input.
+
+Authority: Wang et al., Nat. Chem. Biol. 16, 896 (2020), published Methods (read
+2026-12-22 from the version of record) and Supplementary Information; authors' GEO
+records. The library steps use the named NEBNext Ultra II RNA kit; its standard adaptor
+and primers are drawn inferred from the NEB E7335 component orders (2026-12-20 rule).
+"""
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
-from illumina import NEBNEXT_ARM_READ2
-from protocol_graph import (DepositedReadLayout, DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
-                            SequencingPlan, SourceItem, StepKind as S, Terminal, Disposition)
+from adapter_ligation import reported_adapter_end
+from dumbbell import Dumbbell, OpenedDumbbell
+from endprep import dA_tailed_scene, repair_and_dA_tail
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+import illumina as il
+
+# P5 ends in ACAC, the first four bases of TruSeq Read 1; the universal primer shares them.
+READ1_AFTER_P5 = il.NEBNEXT_UNIVERSAL_PRIMER[len(il.P5):]
+assert il.P5 + READ1_AFTER_P5 == il.NEBNEXT_UNIVERSAL_PRIMER and il.TRUSEQ_READ1.endswith(READ1_AFTER_P5)
+
+import seqprimers as sp
+from protocol_graph import (DepositedReadLayout, InputRole as R, MaterialKind as K, ProtocolGraph,
+                            SequencingPlan, SourceItem, SourceCoverage, SourceClaim, SourceDiscrepancy,
+                            StepKind as S, Terminal, Disposition)
 from protocol_model import role
 
 PAGE_FILE = 'm6a-seal.html'
 TITLE = 'm6A-SEAL — human poly(A) RNA and matched input'
-SOURCE = ('Wang et al. 2020, Supplementary Fig. 1 and Table 1, and authors’ '
+SOURCE = ('Wang et al. 2020, published Methods, Supplementary Fig. 1 and Table 1, and authors’ '
           'matched HEK293T replicate-1 GEO records GSM4487614 and GSM4487610')
-KIT_SOURCE = ('NEBNext Ultra II Directional RNA Library Prep manual E7760/E7765, '
-              'revision 4.0 (April 2021), §4, as a directional kit comparison')
+METHODS = 'Wang et al. 2020, published Methods, m6A-SEAL-seq and library construction'
+KIT = 'NEBNext Ultra II RNA Library Prep Kit for Illumina'
+KIT_SOURCE = (METHODS + '; NEB E7770/E7775 manual v3.1 (May 2020); NEB E7335 NEBNext Multiplex '
+              'Oligos component orders (inferred)')
+STANDARD_BASIS = ('The published Methods name the ' + KIT + '. Under the 2026-12-20 standard-'
+                  'chemistry rule the kit random priming, second strand, end prep, NEBNext loop '
+                  'adaptor, USER opening, Universal PCR Primer, Index Primer and TruSeq read sites '
+                  'are drawn inferred from the NEB E7770 manual and E7335 component orders. The '
+                  'index member is not reported.')
+HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
+OPENED = il.NEBNEXT_USER_OPENED
+I7 = feature('m6a_seal.i7', 'sample_index', 'unknown')
+INSERT = Segment('RNA-derived insert', 'X' * 24, placeholder=True)
+UNIVERSAL = Construct([Segment('P5', il.P5, 'p5', inferred=True),
+                       Segment('Read 1 arm', READ1_AFTER_P5, 'r1', inferred=True)],
+                      name='INFERRED — NEBNext Universal PCR Primer')
+INDEX = Construct([Segment('P7', il.P7, 'p7', inferred=True),
+                   Segment('i7 index', 'N' * 6, 'idx', placeholder=True, inferred=True, feature=I7),
+                   Segment('Read 2 arm', il.TRUSEQ_READ2, 'r2', inferred=True)],
+                  name='INFERRED — NEBNext Index Primer; index member unreported')
+SEQ_PRIMERS = (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['R2'])
+
+
+def hairpin_oligo():
+    p = il.NEBNEXT_HAIRPIN_DU_POS
+    n = HAIRPIN.stem_len
+    end = len(HAIRPIN.sequence) - HAIRPIN.overhang_3_len
+    seq = HAIRPIN.sequence
+    return Construct([
+        Segment('5′ stem', seq[:n], 'r2', inferred=True),
+        Segment('Read 2-side loop', seq[n:p], 'r2', inferred=True),
+        Segment('dU', seq[p:p + 1], 'w1', inferred=True),
+        Segment('Read 1-side loop', seq[p + 1:end - n], 'r1', inferred=True),
+        Segment('3′ stem', seq[end - n:end], 'r1', inferred=True),
+        Segment('3′ dT', HAIRPIN.overhang_3, inferred=True),
+    ], name='INFERRED — NEBNext loop adaptor')
 HEK_RUNS = {'input': 'SRR11581703', 'enriched': 'SRR11581699'}
 
 
@@ -33,6 +81,7 @@ def selected_site_state(label, modification):
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
+    methods = METHODS
     origin = 'Study HEK293T GEO sample GSM4487610, Extraction protocol, lines 32–35'
     total = graph.input('hek_total_rna', 'HEK293T total RNA extracted in TRIzol',
                         K.MOLECULAR, primary=True, source=origin)
@@ -59,23 +108,24 @@ def protocol_graph():
                                K.MOLECULAR, state=selected_site_state('Selected RNA site', 'm6A'))
     graph.react('fragment_rna', 'Fragment the poly(A) RNA', S.FRAGMENTATION,
                 ((rna, R.TEMPLATE), (magnesium, R.CONDITION)), (fragmented,))
-    methods = ('Published Nature Chemical Biology m6A-SEAL Methods, '
-               'Affinity enrichment of biotin-labeled RNA and sequencing')
-    fto = graph.input('fto', 'Source FTO', K.CATALYST)
+    fto = graph.input('fto', 'Recombinant human FTO (aa 31–505), 0.2 µM', K.CATALYST, source=methods)
+    fto_buffer = graph.input('fto_buffer', 'Fe(II), L-ascorbate, α-ketoglutarate, HEPES pH 7.0; 37 °C, 5 min',
+                             K.CONDITION, source=methods)
     hydroxymethyl = graph.product('hydroxymethyl_rna', 'Selected hm6A RNA after FTO oxidation',
                                   K.MOLECULAR, state=selected_site_state('Selected oxidized site', 'hm6A'))
     graph.react('fto_oxidation', 'Oxidize the selected m6A site to hm6A', S.CHEMICAL_CONVERSION,
-                ((fragmented, R.TEMPLATE), (fto, R.CATALYST)), (hydroxymethyl,))
-    dtt = graph.input('dtt_labeling', 'DTT contribution to the selected labeling reaction',
-                      K.MOLECULAR)
-    acidic = graph.input('acidic_labeling', 'Reported acidic labeling environment', K.CONDITION)
+                ((fragmented, R.TEMPLATE), (fto, R.CATALYST), (fto_buffer, R.CONDITION)), (hydroxymethyl,),
+                source=methods)
+    dtt = graph.input('dtt_labeling', '200 mM freshly prepared DTT', K.MOLECULAR, source=methods)
+    acidic = graph.input('acidic_labeling', 'HEPES pH 4.0; 37 °C, 3 h', K.CONDITION, source=methods)
     dithiolated = graph.product('dithiolated_rna', 'Selected dm6A RNA with a free sulfhydryl group',
                                 K.MOLECULAR, state=selected_site_state('Selected labeling intermediate', 'dm6A'))
     graph.react('add_dtt', 'Convert the hm6A site to the sulfhydryl-bearing dm6A intermediate',
                 S.CHEMICAL_CONVERSION, ((hydroxymethyl, R.TEMPLATE), (dtt, R.STRUCTURAL), (acidic, R.CONDITION)),
                 (dithiolated,))
-    mtsea = graph.input('mtsea_biotin', 'MTSEA–biotin tag', K.MOLECULAR)
-    label_conditions = graph.input('biotin_conditions', 'MTSEA coupling conditions unresolved', K.CONDITION)
+    mtsea = graph.input('mtsea_biotin', 'MTSEA-XX-biotin, 100 µM', K.MOLECULAR, source=methods)
+    label_conditions = graph.input('biotin_conditions', 'HEPES pH 7.0, EDTA, 20% DMF; 25 °C, 1 h',
+                                   K.CONDITION, source=methods)
     tagged = graph.product('tagged_rna', 'Selected biotin-tagged RNA',
                            K.MOLECULAR, state=selected_site_state('Selected tagged RNA', 'dm6A linked to biotin'))
     graph.react('add_biotin', 'Attach biotin to the sulfhydryl-bearing RNA', S.CHEMICAL_CONVERSION,
@@ -86,7 +136,7 @@ def protocol_graph():
                                K.MOLECULAR, state=tagged.state)
     graph.react('reserve_input', 'Reserve a matched input from the biotin-labeled RNA', S.SPLIT,
                 ((tagged, R.TEMPLATE),), (control, enrichment), changes_molecule=False, source=methods)
-    beads = graph.input('streptavidin', 'Streptavidin affinity beads', K.SELECTION)
+    beads = graph.input('streptavidin', 'Dynabeads MyOne Streptavidin C1', K.SELECTION, source=methods)
     captured = graph.product('captured_rna', 'Bead-associated RNA', K.MOLECULAR, state=enrichment.state)
     unbound = graph.product('unbound_rna', 'Unbound capture fraction', K.WASTE)
     graph.react('capture_rna', 'Capture biotin-tagged RNA on streptavidin beads', S.AFFINITY_CAPTURE,
@@ -129,264 +179,253 @@ def protocol_graph():
     graph.declare_reviewed_scope((wash.id, 'wash_beads', 'pool_eluates', ethanol.id, 'recover_eluates'),
                                  methods)
     graph.declare_reviewed_scope(
-        ('poly_a_rna', 'fragmentation_mix', 'fragment_rna', 'fto',
+        ('poly_a_rna', 'fragmentation_mix', 'fragment_rna', 'fto', 'fto_buffer',
          'fto_oxidation', 'dtt_labeling', 'acidic_labeling', 'add_dtt', 'mtsea_biotin',
          'biotin_conditions', 'add_biotin',
          'streptavidin', 'capture_rna'), SOURCE)
     graph.declare_reviewed_scope(('reserve_input',), methods)
     for prefix, preparation in (('input', control), ('enriched', recovered)):
         add_library(graph, prefix, preparation)
+    graph.annotate(SourceDiscrepancy(
+        'reserve_input', 'When the matched input RNA is reserved',
+        (SourceClaim('Published Methods, m6A-SEAL-seq and library construction',
+                     'Part of the biotin-labeled RNA is saved as input after FTO, DTT and biotin labeling.'),
+         SourceClaim('GEO input record GSM4487614 / GSM4487615, extraction protocol',
+                     'An aliquot of fragmented poly(A)+ RNA is reserved for the input library before labeling.')),
+        'The model reserves the input after labeling, as in the published Methods.',
+        'The published article is the version of record; both inputs carry the same RNA sequence.',
+        'Which collection point the deposited input libraries actually used.'))
+    graph.annotate(SourceDiscrepancy(
+        'enriched_second', 'Library kit: Ultra II RNA or Ultra II Directional RNA',
+        (SourceClaim('Published Methods, m6A-SEAL-seq and library construction',
+                     'NEBNext Ultra II RNA Library Prep Kit for Illumina.'),
+         SourceClaim('GEO HEK293T sample records',
+                     'NEBNext Ultra II Directional RNA Library Prep Kit.')),
+        'The model draws the published non-directional kit (dNTP second strand).',
+        'NEB distinguishes the two kits (E7770 versus E7760); both share the adaptor, USER and PCR primers drawn here.',
+        'Whether the human libraries are strand-specific; the read assignment to RNA strand is left open.'))
     graph.add_source_item(SourceItem(
         'full_methods', 'Resolve the matched input discrepancy and the historical library mixture',
-        'Published Methods reserve labeled input, while the GEO sample description saves '
-        'fragmented RNA before labeling. The sources also differ in kit specificity. '
-        'Exact kit edition, USER requirement, occupied primers and index assignment remain open.'))
+        'Published Methods, kit identity and standard NEBNext chemistry.'))
+    graph.cover_source_item(SourceCoverage('full_methods', 'modelled', 'enriched_pcr', reason=(
+        'Reviewed 2026-12-22: published Methods (version of record) for FTO oxidation, DTT labeling, '
+        'MTSEA-XX-biotin coupling, input reservation, streptavidin capture, DTT elution and the '
+        'NEBNext Ultra II RNA library; HiSeq X Ten PE150. Input timing and kit name conflicts '
+        'with GEO are declared as source discrepancies; standard NEBNext adaptor and primers are '
+        'inferred under the 2026-12-20 rule; the index member stays a stated read limitation.')))
     return graph
 
 
+def _cleanup(graph, key, material, label, *, kept_label, state=None):
+    beads = graph.input(key + '_beads', 'Kit-compatible purification beads', K.SELECTION,
+                        inferred=True, source=KIT_SOURCE)
+    kept = graph.product(key, kept_label, K.MOLECULAR, state=state or material.state,
+                         inferred=True, source=KIT_SOURCE)
+    removed = graph.product(key + '_removed', 'Removed workup fractions', K.WASTE, inferred=True)
+    graph.react(key + '_cleanup', label, S.CLEANUP, ((material, R.TEMPLATE), (beads, R.SELECTION)),
+                (kept, removed), source=KIT_SOURCE, changes_molecule=False)
+    graph.discard(removed, 'Removed by the kit bead cleanup.')
+    return kept
+
+
 def add_library(graph, prefix, preparation):
-    rt = graph.input(prefix + '_rt', 'Directional kit first-strand synthesis enzyme mix',
-                     K.CATALYST, inferred=True)
-    primer = graph.input(prefix + '_rt_primer', 'Directional kit priming oligo class',
-                         K.OLIGO, inferred=True)
-    rna_region = Segment('RNA template interval', 'N' * 24, placeholder=True)
-    copy = Segment('First-strand cDNA interval', 'n' * 24, placeholder=True)
+    reviewed = []
+    primer = graph.input(prefix + '_rt_primer', 'Kit random primer mix', K.OLIGO, inferred=True,
+                         source=KIT_SOURCE,
+                         state=Construct([Segment('random primer', 'N' * 6, placeholder=True)]))
+    rt = graph.input(prefix + '_rt', 'Kit first-strand synthesis enzyme mix', K.CATALYST,
+                     inferred=True, source=KIT_SOURCE)
+    rna_region = Segment('RNA template interval', 'X' * 24, placeholder=True)
+    copy = Segment('First-strand cDNA interval', 'X' * 24, placeholder=True)
     hybrid = Scene()
-    hybrid.strand('RNA', [rna_region], label='Selected RNA template interval')
+    hybrid.strand('RNA', [rna_region], label='RNA fragment')
     hybrid.anneal('cDNA', [copy], to='RNA', pair=(copy.name, rna_region.name),
-                  label='Inferred first-strand cDNA interval')
-    first = graph.product(prefix + '_first', 'First-strand cDNA synthesis preparation',
-                          K.MOLECULAR, state=hybrid, inferred=True)
-    graph.react(prefix + '_make_first', 'INFERRED — synthesize the first-strand cDNA',
+                  label='Random-primed first-strand cDNA')
+    first = graph.product(prefix + '_first', 'First-strand cDNA on the RNA fragment', K.MOLECULAR,
+                          state=hybrid, inferred=True)
+    graph.react(prefix + '_make_first', 'INFERRED — random-primed first-strand synthesis',
                 S.REVERSE_TRANSCRIPTION, ((preparation, R.TEMPLATE), (primer, R.STRUCTURAL),
                                           (rt, R.CATALYST)), (first,), source=KIT_SOURCE)
-    polymerase = graph.input(prefix + '_ds_mix', 'Directional kit second-strand enzyme mix',
-                             K.CATALYST, inferred=True)
-    nucleotide = graph.input(prefix + '_dutp', 'Kit nucleotide mixture including dUTP',
-                              K.MOLECULAR, inferred=True)
-    view = Scene.duplex([copy], label='Regional cDNA duplex retaining the first-strand interval')
-    view.note('bottom', 'Second DNA strand made with dUTP. Exact U positions and duplex ends are unresolved.')
-    duplex = graph.product(prefix + '_duplex', 'cDNA duplex containing a dUTP-marked second strand',
-                           K.MOLECULAR, state=view, inferred=True)
-    graph.react(prefix + '_make_duplex', 'INFERRED — synthesize the marked second strand',
-                S.EXTENSION, ((first, R.TEMPLATE), (polymerase, R.CATALYST),
-                              (nucleotide, R.STRUCTURAL)), (duplex,), source=KIT_SOURCE)
-    def recover_input(key, material, label, kind, source, state=None):
-        beads = graph.input(prefix + key + '_beads', 'Kit-compatible purification beads',
-                            K.SELECTION, inferred=True, source=source)
-        recovered = graph.product(prefix + key, label, kind, state=state, inferred=True)
-        removed = graph.product(prefix + key + '_removed', 'Separated workup fraction', K.WASTE,
-                                inferred=True)
-        graph.react(prefix + key + '_cleanup', 'INFERRED — recover the library preparation',
-                    S.CLEANUP, ((material, R.TEMPLATE), (beads, R.SELECTION)),
-                    (recovered, removed), source=source)
-        graph.discard(removed, 'Physical separation in the kit reference.')
-        graph.declare_reviewed_scope((beads.id, prefix + key + '_cleanup'), source)
-        return recovered
-
-    purified_cdna = recover_input('_clean_cdna', duplex, 'Recovered cDNA duplex',
-                         K.MOLECULAR, KIT_SOURCE + ' §4.4', state=duplex.state)
-    finish_source = KIT_SOURCE + ' §§4.5–4.6'
-    end_mix = graph.input(prefix + '_end_mix', 'Kit end-prep enzyme mix', K.CATALYST, inferred=True)
-    end_buffer = graph.input(prefix + '_end_buffer', 'Kit end-prep reaction buffer',
-                             K.CONDITION, inferred=True, source=finish_source)
-    graph.declare_reviewed_scope((end_buffer.id,), finish_source)
-    end_view = dA_tailed_scene(
-        EndPreparedDuplex(Construct(view.strands['top'].segs), five_prime_phosphate=None,
-                          overhang_inferred=True),
-        label='INFERRED — kit-family cDNA duplex with opposed 3′ dA',
-    )
-    end_view.note('bottom', 'The second cDNA strand carries dUTP; individual positions remain open.')
-    repaired = graph.product(prefix + '_end_prepared', 'End-prepared cDNA duplex',
-                             K.MOLECULAR, state=end_view, inferred=True)
-    graph.react(prefix + '_end_prep', 'INFERRED — prepare duplex ends', S.END_REPAIR,
-                ((purified_cdna, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)),
-                (repaired,), source=finish_source + '; NEBNext Multiplex Oligos Workflow Overview')
-
-    adapter_view = Scene()
-    adapter_view.strand('Kit adapter stock', [
-        Segment('Adapter order and ends', '[historical composition unassigned]', placeholder=True),
-    ])
-    adapter = graph.input(prefix + '_adapter', 'Kit-compatible adapter, study order open',
-                          K.ADAPTER, state=adapter_view, inferred=True)
-    ligase = graph.input(prefix + '_ligase', 'Kit ligation master mix', K.CATALYST, inferred=True)
-    enhancer = graph.input(prefix + '_ligation_enhancer', 'Reference NEBNext Ligation Enhancer',
-                           K.CONDITION, inferred=True, source=finish_source)
-    graph.declare_reviewed_scope((enhancer.id,), finish_source)
-    precursor = Scene.duplex([copy], label='Selected cDNA duplex interval')
-    precursor.note('top', 'Both adapter regions and their exact strand contacts are unresolved.')
-    precursor.note('bottom', 'The second-strand interval contains dUTP; exact positions remain open.')
-    adapted = graph.product(prefix + '_adapted', 'Adapter-bearing cDNA and ligation companions',
-                            K.MOLECULAR, state=precursor, inferred=True)
-    graph.react(prefix + '_ligate', 'INFERRED — attach library adapters', S.LIGATION,
-                ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
-                 (enhancer, R.CONDITION)),
-                (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                    'The dUTP-marked duplex carries through end preparation. Both 3′ dA termini '
-                    'come from the kit-family reference. Native terminal chemistry, adapter '
-                    'ends and junctions remain open.',
-                    repaired.state, adapter.state),
-                source=finish_source)
-
-    user = graph.input(prefix + '_adapter_user', 'USER enzyme in the NEB adapter reference route',
-                       K.CATALYST, inferred=True)
-    opened = graph.product(prefix + '_opened_adapter', 'Representative opened adapters on ligated cDNA',
-                           K.MOLECULAR, state=precursor, inferred=True)
-    graph.react(prefix + '_open_adapter', 'INFERRED — open ligated NEB reference adapters before bead recovery',
-                S.DIGESTION, ((adapted, R.TEMPLATE), (user, R.CATALYST)), (opened,),
-                source=finish_source)
-    graph.declare_reviewed_scope((user.id, prefix + '_open_adapter'),
-                                 KIT_SOURCE + ' §§4.6.5–4.6.7')
-    pcr_source = KIT_SOURCE + ' §§4.7.8–4.8.1'
-    recovered = recover_input('_pcr_template', opened, 'Recovered adapter-ligated DNA',
-                              K.MOLECULAR, KIT_SOURCE + ' §4.7', state=precursor)
-    template = graph.product(prefix + '_pcr_aliquot', 'Reference 15 µL transferred for library PCR',
-                             K.MOLECULAR, state=recovered.state, inferred=True)
-    remainder = graph.product(prefix + '_pcr_remainder', 'Untransferred reference eluate',
-                              K.MOLECULAR, state=recovered.state, inferred=True)
-    graph.react(prefix + '_allocate_pcr', 'INFERRED — transfer 15 µL of the recovered 17 µL eluate',
-                S.SPLIT, ((recovered, R.TEMPLATE),), (template, remainder), source=pcr_source,
-                changes_molecule=False)
-    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                                 'The reference specifies only the transferred volume.'))
-    graph.declare_reviewed_scope((template.id, remainder.id, prefix + '_allocate_pcr'), pcr_source)
-    forward = graph.input(prefix + '_pcr_forward', 'Universal or i5 primer', K.OLIGO, inferred=True)
-    reverse = graph.input(prefix + '_pcr_reverse', 'Indexed i7 primer', K.OLIGO, inferred=True)
-    pcr_mix = graph.input(prefix + '_pcr_mix', 'Reference NEBNext Ultra II Q5 Master Mix',
-                          K.CATALYST, inferred=True, source=pcr_source)
-    indexed_view = Scene.duplex([copy], label='Selected amplified library duplex interior')
-    indexed_view.note('top', 'The retained first-strand-derived interval persists through amplification. '
-                      'The study outer ends, index and dUTP-marked strand fate remain open.')
-    amplified = graph.product(prefix + '_amplified', 'Amplified directional library mixture',
-                              K.MOLECULAR, state=indexed_view, inferred=True)
-    graph.react(prefix + '_pcr', 'INFERRED — amplify and index the library', S.PCR,
-                ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                 (pcr_mix, R.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(
-                     template.state, reason='The first-strand cDNA interval is carried into the recovered '
-                     'PCR precursor. The second-strand fate, opened adapter arms and actual '
-                     'index-primer pair remain unassigned.'),
-                source=pcr_source)
-    graph.declare_reviewed_scope((end_mix.id, prefix + '_end_prep', adapter.id,
-                                 ligase.id, prefix + '_ligate'), finish_source)
-    graph.declare_reviewed_scope((forward.id, reverse.id, pcr_mix.id, prefix + '_pcr'),
-                                 pcr_source)
-    reference_source = 'NEB E7335/E7500 et al. manual, Set 1 table and NEBNext adaptor diagram'
-    index1 = [
-        Segment('Reference Index 1 outer region', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
-        Segment('Reference Index 1', 'CGTGAT', inferred=True, feature=feature('neb_reference_index1', 'sample_index', 'fixed')),
-        Segment('Reference Index 1 paired region', 'GACTGGAGTTCAGACGTGTGCTCTTCCGATC', inferred=True),
-        Segment('Reference Index 1 terminal base', 'T', inferred=True,
-                note='Terminal C–T phosphorothioate linkage in the vendor order.'),
-    ]
-    contact = Scene()
-    footprint = Segment('Reference opened adapter arm', NEBNEXT_ARM_READ2, inferred=True)
-    contact.strand('adapter', [footprint])
-    contact.anneal('NEBNext Index 1', index1, 'adapter', pair=(index1[2].name, footprint.name))
-    graph.annotate(DetailView(prefix + '_pcr', 'INFERRED — reference i7 primer contact',
-                              'The E7335 Set 1 Index 1 primer pairs with the reference NEB opened '
-                              'adapter arm. The study index, adapter and binding site remain open. '
-                              + reference_source, state=contact))
-    library = recover_input('_library', amplified, 'Human library, directional reference conditional',
-                            K.LIBRARY, KIT_SOURCE + ' §4.9', state=amplified.state)
-    acquisition_source = 'Wang et al. 2020, Supplementary Table 1, human HEK293T runs'
-    hiseq = graph.input(prefix + '_hiseq_xten', 'Illumina HiSeq X Ten',
+    second_mix = graph.input(prefix + '_ds_mix', 'Kit second-strand synthesis enzyme mix',
+                             K.CATALYST, inferred=True, source=KIT_SOURCE)
+    duplex = graph.product(prefix + '_duplex', 'Double-stranded cDNA', K.MOLECULAR,
+                           state=Scene.duplex([INSERT], label='Double-stranded cDNA interval'),
+                           inferred=True)
+    graph.react(prefix + '_second', 'INFERRED — second-strand synthesis replaces the RNA strand',
+                S.EXTENSION, ((first, R.TEMPLATE), (second_mix, R.CATALYST)), (duplex,),
+                source=KIT_SOURCE)
+    ds = _cleanup(graph, prefix + '_clean_cdna', duplex, 'INFERRED — recover the double-stranded cDNA',
+                  kept_label='Purified double-stranded cDNA')
+    end_mix = graph.input(prefix + '_end_mix', 'Kit Ultra II End Prep enzyme mix and buffer',
+                          K.CATALYST, inferred=True, source=KIT_SOURCE)
+    tailed = graph.product(prefix + '_end_prepared', 'End-repaired, dA-tailed cDNA', K.MOLECULAR,
+                           state=dA_tailed_scene(repair_and_dA_tail(Construct([INSERT]), inferred=True),
+                                                 label='INFERRED — end-repaired, dA-tailed cDNA'),
+                           inferred=True, source=KIT_SOURCE)
+    graph.react(prefix + '_end_prep', 'INFERRED — repair, phosphorylate and dA-tail the cDNA ends',
+                S.END_REPAIR, ((ds, R.TEMPLATE), (end_mix, R.CATALYST)), (tailed,), source=KIT_SOURCE)
+    adapter_state = hairpin_oligo()
+    adapter = graph.input(prefix + '_adapter', 'INFERRED — NEBNext loop adaptor', K.ADAPTER,
+                          state=adapter_state, inferred=True, source=KIT_SOURCE)
+    ligase = graph.input(prefix + '_ligase', 'Kit ligation master mix and enhancer', K.CATALYST,
+                         inferred=True, source=KIT_SOURCE)
+    *insert, tail = tailed.state.strands['top'].segs
+    donor = adapter_state.top()
+    closed = Dumbbell(Construct(insert, name='cDNA'), donor, donor,
+                      name='INFERRED — loop adaptor sealed at both dA-tailed ends',
+                      left_stem_length=HAIRPIN.stem_len, right_stem_length=HAIRPIN.stem_len,
+                      insert_overhang=tail.top, adapter_overhang=donor[-1])
+    ligated = graph.product(prefix + '_adapted', 'Loop-adaptor-sealed cDNA with free adaptor',
+                            K.MOLECULAR, state=closed, inferred=True, source=KIT_SOURCE)
+    graph.react(prefix + '_ligate', 'INFERRED — seal a loop adaptor to each dA-tailed end',
+                S.LIGATION, ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (ligated,), source=KIT_SOURCE,
+                geometry=reported_adapter_end(
+                    'NEBNext loop adaptor', kind='cohesive', polarity='3-prime',
+                    terminal_sequence=donor[-1], body_sequence=donor[:-1],
+                    substrate_scenes=(tailed.state,), inferred=True,
+                    statement='The adaptor 3′ dT pairs with each insert dA (standard NEB E7335 order, inferred).'))
+    user = graph.input(prefix + '_adapter_user', 'Kit USER enzyme', K.CATALYST, inferred=True,
+                       source=KIT_SOURCE)
+    opened = OpenedDumbbell(closed, OPENED, OPENED, name='INFERRED — USER-opened adaptor arms')
+    opened_mat = graph.product(prefix + '_opened_adapter', 'USER-opened adaptor-ligated cDNA',
+                               K.MOLECULAR, state=opened, inferred=True, source=KIT_SOURCE)
+    graph.react(prefix + '_open_adapter', 'INFERRED — USER removes the dU and opens both adaptor loops',
+                S.DIGESTION, ((ligated, R.TEMPLATE), (user, R.CATALYST)), (opened_mat,),
+                source=KIT_SOURCE)
+    template = _cleanup(graph, prefix + '_pcr_template', opened_mat,
+                        'INFERRED — recover the adaptor-ligated cDNA',
+                        kept_label='Purified adaptor-ligated cDNA')
+    single = Construct((
+        Segment('USER-opened Read 1 arm', opened.left.right_arm, 'r1', inferred=True),
+        INSERT, Segment('Retained insert dA', closed.insert_overhang, inferred=True),
+        Segment('USER-opened Read 2 arm', opened.right.left_arm, 'r2', inferred=True),
+    ), name='Representative strand after denaturation')
+    heat = graph.input(prefix + '_pcr_heat', 'Initial PCR denaturation', K.CONDITION,
+                       inferred=True, source=KIT_SOURCE)
+    separated = graph.product(prefix + '_pcr_strand', single.name, K.MOLECULAR, state=single,
+                              chemical_state=single, inferred=True)
+    graph.react(prefix + '_separate', 'Separate the opened strands at the start of PCR',
+                S.THERMAL_TREATMENT, ((template, R.TEMPLATE), (heat, R.CONDITION)), (separated,),
+                source=KIT_SOURCE, changes_molecule=False,
+                reason='The view follows one strand; the complementary strand is copied in the same way.')
+    pcr_mix = graph.input(prefix + '_pcr_mix', 'NEBNext Ultra II Q5 Master Mix', K.CATALYST,
+                          inferred=True, source=KIT_SOURCE)
+    forward = graph.input(prefix + '_pcr_forward', UNIVERSAL.name, K.OLIGO, state=UNIVERSAL,
+                          inferred=True, source=KIT_SOURCE)
+    reverse = graph.input(prefix + '_pcr_reverse', INDEX.name, K.OLIGO, state=INDEX,
+                          inferred=True, source=KIT_SOURCE)
+    contact = len(opened.right.left_arm) + len(closed.insert_overhang)
+    first_copy = PrimerExtension(single, INDEX, contact,
+                                 'The index primer pairs across the retained dA and the opened Read 2 arm.')
+    daughter = first_copy.product('Strand copied from the index primer')
+    copied = graph.product(prefix + '_index_copy', daughter.name, K.MOLECULAR, state=daughter,
+                           chemical_state=daughter, inferred=True)
+    graph.react(prefix + '_index_extension', 'The index primer copies the strand and adds i7 and P7',
+                S.EXTENSION, ((separated, R.TEMPLATE), (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)),
+                (copied,), geometry=first_copy, source=KIT_SOURCE)
+    second_copy = PrimerExtension(daughter, UNIVERSAL, len(il.TRUSEQ_READ1),
+                                  'The universal primer pairs with the copied Read 1 arm.')
+    completed = second_copy.product('INFERRED — NEBNext indexed m6A-SEAL library strand')
+    amplified = graph.product(prefix + '_amplified', 'Indexed library before cleanup', K.MOLECULAR,
+                              state=completed, inferred=True)
+    graph.react(prefix + '_pcr', 'PCR adds P5 from the universal primer and amplifies the library',
+                S.PCR, ((copied, R.TEMPLATE), (pcr_mix, R.CATALYST), (forward, R.STRUCTURAL),
+                        (reverse, R.STRUCTURAL)), (amplified,), source=KIT_SOURCE,
+                geometry=PCRGeometry.exact(
+                    daughter, PCRPrimer(reverse.label, INDEX.top(), contact),
+                    PCRPrimer(forward.label, UNIVERSAL.top(), len(il.TRUSEQ_READ1)),
+                    statement='Both standard primers pair on the inferred daughter strand.'))
+    library = _cleanup(graph, prefix + '_library', amplified, 'INFERRED — recover the indexed library',
+                       kept_label='Recovered indexed human library')
+    acquisition_source = 'Wang et al. 2020, published Methods and Supplementary Table 1, human HEK293T runs'
+    hiseq = graph.input(prefix + '_hiseq_xten', 'Illumina HiSeq X Ten, paired-end 150',
                         K.CONDITION, source=acquisition_source)
     submitted = graph.product(prefix + '_submitted_library',
-                              'Recovered human library submitted for sequencing',
-                              K.LIBRARY, state=library.state, source=acquisition_source)
-    graph.react(prefix + '_submit_library', 'Submit the recovered human library stock',
+                              'Library presented for paired-end sequencing',
+                              K.LIBRARY, state=completed, inferred=True, source=acquisition_source)
+    graph.react(prefix + '_submit_library', 'Sequence the library from both ends',
                 S.GENERIC, ((library, R.TEMPLATE), (hiseq, R.CONDITION)),
                 (submitted,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((hiseq.id, prefix + '_submit_library', submitted.id),
                                  acquisition_source)
     graph.sequence(submitted, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        library=completed, primers=SEQ_PRIMERS,
+        acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)',),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
         deposited_reads=(DepositedReadLayout(HEK_RUNS[prefix], (('Read 1', 150), ('Read 2', 150)),
                          f'https://www.ncbi.nlm.nih.gov/sra/{HEK_RUNS[prefix]}'),),
-        read_uses={
-            'Read 1': 'Map one end of the RNA-derived cDNA fragment for IP/input comparison.',
-            'Read 2': 'Map the opposite end of the same fragment for the paired comparison.',
-        },
-        limitation='Published Table 1, human HiSeq X Ten runs. Physical read-primer sites '
-                   'and sample index geometry remain open.'))
-    graph.declare_reviewed_scope((prefix + '_rt', prefix + '_rt_primer', prefix + '_make_first',
-                                 prefix + '_ds_mix', prefix + '_dutp',
-                                 prefix + '_make_duplex'), SOURCE + '; ' + KIT_SOURCE)
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        limitation='Published Methods and Supplementary Table 1 report HiSeq X Ten PE150 for the '
+                   'human libraries. The i7 index carried by the library and its read are not '
+                   'reported. Reads were trimmed with cutadapt to remove adaptor.'))
+    graph.declare_reviewed_scope((
+        prefix + '_rt_primer', prefix + '_rt', prefix + '_make_first', prefix + '_ds_mix',
+        prefix + '_second', prefix + '_clean_cdna_beads', prefix + '_clean_cdna_cleanup',
+        prefix + '_end_mix', prefix + '_end_prep', prefix + '_adapter', prefix + '_ligase',
+        prefix + '_ligate', prefix + '_adapter_user', prefix + '_open_adapter',
+        prefix + '_pcr_template_beads', prefix + '_pcr_template_cleanup', prefix + '_pcr_heat',
+        prefix + '_separate', prefix + '_pcr_mix', prefix + '_pcr_forward', prefix + '_pcr_reverse',
+        prefix + '_index_extension', prefix + '_pcr', prefix + '_library_beads',
+        prefix + '_library_cleanup'), KIT_SOURCE)
+
+
+READOUT = ('Read 1 and Read 2 start in the cDNA insert next to the two adaptor arms and map the '
+           'two ends of each RNA fragment. m6A regions are those enriched in the streptavidin-'
+           'captured library over the matched input library.')
 
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
-
-    graph = protocol_graph()
-    start = graph.materials['poly_a_rna']
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('fragmented_rna', 'Select a fragment of the recovered poly(A) RNA',
-         'The drawn fragment shows a selected site. The initial RNA view shows only a short poly(A) segment.'),
-        ('tagged_rna', 'Tag a selected methylated RNA site',
-         'The selected adenosine proceeds through hydroxymethyl and sulfhydryl-bearing states before biotin coupling.'),
-        ('recovered_rna', 'Recover the affinity-enriched RNA',
-         'Capture and elution separate the enriched material from its reserved input. The post-elution tag chemistry remains open.'),
-        ('enriched_duplex', 'INFERRED — make a directional cDNA duplex',
-         'The directional kit comparison supplies dUTP in the second strand. Actual kit use remains open.'),
-        ('enriched_adapted', 'INFERRED — prepare ends and attach library adapters',
-         'The selected cDNA interval persists. The historical adapter variant and occupied junctions remain open.'),
-        ('enriched_submitted_library', 'INFERRED — amplify and recover the sequencing library',
-         'The retained cDNA interval supplies two mate alignments. Actual outer ends and the index member remain open.'),
-    ):
-        output = graph.materials[key]
-        retained.react(title, output.state.rows(), name=output.label, note=caption)
-    ip_plan = graph.sequencing['enriched_submitted_library']
-    input_plan = graph.sequencing['input_submitted_library']
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_m6a-seal.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info('The two reported 150-base mates identify the RNA-derived fragment. '
-             'Its enrichment in IP relative to input supplies the methylation signal. '
-             'The site’s methyl group and biotin tag are represented in the RNA workflow. '
-             'The readout measures enrichment across the fragment interval.'),
-        read_spec_table((read_spec(read, ip_plan.read_lengths[read], ip_plan.read_uses[read], 'include')
-                         for read in ip_plan.acquired_roles), ip_plan.limitation),
-        info('The article names NEBNext Ultra II RNA Library Prep. The matched GEO records '
-             'specify the Directional kit. The cDNA and adapter steps show the directional '
-             'comparison. The article reserves labeled RNA for input, while the deposited '
-             'input record describes fragmented RNA collected before labeling.'),
-        '<h2>From recovered poly(A) RNA to the affinity-enriched library</h2>',
-        workflow_panel(retained),
-        '<details><summary>Full affinity-enrichment route</summary>',
+    from protocol_views import SequencingReadout, assemble_page
+    graph = protocol_graph().require_publishable()
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        info('m6A-SEAL labels m6A chemically instead of using an antibody. FTO oxidizes m6A to '
+             'hm6A, DTT converts it to a thiol-bearing dm6A and MTSEA-XX-biotin tags that thiol. '
+             'Tagged RNA is captured on streptavidin, released with DTT and made into a standard '
+             'NEBNext library; a reserved input is sequenced in parallel. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info('INFERRED — ' + STANDARD_BASIS + ' The view follows the HEK293T replicate-1 '
+             'enriched library (GSM4487610); the RNA site and insert are placeholders.'),
+        AnnotationSlot.INTRO,
+        '<h2>From HEK293T poly(A) RNA to the affinity-enriched library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'enriched_submitted_library')),
-        '</details>',
-        '<details><summary>Independent matched-input library preparation</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout('enriched_submitted_library', note=READOUT,
+                          caption='INFERRED — NEBNext indexed m6A-SEAL library and read directions'),
+        '<details><summary>Matched input library (GSM4487614)</summary>',
+        info('The reserved input RNA goes through the same library steps without streptavidin capture.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'input_submitted_library')),
         '</details>',
-        '<details><summary>Directional kit contacts and matched archives</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        deposited_read_layouts(ip_plan, 'HEK293T replicate 1 IP'),
-        deposited_read_layouts(input_plan, 'HEK293T replicate 1 input'),
-        '</details>',
+        '<p class="research-notes"><a href="01_m6a-seal.html">Research notes</a></p>',
         '</main>',
     ))
 
 
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
 
     graph = protocol_graph()
     check = Check()
     check('Matched input is allocated from biotin-labeled RNA',
           graph.steps['reserve_input'].inputs[0].material, 'tagged_rna')
-    check('Directional reference end preparation receives purified cDNA on both routes',
+    check('End preparation receives purified cDNA on both routes',
           tuple(graph.steps[prefix + '_end_prep'].inputs[0].material
                 for prefix in ('input', 'enriched')),
           ('input_clean_cdna', 'enriched_clean_cdna'))
     check('Enriched cDNA uses the actual recovered affinity fraction',
           graph.steps['enriched_make_first'].inputs[0].material, 'recovered_rna')
-    check('The selected first-strand interval is preserved in both submitted libraries',
-          tuple(graph.materials[arm + '_first'].state.strands['cDNA'].segs ==
-                graph.materials[arm + '_submitted_library'].state.strands['top'].segs
-                for arm in ('input', 'enriched')), (True, True))
-    check('Outstanding Methods keep the preview private', bool(graph.publication_problems()), True)
+    check('USER opening precedes PCR on the enriched route',
+          list(graph.steps).index('enriched_open_adapter') < list(graph.steps).index('enriched_pcr'), True)
+    check('Graph passes the publication contract', graph.publication_problems(), [])
+    check('Page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
+    src = Source(sources_root()/Path(__file__).resolve().parents[1].name/'user_ye_s41589-020-0525-x.pdf.txt',
+                 'Published Methods, m6A-SEAL-seq and library construction')
+    if have(check, src, label='Published Methods'):
+        t = ''.join(src.path.read_text().split())
+        check('Published Methods name the non-directional Ultra II RNA kit',
+              'LibraryconstructionwasperformedusingNEBNextUltraIIRNALibraryPrepKitforIllumina' in t, True)
+        check('Published Methods reserve labeled RNA as input', '50ngbiotin-labeledRNAwassavedasinput' in t, True)
     check.report()

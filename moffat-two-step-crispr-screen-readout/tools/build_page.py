@@ -25,15 +25,15 @@ def render() -> str:
     retained = Workflow(MolecularState("Dual-index library molecules before gel selection", tuple(rows)),
                         track_graph=False)
     retained.react("Select the stated library fraction", rows, name=graph.materials["library"].label,
-                  note="The diagram follows one target component. Other co-migrating molecules remain unresolved.")
+                  note="The diagram follows one target component; the source does not characterise other molecules in the excised band.")
     return assemble_page(graph, (
         head(P.TITLE), '<main class="wrap" data-protocol-complete="true">',
         f'<h1>{P.TITLE}</h1>', info(P.SOURCE),
         f'<p class="research-notes"><a href="{P.NOTES}">Research notes</a></p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The run records 26 Read 1 cycles for guide identification after 21 '
-        'unimaged base additions. Both eight-base index reads identify the sample. '
-        'The exact Read 1 start is unresolved in the ordinary primer-site model.</p>',
+        '<p>Unimaged base additions carry Read 1 through the constant hU6 promoter end, '
+        'so the first imaged base is the final promoter G, followed by the 20-nt guide. '
+        'Both index reads identify the sample.</p>',
         panel(rows, cls="long", caption=P.FINAL_CAPTION),
         '<h2>Retained sequencing library</h2>', workflow_panel(retained, cls="long"),
         '<details><summary>Read assignments, index sites and acquisition settings</summary>',

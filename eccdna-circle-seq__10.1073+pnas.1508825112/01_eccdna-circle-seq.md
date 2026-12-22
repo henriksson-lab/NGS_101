@@ -41,9 +41,10 @@ the kit's alkaline treatment, protein precipitation and ion-exchange column sepa
 circular from chromosomal DNA. Before the column, plasmid spike-ins are added to the lysate
 at 1:1 (pBR322), 1:50 (pUC19) and 1:2,500 (pUG72) per cell, assuming 8 × 10<sup>9</sup>
 genomes; they serve as internal detection-limit standards (Fig. S5) and are now an input
-of the purification step. The eluate (6–16 µg) is precipitated into TE. NotI (1 FastDigest unit, 37 °C, 17 h; 80 °C 5 min) cuts
-chromosomal DNA to expose more ends, then Plasmid-Safe ATP-dependent DNase (37 °C, ATP
-and 16 U enzyme added every 24 h) runs for 130 hours and is heat-inactivated (70 °C,
+of the purification step. The eluate (6–16 µg) is precipitated into TE. NotI
+(1 FastDigest unit, 37 °C, 17 h, then 80 °C for 5 min) exposes more DNA ends.
+Plasmid-Safe ATP-dependent DNase (37 °C, ATP and 16 U enzyme added every 24 h)
+runs for 130 hours and is heat-inactivated (70 °C,
 30 min). One percent (5 µL) of the enriched fraction is amplified with phi29 polymerase
 by the REPLI-g Mini protocol (30 °C, 16 h). The product is sonicated to about 300 nt
 (Covaris LE220); 300 ng is loaded on an Apollo 324 robot, which adds adapters and 6-base
@@ -58,10 +59,11 @@ priming sites and sequence geometry remain unassigned in the current model.
 joining chemistry or whether any library PCR follows. The earlier model's explicit
 adapter ligation and library-PCR steps were model insertions and were removed.
 
-🟢 Read length: Results give 141-nt single-end reads; Mapping of Reads says the longest
-reads (215 nt; samples S2, Z4, R1) were adapter-trimmed with Cutadapt before the
-141-nt reads were mapped. Reads were demultiplexed by index barcode (0 mismatches in the
-first lane, 1 in later lanes); how the index was read is not stated.
+🟢 Results report 141-nt single-end reads. Mapping of Reads says Cutadapt was used only
+for the 215-nt subset from S2, Z4 and R1, and separately describes mapping 141-nt reads
+to S288C. The archive comparison below describes the deposited read lengths. Reads were
+demultiplexed by index barcode (0 mismatches in the first lane and 1 in later lanes).
+The index acquisition layout remains open.
 
 Published discrepancy (shown on the page): Methods "Sequencing" says samples were
 "sequenced up to 100 Mb", whereas Results report 40–100 million reads per population;
@@ -69,11 +71,10 @@ Published discrepancy (shown on the page): Methods "Sequencing" says samples wer
 
 ## Boundary and uncertainty
 
-The circles are biological inputs, not library-prep intermediates. The source names
-Apollo324 and six-base barcode oligos; actual adapter/index identities, geometry and
-molecular placement remain unassigned in this model. The public page now uses an
-explicit library boundary instead of a conventional single-index Illumina shell.
-This is separate from CRISPR CIRCLE-seq.
+Native circles are biological inputs. REPLI-g makes repeated copies, and sonication
+sets the ends of the linear inserts sent to Apollo 324. The paper names adapters and
+six-base barcode oligos for the linear HiSeq library. Its exact PCR, adapter and barcode
+placement remain open.
 
 🟢 The Methods also print ACT1 PCR/qPCR and inverse-PCR pairs for several confirmed
 circles and spiked plasmids. Those oligos test exonuclease removal or validate
@@ -135,3 +136,100 @@ index oligos but gives no matching kit identifier or workflow revision. The
 vendor guide therefore documents a candidate workflow; it does not establish
 the study-specific adapter sequences, joining chemistry, or PCR. No public
 reads were sampled while that assignment remains open.
+
+
+## Linear production and the historical Apollo program
+
+The published PNAS *Sequencing* Methods report phi29 products sheared to an
+average of 300 nucleotides, adjusted to 20 ng/µL and loaded onto Apollo 324 at
+300 ng per library. The source identifies the sonicated insert, adapters and
+six-base barcode labels. The open workflow now shows sonication as its own
+step with a linear product and traces that insert into the readout.
+
+The January 2013 [PrepX ILM Guide P037482 Rev. A](https://content.equisolve.net/_7bd488182130a75dc1279b6a60757317/wafergen/db/221/1560/file/Apollo324_PrepX-ILM_Protocol_P037482_Rev.-A130.pdf)
+describes 15 µL fragmented DNA at up to 20 ng/µL, consistent with the paper's
+300 ng load. Its program uses end repair, dA tailing, adapter ligation, cleanup
+and size selection. The instrument output can undergo subsequent PCR. For
+indexed DNA libraries, the guide offers Illumina TruSeq and customer-supplied
+adapters. Its PCR recommendations use primers matched to the chosen adapter
+and allow little or no enrichment with suitable input. The guide names catalog
+400044 in its overview (p. 1) and 400040 in the reagent-kit section (p. 3).
+The paper identifies the Apollo 324 instrument and leaves the adapter choice,
+specific kit, program and subsequent PCR open.
+
+The guide specifically identifies the file `2012-09-18_IlluminaCustomerSequenceLetter.pdf`. An [exact archived copy](https://web.archive.org/web/20131202232833id_/http://supportres.illumina.com/documents/myillumina/6378de81-c0cc-47d0-9281-724878bb1c30/2012-09-18_illuminacustomersequenceletter.pdf) is now verified. The file itself is dated September 7. Its TruSeq DNA v1/v2/LT, RNA and ChIP section prints both molecular arms and index options for those reagent families.
+
+The available published SI describes the three linked workbooks as analyses
+of eccDNA regions and mapping, gene counts, and repeats at putative joins.
+Those workbooks do not supply a procedural dependency for this diagram.
+
+The published Methods place an 80 °C heat treatment after NotI and before
+Plasmid-Safe DNase. A separate heat treatment inactivates the DNase before
+the 1% aliquot goes into phi29 amplification. The graph preserves the cut
+and surviving circular DNA through the first heat treatment and carries the
+enriched fraction through the second.
+
+The authors' [2016 JoVE protocol](https://backend.orbit.dtu.dk/ws/portalfiles/portal/139800892/BEFO_jove_protocol_54239_genome_wide_purification_extrachromosomal_circular_dna_from.pdf)
+explains that the restriction digest can also open susceptible eccDNA circles,
+exposing them to the exonuclease. The NotI diagram shows a chromosome as the
+representative cut substrate. The downstream circle fraction contains survivors
+from this selection. The JoVE sequencing examples use 141-base single-end reads
+from separate CEN.PK preparations and leave adapter choice open.
+
+The [2020 author protocol](https://doi.org/10.1007/978-1-0716-0323-9_15)
+again lists Apollo 324 for adapter and index addition in section 3.7. Note 30
+allows other kits. Its paired-end example applies to that later protocol.
+
+### Technical sequence retained in the named yeast archives
+
+The paper describes a 215-base long-read subset and routine 141-base mapped reads. The sampled ENA R1 and Z4 submissions contain 225-base records. From the first 4 MiB of compressed data per run, 22,047 and 24,255 complete reads were inspected. Both archives contain the full TruSeq-compatible opposite sequencing arm followed by a six-base sample word and the complete P7 complement. The dominant Q20 words are `AGTCAA` for R1 and `ACTGAT` for Z4. The diagram depicts Z4 downstream of sonication and Apollo library preparation. [R1 run ERR525230](https://www.ebi.ac.uk/ena/browser/view/ERR525230) · [Z4 run ERR525438](https://www.ebi.ac.uk/ena/browser/view/ERR525438)
+
+The exact ENA experiment identifies Z4#03 as a single-end HiSeq 2000
+library and links sample ERS471287 (SAMEA2730361). The deposited filename
+is `Galaxy3-[Z4_Lane2].fastqsanger.gz`. The library and filename suffixes
+leave the physical flow-cell lane open. The NCBI package lists that FASTQ as
+the sole original submission and records one 225-base read per spot with
+zero length variance across 22,825,327 spots. The archive leaves
+the acquisition cycles, sample-index cycles and full preprocessing
+unassigned. The Apollo kit or program revision and Read 1-side primer
+and outer arm remain open. No additional reads were sampled.
+[ENA experiment XML](https://www.ebi.ac.uk/ena/browser/api/xml/ERX490673) ·
+[ENA run XML](https://www.ebi.ac.uk/ena/browser/api/xml/ERR525438) ·
+[NCBI full experiment package](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=1500470&rettype=full&retmode=xml)
+
+The original Illumina table lists those words as indexes 13 and 25 with two additional member-specific bases before the P7 arm. The matched read-through has the P7 complement immediately after the six-base word in each sample. Additional calls commonly begin with a run of As after the full P7 complement. The native stock order, exact origin of the extra calls, and the 5′ Read 1-side arm remain open. The single-end reads give direct evidence for the opposite terminal interval only.
+
+## Inferred P5/Read 1 arm (2026-12-20)
+
+Following the 2026-12-20 decision on standard vendor chemistry, the
+Read 1-side end is now drawn 🟡 inferred as the Illumina universal
+P5/Read 1 arm, `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT`
+(Illumina document 1000000002694 v22). Reasons: the P037482 Rev. A Apollo
+PrepX ILM program uses end repair, dA tailing and ligation of TruSeq or
+customer-supplied Illumina adapters; the Z4 read-through shows the full
+TruSeq Read 2-side arm after a dA junction, and that arm's paired core is
+the complement of the universal adapter's 3′ end; and the single-end reads
+start in the insert, as expected with the standard Read 1 primer. The same
+arm is also supplied by the universal PCR primer of the PCR-indexing designs
+of the period. The TruSeq Read 1 site is computed on the construct.
+
+🔴 Still open: the native adapter stock and route. ACTGAT sits directly
+against the P7 complement in the reads, whereas the TruSeq LT indexed
+adapter with that index (index 25) carries two extra bases there. A
+customer-supplied full indexed adapter and a PCR-added index both remain
+possible, and the Apollo step stays an unresolved boundary in the graph.
+The acquisition cycles and index read also remain open.
+
+## Unresolved-primer round (20 December 2026)
+
+Re-checked the Read 1-side adapter question against the Illumina customer sequence letter
+(2012-09-18, `.pdf.txt` line 453: TruSeq LT index adapter carrying ACTGAT is
+`…CCAGTCAC ACTGAT AT ATCTCGTATG…`) and the Apollo 324 PrepX ILM guide P037482 Rev. A
+(TruSeq v1/v2/LT or customer-supplied adapters). 🔴 The paper names Apollo 324 (IntegenX)
+adapters and six-base barcodes but prints no adapter sequence, program revision or ligation
+chemistry; the Z4 read-through places ACTGAT directly against P7, without the `AT` that
+follows it in the printed TruSeq LT adapter, so the stock is not that Illumina adapter and
+a PCR-added index cannot be excluded. The P5/Read 1 universal arm stays an inference shared
+by every TruSeq-compatible design. The visible text now states this precisely instead of
+"remain unresolved". Next evidence: Read 2 or Read 1 read-through into the P5 side is not
+available from this single-end deposit.

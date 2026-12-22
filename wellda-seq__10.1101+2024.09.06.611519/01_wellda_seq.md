@@ -40,7 +40,8 @@ Extended Data Fig. 1a–b gives the two gap-filled duplexes. Methods Step 2 (4)�
 
 ## Open questions
 
-- 🔴 Read lengths are not stated. Neither are the DNA library's sequencing primers or its index-read cycles. Reading both DNA_CB2 and DNA_CB3 from one index read would need more than 8 cycles; this is not stated.
+- 🔴 Read lengths are not stated. Neither are the DNA library's index-read cycles.
+- 🟡 DNA-library sequencing primers (round 2026-12-20): Methods Step 3 says the four custom primers were spiked in for the ATAC library on the NextSeq 2000 and names none for the DNA library. The DNA library carries Illumina TDE1 Nextera S5/S7 ends. The model therefore draws the standard Nextera Read 1, Index 1, Index 2 and Read 2 primers of the instrument reagents as inferred standard vendor chemistry. The ATAC custom set is the DEpi analogue of that same set. The source does not state which DNA reads were acquired, so acquisition stays unspecified. Reading both DNA_CB2 and DNA_CB3 from one index read would need more than 8 cycles; this is not stated.
 - 🟡 The role of DNA_CB3 relative to the CB1/CB2 well pair is not stated. The supplement only calls it a DNA cell barcode, and 11 primers exist.
 - 🟡 Cross-modality products are possible in the shared on-chip PCR, for example ATAC_S5 on one end and DNA_IN on the other. Such a hybrid would carry the DNA enrichment primer site. The source does not discuss them, so they are not drawn.
 - 🟡 Some fragments carry the same DEpi adapter at both ends (t1/t1, t2/t2). In the on-chip PCR they would take the same barcode primer at both ends and lack the P5/P7 pair needed for sequencing. The source does not discuss their fate, so they are not drawn.

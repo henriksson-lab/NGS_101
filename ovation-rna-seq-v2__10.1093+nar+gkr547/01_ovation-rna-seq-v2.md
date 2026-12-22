@@ -1,8 +1,8 @@
-# Ovation RNA-Seq V2 / Ribo-SPIA
+# Ovation RNA-Seq System / Ribo-SPIA
 
 ## Defining sources
 
-🟢 Tariq *et al.*, “Whole-transcriptome RNAseq analysis from minute amount of total RNA”, *Nucleic Acids Research* 39(18):e120 (2011), [doi:10.1093/nar/gkr547](https://doi.org/10.1093/nar/gkr547), PMC3185437, is the representative published sequencing application. It processed RNA “per manufacturer's instructions”. The available NuGEN Ovation RNA-Seq System V2 user guide (M01206) corroborates the mechanism. The article identifies the Ovation RNA-Seq System without specifying its historical revision.
+🟢 Tariq *et al.*, “Whole-transcriptome RNAseq analysis from minute amount of total RNA”, *Nucleic Acids Research* 39(18):e120 (2011), [doi:10.1093/nar/gkr547](https://doi.org/10.1093/nar/gkr547), PMC3185437, is the representative published sequencing application. It processed RNA “per manufacturer's instructions”. The article names the Ovation RNA-Seq System and leaves the product code and revision unassigned. The 2009 NuGEN guide for product 7100-08 supplies the study-era reference shown in the diagram.
 
 Sources read (bounded pass 2026-10-17, round breadth-first-14):
 
@@ -35,31 +35,36 @@ double-stranded cDNA, the SPIA primer binds and the polymerase extends it, displ
 existing forward strand. “Finally, random hexamers were used to amplify the second-strand
 cDNA linearly” (lines 26 and 56), giving the double-stranded cDNA used for libraries.
 
-🟢 Library (line 60): ~0.5–1 µg double-stranded cDNA (from 100 ng total RNA). Libraries
-were made from sheared cDNA (Covaris S1, duty cycle 5, intensity 3, 200 cycles/burst,
+🟢 Library (line 60): the general method uses ~0.5–1 µg double-stranded cDNA
+from 100 ng total RNA. The selected shearing comparison uses one cDNA aliquot
+derived from 50 ng of mouse testis total RNA (Results, Fig. 4A and Supplementary
+Table 4). Comparison libraries were made from sheared cDNA (Covaris S1,
+duty cycle 5, intensity 3, 200 cycles/burst,
 180 s; 100–360 bp), unsheared cDNA (100–550 bp) or an equal mix. After shearing, cDNA was
 run on a 2.5% agarose gel and 250–350 bp was size-selected for Illumina. Fragments were
 end-repaired, dA-tailed (Illumina libraries) and ligated to platform-specific
-double-stranded bar-coded adapters from New England Biolabs kits, with automated
+double-stranded bar-coded adapters using New England Biolabs kit reagents, with automated
 purification; gel purification and 15-cycle library amplification were manual. The page
-draws the sheared branch; the paper gives the order of the two manual steps only as
-“gel purification and library amplification”.
+draws the sheared branch. Manual gel purification is represented as recovery of the
+explicitly selected fragment fraction before end repair. The extraction method and
+whether any later gel purification was performed remain open.
 
 🟢 The eight-mouse comparison used paired 2 × 50-base reads on the Genome Analyzer IIx (line 108; Supplementary Figure 1). Those libraries were also sequenced single-read on SOLiD. The library-preparation section describes a separate shearing comparison without branch-specific read lengths.
 
 ## Final library and reads
 
-🟡 The endpoint uses inferred native NEB adapter regions, with unknown barcode encoding
-and placement, rather than a canonical TruSeq shell. The inspected article establishes
-bar-coded adapters. The paired 2 × 50 result applies to the eight-mouse Illumina comparison. Exact adapter strands, primer sites, barcode
-position/width and index acquisition remain unassigned. An unknown index-read assignment
-is not evidence that index reads were absent.
+The selected sheared mouse cDNA branch ends in a duplex with adapters on both
+sides of the insert. The study establishes barcoded adapter use, with the
+native outer arms, barcode side and width, PCR footprints, and reader entry
+sites unresolved. Separate paired 50-base mouse comparisons establish
+sequencing use for the study. The selected shearing branch lacks
+branch-specific read cycles and an index acquisition assignment.
 
 ## Open questions
 
-🔴 Not printed in the inspected sources: chimeric first-strand primer, SPIA primer and
-random-hexamer bases or modifications; polymerase identities; the NEB kit, adapter and
-index oligos, and PCR primers. See the delegated-source follow-up below for the reviewed mechanism and unresolved historical reagent identities.
+The original chimeric and SPIA primer orders, study kit code and lot, post-SPIA
+cleanup, Illumina adapter and PCR primer orders, and exact read layout remain
+open. See the review record for the inspected originals and candidate scope.
 
 ## Native graph migration (2026-10-18, batch03)
 
@@ -96,17 +101,31 @@ The defining “Library preparation” section reports cDNA end repair,
 Illumina dA tailing and ligation of double-stranded bar-coded adapters
 using New England Biolabs library preparation reagents. It establishes
 the reagent vendor and leaves the adapter supplier and kit code open.
-The 2011 [NEB catalogue](https://www.yumpu.com/en/document/view/45713762/new-england-biolabs-product-list-as-of-10-1-2010-with-2011-/5)
-lists both reagent and master-mix sets. The
+The manufacturer’s Fall 2010 catalogue lists separate NEBNext DNA Sample Prep
+Reagent Set 1 (E6000), Master Mix Set 1 (E6040) and individual enzyme mixes.
+These offerings leave the reagent set and the adapter stock open.
+[NEB Expressions Fall 2010, p. 11](https://www.neb.com/en/-/media/nebus/files/expressions/expressions_fall10.pdf?hash=3653A22806BD026670FF76114FA43B62&rev=0a171356163f48c3a6d795c300c4975a) The
 [NEB E6040 protocol](https://www.neb.com/en/protocols/2012/05/30/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)
 also identifies an end-user-supplied oligo option for that kit.
+The June 2016 E6000 manual likewise lists separately ordered oligos. It
+lists 12/60 reactions versus the 2010 catalogue’s 10/50 and records later
+PCR and oligo changes. The study-selected kit and oligo orders remain open.
+[NEB E6000 instruction manual v6.0, pp. 2 and 23](https://www.neb.com/-/media/nebus/files/manuals/manuale6000.pdf?hash=0393BC63F93F0F004FFB825045B5BCFD&rev=c0d362d4226e440f8d2e5678f03d2af4)
 
-🟡 The conditional reference view pairs the study's dA tail with the
-3′ dT overhang described in the “A-tailing and adapter ligation” section
-of [Quail et al., Improved Protocols for Illumina Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3849550/).
-The reference shows the paired adapter end, its 3′ dT contact and the opposing
-5′ phosphate on the other adapter strand. The study's adapter ends and orders, PCR contacts and exact
-selected kit remain open.
+The 2009 NuGEN Appendix F names two compatible Illumina finishing options,
+RS-100-0801 day-two reagents and PE-102-1003 paired-end DNA oligos. O’Geen
+et al. print the paired-end reference orders in §2.8, p. 270. The displayed
+reference computes the 13-base stem, exposed 3′ dT and opposing 5′ phosphate
+from the printed 5′→3′ orders. These unindexed orders describe the guide’s
+option. The study's barcoded adapter orders, PCR contacts and exact NEB kit
+remain open. [NuGEN M01139 v2, Appendix F, p. 31](https://www.bmlabosis.com/uploads/69e725e1fdb54315a796668ec264efc3.pdf) · [O’Geen et al. 2011, §2.8, p. 270](https://link.springer.com/content/pdf/10.1007/978-1-61779-316-5_20.pdf)
+
+| Reference oligo | Order, 5′→3′ |
+| --- | --- |
+| PE adapter, phosphorylated | `5′ P-GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG` |
+| PE adapter, dT strand | `5′ ACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
+| PE PCR primer 1.01 | `5′ AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
+| PE PCR primer 2.01 | `5′ CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT` |
 
 The ligation product now retains the paired cDNA insert through
 post-ligation purification. The outer adapters are shown by role because
@@ -122,22 +141,92 @@ and a 15-cycle manual PCR. The model preserves the paired insert
 through the PCR boundary. The NEB E6040 end-user-oligo option also
 shows why a candidate reagent kit would leave the adapter and
 primer stocks unassigned. The native PCR contacts, primer-defined
-product ends and relative order of manual gel purification and
-PCR remain open. No reads were sampled.
+product ends and any later gel cleanup remain open. No reads were sampled.
 [Defining library-preparation Methods](https://doi.org/10.1093/nar/gkr547)
 [NEB E6040 user-supplied oligo option](https://www.neb.com/protocols/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)
 
-## RNAClean-to-SPIA handoff
+## Study-era cDNA handoff
 
-The defining Methods name RNAClean XP purification before SPIA. The
-available M01206 v9 guide keeps the purified cDNA bound to the dried beads
-until the SPIA master mix releases it. The beads stay in the reaction
-during amplification. After magnetic clearing, the guide transfers the
-supernatant containing amplified cDNA. The public schematic shows these
-steps as reference inferences and retains the excluded beads separately.
-Tariq et al. do not identify their kit revision or post-SPIA purification
-method, so the guide's final cleanup options are left unassigned.
-[NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–F](https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true&context=bWFzdGVyfHJvb3R8OTU1NzIxfGFwcGxpY2F0aW9uL3BkZnxhRFZsTDJnMFlpODRPREE0TXpVek16WTJNRFEyTDFWelpYSmZSM1ZwWkdWZlgwOTJZWFJwYjI1ZlVrNUJMVk5sY1Y5VGVYTjBaVzFmVmpKZk56RXdNaTV3WkdZfDJhNjBkZWM0Y2JhMGEyOTY4ODMyZDJkMjQzMzE2YTkyOGMxODk4NTI2NGRiMDA0MzhmZTg5ZjIwM2ZmN2FiMTk)
+The 2009 NuGEN guide M01139 v2 prints the product name *Ovation RNA-Seq
+System* and code 7100-08. The “v2” belongs to this user guide. The later
+*Ovation RNA-Seq System V2* uses product code 7102 and guide M01206. The
+paper names the first product wording and leaves the purchased SKU and
+lot open.
 
+The guide’s introduction and Fig. 1 document antisense single-stranded
+SPIA daughters. Sections IV.G–H show the bead-bound duplex entering
+the SPIA mix. Sections IV.I–J document magnetic clearing, transfer of
+the soluble SPIA cDNA, hybridization with random primers and polymerase
+extension into double-stranded cDNA. The SPIA heating and cooling program
+precedes magnetic clearing. In the guide example the bead fraction can
+be discarded after transferring the clear supernatant. The Post-SPIA
+Modification uses the guide’s separate E2 buffer and E3 enzyme mixes
+after random-primer annealing. In the depicted poly(dT)-primed class,
+the new strand keeps the annealed random primer at its 5′ end and
+extends toward the 5′ side of the antisense template. The template can
+extend beyond the primer on the 3′ side. The chosen site is illustrative.
+Tariq’s Methods independently
+name RNAClean XP cleanup and random hexamers. The diagram shows the
+guide-supported handoffs as inferred and follows a short illustrative
+poly(dT) window in one cDNA class up to shearing. The tracked window
+need not survive in the selected random fragment. Section IV.K calls for
+purification before library construction and offers alternatives in the
+Appendix. The paper does not identify a study cleanup choice.
+[NuGEN 7100-08 user guide M01139 v2, Introduction and §§ IV.G–K](https://www.bmlabosis.com/uploads/69e725e1fdb54315a796668ec264efc3.pdf)
 
-Published Sequencing Methods report equal-concentration pooling within the Ovation preparation and loading that pool across four Genome Analyzer IIx lanes. The diagram shows the retained contributor and its peers as separate molecules. The four-lane output represents the same pool without assigning per-lane ratios or exact adapter contacts.
+## Scope of the sequencing comparison
+
+The published Sequencing Methods report equal-concentration pooling
+and four GAIIx lanes for the Ovation comparison and sensitivity
+libraries. The eight-mouse series used two GAIIx lanes and paired
+50-base reads. Figure 1 also reports 50-base reads for the single-sample
+method comparisons, and the Results describe paired complexity metrics
+for that sample. The study gives the additional sheared/unsheared/mixed
+preparations separately. Figure 4A and the shearing Results confirm
+sequencing of the selected sheared library. All three preparations share
+cDNA synthesized from one 50-ng RNA aliquot. The graph allocates material to the
+sheared route and distinguishes the two cDNA forms retained for the mixed
+comparison. That comparator uses equal concentrations of the two forms.
+The common source and mix composition do not fix aliquot volumes or
+transfer points. The diagram carries the
+amplified library to that handoff. Its pool, run and cycle settings
+remain unassigned. The separate enrichment comparison applied DNase to
+the input RNA before cDNA synthesis.
+
+The defining paper and its reviewed supplement give no usable deposit
+locator for the selected shearing branch. Matching study and repository
+metadata searches did not identify a sample/run pair for the branch.
+No raw reads were sampled.
+[Defining Methods and Results](https://doi.org/10.1093/nar/gkr547)
+
+Tariq discusses Head et al. (2011) as an independent Ovation comparison.
+Head uses S1 endonuclease to pretreat its human CD4 cDNA before library
+end repair. The selected mouse testis procedure names the Covaris S1
+sonicator for mechanical shearing. The study does not report an
+endonuclease pretreatment in that route.
+[Head et al., pp. 177–178](https://www.future-science.com/doi/pdf/10.2144/000113613#page=1)
+
+The study reports 5% duty cycle, intensity 3, 200 cycles per burst and
+180 seconds of treatment. The period Covaris S1/S2 manual 010025-D
+defines duty cycle as a percentage and limits each configured treatment
+to 60 seconds. Its cycle settings can extend the total treatment time.
+The diagram treats 180 seconds as the total. The study does not give
+the cycle subdivision, sample vessel, or bath setting. The June 2018
+010025-E manual retains the same parameter meanings.
+[Covaris 010025-D, October 2008, §3.4.2](https://manualzilla.com/doc/5988741/s-series-user-manual)
+· [Covaris 010025-E, June 2018, p. 15](https://www.covaris.com/wp-content/uploads/pn_010025.pdf#page=15)
+
+Farias-Hesson et al. describe a 2010 semi-automated workflow from the same
+UCSC laboratory using the NorDiag Magnatrix 8000 plus. Its Methods §2.2
+uses the robot for a SOLiD human genomic library and names platform-specific
+components. Shared equipment does not assign the reagents, barcodes or
+cleanup order for the selected Tariq Illumina mouse cDNA branch.
+[Farias-Hesson et al., Methods §2.2](https://pmc-oa-opendata.s3.amazonaws.com/PMC2896710.1/PMC2896710.1.pdf)
+
+NEB’s end-user-supplied E6000 protocol confirms that the adapter is ordered
+separately. It identifies the two PCR primers only by number and also offers
+its own post-ligation size selection and 4–8 cycle PCR recommendation.
+Tariq’s selected workflow reports pre-ligation gel selection and a manual
+15-cycle amplification. The E6000 protocol documents available reagent and
+oligo ownership arrangements. The mouse-testis library’s NEB SKU and oligo
+orders remain open. [NEB E6000 end-user protocol, adaptor ligation and PCR enrichment](https://www.neb.com/en/protocols/2012/11/01/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6000?pdf=true)

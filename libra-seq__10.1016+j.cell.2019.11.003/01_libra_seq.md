@@ -102,3 +102,36 @@ different reporter-capture design and reports its own second PCR cycle count
 and final purification. The historical website protocol revision and Chromium
 B-cell V(D)J guide remain open. No original CITE-seq oligos, capture geometry,
 SPRI ratio or exact primer landing is assigned to these PCR inputs.
+
+## Antigen-barcode library ends (2026-12-20 pass)
+
+Sources added: Supplemental Figure 6 (`supplement-6.pdf.txt`), the CITE-seq
+Supplementary Protocol version 2017-07-11 (`nmeth.4380_41592_2017_BFnmeth4380_MOESM3_ESM.pdf.txt`,
+lines 214–287 and 403–444), and 10x CG000109 Rev D (2017), V(D)J assay configuration
+(`scg_CG000109_AssayConfiguration_VDJ_RevD.pdf.txt`, Protocol Steps 1.5 and 4.1).
+
+- 🟢 CG000109 Rev D prints the 5′ gel-bead oligo
+  `CTACACGACGCTCTTCCGATCT-N16-N10-TTTCTTATArGrGrG` and the cDNA primers
+  `CTACACGACGCTCTTCCGATCT` and `AAGCAGTGGTATCAACGCAGAG`.
+- 🟡 The LIBRA tag ends `{{= libra.CAPTURE_TAIL }}`, the reverse complement of the bead switch
+  arm `{{= libra.SWITCH_ARM }}`. This is how the Methods' "sequence capable of annealing to the
+  template switch oligo" pairs. Extending the bead oligo copies the antigen identity and the
+  small-RNA handle, which becomes the RA3 site `{{= illumina.TRUSEQ_SMALL_RNA_RA3 }}`. Whether
+  the tag 3′ end is also extended is not shown.
+- 🟢 The CITE-seq protocol (10x branch) amplifies the ADT fraction with the Illumina PE 1.0 P5
+  oligo `{{= libra.PE1_P5_WRITTEN }}` and a TruSeq Small RNA RPIx primer (RPI1
+  `{{= libra.RPI1 }}`), 8–12 cycles, then 1.6X SPRI. LIBRA-seq reports 10–12 cycles and 1.6X
+  purification. 🟡 The page uses these primers as an inferred delegate. The website revision
+  LIBRA-seq followed is not dated, and the study's RPI indices are not stated; RPI1 is an example.
+- 🟢 Supplemental Figure 6: antigen libraries sequenced paired end, 150 + 150 cycles. fastp
+  insert-size peaks 52 bp (Ramos, NIH45) and 54 bp (N90).
+- 🟡 Computed: in the modelled library the interval between the end of the TruSeq Read 1 site
+  and the RA3 site is {{= libra.INSERT_BETWEEN_ADAPTERS }} bases (cell barcode 16, UMI 10, switch
+  arm 13, identifier 13). With the 15-base N90 identifiers it is 54. Both match the reported
+  peaks. This supports the bead-capture geometry and the RA3 boundary. It does not identify the
+  physical P7-side primer.
+
+Still open: the Read 2 sequencing primer and any index read for the antigen library; the
+study's i7 indices; the exact CG000086 user-guide revision; the BCR library, which follows the
+10x V(D)J protocol and is not reconstructed. Supplemental Figures 1–5 were recovered but not
+inspected in this pass.

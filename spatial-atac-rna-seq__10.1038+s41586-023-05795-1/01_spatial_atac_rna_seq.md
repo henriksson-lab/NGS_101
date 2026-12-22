@@ -2,7 +2,40 @@
 
 **Defining paper:** Zhang et al., *Nature* (2023), doi:10.1038/s41586-023-05795-1 (spatial ATAC–RNA-seq branch).
 
-## Sources read (bounded pass 2026-10-17, round breadth-first-19)
+## RNA library boundaries after Nextera XT
+
+The 2023 study uses Nextera XT with 1 ng of cDNA, ATM tagmentation, NT
+neutralization, and 12 PCR cycles with a P5 primer and an indexed P7
+primer. The 2025 author manuscript specifies Nextera XT FC-131-1024 and
+gives N501 as an example i5 primer for the same RNA finishing sequence.
+This later version allows 1–3 ng of cDNA. It supplies positive evidence
+for the example primer and the general workflow. The 2023 selections
+for individual samples remain open.
+[2023 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+[2025 author manuscript, steps 109–112](https://pmc.ncbi.nlm.nih.gov/articles/PMC13675511/)
+
+The illustrated selected RNA fragment carries one S7 transfer at the
+barcode-B side and one S5 transfer at the transcript side. Two
+nine-base staggers show the expected local transfer geometry. Neither
+cut coordinate nor the fragment length is assigned. Copying these
+ends within the RNA indexing reaction supplies the sites for the
+example N501 primer and a compatible N7xx family member. The exact
+copy-completion cycle is open. The 2023 PCR starts at 95 °C and the
+diagram adds no separate opening extension hold. The reported cleanup
+retains a library with both fixed terminal sequences. A member of the
+strand class pictured contains spatial B, spatial A and the UMI.
+[Illumina Nextera adapter and primer specification](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm)
+
+The example N501 order is printed in the 2023 supplementary table and
+named for the RNA branch in the later guide. Figure 2b of that guide
+ends at the pre-tagmentation cDNA. The N7xx-derived arm is supported by
+the vendor Nextera primer family. The 2023 sample-specific PCR orders,
+actual cuts and acquired index-read cycle counts remain open. The
+diagram retains Read 1 from the transcript side and Read 2 from the
+spatial-barcode side, matching the native RNA processing roles.
+[Published 2025 Figure 2](https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fs41596-025-01145-9/MediaObjects/41596_2025_1145_Fig2_HTML.png)
+
+## Sources read in the initial pass (2026-10-17, round breadth-first-19)
 
 - 🟢 Defining article, published version: Zhang D. et al., *Nature* 616, 113–122 (2023), PMC10076218 JATS (`s41586-023-05795-1_PMC10076218.xml.txt`) Methods "Preparation of transposome" lines 245–252, "DNA barcode sequences…" 254–256, "Spatial ATAC–RNA-seq" 262–284, "Spatial CUT&Tag–RNA-seq" 286–292, "Data preprocessing" 294–298; Results line 136.
 - 🟢 Its Supplementary Information (`…MOESM1_ESM.pdf.txt`) Table 4 lines 594–657 (RT primer, linkers 1/2, PCR Primers 1/2, N501, N701–N707), Table 5 lines 658–1066 (/5Phos/ barcode A-1…A-100), Table 6 lines 1067–1475 (barcode B-1…B-100).
@@ -38,9 +71,9 @@
 ## Open questions
 
 - 🔴 The study-specific P5 and i7 primer selections and the identity of the qPCR's “new P5 PCR primer” remain open. The model checks the Table 4 N501/N701 reference pair on representative preamplified daughters.
-- 🔴 The RNA Nextera XT PCR uses a compatible reference primer family with symbolic index windows. The actual primer orders, native RNA-library boundaries, and tagmentation off-product fate remain open.
+- 🔴 The RNA Nextera XT PCR diagram uses a later N501 example and a compatible N7xx family. Actual sample primer members, native cut positions and off-product fates remain open.
 - 🟡 Candidate A–A / non-B-tagged transposition products stay with the DNA branch (no physical separation); fate not observed in the source.
-- Deferred: 2025 Nature Protocols main text; DBiT-seq predecessor (doi:10.1016/j.cell.2020.10.026); Diagenode Tn5/pA-Tn5 assembly guidelines; Nextera XT kit primers.
+- Deferred in the current ATAC route: the exact Diagenode C01070010 transposome assembly guideline revision used in 2023.
 
 
 ## Native graph migration (2026-10-18, batch10)

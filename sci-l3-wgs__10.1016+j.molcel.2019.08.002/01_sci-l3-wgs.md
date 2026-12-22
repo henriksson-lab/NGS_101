@@ -2,7 +2,7 @@
 
 High-Throughput Single-Cell Sequencing with Linear Amplification. Molecular Cell (2019), [doi:10.1016/j.molcel.2019.08.002](https://doi.org/10.1016/j.molcel.2019.08.002).
 
-Sources for the selected cultured-cell whole-genome library include the published STAR Methods and Table S5. This preview follows the DNA-only WGS branch. [Published article](https://allen-lineage.org/documents/yin_molecular%20cell_2019.pdf) · [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls)
+Sources for the selected cultured-cell whole-genome library include the published STAR Methods and Table S5. This page follows the DNA-only WGS branch of the cultured-cell species-mixing experiment. [Published article](https://allen-lineage.org/documents/yin_molecular%20cell_2019.pdf) · [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls)
 
 🟢 Three combinatorial barcode rounds surround T7 linear amplification. Nucleosome depletion adapts SCI-seq xSDS (Vitak2017,10.1038/nmeth.4154); main278 explicitly modifies the buffer for LIANTI compatibility. Main284/288 describes LIANTI(10.1126/science.aak9787) as the looped-transposon/RT design influence. These support scoped component adaptation, not inherited complete recipes.
 
@@ -77,3 +77,26 @@ The three tags identify the cell in combination. The third-round primer also sup
 ## First-round transposome assembly
 
 The associated STAR Methods describe annealing the two ordered DNA strands before loading the duplex into Tn5. The graph pairs the mosaic ends and preserves the 5′ phosphate on each strand. The long strand's ligation pad and eight-base barcode form the 5′ overhang. The short-strand phosphate serves insertion, and the long-strand phosphate serves the later hairpin ligation. The loaded DNA and catalytic components enter tagmentation from the same transposome. This contact verifies the precursor duplex. The complete post-insertion intermediate and individual ordered members remain open. The exact Table S5 workbook is available from the publisher. [Associated STAR Methods, Transposome design and assembly](https://pmc.ncbi.nlm.nih.gov/articles/PMC6874760/) [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276519306185-mmc4.xls)
+
+## Library finish and review outcome (2026-12-21)
+
+The typeset version of record (Molecular Cell 76:676, STAR Methods pp. e4-e7) and the
+exact Table S5 workbook are on disk and were read against the model. The study prints the
+whole cultured-cell route up to the second-strand product, including the xSDS-derived
+nucleosome depletion recipe, so the Vitak 2017 and Chen 2017 citations are attribution and
+were not followed as procedural originals. For the finish it says only "library preparation
+kit such as NEBNext Ultra II with the minimal 3 cycles of PCR for adding the sequencing
+adaptor", and Figure 1B states that P5 and P7 can end up at either end after symmetric
+ligation.
+
+- 🟡 The graph therefore draws standard NEBNext Ultra II chemistry as inferred under the
+  2026-12-20 rule: end repair and dA tailing, ligation of the NEBNext hairpin adapter (3′ dT
+  overhang), USER opening at the dU, and three PCR cycles with NEBNext i5/i7 index primers.
+  The 31-nt Read 2 arm is two bases shorter than the TruSeq Read 2 site, which is why the
+  PCR must complete the adapter; the three cycles of the paper are consistent with that.
+- 🟡 The final library is drawn as P5-i5-Read 1 site, then UMI, barcode 3, sp2, barcode 2,
+  spacer, barcode 1, mosaic end and genomic interval, then the Read 2 site, i7 and P7. The
+  opposite orientation is equally possible. Index members and index reads are not reported.
+- 🟢 The published pipeline reorders each pair so that all three barcodes lie in Read 1.
+- 🔴 Archive-to-well barcode assignments, the native duplex ends before end preparation,
+  instrument cycle numbers and the share of fold-back versus RNA-primer RT remain unreported.

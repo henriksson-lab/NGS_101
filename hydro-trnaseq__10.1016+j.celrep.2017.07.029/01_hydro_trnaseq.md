@@ -157,7 +157,10 @@ identifies HEK293 hydro-tRNAseq replicate 1 on HiSeq 2500 and links experiment
 SRX2612119. [ENA SRR5312294](https://www.ebi.ac.uk/ena/browser/api/xml/SRR5312294)
 reports a 101-base spot with one forward application read starting at position
 1. The single-read experiment and fixed spot establish the deposited layout.
-The original instrument cycles, index acquisition and native sequencing primer
-remain unassigned. The inline barcode documented for multiplexed replicates
+The study does not report the instrument cycles or an index read.
+🟡 (2026-12-20) The model declares Read 1 at the sequencing-primer site that
+Hafner 2012 underlines in its forward PCR primer
+(`{{= hydro_trnaseq.READ1_SITE }}`). The study inherits that library method,
+so the site is drawn as inherited; the run's primer stock is not reported. The inline barcode documented for multiplexed replicates
 2–4 does not establish a barcode assignment for replicate 1. This check used
 sample and run metadata. No read sequences were sampled.

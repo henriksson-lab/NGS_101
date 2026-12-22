@@ -117,3 +117,29 @@ of labelled RNA before the QuantSeq preparation and library quality
 assessment before sequencing. The graph separates both analytical
 allocations from the retained material. Platform assignment and any
 aliquot relationships between the two runs remain unassigned.
+
+## Copied poly(A) junction (2026-12-20)
+
+🟡 Both Lexogen guides place the oligo(dT) primer's adapter part directly after
+the copied poly(A). The Ion guide puts P1 in the primer's 5′ part, and FWD
+Appendix G shows `…Insert)-AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC-i7…`. Neither
+guide discloses the oligo(dT) length.
+
+A bounded read check used GSE179306, which the 2026 article cites. Two runs
+were sampled from the ENA FASTQ files and kept under
+`$CHEM_DATA/reads/snu-seq__10.1093+nar+gkag652/`.
+
+- SRR15130589 (PL_SNU_WT, Ion Proton, first 100,000 reads). Fifty-five reads
+  still carry P1 (`ATCACCGACTGCCC`). Before P1 they show runs of 12–18 A.
+  Reads trimmed of P1 end in A runs with a mode of 15–16 nt.
+- The Ion endpoint now draws an inferred 15-A copy directly before P1. Ion
+  homopolymer calls are imprecise, so the exact count remains open.
+- SRR15130590 (PL_size_selected_SNU_WT, NextSeq, first 200,000 reads). Most
+  adapter-bearing reads have no A run before `AGATCGGAAG`. That deposit is
+  therefore not the QuantSeq FWD architecture modelled here, and it was not
+  used.
+- The FWD endpoint keeps a labelled poly(A) placeholder, because the FWD
+  oligo(dT) length is not disclosed.
+
+The PCR primer exceptions are unchanged, because Lexogen does not print its PCR
+primers.

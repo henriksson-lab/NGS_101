@@ -77,3 +77,9 @@ stock, R10 NA mating end and capture-to-chromosome bond unresolved.
 ### Nanopore loading
 
 The [2024 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189511/) refer the post-ligation sequencing handoff for telomere capture to the preceding whole-genome workflow. The representative R9.4.1 graph now shows a selected 20–50 fmol loading contribution from the recovered host library and follows that contribution into the PromethION flow cell. Unloaded material remains unquantified. The later laboratory protocol gives updated loading instructions and does not establish the study's original loading mix.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMII duplex window placeholder is replaced by the inferred 17-nt stem `ACTTCGTTCAGTTACGT` and its partner (class b/d), before the `ATTGCT` tip computed from seqTether. The AMII start is not drawn.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

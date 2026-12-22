@@ -2,10 +2,37 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
-from pcr import PCRGeometry
+from chemdraw import Construct,Scene,Segment,feature,revcomp
+from illumina import P5, P7, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry, PCRPrimer
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,
+                            Terminal,Disposition,SourceCoverage,SourceDiscrepancy,SourceClaim)
+import seqprimers as sp
+
+PUBLISHED = ('Knutson et al., J. Am. Chem. Soc. 142, 5241 (2020), published version: Results (Figure 4 '
+             'benchmark) and Experimental Section “EndoVIPER-seq” and “Read Trimming and Mapping”')
+KIT_GUIDE = 'Takara SMARTer Stranded Total RNA-Seq Kit v2 – Pico Input Mammalian user manual (050619), Figs. 2–3, Table of Indexing Primer Set HT for Illumina v2'
+# Guide 050619 Fig. 3: P5, TruSeq HT i5 (D501-D508), Read 1 site, insert read antisense to the RNA,
+# three SMART-adapter-derived bases at the start of Read 2, Read 2 site, TruSeq HT i7 (D701-D712), P7.
+# Adapter bodies are the standard TruSeq HT sequences (inferred; 2026-12-20 vendor-chemistry rule).
+# The study states only "standard 8-bp i5 and i7 Illumina index barcodes", so the index windows stay open.
+I5 = feature('endoviper.i5','sample_index','unknown',note='Published Methods: standard 8-bp i5; value not reported')
+I7 = feature('endoviper.i7','sample_index','unknown',note='Published Methods: standard 8-bp i7; value not reported')
+SMART_BASES = Segment('SMART-adapter-derived bases (Read 2 cycles 1–3)', 'CCC', inferred=True)
+FINAL_LIBRARY = Construct((
+    Segment('P5', P5, 'p5', inferred=True),
+    Segment('i5 index (8 nt, not reported)', 'N' * 8, 'cbc', placeholder=True, feature=I5),
+    Segment('TruSeq Read 1 primer site', TRUSEQ_READ1, 'r1', inferred=True),
+    role('RNA-derived insert with random-primer-derived end'),
+    SMART_BASES,
+    Segment('TruSeq Read 2 / Index 1 primer site', revcomp(TRUSEQ_READ2), 'r2', inferred=True),
+    Segment('i7 index (8 nt, not reported)', 'N' * 8, 'cbc', placeholder=True, feature=I7),
+    Segment('P7 complement', P7_RC, 'p7', inferred=True),
+), name='INFERRED — Pico v2 TruSeq HT dual-index library')
+PCR2_P5 = PCRPrimer('P5 terminal primer', P5, anneal_nt=len(P5), inferred=True)
+PCR2_P7 = PCRPrimer('P7 terminal primer', P7, anneal_nt=len(P7), inferred=True)
+SEQ_PRIMERS = tuple(sp.TRUSEQ[r] for r in ('R1', 'I1', 'R2', 'I2'))
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -28,34 +55,35 @@ class B:
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
 
     def finish(self):
-        run_source = 'Associated PMC7286354 EndoVIPER-seq Methods, line 96'
+        run_source = PUBLISHED
         device = self.g.input('nextseq_550', 'Illumina NextSeq 550', K.CONDITION,
                               source=run_source)
         y = self.g.product('library', 'Selected brain RNA library submitted for sequencing',
-                           K.LIBRARY, state=self.x.state)
+                           K.LIBRARY, state=self.x.state, inferred=True)
         self.g.react('library_load', 'Submit the selected brain RNA library to the NextSeq',
                      S.GENERIC, ((self.x, R.TEMPLATE), (device, R.CONDITION)), (y,),
                      changes_molecule=False, source=run_source)
         self.g.declare_reviewed_scope((device.id, 'library_load', y.id), run_source)
         self.g.sequence(y, SequencingPlan(
+            library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
             acquired_roles=('Read 1', 'Read 2'),
+            unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
-            read_uses={
-                'Read 1': 'Read cDNA antisense to the input RNA in the Pico v2 reference.',
-                'Read 2': 'Read in the input RNA orientation after its three-base SMART-derived start.',
-            },
-            limitation='Associated Methods specify NextSeq 550 and eight-base physical i5 and i7 indexes. '
-                       'The instrument index cycle mask and native primer contacts remain open. '
-                       'The first three bases of Read 2 are clipped during processing. '
-                       'Published workbook Table S15 (10.1021/jacs.9b13406.s001) lists trimming sequences, with no '
-                       'sample-specific adapter or index assignment.',
+            read_uses={'Read 1': 'include', 'Read 2': 'include'},
+            limitation='The published Methods report NextSeq 550 paired 150-base reads and standard '
+                       'eight-base i5 and i7 Illumina indexes. Which indexes were used and whether '
+                       'index reads were acquired are not reported. The adapter bodies and primer '
+                       'sites follow the Pico v2 TruSeq HT structure (inferred, kit guide 050619 '
+                       'Fig. 3). Published Table S15 (10.1021/jacs.9b13406.s001) lists trimming '
+                       'sequences, with no sample-specific adapter or index assignment. Read 2 begins with three '
+                       'SMART-adapter-derived bases that are removed by HEADCROP:3 before alignment.',
         ))
         return y
 
-AUTHORITY='Associated AM NIHMS1587417/PMC7286354 main76/96/100, not final published equivalence. Synthetic validation76/92 and current kit recipes not imported.'
+AUTHORITY=PUBLISHED+'; the associated author manuscript (PMC7286354) prints the same native route. Synthetic validation assays and current kit recipes not imported.'
 def protocol_graph():
     b=B('EndoVIPER selected human brain mRNA affinity preparation',AUTHORITY,'Source2ug human brain mRNA; biological extraction upstream outside selected scope');g=b.g
-    g.add_source_item(SourceItem('library_input_wording','Associated manuscript Results52 describes approximately4ng for library preparation, whereas detailed Methods96 specifies8ng of each RNAseq/EndoVIPER replicate.','Selected model uses the detailed Methods8ng allocation; actual used value and final published wording unverified. This is an associated-manuscript notation difference, not a claimed final-publication error.'))
+    g.add_source_item(SourceItem('library_input_wording','Published Results describe approximately 4 ng for library preparation, whereas the published Experimental Section specifies 8 ng of each RNA-seq/EndoVIPER-seq replicate.',PUBLISHED))
     fragments = molecule('Human brain RNA fragment', (role('RNA fragment; exact ends open'),))
     glyoxalated = molecule('Glyoxal-treated RNA fragment', (
         role('RNA fragment with guanosine adducts; exact positions open'),))
@@ -100,17 +128,17 @@ def protocol_graph():
          inputs=(b.stock('endov','Actual source MBP-eEndoV recognition protein100nM',K.SELECTION,R.SELECTION),
                  (carrier,R.STRUCTURAL),(condition,R.CONDITION),
                  b.cond('rnasin','Actual120U RNasin Plus protective reagent')),
-         product='RNA–MBP–eEndoV complexes and unbound RNA in the same preparation')
+         product='RNA–MBP–eEndoV complexes and unbound RNA in the same preparation', state=glyoxalated)
     beadstock=g.input('bead_slurry','Source300ul anti-MBP magnetic bead slurry; allocation across replicates unassigned',K.MOLECULAR)
     washed=g.product('washed_beads','Source washed anti-MBP bead preparation',K.MOLECULAR);wash=g.product('bead_wash','Actual excluded bead-wash fraction',K.WASTE)
     g.react('wash_beads','Source extensive EV-buffer wash before binding',S.CLEANUP,((beadstock,R.TEMPLATE),b.cond('ev_wash','Source19mMTris/100mMNaCl/1mMCaCl2/7percentglycerol pH7.4')),(washed,wash));g.discard(wash,'Source prewash excluded.')
     bead=g.product('selected_beads','Selected bead allocation for represented replicate; volume unassigned',K.SELECTION);beadrest=g.product('bead_remainder','Other/unallocated washed-bead stock',K.MOLECULAR)
     g.react('bead_allocation','Bead stock selected allocation; per-replicate dose not assigned',S.SPLIT,((washed,R.TEMPLATE),),(bead,beadrest));g.mark_terminal(Terminal(beadrest.id,Disposition.UNRESOLVED,'Stock allocation for parallel sample or remainder unassembled.'))
-    bound=g.product('bound','Actual source bead-associated RNA/protein mixture',K.MOLECULAR);unbound=g.product('unbound','Actual discarded capture supernatant',K.WASTE)
-    g.react('capture','Source anti-MBP capture RT2h end-over-end rotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(bead,R.SELECTION)),(bound,unbound));g.discard(unbound,'Source explicitly discards capture supernatant; no complete specificity/yield claim.');b.x=bound
+    bound=g.product('bound','Actual source bead-associated RNA/protein mixture',K.MOLECULAR,state=glyoxalated);unbound=g.product('unbound','Actual discarded capture supernatant',K.WASTE)
+    g.react('capture','Capture MBP–eEndoV–RNA complexes on anti-MBP magnetic beads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(bead,R.SELECTION),b.cond('capture_conditions','Room temperature, 2 h, end-over-end rotation')),(bound,unbound));g.discard(unbound,'Source explicitly discards capture supernatant; no complete specificity/yield claim.');b.x=bound
     b.clean('bound_wash','Source three500ul EV washes')
     eluate=g.product('eluate','Actual95C10min200ul EV eluate SUPERNATANT',K.MOLECULAR,state=glyoxalated);residual=g.product('residual_beads','Residual beads after collection',K.MOLECULAR)
-    g.react('elute','Source0.5MTEAA pH8.6/47.5percentformamide/.01percentSDS95C10min',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('elution_buffer','Actual200ul EV elution conditions')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead fraction fate/remaining RNA unassigned.'));b.x=eluate
+    g.react('elute','Heat-elute the bound RNA and collect the supernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('elution_buffer','200 µl 1X EV elution buffer (0.5 M TEAA pH 8.6, 47.5% formamide, 0.01% SDS), 95 °C, 10 min')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead fraction fate/remaining RNA unassigned.'));b.x=eluate
     b.clean('spin_filter','Source0.22uM microfuge spin filter removes residual beads; unit retained as printed')
     b.clean('monarch','Source Monarch RNA Cleanup, water elution')
     b.op('deprotect', 'Remove reversible glyoxal adducts from the recovered RNA',
@@ -122,8 +150,16 @@ def protocol_graph():
     b.aliquot('bioanalyzer','Actual Bioanalyzer6000RNA Pico analytical allocation',qc=True)
     b.aliquot('kit_input','Source8ng selected enriched RNA for library preparation','Actual8ng EndoVIPER RNA','Untransferred enriched RNA stock')
     kitstock=g.input('kit_inventory','Aggregate historical PicoV2 kit supplies; actual packaging/stock counts and internal order unassigned',K.MOLECULAR)
-    i5=g.product('kit_i5','Source8-base i5 sample-index oligo component; whole adapter/index body unassembled',K.OLIGO,chemical_state={'sample_index':feature('endoviper.i5','sample_index','unknown',note='Source8-base i5; value/coordinate/whole oligo unassembled')})
-    i7=g.product('kit_i7','Source8-base i7 sample-index oligo component; whole adapter/index body unassembled',K.OLIGO,chemical_state={'sample_index':feature('endoviper.i7','sample_index','unknown',note='Source8-base i7; value/coordinate/whole oligo unassembled')})
+    i5_primer = Construct((Segment('P5', P5, 'p5', inferred=True),
+                           Segment('i5 window', 'N' * 8, 'cbc', placeholder=True, feature=I5),
+                           Segment('TruSeq Read 1 arm', TRUSEQ_READ1, 'r1', inferred=True)),
+                          name='3′ PCR Primer HT (i5)')
+    i7_primer = Construct((Segment('P7', P7, 'p7', inferred=True),
+                           Segment('i7 window', 'N' * 8, 'cbc', placeholder=True, feature=I7),
+                           Segment('TruSeq Read 2 arm', TRUSEQ_READ2, 'r2', inferred=True)),
+                          name='5′ PCR Primer HT (i7)')
+    i5=g.product('kit_i5','3′ PCR Primer HT: P5–i5–Read 1 (inferred TruSeq HT body; 8-base i5 not reported)',K.OLIGO,state=i5_primer,inferred=True,chemical_state={'sample_index':I5})
+    i7=g.product('kit_i7','5′ PCR Primer HT: P7–i7–Read 2 (inferred TruSeq HT body; 8-base i7 not reported)',K.OLIGO,state=i7_primer,inferred=True,chemical_state={'sample_index':I7})
     other=g.product('kit_other','Other kit molecular supplies; whole identities and internal reactions unassembled',K.MOLECULAR)
     g.react('kit_components','Inventory decomposition only; not evidence of one prepared mix or fresh duplicate supplies',S.GENERIC,((kitstock,R.TEMPLATE),),(i5,i7,other),changes_molecule=False)
     guide = 'Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian guide, Fig. 1 and §V'
@@ -156,15 +192,12 @@ def protocol_graph():
     b.op('pico_switch', 'INFERRED — extend the same cDNA using the bound SMART oligo',
          kind=S.TEMPLATE_SWITCHING, inputs=(tso, rt), state=switched,
          product='Template-switched cDNA and remaining first-strand reaction', source=detailed)
-    indexed = Scene.duplex([
-        Segment('RNA-derived DNA interval', 'XXXXXXXX', placeholder=True),
-        unswitched.strands['cDNA'].segs[-1],
-        Segment('SMART adapter interval', 'XXXXXXXX', placeholder=True),
-    ], label='INFERRED — regional indexed duplex; index coordinates outside view')
+    indexed = Scene.duplex(list(FINAL_LIBRARY), label='INFERRED — indexed Pico v2 duplex',
+                           unpaired=tuple(seg.name + "'" for seg in FINAL_LIBRARY if seg.is_role_token()))
     pcr1 = b.cat('pico_pcr1_enzyme', 'SeqAmp DNA polymerase for the first PCR')
     b.op('kit', 'INFERRED — add the i5 and i7 indexes in the first kit amplification',
          kind=S.PCR, inputs=((i5, R.STRUCTURAL), (i7, R.STRUCTURAL), pcr1), state=indexed,
-         geometry=PCRGeometry.unavailable(switched, reason='Actual index primer orders and contacts remain open.'),
+         geometry=PCRGeometry.unavailable(switched, reason='The 3′ PCR Primer HT and 5′ PCR Primer HT carry the TruSeq HT P5/i5/Read 1 and P7/i7/Read 2 bodies (inferred from guide 050619 Fig. 3). Their 3′ ends anneal to the random-primer tail and Pico v2 SMART adapter, whose sequences Takara does not disclose, so the contact bases cannot be drawn.'),
          product='First amplification preparation with both index contributions', source=detailed)
     b.clean('pico_first_clean', 'INFERRED — purify the indexed cDNA before ZapR treatment')
     zapr = g.input('pico_zapr', 'ZapR nuclease contribution', K.CATALYST,
@@ -176,13 +209,18 @@ def protocol_graph():
          product='Indexed cDNA species and cleaved rRNA-derived cDNA in the same mixture', state=indexed)
     pcr2 = b.cat('pico_pcr2_enzyme', 'SeqAmp DNA polymerase for the finishing PCR')
     primer_stock = g.input('pico_pcr2_primers', 'Kit PCR2 Primers v2 stock', K.OLIGO, source=detailed)
-    components = tuple(g.product('pico_pcr2_' + end, 'PCR2 primer at the ' + end + ' end', K.OLIGO)
-                       for end in ('first', 'opposite'))
+    components = tuple(g.product('pico_pcr2_' + end, 'Inferred ' + pr.name + ' in PCR2 Primers v2', K.OLIGO,
+                                 inferred=True, state=Construct((Segment(pr.name, pr.sequence, tag, inferred=True),),
+                                                                name=pr.name))
+                       for end, pr, tag in (('first', PCR2_P5, 'p5'), ('opposite', PCR2_P7, 'p7')))
     g.react('pico_pcr2_inventory', 'Show both primer roles in the PCR2 stock', S.GENERIC,
             ((primer_stock, R.TEMPLATE),), components, changes_molecule=False, source=detailed)
     b.op('pico_finishing', 'INFERRED — amplify the retained library targets', kind=S.PCR,
          inputs=(pcr2, *((primer, R.STRUCTURAL) for primer in components)), state=indexed,
-         geometry=PCRGeometry.unavailable(b.x.state, reason='Both PCR2 primer footprints remain open.'),
+         geometry=PCRGeometry.exact(FINAL_LIBRARY, PCR2_P5, PCR2_P7,
+             statement='INFERRED — guide 050619 describes PCR2 primers universal to all libraries after PCR1 '
+                       'has installed full adapters, so the P5 and P7 terminal sequences are drawn. ZapR-cleaved '
+                       'fragments lack one adapter end and are not exponentially amplified.'),
          product='Finishing PCR mixture; indexes inherited from the first PCR', source=detailed)
     g.declare_reviewed_scope(('pico_rt', 'pico_random', 'pico_tso', 'pico_switch_contact', 'pico_switch', 'pico_pcr1_enzyme',
                               'pico_pcr2_enzyme', primer_stock.id, 'pico_pcr2_inventory'), detailed)
@@ -194,7 +232,7 @@ def protocol_graph():
         'glyoxal_reagent', 'glyoxal_conditions', 'glyoxal', 'glyoxal_precip_condition',
         'glyoxal_precip', 'nanodrop', 'ev_buffer', 'binding_buffer_components',
         'endov', 'rnasin', 'bind', 'bead_slurry', 'ev_wash', 'wash_beads',
-        'bead_allocation', 'capture', 'bound_wash_condition', 'bound_wash',
+        'bead_allocation', 'capture_conditions', 'capture', 'bound_wash_condition', 'bound_wash',
         'elution_buffer', 'elute', 'spin_filter_condition', 'spin_filter',
         'monarch_condition', 'monarch', 'deprotect_buffer', 'deprotect',
         'deprotect_precip_condition', 'deprotect_precip', 'bioanalyzer', 'kit_input',
@@ -203,11 +241,25 @@ def protocol_graph():
        'independently shows the RNA before and after fragmentation and enrichment.')
     g.declare_reviewed_scope(('pico_first_clean_condition', 'pico_final_clean_condition'), guide)
     g.add_source_item(SourceItem(
-        'published_native_method', 'Published EndoVIPER-seq sequencing method',
-        'The full ACS version of record remains inaccessible. Published Supplementary Figure S8 '
-        'follows the human brain RNA into the selected fraction. Figures S9–S11 use targeted '
-        'RT-PCR or Sanger controls and cannot assign the native Pico v2 primer sites.'))
+        'published_native_method', 'Published EndoVIPER-seq sequencing method', PUBLISHED))
     b.finish()
+    g.cover_source_item(SourceCoverage(
+        'published_native_method', 'modelled', 'library_load',
+        'The published Experimental Section (read 2026-12-22) prints the same native route, Pico v2 kit, '
+        '8-bp i5/i7 indexes, NextSeq 550 PE150 and HEADCROP:3 as the associated manuscript.'))
+    g.cover_source_item(SourceCoverage(
+        'library_input_wording', 'modelled', 'kit_input',
+        'Shown as a published internal discrepancy; the model follows the Experimental Section 8 ng.'))
+    g.annotate(SourceDiscrepancy(
+        'kit_input', 'Library input amount differs within the published article',
+        (SourceClaim('Published JACS article, Results, Figure 4 benchmark paragraph',
+                     'libraries were prepared using approximately 4 ng of each RNA-seq and EndoVIPER-seq mRNA'),
+         SourceClaim('Published JACS article, Experimental Section, EndoVIPER-seq',
+                     'eight nanograms of each RNA-seq and EndoVIPER-seq RNA replicate was used to prepare libraries')),
+        'The model uses the 8 ng given in the detailed Experimental Section.',
+        'The associated author manuscript (PMC7286354) prints the same two values. The Supporting '
+        'Figures do not state the kit input.',
+        'The amount actually used for each library is not resolved. It does not change the molecular route.'))
     return g
 
 PAGE_FILE = 'endoviper-seq.html'
@@ -216,49 +268,41 @@ PAGE_FILE = 'endoviper-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from seqprimers import read_spec, read_spec_table
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     title = 'EndoVIPER-seq human brain RNA library'
-    plan = graph.sequencing['library']
-    workflow = workflow_from_protocol_graph(graph, 'glyoxal_product', stop_steps={'fragment'})
-    for key, caption in (
-        ('eluate', 'Recover inosine-enriched RNA from the affinity capture'),
-        ('deprotect_product', 'Remove the glyoxal adducts from the recovered RNA'),
-        ('pico_switch_product', 'INFERRED — make template-switched cDNA'),
-        ('kit_product', 'INFERRED — add the i5 and i7 indexes in the first PCR'),
-        ('library', 'Recover the cDNA library after ribosomal cDNA depletion and finishing PCR'),
-    ):
-        workflow.react(caption, graph.materials[key].state.rows())
-    return "\n".join((
+    workflow = workflow_from_protocol_graph(graph, 'library', omit_unchanged=frozenset({
+        'fragment_precip', 'glyoxal_precip', 'nanodrop', 'allocations', 'bound_wash', 'spin_filter',
+        'monarch', 'deprotect_precip', 'bioanalyzer', 'kit_input', 'pico_first_clean',
+        'pico_final_clean', 'library_load'}))
+    return assemble_page(graph, (
         head(title),
-        '<main class="wrap"><h1>' + title + '</h1>',
-        '<p><a href="01_endoviper-seq.html">Research notes</a></p>',
-        info('EndoV affinity capture enriches inosine-containing fragments from human brain mRNA. '
-             'After elution and deprotection, the recovered RNA is copied by the named Pico v2 workflow.'),
-        '<h2>Sequencing readout</h2>',
-        info('Paired 150-base reads support editing-site calls after alignment. In the Pico v2 '
-             'reference, Read 1 is antisense to the input RNA and Read 2 is in the RNA orientation. '
-             'Processing clips the first three adapter-derived bases of Read 2. '
-             'The first PCR supplies the two eight-base sample indexes.'),
-        info('The preview uses the associated manuscript’s 8 ng library input. Its Results '
-             'describe approximately 4 ng. The published figures trace RNA enrichment and '
-             'separate targeted sequencing controls. The full ACS article, historical kit '
-             'oligo orders and occupied sequencing primer sites remain open.'),
+        '<main class="wrap" data-protocol-complete="true"><h1>' + title + '</h1>',
+        info('EndoVIPER-seq enriches A-to-I edited RNA. Fragmented human brain mRNA is treated with '
+             'glyoxal to block guanosine pairing, and calcium-bound MBP–eEndoV captures '
+             'inosine-containing fragments without cleaving them. After elution and glyoxal removal, '
+             'the recovered RNA is copied with the SMARTer Stranded Total RNA-Seq v2 Pico Input kit. '
+             'Inosine is read as G, so edited sites appear as A-to-G mismatches. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info('INFERRED — the kit stages follow the Pico v2 user manual (050619) for the kit named in the '
+             'published Methods. Takara does not print the random primer or the SMART adapter, so their '
+             'contacts are drawn only as the reference GGG/CCC switching junction. The TruSeq HT adapter '
+             'bodies are standard Illumina sequences; the study does not report which 8-base indexes were used.'),
+        AnnotationSlot.INTRO,
         '<h2>From human brain RNA to the paired-end library</h2>',
         workflow_panel(workflow),
-        '<details><summary>Affinity enrichment and library input</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'kit_input_selected')),
+        '<details><summary>Complete preparation with cleanups, allocations and kit inventories</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
-        '<details><summary>Template switching, indexing and depletion</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'kit_input'})),
-        '</details>',
-        '<details><summary>Read assignments and index acquisition</summary>',
-        read_spec_table(tuple(
-            read_spec(read, plan.read_lengths[read], plan.read_uses[read], 'include')
-            for read in plan.acquired_roles
-        ), 'Mate orientation follows the named Pico v2 reference.'),
-        info(plan.limitation), '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout('library', note=(
+            'Paired 150-base reads are aligned with RASER to call A-to-G (inosine) mismatches. Read 1 is '
+            'antisense to the input RNA; Read 2 is in the RNA orientation after its three SMART-derived '
+            'bases are clipped. The first PCR installs the two eight-base sample indexes.'),
+            caption='INFERRED — Pico v2 TruSeq HT library and read directions'),
+        '<p class="research-notes"><a href="01_endoviper-seq.html">Research notes</a></p>',
         '</main>',
     ))
 
@@ -286,5 +330,10 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'jacs.9b13406_PMC7286354.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1021/jacs.9b13406')):
         t=''.join(p.read_text().split());c('Actual source glyoxal deprotection','65°Cfor2hours'in t,True);c('Actual source8ng kit allocation','8ngofeachRNA-seqandEndoVIPER-seq'in t,True)
-    c('Private incomplete model',bool(g.publication_problems()),True);c.report()
+    q=sources_root()/Path(__file__).resolve().parents[1].name/'user_endo_viper_ja9b13406.pdf.txt'
+    if have(c,Source(q,'published JACS article')):
+        t=''.join(q.read_text().split());c('Published Methods8ng kit input','EightnanogramsofeachRNA-seqandEndoVIPER-seq'in t,True)
+        c('Published Results approximately4ng','∼4ngofeachrespectiveRNA-seqandEndoVIPER-seq'in t,True)
+        c('Published HEADCROP on Read 2','HEADCROP:3'in t,True)
+    c('Publishable graph',g.publication_problems(),[]);render_page();c.report()
 if __name__=='__main__':selftest()

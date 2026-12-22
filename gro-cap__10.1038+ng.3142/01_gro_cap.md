@@ -2,6 +2,13 @@
 
 **Defining paper:** Core et al., *Nature Genetics* (2014), doi:10.1038/ng.3142. The article, methods and supplements were read from PMCID PMC4254663.
 
+The TAP+ diagram carries the capped nascent RNA through the published
+adapter order and a compatible Illumina Small RNA RT/PCR example. Both
+library ends and the inferred Read 1 entry are modeled. The deposited
+K562 and GM12878 experiments establish single-end HiSeq 2000 acquisition.
+Their exact primer stocks, index architecture and instrument cycles
+remain open.
+
 ## Molecular boundary
 
 🟢 GRO-cap begins with BrUTP-labelled global nuclear run-on RNA. It then enriches capped nascent 5′ ends: uncapped 5′ phosphates are removed, tobacco acid pyrophosphatase exposes a ligatable monophosphate only at capped ends, and a no-TAP library controls background.
@@ -89,9 +96,33 @@ phosphatase → split/TAP → RA5 → third capture → Core2008 RT/PCR/PAGE) wa
 confirmed unchanged. The no-TAP control branch remains undrawn, and the
 historical primer/index assignment remains an open model question.
 
-## Regional cDNA and primer footprint
+## Complete compatible library and Read 1 entry
 
-The productive first-strand view follows the RA5-derived complement through
-RNA digestion and into PCR. The adjacent Kruesi GRO-seq RP1 sequence pairs
-with that kit-reference interval. This is a compatibility drawing, with the
-actual historical GRO-cap primer pair and index assignment still open.
+The model represents the common run-on RNA product before its first BrU
+capture. It now shows RA3 ligation and second capture, Terminator digestion
+and RNA recovery, phosphatase treatment and recovery, then the physical
+split into TAP+ and the no-TAP aliquot. The TAP+ material undergoes decapping
+and extraction before RA5 ligation and the third BrU capture. Separate
+workup steps distinguish digestion from physical removal of discarded material.
+No-TAP remains an independent control preparation. [Kruesi et al., Methods pp. 22–23](https://elifesciences.org/articles/00808).
+
+Core 2008's original supplement supplies the inherited Illumina Small RNA
+RT and PCR steps. The compatible RTP pairs with RA3, and complete reverse
+transcription copies the nascent RNA and ligated RA5. After RNA digestion,
+RP1 anneals to copied RA5 and provides the P5 side. The first PCR daughter
+contains the copied RTP interval, giving RPI a second contact. RPI supplies
+P7 and the sample-index region in the kit reference. Reciprocal copying
+accounts for both ends of the same duplex carried through PAGE elution and
+precipitation. The six-base slot is the documented compatible RPI family
+example. Kruesi lists the same RP1 and RPI family for the adjacent GRO-seq
+preparation. [Core 2008 original supplement, pp. 18–19](https://www.cecerelab.com/_files/ugd/594009_9144e1ea58ad4573871ec024827290f3.pdf)
+· [Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm).
+
+The RA5-derived Read 1 footprint enters at the first transcribed base of
+the run-on RNA. The defining Methods trimmed sequenced reads to 30 bases
+before alignment, so the diagram leaves instrument cycles unassigned.
+The physical index slot and the index acquisition are separate. A single
+transcript read does not directly sequence the outer flow-cell ends or the
+separate index read. No archive reads were sampled in this capped pass.
+[Defining paper and deposited read layout](https://pmc.ncbi.nlm.nih.gov/articles/PMC4254663/)
+· [GEO GSE60456](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE60456).

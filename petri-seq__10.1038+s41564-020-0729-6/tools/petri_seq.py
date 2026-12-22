@@ -6,7 +6,7 @@ import nextera as nx
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -37,6 +37,12 @@ R3_MEMBERS = tuple(R3_PREFIX + "N" * 7 + bc + R3_SUFFIX
 I5_OLIGO_INDEX = il.NEBNEXT_I5_SET1["i501"]
 I7_OLIGO_INDEX = "TAAGGCGA"
 I7_INDEX_READ = "TCGCCTTA"
+# The paper names the kits only (NEB E7600 i50x, Nextera Index Kit v2 Set A N70x).
+# Standard vendor sequences, inferred, with example members i501 and N701.
+I5_PRIMER = il.nebnext_i5_primer(I5_OLIGO_INDEX)
+I7_PRIMER = nx.n7xx_primer(I7_OLIGO_INDEX)
+I5_PCR = PCRPrimer("NEB i501 primer", I5_PRIMER, anneal_nt=21, inferred=True)
+I7_PCR = PCRPrimer("Nextera N701 primer", I7_PRIMER, anneal_nt=len(nx.S7), inferred=True)
 
 
 def barcode(name: str) -> Segment:
@@ -137,6 +143,14 @@ def final_library(insert_nt: int = 28) -> Construct:
     if problems:
         raise ValueError("invalid final PETRI-seq construct: " + "; ".join(problems))
     return lib
+
+
+def gap_filled(insert_nt: int = 28) -> Construct:
+    """Barcode-end Tn5 fragment after the initial 72 °C gap-fill extension (inferred)."""
+    return Construct([*after_round3(insert_nt).segments,
+                      seg("mosaic end reverse complement", nx.ME_RC, "me", inferred=True),
+                      seg("s7 reverse complement", nx.S7_RC, "s7", inferred=True)],
+                     name="gap-filled barcode-end fragment")
 
 
 def final_scene() -> Scene:
@@ -263,7 +277,7 @@ def protocol_graph() -> ProtocolGraph:
     precursor.strand("selected cDNA", third.segments,
                      label="Retained barcode end and cDNA interval of a selected fragment")
     precursor.strand("transfer arm", [seg("N7 transfer arm", nx.ADAPTOR_S7, "s7")],
-                     label="Transferred arm on the opposite strand; gap geometry open")
+                     label="Transferred arm joined to the opposite strand; gap filled before PCR")
     precursor.note("selected cDNA", "Other tagmented classes remain in the reaction.")
     tagged = graph.product("tagmented_cdna", "Tagmented barcoded cDNA mixture",
                            MaterialKind.MOLECULAR, state=precursor, inferred=True)
@@ -277,18 +291,35 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("stop_tagmentation", "Neutralize tagmentation before adding the PCR mix",
                 StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
                 (stopped,), source=source)
-    i5 = graph.input("i5_primer", "NEB i50x selective PCR primer", MaterialKind.OLIGO)
-    i7 = graph.input("i7_primer", "Nextera N7xx selective PCR primer", MaterialKind.OLIGO)
+    vendor = ("standard vendor sequence, inferred; the paper names NEB E7600 i50x and "
+              "Nextera Index Kit v2 Set A N70x without printing them; example member ")
+    i5 = graph.input("i5_primer", "NEB i50x PCR primer (P5, i5 index, TruSeq Read 1)",
+                     MaterialKind.OLIGO, state=I5_PRIMER, inferred=True,
+                     source=source + "; " + vendor + "i501")
+    i7 = graph.input("i7_primer", "Nextera N7xx PCR primer (P7, i7 index, s7)",
+                     MaterialKind.OLIGO, state=I7_PRIMER, inferred=True,
+                     source=source + "; " + vendor + "N701")
     polymerase = graph.input("pcr_polymerase", "Nextera PCR Master Mix", MaterialKind.CATALYST)
     reagents = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
                 (polymerase, InputRole.CATALYST))
+    filled = gap_filled()
+    gapfilled = graph.product("gap_filled", "Gap-filled barcode-end fragment",
+                              MaterialKind.MOLECULAR,
+                              state=Scene.duplex(list(filled), label="gap-filled fragment"),
+                              inferred=True,
+                              source=source + "; standard Nextera XT initial extension, inferred")
+    graph.react("gap_fill", "Extend the recessed 3′ end across the transferred Tn5 arm",
+                StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE),
+                                     (polymerase, InputRole.CATALYST)), (gapfilled,))
     final = final_library()
     first_pcr = graph.product("first_pcr_products", "Mixture after the first eight cycles",
                               MaterialKind.MOLECULAR, state=final)
     graph.react("selective_pcr", "Select round-3-handle/Tn5 fragments in the first eight cycles",
-                StepKind.PCR, ((stopped, InputRole.TEMPLATE), *reagents), (first_pcr,),
-                geometry=PCRGeometry.unavailable(
-                    stopped.state, reason="The native gap-fill products and full primer contacts are unresolved."))
+                StepKind.PCR, ((gapfilled, InputRole.TEMPLATE), *reagents), (first_pcr,),
+                geometry=PCRGeometry.exact(
+                    filled, I5_PCR, I7_PCR,
+                    statement="INFERRED — NEB i501 pairs with 21 bases of the round-3 handle; "
+                              "Nextera N701 pairs with the s7 complement added by gap filling."))
     assay = graph.product("qpcr_aliquot", "Aliquot withdrawn for qPCR", MaterialKind.QC,
                           state=first_pcr.state)
     retained = graph.product("retained_pcr", "Remaining library PCR mixture",
@@ -301,8 +332,10 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.MOLECULAR, state=final)
     graph.react("continue_pcr", "Continue cycling the retained production reaction",
                 StepKind.PCR, ((retained, InputRole.TEMPLATE), *reagents), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    retained.state, reason="The retained mixture includes amplified daughters and other reaction material."),
+                geometry=PCRGeometry.exact(
+                    final, I5_PCR, I7_PCR,
+                    statement="INFERRED — both example primers pair fully with the "
+                              "first-round daughter ends."),
                 source=source)
     selection = graph.input("final_ampure", "AMPure XP for the amplified library",
                             MaterialKind.SELECTION, source=source)
@@ -326,7 +359,7 @@ def protocol_graph() -> ProtocolGraph:
         "round2_ligation_b", "round2_pooling", "round3_oligos", "round3_linker",
         "round3_split", "round3_ligation_a", "round3_ligation_b", "round3_pooling",
         "second_strand_polymerase", "second_strand", "transposome", "tn5",
-        "tagment", "tagmentation_stop", "stop_tagmentation", "i5_primer", "i7_primer", "pcr_polymerase", "selective_pcr",
+        "tagment", "tagmentation_stop", "stop_tagmentation", "gap_fill", "gap_filled", "i5_primer", "i7_primer", "pcr_polymerase", "selective_pcr",
         "allocate_qpcr", "continue_pcr", "final_ampure", "final_cleanup", "library"), source)
     graph.annotate(SourceDiscrepancy(
         target="round1_rt_a", title="SB5/SB6 qPCR-pair table labels",

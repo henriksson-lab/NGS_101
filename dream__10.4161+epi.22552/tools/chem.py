@@ -4,13 +4,14 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Row, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
 from copy import deepcopy
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
+from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from page import head, info
-from pcr import PCRGeometry
-from protocol_graph import DepositedReadLayout, Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
-from protocol_model import Drawing
+from pcr import PCRStrandContact, StrandPCRGeometry
+from protocol_graph import DepositedReadLayout, Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
+import seqprimers as sp
 from restriction import Digest, RestrictionEnzyme
 
 PAGE_FILE = "dream.html"
@@ -66,6 +67,80 @@ def end_classes(*, after_xmai=False, tailed=False):
     return scene
 
 
+PE_SOURCE = ("INFERRED cited Illumina paired-end design (Methods reference 41, Quail et al. 2008): "
+             "PE adapters, PE PCR Primers 1.0/2.0 and PE Read 1/Read 2 sequencing primers from Illumina "
+             "Adapter Sequences #1000000002694, obsolete Paired End DNA oligos; drawn under the "
+             "2026-12-20 standard-vendor-chemistry rule")
+PE_ADAPTER2_ARM = "GGTTCAGCAGGAATGCCGAG"
+P5_ARM = TRUSEQ_P5_FULL[:-len(TRUSEQ_READ1)]
+PE2_TAIL = revcomp(PE_PCR_PRIMER_2)[1 + len(STEM) + len(PE_ADAPTER2_ARM):]
+if revcomp(PE_PCR_PRIMER_2)[1:1 + len(STEM) + len(PE_ADAPTER2_ARM)] != STEM + PE_ADAPTER2_ARM:
+    raise AssertionError("PE PCR Primer 2.0 does not pair with the PE adapter 2 strand")
+READ_PRIMERS = (sp.custom("Read 1", "PE Read 1 Sequencing Primer", TRUSEQ_READ1, PE_SOURCE),
+                sp.custom("Read 2", "PE Read 2 Sequencing Primer", PE_READ2_PRIMER, PE_SOURCE))
+
+
+def paired_end_adapter():
+    tail = Segment("PE adapter 3′ dT", TRUSEQ_READ1[-1], inferred=True)
+    top_core = Segment("PE adapter top stem", TRUSEQ_READ1[-len(STEM) - 1:-1], inferred=True)
+    bottom_core = Segment("PE adapter bottom stem", STEM, inferred=True)
+    scene = Scene()
+    scene.strand("PE top", [Segment("PE adapter top arm", TRUSEQ_READ1[:-len(STEM) - 1], inferred=True),
+                            top_core, tail])
+    scene.anneal("PE bottom", [bottom_core, Segment("PE adapter bottom arm", PE_ADAPTER2_ARM, inferred=True)],
+                 to="PE top", pair=(bottom_core.name, top_core.name),
+                 unpaired=("PE adapter bottom arm",), mod5="p")
+    scene.ligation_end("PE top", tail.name, kind="cohesive", polarity="3-prime")
+    return scene
+
+
+def sealed_classes(adapter, tailed):
+    """One sealed adapter end on each prepared restriction-end class."""
+    top_arm = adapter.strands["PE top"].segs
+    bottom_arm = adapter.strands["PE bottom"].segs
+    scene = Scene()
+    for cut in (SMAI, XMAI):
+        name = cut.enzyme.name
+        top = tailed.strands[name].segs
+        bottom = tailed.strands[name + " opposite"].segs
+        scene.strand(name, [*top_arm, *top], label=f"INFERRED — adapter-ligated {name} end")
+        scene.anneal(name + " opposite", [*bottom, *bottom_arm], to=name,
+                     pair=(bottom[-1].name, top_arm[-1].name), unpaired=(bottom_arm[-1].name,))
+        scene.junction(name, top_arm[-1].name, top[0].name, "Adapter 3′ to fragment 5′")
+        scene.junction(name + " opposite", bottom[-1].name, bottom_arm[0].name, "Fragment 3′ to adapter 5′")
+    return scene
+
+
+def library_parts(cut):
+    """Two-ended PE library copy carrying one restriction-end signature at Read 1."""
+    end = [part for part in end_classes(after_xmai=True, tailed=True).strands[cut.enzyme.name].segs
+           if not part.placeholder]
+    return [Segment("P5 arm", P5_ARM, inferred=True),
+            Segment("PE Read 1 site", TRUSEQ_READ1[:-1], inferred=True),
+            Segment("adapter dT", TRUSEQ_READ1[-1], inferred=True),
+            *end,
+            Segment("genomic interval", "NNNN", placeholder=True,
+                    note="Genomic DNA to the opposite end, usually a neighbouring SmaI/XmaI site; length 250–500 bp library"),
+            Segment("opposite-end dA", "A", inferred=True),
+            Segment("PE adapter 2 region", STEM + PE_ADAPTER2_ARM, inferred=True),
+            Segment("PE PCR Primer 2.0 tail", PE2_TAIL, inferred=True)]
+
+
+def library_construct(cut):
+    return Construct(library_parts(cut), name=f"INFERRED DREAM library, {cut.enzyme.name} end at Read 1")
+
+
+def library_classes():
+    scene = Scene()
+    for cut in (SMAI, XMAI):
+        name = cut.enzyme.name
+        top = library_parts(cut)
+        bottom = complement_segments(top)
+        scene.strand(name, top, label=f"INFERRED — library copy with the {name} signature at Read 1")
+        scene.anneal(name + " copy", bottom, to=name, pair=(bottom[-1].name, top[0].name))
+    return scene
+
+
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     dna = graph.input("gdna", "Human genomic DNA",
@@ -106,47 +181,28 @@ def protocol_graph():
                 StepKind.EXTENSION, ((eluate, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                                      (nucleotides, InputRole.NUCLEOTIDES),
                                      (fill_buffer, InputRole.CONDITION)), (ready,))
-    guide = "Cited Quail et al. 2008, Fig. 1 and Supplementary Protocols 2 and 4"
     ligase = graph.input("ligase", "Rapid T4 DNA ligase (Enzymatics)", MaterialKind.CATALYST)
-    geometry = reported_adapter_end(
-        "Paired-end adapter reference", kind="cohesive", polarity="3-prime",
-        terminal_sequence="T", substrate_scenes=(ready.state,), inferred=True,
-        statement="The cited paired-end library guide establishes the A:T end class. "
-                  "The exact study adapter choice and complete sealed strands remain open.")
-    adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
-                          MaterialKind.ADAPTER, state=geometry.scenes[0], source=guide, inferred=True)
-    adapter_tip = adapter.state.strands['adapter'].segs[-1]
-    contact_scenes = []
-    contact_pairs = []
-    for cut in (SMAI, XMAI):
-        partner = ready.state.strands[cut.enzyme.name + " opposite"]
-        contact = deepcopy(adapter.state)
-        label = f"{cut.enzyme.name} prepared 3′ end"
-        contact.anneal(label, partner.segs, to="adapter", pair=(partner.segs[-1].name, adapter_tip.name))
-        tip = contact.overhang(label, partner.segs[-1].name, owner="substrate", polarity="3-prime")
-        contact_pairs.append((contact.overhangs[0], tip))
-        contact_scenes.append(contact)
+    adapter_state = paired_end_adapter()
+    adapter = graph.input("paired_adapter", "Illumina paired-end adapter duplex (3′ dT)",
+                          MaterialKind.ADAPTER, state=adapter_state, source=PE_SOURCE, inferred=True)
+    contact = deepcopy(ready.state)
+    donor_tip = adapter_state.strands['PE top'].segs[-1]
+    partner = ready.state.strands['SmaI opposite']
+    contact.anneal('reference adapter tip', [donor_tip], to='SmaI opposite',
+                   pair=(donor_tip.name, partner.segs[-1].name),
+                   label='INFERRED — adapter dT paired to the fragment dA')
     geometry = AdapterLigationGeometry.known(
-        "cohesive", ready.state, *contact_scenes, contact_pairs=tuple(contact_pairs),
-        statement="The reported adapter end is compatible with the dA on either prepared class. "
-                  "The study's adapter stock and exact seals remain open.")
-    available = Scene()
-    for cut in (SMAI, XMAI):
-        name = cut.enzyme.name
-        strand = ready.state.strands[name]
-        partner = ready.state.strands[name + " opposite"]
-        available.strand(name, [adapter_tip, *strand.segs], label=strand.label)
-        available.anneal(name + " opposite", partner.segs, to=name,
-                         pair=("opposite paired restriction end", "paired restriction end"),
-                         label="Retained opposite strand")
-        available.note(name, "A:T ligation reference at this retained fragment end. "
-                       "The complete donor and exact covalent seals remain open.")
-    adapted = graph.product("adapted_dna", "Adapter-ligation products and reaction companions",
-                            MaterialKind.MOLECULAR, state=available, inferred=True)
+        "cohesive", adapter_state, ready.state, contact,
+        statement="DREAM Methods ligate Illumina paired-end or barcoded TruSeq adapters to the dA-tailed "
+                  "fragments. INFERRED — the cited paired-end adapter supplies the 3′ dT that pairs with "
+                  "the dA of either restriction-end class.")
+    adapted = graph.product("adapted_dna", "Adapter-ligated SmaI- and XmaI-end fragments",
+                            MaterialKind.MOLECULAR, state=sealed_classes(adapter_state, ready.state),
+                            inferred=True)
     graph.react("ligate", "INFERRED — attach paired-end adapters to either prepared end class",
                 StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=guide)
+                 (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=SOURCE)
     gel = graph.input("size_selection_gel", "Agarose gel with a 100-bp DNA ladder", MaterialKind.SELECTION)
     slices = {
         prefix: graph.product(prefix + "_gel_slice", f"Excised {size} bp agarose slice",
@@ -175,38 +231,32 @@ def protocol_graph():
                     ((gel_slice, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
                     (fraction, extracted_waste), changes_molecule=False, source=SOURCE)
         graph.discard(extracted_waste, "Excluded during extraction from the excised slice.")
-        forward = graph.input(prefix + "_paired_pcr_forward", "Illumina paired-end forward primer for this slice",
-                              MaterialKind.OLIGO, source=SOURCE)
-        reverse = graph.input(prefix + "_paired_pcr_reverse", "Illumina paired-end reverse primer for this slice",
-                              MaterialKind.OLIGO, source=SOURCE)
+        forward = graph.input(prefix + "_paired_pcr_forward", "Illumina PE PCR Primer 1.0 for this slice",
+                              MaterialKind.OLIGO, source=PE_SOURCE, inferred=True,
+                              state=Construct([Segment("PE PCR Primer 1.0", TRUSEQ_P5_FULL, inferred=True)]))
+        reverse = graph.input(prefix + "_paired_pcr_reverse", "Illumina PE PCR Primer 2.0 for this slice",
+                              MaterialKind.OLIGO, source=PE_SOURCE, inferred=True,
+                              state=Construct([Segment("PE PCR Primer 2.0", PE_PCR_PRIMER_2, inferred=True)]))
         polymerase = graph.input(prefix + "_iproof", "iProof polymerase for this slice",
                                  MaterialKind.CATALYST, source=SOURCE)
-        graph.declare_reviewed_scope((forward.id, reverse.id, polymerase.id), SOURCE)
-        copied_rows = []
-        for cut in (SMAI, XMAI):
-            name = cut.enzyme.name
-            interval = [part for part in fraction.state.strands[name].segs
-                        if part is not adapter_tip]
-            signature = Scene.duplex(interval, label=f"INFERRED — copied {name} signature interval")
-            signature.note("top", "Local base sequence copied from the selected gel eluate. "
-                           "The outer adapter and primer-derived ends remain unassigned.")
-            copied_rows.extend((*signature.rows(), Row()))
-        carryover_label = Row(chunks=[("Possible original adapter-bearing templates", None, False)])
-        copy = Drawing(tuple(copied_rows + [carryover_label] + fraction.state.rows()))
+        graph.declare_reviewed_scope((polymerase.id,), SOURCE)
+        graph.declare_reviewed_scope((forward.id, reverse.id), PE_SOURCE)
+        anneal = 1 + len(STEM) + len(PE_ADAPTER2_ARM)
+        pcr_geometry = StrandPCRGeometry(
+            fraction.state,
+            tuple(PCRStrandContact(f"{cut.enzyme.name} opposite", reverse.id, reverse.state, anneal)
+                  for cut in (SMAI, XMAI)),
+            "INFERRED — PE PCR Primer 2.0 pairs across the phosphorylated adapter strand and the "
+            "adjacent fragment dA of each class. PE PCR Primer 1.0 ends in the Read 1 site, so it "
+            "primes the first copy.")
         amplified = graph.product(prefix + "_amplified", "Amplified library from the selected slice",
-                                  MaterialKind.MOLECULAR, state=copy, inferred=True)
-        graph.react(prefix + "_pcr", "Amplify this gel eluate independently for 18 cycles",
+                                  MaterialKind.MOLECULAR, state=library_classes(), inferred=True)
+        graph.react(prefix + "_pcr", "Amplify this gel eluate independently with PE PCR primers",
                     StepKind.PCR,
                     ((fraction, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                      (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                      (cycling, InputRole.CONDITION)),
-                    (amplified,), source=SOURCE,
-                    geometry=PCRGeometry.unavailable(
-                        fraction.state, reason="The source amplifies each selected agarose eluate with paired-end PCR "
-                        "primers. Jelinek permits legacy paired-end or barcoded TruSeq ligation. "
-                        "Neither size fraction is assigned one adapter stock. The cited Quail "
-                        "sequences for analytical qPCR and short-amplicon sequencing do not "
-                        "establish a production primer order or a footprint on these eluates."))
+                    (amplified,), source=SOURCE, geometry=pcr_geometry)
         beads = graph.input(prefix + "_ampure_library", "AMPure beads for this fraction",
                             MaterialKind.SELECTION, source=SOURCE)
         graph.declare_reviewed_scope((beads.id,), SOURCE)
@@ -220,20 +270,22 @@ def protocol_graph():
                     (library, waste), changes_molecule=False, source=SOURCE)
         graph.discard(waste, "Removed during recovery of this library.")
         loaded = graph.product(prefix + "_loaded_library", "Recovered size fraction submitted for sequencing",
-                               MaterialKind.LIBRARY, state=library.state)
+                               MaterialKind.LIBRARY, state=library.state, inferred=True)
         submit = prefix + "_load_library"
         graph.react(submit, "Submit this independently amplified size fraction for acquisition",
                     StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                     (loaded,), changes_molecule=False, source=SOURCE)
         graph.declare_reviewed_scope((submit, loaded.id), SOURCE)
         graph.sequence(loaded, SequencingPlan(
+            library=library_construct(SMAI), primers=READ_PRIMERS,
             acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 36, "Read 2": 36},
             read_uses={"Read 1": "include", "Read 2": "include"},
             limitation="The defining Methods report paired 36-base acquisition on GAII or "
                        "HiSeq 2000. The HiSeq lane received PhiX. The lane spike-in is distinct from the DNA methylation standards. Neither platform is assigned "
                        "uniquely to this size fraction here. Analysis maps reads to SmaI sites and "
-                       "counts the restriction-end signatures."
+                       "counts the restriction-end signatures. The paired-end adapter, PCR primers and "
+                       "sequencing primers are the cited Illumina paired-end design, drawn as inferred."
         ))
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Fate and composition outside the recovered gel slices are unassigned."))
@@ -258,56 +310,79 @@ def protocol_graph():
         "Protocols 2 and 4 identify the historical paired-end class. The exact stock for each "
         "gel fraction and the complete native seal remain unresolved.",
     ))
+    graph.cover_source_item(SourceCoverage(
+        "production_adapter", "modelled", "ligate",
+        reason="Reviewed 2026-12-21: the DREAM Methods (PMC3528692, local copy) name the cited Illumina "
+               "paired-end adapters (reference 41, Quail et al. 2008) or barcoded TruSeq adapters, unmodified. "
+               "Under the 2026-12-20 standard-vendor-chemistry rule the cited paired-end adapter is drawn as "
+               "inferred from Illumina Adapter Sequences (obsolete Paired End DNA oligos). The TruSeq option "
+               "shares the dA/dT ligation, Read 1 entry and restriction-end read signature; the page states it."))
     graph.add_source_item(SourceItem(
         "production_pcr", "Production primer orders and occupied contacts",
         "The original Methods report independent 18-cycle PCR of the recovered 250–350 bp and "
         "350–500 bp fractions and subsequent AMPure recovery. The cited paired-end protocol "
         "does not establish the study's ordered primer stocks on the actual library ends.",
     ))
+    graph.cover_source_item(SourceCoverage(
+        "production_pcr", "modelled", "short_pcr",
+        reason="Reviewed 2026-12-21: the Methods amplify each eluate with 'Illumina paired end PCR primers' "
+               "(reference 41). PE PCR Primers 1.0 and 2.0 and the PE Read 1/Read 2 sequencing primers are "
+               "drawn as inferred from Illumina Adapter Sequences under the standard-vendor-chemistry rule."))
     return graph
 
 
 def render_page():
-    import seqprimers as sp
-    from protocol_views import deposited_read_layouts
+    from chemdraw import panel
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, SourceRead, assemble_page, deposited_read_layouts
 
-    graph = protocol_graph()
-    plan = graph.sequencing['short_loaded_library']
+    graph = protocol_graph().require_publishable()
     matched_archive = healthy_sample_archive()
     smai_signature = SMAI.right_top.removesuffix('N')
     xmai_signature = XMAI.right_top.removesuffix('N')
-    return "\n".join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_dream.html">Research notes</a></p>', info(SOURCE),
-        '<h2>Sequencing readout</h2>',
-        info(f'Analysis distinguishes the SmaI signature {smai_signature} and '
-             f'the XmaI signature {xmai_signature} at the mapped restriction sites.'),
-        '<p>The paper reports paired 36-base reads. The healthy adult white blood cell '
-        'sample GSM979024 has four archived runs with one 50-base read per spot. '
-        'The cited paired-end library guide permits either single- or paired-end acquisition '
-        'of the same library design. The archived runs leave the adapter stock and '
-        'gel-fraction assignment open.</p>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of the selected restriction fragment', plan.read_uses[role])
-             for role in plan.acquired_roles), plan.limitation),
-        '<h2>Generate the two restriction-end signatures and attach adapters</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'adapted_dna',
+    readout = SequencingReadout(
+        'short_loaded_library',
+        caption='INFERRED — 250–350 bp DREAM library with the SmaI signature at Read 1',
+        note='The drawn library is the 250–350 bp gel fraction from human blood DNA; the 350–500 bp '
+             'fraction has the same structure. The restriction ends come from Figure 1A and the '
+             'DREAM Methods. The paired-end adapter, PCR primers and sequencing primers are the cited '
+             'Illumina paired-end design and are inferred. The Methods also allow barcoded TruSeq '
+             'adapters, which keep the same dA/dT ligation and Read 1 signature.',
+        reads=(SourceRead('Read 1', 36,
+                          f'Starts at the restriction end: {smai_signature} for a SmaI cut '
+                          f'(unmethylated site) or {xmai_signature} for an XmaI cut (methylated site). '
+                          'Reads are mapped to SmaI sites and the two signatures counted.', 'include'),
+               SourceRead('Read 2', 36,
+                          'Opposite end of the same fragment, usually a neighbouring SmaI/XmaI site.',
+                          'include')),
+        after_html=panel(Scene.duplex(library_parts(XMAI)).rows(), cls='long',
+                         caption='INFERRED — the same library with the XmaI signature at Read 1'),
+    )
+    return assemble_page(graph, (
+        head(TITLE), f'<main class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        info('<a href="https://doi.org/10.4161/epi.22552">Jelinek et al. (2012)</a>. SmaI cuts '
+             'unmethylated CCCGGG sites bluntly, then XmaI cuts the remaining methylated sites with a '
+             'four-base overhang. After fill-in, the two cut positions leave different sequences at '
+             'the fragment ends, which the sequencing reads report as methylation signatures.'),
+        '<p class="research-notes"><a href="01_dream.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2>From methylated and unmethylated sites to the sequenced library</h2>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        workflow_panel(workflow_from_protocol_graph(graph, 'short_loaded_library',
                                                     stop_steps={'add_methylation_standards'})),
-        info('The two gel fractions are amplified independently. The reported paired-end '
-             'or barcoded TruSeq choices leave the stock and native PCR contacts open.'),
+        readout,
+        '<details><summary>Amplification and recovery of the 350–500 bp fraction</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'long_loaded_library',
+                                                    stop_steps={'select_gel_slices'})), '</details>',
         '<details><summary>Healthy-donor archive evidence</summary>',
         deposited_read_layouts(matched_archive, 'GSM979024'),
         info(matched_archive.limitation),
         '</details>',
-        '<details><summary>Amplification and recovery of the 250–350 bp fraction</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'short_loaded_library',
-                                                    stop_steps={'select_gel_slices'})), '</details>',
-        '<details><summary>Amplification and recovery of the 350–500 bp fraction</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'long_loaded_library',
-                                                    stop_steps={'select_gel_slices'})), '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        info(SOURCE),
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 def selftest():
@@ -320,4 +395,6 @@ def selftest():
     check("XmaI recess fill derives from the cohesive end", XMAI_FILL.right_new_bottom, "CCGG")
     check("Separate gel fractions enter separate sequencing libraries",
           tuple(graph.sequencing), ("short_loaded_library", "long_loaded_library"))
+    check("Graph is publishable", graph.publication_problems(), [])
+    check("Page carries the finished marker", 'data-protocol-complete="true"' in render_page(), True)
     check.report()

@@ -52,3 +52,82 @@ respective production stocks after analytical aliquots have been allocated.
 Any possible molecular companions follow those same stock views. The
 pooling operation does not determine which companions are present.
 [Published Methods, Library construction and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC7891292/)
+
+## Tumor v3 transcript termini
+
+The defining Library Construction Methods delegate the tumor cDNA branch to
+Chromium 3′ v3. CG000183 Rev A Appendix pp. 54–55 prints the 22-base bead handle,
+the cDNA primer pair, the PN-2000094 adapter, both index-PCR orders and the final
+duplex. The corrected diagram uses that guide for the transcript contribution
+to the tumor pool. The barcode remains a 16-base variable member and the UMI
+remains 12 bases. The guide depicts a 30-base poly(dT) tract.
+
+The selected fragment retains the bead-derived end. Before indexing, it carries
+the 32-base adapter arm printed in the Rev A oligo input panel. The fixed 3′
+19-base portion of PN-220103 pairs to that arm and the primer supplies the
+additional distal C when copied reciprocally. The computed final strand
+matches the guide's final product panel and has the P5, Read 1, cDNA, Read 2,
+eight-position i7 and P7 regions in that order. This model reconciles the known
+PCR product with the shorter input drawing. It leaves the actual dispensed
+adapter's last base and the selected index family member unassigned.
+
+The open readout follows the physical mix of transcript and zipcode libraries.
+The transcript diagram shows where Read 1 begins at the cell code, Read 2 enters
+transcript cDNA, and Index 1 starts at the guide's variable eight-base slot.
+The separate zipcode diagram preserves the open CITE-class ends and Read 2
+entry. The cited CITE-seq protocol's 10x v2 PE1.0 and RPI1 orders establish
+local compatible contacts, but neither establishes the original tumor-v3
+zipcode additive, selected ordered primer, preserved barcode register, or
+occupied read positions. The defining article identifies GSE145502 as the
+deposit locator for zipcode FASTQ and processed counts. The current pass
+checks source evidence and the molecular model. Read sampling remains pending.
+
+[Defining library construction and data availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC7891292/) ·
+[Chromium 3′ v3 instructions](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf) ·
+[Original CITE-seq supplement](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fnmeth.4380/MediaObjects/41592_2017_BFnmeth4380_MOESM3_ESM.pdf)
+
+## Indexed Zipcode 1 component of the tumor v3 pool
+
+Hu’s published Methods describe a partial Small RNA Read 2 additive,
+two 3× SPRI recoveries of the short supernatant, and CITE-class indexing.
+The December 2020 author-lab guide gives an oligo parts list on p. 4.
+PN#0001 is `GCACCCGAGAATTCCA`, PN#0010 is the 10x v3-compatible
+SI-PCR order, and PN#0011-N is the Small RNA RPI family. The paper’s
+cited CITE-seq original independently gives the same fixed scaffold
+for RPI1 with one defined six-base index. The December guide is a later
+source for the compatible geometry. The historical reagent orders and
+RPI member of the selected tumor run remain unassigned.
+[Corrected author guide](https://krummel.org/images/ZipSeq_Protocols/ZipSeq_Library_Construction_RevB.pdf)
+[Original CITE-seq](https://doi.org/10.1038/nmeth.4380)
+
+The additive pairs over the final 16 bases of its site on the first
+Zipcode 1 copy. That site extends into the first two spatial barcode
+bases. The v3 cDNA primer copies the additive-derived product from the
+bead end. Index PCR replaces the additive-derived region with the
+longer RPI arm and adds the opposite SI-PCR P5 arm. The product keeps
+all eight zipcode bases, with the first two now supplied by primer
+sequence. Both ends are carried into independent zipcode molecules in
+the shared 1:10 sequencing pool. The diagram is a modeled construct
+from the reported v3 bead architecture and source orders. The later
+guide's 172–175 bp sizing example describes a separate lymph node
+preparation.
+
+Rev A and its corrected Rev B distribution both retain “Rev A” in
+the printed header. The lab records that Rev B corrects cycling. Both
+parts lists call the i7 word eight bases in prose and print six
+variable positions in their RPI order. The diagram follows the printed
+six-position example. The recommended v3 28/8/91 acquisition remains
+separate from the physical RPI word and the study’s actual cycle mask.
+Read 1 enters the cell barcode and UMI. Zipcode Read 2 and Index 1
+entry contacts remain unassigned.
+[Rev A](https://krummel.org/images/ZipSeq_Protocols/ZipSeq_Library_Construction_RevA.pdf)
+[Author lab correction](https://www.krummel.org/index.php/resources/shared-tools)
+
+GEO GSM4319270/1 identify the tumor CD45+ preparations and link
+SRX7744968/9. GEO’s official series archive inventory lists 21 MTX/TSV
+count files. The associated NovaSeq runs in ENA report 117 archive
+bases per spot for four paired runs, without a separate zipcode
+library label or original submitted FASTQ URLs. These files remain
+unassigned to the zipcode component. No raw reads were sampled.
+[GEO series file inventory](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE145nnn/GSE145502/suppl/filelist.txt)
+[ENA PRJNA607323](https://www.ebi.ac.uk/ena/browser/view/PRJNA607323)

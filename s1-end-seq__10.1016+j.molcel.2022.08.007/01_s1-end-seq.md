@@ -96,3 +96,7 @@ procedural sources and defining supplement are open. No reads were sampled.
 The selected route keeps the first biotinylated adapter on the captured DNA across shearing and bead recovery. The cited END-seq route supports two prepared 3′ dA recipient ends, and the two exact ordered hairpins expose complementary 3′ dT ends in their inferred stems. The diagram follows one compatible ligated product class through USER opening. Exact native occupancy and the final PCR primer contacts remain open.
 
 The [SRR19364489 run record](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR19364489&rettype=full&retmode=xml) identifies GSM6180989 untreated human RKO as NextSeq 550 single-end. Its 45,188,415 deposited spots each contain one 75-base read. The archive has no deposited index stream. Instrument index acquisition, the exact study indexes, and the priming site remain open.
+
+## Version-of-record attempt (2026-12-21)
+
+🔴 The published Molecular Cell article ([doi:10.1016/j.molcel.2022.08.007](https://doi.org/10.1016/j.molcel.2022.08.007), PDF `https://www.cell.com/action/showPdf?pii=S1097-2765(22)00760-2`) returned HTTP 403 to the automated fetcher. The Methods are still read only in the author manuscript PMC9547894, which cannot stand in for the version of record. The `pending` hold on adapter junctions, kit allocations and primer sites stays open and the protocol stays disabled until the published Methods are downloaded interactively and compared.

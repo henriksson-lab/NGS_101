@@ -4,7 +4,7 @@ Li et al.(2016), *Transcriptome-wide mapping reveals reversible and dynamic N1-m
 
 ## Sources and boundary
 
-🟢 Publisher main title/abstract and Fig1caption establish antibody enrichment, native m1A RT stalling and demethylation comparison. The full main Methods were not obtained: the standard source tool records the defining DOI as manual/no open fulltext. This is not an inspected main protocol.
+🟢 The published version of record (user download 2026-12-22) and its Online Methods are now read; see **Published Online Methods and the modelled library (2026-12-22)** below, which supersedes the earlier statements in this note that the main Methods were unavailable.
 
 🟢 Published SI MOESM157, title/authors and Table1 p2 inspected; Fig2–5 pp4–7 source109–169 inspected. Table1 contains qRT-PCR validation primers, not established sequencing-library adapters. Mandatory scraper run; several hits concatenate neighboring table rows, so they are not used as a library sequence. The workbook opening is a peak-coordinate/results table; the workbook is otherwise unreviewed.
 
@@ -67,3 +67,17 @@ site from Supplementary Figures 4–5. It models loss of the copied
 interval beyond the stop. Exact production library oligo sequences
 and read-primer contacts remain open, so the 28S reference does not
 supply known sequence to the production route.
+
+## Published Online Methods and the modelled library (2026-12-22)
+
+Sources read this round: the published article PDF (`user_nchembio.2040.pdf`, Nat. Chem. Biol. 12, May 2016), Online Methods **Antibodies**, **m1A-ID-seq**, **Pre-processing and alignment of reads**; the user copy of MOESM157 (byte-identical to the publisher SI already read); and the authors' protocol chapter (Li, Peng and Yi, *Methods Mol. Biol.* 1562, chapter 16, doi:10.1007/978-1-4939-6807-7_16) §§2.7 and 3.7 with Notes 4, 20 and 21.
+
+🟢 Published route (Online Methods, m1A-ID-seq): poly(A)+ RNA is fragmented to ~150 nt with NEB magnesium fragmentation buffer and ethanol-precipitated; denatured RNA is incubated with anti-m1A antibody (MBL D345-3) in IPP buffer overnight at 4 °C, captured on Protein A/G UltraLink resin, washed (IPP, low-salt, high-salt, TEN) and eluted competitively with 3 mg/mL N1-methyladenosine, then phenol–chloroform extracted and ethanol precipitated. For the (+) demethylase sample, ~10 ng IP RNA is treated with purified **AlkB** (protein:RNA 2:1) in MES pH 6.5 with Fe(II), 2-ketoglutarate, ascorbate and RNase inhibitor, 2 h at 37 °C, quenched with EDTA and re-purified. Input, IP and (+) demethylase RNA are reverse transcribed with **AMV and random primers** (0.2 mM each dNTP, 10 mM MgCl₂, 42 °C 1 h) and made into libraries with the **NEBNext Ultra RNA Library Prep Kit for Illumina (E7530, unstranded)**. Random primers are used for both first- and second-strand synthesis, so the exact RT-stop positions are lost; the m1A signal is IP enrichment plus loss after demethylation. Sequencing: HiSeq 2500, paired-end 2 × 100.
+
+(The text twin renders the µ prefix as m in several amounts, e.g. "50 mg poly(A)+ RNA" and "283 mM" Fe(II); this is an extraction artefact, and the model carries no amounts from those lines.)
+
+🟢 The chapter §3.7 gives the same route with the kit split into its parts: random hexamers + AMV, NEBNext mRNA Second Strand Synthesis Module, AMPure XP cleanup, end repair and adaptor ligation with the NEBNext Ultra DNA Library Prep Kit, AMPure cleanup, PCR with the same kit, AMPure cleanup, HiSeq 2500 2 × 100. Note 4 states other suppliers' kits may be used. This is a later detailed protocol of the same chemistry, not a conflict with the published E7530 statement.
+
+🟡 Standard vendor chemistry (2026-12-20 rule): the NEBNext loop adaptor with its dU, USER opening, NEBNext Universal PCR Primer and Index Primer, and the TruSeq read sites are drawn inferred from the NEB E7335 component orders. Neither source reports the index member, so the i7 window is a placeholder and the index read is marked unassigned. The GEO sample records add that two artificial 5′ bases added during library construction were trimmed computationally; the model does not assign their origin.
+
+The page now shows the untreated wild-type HEK293T IP library (GSM1906563) from fragmented poly(A)+ RNA through IP, AMV RT, second strand, end prep, adaptor ligation, USER, PCR and paired-end readout, with the demethylated library (GSM1906565) and the 28S AMV comparison as closed views. The SI footer DOI misprint (nbt.2040) is declared as a source discrepancy on the page.

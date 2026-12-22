@@ -18,7 +18,7 @@ TITLE="sci-CAR-seq — joint combinatorial RNA and ATAC profiling"
 NOTES="01_sci-car-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1126/science.aau0730">Cao et al., <i>Science</i> (2018)</a>.'
 SUMMARY="One intact nucleus receives a barcoded poly(dT) RT primer and a separately barcoded Tn5 adapter in the first plate; FACS redistribution supplies a second well index while RNA and ATAC aliquots become separate libraries."
-CAVEAT=("<b>Source scope and inferred adapter sequences.</b> Step order, reagents, conditions, the RT primer (Read 1 partial arm, 8-N UMI, 10-bp RT index, T30VN), the RNA and ATAC P5/P7 PCR primers, the cycle numbers and the RNA read recipe come from the published Supplementary Materials (Materials and Methods, &#8216;Sample processing for cultured cells&#8217;, pp. 16&#8211;18); the article&#8217;s Fig. 1 legend assigns each identifier to a read. The supplementary table workbook (Tables S1&#8211;S13) holds analysis results, not oligos. Dotted segments remain inferred: the mosaic end of the &#8216;i7 only TDE1&#8217; adaptor on the RNA cDNA end (the P7 primer establishes only S7), the interior of the &#8216;indexed TDE1&#8217; ATAC transposons, which follows the Amini 2014 Table 4 architecture (connector, 8-nt index, extended mosaic end) because the article attributes transposase-complex preparation to that reference; the ATAC P5/P7 primers establish only the S5/S7 ends. ATAC libraries were read 51 + 51 with a custom recipe and &#8216;custom primers as previously described&#8217; (Cusanovich 2018, Methods p. 8). The predecessor specifies 50-base mates and both classes of barcode. Sci-CAR specifies 51-base mates. Its exact primer contacts remain inferred and index-read cycle counts are unassigned. "
+CAVEAT=("<b>Source scope and inferred adapter sequences.</b> Step order, reagents, conditions, the RT primer (Read 1 partial arm, 8-N UMI, 10-bp RT index, T30VN), the RNA and ATAC P5/P7 PCR primers, the cycle numbers and the RNA read recipe come from the published Supplementary Materials (Materials and Methods, &#8216;Sample processing for cultured cells&#8217;, pp. 16&#8211;18); the article&#8217;s Fig. 1 legend assigns each identifier to a read. The supplementary table workbook (Tables S1&#8211;S13) holds analysis results, not oligos. Dotted segments remain inferred: the mosaic end of the &#8216;i7 only TDE1&#8217; adaptor on the RNA cDNA end (the P7 primer establishes only S7), the interior of the &#8216;indexed TDE1&#8217; ATAC transposons, which follows the Amini 2014 Table 4 architecture (connector, 8-nt index, extended mosaic end) because the article attributes transposase-complex preparation to that reference; the ATAC P5/P7 primers establish only the S5/S7 ends. ATAC libraries were read 51 + 51 with a custom recipe and &#8216;custom primers as previously described&#8217; (Cusanovich 2018, Methods p. 8). The predecessor specifies 50-base mates and both classes of barcode. Sci-CAR specifies 51-base mates. Cusanovich 2018 Supplementary Table S12 prints the four custom sequencing primers (Amini-based) used here; neither paper prints the ATAC index-read cycle counts. "
         "The initial 72 °C holds are drawn as inferred local gap-fill transitions during the reported PCR programs. Local end crops show gap filling. The primer view pairs both printed 3′ arms on one representative filled target per modality. The insert sequence and native end-class occupancy remain unassigned. "
         "RNA and ATAC first-round indexes are chemically distinct but map to the same first well; their second-round PCR indexes (carried by both PCR primers of each branch) likewise map to the same FACS well. "
         "<b>Variants not drawn:</b> PFA-fixed mouse-kidney nuclei are reverse-crosslinked (SDS, proteinase K, 65 &#176;C 16 h) after sorting and split before second-strand synthesis, which is then done on the AMPure-purified RNA portion only; &#8216;sci-RNA-seq only&#8217; and &#8216;sci-ATAC-seq only&#8217; control branches. "
@@ -47,17 +47,27 @@ AMINI = "Amini 2014 Supplementary Table 4 (doi:10.1038/ng.3119), cited by Cao 20
 # S7 + connector B + 8-nt index + extension B + ME.
 CONNECTOR_A="TCCACGC"; EXT_A="GCGATCGAGGACGGC"
 CONNECTOR_B="CTGTCCCTGTCC"; EXT_B="CACCGTCTCCGCCTC"
+# Cusanovich et al. 2018 Nature 555:538 (PMC5866720), Supplementary Table S12, is ref 29,
+# which Cao 2018 cites for the ATAC "custom primers" and recipe.  Its "Sequencing Primers"
+# sheet prints all four custom primers and its "Trasposon Oligos" sheet reprints the Amini
+# indexed transposon oligos.  Its P5/P7 PCR-primer sheets use the same layouts as the
+# sci-CAR primers, P5-[Barcode]-TCGTCGGCAGCGTC and P7-[Barcode]-GTCTCGTGGGCTCGG, with
+# 10-nt barcodes.
+CUSANOVICH = ("Cusanovich 2018 Supplementary Table S12 (doi:10.1038/nature25981, PMC5866720), "
+              "cited by Cao 2018 (ref 29) for the ATAC custom sequencing primers")
+PCR_INDEX_NT = 10
 ATAC_R1=EXT_A+nx.ME
 ATAC_R2=EXT_B+nx.ME
 ATAC_PRIMERS=(
- sp.custom("Read 1","extended mosaic end A (inferred)",ATAC_R1,AMINI),
- sp.custom("Index 1 (i7)","reverse complement of extended mosaic end B (inferred)",revcomp(ATAC_R2),AMINI),
- sp.custom("Index 2 (i5)","reverse complement of extended mosaic end A (derived, inferred)",revcomp(ATAC_R1),AMINI+"; derived as the reverse complement of Read 1"),
- sp.custom("Read 2","extended mosaic end B (inferred)",ATAC_R2,AMINI),
+ sp.custom("Read 1","Read 1 sequencing primer (extended mosaic end A)",ATAC_R1,CUSANOVICH),
+ sp.custom("Index 1 (i7)","Index 1 sequencing primer (reverse complement of extended mosaic end B)",revcomp(ATAC_R2),CUSANOVICH),
+ sp.custom("Index 2 (i5)","Index 2 sequencing primer (reverse complement of extended mosaic end A)",revcomp(ATAC_R1),CUSANOVICH),
+ sp.custom("Read 2","Read 2 sequencing primer (extended mosaic end B)",ATAC_R2,CUSANOVICH),
 )
 
 def _pcr_index(name,feat):
- return seg(name,"[PCR index; length unassigned]","cbc",placeholder=True,feature=feat)
+ """10-nt PCR-well index: inferred from the RNA 10/10 index cycles and the ref 29 plates."""
+ return seg(name,"N"*PCR_INDEX_NT,"cbc",placeholder=True,inferred=True,feature=feat)
 
 def rna_library():
  i5=feature("rna_pcr_i5","cell_barcode","combinatorial",group="cell_id",part="FACS/PCR well (i5)",whitelist="published sci-CAR PCR plate")
@@ -69,7 +79,7 @@ def rna_library():
   seg("oligo(dT) and 3-prime cDNA tag","X"*38,placeholder=True),
   seg("unindexed Tn5 mosaic end",nx.ME_RC,"me",inferred=True),
   seg("Tn5 adaptor S7 (P7 primer 3' end)",nx.S7_RC,"s7"),
-  Segment("RNA PCR i7'","[PCR i7; length unassigned]","cbc",True,feature=i7),
+  Segment("RNA PCR i7'","N"*PCR_INDEX_NT,"cbc",True,inferred=True,feature=i7),
   seg("P7'",il.P7_RC,"p7")],name="sci-CAR RNA library")
  primers=(sp.TRUSEQ["R1"],sp.NEXTERA["I1"],sp.TRUSEQ["I2"],sp.NEXTERA["R2"])
  errors=sp.verify(lib,primers)
@@ -88,7 +98,7 @@ def atac_library():
   seg("ME'",nx.ME_RC,"me",inferred=True),seg("extension B'",revcomp(EXT_B),"r1",inferred=True),
   Segment("Tn5 well index (P7 side)'","B"*8,"cbc",True,inferred=True,feature=tn5_b),
   seg("connector B'",revcomp(CONNECTOR_B),"r3",inferred=True),seg("S7' (P7 primer 3' end)",nx.S7_RC,"s7"),
-  Segment("ATAC PCR i7'","[PCR i7; length unassigned]","cbc",True,feature=i7),
+  Segment("ATAC PCR i7'","N"*PCR_INDEX_NT,"cbc",True,inferred=True,feature=i7),
   seg("P7'",il.P7_RC,"p7")],name="sci-CAR ATAC library")
  errors=sp.verify(lib,ATAC_PRIMERS)
  if errors: raise ValueError("invalid sci-CAR ATAC library: "+"; ".join(errors))
@@ -96,7 +106,7 @@ def atac_library():
 
 RNA,RNA_P=rna_library()
 ATAC,ATAC_P=atac_library()
-FINAL_LIBRARIES=(("RNA library",RNA,RNA_P,"INFERRED — the cDNA-end mosaic end (vendor 'i7 only TDE1' adaptor) ; physical PCR-index lengths remain unassigned; P5/P7 primers, Read 1 arm, 8-N UMI and 10-bp RT index follow the published Supplementary Materials (pp. 16-17).","Fig. 1 legend: Read 1 covers the UMI and RT barcode, Index 2 the i5 PCR index, Index 1 the i7 PCR index and Read 2 the cDNA."),("ATAC library",ATAC,ATAC_P,"INFERRED — transposon interior (connector, Tn5 index, extended mosaic end) follows Amini 2014 Table 4 (the cited transposase-complex method); the supplementary materials call it 'indexed TDE1 enzyme (Illumina)' without bases. S5/S7 ends follow the printed PCR primers (Supplementary Materials p. 18).","Fig. 1 legend: Reads 1 and 2 cover genomic DNA; Index 1 and Index 2 each cover a Tn5 barcode and a PCR barcode."))
+FINAL_LIBRARIES=(("RNA library",RNA,RNA_P,"INFERRED — the cDNA-end mosaic end (vendor 'i7 only TDE1' adaptor) and the 10-nt PCR-index windows (RNA 10/10 index cycles; ref 29 plates); P5/P7 primers, Read 1 arm, 8-N UMI and 10-bp RT index follow the published Supplementary Materials (pp. 16-17).","Fig. 1 legend: Read 1 covers the UMI and RT barcode, Index 2 the i5 PCR index, Index 1 the i7 PCR index and Read 2 the cDNA."),("ATAC library",ATAC,ATAC_P,"INFERRED — transposon interior (connector, Tn5 index, extended mosaic end) follows Amini 2014 Table 4 (the cited transposase-complex method); the supplementary materials call it 'indexed TDE1 enzyme (Illumina)' without bases. S5/S7 ends follow the printed PCR primers (Supplementary Materials p. 18).","Fig. 1 legend: Reads 1 and 2 cover genomic DNA; Index 1 and Index 2 each cover a Tn5 barcode and a PCR barcode."))
 # Supplementary Materials p. 17 (and GEO GSE117089): RNA "Read 1: 18 cycles, Read 2: 52 cycles, Index 1: 10
 # cycles, Index 2: 10 cycles" (NextSeq V2 75-cycle kit); ATAC p. 18 "paired end 51 bp
 # reads with index reads that covered both the Tn5 barcode and the library amplification
@@ -110,7 +120,10 @@ def population(*, copied=False, tagged=False, ds=False, rna_tagged=False):
  sc=Scene()
  dna=[seg("genomic DNA","[chromatin DNA]",placeholder=True)]
  if tagged:
-  dna=[seg("first-well Tn5 barcode; native adapter length unassigned","[Tn5 barcode]","cbc",placeholder=True,feature=ATAC1),*dna]
+  # P5-side indexed transposon, Amini 2014 / Cusanovich 2018 Table S12 architecture.
+  dna=[seg("Tn5 adaptor S5",nx.S5,"s5",inferred=True),seg("connector A",CONNECTOR_A,"r2",inferred=True),
+       seg("first-well Tn5 index (P5 side)","N"*8,"cbc",placeholder=True,inferred=True,feature=ATAC1),
+       seg("extension A",EXT_A,"r1",inferred=True),seg("ME",nx.ME,"me",inferred=True),*dna]
  sc.strand("dna",dna,label="independent ATAC population; native strand ends/gaps unassigned")
  sc.strand("rna",[seg("native RNA; fate through lysis/cleanup unassigned","[RNA]",placeholder=True)],label="RNA population")
  if copied:
@@ -218,11 +231,11 @@ def _mixed_end_drawing(ends):
 
 SHOW_READ_CONTENT=False
 READ_SPECS={
- "RNA library":(sp.read_spec("Read 1",18,"N8 UMI + RT-well N10 barcode","extract"),sp.read_spec("Index 1 (i7)",10,"PCR-well i7; physical length unassigned","extract"),sp.read_spec("Index 2 (i5)",10,"PCR-well i5; physical length unassigned","extract"),sp.read_spec("Read 2",52,"RNA-derived cDNA","include")),
- "ATAC library":(sp.read_spec("Read 1",51,"genomic DNA; primer geometry conditional","include"),sp.read_spec("Index 1 (i7)","unassigned","Tn5 + PCR-well barcodes; custom recipe unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","Tn5 + PCR-well barcodes; custom recipe unassigned","undetermined"),sp.read_spec("Read 2",51,"genomic DNA; primer geometry conditional","include"))}
+ "RNA library":(sp.read_spec("Read 1",18,"N8 UMI + RT-well N10 barcode","extract"),sp.read_spec("Index 1 (i7)",10,"PCR-well i7 (10 nt, inferred)","extract"),sp.read_spec("Index 2 (i5)",10,"PCR-well i5 (10 nt, inferred)","extract"),sp.read_spec("Read 2",52,"RNA-derived cDNA","include")),
+ "ATAC library":(sp.read_spec("Read 1",51,"genomic DNA; primer geometry conditional","include"),sp.read_spec("Index 1 (i7)","unassigned","Tn5 + PCR-well barcodes; index cycle count not printed (custom recipe, ref 29)","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","Tn5 + PCR-well barcodes; index cycle count not printed (custom recipe, ref 29)","undetermined"),sp.read_spec("Read 2",51,"genomic DNA; primer geometry conditional","include"))}
 READ_SPECS_NOTE=("The published Supplementary Materials specify the RNA mask and 51 bases from each ATAC mate. "
-                 "The cited Cusanovich method uses 50-base mates. Sci-CAR index acquisition is reported; "
-                 "its index cycles and precise native sequencing-primer configuration remain open.")
+                 "The cited Cusanovich method uses 50-base mates and prints the four custom sequencing "
+                 "primers (Table S12). Neither paper prints the ATAC index-read cycle counts.")
 
 
 def protocol_graph():
@@ -279,7 +292,7 @@ def protocol_graph():
  rwaste=g.product("rna_tn5_waste","candidate non-library cDNA tagmentation products",MaterialKind.MOLECULAR)
  g.react("tagment_rna","Tagment second-strand cDNA",StepKind.TAGMENTATION,((rna,InputRole.TEMPLATE),(rna_transposome,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(tagged_rna,rwaste)); g.mark_terminal(Terminal(rwaste.id, Disposition.UNRESOLVED, 'Candidate RNA-side products lacking the RT-primer end remain in the RNA PCR pool. The end-class calculation does not establish absence of amplification or physical removal.'))
  # Only the RNA-directed aliquot receives the source SDS/BSA/P7 incubation.
- p7=g.input("p7","P7-[i7]-S7, printed PCR reverse primer",MaterialKind.OLIGO,state=Construct([seg("P7",il.P7),seg("PCR i7; length unassigned","[i7]","cbc",placeholder=True,feature=feature("pcr_i7","cell_barcode","combinatorial",group="cell_id",part="FACS well i7")),seg("S7",nx.S7)],name="sci-CAR P7 primer"),source=SM)
+ p7=g.input("p7","P7-[i7]-S7, printed PCR reverse primer",MaterialKind.OLIGO,state=Construct([seg("P7",il.P7),seg("PCR i7","N"*PCR_INDEX_NT,"cbc",placeholder=True,inferred=True,feature=feature("pcr_i7","cell_barcode","combinatorial",group="cell_id",part="FACS well i7")),seg("S7",nx.S7)],name="sci-CAR P7 primer"),source=SM)
  release=g.input("rna_release","0.4 µL 1% SDS, 0.4 µL BSA; 55 °C 15 min with P7 primer",MaterialKind.CONDITION,source=SM)
  released=g.product("rna_released","RNA-directed mixture after transposase release",MaterialKind.MOLECULAR,state=tagged_rna.state)
  g.react("release_rna_tn5","Release Tn5 with SDS/BSA and P7",StepKind.THERMAL_TREATMENT,((tagged_rna,InputRole.TEMPLATE),(p7,InputRole.STRUCTURAL),(release,InputRole.CONDITION)),(released,),changes_molecule=False)
@@ -292,7 +305,7 @@ def protocol_graph():
                    MaterialKind.OLIGO, state=p7.state, source=SM)
  g.declare_reviewed_scope(("atac_p7",), SM)
  for prefix,template,library,primers,arm,ratio,anneal,gap in (("rna",quenched,RNA,RNA_P,il.TRUSEQ_READ1,"0.8×",66,5),("atac",atac,ATAC,ATAC_P,nx.S5,"1×",63,3)):
-  f=g.input(prefix+"_p5","printed indexed P5 primer",MaterialKind.OLIGO,state=Construct([seg("P5",il.P5),seg("PCR i5; length unassigned","[i5]","cbc",placeholder=True,feature=feature(prefix+"_pcr_i5","cell_barcode","combinatorial",group="cell_id",part="FACS/PCR well (i5)")),seg("source forward primer arm",arm)],name=prefix+" indexed P5 primer"),source=SM)
+  f=g.input(prefix+"_p5","printed indexed P5 primer",MaterialKind.OLIGO,state=Construct([seg("P5",il.P5),seg("PCR i5","N"*PCR_INDEX_NT,"cbc",placeholder=True,inferred=True,feature=feature(prefix+"_pcr_i5","cell_barcode","combinatorial",group="cell_id",part="FACS/PCR well (i5)")),seg("source forward primer arm",arm)],name=prefix+" indexed P5 primer"),source=SM)
   pol=g.input(prefix+"_polymerase",f"NEBNext High-Fidelity 2× PCR Master Mix; 72 °C {gap} min, 18–22 cycles, {anneal} °C anneal",MaterialKind.CATALYST,source=SM)
   reverse_primer = p7 if prefix == "rna" else atac_p7
   ports=((f,InputRole.STRUCTURAL),(reverse_primer,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))

@@ -25,7 +25,7 @@ The spatial coordinate is installed during reverse transcription, before cDNA le
 
 - Slide attachment chemistry and the strand left on the slide are not printed in CG000239 Rev F.
 - qPCR is represented as a consumed 1 µL analytical aliquot with its cycle-selection role; its complete fluorescence/threshold reaction is outside the native graph.
-- First-cycle geometry for the cDNA amplification after KOH transfer remains unassigned. The Rev F sample-index PCR now derives a representative route from the printed fork, as described below.
+- 🟡 2026-12-20: the Rev F overview figure (CG000239 Rev F .pdf.txt lines 1270–1296) draws the capture strand with its Read 1 end on the slide, which supports the inferred second-strand transfer. The cDNA amplification after KOH transfer (Rev F and the Rev A handoff) now has a strand contact: the forward PN-2000089 primer pairs with the 3′ partial Read 1 complement of that strand, and the reverse primer pairs with the copy of the TSO end. 10x does not disclose the attachment chemistry. The Rev F sample-index PCR now derives a representative route from the printed fork, as described below.
 
 ## 5. Native graph migration, 2026-10-18
 

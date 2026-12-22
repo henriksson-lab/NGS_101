@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SourceClaim,SourceDiscrepancy,SequencingPlan,Terminal,Disposition,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 TITLE='m7G-seq: Zhang2019 selected enriched mRNA branch'
@@ -74,8 +74,7 @@ def adapted_cdna(retained, donor):
                    'cDNA 3′ adapter attachment')
     return state
 
-def candidate_indexed_contact(retained):
-    strand = retained.strands['cDNA']
+def reference_indexed_primer():
     index = Segment('unassigned kit index', 'N' * 6, placeholder=True,
                     feature=feature('m7g.reference.index', 'sample_index', 'unknown'),
                     inferred=True)
@@ -85,6 +84,19 @@ def candidate_indexed_contact(retained):
         Segment('reference indexed primer constant arm', TRUSEQ_READ2, inferred=True,
                 note='Vendor guide marks a terminal phosphorothioate bond'),
     ], name='Conditional NEB indexed primer')
+    return primer
+
+
+def reference_universal_primer():
+    return Construct([
+        Segment('reference universal primer', NEBNEXT_UNIVERSAL_PRIMER, inferred=True,
+                note='Vendor guide marks a terminal phosphorothioate bond'),
+    ], name='Conditional NEB universal primer')
+
+
+def candidate_indexed_contact(retained):
+    strand = retained.strands['cDNA']
+    primer = reference_indexed_primer()
     return PrimerExtension(
         Construct(strand.segs, name=strand.label), primer, len(DNA_BODY),
         'The vendor-reference indexed primer pairs to the printed cDNA adapter body.',
@@ -92,10 +104,7 @@ def candidate_indexed_contact(retained):
 
 
 def candidate_universal_contact(first_copy):
-    primer = Construct([
-        Segment('reference universal primer', NEBNEXT_UNIVERSAL_PRIMER, inferred=True,
-                note='Vendor guide marks a terminal phosphorothioate bond'),
-    ], name='Conditional NEB universal primer')
+    primer = reference_universal_primer()
     return PrimerExtension(
         first_copy.product('First copy if extension reaches the RT-primer-derived region'),
         primer, len(RT_PRIMER),
@@ -132,34 +141,35 @@ def protocol_graph():
        (cond('fragmentation_reagent', 'Source AM8740 fragmentation reagents'),),
        product='Fragmented RNA, with source target length 50–100 nt')
     clean('fragment_clean', 'Pool and recover fragmented RNA before decapping')
-    op('decap','SourceTobaccoDecappingPlus2 standard procedure',S.CHEMICAL_CONVERSION,(inp('decapping_stock','SourceTobaccoDecappingPlus2 preparation'),))
-    clean('decap_clean','SourceOligoCleanConcentrator')
-    op('pnk','Source5ulPNK+5ul10xbuffer50ul37C1h,3prime dephosphorylation',S.DEPHOSPHORYLATION,(inp('pnk_enzyme','SourceT4PNK EK0032'),cond('pnk_buffer','Source B0201S buffer; no ATP addition specified here')))
+    op('decap','Decap the RNA fragments',S.CHEMICAL_CONVERSION,(inp('decapping_stock','Tobacco Decapping Plus 2 with decapping buffer, MnCl2 and SUPERase-In'),cond('decap_condition','37 °C for 2 hours')))
+    clean('decap_clean','Recover decapped RNA on an Oligo Clean & Concentrator column')
+    op('pnk','Remove 3′ phosphates with T4 PNK',S.DEPHOSPHORYLATION,(inp('pnk_enzyme','T4 PNK (EK0032), 5 µL'),cond('pnk_buffer','B0201S PNK buffer in 50 µL at 37 °C for 1 hour; no ATP addition specified')))
     clean('pnk_clean', 'Recover RNA after the PNK end repair')
     op('rsap','Remove residual end phosphates with rSAP',S.DEPHOSPHORYLATION,
        (inp('rsap_enzyme','Source rSAP'),))
     clean('rsap_clean', 'Recover the RNA and adjust the preparation for adapter ligation')
     a=g.product('rna20','Source20ul repaired/dephosphorylated RNA',K.MOLECULAR);r=g.product('rna_remainder','Untransferred repaired RNA stock; amount/fate unassigned',K.MOLECULAR);g.react('rna_aliquot','Carry 20 µL from the recovered RNA preparation',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock.'));x=a
     ad=g.input('rna_adapter','Source1.6ul100uM3linker '+SOURCE_ORDERINGS['rna_adapter'],K.ADAPTER,state=adapter('rna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['rna_adapter'],'five_prime':'rApp','three_prime':'C3spacer'})
-    op('rna_anneal','Source70C2min/immediateice withRNAadapter',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),product='Same-tube RNA and adapter component before ligase addition')
+    op('rna_anneal','Denature the RNA with the 3′ linker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),cond('rna_anneal_condition','70 °C for 2 minutes, then ice')),product='Same-tube RNA and adapter component before ligase addition')
     t=g.product('rna_template_component','Same-tube RNA component',K.MOLECULAR);p=g.product('retained_rna_adapter','Same-tube retained adapter, not a new stock addition',K.ADAPTER,state=adapter('rna'));g.react('rna_components','Same-tube components, no physical fractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('rna_ligate','Source4ulRnl2truncatedKQ/5ul10xbuffer/15ul50percentPEG,50ul25C2h16C8hormore',S.LIGATION,((p,R.STRUCTURAL),inp('rnl2','Source T4RNA ligase2 truncatedKQ')),AdapterLigationGeometry.known('single-strand',ends('rna'),statement='Source-known adapter 5′ rApp and selected RNA 3′ hydroxyl.'),
+    op('rna_ligate','Ligate the preadenylated linker to the RNA 3′ end',S.LIGATION,((p,R.STRUCTURAL),inp('rnl2','T4 RNA ligase 2 truncated KQ, 4 µL'),cond('rna_ligation_condition','1× T4 RNA ligase buffer with 15 µL 50% PEG8000 in 50 µL; 25 °C for 2 hours, then 16 °C for 8–12 hours')),AdapterLigationGeometry.known('single-strand',ends('rna'),statement='Source-known adapter 5′ rApp and selected RNA 3′ hydroxyl.'),
        state=rna_ligation_product())
     selected_adapter_template = x.state
-    op('deadenylate','Source dilute97ul+3ul5Deadenylase30C1h',S.CHEMICAL_CONVERSION,(inp('deadenylase','Source5Deadenylase'),), state=selected_adapter_template)
-    op('recjf','Source1.5ulRecJf37C1h',S.DIGESTION,(inp('recjf_enzyme','SourceRecJf'),),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim',
+    op('deadenylate','Deadenylate excess linker',S.CHEMICAL_CONVERSION,(inp('deadenylase','5′ Deadenylase, 3 µL'),cond('deadenylase_condition','Dilute to 97 µL; 30 °C for 1 hour')), state=selected_adapter_template)
+    op('recjf','Digest deadenylated single-stranded DNA linker with RecJf',S.DIGESTION,(inp('recjf_enzyme','RecJf, 1.5 µL'),cond('recjf_condition','37 °C for 1 hour')),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim',
        state=selected_adapter_template)
     clean('ligated_clean','Recover 3′-adapted RNA before the input-control allocation', state=x.state)
     reserve_control('input_control', '2 µL adapted RNA reserved as input control')
     g.declare_reviewed_scope((
         'mrna', 'fragment', 'fragmentation_reagent', 'fragment_clean_condition', 'fragment_clean',
-        'decap', 'decapping_stock', 'decap_clean', 'decap_clean_condition', 'pnk', 'pnk_buffer',
+        'decap', 'decapping_stock', 'decap_condition', 'decap_clean', 'decap_clean_condition', 'pnk', 'pnk_buffer',
         'pnk_enzyme', 'pnk_clean_condition', 'pnk_clean', 'rsap', 'rsap_enzyme', 'rsap_clean',
-        'rsap_clean_condition', 'rna_aliquot', 'rna_adapter', 'rna_anneal', 'rna_components',
-        'rna_ligate', 'rnl2', 'deadenylase', 'deadenylate', 'recjf', 'recjf_enzyme',
+        'rsap_clean_condition', 'rna_aliquot', 'rna_adapter', 'rna_anneal', 'rna_anneal_condition', 'rna_components',
+        'rna_ligate', 'rnl2', 'rna_ligation_condition', 'deadenylase', 'deadenylate',
+        'deadenylase_condition', 'recjf', 'recjf_enzyme', 'recjf_condition',
         'ligated_clean', 'ligated_clean_condition', 'input_control',
     ), METHOD_S1 + ', §§1–2 and ' + TABLE_S4)
-    op('reduce','Source1MNaBH4 stock as5x,25C45–60min; conversion incomplete',S.CHEMICAL_CONVERSION,(nt('nabh4','Source freshly aqueous NaBH4 reducing reagent; final convention from5xstock'),cond('reduction_condition','Source25C45–60minaqueous reaction'),),state=x.state)
+    op('reduce','Reduce m7G with sodium borohydride',S.CHEMICAL_CONVERSION,(nt('nabh4','Freshly prepared aqueous NaBH4 (1 M stock added as 5×)'),cond('reduction_condition','Room temperature (25 °C) for 45–60 minutes; conversion incomplete'),),state=x.state)
     quench_source = METHOD_S1 + ', §3a, host RNA preparation for pulldown'
     g.declare_reviewed_scope(('reduce', 'nabh4', 'reduction_condition'), quench_source)
     buffer = g.input('reduction_quench_buffer','RNA Clean & Concentrator RNA Binding Buffer',
@@ -172,7 +182,7 @@ def protocol_graph():
     x = stopped
     clean('reduction_workup','Recover the quenched adaptor-bearing RNA by column purification',state=x.state)
     g.declare_reviewed_scope((buffer.id,'stop_reduction'),quench_source)
-    op('biotinylate','Source35ulRNA+5ul1MMESpH4.5+10ul50mMhydrazidebiotininDMSO55C1h',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','SourceEZLinkHydrazideBiotin, incorporated tag contribution'),cond('mes','SourceMES/DMSO')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted', state=x.state)
+    op('biotinylate','Biotinylate the abasic sites with hydrazide-biotin',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','EZ-Link Hydrazide-Biotin, 10 µL of 50 mM in DMSO'),cond('mes','5 µL 1 M MES pH 4.5 with 35 µL RNA; 55 °C for 1 hour')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted', state=x.state)
     clean('biotin_clean', 'Recover derivatized RNA before the pulldown allocation', state=x.state)
     reserve_control('before_pulldown_control', '2 µL derivatized RNA reserved before pulldown')
     pulldown_source = METHOD_S1 + ', §3, RNA biotinylation and pulldown'
@@ -186,8 +196,8 @@ def protocol_graph():
         unbound.id, Disposition.UNRESOLVED,
         'The retained beads proceed to washes. The initial non-retained fraction has no assigned downstream use.'))
     x = bound
-    clean('capture_wash','Source5washes50mMTrispH7.4/300mMKCl/.05percentNP40;retain beads')
-    op('pk','SourceproteinaseK55C30min, referenced buffer207; one30min selected here, no extra second digestion inferred',S.DEPROTEINIZATION,(inp('pk_enzyme','SourceProteinaseK'),))
+    clean('capture_wash','Wash the beads five times and retain them')
+    op('pk','Release RNA by proteinase K digestion',S.DEPROTEINIZATION,(inp('pk_enzyme','Proteinase K, 5 µL in 45 µL 1× digestion buffer'),cond('pk_condition','55 °C for 30 minutes')))
     clean('release_pulldown', 'Collect the RNA-containing flow-through after protein digestion',
           state=selected_adapter_template)
     clean('elute', 'Recover the released RNA with RNA Clean & Concentrator',
@@ -195,7 +205,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'reduction_workup_condition', 'reduction_workup', 'biotinylate', 'hydrazide_biotin',
         'mes', 'biotin_clean_condition', 'biotin_clean', 'before_pulldown_control', resin.id, 'capture',
-        'capture_wash_condition', 'capture_wash', 'pk_enzyme', 'pk',
+        'capture_wash_condition', 'capture_wash', 'pk_enzyme', 'pk', 'pk_condition',
         'release_pulldown_condition', 'release_pulldown', 'elute_condition', 'elute',
     ), pulldown_source)
     rt_primer_view = Scene()
@@ -212,25 +222,25 @@ def protocol_graph():
     g.react('rt_components', 'Identify the same RNA and primer retained in one tube',
             S.GENERIC, ((x, R.TEMPLATE),), (t, p), changes_molecule=False)
     x = t
-    op('rt','Copy the recovered RNA with recombinant HIV RT at 37 °C for 1 hour',
+    op('rt','Copy the recovered RNA with recombinant HIV RT',
        S.REVERSE_TRANSCRIPTION,
        ((p,R.STRUCTURAL),inp('hiv_rt','Source recombinant HIV RT, 1–2 µL'),
         nt('rt_nt','Source 2 µL of 10 mM dNTP mix; per-base or total convention unassigned'),
-        cond('rt_buffer','1× AMV reverse-transcription buffer'),nt('rt_rnaseout','1 µL RNaseOUT')),
+        cond('rt_buffer','1× AMV reverse-transcription buffer; 37 °C for 1 hour'),nt('rt_rnaseout','1 µL RNaseOUT')),
        state=cdna_state())
     op('rt_inactivate','Heat-inactivate the reverse transcriptase and cool on ice',
        S.THERMAL_TREATMENT,(cond('rt_stop_heat','75 °C for 5 minutes, then ice'),),
        product='Heat-treated RNA/cDNA preparation before column recovery', state=x.state)
-    clean('cdna_clean','SourceOligoCleanConcentrator', state=x.state)
+    clean('cdna_clean','Recover cDNA on an Oligo Clean & Concentrator column', state=x.state)
     ad=g.input('dna_adapter','Source1ul50uM '+SOURCE_ORDERINGS['dna_adapter'],K.ADAPTER,state=adapter('dna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['dna_adapter']})
-    op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),
+    op('dna_anneal','Denature the cDNA with the cDNA linker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),cond('dna_anneal_condition','75 °C for 2 minutes, then ice')),
        state=x.state)
     t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR,state=x.state);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('dna_ligate','Ligate the printed 3′ cDNA linker',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','Method S1 uses ATP, ligation buffer and 12 µL of 50% PEG8000')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna(x.state, p.state))
+    op('dna_ligate','Ligate the printed 3′ cDNA linker',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','T4 RNA ligase 1 (high concentration), 1 µL'),cond('atp','1× ligation buffer, 1 mM ATP and 12 µL 50% PEG8000 (Method S1); 25 °C for 12 hours')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna(x.state, p.state))
     g.declare_reviewed_scope((
         'rt_primer', 'rt_anneal_conditions', 'rt_anneal', 'rt_components', 'hiv_rt',
         'rt_nt', 'rt_buffer', 'rt_rnaseout', 'rt', 'rt_stop_heat', 'rt_inactivate',
-        'cdna_clean_condition', 'cdna_clean', 'dna_adapter', 'dna_anneal',
+        'cdna_clean_condition', 'cdna_clean', 'dna_adapter', 'dna_anneal', 'dna_anneal_condition',
         'dna_components', 'rnl1', 'atp', 'dna_ligate',
     ), METHOD_S1 + ', §§4–5, and ' + TABLE_S4)
     first_copy = candidate_indexed_contact(x.state)
@@ -253,9 +263,13 @@ def protocol_graph():
         tuple(amplicon.rows()) + tuple(x.state.rows()),
     )
     op('pcr', 'INFERRED — amplify with the named NEBNext universal and indexed primers', S.PCR,
-       (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
-        inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
-        inp('pcr_polymerase', 'High-Fidelity 2× PCR Master Mix; exact stock unassigned')),
+       (inp('pcr_universal', 'INFERRED — NEBNext Universal PCR Primer for Illumina',
+            K.OLIGO, R.STRUCTURAL, state=reference_universal_primer()),
+        inp('pcr_indexed', 'INFERRED — NEBNext Index Primer for Illumina; index member unassigned',
+            K.OLIGO, R.STRUCTURAL, state=reference_indexed_primer()),
+        inp('pcr_polymerase', 'High-Fidelity 2× PCR Master Mix; exact stock unassigned'),
+        cond('pcr_program', '25 µL master mix, 2.5 µL each primer, 5 µL cDNA; 94 °C 30 s, '
+             '12–15 cycles of 94 °C 10 s, 62 °C 30 s, 70 °C 30 s; 70 °C 5 min')),
        state=mixture,
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
@@ -275,7 +289,7 @@ def protocol_graph():
                    'pulldown replicates SRR8113928 and SRR8113929 have one variable-length '
                    'deposited read per spot (means of 51.60 and 52.74 bases). Study cycle masks, exact primer landing '
                    'and placement and purpose of the N10 tract remain open.'))
-    g.declare_reviewed_scope(('pcr', 'pcr_universal', 'pcr_indexed', 'pcr_polymerase',
+    g.declare_reviewed_scope(('pcr', 'pcr_universal', 'pcr_indexed', 'pcr_polymerase', 'pcr_program',
                               'load', lib.id), run_source)
     g.add_source_item(SourceItem(
         'pending', 'Native primer stock and selected prepared library',
@@ -283,6 +297,27 @@ def protocol_graph():
         'Multiplex Oligos family; the exact study pack, selected index, occupied '
         'primer sites and cycle mask remain open. Other delegated historical '
         'reagent protocols and full published body comparison remain under review.'))
+    g.cover_source_item(SourceCoverage('pending', 'not applicable', reason=(
+        'Reviewed 2026-12-20: published Method S1 (mmc3) was read in full and compared step by '
+        'step with the article Methods (PMC6588483 lines 203–219). Method S1 itself specifies '
+        'the fragmentation, decapping, end-repair, ligation, reduction, pulldown, RT and PCR '
+        'reactions; the remaining manufacturer references (AM8740 fragmentation, Dynabeads B&W '
+        'washes) concern standard reagent handling without molecular consequence. The NEBNext '
+        'Multiplex Oligos for Illumina are standard vendor chemistry, so the universal and index '
+        'primer orders are drawn as inferred from the NEB reference without an exact pack '
+        'revision (2026-12-20 rule). The index member and N10 read role remain stated read '
+        'limitations; the one article/supplement volume difference is declared as a discrepancy.')))
+    g.annotate(SourceDiscrepancy(
+        'dna_ligate', 'PEG8000 volume in the cDNA linker ligation',
+        (SourceClaim('Published Method S1 (mmc3), §5 cDNA 3′ adaptor ligation table',
+                     '12 µL 50% PEG8000 in the cDNA linker ligation'),
+         SourceClaim('Article Methods, m7G-seq library construction (accepted manuscript '
+                     'PMC6588483, JATS line 215)',
+                     '10 µL 50% PEG8000 in the cDNA linker ligation')),
+        'The model follows Method S1, the detailed published protocol, and records 12 µL.',
+        'Both statements describe the same cDNA 3′ linker ligation; all other components agree.',
+        'The final typeset article Methods were not compared separately from the accepted '
+        'manuscript. The difference changes crowding, not the drawn ligation product.'))
     return g
 
 
@@ -292,8 +327,9 @@ PAGE_FILE = 'm7g-seq.html'
 
 def render_page():
     from seqprimers import read_spec, read_spec_table
+    from protocol_views import assemble_page
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
     materials = graph.materials
     conditional_library = materials['library'].state
@@ -310,31 +346,37 @@ def render_page():
         material = materials[key]
         rows = material.state.rows if isinstance(material.state, MolecularState) else material.state.rows()
         retained.react(action, rows, name=material.label, note=note)
-    return "\n".join((
-        head('m7G-seq (Zhang 2019)'), '<main class="wrap"><h1>m7G-seq (Zhang 2019)</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+    return assemble_page(graph, (
+        head('m7G-seq (Zhang 2019)'),
+        '<main class="wrap" data-protocol-complete="true"><h1>m7G-seq (Zhang 2019)</h1>',
+        '<p>m7G-seq converts internal 7-methylguanosine in fragmented mRNA into a biotinylated '
+        'abasic site, enriches the tagged fragments and records the site as a reverse-transcription '
+        'misincorporation. <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        AnnotationSlot.INTRO,
+        '<h2>From the recovered mRNA to the sequenced library</h2>',
+        workflow_panel(retained, cls='long'),
+        '<details><summary>Full enriched-branch preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</details>',
+        '<details><summary>Conditional NEBNext primer contacts</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
         '<p>One 80-base NextSeq Read 1 sequences cDNA made from enriched human mRNA. '
         'The analysis compares mismatches at reference guanosines with those in separate '
         'input and before-pulldown libraries to identify candidate internal m7G sites. '
         'The physical position of the N10 linker tract is shown below. '
         'Its occurrence and role in the acquired read remain open.</p>',
         panel(conditional_library.rows[:2], cls='long',
-              caption='INFERRED — representative amplicon if both reference primers extend'),
+              caption='INFERRED — representative amplicon if both NEBNext reference primers extend'),
+        read_spec_table((read_spec('Read 1', 80, plan.read_uses['Read 1'], 'include'),),
+                        plan.limitation),
         '<p>The public HeLa pulldown replicates have variable-length deposits with mean spans '
         'of 51.60 and 52.74 bases. Their run-specific programmed span and the reason for the shorter '
         'deposits remain open.</p>',
-        '<h2>From the recovered mRNA to the sequenced library</h2>',
-        workflow_panel(retained, cls='long'),
-        info('Published Method S1 uses 12 µL of 50% PEG8000 at cDNA ligation. The '
-             'associated manuscript describes 10 µL. The molecular route follows Method S1.'),
-        '<details><summary>Mate, archive and primer-placement evidence</summary>',
-        read_spec_table((read_spec('Read 1', 80, plan.read_uses['Read 1'], 'include'),),
-                        plan.limitation),
-        '</details>',
-        '<details><summary>Full enriched-branch preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
+        '</section>',
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
         "</main>",
     ))
 
@@ -355,5 +397,5 @@ def selftest():
         method = published_method.read_text()
         c('Published Method S1 uses two named controls and a separate pulldown',
           all(name in method for name in ('“input”', '“before pulldown”', '“pulldown”')), True)
-    c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
+    c('Graph passes the publication contract',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

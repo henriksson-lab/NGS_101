@@ -22,10 +22,14 @@ A=il.TRUSEQ_READ1;B=il.TRUSEQ_READ2
 ARC76=B+'N'*6;ARC77=revcomp(B);P5=il.NEBNEXT_UNIVERSAL_PRIMER;I7='ACATCG';P7=il.P7+I7+B
 F=Construct([Segment('ARC49',P5)])
 RPR=Construct([Segment('P7',il.P7),Segment('ARC84index',I7,'cbc',feature=feature('hyden_i7','sample_index','fixed')),Segment('ARC84arm',B)])
-TEMPLATE=Construct([Segment('ARC140',A),role('DNA downstream of hydrolyzed rNMP; random-primer extent unassigned'),Segment('opposite adapter arm',revcomp(B))],name='INFERRED — second-strand template')
+# The ARC76 random hexamer pairs with six genomic bases; their complement is copied
+# into the template top strand as the last genomic bases before the adapter arm.
+GENOMIC=role('captured genomic DNA downstream of the hydrolyzed rNMP')
+HEXAMER_SITE=Segment('genomic bases under the ARC76 random hexamer','N'*6,inferred=True)
+TEMPLATE=Construct([Segment('ARC140',A),GENOMIC,HEXAMER_SITE,Segment('opposite adapter arm',revcomp(B))],name='INFERRED — second-strand template')
 GEO=PCRGeometry.exact(TEMPLATE,PCRPrimer('ARC49',P5,len(A)),PCRPrimer('ARC84',P7,len(B)),statement='Source primer polymers and locally derived entry arms; entire genomic role preserved.')
-assert GEO.forward_hit.end==len(A) and GEO.reverse_hit.start==len(A)+len(TEMPLATE.segments[1])
-FINAL_LIBRARY=Construct(tuple(replace(s,inferred=True,top=s.top.upper() if s.feature else s.top) for s in (*F,TEMPLATE.segments[1],*complement_segments(tuple(RPR)))),name='INFERRED — ARC84 HydEn reference')
+assert GEO.forward_hit.end==len(A) and GEO.reverse_hit.start==len(A)+len(GENOMIC)+len(HEXAMER_SITE)
+FINAL_LIBRARY=Construct(tuple(replace(s,inferred=True,top=s.top.upper() if s.feature else s.top) for s in (*F,GENOMIC,HEXAMER_SITE,*complement_segments(tuple(RPR)))),name='INFERRED — ARC84 HydEn reference')
 FINAL_CAPTION='INFERRED — source ARC84 example, whole genomic interval retained between exact primer arms. No source study-index assignment or universal fragment length implied.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Source HiSeq2500 paired-end50; exact loaded run primers/index mask and selected experiment assignment remain unassigned.'
 SEQUENCING_ENDING = (
@@ -204,7 +208,7 @@ def render_page():
  )),
  '<details><summary>Second-strand adapter, source oligos and limits</summary>',
  info(CAVEAT),
- panel(g.materials['second_strand_adapter'].state.rows(), caption='Source ARC76/77 pairing; random N6 genomic contact remains unassigned.'),
+ panel(g.materials['second_strand_adapter'].state.rows(), caption='Source ARC76/77 pairing. The N6 end primes at random genomic positions; its six-base contact becomes the last genomic bases before the Read 2 arm.'),
  '<seq>',''.join('<p>'+row+'</p>' for row in oligos()),'</seq></details>',
  '</div>'))
 

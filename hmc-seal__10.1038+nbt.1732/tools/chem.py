@@ -9,7 +9,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, compl
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import TRUSEQ_P5_FULL
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_model import role
@@ -53,6 +53,7 @@ PCR_OLIGO_REFERENCE = (
     "1000537 and 1000538; Illumina 1000000002694 v00 p. 29."
 )
 LEGACY_PCR_2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
+GENOMIC_ADAPTER_OLIGO_1 = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
 TAG_SITE = "Representative native 5hmC site"
 
 
@@ -71,7 +72,7 @@ def selected_fragment(stage):
 
 def historical_primer_contact():
     # PMC3686501 Table 1, single-end phosphorylated adapter and SE_PCR2.1.
-    arm = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
+    arm = GENOMIC_ADAPTER_OLIGO_1
     junction = Segment('Candidate adapter next to insert-derived dA', 'A' + arm, inferred=True)
     paired = Segment('Candidate primer 2.1', LEGACY_PCR_2, inferred=True)
     reference = Scene()
@@ -187,7 +188,11 @@ def protocol_graph():
                       state=ligation_geometry.scenes[0], inferred=True, source=GUIDE)
     ligase = g.input("library_ligase", "DNA ligase", K.CATALYST)
     *insert_regions, junction_base = x.state.strands["top"].segs
-    adapter_arm = role("Illumina ChIP adapter arm, sequence unassigned", inferred=True)
+    # Standard Illumina genomic/ChIP adapter oligo 1 (5'-phosphorylated strand), as printed in
+    # Illumina 1000000002694 v00 p. 29 and PMC3686501 Table 1; drawn as inferred under the
+    # 2026-12-20 standard-vendor-chemistry rule. The study kit is the ChIP-Seq Sample Prep Kit.
+    adapter_arm = Segment("Illumina ChIP/genomic adapter oligo 1", GENOMIC_ADAPTER_OLIGO_1,
+                          inferred=True)
     product_view = Scene()
     product_view.strand("ligated", [*insert_regions, junction_base, adapter_arm],
                         label="INFERRED — selected genomic DNA-to-adapter strand")
@@ -317,24 +322,40 @@ def protocol_graph():
          recipe.id, "submit_library", submitted.id),
         SEQUENCING_METHOD)
     g.declare_reviewed_scope((instrument.id,), instrument_source)
-    g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
+    import seqprimers as sp
+    from illumina import TRUSEQ_READ1
+    final_library = Construct(tuple(amplicon.strands["top"].segs),
+                              name="INFERRED — conditional Primer 1.1/2.1 library copy")
+    read1 = sp.custom("Read 1", "Illumina genomic DNA sequencing primer (inferred)", TRUSEQ_READ1,
+                      "Illumina 1000000002694 v00 p. 29 genomic DNA sequencing primer; "
+                      "standard vendor chemistry, study lot not printed")
+    g.sequence(submitted, SequencingPlan(library=final_library, primers=(read1,),
+        acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
         read_uses={"Read 1": "include"},
         limitation="Online Methods reports 38-cycle single-end sequencing on the Genome Analyzer II. "
         "The native adult female cerebellum enriched sample GSM623641 (SRR072926) "
         "was deposited with 38 mean bases per single-end spot. "
         "The input and control libraries have separate accessions. "
-        "Exact loaded primer geometry remains open."))
+        "The Read 1 primer is the standard Illumina genomic DNA sequencing primer, inferred; "
+        "the study does not print it."))
     g.add_source_item(SourceItem(
         "pending", "Historical kit workups and exact library oligos",
         "Online Methods prints 111257047 Rev. A. The vendor original with the matching title and revision "
         "is 11257047 Rev. A; the study-specific input and gel selection override its defaults. "
         "The study adapter and run-primer sequences remain open. The Pierce 20227 kit-family "
         "guide supports competitive elution. Its exact study-era revision remains unverified."))
+    g.cover_source_item(SourceCoverage(
+        "pending", "modelled", "ligate_library",
+        "Reviewed 2026-12-21: Illumina 11257047 Rev. A pp. 7-13 (title- and revision-matching guide) "
+        "supplies end repair, dA-tailing, adapter ligation and PCR; the published Online Methods "
+        "override input and gel interval. The ChIP adapter, PCR primers 1.1/2.1 and Read 1 primer "
+        "are standard Illumina genomic-DNA chemistry, drawn as inferred from Illumina "
+        "1000000002694 p. 29 under the 2026-12-20 standard-vendor-chemistry rule. The Pierce "
+        "Monomeric Avidin guide MAN0011221 Rev. B supports biotin competitive elution; a kit "
+        "revision difference would not change the drawn molecules."))
     return g
 
 def render_page():
-    import seqprimers as sp
-
     graph = protocol_graph()
     plan = graph.sequencing['submitted_library']
     states = graph.materials
@@ -361,33 +382,39 @@ def render_page():
     route.react('INFERRED — library PCR copies the genomic interval',
                 library_rows, name='Conditional amplicon and possible tagged parental carryover',
                 note='The original affinity tag stays on the parental strand.')
+    from protocol_views import SequencingReadout
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     return "\n".join((
-        head('hmC-Seal'), '<main class="wrap"><h1>hmC-Seal</h1>',
+        head('hmC-Seal'), f'<main class="wrap"{complete}><h1>hmC-Seal</h1>',
         '<p><a href="01_hmc_seal.html">Research notes</a></p>',
         info('Selective tagging and avidin capture enrich 5hmC-bearing fragments from mouse cerebellum DNA. '
-             'The library endpoints shown use historical Illumina guide references.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                                        'Sequence from an affinity-enriched genomic DNA fragment',
-                                        plan.read_uses['Read 1']),), plan.limitation),
-        panel(library_rows, cls='long', caption='Conditional library copy and separate original template class.'),
-        '<p>Mapped 38-base reads report the locations of enriched genomic fragments. '
-        'The affinity tag selects fragments that contain 5hmC. The exact modified base within '
-        'each mapped fragment remains unassigned.</p>',
+             'The adapter, PCR primers and Read 1 primer are the standard Illumina ChIP-Seq/genomic DNA '
+             'oligos named by the study kit, drawn as inferred. '
+             '<a href="#sequencing-readout">Sequencing readout</a>'),
         '<h2>Retained molecular route</h2>',
         workflow_panel(route, cls='long'),
         info('The study prints Illumina guide 111257047 Rev. A. The title-matching '
              '11257047 Rev. A supplies the conditional end-preparation reference.'),
+        SequencingReadout('submitted_library',
+                          caption='INFERRED — conditional library copy entering Read 1. '
+                                  'The biotin tag stays on parental DNA and is not copied.',
+                          note='Mapped 38-base single-end reads report the locations of '
+                               'affinity-enriched genomic fragments. The affinity tag selects '
+                               'fragments that contain 5hmC; the exact modified base within each '
+                               'mapped fragment remains unassigned.').render(graph),
         '<details><summary>Full selected enrichment and sequencing preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        '<details><summary>PCR mixture with possible tagged parental carryover</summary>',
+        panel(library_rows, cls='long', caption='Conditional library copy and separate original template class.'),
+        '</details>',
         '<details><summary>Independent adult female cerebellum input</summary>',
         '<p>The unenriched input record Adult_F_Cb_Input_1 (GSM623635) links SRX031158 and '
         'SRR072920. The Genome Analyzer II archive stores one fixed 38-base read per spot. '
         'This run is a separate input library from the 5hmC-enriched readout above. '
         '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR072920">Input archive run</a></p>',
         '</details>',
-        '<details><summary>Conditional library PCR primer 2.1 contact</summary>',
-        panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),
+        '<details><summary>Library PCR primer 2.1 contact</summary>',
+        panel(historical_primer_contact().rows(), caption='INFERRED — primer 2.1 on the adapter oligo 1 arm'),
         '</details>', '</main>',
     ))
 
@@ -428,7 +455,6 @@ def selftest():
     interval = g.materials['library_input'].state.strands['top'].segs
     c('The conditional amplicon retains the selected genomic interval',
       tuple(part.top for part in retained[1:-1]), tuple(part.top for part in interval))
-    c('Exact kit-source boundaries remain explicit',any("'pending'" in p for p in g.publication_problems()),True)
-    c('source-limited graph remains unpublishable',bool(protocol_graph().publication_problems()),True)
+    c('Reviewed kit-source hold is discharged and the graph is publishable',g.publication_problems(),[])
     c.report()
 if __name__=='__main__':selftest()

@@ -1,12 +1,13 @@
-"""PHOTON published selected HeLa stress-granule route; private incomplete model."""
+"""PHOTON published selected HeLa stress-granule route."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage,DetailView,AnnotationSlot
-from chemdraw import Scene,Segment,Construct,revcomp,MolecularState,Workflow,workflow_panel
-from protocol_model import role
-from nextera import ADAPTOR_S7,S7_RC
-from illumina import P7
+from chemdraw import Scene,Segment,Construct,revcomp,complement_segments,feature,MolecularState,Workflow,workflow_panel
+from protocol_model import molecule,role
+from nextera import ADAPTOR_S5,ADAPTOR_S7,S5,S7,S7_RC
+from illumina import P5,P7
+from seqprimers import NEXTERA
 from rt import SMART_HANDLE
 from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,StrandPCRGeometry,PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
@@ -17,6 +18,26 @@ POLYT_WRITTEN='TT TTT TTT TTT TTT TTT TTT TTV N'
 TAIL=POLYT_WRITTEN.replace(' ','')
 P7_TAIL='CCCATGATCGTCCGA'
 SPLINT='CCGAGCCCACGAGACTCGGACGATCATGGG'
+XT_SOURCE = ('Illumina Nextera XT 15031942 v07, Tagment Genomic DNA and Amplify Libraries; '
+             'Illumina Adapter Sequences 1000000002694 v22, Nextera arms and index primers.')
+XT_ARM_5 = Segment('Nextera Read 1 arm', ADAPTOR_S5, inferred=True)
+XT_ARM_7 = Segment('Nextera Read 2 arm', ADAPTOR_S7, inferred=True)
+XT_INSERT = Segment('Retained cDNA fragment', 'X'*30, placeholder=True)
+
+
+def xt_reference():
+    i5 = Segment('XT i5 example', 'N'*8, placeholder=True,
+                 feature=feature('photon.xt.i5', 'sample_index', 'unknown'))
+    i7 = Segment('XT i7 example', 'N'*8, placeholder=True,
+                 feature=feature('photon.xt.i7', 'sample_index', 'unknown'))
+    forward = (Segment('P5', P5, 'p5', inferred=True), i5, Segment('S5', S5, inferred=True))
+    reverse = (Segment('P7', P7, 'p7', inferred=True), i7, Segment('S7', S7, inferred=True))
+    opposite_index, = complement_segments((i7,), suffix=' complement')
+    library = Construct((*forward[:2], XT_ARM_5, XT_INSERT,
+                         Segment('Read 2 arm complement', revcomp(XT_ARM_7.top), inferred=True),
+                         opposite_index, Segment('P7 complement', revcomp(P7), 'p7', inferred=True)),
+                        name='Inferred PHOTON Nextera XT library with example eight-base indexes')
+    return forward, reverse, library
 
 def seq(name):
     return {'rt':ADAPTOR_S7+'T'+TAIL,'random':ADAPTOR_S7+'T'+'N'*6,'splint':SPLINT,'p7handle':P7+P7_TAIL,'tso':SMART_HANDLE+'GAATGGG','pcr_tso':SMART_HANDLE,'pcr_p7':P7}.get(name)
@@ -96,9 +117,14 @@ def walkthrough(graph):
          'The source switch oligo supplies the opposite amplification arm.'),
         ('Amplify and recover cDNA', 'pcr_recover_kept',
          'An independent qPCR sample sets the cycle count for the production stock.'),
+        ('INFERRED — fragment the cDNA and transfer partial adapter arms', 'xt_stopped',
+         'The representative heterotypic Nextera ends supply the two inner read regions. The native occupied junctions remain open.'),
         ('Prepare the indexed sequencing library', 'xtclean_kept',
-         'The recovered Nextera XT library is the substrate for the separately documented cleanup route. '
-         'Its exact adapters, index members and read contacts are still open.'),
+         'Indexing PCR completes the P5 and P7 ends before SPRI recovery.'),
+        ('Deplete unwanted library species', 'dash_product',
+         'DASH cleaves targeted ribosomal and mitochondrial library molecules. The illustrated intact class retains both sequencing ends.'),
+        ('Recover the intact selected library', 'post_dash_qc_retained',
+         'Proteinase treatment and SPRI cleanup precede the final analytical aliquot and transfer to sequencing.'),
     ):
         material = graph.materials[key]
         workflow.react(action, material.state.rows(), name=material.label, note=note)
@@ -154,9 +180,9 @@ def protocol_graph():
         if key == 'pcr5':
             g.annotate(DetailView(key, 'INFERRED — P7 contact on the first PCR copy',
                                   second.statement, state=second.rows()))
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; purity/recoveryunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actualworkupwash/supernatantfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalremovalnotperfectselectivity');x=y
+        b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; purity/recoveryunassigned',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key+'_waste','Actualworkupwash/supernatantfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalremovalnotperfectselectivity');x=y
     def analytical_allocation(key,label):
         nonlocal x
         assay=g.product(key+'_assay',label,K.QC)
@@ -229,25 +255,32 @@ def protocol_graph():
     g.react('xt_components', 'Identify co-present transposase and oligo classes',
             S.GENERIC, ((stock, R.TEMPLATE),), (enzyme, adapters), changes_molecule=False, source=xt_guide)
     buffer = g.input('xt_buffer', 'Tagment DNA Buffer', K.CONDITION)
-    tagged = g.product('xt_tagged', 'Tagmented host cDNA preparation', K.MOLECULAR)
+    tagged_view = Scene()
+    tagged_view.strand('left', (XT_ARM_5, XT_INSERT, role('opposite junction unresolved')),
+                       label='INFERRED — representative tagged fragment')
+    copied_insert, = complement_segments((XT_INSERT,))
+    tagged_view.anneal('right', (XT_ARM_7, copied_insert, role('other junction unresolved')),
+                       to='left', pair=(copied_insert.name, XT_INSERT.name),
+                       unpaired=(XT_ARM_7.name, 'other junction unresolved'))
+    tagged = g.product('xt_tagged', 'Tagmented host cDNA preparation', K.MOLECULAR,
+                       state=tagged_view, inferred=True, source=XT_SOURCE)
     g.react('xt', 'Tagment the recovered host cDNA',
             S.TAGMENTATION, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (adapters, R.STRUCTURAL),
                              (buffer, R.CONDITION)), (tagged,), source=xt_guide)
     stop = g.input('xt_stop_buffer', 'Neutralize Tagment Buffer', K.CONDITION)
     stopped = g.product('xt_stopped', 'Neutralized tagmentation preparation', K.MOLECULAR,
-                        state=Construct([role('Tagmented cDNA with native ends unresolved')]))
+                        state=tagged.state)
     g.react('xt_neutralize', 'Neutralize the tagmentation mixture', S.QUENCHING,
             ((tagged, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=xt_guide)
-    i5 = g.input('xt_i5', 'Nextera XT i5 primer class; specific member open', K.OLIGO)
-    i7 = g.input('xt_i7', 'Nextera XT i7 primer class; specific member open', K.OLIGO)
+    forward, reverse, library = xt_reference()
+    i5 = g.input('xt_i5', 'Nextera XT i5 primer class; specific member open', K.OLIGO,
+                 state=molecule('Nextera XT i5 primer family', forward), inferred=True, source=XT_SOURCE)
+    i7 = g.input('xt_i7', 'Nextera XT i7 primer class; specific member open', K.OLIGO,
+                 state=molecule('Nextera XT i7 primer family', reverse), inferred=True, source=XT_SOURCE)
     pcr_mix = g.input('xt_pcr_mix', 'Nextera PCR Master Mix polymerase contribution', K.CATALYST)
-    indexed = Scene()
-    indexed.strand('library', [role('Nextera XT library arm; native contacts open', inferred=True),
-                               role('Fragment of cell-derived cDNA', inferred=True),
-                               role('Opposite indexed library arm; members open', inferred=True)],
-                   label='INFERRED — indexed cDNA class')
+    indexed = Scene.duplex(library.segments, label='INFERRED — indexed cDNA class')
     x = g.product('xt_indexed', 'Indexed host cDNA library before source SPRI recovery', K.MOLECULAR,
-                  state=indexed)
+                  state=indexed, inferred=True, source=XT_SOURCE)
     g.react('xt_index_pcr', 'Amplify and index the neutralized cDNA preparation', S.PCR,
             ((stopped, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL), (pcr_mix, R.CATALYST)),
             (x,), geometry=PCRGeometry.unavailable(
@@ -256,25 +289,31 @@ def protocol_graph():
     clean('xtclean','Source.7xSPRISelect')
     q=g.product('tapestation_qc','SourceTapeStationanalyticalallocation;volumeunassigned',K.QC);ret=g.product('pre_dash','SourceproductionlibraryafterQC',K.MOLECULAR,state=x.state);g.react('qc','Physicalanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(ret,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalysisnotreturned'));x=ret
     rnp=g.input('cas9_rnp','SourcepreassembledDASHCas9/pooledcrRNA:tracrRNAstock; guidesunassembled',K.CATALYST)
-    op('dash','Source20ullibrary10nM+70ulRNP+10ulbuffer37C60min',S.DIGESTION,'Source10ul10xCas9NucleaseReactionBuffer;RNPinputseparate','SourceDASHcleavedtargetandremaininglibrarymixture',extra=((rnp,R.CATALYST),))
-    op('dash_release','SourcePK1ul56C10min',S.DEPROTEINIZATION,'SourceproteinaseK','SourceproteinreleasedDASHmixture');clean('dashclean','Source.8xSPRISelect')
+    dash_mixture = Scene.duplex(library.segments, label='INFERRED — intact library class in the DASH mixture')
+    dash_mixture.strand('cleaved products', (role('Cleaved target molecules; cut positions open'),),
+                        label='Co-present target fragments')
+    op('dash','Source20ullibrary10nM+70ulRNP+10ulbuffer37C60min',S.DIGESTION,'Source10ul10xCas9NucleaseReactionBuffer;RNPinputseparate','SourceDASHcleavedtargetandremaininglibrarymixture',extra=((rnp,R.CATALYST),),state=dash_mixture)
+    op('dash_release','SourcePK1ul56C10min',S.DEPROTEINIZATION,'SourceproteinaseK','SourceproteinreleasedDASHmixture',state=dash_mixture)
+    clean('dashclean','Source.8xSPRISelect',state=indexed)
     analytical_allocation('post_dash_qc','Actual final post-DASH TapeStation concentration/size assay; volume unassigned')
-    lib = g.product('library', 'Source PHOTON sequencing library; full product geometry unresolved',
-                    K.LIBRARY)
+    lib = g.product('library', 'Representative intact PHOTON sequencing library',
+                    K.LIBRARY, state=x.state)
     g.react('identity', 'Transfer the retained physical library to sequencing',
             S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    read_filter = 'Trim remaining adapters and low-quality bases; discard sequences shorter than 35 bp before alignment'
     g.sequence(lib, SequencingPlan(
+        library=library, primers=(NEXTERA['R1'], NEXTERA['R2']),
         acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': read_filter, 'Read 2': read_filter},
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation='Post-DASH libraries were sequenced on either NextSeq 2000 or NovaSeq X Plus. '
                    'The Methods describe paired reads and a downstream quality filter of Q25. '
                    'Exact acquired cycle and index masks remain open. The random RT 6N tract '
                    'has no assigned UMI role.'))
-    g.add_source_item(SourceItem('selected',AUTHORITY,'Source-knownlocaladapterinterfaceonly;wholeproducts/readoutunassembled.'));return _publication_coverage(g)
+    g.add_source_item(SourceItem('selected',AUTHORITY,'Published upstream contacts and inferred Nextera XT sequencing interface.'));return _publication_coverage(g)
 
 def selftest():
     from checks import Check
+    from seqprimers import locate
     c=Check();g=protocol_graph()
     primer_reference();primer_reference(random=True);rt_binding()
     c('WholeP7handle',seq('p7handle'),'CAAGCAGAAGACGGCATACGAGATCCCATGATCGTCCGA')
@@ -290,6 +329,12 @@ def selftest():
     c('Knownlocaladapterend',g.steps['ligation'].geometry.availability,'known')
     c('Distinct source preXT and postDASH analytical allocations',g.steps['qubit_qc'].inputs[0].material=='pcr_recover_kept' and g.steps['post_dash_qc'].inputs[0].material=='dashclean_kept',True)
     c('RT nucleotide class derives from actual source RT mix',g.producer_of('rt_nts').id,'rt_components')
+    plan = g.sequencing['library']
+    c('Each paired read enters the retained cDNA fragment',
+      tuple(locate(plan.library, primer).reads_from for primer in plan.primers),
+      (XT_INSERT.name, XT_INSERT.name))
+    c('The post-DASH cleanup preserves the indexed intact class',
+      g.materials['library'].state is g.materials['xt_indexed'].state, True)
     c('Source-qualified publication gate',g.publication_problems(),[]);c.report()
 
 
@@ -309,31 +354,16 @@ def render_page():
     from html import escape
     from page import head, table
     from chemdraw import panel
-    from protocol_views import assemble_page, WorkflowSection
-    import seqprimers as sp
+    from protocol_views import assemble_page, WorkflowSection, SequencingReadout
 
     g = protocol_graph()
-    plan = g.sequencing['library']
     content = [
         head('PHOTON'),
         '<main class="wrap" data-protocol-complete="true"><h1>PHOTON</h1>',
         '<p>PHOTON sequences cDNA from illuminated cellular regions. '
         'The illuminated region supplies the spatial assignment.</p>',
         '<p><a href="https://doi.org/10.1038/s41467-025-59801-3">Defining published article</a></p>',
-        '<section id="sequencing-readout"><h2>Sequencing readout</h2>'
-        '<p>The selected post-cleanup library is sequenced in paired reads on '
-        'NextSeq 2000 or NovaSeq X Plus. Alignment identifies the transcript.</p>',
-        sp.read_spec_table(
-            [sp.ReadContent(role, 'unassigned', 'Cell-derived cDNA from the selected preparation',
-                            plan.read_uses[role]) for role in plan.acquired_roles],
-            'The Methods describe paired reads. Cycle and index masks, read entry and full kit geometry remain open.',
-        ),
-        panel(g.materials['xt_indexed'].state.rows(), cls='long',
-              caption='INFERRED — indexed cDNA region before DASH selection. '
-                      'The reported paired reads sample the cDNA insert. The exact '
-                      'library-arm sequence, index members and read-entry coordinates '
-                      'remain open. The random RT N6 is a priming tract.'),
-        '</section>', '<h2>Retained molecular route</h2>',
+        '<h2>Retained molecular route</h2>',
         '<p>Illumination exposes the handle on the selected cDNA. Splinted ligation '
         'and template switching provide opposite amplification arms. Whole-transcriptome '
         'amplification supplies cDNA for Nextera XT indexing. The selected route depletes '
@@ -355,6 +385,13 @@ def render_page():
         '</details>',
         '<details><summary>Full selected preparation, analyses and material outcomes</summary>',
         WorkflowSection('Selected published preparation'), '</details>',
+        SequencingReadout(
+            'library', caption='INFERRED — intact indexed library after DASH and cleanup',
+            note='Paired reads enter the cDNA from opposite sides on NextSeq 2000 or NovaSeq X Plus. '
+                 'The Nextera XT reference uses eight-base example indexes. The study-selected kit, pair and cycle masks remain open. '
+                 'The analysis trims adapters and low-quality bases, then excludes reads shorter than 35 bases. '
+                 'The random RT hexamer is a priming tract.',
+        ),
         '</main>',
     ]
     return assemble_page(g, content)

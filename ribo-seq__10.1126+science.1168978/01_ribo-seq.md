@@ -13,7 +13,7 @@
 2. Add 3′ poly(A) with poly(A) polymerase. Reverse-transcribe with oNTI223. Its 5′ phosphate enables subsequent circularization, and its internal abasic dSpacer marks the reopening site. The drawing shows a local dT window and preserves VN.
 3. Hydrolyze the RNA and gel-purify the extended first-strand ssDNA. Join its own ends with CircLigase. Reopen with APE1 at the abasic spacer and gel-purify the reopened ssDNA. This relocates the primer-derived arm to the other side of the footprint.
 4. Amplify with oNT1201 and oNT1200. oNT1201 can bind the reopened ssDNA in the first cycle. oNT1200 binds its copied complement. The original methods describe selecting the 115-bp band in the linear yield range.
-5. The supplement analyzes 36-base Genome Analyzer 2 reads that start with the captured RNA fragment and continue into poly(A). It prints custom sequencing primer oNT1202 as 5′-CGACAGGTTCAGAGTTCTACAGATCCGACGATC-3′. 🟡 The PCR-product calculation instead gives 5′-CGACAGGTTCAGAGTTCTACAGTCCGACGATC-3′ at that site. The printed primer has one extra A. The model uses the stated PCR and RT oligos for the product and leaves the exact physical oNT1202 placement unresolved.
+5. The supplement analyzes 36-base Genome Analyzer 2 reads that start with the captured RNA fragment and continue into poly(A). 🟢 The downloaded SOM (Ingolia_2009_supp.pdf.txt line 149) prints custom sequencing primer oNTI202 as 5′-CGACAGGTTCAGAGTTCTACAGTCCGACGATC-3′, which equals the computed site on the PCR product. The model declares it as the Read 1 primer. An earlier browser review recorded the name oNT1202 with an extra A (…TTCTACAGATCC…) for the 2017 course-archive copy; that variant is not reproduced by any retrieved copy (see below).
 
 The 2012 successor uses a preadenylated linker and different primers. Its index scheme applies to that later route.
 
@@ -37,17 +37,22 @@ primer oNTI202 and prints the sequence without the extra A. The 2017
 course archive review records the oNT1202 ordering with the extra A.
 The oNTI202 order pairs across the PCR-primer and copied RT-primer
 boundary in the representative library and extends into the footprint.
-Both copies support the same post-APE1 gel step. The loaded physical
-primer remains unresolved. [Science Express supplement, p. 4](https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5)
+Both copies support the same post-APE1 gel step. (2026-12-20: the
+model now declares oNTI202 as the Read 1 primer; see the last section.) [Science Express supplement, p. 4](https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5)
 
 Automated retrieval returned byte-identical PDFs from both registered
 URLs. The locally cached PDF prints the oNTI202 order. The browser
 review recorded a different order at the archived URL. The local cache
-therefore establishes only the common downloaded copy, and the actual
-study primer remains unresolved.
+therefore establishes only the common downloaded copy. If an
+interactive re-check of the archived URL confirms the extra-A printing,
+record it as a published discrepancy for this page.
 
 The modeled PCR starts from the source's relinearized single strand.
 The oNT1201 daughter supplies the oNT1200 contact, and those two
 physical strands form the paired reference for continued PCR. The
 selected 115-bp band proceeds through separate analytical sizing and
 library loading on the Genome Analyzer 2.
+
+## Unresolved-primer prose round (2026-12-20)
+
+Re-read the cached SOM text, line 149: "sequencing primer oNTI202 (5’-CGACAGGTTCAGAGTTCTACAGTCCGACGATC)". MANIFEST records the 2017 course-archive URL as a byte-identical duplicate of this file. The extra-A oNT1202 order therefore rests only on an earlier reviewer's browser note that no retrieved original reproduces. It is treated as review history, not as a published discrepancy. The page now declares oNTI202 as the Read 1 sequencing primer (`SequencingPlan.primers`) and shows its landing on the open final library. The NIHMS131482 author-manuscript supplement (PMC download gate) remains unread and could hold a third printing.

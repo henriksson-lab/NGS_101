@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import (
     DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
-    ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal,
+    ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal,
 )
 from pcr import PCRGeometry
 
@@ -102,7 +102,7 @@ def graph_for_branch(branch='s2_rna'):
         current=op(g,'manual_sort',current,'Source dissection/trituration and manual glass-micropipette sorting of fluorescent neurons',S.MAGIC,reagent='source Abruzzi2015 cell isolation procedure',reason='Source manual selection known; exact extraction/selection and molecular companion fates unreviewed. Fluorescence is not a sequencing barcode.')
     current=op(g,'rna_preparation',current,'Source '+('nascentRNA extraction' if branch=='s2_nascent' else 'RNA extraction for selected source population'),S.MAGIC,reagent='actual source extraction/predecessor recipe unreviewed',reason='Exact physical extraction/removal/recovery not supplied by a generic family recipe.')
     if branch=='s2_nascent':
-        current=op(g,'rrna_removal',current,'Source-cited nascentRNA rRNA depletion',S.MAGIC,reagent='Pennington2013 source procedure, actual components unreviewed',reason='Named source operation; no guessed capture/digestion mechanism or discarded molecular fraction.')
+        current=op(g,'rrna_removal',current,'Deplete ribosomal RNA with biotinylated oligos on streptavidin beads (Pennington 2013)',S.MAGIC,reagent='Pennington 2013 Methods: 950 pmol biotinylated rRNA oligos (PNAS Table S3, not on disk) on 0.6 ml MagneSphere beads; 2x SSC/10 mM EDTA, 68 °C 10 min, 25 °C 15 min, ice 2 h; supernatant and wash kept',reason='Pennington 2013 published Methods read 2026-12-22. The probe sequences are in PNAS SI Table S3, a separate file that is not on disk, so the hybridized molecules are not drawn.')
         for round_number in (1, 2):
             current = op(
                 g, f'polya_depletion_{round_number}', current,
@@ -119,7 +119,12 @@ def graph_for_branch(branch='s2_rna'):
     g.react('library_boundary','Opaque source library preparation continuation',S.MAGIC,((current,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Actual source named kit/predecessor only; no present-day workflow, source-selected recipe or new UMI/cell identifier imposed.')
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='AssociatedAM establishes RNAseq; exact source acquisition/run/primer geometry and final-VOR applicability unresolved.'))
     g.add_source_item(SourceItem('gated_procedures','Actual detailed Procedures and original oligo tables','https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Procedures.pdf'))
-    g.add_source_item(SourceItem('pending_predecessors','Historical library and direct extraction/depletion/sorting predecessors','Associated manuscript Methods142–148 cites Khodor 2011, Pennington 2013, Abruzzi 2015 and TruSeq. Abruzzi section 2.2 was checked for the neuronal handoff; the precise sorting, extraction, kit editions and delegated protocols remain under review.'))
+    g.cover_source_item(SourceCoverage('gated_procedures','not applicable',
+        reason='Reviewed 2026-12-21: the published Cell Supplemental Experimental Procedures '
+               '(https://ars.els-cdn.com/content/image/1-s2.0-S009286741630263X-mmc1.pdf) and Tables '
+               'S1–S5 (mmc2–mmc6) replace this gated author-manuscript copy; they print no TRIBE '
+               'RNA-seq library oligos (only separate HITS-CLIP linkers).'))
+    g.add_source_item(SourceItem('pending_predecessors','Historical library and direct extraction/depletion/sorting predecessors','Published Methods cite Khodor 2011 (nascent RNA extraction; GEO GSE78065 also states the nascent libraries were prepared per Khodor 2011), Pennington 2013 (rRNA depletion; published article and SI read 2026-12-22, probe Table S3 not on disk), Abruzzi 2015 (read) and the standard TruSeq kit. Khodor 2011 remains unread.'))
     return g
 
 PAGE_FILE = 'tribe.html'

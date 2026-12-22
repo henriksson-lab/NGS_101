@@ -122,3 +122,22 @@ EcoRI fragments after mapping and combination in software. The applicable
 manufacturer instructions, actual adapter setup and native acquisition
 cycles remain open.
 [Published Supplementary Material](https://genome.cshlp.org/content/suppl/2013/08/20/gr.155218.113.DC1/Supplemental_Material.pdf) · [B1A archive](https://www.ncbi.nlm.nih.gov/sra/SRR504313) · [B1B archive](https://www.ncbi.nlm.nih.gov/sra/SRR504314)
+
+## Genomic library route restored (2026-12-21)
+
+The defining article says only that pooled DNA from the cloned origin
+libraries was sequenced in parallel Genome Analyzer II lanes, and GEO
+GSM949926 delegates the genomic library to the Illumina instructions.
+Under the 2026-12-20 standard-vendor-chemistry rule the schematic now draws
+the Illumina Genomic DNA single-read preparation as 🟡 inferred:
+fragmentation of the pooled clone DNA, end repair, 3′ dA tailing, ligation
+of the forked dT adapter (`ACACTCTTTCCCTACACGACGCTCTTCCGATC-T` /
+`5′P-GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG`), and PCR with genomic primers 1.1
+(P5 + Read 1 site) and 2.1 (`CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT`). Read 1 uses
+the genomic sequencing primer (the TruSeq Read 1 sequence). The representative
+fragment spans the rejoined EcoRI cloning junction; other fragments lie wholly
+in insert or vector DNA, and the fragmentation method and size are not stated.
+The two B1 lanes (SRR504313, 63 stored bases; SRR504314, 43 stored bases) are
+one library sequenced twice and share one readout. The publisher supplement
+index page returned HTTP 403; it is a listing whose linked supplementary PDF
+was read, so it is recorded as not relevant rather than missing.

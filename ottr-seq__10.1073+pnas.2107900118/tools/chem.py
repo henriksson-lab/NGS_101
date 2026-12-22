@@ -2,7 +2,7 @@
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 import illumina as il
 from protocol_model import molecule,role
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRStrandContact,StrandPCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 import seqprimers as sp
 TITLE='OTTR-seq — Ordered Two-Template Relay'
@@ -11,9 +11,23 @@ SOURCE='Upton et al., PNAS(2021), <a href="https://doi.org/10.1073/pnas.21079001
 SUMMARY='BoMoC adds one nonextendable ddR to RNA, then orders two template jumps: a +1Y DNA primer copies RNA, and its added dG recruits the terminating3′C adapter template.'
 AT_REFERENCE = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11789487/#T5'
 AT_DNA_ARM = il.TRUSEQ_READ1.removesuffix('GATCT')
+# Published Fig. 3B: the DNA primer is the complement of Illumina R2 and the indexing PCR
+# uses P5-i5 and P7-i7 primers.  The exact orders are in SI Appendix Table S1, which could
+# not be retrieved.  INFERRED standard Illumina TruSeq parts (lib/illumina) fill the gap.
+R2_PRIMER = il.TRUSEQ_READ2
+PCR_ANNEAL = 20
+def index_primer(name, outer, index_name, read_arm, ident):
+ return Construct([Segment(f'{name} outer flow-cell end', outer, inferred=True),
+                   Segment(index_name, 'N'*8, placeholder=True, inferred=True,
+                           feature=feature(ident,'sample_index','unknown')),
+                   Segment(f'{name} TruSeq read-site overlap', read_arm, inferred=True)], name=name)
+P7_I7 = index_primer('P7-i7 indexing primer', il.P7, 'i7 sample index', R2_PRIMER[:PCR_ANNEAL], 'ottr_i7')
+P5_I5 = index_primer('P5-i5 indexing primer', il.P5, 'i5 sample index', AT_DNA_ARM[:PCR_ANNEAL], 'ottr_i5')
 CAVEAT=(f'Selected universal-adapter/Q5 branch. INFERRED — the terminating template DNA arm comes from the '
         f'<a href="{AT_REFERENCE}">original-attributed oligo in Ferguson et al., Table 5</a>. '
-        'Complete original reagent orders and blocking chemistries await published Table S1. '
+        'INFERRED — the R2 DNA primer and P5-i5/P7-i7 indexing primers are drawn as standard Illumina TruSeq parts; '
+        'the study prints its orders only in SI Appendix Table S1, which could not be retrieved (HTTP 403). '
+        'Blocking chemistries also await that table. '
         'Both relay phases occur within one reverse-transcription incubation.')
 SEQ_PRIMERS=()
 READ_LENGTHS=None
@@ -24,7 +38,7 @@ READ_SPECS=(sp.read_spec('Sequencing output', 'unassigned',
                          'RNA-derived cDNA in the indexed library', 'undetermined'),)
 
 def copy_parts(*,relay=False):
- p=[role('universal DNA primer; complement of R2'),Segment('primer terminalY','Y',placeholder=True,length_bp=1,note='source +1T/+1C mixture; not identifier'),role('input-RNA-derived cDNA excluding matched added ddR')]
+ p=[Segment('INFERRED R2 DNA primer (TruSeq Read 2 site)',R2_PRIMER,inferred=True),Segment('primer terminalY','Y',placeholder=True,length_bp=1,note='source +1T/+1C mixture; not identifier'),role('input-RNA-derived cDNA excluding matched added ddR')]
  if relay:
   p += [Segment('single non-templated dG relay base','G'),
         role('copied terminating-template region adjacent to the relay base'),
@@ -41,12 +55,12 @@ def capped_rna():
  return sc
 
 def starter_scene():
- sc=Scene();sc.strand('DNA',[role('universal DNA primer; complement of R2'),Segment('DNA +1Y','Y',placeholder=True,length_bp=1)],label='source DNA primer',mod3='OH')
- sc.strand('RNA',[role('RNA partner of starter duplex; exact sequence unassigned')],label='independent primer-duplex RNA strand',mod3='blocked; identity unassigned')
+ sc=Scene();sc.strand('DNA',[Segment('INFERRED R2 DNA primer (TruSeq Read 2 site)',R2_PRIMER,inferred=True),Segment('DNA +1Y','Y',placeholder=True,length_bp=1)],label='source DNA primer',mod3='OH')
+ sc.strand('RNA',[role('RNA partner of starter duplex; sequence only in unretrieved SI Table S1')],label='independent primer-duplex RNA strand',mod3='blocked; identity only in unretrieved SI Table S1')
  sc.note('DNA','Source describes RNA/DNA duplex with1nt DNA3′Y overhang. Exact paired core and blocking chemistry await published TableS1; no fictitious pairing columns are assigned.')
  return sc
 
-FINAL_LIBRARY=Construct([Segment('primer-side P7 end',il.P7),role('i7; member/width unassigned',molecular_feature=feature('ottr_i7','sample_index','unknown')),*copy_parts(relay=True),role('i5 complement; member/width unassigned',molecular_feature=feature('ottr_i5','sample_index','unknown')),Segment('AT-side P5 reverse complement',il.P5_RC)],name='OTTR universal-adapter source-limited PCR endpoint')
+FINAL_LIBRARY=Construct([Segment('primer-side P7 end',il.P7,inferred=True),Segment('i7 sample index','N'*8,placeholder=True,inferred=True,feature=feature('ottr_i7','sample_index','unknown')),*copy_parts(relay=True),Segment('i5 complement','N'*8,placeholder=True,inferred=True,feature=feature('ottr_i5','sample_index','unknown')),Segment('AT-side P5 reverse complement',il.P5_RC,inferred=True)],name='OTTR universal-adapter source-limited PCR endpoint')
 FINAL_CAPTION='Primer-oriented endpoint; actual PCR input is ss relay cDNA, not this expected amplified product.'
 def oligos():return ()
 
@@ -70,7 +84,7 @@ def protocol_graph():
  ats.strand('AT',[Segment('terminating-template DNA arm',AT_DNA_ARM,inferred=True),
                   role('terminating-template tract adjacent to terminal C'),
                   Segment('AT terminal C','C',note='Source terminal base; exact original 3′ chemistry unresolved')],
-            label='terminating adapter template',mod5='jump-blocking group; identity unassigned')
+            label='terminating adapter template',mod5='jump-blocking group; identity only in unretrieved SI Table S1')
  at=g.input('terminating_at','180nM terminating3′C adapter template',MaterialKind.OLIGO,state=ats)
  dual=g.product('dual_adapter_cdna','ssDNA after ordered second template jump',MaterialKind.MOLECULAR,state=copy_scene(relay=True))
  at_residual=g.product('at_residual','adapter templates after copying',MaterialKind.MOLECULAR,state=ats)
@@ -90,17 +104,17 @@ def protocol_graph():
  g.react('aliquot','Use half of the recovered RT product for PCR',StepKind.SAMPLING,((clean,InputRole.TEMPLATE),(sample,InputRole.CONDITION)),(aliquot,rest),changes_molecule=False);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Not used in the source PCR aliquot; physical disposal is unassigned.'))
  pcr_source = ('Upton et al. (2021), Figure 3B and OTTR Library Generation and Sequencing, '
                'PMC8594491 JATS lines 132–134 and 194')
- f=g.input('pcr_forward','P7/i7 indexing primer; physical species unassigned',
-           MaterialKind.OLIGO,source=pcr_source)
- r=g.input('pcr_reverse','P5/i5 indexing primer; physical species unassigned',
-           MaterialKind.OLIGO,source=pcr_source)
+ f=g.input('pcr_forward','INFERRED P7-i7 indexing primer (standard TruSeq P7/i7/Read 2 overlap)',
+           MaterialKind.OLIGO,state=P7_I7,source=pcr_source,inferred=True)
+ r=g.input('pcr_reverse','INFERRED P5-i5 indexing primer (standard TruSeq P5/i5/Read 1 overlap)',
+           MaterialKind.OLIGO,state=P5_I5,source=pcr_source,inferred=True)
  q5=g.input('q5','Q5 high-fidelity polymerase (NEB M0491S)',MaterialKind.CATALYST,source=pcr_source)
  program=g.input('pcr_program','4–8 PCR cycles in the universal-adapter branch',MaterialKind.CONDITION,source=pcr_source)
  indexed = Construct((*FINAL_LIBRARY.segments[:2], *aliquot.state.strands['cDNA'].segs,
                       *FINAL_LIBRARY.segments[-2:]), name=FINAL_LIBRARY.name)
  amp=g.product('amplified_library','universal-adapter indexed PCR product',
                MaterialKind.MOLECULAR,state=indexed)
- g.react('library_pcr','Amplify actual ss universal-adapter relay cDNA',StepKind.PCR,((aliquot,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(program,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Universal Figure 3B cDNA enters Q5. The source reports the P5/i5 and P7/i7 families separately from the independently prepared full-length adapter libraries. The original Table S1, precise primer species and both first-copy contacts remain open.'))
+ g.react('library_pcr','Amplify actual ss universal-adapter relay cDNA',StepKind.PCR,((aliquot,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(program,InputRole.CONDITION)),(amp,),geometry=StrandPCRGeometry(aliquot.state,(PCRStrandContact('cDNA',r.id,P5_I5,PCR_ANNEAL),),'INFERRED — the P5-i5 primer 3′ end pairs with the copied terminating-template arm at the 3′ end of the ss relay cDNA. The P7-i7 primer shares the R2 DNA-primer sequence and can pair only with the first copy, which is absent from this single-stranded input. Exact study orders are in the unretrieved SI Appendix Table S1.'))
  select=g.input('final_recovery','Column cleanup,7.5%ureaPAGE;37°C overnight diffusion,PCI/ethanol',MaterialKind.SELECTION)
  lib=g.product('library','purified universal-adapter OTTR library',MaterialKind.LIBRARY,state=amp.state)
  off=g.product('final_waste','column/PAGE excluded fractions including adapter dimer',MaterialKind.WASTE)

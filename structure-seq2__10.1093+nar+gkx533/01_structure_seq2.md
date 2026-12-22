@@ -84,3 +84,14 @@ cDNA–donor pair remain variable.
 The production PCR checks the indexed reverse primer on the retained
 forward-primer copy. This verifies the copied RT-handle contact on that
 strand. The selected index and complete PCR product population remain open.
+
+## Residual ligation classes (2026-12-20)
+
+🟢 The Figure 2A legend says excess 27-nt RT primer can ligate to the
+40-nt hairpin adaptor, forming a 67-nt by-product with no insert. The
+Methods PAGE step targets the excess 40-nt donor and that 67-nt
+by-product. The residual output of the ligation is now drawn as these
+two source-defined molecules: the unreacted donor
+(5′-phosphate, 3′-C3) and the RT primer joined directly to the donor.
+It replaces the former "unassigned residual donor/primer-donor
+population" placeholder. Carryover after PAGE remains unquantified.

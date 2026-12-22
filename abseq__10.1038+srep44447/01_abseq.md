@@ -10,8 +10,8 @@ Microfluidic workflow for Abseq; Bioinformatic workflow; Methods, Antibody
 conjugation and purification, Cell staining and in-droplet cell lysis,
 Droplet SOE-PCR and Library preparation/NGS, and Bioinformatics. Figure 1 was
 also inspected in the rendered original PDF, page 2. The source-bundle scraper
-was run; sequence hits were checked against the Methods. This pass read one
-original, not all cited methods or an exhaustive absence audit.
+was run and sequence hits were checked against the Methods. The notes below
+record follow-up checks of the cited droplet papers and quantitation kit.
 
 ## Molecular workflow
 
@@ -32,88 +32,106 @@ This is not a poly(A)-captured antibody RT branch or a current BD AbSeq kit reci
 P7 `CAAGCAGAAGACGGCATACGAGAT`, FAM probe 3Taq1
 `AGATCGGAAGAGCGTCGTGTAGG`, and a bioinformatics-filter homology sequence
 `GCAGTGGTATCAACGCAGAG`. The model imports the canonical Illumina components,
-retaining the source's P5 truncation; the probe and filtering motif are different
-reported sequences, not silently treated as the same overlap.
+retaining the source's P5 truncation. The 3Taq1 probe belongs to the SOE
+analysis. The read-filter motif supplies a separate observation of the
+constant region sequenced in the native library.
 
-🟢 Methods identifies CD3 by `TTATAAC` and CD19 by `TTAATTG`; Results assigns an
-eight-random-base UMI to each antibody tag. These are represented as separate
-identity-bearing components, with structured feature metadata. Their full strand
-positions, terminal linkers and complete input oligos remain unassigned.
-The reported substrate/product lengths alone do not reconstruct those molecules.
+The authors' later methods chapter prints the complete endogenous CD3
+reporter and clonal-barcode template. The chapter reproduces the 2017 native
+Jurkat/Raji results in its Figure 4 and explicitly cites the 2017 paper for
+that demonstration. The original paper's 59-base and 100-base contributors
+and 139-base product agree with the chapter's orders and 20-base terminal
+overlap. The diagram applies those molecular sequences as a scoped inference
+for the 2017 library. [Kim et al. (2022), §§2.2, 2.4–2.5 and 3.3–3.5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9122841/)
+
+| Order | 5′→3′ sequence |
+| --- | --- |
+| CD3 reporter | 5′ thiol–CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTTATAACTCTGCGTTGATACCACTGC |
+| CD19 reporter | 5′ thiol–CAAGCAGAAGACGGCATACGAGATNNNNNNNNCAATTAACTCTGCGTTGATACCACTGC |
+| Barcode template | GCGACCACCGAGATCTACACTATAGCCTACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNNNNNNNGCAGTGGTATCAACGCAGAG |
+| Clonal barcode forward primer | AATGATACGGCGACCACCGAGATCTACAC |
+| Clonal barcode reverse primer | CTCTGCGTTGATACCACTGC |
+| SOE and bulk P5-short | AATGATACGGCGACCACCGA |
+| SOE and bulk P7 | CAAGCAGAAGACGGCATACGAGAT |
+
+The P5 primer has a nine-base 5′ extension over the 91-base barcode
+template. The clonal PCR therefore gives a 100-base contributor. Its 3′
+end pairs with the last 20 bases of the 59-base CD3 reporter. The merged
+product retains one copy of this interval between the cell barcode and
+TTATAAC, the CD3 sequence in the Read 1 direction. In the later chapter,
+§3.4 step 13 reuses the P5-short and P7 SOE primers for the bulk PCR. The
+first 20 bases of the 29-base P5 site pair with P5-short. Copying continues
+through the remaining nine bases, preserving the full physical P5 end.
+The reverse primer supplies the known P7 end. [Archived NIH author manuscript, NIHMS1801644](https://pmc-oa-opendata.s3.amazonaws.com/PMC9122841.1/PMC9122841.1.xml)
+
+🟢 The chapter (§2.2) prints the CD19 reporter as well; it differs from CD3
+only in the seven-base identity window. Both complete orders are shown in the
+closed reference panel (2026-12-20, replacing separate identity fragments).
+🟡 Computed: the printed 3Taq1 probe is the reverse complement of 23 bases
+of the TruSeq Read 1 interval in the clonal-barcode strand, not of the 20-base
+`GCAGTGG…` homology that the Methods say it targets. The probe belongs to the
+analytical SOE qPCR and is outside the library route; the Methods do not
+print the position of its FAM label. Recorded in
+`catalogue/published_discrepancies_extra.tsv`.
+🟢 Barcode PCR uses the chapter's droplet PCR master mix (Platinum Multiplex
+PCR Master Mix with 2% Tween 20 and 2% PEG 6000; §2.4, §3.3). The chapter's
+bulk PCR reuses the SOE primers and cycling but does not name its mix
+(§3.4). The 2017 paper does not print the Jurkat:Raji mixing ratio.
 
 ## Published disagreement
 
 The Results describes random **10-mers** for barcode generation and **10-bp**
 cell barcodes. Methods Bioinformatics prints `NNNN NNNN`, eight characters.
-The model assigns no exact cell-barcode width. Whether this is abbreviated
-notation or a different construct is unresolved; no silent correction is made.
-The preview displays both source locations and the model's choice.
+The ten-base example in the diagram follows the Results and the labels
+in Figure 5f. The eight-character Methods notation remains unresolved.
 
 ## Model limits and next sources
 
-The graph starts with cells and already purified antibody–DNA conjugates. It follows the antibody-tag and cell-barcode DNA classes into the overlap-extension step within each of the four separately cycled portions. Their occupied pairing remains unresolved. It
-tracks washing, protease treatment/inactivation, clonal barcode PCR, droplet
-merger, SOE-PCR, recovery, Exonuclease I and bulk PCR. PCR geometry is explicitly
-unavailable from this bounded reading; no exact overlap/product relation or
-per-cycle read map is claimed. The primer-free and oligo-free graph nodes are not
-proof that the original lacks that information. Catalogue status remains notes.
+The graph starts with cells and purified antibody–DNA conjugates. It
+carries both contributor classes into each of the four physical portions,
+shows their terminal overlap and keeps the linked duplex through recovery,
+Exonuclease I and bulk PCR. The published paper assigns the native molecular
+route. The later chapter supports the depicted molecular contacts and end
+sequences for this example. The exact loaded sequencing-primer stock is open.
 
-Reviewed the cited [Lan et al. droplet barcoding original](https://doi.org/10.1038/ncomms11784)
-(2016 published article, Results “Generation of barcode droplets” and Methods
-“Barcode emulsion”). It provides the predecessor’s synthetic single-strand
-template with 15 randomized positions and its flanking amplification primers
-FL128 and FL129. Shahi et al. cite this work for droplet barcoding and describe
-a 10-mer in their own Results. The Shahi Methods show an eight-character
-cell-barcode filter. The shared approach supports amplification of a flanked
-single-strand randomer, while the differing barcode designs and lack of an
-explicit primer-order assignment in the reviewed Shahi sections leave the
-Shahi flank sequences and first priming contact open.
+The cited [Lan et al. droplet barcoding original](https://doi.org/10.1038/ncomms11784)
+uses a 15-base randomer and its own primers FL128 and FL129. Its contribution
+is the separate clonal droplet-generation approach. The Abseq oligo orders
+come from the matched Abseq methods chapter.
 
-Deferred: cited protease-droplet methods (Eastburn et al.,
-10.1093/nar/gku606 and 10.1021/ac402057q; identities/relevance still to verify);
-complete barcode/tag design and sequencing primer/cycle mapping; complete source
-inventory and independent reading. The fetched PMC supplementary archive contains
-article figures; its archive member names were inspected, not accepted as an
-independent oligo source. No sequence or condition is confirmed absent.
+The article cites Eastburn et al. for droplet protease handling.
+The 2013 version of record, Methods, “Operation of Microfluidic Devices,”
+p. 8017, and Fig. 1 document proteolysis followed by heat inactivation.
+Shahi specifies its own incubation conditions. The predecessor's subsequent
+dilution, picoinjection and RT-PCR address an RNA assay outside the Abseq
+reporter route. [Eastburn 2013 original PDF, author-lab copy](https://www.dropbox.com/s/x574rlsfy0uq7iz/eastburn_analytical%20chemistry%202013.pdf?dl=1)
+
+The paper and bounded search did not identify a matching public raw-read
+accession for the Jurkat/Raji experiment. No reads were sampled.
 
 ## Lineage
 
-The article says droplet barcoding was recently described for DNA molecules and
-transcriptomes (references 26, 29–30), and describes the protease workflow as
-previously shown (references 33–34). These are component-level predecessor
-candidates, pending reading of the cited originals. Similarity to CITE-seq/REAP-seq
-is not evidence of ancestry. No parent molecular constructor is imported.
+The article cites earlier droplet barcoding for DNA molecules and
+transcriptomes (references 26, 29–30) and earlier protease handling
+(references 33–34). The checked Eastburn and Lan procedures establish
+component-level context for the two droplet inputs.
 
-## Public preparation page
+## Native single-read library
 
-The source-qualified page keeps reporter complexes molecular, actual source supply components and separate bulk-PCR scope explicit. Four daughter portions arise before SOE-PCR. Each daughter carries its own antibody-tag and cell-barcode contributors through local overlap extension. Figure 1d shows the relative arrangement and the Results give 59 bp and 100 bp contributor classes and a 139 bp linked product. The exact occupied sequences and primer landings remain open. After cycling, perfluorooctanol breaks the emulsion. The collected aqueous DNA enters Zymo column purification. Empty/multiple barcode compartments and incorrect mergers remain unassembled. Actual analytical and15pMloading allocations remain separate from production, and the source width disagreement is displayed.
+The 2017 MiSeq v2 run reports a 50-cycle single read. The 2022 chapter
+in §3.5 gives a 45-cycle example. The 2017 assay therefore keeps 50 cycles.
+The ordered DNA contains a full standard TruSeq Read 1 binding motif.
+At that inferred contact, cycles 1–10 cover the cell barcode, 11–30 the
+homology interval, 31–37 the CD3 identity and 38–45 the UMI. The remaining
+five cycles extend into the opposite P7 arm. The fixed TATAGCCT spacer
+lies upstream of the contact. No separate index read is reported. The
+source does not supply the actual loaded primer identity.
 
-The original Figure 4b shows droplet merger, mixing and two splitter stages. The SOE-PCR Methods specify exchange into FC40 oil before cycling. The graph retains four separate aqueous daughter lineages through that exchange and discards the removed carrier oil. [Shahi et al., Figure 4 and Droplet SOE-PCR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5349531/).
-
-Each daughter entering SOE-PCR now shows separate antibody-tag and
-clonal cell-barcode components. The same precursor views survive the
-physical partition and oil exchange. The linked regional duplex is
-shown only after overlap extension. The reported shared interval
-supports this organization, while exact strand orders and occupied
-primer sites remain unassigned.
-
-Figure 1d and the bioinformatic workflow describe the linked cell barcode,
-antibody tag, and UMI in the sequenced preparation. The bulk-PCR product,
-retained production stock, and loading aliquot now carry that same regional
-view. Complete bulk-PCR ends and per-cycle read boundaries remain open.
-
-
-The mother-droplet view carries the retained antibody-tag and
-clonal cell-barcode populations as separate contributors. Each
-daughter contains its portion of the PCR reagents through oil
-exchange. The overlap-extension stage uses polymerase carried from
-copying in that same daughter. The native overlap sequence and
-complete contributing strands remain open.
-
-### Published SOE analysis reagents
-
-The published Droplet SOE-PCR Methods give a 20-base P5, a 24-base P7 and a
-FAM-conjugated 3Taq1 probe. The probe targets the reported shared interval.
-The printed probe, the computational filter motif, and the production PCR
-footprints remain separately scoped.
-[Published Methods, Droplet SOE-PCR and Droplet formation](https://pmc.ncbi.nlm.nih.gov/articles/PMC5349531/)
+The four aqueous daughter products meet after emulsion break and pass
+through column recovery before Exonuclease I removes unlinked ssDNA.
+Quantification and sizing use separate aliquots. The amplified CD3
+library retains both physical flow-cell ends in the 15 pM loading stock.
+The NEBNext Library Quant Kit supports the P5/P7 arm classes. The named
+oligo orders and contacts come from the authors' matched protocol.
+[2017 paper, Figure 4 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5349531/)
+[NEB E7630 guide v8.0, Introduction](https://www.neb.com/-/media/nebus/files/manuals/manuale7630_e7642.pdf?rev=4fad034fc7504f0294e783e312e88286)

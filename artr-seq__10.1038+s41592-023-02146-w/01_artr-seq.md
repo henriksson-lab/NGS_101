@@ -62,10 +62,22 @@ The standard ARTR-seq Methods specify purification on a 6% Novex TBE gel with a 
 
 ## Conditional duplex through gel recovery
 
-The two checked E7335S reference extensions define a selected duplex.
-The graph carries that view through the gel band and recovered library.
-The native primer order, amplified population and actual sequencing
-contacts remain open.
+The standard Methods name E7335S as a PCR primer example. The graph
+shows the compatible family as an inferred production route from the
+study's adapter-ligated cDNA. The universal primer copies across the
+ligation junction and supplies P5. The indexed primer anneals to the
+copied RT-primer arm and supplies P7 and the kit's six-base index
+window. The study's own cDNA adapter is retained in the model. The same
+duplex is carried through the 180–400 bp gel band and recovery. The
+study's actual primer stock and numbered index remain open.
+
+The computed TruSeq Read 1 contact enters the adapter's eight-base UMI
+before the RNA-derived sequence. Primary data processing moves the UMI
+to the read name and trims an extra four bases from the adapter-free
+3′ end to reduce mismatches from random priming. The standard sample's
+archived single read supports the read assignment. The loaded primer
+and original acquisition mask remain open.
+[Manufacturer primer table, printed p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
 
 ## Matched standard-library sequencing endpoint
 

@@ -299,8 +299,11 @@ def protocol_graph() -> ProtocolGraph:
                     released.state,
                     (PCRStrandContact("reporter", universal.id, universal.state,
                                       len(UNIVERSAL_PRIMER_2)),),
-                    "Supplementary Table 4 supports the adapter-side contact on the modeled "
-                    "released template. The first US primer site remains unassigned."),
+                    "Supplementary Table 4 supports the Universal Primer 2 contact on the "
+                    "adapter end of the released strand. The printed G1p1 US primer has "
+                    "the same sense as this strand's viewpoint DNA, so it anneals only to "
+                    "the copy that Universal Primer 2 extends; that copy is drawn in the "
+                    "first-round amplicon."),
                 source=SUPPLEMENT)
     second_forward = graph.input("nested2_viewpoint_primer", "G1p1 downstream (DS) bait primer with printed P5/Read 1 prefix",
                                  MaterialKind.OLIGO,

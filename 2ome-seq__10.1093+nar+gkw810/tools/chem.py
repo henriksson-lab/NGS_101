@@ -1,10 +1,11 @@
-"""Published 2OMe-seq Method1 high/low-dNTP pair; private partial chemistry."""
+"""Published 2OMe-seq Method 1 high- and low-dNTP pair."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, MolecularState, Workflow, workflow_panel
+from dataclasses import replace
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, MolecularState, Workflow, workflow_panel
 from protocol_model import role
-from seqprimers import read_spec, read_spec_table
+import seqprimers as sp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -54,12 +55,33 @@ def cdna_class(*,adapted=False,debris=False,ligation_ready=False,template_retain
     return sc
 
 
-def library_class():
-    sc=Scene();sc.strand('library',[role('unassembled PCR end',inferred=True),
-        Segment('RA3-derived handle',RT_BODY,'r2',inferred=True),Segment('random priming6','N'*6,placeholder=True,inferred=True),
-        role('copied RNA-derived interval',inferred=True),Segment('reverse-RA5-derived handle',ADAPTER,'r1',inferred=True),
-        role('opposite PCR contribution',inferred=True)],label='INFERRED — adapter-derived library core; PCR endpoints unassembled')
-    return sc
+FINISH_SOURCE = (
+    "Published 2OMe-seq Method 1 names standard TruSeq primers. The compatible "
+    "RP1 and RPI families are from Illumina Adapter Sequences #1000000002694 v22."
+)
+READ_PRIMER = sp.SeqPrimer(
+    "Read 1", "Candidate RA5 sequencing contact", TRUSEQ_SMALL_RNA_RA5,
+    "Illumina TruSeq Small RNA oligo table and the study’s reverse-RA5 ligation",
+)
+
+
+def library_class(first, second):
+    reverse_daughter = second.product("RPI-initiated strand")
+    final = PrimerExtension(
+        reverse_daughter, first.primer, first.anneal_nt,
+        "Reciprocal copying carries both TruSeq primer tails into the finished duplex.",
+    ).product()
+    names = ("P5 outer arm", "RP1 arm", "RA5 continuation", "RT-stop-to-priming insert",
+             "Copied random hexamer", "RPI arm complement", "i7", "P7 outer arm complement")
+    parts = tuple(replace(part, name=name) for name, part in zip(names, final, strict=True))
+    scene = Scene()
+    scene.strand("library", parts, label="Inferred Method 1 TruSeq-indexed library")
+    other = complement_segments(parts)
+    scene.anneal("library complement", other, to="library",
+                 pair=(other[-1].name, parts[0].name),
+                 unpaired=tuple(part.name for part in other if part.is_role_token()),
+                 label="Complementary library strand")
+    return scene
 
 
 def primer_copy_reference(template_state):
@@ -108,25 +130,12 @@ def protocol_graph():
         adapter=g.input(key('adapter'),'Source5P/3C3reverseRA5DNAadapter',K.ADAPTER,state=donor,chemical_state={'five_prime':'P','three_prime':'C3 spacer','polymer':'DNA'})
         circ=g.input(key('circligase'),'Source200UCircLigaseII65C6h;othercofactoramountsunassembled',K.CATALYST);y=g.product(key('adapted'),'Adapter-ligated and unligated cDNA classes; selected sealed strand shown',K.MOLECULAR,state=cdna_class(adapted=True));g.react(key('ligate'),'Sourceintermolecularadapter5PtocDNA3OHligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(circ,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',adapter.state,x.state,statement='Published Methods 70 gives the full 5′-phosphorylated, 3′-blocked donor and the cDNA 3′ hydroxyl. Native cDNA varies with the RT stop.'));x=y
         first_reference, second_reference = primer_copy_reference(x.state)
-        g.annotate(DetailView(x.id, f'INFERRED — {arm}-dNTP RPI conditional daughter',
-                              second_reference.statement, state=second_reference.rows()))
-        reference_daughter = Scene()
-        reference_daughter.strand(
-            'RPI daughter', second_reference.product('Representative indexed daughter'),
-            label='New indexed strand in the TruSeq reference',
-        )
-        g.annotate(DetailView(
-            x.id, f'INFERRED — {arm}-dNTP indexed strand in the TruSeq reference',
-            'This is the conditional RPI daughter computed on the RP1 copy. '
-            'The selected index member and full occupied production duplex remain unresolved.',
-            state=reference_daughter,
-        ))
         mix = g.input(key('pcr_mix'), 'Aggregate source PCR supplies with standard TruSeq primers',
                       K.MOLECULAR)
         f = g.product(key('pcr_f'), 'Forward contribution with the standard RP1 footprint',
-                      K.OLIGO, state=first_reference.primer, inferred=True)
-        r = g.product(key('pcr_r'), 'Reverse primer contribution with unassigned index member',
-                      K.OLIGO)
+                      K.OLIGO, state=first_reference.primer, inferred=True, source=FINISH_SOURCE)
+        r = g.product(key('pcr_r'), 'Candidate RPI family with unassigned index member',
+                      K.OLIGO, state=second_reference.primer, inferred=True, source=FINISH_SOURCE)
         e = g.product(key('pcr_e'), 'Catalyst contribution', K.CATALYST)
         b = g.product(key('pcr_b'), 'Buffer contribution', K.CONDITION)
         pn = g.product(key('pcr_n'), 'Nucleotide contribution', K.MOLECULAR)
@@ -136,14 +145,19 @@ def protocol_graph():
             x.state, (PCRStrandContact('cdna', f.id, first_reference.primer,
                                       first_reference.anneal_nt),),
             'The standard RP1 reference matches the retained reverse-RA5 adapter. '
-            'The RPI contact is on a conditional daughter. The selected index and '
-            'complete occupied products remain unresolved.',
+            'The RPI contact is on the daughter. The represented duplex uses the vendor '
+            'reference index family and leaves the study-selected member unassigned.',
         )
         y = g.product(key('pcr_product'), 'Source 15-cycle indexed amplification mixture',
-                      K.MOLECULAR, state=library_class(), inferred=True)
+                      K.MOLECULAR, state=library_class(first_reference, second_reference),
+                      inferred=True, source=FINISH_SOURCE)
         g.react(key('pcr'), 'Amplify the Method 1 preparation for 15 cycles', S.PCR,
                 ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (e, R.CATALYST),
-                 (b, R.CONDITION), (pn, R.STRUCTURAL)), (y,), geometry=geometry)
+                 (b, R.CONDITION), (pn, R.STRUCTURAL)), (y,), geometry=geometry, source=FINISH_SOURCE)
+        g.annotate(DetailView(
+            key('pcr'), 'Candidate RPI contact on the RP1 daughter',
+            second_reference.statement, state=second_reference.rows(),
+        ))
         x = y
         clean('pcr_clean', 'Source AMPure XP excess primer removal')
         selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR,state=x.state);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR,state=x.state);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected
@@ -166,12 +180,14 @@ def protocol_graph():
             S.GENERIC, ((selected, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id,), run_source)
+    library = Construct(lib.state.strands['library'].segs, name='Inferred Method 1 TruSeq-indexed library')
     g.sequence(lib, SequencingPlan(
-        acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Trim five 5′ bases, clip the 3′ adapter, and exclude reads shorter than 25 nt.'},
+        library=library, primers=(READ_PRIMER,), acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'},
         limitation='The source-matched high- and low-dNTP deposits are single-end and average '
                    '75 bases per spot. The archive average and downstream clipping do not establish '
-                   'instrument cycles, index acquisition or native primer occupancy.',
+                   'instrument cycles, index acquisition or native primer occupancy. The displayed '
+                   'primer placement and six-base index window apply to the compatible vendor reference.',
     ))
     g.add_source_item(SourceItem('selected', SOURCE,
                                  'Known single-strand ligation ends and a scoped sealed junction; '
@@ -194,8 +210,16 @@ def selftest():
     src=Source(sources_root()/'2ome-seq__10.1093+nar+gkw810'/'nar_gkw810_PMC5388417.xml.txt','https://pmc-oa-opendata.s3.amazonaws.com/PMC5388417.1/PMC5388417.1.xml;Methods70')
     if have(c,src):
         t=src.path.read_text();c('WholeRTorderingagainstoriginal',RT_BODY+'N'*6 in t,True);c('Wholeadapteragainstoriginal',ADAPTER in t,True)
-    c('Untransferred RNA stock has no invented storage disposition',g.terminals['rna_remainder'].disposition,Disposition.UNRESOLVED);c('Loading consumes selected pool contribution',g.steps['identity'].inputs[0].material,'load_selected');c('PCR nucleotide class derives from same aggregate supplies',g.producer_of('high_pcr_n').id,'high_pcr_components');c('Selected source-qualified publication gate',g.publishable,True);c.report()
-
+    c('Untransferred RNA stock has no invented storage disposition',g.terminals['rna_remainder'].disposition,Disposition.UNRESOLVED);c('Loading consumes selected pool contribution',g.steps['identity'].inputs[0].material,'load_selected');c('PCR nucleotide class derives from same aggregate supplies',g.producer_of('high_pcr_n').id,'high_pcr_components');c('Selected source-qualified publication gate',g.publishable,True)
+    plan = g.sequencing['library']
+    for arm in ('high', 'low'):
+        indexed = g.materials[arm + '_pcr_product'].state.strands['library']
+        c(arm + ' finished library carries both inferred TruSeq ends',
+          (indexed.segs[0].top, indexed.segs[-1].top), (P5, revcomp(P7)))
+    c('Candidate Read 1 enters the variable insert at the ligated RT-stop end',
+      sp.locate(plan.library, READ_PRIMER).reads_from, 'RT-stop-to-priming insert')
+    c('Only biological Read 1 is assigned from the matched deposit', plan.acquired_roles, ('Read 1',))
+    c.report()
 
 
 PAGE_FILE='2ome-seq.html'
@@ -231,7 +255,7 @@ def library_walkthrough(graph, arm):
 def render_page():
     from page import head
     from chemdraw import panel
-    from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
+    from protocol_views import assemble_page, SequencingReadout, SourceRead, WorkflowSection
 
     g = protocol_graph()
     return assemble_page(g, (
@@ -240,24 +264,21 @@ def render_page():
         '<p>Compare reverse-transcription stops at high and low nucleotide concentrations '
         'to map candidate RNA 2′-O-methylation sites.</p>'
         '<p><a href="https://doi.org/10.1093/nar/gkw810">Incarnato et al.</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', 'unassigned',
-            'RNA-derived cDNA. Compute the RT stop coordinate from the mapped read start.',
-            'include'),),
-            'Illumina NextSeq 500. The matched HeLa Method 1 single-end deposits average '
-            '75 bases per spot. Exact instrument cycle count and acquired index roles remain unassigned.'),
-        panel(g.materials['library'].state.rows(), caption='Inferred Method 1 library core. '
-              'The two adapter-derived intervals are retained. The whole PCR ends and sequencing '
-              'primer placement remain open.'),
-        '<p>RSF clips the Method 1 adapter motif, trims five 5′ bases and excludes reads shorter '
-        'than 25 nucleotides. The source places read start one nucleotide downstream of the RT stop '
-        'and accounts for the trim when calculating stop coordinates.</p>',
         '<h2>Retained molecular route</h2>',
         '<p>The open route follows the low-dNTP library. The matched high-dNTP library supplies '
         'the comparison and enters the same sequencing pool after independent preparation.</p>',
         workflow_panel(library_walkthrough(g, 'low')),
         '<details><summary>Independent high-dNTP comparison</summary>',
         workflow_panel(library_walkthrough(g, 'high')), '</details>',
+        SequencingReadout(
+            'library', caption='Inferred Method 1 library with compatible TruSeq Small RNA finishing arms.',
+            note='The candidate RA5 contact faces the RT-stop end. The analysis clips the opposing '
+                 'adapter motif, trims five 5′ bases and excludes reads shorter than 25 nucleotides.',
+            reads=(SourceRead('Read 1', 'unassigned', 'RNA-derived insert at the RT-stop end',
+                              'include'),),
+        ),
+        '<p>The source places the read start one nucleotide downstream of the RT stop '
+        'and accounts for the trim when calculating stop coordinates.</p>',
         '<details><summary>Source oligos and conditional TruSeq contacts</summary>',
         panel(inventory('rt').rows(), caption='Whole source RT primer and random priming hexamer.'),
         panel(inventory('adapter').rows(), caption='Source 5′-phosphorylated, 3′-blocked DNA adapter.'),
@@ -267,7 +288,7 @@ def render_page():
         'adapter-clipping and amplification settings.</p>',
         AnnotationSlot.AFTER_WORKFLOW, '</details>',
         '<details><summary>Full preparations, pooling, loading and material outcomes</summary>',
-        WorkflowSection('High- and low-dNTP preparations'), PlanLimitationSection('library'),
+        WorkflowSection('High- and low-dNTP preparations'),
         '</details><p class="research-notes"><a href="01_chem.html">Research notes</a></p></main>',
     ))
 

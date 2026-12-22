@@ -8,10 +8,12 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, MaterialKind as K,
                             InputRole as R, ProtocolGraph, SequencingPlan, StepKind as S,
-                            Terminal, Disposition, SourceItem)
+                            Terminal, Disposition, SourceItem, SourceCoverage)
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 import illumina as il
+import nextera as nx
+import seqprimers as sp
 from page import head, info
 PAGE_FILE='chem.html'
 
@@ -70,41 +72,61 @@ def poly_a_cdna_reference():
 
 
 
+def nextera_n7_primer():
+    return Construct([Segment('P7 tail', il.P7, 'p7', inferred=True),
+                      Segment('i7 index', 'N' * 8, 'i7', placeholder=True, inferred=True),
+                      Segment('Nextera i7-side entry', nx.S7, inferred=True)],
+                     name='INFERRED — Nextera XT N7xx index primer')
+
+
+I7_INDEX = feature('dart.capture.library_index', 'sample_index', 'unknown',
+                   note='Nextera XT N7xx member for the study library unassigned')
+
+
+def final_library():
+    bead = source_bead().segments
+    return Construct([
+        Segment('Custom P5 hybrid', P5_HYBRID, 'p5', note='Source T*A*C; terminal phosphorothioates'),
+        *bead[2:5],
+        role('Human poly(A)-derived cDNA interval'),
+        Segment('Nextera i7-side adaptor complement', revcomp(nx.ADAPTOR_S7), 'r2', inferred=True),
+        Segment('i7 sample index', 'N' * 8, 'i7', placeholder=True, inferred=True, feature=I7_INDEX),
+        Segment('P7 end', il.P7_RC, 'p7', inferred=True),
+    ], name='INFERRED — DART-seq poly(A)-derived library with Nextera XT i7 end')
+
+
 def index_pcr(g, tagged):
     forward = g.input(
         'index_pcr_forward', 'Published custom P5-PCR hybrid', K.OLIGO,
         state=Construct([Segment('Source P5 hybrid', P5_HYBRID,
                                  note='T*A*C; two terminal phosphorothioate bonds')]))
-    kit_index = role(
-        'Kit-side PCR index interval',
-        molecular_feature=feature('dart.capture.library_index', 'sample_index', 'unknown',
-                                  note='Nextera XT N7XX reference; study order unassigned'))
-    kit_primer = Scene()
-    kit_primer.strand('kit-side primer', [kit_index],
-                      label='INFERRED — P7-side sample identifier role')
-    reverse = g.input('index_pcr_reverse', 'Kit-side indexing primer; study member unassigned',
-                      K.OLIGO, state=kit_primer, inferred=True)
+    reverse = g.input('index_pcr_reverse', 'INFERRED — Nextera XT N7xx index primer; study member unassigned',
+                      K.OLIGO, state=nextera_n7_primer(), inferred=True,
+                      source='Illumina Nextera XT index primers (standard vendor chemistry, 2026-12-20 rule)')
     enzyme = g.input('index_pcr_enzyme', 'Source Nextera library PCR', K.CATALYST)
     nucleotides = g.input('index_pcr_nucleotides',
                           'Source library PCR nucleotide supply; formulation unassembled', K.MOLECULAR)
-    contact = StrandPCRGeometry(
-        tagged.state, (PCRStrandContact('retained bead-end strand', forward.id,
-                                        forward.state, len(BEAD_HANDLE)),),
-        'INFERRED — the P5 hybrid pairs to the copied bead handle on a tagmented '
-        'fragment that retains that interval. The distal kit-side contact remains unresolved.')
-    first_copy, = contact.bindings()
-    indexed = Scene()
-    indexed.strand('P5-bearing copy', first_copy.product().segments,
-                   label='INFERRED — selected P5-bearing copy with retained cell barcode and UMI')
-    indexed.strand('conditional sample identifier', reverse.state.strands['kit-side primer'].segs,
-                   label='Expected kit-side identifier role; exact product incorporation unresolved')
-    indexed.strand('other products', [role('Remaining product and original template classes')])
-    product = g.product('index_pcr_product', 'Indexed DART-seq products', K.MOLECULAR, state=indexed)
-    g.react('index_pcr', 'INFERRED — index tagmented cDNA with custom P5 hybrid and kit-side primer',
+    bead = source_bead().segments
+    template = Construct([*bead[1:5], role('Human poly(A)-derived cDNA interval'),
+                          Segment('Nextera i7-side adaptor complement', revcomp(nx.ADAPTOR_S7), 'r2', inferred=True)],
+                         name='INFERRED — gap-filled bead-end fragment')
+    p5 = PCRPrimer('Custom P5 hybrid', P5_HYBRID, len(BEAD_HANDLE))
+    n7 = PCRPrimer('Nextera XT N7xx index primer', il.P7 + 'N' * 8 + nx.S7, len(nx.S7), inferred=True)
+    product = g.product('index_pcr_product', 'INFERRED — indexed DART-seq library copies', K.MOLECULAR,
+                        state=final_library(), inferred=True)
+    residual = g.product('index_pcr_residual', 'Other tagmented classes and original templates',
+                         K.MOLECULAR, state=tagged.state)
+    g.react('index_pcr', 'INFERRED — amplify bead-end fragments with the custom P5 hybrid and an N7 primer',
             S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL)), (product,), geometry=contact,
-            source='Published detailed protocol MOESM3, section 5b; Illumina Nextera XT '
-                   '15031942 Rev. D, Amplify Libraries, kit-side reference only')
+                    (enzyme, R.CATALYST), (nucleotides, R.NUCLEOTIDES)), (product, residual),
+            geometry=PCRGeometry.exact(template, p5, n7, statement=(
+                'INFERRED — the custom P5 hybrid anneals to the copied bead handle and the Nextera XT '
+                'N7 primer to the transferred i7-side adaptor, so only fragments retaining the bead end '
+                'and one Nextera end are amplified. The N7xx member is not reported.')),
+            source='Published detailed protocol MOESM3, section 5b; Illumina Nextera XT index primers, '
+                   'standard vendor chemistry')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Fragments without the bead end are not amplified; their recovery is unassigned.'))
     return product
 
 
@@ -246,7 +268,8 @@ def protocol_graph():
     tagged_view = Scene()
     tagged_view.strand(
         'retained bead-end strand',
-        [role('Unassigned distal tagmented end'),
+        [Segment('Transferred Nextera i7-side adaptor', nx.ADAPTOR_S7, 'r2', inferred=True),
+         role('Tagmented cDNA interval'),
          *[replace(part, inferred=True) for part in copied_bead_end[tail_start:]]],
         label='INFERRED — selected tagmented fragment retaining the bead-end contact',
     )
@@ -258,8 +281,7 @@ def protocol_graph():
     lib=qc(g,'final_qubit',lib,'SourceQubitDNAHS final library measurement; aliquot unassigned')
     lib=qc(g,'final_bioanalyzer',lib,'SourceBioAnalyzer final library QC; aliquot unassigned')
     lib=aliquot(g,'loading',lib,'Selected actualNextSeq500 library contribution; loading/pooling amounts unassigned')
-    p5_copy = lib.state.strands['P5-bearing copy'].segs
-    p5_arm, barcode, umi = p5_copy[:3]
+    p5_arm, barcode, umi = list(lib.state)[:3]
     if (p5_arm.top != P5_HYBRID or barcode.feature.role != 'cell_barcode'
             or umi.feature.role != 'umi'):
         raise ValueError('The retained P5 copy must carry the barcode and UMI next to its custom arm')
@@ -284,15 +306,17 @@ def protocol_graph():
             S.GENERIC, ((lib, R.TEMPLATE), (read1_stock, R.STRUCTURAL)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((read1_stock.id, 'submit_library', submitted.id), run_source)
+    read1 = sp.custom('Read 1', 'DART-seq custom Read 1', CUSTOM_READ1, run_source)
     g.sequence(submitted, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 130},
+        submitted.state, (read1, sp.NEXTERA['I1'], sp.NEXTERA['R2']),
+        acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)',),
+        read_lengths={'Read 1': 20, 'Read 2': 130},
         deposited_reads=(ARCHIVE,),
         read_uses={'Read 1': 'extract', 'Read 2': 'include'},
         limitation='Main Methods and published detailed protocol specify NextSeq 500, '
                    'Read 1 of 20 bases and Read 2 of 130 bases. The detailed protocol names '
-                   'the custom Read 1 primer. The compatible contact on the selected human '
-                   'cDNA daughter is conditional. Index acquisition, native occupancy and '
-                   'the distal arm remain open.'))
+                   'the custom Read 1 primer. The Nextera XT i7 end is standard vendor chemistry '
+                   'drawn as inferred; the N7xx member and index-read cycles are not reported.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.add_source_item(SourceItem(
@@ -305,6 +329,20 @@ def protocol_graph():
         'The Methods give NextSeq 500, 20/130-base mate cycles and a custom Read 1 '
         'oligo. The local Read 1 result is conditional. The actual distal primer and '
         'sample-index acquisitions for the selected library are unassigned.'))
+    g.cover_source_item(SourceCoverage(
+        'native_capture_and_library_assembly', 'modelled', 'index_pcr',
+        'Reviewed 2026-12-20 against the published detailed protocol MOESM3 (bead classes, TSO, SMART PCR, '
+        'section 5 Nextera XT FC-131-1096 with the custom P5 hybrid) and Supplementary Table 1. The '
+        'representative human poly(A)-derived class is carried from bead capture to the indexed library; '
+        'the IgG component is shown as the base-resolved targeted member and other panel members share '
+        'its route. The distal Nextera XT i7 end is standard vendor chemistry drawn as inferred '
+        '(user rule 2026-12-20).'))
+    g.cover_source_item(SourceCoverage(
+        'native_paired_primer_assignment', 'modelled', 'submitted_library',
+        'Reviewed 2026-12-20: custom Read 1 primer from MOESM3 step 5d lands beside the 12-base barcode '
+        'and 8-base UMI; Read 2 uses the standard Nextera Read 2 site of the i7-side adaptor; the N7xx '
+        'member and index-read cycles are declared unassigned. NextSeq 500 20/130 from the Methods; '
+        'SRR7064036 stores 20/131.'))
     return g
 
 def detail():
@@ -335,43 +373,36 @@ def source_checks(c,g):
     c('Ligation termini are adjacent in computed scene',sc.strands['bead'].span('terminal dT window')[1],sc.strands['custom'].span('5prime binding arm')[0])
 
 def render_page():
-    from protocol_views import deposited_read_layouts, render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, render_annotations
 
     graph = protocol_graph()
-    plan = graph.sequencing['submitted_library']
     retained = Workflow(MolecularState(
         'Barcode-bearing first-strand cDNA from a human poly(A) transcript',
         tuple(graph.materials['cdna'].state.rows())), track_graph=False)
     for key, action, caption in (
         ('cdna_amplicons', 'Copy the bead-derived first strand into an amplified duplex',
-         'The selected copy carries the cell barcode and UMI next to the original bead handle.'),
-        ('tagged', 'Tagment the amplified cDNA and retain a bead-end fragment',
-         'The represented fragment preserves the two identifiers and the contact for the '
-         'custom P5 primer. The distal end is unassigned.'),
-        ('submitted_library', 'Copy the retained bead end into the sequencing library',
-         'The custom P5 hybrid writes the custom Read 1 footprint beside the cell barcode and UMI. '
-         'The optional view below shows the checked contact on this molecule.'),
+         'The SMART primer copies both ends; the copy carries the cell barcode and UMI next to the bead handle.'),
+        ('tagged', 'INFERRED — tagment the amplified cDNA; follow a bead-end fragment',
+         'Tn5 joins a Nextera i7-side adaptor inside the cDNA. The fragment keeps the bead end.'),
+        ('submitted_library', 'INFERRED — add P5 and P7 with the custom P5 hybrid and an N7 primer',
+         'The custom P5 hybrid writes the custom Read 1 site beside the cell barcode and UMI.'),
     ):
         state = graph.materials[key].state
-        if key == 'submitted_library':
-            strand = state.strands['P5-bearing copy']
-            state = Scene()
-            state.strand(strand.name, strand.segs, label=strand.label)
+        if isinstance(state, Construct):
+            state = Scene.duplex(list(state), label=state.name,
+                                 unpaired=tuple(x.name + "'" for x in state if x.is_role_token()))
         retained.react(action, state.rows(), name=action, note=caption)
-
-    return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="01_dart_targeted.html">Research notes</a></p>',
-        '<p>The human preparation preserves both whole-transcriptome cDNA and targeted '
-        'immunoglobulin cDNA. The open route follows the poly(A)-derived library class.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout for the human cDNA library</h2>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'], 'Conditional 12-base cell barcode and 8-base UMI window', plan.read_uses['Read 1']),
-            read_spec('Read 2', plan.read_lengths['Read 2'], 'Human cDNA insert', plan.read_uses['Read 2']),
-        ), 'Published NextSeq 500 setting for the human cDNA library.'),
-        '<p>The matched human PBMC DART-seq archive stores 20 and 131 bases. The Methods specify '
-        '20 and 130. The conditional Read 1 contact lands next to both identifiers. Native distal '
-        'primer placement and the number of index cycles remain open.</p>',
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    return '\n'.join([head(TITLE),f'<div class="wrap"{complete}><h1>'+TITLE+'</h1>',
+        '<p class="research-notes"><a href="01_dart_targeted.html">Research notes</a> · '
+        '<a href="https://doi.org/10.1038/s41592-018-0259-9">Saikia et al., Nature Methods 2019</a></p>',
+        '<p>Drop-seq beads are extended with targeted primers so that each bead captures both '
+        'poly(A) RNA and chosen transcripts such as immunoglobulin constant regions. The open route '
+        'follows the poly(A)-derived library class; the IgG-targeted components are shown below. '
+        '<a href="#sequencing-readout">Sequencing readout</a>.</p>',
+        info('INFERRED: the paper names the Nextera XT kit but not its index primer. The Nextera i7-side '
+             'adaptor and N7xx primer are drawn as standard vendor chemistry; the study index member is '
+             'not reported.'),
         '<h2>Library preparation from the retained cDNA</h2>',
         workflow_panel(retained),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
@@ -380,18 +411,21 @@ def render_page():
         '</details>',
         '<details><summary>IgG-targeted bead components</summary>', detail(),
         '</details>',
-        '<details><summary>Matched stored read lengths</summary>',
-        deposited_read_layouts(plan), '</details></div>'])
+        SequencingReadout(
+            'submitted_library',
+            caption='INFERRED — poly(A)-derived DART-seq library with a Nextera XT i7 end',
+            note='Read 1 (20 bases, custom primer) reads the 12-base cell barcode and 8-base UMI. '
+                 'Read 2 (130 bases) reads the cDNA from the Nextera end. The matched archive stores '
+                 '20 and 131 bases.').render(graph),
+        '</div>'])
+
 
 def selftest():
     from checks import Check
     c=Check(); g=protocol_graph()
     issues=g.publication_problems()
-    c('Only explicit unassembled-source coverage blocks publication',issues,[
-        "authoritative source item 'native_capture_and_library_assembly' is not accounted for",
-        "authoritative source item 'native_paired_primer_assignment' is not accounted for",
-    ])
-    c('Private preview does not claim protocol completion','data-protocol-complete="true"' in render_page(),False)
+    c('Graph passes publication after the 2026-12-20 review',issues,[])
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     extra_checks(c,g)
     ports=lambda key:tuple(p.material for p in g.steps[key].inputs)
     c('actual arraypool combines distinct source reactions',ports('bead_product_pool'),('heated','other_ligation_products'))
@@ -411,7 +445,7 @@ def selftest():
     c('known N8 source semanticUMI',source_bead().get('sourceN8 UMI').feature.role,'umi')
     c('source selected600pg remainder retained',g.terminals['nextera_input_remainder'].disposition,Disposition.UNRESOLVED)
     c('source actual finalQC typed',g.materials['final_bioanalyzer_qc'].kind,K.QC)
-    c('required fullassembly not excluded','native_capture_and_library_assembly' in g.source_coverage,False)
+    c('full assembly is covered as modelled, not excluded',g.source_coverage['native_capture_and_library_assembly'].disposition,'modelled')
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/Path(__file__).resolve().parents[1].name/'s41592-018-0259-9_supp_NIHMS1512056-supplement-2.pdf.txt','ExactpublishedMOESM3protocolp3')

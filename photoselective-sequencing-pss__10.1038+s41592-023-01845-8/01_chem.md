@@ -85,3 +85,29 @@ variants PSS5-ind1 onward and records the full oligo order and barcode in
 separate columns. The ligation Methods use ISS5 in the indexed addition.
 The worksheet supports the conditional PSS5 family assignment. The
 specimen-to-variant assignment remains open. [Published oligo workbook](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01845-8/MediaObjects/41592_2023_1845_MOESM4_ESM.xlsx)
+
+## Restoration review — 2026-12-20
+
+🟢 Re-read the author-archived version of record: Results lines 164–185 with the Fig. 1a legend, and the Methods from Anneal adapters through Sequencing (text lines 1572–1760). Also read Extended Data Table 1, Supplementary Tables 1 and 2, and the delegated amplification protocol (Buenrostro et al. 2015, *Curr. Protoc. Mol. Biol.* 109:21.29, PMC4374986). The Results state that 405 nm light cleaves the photocleavable linker, releasing the fluorophore and revealing a 5′ phosphate. Only fragments with that phosphate accept the splinted secondary adapters.
+
+🟡 The graph now starts at the fixed, permeabilized brain section and models these steps in order:
+
+- PSS1/PSS2/PSS3 annealing. PSS3 pairs mosaic-end bases 5–19 and has a 3′ ddC.
+- In situ Tn5 transfer, keeping both nine-base gaps (`compact_gapped_duplex`).
+- Photocleavage of the transferred strands to 5′-phosphate ends.
+- Proteinase K release and column recovery.
+- The existing splinted ligation.
+
+The 72 °C hold now gives the full-length gap-filled duplex. It displaces the blocked PSS3 and extends each recessed 3′ end across the gap, the mosaic end, the handle and the ligated adapter. Insert bases and the fraction of same-adapter end classes stay unassigned.
+
+🟡 Buenrostro 2015 supplies the pre-extension, the five pre-cycles and the qPCR side reaction. PSS states its own exceptions: PSS8/PSS9 primers, 72 °C annealing, a 25–30 % fluorescence threshold and 1.2× AMPure instead of MinElute.
+
+⚠️ Published discrepancy: the Adapter ligation paragraph names adapters PSS4/PSS5 and splints PSS6/PSS7. The annealing mix in the same paragraph lists ISS4, ISS5 and ISS6, and indexed ISS5 is added per sample. The model uses the four Extended Data Table 1 oligos. Which ISS label denotes PSS7 is not stated. This is declared as a `SourceDiscrepancy` and shown on the page.
+
+🔴 Supplementary Table 1 has no index column, and Table 2 lists only the indexed PSS5 orders. The sample-to-index assignment is therefore an open value; the eight-base barcode stays a placeholder.
+
+Graph items: `selected_uncaging_and_native_ends` and `iss_stock_mapping` are covered as `modelled`, and `selected_pss5` as `excluded`. The page carries the finished-schematic marker, and the readout follows the workflow. The in-house Tn5 purification reference (Picelli et al. 2014) concerns enzyme supply only and was not read.
+
+## Publisher version — 2026-12-21
+
+🟢 The publisher's final PDF (Nature Methods 20:686–694, May 2023, online 27 April 2023) was supplied as a user browser download. Its text was compared word by word with the author-archived version of record used above: the two are identical apart from the online date (“xx xx xxxx” in the archived copy) and journal page furniture. The user-downloaded Supplementary Information (MOESM1) and oligo workbook (MOESM4) are byte-identical to the cached copies. Every modelled value therefore stands as the publisher version; no new published discrepancy was found. The specimen-to-PSS5 index assignment remains an open value.

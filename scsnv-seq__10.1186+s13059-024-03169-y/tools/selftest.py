@@ -29,4 +29,16 @@ if have(c, table, label="scSNV-seq primer and pKLV2 table"):
         c(f"{label} is transcribed verbatim from the published pKLV2 region",seq in vector,True)
     runs=[len(r) for r in re.findall(r"N+",vector)]
     c("published guide, iBAR and PuroR barcode windows",sorted(runs),[6,12,19])
+guide=Source(data_root()/"sources"/H.parent.name/
+             "10x_CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf.txt",
+             "10x CG000513 Rev C (named 5' HT v2 kit guide); fetch with tools/get_sources.py")
+if have(c, guide, label="10x 5' HT v2 oligonucleotide appendix"):
+    flat=re.sub(r"\s+","",guide.path.read_text(encoding="utf-8"))
+    # pp. 130-131 (Gel Bead primer, cDNA primers) are image-only without OCR in the text twin;
+    # their sequences were read from the rendered pages. The OCR of p. 133 carries these:
+    c("Adaptor PN-220026 Read 2 strand (p. 133)","5'-"+P.TENX_GEX_ADAPTOR+"-3'" in flat,True)
+    c("GEX ligation product: Partial Read 1-N16-N10-TSO (p. 133 OCR)",
+      P.TENX_R1+"-N16-N10-"+P.TENX_TSO in flat,True)
+    c("TT Set A i5 primer family (p. 133 OCR)",
+      "5'-"+P.TENX_I5.replace("N"*10,"-N10-")+"-3'" in flat,True)
 c.report()

@@ -100,3 +100,20 @@ primer-derived region, the custom primer pairs to the complementary
 strand and points toward the bead barcode and UMI. The exact native
 landing, UMI width and opposite read geometry remain open.
 [Published article and Additional files 1 and 4](https://doi.org/10.1186/s13059-018-1607-x)
+
+## Bead junction, TSO handle and library ends (2026-12-21)
+
+The study's Table S2 primers fix the bead-side junction. The universal P5 is P5
+plus `GCCTGTCCGCGG`, the SMRTpcr sequence `AAGCAGTGGTATCAACGCAGAGT` and `AC`. The
+custom Read 1 is the same sequence without P5. Both must pair with the bead
+oligo immediately before the 12-base cell barcode. The schematic therefore draws
+a 🟡 inferred SMART handle plus `AC` on the commercial bead oligo, taken from the
+study's own primers rather than imported from Drop-seq. The regional cDNA is
+amplified with SMRTpcr alone, so the TSO must carry the same SMART handle. That
+handle is drawn as inferred. The rest of the TSO is unprinted and stays a
+placeholder. The Nextera XT (FC-131-1024) end is drawn with the standard
+mosaic-end and s7 sequences. The regional i7 primer is drawn as a Nextera N7xx
+primer whose member is not reported. The final regional RNA library therefore
+runs from P5 to P7, with the custom Read 1, the Nextera Index 1 and the Nextera
+Read 2 primers. The lookup PCR product is likewise drawn to the P5 end. The UMI
+width remains unassigned.

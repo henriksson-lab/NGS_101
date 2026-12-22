@@ -210,3 +210,15 @@ occupancy and exact kit revision remain open.
 [Historical guide](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=3) ·
 [Illumina legacy oligo orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
 [Illumina v1.5 guide, pp. 8–9](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf#page=9)
+
+## Publication hold retained (2026-12-20)
+
+The `unreviewed_full_library` hold stays. The published version of record
+(https://doi.org/10.1038/nbt.2566) is paywalled from this host, and the Gale
+extra-source URL only returns Gale's institution-finder page. That page was
+cached as `i.do`, but it is not the article. Under the 2026-12-20 rule, the
+PMC3791587 accepted manuscript cannot substitute for it. The authors' 2014
+detailed protocol (https://doi.org/10.1038/nprot.2014.014, PMID 24434802) has no
+PMC copy. Once the published Online Methods are read, the Illumina Directional
+mRNA-Seq adapters and primers can be drawn from vendor references as inferred
+standard chemistry.

@@ -87,3 +87,11 @@ PCR at this inferred transition. The exact study revision, cycle count,
 primer orders and native contacts remain open. [10x CG000186 Rev A](https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf#page=41)
 
 The first view reports two fixed 30-base blocks from the matched feature archive. The archive establishes their lengths. The paper establishes reporter and hashtag functions, with physical block assignments still open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7895430/) [Matched feature run SRR13649035](https://www.ncbi.nlm.nih.gov/sra/SRR13649035)
+
+## Source retry (2026-12-21)
+
+The published Supplementary Materials are still needed: the DC1 pointer and the current
+[science.org suppl_file PDF](https://www.science.org/doi/suppl/10.1126/sciadv.abe3610/suppl_file/abe3610_sm.pdf)
+returned HTTP 403, and PMC/Europe PMC hold only the figure images. The protocol stays disabled until the
+file is obtained. The page also fails the ends gate: the GEX and TCR routes are opaque kit steps and the
+feature-library ends are placeholders.

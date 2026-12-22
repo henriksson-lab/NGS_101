@@ -104,11 +104,17 @@ The pooled-reaction ligase identity remains unassigned. T4 DNA ligase is named
 for a different individual-vector construction passage; this alone does not
 establish the reagent used in the pooled assembly.
 
-The library ends derive from the written PCR primers; their full source-template
-positions remain unassigned. PCR geometry therefore records that unresolved
-scope explicitly. The 35-base custom index primer has a computed 20-base 3′
-match supplied by reverse PCR. Its remaining 15-base 5′ region lies in an
-unassigned interval, so a full 35-base match is not claimed. Primer sites and
+🟡 The library ends derive from the written PCR primers (Online Methods,
+PMC4785103 line 133). Since 2026-12-20 the barcode PCR uses exact geometry:
+the forward primer pairs at the active BamHI–GCAACG–EcoRI cassette and the
+reverse primer at its vector site downstream of the barcode tract. The
+35-base custom index primer (line 135) ends with the reverse complement of
+the reverse PCR site. Its 15-base 5′ region, `GTGGCGTGGTGTGCA`, is drawn as
+inferred vector sequence adjacent to that site, because a sequencing primer
+is designed to pair along its length; the destination-vector map was not
+inspected. The genomic template is an inferred integrated copy of the same
+barcode cassette. The vector interval between the barcode tract and these
+sites is not printed in the source. Primer sites and
 potential read starts are computed separately for the two sample classes; the
 final pool retains independent molecular classes rather than concatenating them.
 
@@ -119,6 +125,15 @@ The source's 359-bp band description does not set read cycles or establish that
 all assembly orders have the same length. The exact graph-input oligos pass
 the source-text transcription guard; the first three Table 1 barcode/spacer
 prefixes have an additional source-dependent regression check.
+
+The open sequencing workflow starts at the plasmid assembly and the
+separately recovered genomic DNA. Both follow the written forward and
+reverse barcode PCR orders into the isolated amplicon bands, then into
+the quantified HiSeq pool. The open readout shows the primer-defined
+ends, custom barcode read and full index-primer contact for both
+sample classes. The eight-base index is separate from the combination
+barcodes. Read cycles and the sample-specific index values stay open.
+[Wong et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4785103/)
 
 ## Remaining work
 

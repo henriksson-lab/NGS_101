@@ -4,8 +4,8 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
 
@@ -37,7 +37,7 @@ class B:
         source = 'Published CC-seq DNA library preparation and PCR Methods, PMC6813358'
         production = self.g.product(key + '_production', production_label, K.MOLECULAR,
                                     state=self.x.state)
-        qc = self.g.product(key + '_qc', '2 µL Qubit analytical aliquot', K.QC, state=self.x.state)
+        qc = self.g.product(key + '_qc', 'Qubit analytical aliquot', K.QC, state=self.x.state)
         self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (production, qc),
                      changes_molecule=False, source=source)
         self.x = production
@@ -50,8 +50,8 @@ class B:
         self.g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside production.'))
         self.g.declare_reviewed_scope((key, instrument.id, key + '_measure'), source)
 
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
+    def clean(self,key,label,condition=None):
+        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',condition or label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
         graph = self.g
@@ -71,11 +71,12 @@ class B:
         graph.declare_reviewed_scope(('loading_split', other.id, 'pool', instrument.id,
                                       'submit_pool', library.id), source)
         graph.sequence(library, SequencingPlan(
+            library=FINAL_LIBRARY,
+            primers=SEQ_PRIMERS,
             acquired_roles=('Read 1', 'Read 2'),
-            read_uses={
-                'Read 1': 'Map the formerly protein-linked 5′ terminus at the P5 end.',
-                'Read 2': 'Map the sheared end at P7 and retain the paired alignment.',
-            },
+            unassigned_roles=('Index 1 (i7)',),
+            read_lengths={'Read 1': 42, 'Read 2': 42},
+            read_uses={'Read 1': 'include', 'Read 2': 'include'},
             limitation=limitation,
         ))
         graph.add_source_item(SourceItem(
@@ -84,6 +85,15 @@ class B:
             'Supplementary Figure 1 supports the represented P5-side substrate, strand '
             'joins and mate directions. The historical Ultra II protocol revision, PCR oligo '
             'stock, exact sequencing-primer contacts and selected mate and index cycles remain open.'))
+        graph.cover_source_item(SourceCoverage(
+            'native_cc_library_geometry', 'modelled', 'pcr',
+            'Reviewed 2026-12-21 against PMC6813358 Methods lines 217–225 and Supplementary '
+            'Table 5. The custom P5 core is the TruSeq Read 1 sequence and the custom P7 core '
+            'is the NEBNext/TruSeq Read 2 arm. The Methods name the standard NEBNext Ultra II '
+            'PCR step with the universal primer at P5 and indexed primers at P7. Under the '
+            '2026-12-20 rule for standard vendor chemistry, the NEBNext Universal and Index '
+            'primers and the standard Illumina sequencing primers are drawn as inferred. '
+            'The i7 index member, width and cycles remain unassigned.'))
         return graph
 
 from illumina import TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
@@ -93,6 +103,31 @@ P7TOP=NEBNEXT_ARM_READ2+'ACT'
 P7BOTTOM=revcomp(P7TOP[:-1])+'T'
 SOURCE_ORDERINGS={'p5top':P5TOP,'p5bottom':'5P-'+P5BOTTOM[:-1]+'-3invdT','p7top':'5P-'+P7TOP[:-1]+'-3invdT','p7bottom':P7BOTTOM}
 SOURCE_OLIGO_EXCEPTIONS={'p5':'PublishedSI actualTable5p17 originalrender read: P5upper ACACTCTTTCCCTACACGACGCTCTTCCGATCT; lower drawn3to5 TiTGTGAGAAAGGGATGTGCTGCGAGAAGGCTAGp, actual5to3 GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT-invdT. Parser cannot match additional inverted terminalT in reverse displayed orientation. Local wholeoriginalordering+modification source fixtures retain every fixedbase andTi, with32bpcomputedpair and3Tcohesiveupperend; no hidden mismatch repaired.'}
+from illumina import P7, P7_RC, NEBNEXT_UNIVERSAL_PRIMER
+import seqprimers as sp
+INDEX = feature('cc_seq_sample_index', 'sample_index', 'unknown')
+UNIVERSAL_PRIMER = Construct((
+    Segment('P5 flow-cell arm', NEBNEXT_UNIVERSAL_PRIMER[:-len(TRUSEQ_READ1)], inferred=True),
+    Segment('Read 1 tract matching the custom P5 core', TRUSEQ_READ1, inferred=True),
+), name='NEBNext Universal PCR Primer')
+INDEX_PRIMER = Construct((
+    Segment('P7 flow-cell arm', P7, inferred=True),
+    Segment('i7 index window', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=INDEX),
+    Segment('Read 2 tract matching the custom P7 core', TRUSEQ_READ2, inferred=True),
+), name='NEBNext Index Primer')
+FINAL_LIBRARY = Construct((
+    Segment('P5 from the NEBNext Universal PCR Primer',
+            NEBNEXT_UNIVERSAL_PRIMER[:-len(TRUSEQ_READ1)], inferred=True),
+    Segment('Read 1 site from the custom P5 adapter', TRUSEQ_READ1),
+    Segment('Genomic interval from the formerly TOP2-linked 5′ end', 'X' * 16, placeholder=True),
+    Segment('Sheared-end dA', 'A'),
+    Segment('Read 2 site from the custom P7 adapter', P7TOP[:-1]),
+    Segment('i7 sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=INDEX),
+    Segment('P7 from the NEBNext Index Primer', P7_RC, inferred=True),
+), name='INFERRED — NEBNext-indexed CC-seq library')
+SEQ_PRIMERS = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'], sp.TRUSEQ['I1'])
+
+
 def adapter(n):
     s=Scene()
     if n==5:
@@ -193,11 +228,10 @@ PAGE_FILE = 'cc-seq.html'
 
 def render_page():
     from page import head, info, table
-    from seqprimers import unresolved_read_content_table
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
-    title = 'CC-seq — private human library schematic'
-    plan = graph.sequencing['library']
+    graph = protocol_graph().require_publishable()
+    title = 'CC-seq — human TOP2 cleavage-complex library'
     retained = workflow_from_protocol_graph(graph, 'library', stop_steps={'qubit1'})
     workflow = Workflow(retained.initial, track_graph=False)
     for material, caption in (
@@ -205,37 +239,23 @@ def render_page():
         ('ligate_p7_product', 'INFERRED — the P7 adapter joins the sheared end'),
         ('tdp2_product', 'TDP2 unmasks the formerly protein-linked end'),
         ('ligate_p5_product', 'INFERRED — P5 joins the TDP2-unmasked end'),
-        ('pcr_product', 'INFERRED — copy the library interval between the two adapter joins'),
+        ('pcr_product', 'INFERRED — NEBNext PCR adds P5, P7 and the i7 index'),
         ('size_select_kept', 'The 200–600 bp library fraction is retained'),
     ):
         workflow.react(caption, graph.materials[material].state.rows())
-    return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_cc-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 starts at the formerly protein-linked 5′ end next to P5. '
-        'Read 2 starts at the sheared end next to P7 and supports the paired '
-        'alignment to the human reference. The Methods report paired 42-base '
-        'NextSeq 500 or 75-base MiSeq acquisition. Sample-specific instrument '
-        'cycles and index reads remain unassigned.</p>',
-        '<p>The two matched untreated RPE-1 deposits have variable-length mates. '
-        'Mean deposited lengths are about 41.5 bases per mate on NextSeq 500 and '
-        '74.5 on MiSeq.</p>',
-        info('In the untreated RPE-1 route, P7 marks the sheared end and P5 marks the '
-             'formerly protein-linked end. Supplementary Figure 1 shows both joins for '
-             'the eligible class. The precise sequencing-primer sites remain open.'),
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — retained library copy spanning the P5 and P7 ends'),
-        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
-                                      read_uses=plan.read_uses, declared_only=True),
+    return assemble_page(graph, (
+        head(title), f'<div class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        info('CC-seq enriches protein-linked DNA on silica, marks the sheared end with a '
+             'custom P7 adapter, removes TOP2 with TDP2 and then marks the formerly '
+             'protein-linked 5′ end with a custom P5 adapter. '
+             '<a href="#sequencing-readout">Sequencing readout</a>.'),
         '<h2>From the recovered DNA to the CC-seq library</h2>',
         workflow_panel(workflow),
-        '<details><summary>Archive statistics</summary>',
-        table(("Run", "Matched sample", "Read 1 mean ± SD (bases)", "Read 2 mean ± SD (bases)"),
-              [(f'<a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a>',
-                sample, read1, read2) for run, sample, read1, read2 in HUMAN_READ_STATISTICS]),
-        '</details>',
-        '<details><summary>Full retained preparation</summary>',
+        info('INFERRED — the custom adapter sequences are from Supplementary Table 5. The PCR '
+             'uses the standard NEBNext Universal PCR Primer and an NEBNext Index Primer, as '
+             'the Methods state; their flow-cell arms are drawn from the vendor sequences. '
+             'The i7 index member and width are not reported.'),
+        '<details><summary>Full retained preparation and material outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>DNA concentration and library molarity measurements</summary>',
@@ -246,7 +266,22 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, 'bioanalyzer_measured', stop_steps={'bioanalyzer'}), reference=True),
         '</details>',
-        '</main>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            'library',
+            note='Read 1 starts at the formerly protein-linked 5′ terminus next to P5. '
+                 'Read 2 starts at the sheared end next to P7 and supports the paired '
+                 'alignment. The Methods report paired 42-base NextSeq 500 or 75-base MiSeq '
+                 'acquisition; the 42-base NextSeq layout is drawn. Index cycles are not reported.',
+            caption='INFERRED — NEBNext-indexed CC-seq library and read directions'),
+        '<details><summary>Archive read statistics</summary>',
+        '<p>The two matched untreated RPE-1 deposits have variable-length mates.</p>',
+        table(("Run", "Matched sample", "Read 1 mean ± SD (bases)", "Read 2 mean ± SD (bases)"),
+              [(f'<a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a>',
+                sample, read1, read2) for run, sample, read1, read2 in HUMAN_READ_STATISTICS]),
+        '</details>',
+        '<p class="research-notes"><a href="01_cc-seq.html">Research notes and source checklist</a></p>',
+        '</div>',
     ))
 
 
@@ -256,10 +291,10 @@ def protocol_graph():
           'Pooled nonproteolysed, RNase-treated DNA from untreated asynchronous wild-type RPE-1 cells')
     g = b.g
     enrichment_source = 'Published CC-seq, Enrichment of covalent protein-linked DNA, PMC6813358 line 213'
-    b.op('sonicate','Source Covaris300–400bp 15min',S.FRAGMENTATION,(b.cond('covaris','10percentduty75W200cycles/burst'),))
-    b.op('binding_buffer','Source1mlTE dilution plus.3MNaCl/.2percentTriton/.1percentsarcosyl',S.GENERIC,(b.cond('binding_conditions','Source protein-binding buffer'),))
+    b.op('sonicate','Shear the DNA by sonication',S.FRAGMENTATION,(b.cond('covaris','Covaris, 300–400 bp target, 15 min, 10% duty, 75 W, 200 cycles/burst'),))
+    b.op('binding_buffer','Dilute the DNA into protein-binding buffer',S.GENERIC,(b.cond('binding_conditions','1 mL TE plus 0.3 M NaCl, 0.2% Triton X-100 and 0.1% sarcosyl'),))
     selected, peers = b.split(
-        'column_aliquot', 'Divide the DNA across silica columns at approximately 20 µg per column',
+        'column_aliquot', 'Divide the DNA across silica columns (about 20 µg each)',
         [('selected', 'Selected column input', None),
          ('others', 'Inputs to the other columns, kept separate', None)])
     eluates = []
@@ -280,11 +315,11 @@ def protocol_graph():
                 (captured, unretained), source=enrichment_source)
         g.mark_terminal(Terminal(unretained.id, Disposition.UNRESOLVED, 'Later fate unassigned.'))
         b.x = captured
-        b.clean(prefix + 'wash', 'Wash each membrane six times with TEN: ' + scope)
+        b.clean(prefix + 'wash', 'Wash each membrane: ' + scope, 'Six TEN washes')
         eluate = g.product(prefix + 'tes_eluate', 'Retained TES eluates: ' + scope, K.MOLECULAR)
         residual = g.product(prefix + 'silica_residual', 'Residual membranes: ' + scope, K.MOLECULAR)
-        g.react(prefix + 'elute', 'Elute with 100 µL TES per column: ' + scope, S.CLEANUP,
-                ((b.x, R.TEMPLATE), b.cond(prefix + 'tes', '10 mM Tris, 1 mM EDTA, 0.5% SDS')),
+        g.react(prefix + 'elute', 'Elute the retained DNA in TES: ' + scope, S.CLEANUP,
+                ((b.x, R.TEMPLATE), b.cond(prefix + 'tes', '100 µL TES per column: 10 mM Tris, 1 mM EDTA, 0.5% SDS')),
                 (eluate, residual))
         g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual membrane fraction'))
         eluates.append(eluate)
@@ -298,10 +333,10 @@ def protocol_graph():
                               'binding_buffer', 'column_aliquot', 'elution_pool'),
                              enrichment_source + '; extraction input and pooled eluates in Methods lines 209–217.')
     b.x = pool
-    b.op('proteinase','Source1mg/mlPK30min60C',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),))
-    b.op('carrier','Source.2mg/mlglycogen/200mMNaOAc/1.41mlethanol−80Covernight',S.GENERIC,(b.stock('glycogen','Sourcephysicalglycogencarrier',K.MOLECULAR,R.STRUCTURAL),b.cond('precip_conditions','Sourceethanol/acetate/temperature')))
-    b.clean('precipitate','Source20,000g1h4C/1.5ml70percentethanol/airdry10min/resuspend52ulTris')
-    b.qubit('qubit1', 'Withdraw 2 µL from the 52 µL recovered stock', '50 µL end-prep input',
+    b.op('proteinase','Digest the linked protein with proteinase K',S.DEPROTEINIZATION,(b.stock('pk','Proteinase K'),b.cond('pk_conditions','1 mg/mL proteinase K, 30 min, 60 °C')))
+    b.op('carrier','Add glycogen carrier and ethanol to precipitate the DNA',S.GENERIC,(b.stock('glycogen','Glycogen carrier',K.MOLECULAR,R.STRUCTURAL),b.cond('precip_conditions','0.2 mg/mL glycogen, 200 mM NaOAc, 1.41 mL ethanol, −80 °C overnight')))
+    b.clean('precipitate','Pellet, wash and resuspend the DNA','20,000 g 1 h 4 °C; 1.5 mL 70% ethanol wash; air-dry 10 min; resuspend in 52 µL 10 mM Tris-HCl')
+    b.qubit('qubit1', 'Reserve a Qubit aliquot from the recovered DNA', 'Recovered DNA for end preparation',
             'Qubit with High Sensitivity reagents')
     kit_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, §§1–2 and revision history'
     kit = g.input('kit_stock', 'Ultra II end-preparation reagents', K.MOLECULAR,
@@ -329,20 +364,20 @@ def protocol_graph():
                      'a 3′ dA opposite the still protein-linked 5′ end.')
     b.op('endprep', 'Repair and A-tail the eligible 3′ genomic ends', S.END_REPAIR,
          ((cat, R.CATALYST), (nt, R.NUCLEOTIDES), (prep_buffer, R.CONDITION)), state=sheared_end)
-    p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
-    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(ligase,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
-    b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
+    p7=g.input('p7','Custom P7 adapter (Supplementary Table 5)',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
+    b.op('ligate_p7','Ligate the custom P7 adapter to the sheared end before TDP2',S.LIGATION,((p7,R.STRUCTURAL),(ligase,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
+    b.clean('p7_clean','Recover the P7-ligated DNA on AMPure XP beads','Beads:input 78:90; elute in 50 µL 10 mM Tris-HCl')
     unmasked_end = sealed_p7_reference(sheared_end, tdp2_unmasked=True)
-    b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
-    b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
-    p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=p5_adapter_end(),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
+    b.op('tdp2','TDP2 releases the TOP2 remnant from the 5′ end',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Recombinant human TDP2'),b.stock('bsa','BSA in the TDP2 buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','50 µL DNA plus 50 µL buffer (100 mM TrisOAc, 100 mM NaOAc, 2 mM MgOAc, 2 mM DTT, 200 µg/mL BSA) and 3 µL 10 µM TDP2; 1 h at 37 °C')), state=unmasked_end)
+    b.clean('tdp2_clean','Recover the TDP2-treated DNA on AMPure XP beads','Beads:input 103:103; elute in 52 µL 10 mM Tris-HCl')
+    p5=g.input('p5','Custom P5 adapter (Supplementary Table 5)',K.ADAPTER,state=p5_adapter_end(),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
     p5_geometry, p5_product = p5_contact_and_seal(b.x.state, p5.state)
     b.op('ligate_p5', 'INFERRED — ligate P5 at the TDP2-unmasked DNA end', S.LIGATION,
-         ((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),
+         ((p5,R.STRUCTURAL),b.stock('p5_ligase','Ligase for the second adapter ligation')),
          p5_geometry, state=p5_product)
-    b.clean('p5_clean','SourceAMPure78:90/elute17ul')
+    b.clean('p5_clean','Recover the P5-ligated DNA on AMPure XP beads','Beads:input 78:90; elute in 17 µL 10 mM Tris-HCl')
     g.declare_reviewed_scope(
-        ('pk', 'proteinase', 'glycogen', 'precip_conditions', 'carrier', 'precipitate_condition',
+        ('pk', 'pk_conditions', 'proteinase', 'glycogen', 'precip_conditions', 'carrier', 'precipitate_condition',
          'precipitate', 'endprep', 'p7', 'ligate_p7',
          'p7_clean_condition', 'p7_clean', 'tdp2_enzyme', 'tdp2_buffer', 'bsa', 'tdp2',
          'tdp2_clean_condition', 'tdp2_clean', 'p5', 'p5_ligase', 'ligate_p5',
@@ -352,7 +387,7 @@ def protocol_graph():
         'Exact historical kit and second ligation stocks remain unassigned.')
     g.declare_reviewed_scope((kit.id, 'kit_components', ligase.id),
                              kit_source + '; same-kit comparison without assigning the study revision.')
-    b.qubit('qubit2', 'Withdraw 2 µL from the 17 µL P5-ligated stock', '15 µL PCR input',
+    b.qubit('qubit2', 'Reserve a Qubit aliquot from the P5-ligated DNA', 'P5-ligated DNA for PCR',
             'Qubit; assay kit unassigned')
     pcr_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, p. 7; historical study formulation unresolved'
     master_mix = g.input('pcr_master_mix', 'Ultra II PCR master mix; exact historical stock open',
@@ -363,39 +398,29 @@ def protocol_graph():
             S.GENERIC, ((master_mix, R.TEMPLATE),), (enzyme, nucleotide),
             changes_molecule=False, source=pcr_source)
     g.declare_reviewed_scope((master_mix.id, 'pcr_mix_components'), pcr_source)
-    p5_footprint = Construct([Segment('Reference P5 universal-primer 3′ tract', TRUSEQ_READ1,
-                                      inferred=True)], name='Compatible P5 universal-primer tract')
-    forward_primer = b.stock('p5_pcr_primer', 'Universal primer at P5; reference pairing tract only',
-                            K.OLIGO, R.STRUCTURAL, state=p5_footprint, inferred=True)
-    p7_footprint = Construct([Segment('Reference P7 indexed-primer 3′ tract', TRUSEQ_READ2,
-                                      inferred=True)], name='Compatible P7 indexed-primer tract')
-    reverse_primer = b.stock('p7_pcr_primers', 'Indexed pool at P7; reference pairing tract only',
-                            K.OLIGO, R.STRUCTURAL, state=p7_footprint, inferred=True)
+    forward_primer = b.stock('p5_pcr_primer', 'NEBNext Universal PCR Primer at the P5 end',
+                            K.OLIGO, R.STRUCTURAL, state=UNIVERSAL_PRIMER, inferred=True)
+    reverse_primer = b.stock('p7_pcr_primers', 'NEBNext Index Primer at the P7 end; i7 member unassigned',
+                            K.OLIGO, R.STRUCTURAL, state=INDEX_PRIMER, inferred=True)
     geometry = StrandPCRGeometry(
         b.x.state, (
-            PCRStrandContact('sealed strand', reverse_primer[0].id, p7_footprint, len(p7_footprint)),
+            PCRStrandContact('sealed strand', reverse_primer[0].id, INDEX_PRIMER, len(TRUSEQ_READ2)),
             PCRStrandContact('Regional genomic partner', forward_primer[0].id,
-                             p5_footprint, len(p5_footprint)),
+                             UNIVERSAL_PRIMER, len(TRUSEQ_READ1)),
         ),
-        'INFERRED — each compatible primer 3′ tract spans its corresponding custom '
-        'adapter core and genomic-side dA in the selected ligated class. Exact study '
-        'primer stocks, 5′ tails and occupied sites remain open.',
+        'INFERRED — the standard NEBNext Universal PCR Primer 3′ end pairs with the custom '
+        'P5 core and the NEBNext Index Primer 3′ end pairs with the custom P7 core plus '
+        'the sheared-end dA. The i7 member used for each sample is not reported.',
     )
-    p7_copy, _ = geometry.bindings()
-    amplified = Scene.duplex(
-        p7_copy.product().segments,
-        label='INFERRED — regional amplified duplex with both adapter intervals',
-    )
-    amplified.note('top', 'The two reference tracts delimit this represented region. '
-                           'Full flow-cell tails and study index are outside the model.')
-    b.op('pcr', 'INFERRED — two compatible regional contacts in Ultra II enrichment', S.PCR, (
+    amplified = Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
+    b.op('pcr', 'INFERRED — add P5, P7 and the i7 index by NEBNext PCR', S.PCR, (
         forward_primer, reverse_primer,
         (enzyme, R.CATALYST), (nucleotide, R.NUCLEOTIDES),
     ), state=amplified, geometry=geometry)
-    b.op('pcr_dilution', 'Dilute the amplified library with 50 μL of 10 mM Tris-HCl',
-         S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)
-    b.clean('pcr_clean', 'Isolate amplified DNA with AMPure XP at 84:100 beads to input '
-            'and elute in 30 μL of 1 mM Tris-HCl, pH 8.1')
+    b.op('pcr_dilution', 'Dilute the amplified library',
+         S.GENERIC, (b.cond('pcr_dilution_buffer', '50 µL of 10 mM Tris-HCl'),), state=b.x.state)
+    b.clean('pcr_clean', 'Recover the amplified DNA on AMPure XP beads',
+            'Beads:input 84:100; elute in 30 µL of 1 mM Tris-HCl, pH 8.1')
     qc_source = 'Gittens et al., PCR and deep sequencing Methods, PMC6813358 lines 221–225'
     size_window = g.input('size_select_window', 'BluePippin 200–600 bp selection window',
                           K.SELECTION, source=qc_source)
@@ -436,7 +461,7 @@ def selftest():
     import re
     c=Check();g=protocol_graph();c('P7 before unmask',g.steps['tdp2'].inputs[0].material,'p7_clean_kept');c('No secondendprep',g.steps['ligate_p5'].inputs[0].material,'tdp2_clean_kept');c('Qubitactualaliquot',g.terminals['qubit1_measured'].disposition,Disposition.QC);c('Qubitnotwholeproduction',g.steps['endprep'].inputs[0].material,'qubit1_production');c('SecondQubitnotPCR',g.steps['pcr'].inputs[0].material,'qubit2_production');c('Silicaunretainedopen',g.terminals['silica_unbound'].disposition,Disposition.UNRESOLVED);c('Actualcolumnpool',g.steps['elution_pool'].kind,S.POOL);c('OthercolumneluatesderivefromsameinitialDNA',g.steps['peer_silica'].inputs[0].material,'column_aliquot_others')
     c('P5wholeupper',P5TOP,'ACACTCTTTCCCTACACGACGCTCTTCCGATCT');c('P5wholelowerinclinvT',P5BOTTOM,'GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTT');c('P7wholeupperinclinvT',P7TOP,'GATCGGAAGAGCACACGTCTGAACTCCAGTCACT');c('P7wholelower',P7BOTTOM,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
-    c('Invertedbaseinventoryretained',sum(len(z.top)for z in adapter(7).strands['top'].segs),len(P7TOP));c('Privatepartial',bool(g.publication_problems()),True)
+    c('Invertedbaseinventoryretained',sum(len(z.top)for z in adapter(7).strands['top'].segs),len(P7TOP));c('Publishable graph',g.publication_problems(),[])
     c('Each column receives its own first-pass flowthrough before washing',
       [(g.steps[key + 'reapply_flowthrough'].inputs[0].material,
         g.steps[key + 'wash'].inputs[0].material) for key in ('', 'peer_')],
@@ -452,5 +477,7 @@ def selftest():
         c('SourceP5loweroriginalorientationmods',('Ti'+P5BOTTOM[:-1][::-1]+'p') in text,True)
         c('SourceP7upperwholemods',('p'+P7TOP[:-1]+'Ti') in text,True)
         c('SourceP7loweroriginalorientation',P7BOTTOM[::-1] in text,True)
+    c('Read 1 starts at the formerly protein-linked end',sp.locate(FINAL_LIBRARY,sp.TRUSEQ['R1']).reads[:2],'XX')
+    c('Page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     c.report()
 if __name__=='__main__':selftest()

@@ -1,4 +1,4 @@
-# RASL-seq: selected purified-RNA preparation
+# RASL-seq: purified-RNA preparation
 
 Li, Qu and Fu (2012), **RASL-seq for Massively Parallel and Quantitative Analysis of Gene Expression**, DOI10.1002/0471142727.mb0413s98. The actual original read is the associated author manuscript PMC3325489.1/NIHMS368182; no complete equivalence to a final publisher body is asserted.
 
@@ -10,14 +10,14 @@ Li, Qu and Fu (2012), **RASL-seq for Massively Parallel and Quantitative Analysi
 
 🟢 Two DNA probes hybridize adjacently to a target transcript, often across an exon junction, while biotinylated oligo(dT)25 and streptavidin beads capture polyadenylated RNA. After washing, T4DNA ligase joins the DNA probes on the RNA template. Heat releases probes; selected supernatant feeds indexed PCR, then pooled products are column-purified and sequenced. There is no reverse-transcription step in this selected route, and the sequenced probe DNA is not asserted to be a direct RNA copy.
 
-🟢 Planning45 assigns the phosphate to the probe binding the transcript's3′-side target, whose3′ part corresponds to the index-primer arm; planning47 puts the common P5 arm at the5′ end of the other probe. Materials63 calls the5′-phosphorylated species “upstream”; the model does not infer an opposite orientation from that name. Actual gene-specific20+20 target arms and full sealed products remain unassigned. No invented transcript sequence or example probe is labelled a published instance.
+🟢 Planning45 assigns the phosphate to the probe whose3′ part corresponds to the index-primer arm and whose5′ part is a20-nt target arm; planning47 puts the common P5 arm at the5′ end of the other probe, followed by its20-nt target arm. Planning calls the phosphorylated probe the one on the “3′ side” of the junction, while Materials63 and the Figure 1 legend call it “upstream”. 🟡 Ligation requires the donor5′ phosphate to meet the acceptor3′ OH at the nick, so the phosphorylated probe must pair on the RNA5′ (upstream) side; Planning's wording reads correctly in the probe/product frame. The model therefore uses the RNA frame of Materials and Figure 1 and does not treat the wording as a published conflict. Gene-specific20+20 target arms are designed by the user and stay variable; no example probe is labelled a published instance.
 
 ## Verbatim historical primer orderings
 
 🟢 Materials85: barcoding primer `5′-CAAGCAGAAGACGGCATACGAG(XXXXXXX)TAGCTGATGCTACGACCACAGG-3′`.
 The literal P7-labelled prefix is `CAAGCAGAAGACGGCATACGAG` (not the longer modern canonical P7), the middle window is a seven-base sample code, and the3′ index-primer sequence is `TAGCTGATGCTACGACCACAGG`. Common P5: `AATGATACGGCGACCACCGAGAT`. Canonical constants are sliced only where the complete source ordering verifies them. The actual sample code is unassigned locally and is not a UMI.
 
-🟢 Oligo(dT)25 is biotinylated, but the source's inspected text does not assign an attachment position in this model; a5′ modification is not invented. Both DNA probe and oligo(dT)/bead components are represented as constituents of the single binding-cocktail addition. Known5′ phosphate on the ligation donor is retained, while exact RNA-splinted ends are explicitly unassembled rather than filled from a DNA-templated DASL recipe.
+🟢 Oligo(dT)25 is biotinylated, but the source's inspected text does not assign an attachment position in this model; a5′ modification is not invented. Both DNA probe and oligo(dT)/bead components are represented as constituents of the single binding-cocktail addition. Known5′ phosphate on the ligation donor is retained. The RNA-splinted ends are drawn from the source probe design (below), not filled from a DNA-templated DASL recipe.
 
 ## Step order and physical fates
 
@@ -37,7 +37,15 @@ second acquisition as an index read. Materials line 85 gives a seven-base
 sample code. The total index acquisition cycle count remains unassigned.
 The 114-nt gel band is a source expectation. [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3325489/)
 
-Complete target-specific probe DNA, RNA-splinted geometry, PCR landing/amplicon strands, actual sample-index choices, historical flowcell/primer implementation and linked precursor/vendor versions remain unassembled or unreviewed. No missing-information claim is accepted. The manuscript's physical preparation is positive evidence for this scoped method; source version and reaction/read limits remain explicit.
+Actual sample-index choices and the historical flow-cell implementation remain unassigned; the Illumina stripping and re-priming are standard vendor chemistry (2026-12-20 rule). No missing-information claim is made.
+
+## Probe ligation geometry and readout (hold discharge, 2026-12-20)
+
+🟡 The ligation-ready view pairs both 20-nt arms on the RNA: the P5-arm probe ends with a free3′ OH and the5′-phosphorylated index-arm probe starts at the adjacent base. This follows from Planning45–47, Materials and Figure 1. The arm lengths are confirmed by arithmetic: P5 primer23 + two arms40 + index arm22 + sample code7 + P7 prefix22 = {{= len(chem.protocol_graph().sequencing['library'].library) }} nt, the band expected in step 21.
+
+🟢 Step 24 reads40 nt from the P5 primer, exactly the two target arms. 🟡 Step 25 primes “with the index primer” to read the code. The printed index primer `5′-TAGCTGATGCTACGACCACAGG-3′` lies between the code and the target arms in the amplicon, and an oligo with that sequence would read into the arms. The page uses the reverse complement `5′-CCTGTGGTCGTAGCATCAGCTA-3′`, marked inferred, and declares this as a source discrepancy. The actual index sequencing primer stock and index cycle count are not printed.
+
+The Wiley version-of-record PDF returned HTTP 403 on 2026-12-20 (`pdf:` row in catalogue/extra_sources.tsv). The accepted author manuscript of the same unit is the text used; equivalence to the publisher typesetting is not asserted.
 
 ## PCR contacts on released probe pairs
 

@@ -2,7 +2,7 @@
 
 ## 1. What it is
 
-PacBio's PCR-free WGS and metagenome preparation caps both ends of a repaired long DNA
+The selected PCR-free human WGS preparation caps both ends of a repaired long DNA
 duplex with hairpin adapters. The resulting SMRTbell is chemically one covalently closed
 single strand folded into a dumbbell, allowing a polymerase to traverse both insert strands
 repeatedly.
@@ -41,12 +41,9 @@ section 6) "removes unligated DNA fragments and leftover SMRTbell adapter". A 3.
 depletes fragments shorter than 5 kb (section 7, step 6.8); libraries <10 kb use a 1X
 SMRTbell bead cleanup instead.
 
-🟢 Rev09 step 5.1 substitutes a selected plate 96A indexed adapter for the standard adapter. The [plate 96A insert](https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-adapter-index-plate-96A.pdf), p. 1, names bc2002 as a member of product 102-009-200. PacBio’s [103-418-100 Rev01 technical overview](https://www.pacb.com/wp-content/uploads/Technical-overview-PureTarget-repeat-expansion-panel-library-preparation-using-PureTarget-kit.pdf#page=39), p. 39, recites the SMRTbell index reference `bc2002 = TGCATGTCATGAGTAT` and places the same selected core in both terminal adapters. The ligation diagram uses bc2002 as a representative choice for this optional route, with precise core placement within the hairpin and the remaining sequence unresolved.
+🟢 Rev09 step 5.1 substitutes a selected plate 96A indexed adapter for the standard adapter. The 96A insert places bc2002 at well B1 of product 102-009-200. The same product is drawn in WGS training Rev03 p. 24 with a 10-base duplex barcode, a 5-base duplex pad nearer the insert and a single 3′ dT. The linked FASTA identifies the 3′ arm of bc2002 as `5′-TGCATGTCAT GAGTA T-3′`. Reverse complementation gives the opposite paired arm toward the loop as `5′-TACTC ATGACATGCA-3′`. The same commercial plate number 102-009-200 appears on the 2021 PacBio comparison, p. 14, with its exact loop and bordering C/G pair. Combining that figure with the official bc2002 stem and overhang reconstructs the complete base order `5′-TACTCATGACATGCAC TTTTCCTCCTCCTCCGTTGTTGTTGTT G TGCATGTCAT GAGTA T-3′`. The 27-base loop is bracketed by the labeled C/G pair. [PacBio 101-742-600 Version 04, p. 14](https://web.archive.org/web/20240423100327id_/http://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14) [96A insert](https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-adapter-index-plate-96A.pdf) [WGS training p. 24](https://www.pacb.com/wp-content/uploads/Whole-genome-and-metagenome-library-preparation-using-SMRTbell-prep-kit-3.0-training.pdf#page=24) [Plate-index FASTA](https://www.pacb.com/wp-content/uploads/SMRTbell_adapter_indexes.fasta_.zip)
 
-🟡 The adapter's 3′ T is inferred: the procedure and training establish a dA-tailed
-insert and name the adapter design "Overhang" (training, Revio/Vega application table),
-but neither prints the adapter terminal base. Fully closed SMRTbells survive nuclease
-treatment because they have no free DNA ends (derived from the topology).
+The 3′ dT pairs with the insert 3′ dA during ligation. The closed model preserves these two bases as part of the continuous circuit at each cap. The same indexed adapter is used at both insert ends. This diagram is scoped to the named plate 96A option of SMRTbell prep kit 3.0, with Revio SPRQ downstream. The separate HiFi prep kit 96 can use the same plate and has its own preparation procedure.
 
 **Model correction (2026-10-17).** The graph previously went directly from ligation to
 nuclease and called the nuclease product the final library. It now draws the post-ligation
@@ -61,16 +58,15 @@ covalently closed path are derived from the one insert rather than entered separ
 
 🟢 In anneal/bind/cleanup (ABC, section 8, Revio/Vega), the standard sequencing primer is
 annealed for 15 min at room temperature, followed by sequencing polymerase for 15 min and
-a 100 µL SMRTbell bead cleanup; Sequel II/e libraries go to SMRT Link Sample Setup. Both hairpin adapters carry
-primer-binding sites. One productive polymerase follows the closed template through one
+a 100 µL SMRTbell bead cleanup; Sequel II/e libraries go to SMRT Link Sample Setup. The Standard sequencing primer anneals at an adapter. One productive polymerase follows the closed template through one
 insert strand, the opposite hairpin, the other insert strand in reverse-complement
-orientation, and back through the first hairpin for another circuit.
+orientation, and back through the first hairpin for another circuit. The post-binding Qubit measurement uses a separate 1 µL aliquot. The remaining library is diluted for the sequencing reagent plate using SMRT Link.
 
-The full current adapter, standard sequencing primer, enzyme mix and polymerase compositions remain open. The schematic shows the primer-binding roles and polymerase path.
+The selected Revio SPRQ bundle uses Standard sequencing primer 102-797-700 according to its kit insert. The 2021 plate comparison shows a compatible historical primer on the same loop. The sources keep the ordered bases and occupied register of the current Revio Standard stock open. [PacBio Revio SPRQ polymerase kit insert](https://www.pacb.com/wp-content/uploads/Insert-Revio-SPRQ-polymerase-kit.pdf)
 
 ## 6. Open questions
 
-- Adapter terminal base, complete indexed and nonindexed hairpin sequences, and standard sequencing-primer bases.
+- Exact Revio Standard sequencing primer, occupied contact register and first copied base.
 - Optional gel-based size selection, <10 kb 1X cleanup and Short Read Eliminator branches
   are described but not drawn in the graph.
 
@@ -81,7 +77,7 @@ The 2026-12-03 recheck compared the defining Rev09 adapter-ligation section with
 The selected illustration uses the Rev09 indexed option with a plate
 96A bc2002 adapter. The published local index interval follows the
 closed molecules through bead purification, nuclease treatment, size
-selection and Revio preparation. The vendor-order barcode is shown
-as a regional view of each hairpin class, with its position and direction
-around the complete circle unassigned.
+selection and Revio preparation. The two terminal stems are placed in
+the published orientation. The first copied base for the selected Revio
+Standard primer remains unassigned.
 [PacBio procedure 102-166-600 Rev09](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf)

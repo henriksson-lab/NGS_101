@@ -6,7 +6,7 @@ Singh et al., *Global identification of mRNA-interacting circular RNAs by CLiPPR
 
 🟢 The PMC-hosted PDF is visibly the printed OUP/NAR 2024 published advance article, pages 1–14, with its original OUP download footer. This pass uses its Methods PDF-text lines 77–122, Results methodology page 4, and original Figure 1 page 5. The associated supplementary PDF page 1 is a table/figure role map. Original Table S8 workbook headers and whole entries were inspected in ZIP/XML: PCR/qPCR primers, LNA knockdown oligos, biotin-ASO validation reagents and reporter-construction oligos have separate roles. They are not assigned as Collibri sequencing adapters. The mandatory bundle scraper reported 675 sequence-like hits in four representations and skipped three large result tables by its size limit; those result tables were not read or used as chemistry evidence.
 
-The earlier capped investigation is closed. A version bookkeeping mistake exposed the associated XML's first identity header after three selected originals: it identifies EMS194846/UKPMC author-manuscript metadata, whereas the PDF is visibly the published layout. This fourth conservative administrative identity exposure is recorded, not hidden as cap compliance. That pass used no XML chemistry and did not establish published/manuscript equivalence. The whole atom maps, kit adapter bodies and finishing geometry remain unassembled in this partial declaration. This is not an absence audit.
+The earlier capped investigation is closed. A version bookkeeping mistake exposed the associated XML's first identity header after three selected originals: it identifies EMS194846/UKPMC author-manuscript metadata, whereas the PDF is visibly the published layout. This fourth conservative administrative identity exposure is recorded, not hidden as cap compliance. That pass used no XML chemistry and did not establish published/manuscript equivalence. The kit adapter and finished-library sequences were left open in that earlier pass.
 
 ## What is selected
 
@@ -28,11 +28,11 @@ The abstract and Methods heading call this “proximity ligation.” Figure 1 an
 
 ## Open scope
 
-Kit originals, reference 20 treatment details, original read-primer landing and full library molecules are unreviewed. Table S8 validation reagents are not merged into production. Crosslinking and RNase R enrichment do not prove exclusive direct interactions or complete removal of linear RNA. No barcode/UMI meaning is invented.
+The cited RNase R treatment and kit guide have been scoped to the production route. Historical kit and occupied helper/RT/PCR contacts remain open. Table S8 validation reagents are not merged into production. Crosslinking and RNase R enrichment do not prove exclusive direct interactions or complete removal of linear RNA. No barcode/UMI meaning is invented.
 
 ## Public preparation page
 
-The source-qualified page now has a validated protocol graph with explicit source inventories and correctly typed QC allocations. It shows the source-supported preparation and read setup while retaining unresolved kit bodies, occupied molecular states and complete read geometry. Full workflow fractions and chemistry limitations remain visible in an expandable section. The publication gate does not establish a complete molecular reconstruction or an absence audit.
+The source-qualified page now has a validated protocol graph with explicit source inventories and correctly typed QC allocations. It shows the source-supported preparation and read setup, including the inferred finished-library arms described below. Full workflow fractions and chemistry limitations remain visible in an expandable section. The publication gate does not establish a complete molecular reconstruction or an absence audit.
 
 
 ## Visible molecular walkthrough — 16 November 2026
@@ -41,7 +41,7 @@ The source-qualified page now has a validated protocol graph with explicit sourc
 
 🟡 Circular RNA is shown as a pre-existing closed backbone, not a circle made by AMT. Crosslinking preserves candidate RNA duplex associations; poly(A) capture uses the mRNA as the capture handle. Unknown tail and capture-oligo lengths remain role tokens. No complete occupied duplex, literal RNA body or phosphodiester partner ligation is manufactured. Photoreversal separates the associated molecules rather than concatenating their sequences. RNaseR enriches the treated branch without a claim of perfect circular specificity or absent digestion products.
 
-The actual sequenced output is a cDNA library, not RNA directly fed into Illumina. Complete Collibri adapter/strand-marking/index structures and kit-internal reaction order remain unresolved. The untreated CLiPP comparison remains a separate preparation and computational partner-candidate analysis, not a physically joined paired-RNA read. Source graph and validation-completeness status remain unchanged.
+The actual sequenced output is a cDNA library, not RNA directly fed into Illumina. That pass left the Collibri adapter and index structures open. The reference kit reaction order and finished-library arms are addressed below. The untreated CLiPP comparison remains a separate preparation and computational partner-candidate analysis, not a physically joined paired-RNA read. Source graph and validation-completeness status remain unchanged.
 
 ## Release from the mRNA capture support
 
@@ -76,8 +76,36 @@ the RNA interaction partners to each other. The exact study kit edition,
 adapter contacts, index assignments and read-primer geometry remain open.
 [Collibri MAN0017583 Rev. D.0, pp. 13 and 21–29](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017583_Collibri_Stranded_RNA_Library_Prep_Kit_for_Illumina_UG.pdf#page=23)
 
-Both Collibri library paths are now visible in the step-by-step view.
-They show the named kit’s conditional first-strand cDNA, its recovery,
-and the indexed duplex class downstream of PCR. The diagram keeps
-the RNase R-treated and untreated inputs separate, and leaves their
-native adapter orders, primer contacts and index choices unresolved.
+## Inferred Collibri sequencing boundaries
+
+The February 2023 Collibri MAN0017583 Rev D.0 user guide describes directional
+helper-adaptor ligation, reverse transcription, and acquisition of full Illumina-compatible
+arms and sample indexes during PCR. Its data-analysis section prints the forward
+and reverse read-through motifs. The reverse motif gives the reverse complement of the
+candidate Read 1 contact. The forward motif supports the opposite insert-adjacent arm.
+The guide lists an eight-base i7 family and documents single-index and dual-index
+options. Its NextSeq fixed i5 sample-sheet entry for the single-index option is
+consistent with the modeled P5-side arm. The model displays that supported single-index
+reference for both libraries while leaving the historical option and member open.
+
+The guide's motifs constrain the finished library. 🟡 Since the 2026-12-20 prose
+round the two Index Primer Mix contributions are drawn as standard TruSeq-form
+primers, marked inferred: a universal P5–Read 1 primer (guide p. 4 "i7 indices
+pre-mixed with universal or indexed i5 PCR primer"; p. 31 single-index i5 entries
+`TCTTTCCC`/`AGATCTCG` read P5 joined directly to the Read 1 site) and a
+P7–i7–Read 2 primer whose 3′ part matches the `for_adaptor` trim motif. The
+P7-side connector is the one remaining base (`C`) of the standard TruSeq Read 2
+site beyond the 33-base motif. Table 1 IX001 (`ATGCCTAA`) is the representative
+i7 member because the study does not report its indexes. The guide prints neither
+the helper adaptors nor the RT primer, so their sequences, junctions and the
+primers' contacts on the first-strand cDNA stay undrawn.
+The terminal arms and primer footprint are an inference from the named kit.
+The study reports 150-base single-end acquisition on NextSeq 550 and leaves separate
+index acquisition open.
+[Collibri MAN0017583 Rev. D.0, pp. 13, 26–27 and 31–32](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017583_Collibri_Stranded_RNA_Library_Prep_Kit_for_Illumina_UG.pdf)
+
+The article identifies ENA PRJEB58914 and reports adapter removal during bcl2fastq
+conversion. The run report did not resolve during this review. A clean FASTQ would
+have limited value for inferring physical adaptor ends or ordered PCR oligos.
+[Article sequencing analysis](https://academic.oup.com/nar/article/52/6/e29/7602855) ·
+[Study archive](https://www.ebi.ac.uk/ena/browser/view/PRJEB58914)

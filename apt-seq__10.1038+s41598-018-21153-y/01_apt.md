@@ -83,3 +83,17 @@ joint DNA aptamer and RNA transcript readout, while the Data Availability
 statement directs readers to request the study data from the authors.
 Exact read lengths, index acquisitions and occupied primer contacts
 remain open. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC5811598/)
+
+## Aptamer read path is not explained by the standard layout (2026-12-21)
+
+🟡 Computed from the printed primers: the aptamer PCR primer adds only
+the 15-base Nextera s7 tract (`GTCTCGTGGGCTCGG`) directly before the
+aptamer flank. The transcript class gets s7 plus the 19-base mosaic end
+from tagmentation. The standard Nextera Read 2 primer (s7 + mosaic end)
+ends in the mosaic-end portion, which has no partner on the aptamer
+class (3′ mismatch). The Nextera Index 1 primer keeps a 15-base 3′ match
+to s7 but its 5′ mosaic-end portion is unpaired. The standard Drop-seq layout (custom Read 1 for barcode/UMI, Nextera
+Read 2) therefore cannot by itself read aptamer identities. Either an
+unreported custom primer was used or Read 1 ran through the barcode, UMI
+and dT30 into the aptamer. The run cycles are not reported and the data
+are available only on request, so `native_miseq_acquisition` stays open.

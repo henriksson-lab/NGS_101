@@ -74,3 +74,15 @@ UMI-based error correction. The exact UMI coverage by each mate and the
 index cycle mask are unresolved. The original paper restricts public
 sharing of the human-specimen reads. No raw reads were sampled.
 [Published technology comparison, bioinformatics and data availability](https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf)
+
+## Published supplements (2026-12-21)
+
+The version-of-record supplementary files are now cached from the publisher
+CDN (`1-s2.0-S1525157825002491-mmc1.pdf`, `-mmc2.docx` to `-mmc4.docx`).
+Table S1 and Table S2 list genes and probe counts for the 282- and 887-probe
+panels; Table S3 gives the contrived colorectal sample design; mmc1 is a
+coverage bar chart. None contains probe, bridge, primer or index sequences,
+so the kit oligo orders remain undisclosed proprietary components. The
+library ends still depend on the main article's indexing-PCR description.
+That article is not cached and its hosts now serve a browser challenge, so
+the page stays disabled until the PDF is saved into the source directory.

@@ -152,3 +152,16 @@ workbook's one-base spacer. Other spacers shift those windows. The
 separate 14-base field in the archive remains unassigned.
 [PKIS sample and barcode tables](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2671839) ·
 [Published analysis code](https://github.com/jessievb/IDseq/blob/b43d439137a183011c6b182d59253f8a138cae26/R/split_reads_from_FASTQ.R)
+
+## Publication holds discharged — 2026-12-20
+
+Sources read in this pass: the published 2016 predecessor, now on disk as PMC4780193 (Results "Production of functionalized dsDNA", the DTT-release paragraph, Methods "Production of TCO-PEG12-dsDNA" and "Barcode release and immuno-PCR", and Supplementary Table S1); the 2018 Methods; Supplementary Notes 1 and 2 with the Figure 1 caption; every row of the Data 3 well_barcode and plate_barcode_adapter sheets; the PKIS GEO barcode tables; and SRA SRX2929085.
+
+- 🟡 **Released reporter ends.** 🟢 Klenow exo− adds a single N3-dATP to each 3′ end of the blunt Pfu product. SPAAC attaches DBCO-PEG12-TCO, giving one or two TCO moieties per duplex. 🟢 DTT cuts the disulfide of the NHS-s-s-PEG4-tetrazine linker. 🟡 The released FLD0001 example is therefore drawn with an inferred linker remnant on both 3′ azido-dA ends. At a conjugated end this is the triazole–PEG12–TCO/tetrazine–PEG4 arm, cut at the disulfide. An unconjugated end may carry the 3,6-diphenyltetrazine quench adduct. The 2016 Table S1 lists only that study's demonstrator barcodes, so Data 3 remains the sequence authority. Per-end occupancy is open, but it does not change the PCR contacts, which lie in the unmodified interior.
+- 🟡 **Well, plate and run.** The well and plate PCR inputs now carry their printed Data 3 families, with the 10-base well barcode or 6-base plate index as varying positions. 🟢 Supplementary Note 2 (I) demultiplexes with bcl2fastq on the index added in PCR II, so an i7 index read was acquired. 🟡 Read 1 and Index 1 use the standard TruSeq primers under the 2026-12-20 vendor-chemistry rule. They are drawn as inferred contacts on the PKIS example library.
+- 🔴 **Still open:**
+  - The index cycle count.
+  - The role of the 14-base SRR5705259 record.
+  - The plate adapter used for each PKIS sample folder. The folders JvBV104-27…34 suggest adapters 27–34, but the source does not establish this.
+  - Per-end linker occupancy.
+- These are scoped uncertainties, not confirmed-absence claims.

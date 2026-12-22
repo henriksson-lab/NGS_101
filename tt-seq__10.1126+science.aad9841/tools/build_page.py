@@ -7,11 +7,10 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import tt_seq as S
-import seqprimers as sp
-from chemdraw import MolecularState, Workflow, duplex_rows, panel, protocol_graph_panels, workflow_panel
+from chemdraw import MolecularState, Workflow, protocol_graph_panels, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations, sequencing_limitation
+from protocol_views import SequencingReadout, render_annotations
 
 OUT = HERE.parent / "tt-seq.html"
 
@@ -29,59 +28,73 @@ def retained_library(graph):
          "from pieces without 4sU."),
         ("Retain and wash streptavidin-bound RNA", "captured",
          "The magnetic column retains RNA through its biotin tag."),
-        ("Release captured RNA with DTT", "eluted",
-         "Reduction breaks the biotin disulfide linkage. Purified RNA goes into the library kit."),
+        ("Release captured RNA in two DTT elutions", "eluted",
+         "Reduction breaks the biotin disulfide linkage. Both eluates feed RNA cleanup."),
+        ("Recover the RNA for library preparation", "dnase_cleared_rna",
+         "Turbo DNase digests residual DNA. The coauthor’s TT-seq method then removes the DNase "
+         "inactivation reagent by centrifugation and carries the clarified RNA into the library kit."),
         ("INFERRED — make a strand-marked cDNA duplex", "second_strand_cdna",
          "The kit-family reference incorporates an analogue in the second strand."),
+        ("INFERRED — fragment and end-repair the cDNA duplex", "kit_ligation_input",
+         "A separate use of the same kit family shows cDNA shearing. The TT-seq source "
+         "reports its earlier RNA fragmentation and leaves the library-kit settings open."),
         ("INFERRED — attach adapters to the repaired duplex", "adapted",
          "The kit-family reference has analogue-bearing adapter strands. The study ends and "
          "junctions remain unassigned."),
-        ("INFERRED — retain eligible first-strand cDNA", "selected_cdna",
+        ("INFERRED — retain eligible first-strand cDNA", "indac_pcr_input",
          "Cleavage removes the marked strand. InDA-C disables an adapter on affected molecules "
          "in this kit-family reconstruction."),
         ("INFERRED — amplify eligible adapter-bearing cDNA", "library_amplicons",
-         "The kit-family product retains both adapter regions. Native PCR contacts remain open."),
+         "The kit-family product retains both adapter regions. NuGEN does not print the PCR primers, so their contacts are not drawn."),
+        ("Present the retained library for HiSeq 1500 sequencing", "library",
+         "Late-cycle Qubit measurements guide when to stop amplification. The study reports "
+         "two cDNA reads and a separate barcode read. The NuGEN adaptor sequences, and so their boundaries, are not printed in the sources read."),
     ):
         material = materials[product]
         route.react(action, material.state.rows(), name=material.label, note=explanation)
+    route.graph_sequencing_endpoint = material.id in graph.sequencing
     return workflow_panel(route)
 
 
 def render() -> str:
     graph = S.protocol_graph().require_publishable()
-    plan, = graph.sequencing.values()
-    reads = (
-        sp.read_spec("Read 1", plan.read_lengths["Read 1"], "Captured RNA, converted to cDNA", "include"),
-        sp.read_spec("Index 1 (i7)", plan.read_lengths["Index 1 (i7)"], "Sample barcode", "demultiplex"),
-        sp.read_spec("Read 2", plan.read_lengths["Read 2"], "Opposite end of the cDNA fragment", "include"),
+    archives = " · ".join(
+        f'<a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a> <code>{label}</code>'
+        for run, label in S.ARCHIVE_BARCODE_LABELS
+    )
+    readout = SequencingReadout(
+        "library", caption="INFERRED — retained cDNA between generic P5/P7 ends; NuGEN adaptor interiors not printed",
+        reads=S.READS, note="The supplementary Methods report paired-end sequencing on HiSeq 1500.",
+        after_html=(
+            '<p>The two original paired FASTQ submissions each store 50 bases per mate. '
+            'The filenames carry these six-base sample labels. Their position and orientation '
+            f'on the physical adapters is not stated by the study or the kit sources read. {archives}</p>'
+        ),
     )
     return "\n".join([
         head(S.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{S.TITLE}</h1>', info(S.SOURCE),
-        f'<p class="research-notes"><a href="{S.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        info("The study reports two 50-base reads from opposite ends of each cDNA fragment "
-             "and a six-base sample barcode for demultiplexing on HiSeq 1500. "
-             "The archived mate lengths remain unresolved. Native NuGEN adapter sequences, "
-             "PCR contacts and sequencing-primer sites remain open."),
-        panel(graph.materials["library"].state.rows(),
-              caption="INFERRED — retained cDNA and adapter regions in the historical kit-family model"),
-        '<h2>From pulse-labelled RNA fragments to strand-specific cDNA</h2>',
-        retained_library(graph),
-        '<details><summary>Read assignments and archive comparison</summary>',
-        sp.read_spec_table(reads), sequencing_limitation(plan), '</details>',
+        f'<p class="research-notes"><a href="{S.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<details><summary>Full 4sU capture, library preparation and material outcomes</summary>',
         protocol_graph_panels(graph, collapse_precursors=True), '</details>',
+        '<h2>From pulse-labelled RNA fragments to strand-specific cDNA</h2>',
+        retained_library(graph),
+        readout.render(graph),
+        '<details><summary>Read archive comparison</summary>',
+        '<p>Four earlier archive entries report 50 deposited bases per spot and share the spot '
+        'counts of their respective 100-base paired submissions. One earlier entry explicitly '
+        'has a zero-length first field and a 50-base second mate. Those entries have no '
+        'separate original mate-file names in the SRA inventory.</p>',
+        '</details>',
         '<details><summary>4sU capture and NuGEN kit-family sources</summary>',
-        info(S.CAPTURE_SOURCE), info(S.KIT_SOURCE), info(S.KIT_WORKFLOW),
+        info(S.CAPTURE_SOURCE), info(S.MICHEL_SOURCE), info(S.KIT_SOURCE), info(S.KIT_WORKFLOW),
+        '<p>The displayed MinElute cleanup follows the Science paper’s cited capture method. '
+        'Michel’s shared K562 and Jurkat TT-seq method instead describes AMPure XP after DTT elution.</p>',
+        info(S.KIT_FRAGMENTATION_SOURCE),
         render_annotations(graph, AnnotationSlot.INTRO, collapse_detail_views=True),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW, collapse_detail_views=True),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True), '</details>',
-        '<details><summary>Illumina reference primer sites</summary>',
-        panel(duplex_rows(S.FINAL_LIBRARY, label="Illumina reference"), caption=S.FINAL_CAPTION),
-        sp.section(plan.library, plan.primers, heading="Conditional sequencing primer sites",
-                   required_roles=plan.required_roles, show_read_content=False),
-        '</details>',
         '</div>',
     ])
 

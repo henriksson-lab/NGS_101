@@ -28,11 +28,15 @@ The source's spacer C3 is a terminal chemical block, not an extra cytidine. Cano
 
 🟢 Anneal1µl2µM RT primer65°C2min/ice. Add HIVRT,2µl10mM dNTP mix, AMV buffer and RNaseOUT37°C1h/75°C5min; oligo column recover. dNTP is a molecular structural substrate, separate from enzyme/conditions, without guessing whether the concentration label is per nucleotide or total.
 
-🟢 Denature with1µl50µM cDNA linker75°C2min; add Rnl1, ATP, PEG and buffer25°C12h. Amplify using historical NEBNext universal/indexed primers and sequence NextSeq500 single-end80bp. Exact PCR orderings/cycles and full read landing remain unassembled; no current kit recipe is borrowed.
+🟢 Denature with1µl50µM cDNA linker75°C2min; add Rnl1, ATP, PEG and buffer25°C12h. Amplify with the NEBNext universal and indexed primers (94 °C 30 s; 12–15 cycles of 94 °C 10 s, 62 °C 30 s, 70 °C 30 s; 70 °C 5 min) and sequence NextSeq 500 single-end 80 bp. 🟡 Primer orders are drawn from the standard NEB E7335 reference; the index member and full read landing remain open.
 
 ## Remaining scope
 
-The actual cited [MethodS1](https://pmc.ncbi.nlm.nih.gov/articles/instance/6588483/bin/NIHMS1526211-supplement-1.pdf) is needed for a later direct-source pass; its retrieval is gated, not evidence that its details are absent. Full final-version equivalence, complete junctions/read masks, control-library allocation and quantitative recovery remain open. Private partial graphs and checks do not publish a complete schematic or establish reaction yield.
+Published Method S1 (mmc3) has since been read in full (2026-12-20 pass, below). Complete junction sequence at the RT stop, read masks and quantitative recovery remain open. The graph does not establish reaction yield.
+
+## Source-scope review (2026-12-20)
+
+Method S1 was read end to end (§§1–6) and compared with the article Methods (accepted manuscript PMC6588483, lines 203–219). Method S1 itself gives the fragmentation, decapping, PNK, rSAP, both ligations, deadenylation/RecJf, NaBH4 reduction, hydrazide-biotin labelling, streptavidin pulldown, RT and PCR reactions; its remaining manufacturer references (AM8740 fragmentation reagent, Dynabeads B&W washes) are standard handling without molecular consequence. The NEBNext Multiplex Oligos for Illumina are standard vendor chemistry. Under the 2026-12-20 rule, the universal and index primer orders are drawn as inferred from the NEB E7335 reference without an exact pack revision; the index member stays a placeholder. One published difference was found: Method S1 §5 uses 12 µL 50% PEG8000 in the cDNA linker ligation, while the article Methods (JATS line 215) give 10 µL. The model follows Method S1; the discrepancy is declared on the page and in the central register. The final typeset article was not compared separately from the accepted manuscript.
 
 ## RT primer alignment
 

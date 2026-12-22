@@ -240,3 +240,28 @@ specific delegated loading guide still require resolution. No reads were
 sampled.
 [Published RELACS, Methods and Supplementary Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
 [Matched archive record](https://www.ebi.ac.uk/ena/browser/api/xml/SRR6761485)
+
+## Loading guide disposition and published discrepancies (2026-12-20)
+
+The user decision of 2026-12-20 removes the need for an exact historical
+revision of standard Illumina chemistry. Pooled-library denaturation and
+instrument loading are standard Illumina steps. Both reviewed guides,
+HiSeq 3000/4000 Cluster Kit 15066495 Rev. A (pp. 12–16) and the HiSeq
+Denature and Dilute Libraries Guide 15050107 v06, use alkaline
+denaturation before loading. The graph therefore models the denaturation
+as an inferred standard Illumina step and records the source item
+`instrument_loading_original` as covered by that step. The specific
+guide revision used by the authors remains unnamed; it does not change
+any molecule or read in the drawing. 🟡
+
+The page now shows three published discrepancies, each declared in the
+graph and listed in `catalogue/published_discrepancies.md`:
+
+- Hairpin stock units: Methods (PMC6281648, hairpin adapters paragraph)
+  print a 100 mM stock diluted to 15 mM; Protocol Exchange v1 Appendix I
+  and §7 give 100 µM and 15 µM. 🟢 both values verbatim.
+- First post-PCR bead ratio: Methods print 0.9× then 1×; Protocol
+  Exchange v1 step 48 gives 40 µl beads, a 0.8× ratio. The model follows
+  the article. 🟢
+- Instrument: Methods name HiSeq 3000; GSM3019929/SRR6761485 list
+  HiSeq 2000. The readout follows the matched archive record. 🟢

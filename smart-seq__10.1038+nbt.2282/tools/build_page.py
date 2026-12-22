@@ -6,11 +6,10 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 from batch_page import oligo_rows
-from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_panel
+from chemdraw import MolecularState, Workflow, duplex_rows, workflow_panel
 from page import head
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page
-from seqprimers import read_spec_table
+from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
 
 OUT = HERE.parent / "smart-seq.html"
 
@@ -26,14 +25,20 @@ def retained_route(graph, library_rows):
         ("amplified", "Amplify the full-length cDNA",
          "The amplified duplex supplies the retained Nextera input."),
         ("tagged", "Tagment the amplified cDNA",
-         "The original modified Epicentre branch supplies selected cDNA fragments. "
-         "Native transferred adapter sequence remains open."),
+         "The original Epicentre guide shows unlike transferred arms on staggered ends. "
+         "The drawing leaves the stagger widths and native occupancy open."),
     ):
         material = graph.materials[endpoint]
         workflow.react(title, material.state.rows(), name=material.label, note=note)
-    workflow.react("Complete the sequencing library", library_rows,
+    filled = graph.materials["initially_extended"].state
+    workflow.react("Copy the transferred arms after retaining the tagged DNA",
+                   duplex_rows(filled, unpaired=tuple(part.name + "'" for part in filled
+                                                     if part.is_role_token())),
+                   note="The guide places an initial extension before PCR denaturation.")
+    workflow.react("Add cluster-generation ends in the nine-cycle PCR", library_rows,
                    name=graph.materials["indexed"].label,
-                   note="The reference library PCR is shown at regional scope.")
+                   note="The adaptor oligos introduce both outer tails. The diagram "
+                        "uses the unbarcoded variant of Adaptor 2.")
     return workflow_panel(workflow, cls="long")
 
 
@@ -48,12 +53,6 @@ def render_page():
         '<p>Copy full-length human polyadenylated RNA and prepare the original '
         'tagmented library. <a href="https://doi.org/10.1038/nbt.2282">'
         'Ramsköld et al. (2012)</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The selected human reference sample produced one 50-base cDNA read on Genome '
-        'Analyzer IIx. Exact occupied primer and index acquisition remain open.</p>',
-        read_spec_table(chem.READ_SPECS),
-        panel(library_rows, cls="long", caption=chem.FINAL_CAPTION),
-        AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
         retained_route(graph, library_rows),
         '<details><summary>Full tagmented preparation and material outcomes</summary>',
@@ -69,6 +68,12 @@ def render_page():
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
+        SequencingReadout(
+            "indexed", caption=chem.FINAL_CAPTION,
+            note="The selected human reference sample produced one 50-base cDNA read on Genome Analyzer IIx.",
+            reads=(SourceRead("Read 1", 50, "Transcript-derived cDNA after the Epicentre arm", "include"),),
+        ),
+        AnnotationSlot.SEQUENCING,
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p></div>',
     ], collapse_detail_views=True)
 

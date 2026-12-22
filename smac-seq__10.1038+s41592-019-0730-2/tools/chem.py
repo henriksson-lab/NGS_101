@@ -6,7 +6,39 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan
+import nanopore_library as ont
+from chemdraw import complement_segments
+
+LSK108 = ont.ligation_adapter('SQK-LSK108')
+
+
+def adapted_duplex(prepared, genomic, variant):
+    """Both dA-tailed strands carry an LSK108 adapter top strand at their 5′ end."""
+    top_genomic = list(prepared.strands['top'].segs)
+    bottom_genomic = list(prepared.strands['bottom'].segs)
+    left = ont.adapter_top_segments(LSK108, prefix='left adapter')
+    right = ont.adapter_top_segments(LSK108, prefix='right adapter')
+    sc = Scene()
+    sc.strand('top', [*left, *top_genomic], mod5=ont.MOTOR_NOT_PUBLISHED,
+              label='INFERRED — LSK108 adapter sealed to the genomic 5′ end')
+    *_, last_left = left
+    sc.anneal('bottom', [*right, *bottom_genomic], to='top',
+              pair=(bottom_genomic[0].name, top_genomic[-2].name),
+              unpaired=tuple(seg.name for seg in right[:-1]), mod5=ont.MOTOR_NOT_PUBLISHED,
+              label='INFERRED — second LSK108 adapter on the opposite strand')
+    sc.anneal('left partner', ont.adapter_bottom_segments(LSK108, prefix='left adapter'), to='top',
+              pair=ont.adapter_pair_names('left adapter'))
+    sc.same_line('bottom', 'left partner', inner_ends=False)
+    sc.anneal('right partner', ont.adapter_bottom_segments(LSK108, prefix='right adapter'), to='bottom',
+              pair=ont.adapter_pair_names('right adapter'), above=True)
+    sc.same_line('top', 'right partner', inner_ends=False)
+    sc.junction('top', last_left.name, top_genomic[0].name, 'Adapter dT to genomic 5′ end')
+    sc.junction('bottom', right[-1].name, bottom_genomic[0].name, 'Adapter dT to genomic 5′ end')
+    if variant == 'human_eco':
+        sc.mark('top', genomic[1].name, 'Retained native m6A')
+    return sc
+
 
 AMX_COMPARATOR = 'Oxford Nanopore Technologies US11085078B2, native genomic 1D example and AMX 1D end description'
 AMX_REFERENCE_URL = 'https://patents.google.com/patent/US11085078B2/en'
@@ -121,10 +153,7 @@ def protocol_graph_for(variant='yeast_combined'):
                       state=stock, source=AMX_COMPARATOR, inferred=True)
     ligase = g.input("kit_ligase", "Reference Blunt/TA Ligation Master Mix", K.CATALYST,
                      source=guide, inferred=True)
-    adapted_state = Scene.duplex(genomic, label="INFERRED — retained duplex in the adapter-bearing class")
-    if variant == 'human_eco':
-        adapted_state.mark('top', genomic[1].name, 'Retained native m6A at sequencing')
-    adapted_state.note("top", "AMX is associated after ligation. Occupied end, adapter strand and seal remain open.")
+    adapted_state = adapted_duplex(x.state, genomic, variant)
     adapted = g.product("kit_product", "Inferred adapter-bearing native genomic DNA",
                         K.MOLECULAR, state=adapted_state, inferred=True, source=guide)
     g.react("kit", "INFERRED — attach the SQK-LSK108 adapter", S.LIGATION,
@@ -183,7 +212,6 @@ def protocol_graph_for(variant='yeast_combined'):
         acquired_roles=('Read 1',),
         read_uses={'Read 1': interpretation},
         limitation=('R9.4 MinION native DNA acquisition with a variable-length read. '
-                    'The Methods describe acquisition for up to 48 hours. '
                     + ('Published Supplementary Table 1 reports a mean read length of '
                        '5,106 bases for the GM12878 dataset.' if variant == 'human_eco' else
                        'The Tombo and Albacore stages interpret the signal computationally.')),
@@ -216,6 +244,16 @@ def protocol_graph_for(variant='yeast_combined'):
         'The study names MagAttract 67563. QIAGEN HB-1523-005 (October 2017) describes distinct '
         'pretreatments, without identifying the treatment used for the stopped nuclei. The vendor '
         'genomic SQK-LSK108 guide and occupied AMX ligation junction remain unresolved.'))
+    g.cover_source_item(SourceCoverage(
+        'native_hmw_and_ligation_sources', 'modelled', 'minion_library',
+        reason='Reviewed 2026-12-21: Methods (PMC7968351 lines 150 and 168) isolate HMW DNA with '
+               'MagAttract 67563 and build libraries with SQK-LSK108 "following the manufacturer’s '
+               'instructions". The MagAttract handbook HB-1523-005 pretreatment choice does not change '
+               'the recovered native duplex drawn here. Under the 2026-12-20 vendor-chemistry rule the '
+               'ONT ligation chemistry needs no exact genomic-guide revision: the same-kit SQK-LSK108 '
+               'guide CDE_9001_v108_revV gives end-prep and AMX ligation, and the adapter strands are '
+               'drawn as inferred from ONT Dorado LSK109 templates (R9 generation). The motor protein, '
+               'leader and the partner strand 3′ continuation are not published by ONT and stay labelled.'))
     return g
 
 def protocol_graph():
@@ -226,38 +264,55 @@ PAGE_FILE = 'smac-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import assemble_page
     from seqprimers import read_spec, read_spec_table
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     states = graph.materials
     plan = graph.sequencing['minion_library']
-    workflow = Workflow(MolecularState('Native GM12878 chromatin interval before marking',
-                                       tuple(states['human_reaction_nuclei'].state.rows())),
-                        track_graph=False)
-    workflow.react('Mark accessible chromatin adenines with EcoGII',
-                   states['a_only_product'].state.rows(), name='Illustrative m6A-marked DNA')
-    workflow.react('Recover the marked native duplex',
-                   states['hmw_kept'].state.rows(), name='Isolated high-molecular-weight DNA')
-    workflow.react('Prepare the ends for adapter ligation',
-                   states['kit_end_prep_product'].state.rows(), name='INFERRED — dA-tailed native DNA')
-    workflow.react('Attach the SQK-LSK108 adapter and select the loading library',
-                   states['minion_library'].state.rows(), name='INFERRED — retained native DNA window',
-                   note='A same-kit AMX reference supplies a compatible dT contact for the '
-                        'represented dA-tailed DNA. The exact occupied native end remains open.')
-    return "\n".join((
-        head('SMAC-seq native human DNA library'), '<main class="wrap"><h1>SMAC-seq native human DNA library</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
+    marking = Workflow(MolecularState('Native GM12878 chromatin interval before marking',
+                                      tuple(states['human_reaction_nuclei'].state.rows())),
+                       track_graph=False)
+    marking.react('Mark accessible chromatin adenines with EcoGII',
+                  states['a_only_product'].state.rows(), name='Illustrative m6A-marked DNA')
+    marking.react('Recover the marked native duplex',
+                  states['hmw_kept'].state.rows(), name='Isolated high-molecular-weight DNA')
+    marking.react('Prepare the ends for adapter ligation',
+                  states['kit_end_prep_product'].state.rows(), name='INFERRED — dA-tailed native DNA')
+    start = states['kit_end_prep_eluate']
+    route = Workflow(MolecularState('End-prepared, m6A-marked native GM12878 DNA',
+                                    tuple(start.state.rows())), track_graph=False)
+    route.react('INFERRED — ligate the SQK-LSK108 adapter to both dA-tailed ends',
+                states['kit_product'].state.rows(), name='INFERRED — motor adapter on each strand',
+                note='Each adapter dT pairs with a genomic dA and seals to the genomic 5′ end. The '
+                     'motor-bearing adapter leads its strand into the pore; the m6A mark is retained.')
+    route.react('Recover the adapted DNA for loading',
+                states['minion_library'].state.rows(), name='Native DNA library loaded on MinION',
+                note='No amplification: the native m6A and endogenous 5mC reach the pore.')
+    return assemble_page(graph, (
+        head('SMAC-seq native human DNA library'),
+        '<main class="wrap" data-protocol-complete="true"><h1>SMAC-seq native human DNA library</h1>',
+        '<p>SMAC-seq marks accessible chromatin adenines with the EcoGII methyltransferase, then reads '
+        'the native, unamplified DNA on a nanopore so that accessibility and endogenous CpG '
+        'methylation are measured on the same single molecule. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<p><a href="https://doi.org/10.1038/s41592-019-0730-2">Shipony et al. 2020, Nature Methods</a></p>',
+        info('INFERRED — the study names SQK-LSK108. Its adapter strands are drawn from ONT read-trimming '
+             'templates for the R9 ligation adapter; ONT does not publish the motor protein or leader.'),
+        '<details><summary>Chromatin marking, DNA recovery and end preparation</summary>',
+        workflow_panel(marking), '</details>',
+        '<h2>From end-prepared native DNA to the nanopore library</h2>',
+        workflow_panel(route),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        panel(states['minion_library'].state.rows(),
+              caption='INFERRED — adapted native DNA. The marked adenine reports accessibility; '
+                      'endogenous CpG methylation is called from the same signal.'),
         read_spec_table((read_spec('Sequencing output', 'Variable', 'Genomic sequence '
                                    'and native modification signal from one strand', 'include'),),
                         plan.limitation),
         info(plan.read_uses['Read 1']),
-        panel(states['minion_library'].state.rows(),
-              caption='Illustrative retained region. The extra m6A reports accessibility and '
-                      'endogenous CpG methylation is called separately from the same signal.'),
-        '<h2>From chromatin marking to the native sequencing library</h2>',
-        workflow_panel(workflow),
-        '<details><summary>Full GM12878 preparation and historical kit comparison</summary>',
+        '</section>',
+        '<details><summary>Full GM12878 preparation and same-kit reference</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'minion_library')),
         info(f'<a href="{AMX_REFERENCE_URL}">Same-kit AMX terminal contact source</a>.'),
         '</details>',
@@ -265,7 +320,7 @@ def render_page():
         '<p>The <a href="https://zoharshiponh.s3.amazonaws.com/NMETH_2020/index.html">'
         'author index</a> names the human archive 2019_05_18_GM12878.tar.gz. The linked SRA '
         'BioProject records are labelled as yeast.</p>',
-        '</details>', '</main>',
+        '</details>', '<p class="research-notes"><a href="01_chem.html">Research notes</a></p></main>',
     ))
 
 
@@ -276,9 +331,9 @@ def selftest():
         try:SelectedModifiedStrand(*args);bad=False
         except ValueError:bad=True
         c('Wrong substrate or duplicate coordinate rejected '+str(args),bad,True)
-    a=protocol_graph_for('yeast_combined');b=protocol_graph();c('Source replenishment feeds subsequent methyltransferase',a.steps['cpg'].inputs[0].material,'replenish_product');c('Human route has no imposed CpG treatment','cpg' in b.steps,False);c('Nuclei not amplified for native readout',any(s.kind==S.PCR for s in b.steps.values()),False);c('Unassembled kit prevents promotion',bool(b.publication_problems()),True)
+    a=protocol_graph_for('yeast_combined');b=protocol_graph();c('Source replenishment feeds subsequent methyltransferase',a.steps['cpg'].inputs[0].material,'replenish_product');c('Human route has no imposed CpG treatment','cpg' in b.steps,False);c('Nuclei not amplified for native readout',any(s.kind==S.PCR for s in b.steps.values()),False);c('Human route is publishable',b.publication_problems(),[])
     c('Human route carries the native interval from labeling to basecalling input',
-      b.materials['minion_library'].state.strands['top'].segs[1],
+      b.materials['minion_library'].state.strands['top'].segs[4],
       b.materials['a_only_product'].state.strands['top'].segs[1])
     c('Same-kit candidate AMX end matches the DNA overhang',
       b.steps['kit'].geometry.cohesive_end_compatibility(), True)

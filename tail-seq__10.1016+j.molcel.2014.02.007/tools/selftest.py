@@ -3,9 +3,12 @@ from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import tail_seq as M
+from build_page import render
 from checks import Check, Source, have
 from storage import data_root
 from chemdraw import revcomp
+from presentation_audit import Presentation, sequencing_end_problems
+from readout_order import early_output_views
 c=Check();c("tail-facing read is long",M.READ_LENGTHS["Read 2"],251)
 geo=Source(data_root()/"sources"/H.parent.name/"geo_GSM1242324_self_full.txt",
            "GEO GSM1242324 SOFT text: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1242324&targ=self&form=text&view=full")
@@ -31,4 +34,14 @@ c("5′ ligation retains the captured native terminus and its blocked adapter",
 c("sequencing draws the control stocks outside the sample duplex",
   [key if kind == "strand" else kind for kind, key in graph.materials["library"].state.order],
   ["top", "bottom", "blank", "phix_library", "blank", "poly_a_controls"])
+page = render()
+presentation = Presentation()
+presentation.feed(page)
+presentation.close()
+c("Open production ends at the retained sample and control pool",
+  [(diagram["sequencing_endpoint"], diagram["groups"][-1]["label"])
+   for _, diagram in presentation.open_workflows()],
+  [("true", "Combine the sample library with the prepared PhiX and poly(A) controls")])
+c("The open route supports both sample readout ends", sequencing_end_problems(page), [])
+c("The readout follows the open production route", early_output_views(page), ())
 c.report()

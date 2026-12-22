@@ -152,3 +152,21 @@ Instrument cycles and loaded primer positions remain open.
 [Published processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6609220/)
 [Minus-FTO archive](https://www.ncbi.nlm.nih.gov/sra/SRR8450805)
 [Plus-FTO archive](https://www.ncbi.nlm.nih.gov/sra/SRR8450806)
+
+## Library rebuilt under the vendor-chemistry rule, 20 December 2026
+
+The user decision of 20 December 2026 lets standard vendor chemistry be drawn from an authoritative vendor document, marked inferred, with the kit named. The study names the VAHTS Small RNA Library Prep Kit (Vazyme NR801) and changes only the input (10 ng fragmented mRNA), the cycle count and the gel (8% urea PAGE). It does not change the kit chemistry. Two Vazyme originals on disk print the same final library. These are NR801 Version 7.1 FAQ 1 and the N813–N816 index guide Version 8.1 ("structure of libraries"):
+
+`AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC——Insert——AGATCGGAAGAGCACACGTCTGAACTCCAGTCACIIIIIIATCTCGTATGCCGTCTTCTGCTTG`
+
+🟢 The selftest matches both originals letter for letter. In the map, P5 is followed by the 5′ small-RNA adapter interval `{{= ref_seq.TRUSEQ_SMALL_RNA_RA5 }}`. The insert comes next, then the Read 2 interval `{{= ref_seq.RL3_REGION }}{{= ref_seq.INDEX_SPACER }}`, a six-base index from the N813 table and the P7 complement.
+
+🟡 The model now draws the whole kit route from that map, marked inferred:
+- RL3 (App 5′, §7) joins the healed fragment 3′ end; its drawn bases are the first {{= len(ref_seq.RL3_REGION) }} library-map bases after the insert.
+- The RT primer pairs with RL3 before RL5 ligation (FAQ 3) and is drawn as the complement of that interval.
+- RL5, an RNA adapter (§6 storage note), joins the 5′ phosphate left by T4 PNK. Its bases are the library-map interval before the insert.
+- The RT primer copies through the fragment and RL5.
+- The N813 universal primer (P5 + RL5 interval) copies the cDNA. The index primer family then copies the universal daughter. Each member is P7 + a six-base index + the TruSeq Read 2 arm, and its 3′ end pairs with the copied RL3 interval.
+- The representative insert is the published Figure 2B 18S window `{{= ref_seq.DOWNSTREAM_18S }}`, which begins at the MazF-cut ACA. That ACA is where Read 1 starts (fig. S3).
+
+The vendor documents do not print the exact RL3/RL5/RT/PCR primer orders. RL3's 3′ extent and polymer, and the RL3/index-primer boundary, are not printed either. The orders shown are therefore inferred from the library map. The study does not name its index member, so the index stays a six-base window drawn from the N813 table. The study does not report index-read acquisition or instrument cycles. The deposited HEK293T replicate 1 runs (SRR8450805 and SRR8450806) store paired 150-base reads. The holds `nr801_study_revision` and `native_library_occupancy` are discharged as modelled on this basis. No published discrepancy was found. The manual's 6% PAGE and generic input are protocol options the study replaced; they are not conflicts.

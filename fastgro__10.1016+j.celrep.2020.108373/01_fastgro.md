@@ -105,3 +105,8 @@ individual dU positions remain unassigned.
 ### Matched archive example
 
 The differentiated human NPC fastGRO sample records the Illumina NextSeq 500 and adapter trimming in the processing pipeline. Its strand-specific BigWigs contain mapped signal. The sample's kit text does not assign an exact SKU or a read mask, so the record does not resolve the historical library-primer geometry. [GEO GSM4779273, SRA experiment SRX9116765](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4779273)
+
+
+## Primer and adapter placeholders (2026-12-20)
+
+🟡 The adapter is drawn as the NEBNext Adaptor for Illumina (hairpin with 3′ dT, E7335S/E7500S vendor reference) and the final PCR as the NEBNext Universal PCR Primer plus a P7 + 8-nt i7 + TruSeq Read 2 index primer; all are inferred standard vendor chemistry. 🔴 The study does not name the index member or the historical lot.

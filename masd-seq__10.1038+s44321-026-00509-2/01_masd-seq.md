@@ -78,3 +78,28 @@ sequencing-primer contacts still open.
 [Published MASD-seq library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13658776/)
 
 The published supplemental protocol, Part I §7, calls for separate Qubit dsDNA HS quantification and fragment-size assessment. The graph allocates analytical aliquots for both and retains the production library for sequencing. The cited size range is an expected QC profile.
+
+## Full Appendix and delegated deamination review (2026-12-20)
+
+Reread the published Methods (main 90–100 and 296–312) and Appendix Part I
+in full: Sample Collection and Plasma Processing and §§1–7 (printed
+pp. 14–21). Every graph input and step now has its Appendix section recorded.
+
+The Methods say that processing after capture “followed the UvrD
+helicase-assisted EM-seq protocol of five-letter seq”. The delegated
+original is Füllgrabe et al. 2023 (10.1038/s41587-022-01652-0,
+PMC10567558), Methods, five-letter seq library preparation. Its
+deamination uses 70 µL with 1.75 µL 100 mM ATP, 3.5 µL 100 mM MgCl₂,
+APOBEC3A and 2.5 µL UvrD at 37 °C for 1.5 h. MASD-seq repeats this
+pattern with the NEBNext E7125 module and NEB UvrD (M1202S). The
+delegate supports the Appendix 5 mM MgCl₂ value over the main-text
+5 µM. Its own TET2 reagents, adapters and PCR are not used here.
+
+The four main-text/Appendix differences in the table above are now
+declared as source discrepancies on the page and in the central
+register. The model uses the Appendix values.
+
+🟡 The readout draws TruSeq Read 1 and Read 2 contacts, inferred from
+the TruSeq arms printed in the Y adapter and UDI primers (standard
+vendor chemistry). The index cycles are not reported and are shown
+as unassigned.

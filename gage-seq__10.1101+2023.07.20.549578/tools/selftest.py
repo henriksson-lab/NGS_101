@@ -5,7 +5,7 @@ H=Path(__file__).resolve().parent
 sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from checks import Check,Source,have
 from build_page import render
-from presentation_audit import measure
+from presentation_audit import measure, placeholder_outputs, sequencing_end_problems
 from storage import sources_root
 c=Check()
 import gage_seq as M
@@ -17,7 +17,10 @@ if have(c,src):
         c("published Table1 "+name,value,rows[name])
     c("source modified dT RT primer",M.RT_DT,rows["BiodT-dt(20)VN RT primer"].replace("/5PHOS/","").replace("/IBIODT/","T"))
     c("source modified N6 RT primer",M.RT_RANDOM,rows["BiodT Radom hexamer RT primer"].replace("/5PHOS/","").replace("/IBIODT/","T"))
-view = measure(render())
-c("one open contact-library route without reaction settings",
-  (view["visible_workflows"], view["visible_diagram_condition_text"]), (1, []))
+page = render()
+view = measure(page)
+c("Contact and RNA branches have open routes without reaction settings",
+  (view["visible_workflows"], view["visible_diagram_condition_text"]), (2, []))
+c("Both indexed branches connect to their readout ends", sequencing_end_problems(page), [])
+c("Every displayed production output carries source-supported DNA", placeholder_outputs(page), [])
 c.report()

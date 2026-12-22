@@ -68,3 +68,30 @@ assigns genomic sequence to Read 1 and probe identity to Read 2. The
 matched NA18507 archive SRR331904 records only one 40-base forward read,
 so the availability of the probe-identifying mate in that deposit remains
 open. [Original supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.1996/MediaObjects/41587_2011_BFnbt1996_MOESM13_ESM.pdf)
+
+## Cluster-station programs and version of record, 2026-12-20
+
+The published MOESM16 programs (OSSEQ_program_p1.xml and p2.xml, “Use ONLY
+for V4 Cluster kits and Phusion”) were read. Program 1 hybridizes the
+OS-oligos with a 96→40 °C ramp, extends and strips with NaOH, then
+hybridizes the library at 65 °C for 20 h before a second extension. Program 2
+is the PhiX/standard V4 bridge amplification, linearization, blocking and
+Read 1 primer hybridization. Both match the modelled steps. The GAIIx V4
+cluster chemistry is standard vendor chemistry under the 2026-12-20 rule.
+
+## Version of record, 2026-12-20 (user-supplied)
+
+The user supplied the Nature Biotechnology article (`user_os_seq_nbt.1996.pdf`)
+and MOESM13–16. 🟢 The four supplements are byte-identical (md5) to the
+copies already read. The published Online Methods were compared sentence by
+sentence with the accepted manuscript PMC4336783 Methods: apart from page
+furniture, every sentence is present unchanged, including fragmentation, end
+repair, dA tailing, the T-overhang adapter ligation, the single-primer PCR,
+probe-lawn modification, 65 °C/20 h capture, 12-base C-primer bridging and
+GAIIx 40 × 40 paired-end acquisition with v4 reagents. The published Methods
+state a 6-base optional index in the adapter and a 7-base tag in
+demultiplexing; the seventh base is consistent with the adapter's base after
+the index and is not treated as a conflict. The `pending` hold is discharged:
+the model's oligos come from the published Supplementary Methods, the steps
+from the published Methods, and the GAIIx V4 cluster and sequencing chemistry
+is standard vendor chemistry. [Published article](https://doi.org/10.1038/nbt.1996)

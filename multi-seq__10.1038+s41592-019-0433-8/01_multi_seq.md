@@ -160,3 +160,13 @@ tag-library UMI open.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE129578)
 [Rev C manufacturer original](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d1bbc66096ef4715a082a962fd031041/CG00052_SingleCell3_ReagentKitv2UserGuide_RevC.pdf)
 [Gene-expression archive](https://www.ncbi.nlm.nih.gov/sra/SRR8890646)
+
+## Disabled-protocol re-enable pass (2026-12-20)
+
+Three holds were reviewed against the published Methods (PMC6837808, lines 152–190 and 260–262), Supplementary Information protocol (MOESM1, LMO orders and Library Preparation steps 9–39), the companion GEO record GSM3716610, the named 10x CG00052 Rev C user guide and the 10x CG000108 Rev A assay configuration.
+
+- Barcode preparation variants: the SI and the Methods print different anchor arm orders and additive primers of 19 and 20 bases. Both are in the published article package. The open route uses the SI recipe. The Methods interface is a labelled comparison, and the difference is declared as a source discrepancy on the page and in the central register.
+- Endogenous Chromium v2 library: GSM3716610 names CG00052 Rev C, which is now the procedural reference for the GEM steps. The v2 Read 2 adapter PN-220026, SI-PCR primer PN-220111, i7 sample-index family and the two cDNA primers come from CG000108 Rev A (Figure 4; Protocols 2.2, 3.3 and 3.5). These are standard vendor components, so under the 2026-12-20 rule they are drawn as inferred. The endogenous route is now modelled through dA-tailing, cohesive adapter ligation and SI-PCR to the published v2 library, with standard TruSeq Read 1, i7 and Read 2 primer sites. Rev C recommends 26/8/0/98 cycles. The study index member remains open.
+- Barcode-library UMI read: the published Methods say bases 17–26 of R2. The paper-linked April 2019 deMULTIplex code reads the UMI from Read 1 bases 17–26. The selected deposit SRR8890635 stores 26- and 10-base blocks, so Read 2 has no bases 17–26. The model places the UMI after the 16-base cell barcode in Read 1. The conflict is declared as a source discrepancy.
+
+The open route now starts at the stabilized membrane tag and runs through bead-primed tag copying, additive-primer amplification, the size split, enrichment and indexing PCR. The readout section follows all workflows and shows both libraries.

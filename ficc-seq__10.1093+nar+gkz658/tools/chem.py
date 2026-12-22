@@ -3,8 +3,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,AnnotationSlot
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import seqprimers as sp
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,AnnotationSlot,DetailView
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -56,14 +57,34 @@ linear_precip pcr_input accuprime_components pcr library_gel library_band librar
 library_precip loading load library'''.split()
 def rt_parts():
     return [Segment('umi_first','NN',feature=feature('ficc.molecule.first','umi','random',group='ficc.molecule',part='first',note='Source five random deduplication bases split N2 + N3; first two here')),Segment('sample_index','XXXX',placeholder=True,feature=feature('ficc.sample','sample_index','fixed',note='Sourcefixed4ntsampledemultiplexingcode; actualsequenceunassigned')),Segment('umi_last','NNN',feature=feature('ficc.molecule.last','umi','random',group='ficc.molecule',part='last',note='Source five random deduplication bases split N2 + N3; remaining three here')),Segment('fixed_adapter_prefix',RT_FIXED[:6]),Segment('bamhi_binding_window',RT_FIXED[6:29]),Segment('fixed_rt_suffix',RT_FIXED[29:])]
+def rt_footprint():
+    return next(
+        RT_FIXED[-width:] for width in range(len(RT_FIXED), 0, -1)
+        if L3.endswith(revcomp(RT_FIXED[-width:]))
+    )
+
+
+def copied_cdna_tail():
+    upstream = L3[:-len(rt_footprint())]
+    return (Segment("Copied upstream L3", revcomp(upstream), inferred=True),
+            role("Copied RNA to the RT stop", inferred=True))
+
+
 def linear_reference():
     cut = RT_FIXED.index("GGATCC") + 1
     return [
         Segment("post-cut RT primer region", RT_FIXED[cut:], inferred=True),
-        role("copied RNA and ligation interval", inferred=True),
+        *copied_cdna_tail(),
         *rt_parts()[:3],
         Segment("pre-cut RT primer region", RT_FIXED[:cut], inferred=True),
     ]
+
+
+def rt_product():
+    sc = Scene()
+    sc.strand('cdna', (*rt_parts(), *copied_cdna_tail()), mod5='P',
+              label='Inferred cDNA from the source RT primer and L3 adapter')
+    return sc
 
 
 def linear_precursor():
@@ -77,8 +98,8 @@ def library_pcr_geometry(template, primer):
     return StrandPCRGeometry(
         template, (PCRStrandContact("dna", "p5", primer, cut),),
         "The printed P5 suffix is complementary to the pre-cut RT interval on "
-        "the retained, linearized source strand. This anchors one incoming contact. "
-        "The other founding contact and complete product remain unresolved.",
+        "the retained, linearized source strand. The copied L3 interval then "
+        "supplies the conditional P3 site on the P5 daughter.",
     )
 
 
@@ -98,10 +119,7 @@ def local_bamhi_interface():
     return s
 
 def rt_primer_reference():
-    footprint = next(
-        RT_FIXED[-width:] for width in range(len(RT_FIXED), 0, -1)
-        if L3.endswith(revcomp(RT_FIXED[-width:]))
-    )
+    footprint = rt_footprint()
     site = Segment('L3 terminal pairing interval', revcomp(footprint), inferred=True)
     s = Scene()
     s.strand('adapter-ligated RNA', [
@@ -110,8 +128,12 @@ def rt_primer_reference():
         site,
         Segment('Physical terminal ddC', 'C', inferred=True),
     ], mod3='ddC')
+    body = RT_FIXED[:-len(footprint)]
+    read1 = revcomp(TRUSEQ_READ1[-18:])
+    assert body.startswith(read1)
     unpaired = (*rt_parts()[:3],
-                Segment('Unassigned primer-side context', RT_FIXED[:-len(footprint)], inferred=True))
+                Segment('RT primer Read 1-site complement (unpaired)', read1, inferred=True),
+                Segment('RT primer BamHI-site 5′ part (unpaired)', body[len(read1):], inferred=True))
     contact = Segment('RT primer 3′ footprint', footprint, inferred=True)
     s.anneal('Source RT primer', [*unpaired, contact], to='adapter-ligated RNA',
              pair=(contact.name, site.name), mod5='P',
@@ -131,7 +153,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('source_units','Supplementtwiceprints400mlTEforgelcrushing/extractionfollowedbycollectioninto1.5mltube; otherworkupvolumesinul.','Preserveliteral400ml; executedvolumeunassigned, no silent400ulrepair. Listedligationmix12ulnotnormalizedbyinventedwater.'))
     adduct = g.product(
         'fu_trapped_cells', 'Cells containing trapped TRMT2A–RNA intermediates and other material',
-        K.MOLECULAR, state=molecular_class('trap'),
+        K.MOLECULAR, state=trapped_rna_class(),
         chemical_state={
             'reaction_class': 'Covalent adduct at C6 of the incorporated fluorouridine base',
             'enzyme_provenance': 'Endogenous TRMT2A in the treated cells',
@@ -208,12 +230,22 @@ def protocol_graph():
     g.react('rt_anneal', 'INFERRED local contact — anneal the source RT primer',
             S.HYBRIDIZATION, ((b.x, R.TEMPLATE), (primer, R.STRUCTURAL), (nt, R.STRUCTURAL)),
             (mix,))
-    template=g.product('rt_template','Templatecomponentofsameannealedmixture',K.MOLECULAR);retained=g.product('rt_retained_primer','SameactualexternalRTprimercomponentalreadyannealed',K.OLIGO,state=oligo_scene('rt'),chemical_state={'source_ordering':SOURCE_ORDERS['rt'],'provenance':'sameexternalprimeralreadyadded, notnewstock'});retained_nt=g.product('rt_retained_nt','SameactualdNTPcomponentalreadyadded',K.MOLECULAR);g.react('rt_components','Same-tubecomponentbookkeeping,nophysicalsplitorfreshprimer/NTaddition',S.GENERIC,((mix,R.TEMPLATE),),(template,retained,retained_nt),changes_molecule=False);b.x=template
-    b.op('rt','SourceSSII25C5min/42C20min/50C40min/80C5min',S.REVERSE_TRANSCRIPTION,inputs=((retained,R.STRUCTURAL),(retained_nt,R.STRUCTURAL),b.cat('ssii','Actual.5ulSuperscriptII'),b.cond('rt_conditions','Actual7ulwater/.5ulinhibitor/1ul.1MDTT/4ul5xbuffer')),product='SourceRT-truncatedcDNA/RNA/peptideremnantclasses; fulloccupiedprimingandproductjunctionunassembled')
+    template = g.product('rt_template', 'Template component of the same annealed mixture',
+                         K.MOLECULAR, state=mix.state, inferred=True)
+    retained = g.product('rt_retained_primer', 'The RT primer already annealed in the same tube',
+                         K.OLIGO, state=oligo_scene('rt'),
+                         chemical_state={'source_ordering': SOURCE_ORDERS['rt'],
+                                         'provenance': 'The primer already added during annealing'})
+    retained_nt = g.product('rt_retained_nt', 'dNTPs already added to the same tube', K.MOLECULAR)
+    g.react('rt_components', 'Track the template, primer and dNTPs in one tube', S.GENERIC,
+            ((mix, R.TEMPLATE),), (template, retained, retained_nt), changes_molecule=False)
+    b.x = template
+    b.op('rt','SourceSSII25C5min/42C20min/50C40min/80C5min',S.REVERSE_TRANSCRIPTION,inputs=((retained,R.STRUCTURAL),(retained_nt,R.STRUCTURAL),b.cat('ssii','Actual.5ulSuperscriptII'),b.cond('rt_conditions','Actual7ulwater/.5ulinhibitor/1ul.1MDTT/4ul5xbuffer')),product='Source RT-truncated cDNA and companion material; selected cDNA shown',
+         state=rt_product())
     b.clean('cdna_precip','Source380ulwater/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend6ul',inputs=(b.stock('cdna_glycoblue','Actual1ulGlycoBluecarrier'),))
     b.op('cdna_gel', 'Separate the recovered cDNA by denaturing gel electrophoresis',
          S.GENERIC, inputs=(b.cond('cdna_gel_conditions', 'Source denaturation at 70 °C, then 6% TBE-urea electrophoresis at 180 V for 40 minutes'),),
-         product='Electrophoresed cDNA in the gel before physical band excision')
+         product='Electrophoresed cDNA in the gel before physical band excision', state=b.x.state)
     b.aliquot('cdna_band','Actual70to150ntcDNAgelbandexcision','Actualselected70to150ntcDNAgelpiece','UnselectedcDNAgelbands/material; fateunassigned')
     b.clean('cdna_extract','Sourcegelcrush2h37C1100rpm/SpinXglasswoolflowthrough; literal400mlTE/executedvolumeunassigned')
     b.clean('size_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend6.5ul',inputs=(b.stock('size_glycogen','Actual1ulglycogencarrier'),))
@@ -223,6 +255,8 @@ def protocol_graph():
          inputs=(b.cat('circligase', 'Source CircLigase II'),
                  b.cond('circle_conditions', 'Source CircLigase buffer, MnCl₂ and incubation')),
          product='Circularization mixture with circular cDNA and possible open products',
+         state=closed_circle('Inferred circular cDNA', (*rt_parts(), *copied_cdna_tail()),
+                             closure_label='Inferred 3′ cDNA-to-5′ RT primer bond'),
          geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
              statement='The named CircLigase II step closes the source phosphorylated first strand. '
@@ -251,17 +285,36 @@ def protocol_graph():
             S.GENERIC, ((master, R.TEMPLATE),), (enz, dn, buf), changes_molecule=False)
     pcr_geometry = library_pcr_geometry(b.x.state, p5_construct)
     p5_copy, = pcr_geometry.bindings()
-    p5_window = Scene()
-    p5_region = list(p5_copy.product())[:len(p5_construct.segments)]
-    p5_window.strand('P5-bearing window', [*p5_region, role('Remaining library sequence')],
-                     label='INFERRED — tracked P5-derived end of one library class')
-    p5_window.note('P5-bearing window', 'The complete amplified duplex and P3-side geometry remain open.')
+    p3_construct = Construct(oligo_scene('p3').strands['oligo'].segs,
+                             name='Source P3 Solexa PCR primer')
+    p3_copy = PrimerExtension(
+        p5_copy.product('Inferred P5 daughter'), p3_construct, len(L3),
+        'P3 binds the reconstructed L3 sequence on the P5 daughter. The short '
+        'BamHI-side flank extends beyond that footprint and is outside the product.',
+    )
+    final_copy = PrimerExtension(
+        p3_copy.product('Inferred P3 daughter'), p5_construct, len(TRUSEQ_READ1),
+        'The reciprocal P5 extension installs both published PCR primer tails.',
+    ).product()
+    names = ("P5 outer arm", "Read 1 priming arm", "UMI part 1 in Read 1",
+             "Inline sample code", "UMI part 2 in Read 1", "Crosslink-derived insert",
+             "L3-derived P3 priming arm", "P3 outer arm complement")
+    final_library = Construct(
+        tuple(replace(part, name=name) for name, part in zip(names, final_copy, strict=True)),
+        name="Inferred full FICC-Seq library",
+    )
+    final_state = Scene.duplex(
+        final_library.segments, label=final_library.name,
+        unpaired=tuple(part.name + "'" for part in final_library if part.is_role_token()),
+    )
     b.op('pcr', 'Amplify the recovered linear cDNA with source P5 and P3 primers', S.PCR,
-         geometry=pcr_geometry, state=p5_window,
+         geometry=pcr_geometry, state=final_state,
          inputs=((pf, R.STRUCTURAL), (pr, R.STRUCTURAL), (enz, R.CATALYST),
                  (dn, R.STRUCTURAL), (buf, R.CONDITION),
                  b.cond('pcr_conditions', 'Source primer aliquots and water')),
          product='Amplified library and unresolved companion material')
+    g.annotate(DetailView('pcr', 'Inferred P3 contact on the P5 daughter',
+                          p3_copy.statement, state=p3_copy.rows()))
     b.op('library_electrophoresis', 'Resolve amplified library products on the source gel', S.GENERIC,
          inputs=(b.cond('library_gel_conditions', 'Source 6% TBE polyacrylamide gel'),),
          product='Library and companion bands in the gel before staining', state=b.x.state)
@@ -274,8 +327,11 @@ def protocol_graph():
     b.clean('library_extract','Sourcegelcrush/SpinXglasswoolflowthrough; literal400mlTE2h37C/executedvolumeunassigned')
     b.clean('library_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('library_glycogen','Actual1ulglycogencarrier'),))
     b.aliquot('loading','ActualHiSeq4000loadingallocation; amountunassigned')
-    lib=g.product('library','SourceFICCSeqDNAsequencinglibraryclass; wholemolecules/readlandingunassembled',K.LIBRARY,state=b.x.state);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, read_uses={'Read 1':'extract_then_include'},
-        limitation='The published Supplementary Methods specify 50 single-end instrument cycles. iCount uses the inline random UMI to remove PCR duplicates and strips adapter and sample barcode sequences before mapping. Unique alignments support inferred crosslink positions and cluster counts. Exact sample code and primer landing remain unassigned.'))
+    lib=g.product('library','Selected FICC-Seq library at submission',K.LIBRARY,state=b.x.state);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(
+        library=final_library,
+        primers=(sp.SeqPrimer("Read 1", "Compatible P5-side Read 1 contact", TRUSEQ_READ1),),
+        acquired_roles=('Read 1',), read_lengths={'Read 1':50}, read_uses={'Read 1':'extract_then_include'},
+        limitation='The published Supplementary Methods specify 50 single-end instrument cycles. iCount uses the inline random UMI to remove PCR duplicates and strips adapter and sample barcode sequences before mapping. Unique alignments support inferred crosslink positions and cluster counts. The P5-side contact follows from the printed PCR primer and is drawn as the standard Illumina TruSeq Read 1 primer (inferred; the Supplementary Methods do not name the loaded sequencing primer). The paper and Supplementary Methods print the 4-nt sample code only as XXXX, not the per-sample sequences.'))
     g.cover_source_item(SourceCoverage('catalytic_trap','modelled','fu_exposure'))
     g.cover_source_item(SourceCoverage('source_units','modelled','cdna_extract'))
     g.declare_reviewed_scope(REVIEWED_TRAP,'Published PMC6821191 main52/56/78 and SupplementaryMethods FICC opening: endogenous HEK293/5FU, actual prepared antibody bead capture, not mutant/UV/iCLIP comparison.')
@@ -305,6 +361,18 @@ def selftest():
     retained = g.materials['pcr_input_selected'].state
     c('Production P5 site reaches the incoming BamHI-cut terminus',
       pcr_contact.site()[1], len(Construct(retained.strands['dna'].segs)))
+    plan = g.sequencing['library']
+    c('The source P3 3′ end matches the full L3 footprint on the P5 daughter',
+      pcr_contact.product().segments[-2].top + pcr_contact.product().segments[-1].top[:-4], L3)
+    c('Both outer PCR ends persist through gel recovery and loading',
+      (plan.library.segments[0].top, plan.library.segments[-1].top),
+      (P5, revcomp(P7)))
+    c('The inferred Read 1 contact enters the reversed inline tag',
+      sp.locate(plan.library, plan.primers[0]).reads_from, 'UMI part 1 in Read 1')
+    tag = plan.library.segments[2:5]
+    c('Reversed Read 1 tag has the source 3 + 4 + 2 layout',
+      (tuple(len(part) for part in tag), tuple(part.feature.role for part in tag)),
+      ((3, 4, 2), ('umi', 'sample_index', 'umi')))
     c('Pooledloadingwhole-stockconsumptionavoided',g.steps['load'].inputs[0].material,'loading_selected')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkz658_supp_gkz658_supplemental_files_Supplementary_Methods.docx'
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkz658')):
@@ -318,70 +386,43 @@ def selftest():
     c.report()
 
 PAGE_FILE = 'ficc_seq.html'
-def molecular_class(kind):
-    if kind in {'circle','bamhi'}:
-        parts=tuple([replace(x,inferred=True)for x in rt_parts()]+[
-            role('copied RNA interval; RT endpoint and circle junction unassembled',inferred=True)])
-        rows=list(closed_circle('INFERRED — intended circularized cDNA class',parts,
-                   closure_label='INFERRED — 3′ cDNA to 5′ phosphorylated primer-derived end; occupied junction unassembled').rows())
-        if kind=='bamhi':rows+=local_bamhi_interface().rows()
-        return rows
-    sc=Scene()
-    if kind in {'input','trap','ligated','labelled','peptide','rt'}:
-        parts=[role('native RNA sequence; cell-specific molecule unassembled'if kind=='input'else'TRMT2A-associated RNA fragment; native sequence / adduct site unassembled',inferred=True)]
-        if kind not in {'input','trap'}:parts+=[Segment('ligated L3 body',L3,inferred=True),Segment('physical terminal ddC','C',inferred=True)]
-        sc.strand('rna',parts,mod5='32P'if kind in {'labelled','peptide','rt'}else'',
-                  mod3='ddC'if kind not in {'input','trap'}else'',label='INFERRED RNA class')
-        sc.note('rna','Native RNA and endogenous TRMT2A in growing HEK293 cells; no stabilized adduct is assigned before 5FU exposure.'if kind=='input'else'Endogenous TRMT2A remains covalently trapped on incorporated fluorouridine.'if kind in {'trap','ligated','labelled'}else'Proteinase K leaves a peptide–RNA crosslink class; complete proteolysis and occupied remnants are not assigned.')
-        if kind=='rt':
-            sc.strand('cdna',[replace(x,inferred=True)for x in rt_parts()]+[role('reverse-complement RNA copy, endpoint near peptide adduct',inferred=True)],mod5='P',
-                      label='INFERRED RT cDNA')
-    elif kind=='linear':
-        return linear_precursor().rows()
-    else:
-        sc.strand('dna',[Segment('P5 primer-derived boundary',SOURCE_ORDERS['p5'],inferred=True),
-            role('retained cDNA interval; whole PCR/read geometry unassembled',inferred=True),
-            Segment('opposite P3 primer-derived boundary',revcomp(SOURCE_ORDERS['p3']),inferred=True)],
-            label='INFERRED PCR reference')
-    return sc.rows()
+def trapped_rna_class():
+    scene = Scene()
+    scene.strand('rna', [role('TRMT2A-associated RNA fragment', inferred=True)],
+                 label='Inferred RNA class')
+    scene.note('rna', 'Endogenous TRMT2A remains covalently trapped on incorporated fluorouridine.')
+    return scene
 
 
 def render_page():
     from page import head, info
     from chemdraw import panel, protocol_graph_panels
-    from protocol_views import assemble_page
-    from seqprimers import read_spec, read_spec_table
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     graph = protocol_graph().require_publishable()
-    plan = graph.sequencing["library"]
     parts = [
         head('FICC-Seq'), '<div class="wrap" data-protocol-complete="true"><h1>FICC-Seq</h1>',
         info('Source: <a href="https://doi.org/10.1093/nar/gkz658">FICC-Seq published article and '
              'Supplementary Methods</a>. Selected endogenous TRMT2A in HEK293 cells. The mutant, '
              'UV-iCLIP and LC–MS comparisons remain separate.'),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 is 50 bases on HiSeq 4000. The inferred cDNA stop position '
-        'locates where endogenous TRMT2A was trapped on the RNA. The inline random '
-        'UMI supports deduplication and the sample code supplies demultiplexing.</p>',
-        read_spec_table((read_spec("Read 1", plan.read_lengths["Read 1"],
-                                   "Crosslink-derived cDNA. Processing uses inline UMI and sample code.",
-                                   plan.read_uses["Read 1"]),),
-                        plan.limitation),
-        info('The RT primer physically contains a split five-base UMI (N2 + N3) and a '
-             'four-base sample-code window (X4). These widths describe the primer architecture. '
-             'Actual identifier cycle positions and the selected sample code remain unassigned.'),
-        panel(graph.materials["library"].state.rows(), cls="long",
-              caption="Conditional P5-bearing library region. The complete duplex and "
-                      "opposite primer region remain open."),
         '<p>The supplementary extraction volume is inconsistent with its collection tube. '
         'The model leaves the executed volume open.</p>',
         '<h2>Retained molecular route</h2>',
-        '<p>The view starts with size-selected first-strand cDNA. Earlier fluorouridine '
-        'incorporation traps endogenous TRMT2A. The RT primer supplies the identifiers '
-        'and the crosslink can stop copying. Closing the cDNA and reopening it at '
-        'the local BamHI site sets up the PCR interface.</p>',
+        '<p>Fluorouridine incorporation traps endogenous TRMT2A before RNA recovery. '
+        'The RT primer on the recovered L3-tagged RNA supplies the identifiers, and the '
+        'crosslink can stop copying. Closing the cDNA and reopening it at the local '
+        'BamHI site prepares the PCR template.</p>',
         protocol_graph_panels(graph, collapse_precursors=True,
-                              first_view=(("pcr_product", "size_precip_kept"),)),
+                              first_view=(("rt_annealed_mixture", "rna_precip_kept"),
+                                          ("library", "rt_template"))),
+        SequencingReadout(
+            "library", caption="Inferred full library from the published FICC-Seq oligos.",
+            note="The compatible P5-side Read 1 contact enters the UMI and sample code "
+                 "before the crosslink-derived cDNA. Cycle positions follow the modelled "
+                 "primer contact. The source does not identify the loaded sequencing primer.",
+            reads=(SourceRead("Read 1", 50, "Inline split UMI and sample code, followed by "
+                              "crosslink-derived cDNA", "extract_then_include"),),
+        ),
         '<details><summary>Supporting molecular views and oligo orders</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
         '<p>The Supplementary Methods print 400 ml TE in both gel extractions and '

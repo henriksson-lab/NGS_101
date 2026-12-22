@@ -85,3 +85,15 @@ The selected DNA interval survives ExoSAP treatment and quenching in
 the reaction view. The recovered single strand supplies the
 representative CircLigase product. Its copied UMI remains part of that
 strand, while the subsequent native PCR product extent remains open.
+
+## 2026-12-20: Table S4 depletion oligos
+
+🟢 The published Table S4 (Mol Cell `mmc5.xlsx`) prints 28 biotinylated
+ncRNA depletion oligo orders (25 distinct sequences; targets U1–U5, U3,
+snoRNAs, scaRNA2, RMRP, 7SK, 28S/45S/5.8S rRNA), each with `/3BioTEG/`.
+They are now the state of the depletion-probe input. The Methods give
+82.5 pmol total oligo per µg RNA in 2X SSC/5 mM EDTA with a 75 °C → 22 °C
+annealing ramp; these and the ligation settings (17.5% PEG-8000, 1X T4 RNA
+ligase buffer, 1 µM adapter, 10 U/µL T4 Rnl2 truncated K227Q, 22 °C 3 h) are
+condition inputs. Total reaction volumes are not stated by the Methods.
+

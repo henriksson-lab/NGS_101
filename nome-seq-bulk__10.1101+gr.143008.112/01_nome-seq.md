@@ -188,3 +188,7 @@ were sampled while linked originals remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3514679/)
 [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX186031)
 [Official SRX186031 archive XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRX186031&rettype=full&retmode=xml)
+
+## Source status, 2026-12-21
+
+The publisher Supplemental Material (genome.cshlp.org, Cloudflare challenge) and the delegated nuclear-isolation protocol of Miranda et al. 2010 (https://doi.org/10.1002/0471142727.mb2117s89) remain unread. The Europe PMC supplementary archive holds only figure images. The page stays disabled.

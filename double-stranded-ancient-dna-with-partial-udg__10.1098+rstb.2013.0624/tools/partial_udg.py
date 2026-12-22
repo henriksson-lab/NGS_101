@@ -9,7 +9,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Row, Scene, Workflow, complement_segments, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -19,8 +19,26 @@ SOURCE = 'Defining source: <a href="https://doi.org/10.1098/rstb.2013.0624">Rohl
 SUMMARY = ("The two insert reads begin with extract-identifying barcodes. The opening DNA comes "
            "from partial USER treatment, which preferentially removes internal uracils. "
            "Terminal damage remains available as an authenticity signal.")
-CAVEAT = ("The article establishes the two 7-nt molecular barcodes and completed dual-index Illumina geometry, while the original supplementary oligo table remains deferred in this pass. The paired inline barcodes identify a DNA extract, not individual molecules or UMIs. "
-          "Adapter bases are therefore shown as an inferred standard TruSeq-compatible endpoint.")
+CAVEAT = ("The article establishes the two 7-nt molecular barcodes and completed dual-index Illumina geometry. Its oligo orders are in electronic supplementary table S1, which is not in PMC and could not be retrieved, so the adapter arms and indexing primers are shown as inferred standard TruSeq-compatible parts. The paired inline barcodes identify a DNA extract, not individual molecules or UMIs. "
+          "PreHyb-F and PreHyb-R are named but not drawn.")
+# INFERRED standard TruSeq-compatible partial-adapter arms (2026-12-20 standard-chemistry
+# rule): the Methods describe long oligos "with truncated Illumina-specific universal
+# adapter sites" prepared as in Meyer & Kircher (ref. 29); Table S1 with the study's
+# exact orders could not be retrieved.  Short oligos pair with the barcode plus the
+# last ten arm bases, as in that cited adapter design.
+P5_ARM = il.TRUSEQ_READ1
+P7_ARM = revcomp("A" + il.INDEX1_PRIMER)
+SHORT_ARM_NT = 10
+# INFERRED standard TruSeq-compatible indexing primers (P5/P7 + 7-nt index + arm start).
+I5_ARM = P5_ARM[:20]
+I7_ARM = P7_ARM[:21]
+INDEX_NT = 7
+PCR_PRIMER_EXCEPTIONS = {
+    "prehyb_pcr": "Methods §2e name PreHyb-F and PreHyb-R, which 'do not extend the adapter "
+                  "sites', and print their sequences only in electronic supplementary table S1 "
+                  "(rstb20130624supp1.pdf). That supplement is not in PMC and the publisher "
+                  "download returned no file to the fetcher, so the two orders are not drawn.",
+}
 P5_BARCODE = "ATCGATT"  # representative source-printed barcode in Table 2
 P7_BARCODE = "GACTTAT"  # paired representative source-printed barcode in Table 2
 
@@ -83,8 +101,8 @@ def partial_user_rows(product):
 
 def short_adapter_precursor(*, filled):
     """Representative local architecture before either indexing handle is added."""
-    p5 = seg("truncated P5 adapter arm", "X" * 12, placeholder=True, inferred=True)
-    p7 = seg("truncated P7 adapter arm", "X" * 12, placeholder=True, inferred=True)
+    p5 = seg("truncated P5-side adapter arm", P5_ARM, "r1", inferred=True)
+    p7 = seg("truncated P7-side adapter arm", revcomp(P7_ARM), "r2", inferred=True)
     core = [FINAL_LIBRARY.get(name) for name in (
         "P5-side 7-nt molecular barcode", "partial-UDG ancient DNA insert",
         "P7-side 7-nt molecular barcode",
@@ -95,8 +113,12 @@ def short_adapter_precursor(*, filled):
         scene.junction("bottom", core[1].name+"'", core[2].name+"'", "Retained P7-side adapter join")
         return scene
     scene = Scene()
-    scene.strand("top", [p5, *core], label="INFERRED representative ligated strand")
-    bottom = complement_segments([*core, p7])
+    p5_short = seg("P5-side short-oligo contact", P5_ARM[-SHORT_ARM_NT:], "r1", inferred=True)
+    p7_short = seg("P7-side short-oligo contact", revcomp(P7_ARM)[:SHORT_ARM_NT], "r2", inferred=True)
+    p5_far = seg("P5-side single-stranded arm", P5_ARM[:-SHORT_ARM_NT], "r1", inferred=True)
+    p7_far = seg("P7-side single-stranded arm", revcomp(P7_ARM)[SHORT_ARM_NT:], "r2", inferred=True)
+    scene.strand("top", [p5_far, p5_short, *core, p7_short], label="INFERRED representative ligated strand")
+    bottom = complement_segments([p5_short, *core, p7_short, p7_far])
     land = core[1].name
     scene.anneal("bottom", bottom, to="top", pair=(land+"'",land),
                  label="INFERRED opposing ligated strand")
@@ -107,15 +129,25 @@ def short_adapter_precursor(*, filled):
 
 def barcode_adapter_geometry():
     scene = Scene()
-    scene.strand("adapter", [seg("adapter-facing duplex window", "X"*8, placeholder=True)],
-                 label="INFERRED blunt-facing end of partially double-stranded adapter")
-    scene.anneal("adapter complement", [seg("paired window", "x"*8, placeholder=True)], to="adapter",
-                 pair=("paired window","adapter-facing duplex window"))
-    scene.ligation_end("adapter", "adapter-facing duplex window", kind="blunt")
+    for side, arm, barcode, tag in (("P5", P5_ARM, P5_BARCODE, "r1"),
+                                    ("P7", P7_ARM, P7_BARCODE, "r2")):
+        long_name = f"{side} adapter long oligo"
+        contact = seg(f"{side} paired arm end", arm[-SHORT_ARM_NT:], tag, inferred=True)
+        end = seg(f"{side} 7-nt barcode", barcode, "cbc")
+        scene.strand(long_name, [seg(f"{side} single-stranded arm", arm[:-SHORT_ARM_NT], tag,
+                                     inferred=True), contact, end],
+                     label=f"INFERRED — barcoded {side}-side adapter (long oligo)")
+        short = complement_segments([contact, end])[::-1]
+        scene.anneal(f"{side} short oligo", short, to=long_name,
+                     pair=(f"{side} 7-nt barcode'", f"{side} 7-nt barcode"),
+                     label=f"{side} short oligo")
+        scene.ligation_end(long_name, end.name, kind="blunt")
     return AdapterLigationGeometry.known(
-        "blunt", scene, statement="The published Methods anneal matching terminal seven-base "
-                                "barcodes and ligate the partial duplexes to blunted DNA. "
-                                "Exact complete adapter sequences remain unassigned.")
+        "blunt", scene, statement="The published Methods hybridize a long oligo with a truncated "
+                                "Illumina adapter site to a short complementary oligo, both ending "
+                                "in the seven-base barcode, and ligate them to blunted DNA. The arm "
+                                "bases are standard TruSeq-compatible sites (inferred); Table S1 "
+                                "with the exact orders was not retrievable.")
 
 
 
@@ -237,7 +269,9 @@ def protocol_graph():
     dilution=graph.input("index_dilution","One microlitre of a 20-fold dilution for indexing",
                          MaterialKind.CONDITION)
     index_template=graph.product("index_template","Diluted short-library aliquot for indexing",
-                                 MaterialKind.MOLECULAR,state=short_library.state,inferred=True)
+                                 MaterialKind.MOLECULAR,state=short_library.state,inferred=True,
+                                 chemical_state=Construct(list(short_library.state.strands["top"].segs),
+                                                          name="Filled short-adapter library"))
     remainder=graph.product("prehyb_library_remainder","Short-library stock outside the indexing aliquot",
                              MaterialKind.MOLECULAR,state=short_library.state,inferred=True)
     graph.react("allocate_index_pcr","Take a diluted aliquot of the purified short library",
@@ -245,10 +279,18 @@ def protocol_graph():
                 (index_template,remainder),changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
                                  "This view follows the aliquot used for long adapter preparation."))
-    index_forward=graph.input("index_forward","i5 indexing PCR primer",MaterialKind.OLIGO,
-                              inferred=True,source=SOURCE+" (selected index varies)")
-    index_reverse=graph.input("index_reverse","i7 indexing PCR primer",MaterialKind.OLIGO,
-                              inferred=True,source=SOURCE+" (selected index varies)")
+    index_forward=graph.input("index_forward","i5 indexing PCR primer (TruSeq-compatible, inferred)",MaterialKind.OLIGO,
+                              inferred=True,source=SOURCE+" (selected index varies)",
+                              state=Construct([seg("P5", il.P5, "p5", inferred=True),
+                                               seg("7-nt i5", "J"*INDEX_NT, "cbc", placeholder=True, inferred=True,
+                                                   feature=feature("sample_i5", "sample_index", "unknown")),
+                                               seg("Read 1 arm start", I5_ARM, "r1", inferred=True)]))
+    index_reverse=graph.input("index_reverse","i7 indexing PCR primer (TruSeq-compatible, inferred)",MaterialKind.OLIGO,
+                              inferred=True,source=SOURCE+" (selected index varies)",
+                              state=Construct([seg("P7", il.P7, "p7", inferred=True),
+                                               seg("7-nt i7", "I"*INDEX_NT, "cbc", placeholder=True, inferred=True,
+                                                   feature=feature("sample_i7", "sample_index", "unknown")),
+                                               seg("P7-side arm start", I7_ARM, "r2", inferred=True)]))
     index_polymerase=graph.input("index_polymerase","Agilent Herculase II Fusion DNA Polymerase",
                                 MaterialKind.CATALYST)
     index_buffer=graph.input("index_buffer","Herculase II reaction buffer",MaterialKind.CONDITION)
@@ -265,8 +307,13 @@ def protocol_graph():
                  (index_reverse,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST),
                  (index_buffer,InputRole.CONDITION),(index_dntps,InputRole.STRUCTURAL),
                  (index_program,InputRole.CONDITION)),
-                (indexed,),geometry=PCRGeometry.unavailable(
-                    index_template.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
+                (indexed,),geometry=PCRGeometry.exact(
+                    index_template.chemical_state,
+                    PCRPrimer("i5 indexing primer", il.P5 + "N"*INDEX_NT + I5_ARM, len(I5_ARM), inferred=True),
+                    PCRPrimer("i7 indexing primer", il.P7 + "N"*INDEX_NT + I7_ARM, len(I7_ARM), inferred=True),
+                    statement="INFERRED — standard TruSeq-compatible indexing primers pair with the "
+                              "first 20 and 21 bases of the two adapter arms and add P5, P7 and the "
+                              "seven-base indexes. The paper does not list the index pair per library."))
     index_cleanup=graph.input("index_cleanup","MinElute purification after indexing",MaterialKind.SELECTION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=indexed.state,inferred=True,source=ligated.source)

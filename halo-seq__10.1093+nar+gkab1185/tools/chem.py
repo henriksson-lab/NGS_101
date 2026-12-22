@@ -8,26 +8,32 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import (DepositedReadLayout, Disposition, InputRole as R, MaterialKind as K,
-                            ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal)
+                            ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal)
 from protocol_views import deposited_read_layouts, sequencing_limitation
 from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = 'halo-seq.html'
 TITLE = 'Halo-seq — input and pulldown libraries'
 
-def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified',*,molecular_reagent=False):
-    condition=g.input(key+'_condition',procedure,K.MOLECULAR if molecular_reagent else K.CONDITION)
+def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified',*,molecular_reagent=False,setting=''):
+    condition=g.input(key+'_condition',setting or procedure,K.MOLECULAR if molecular_reagent else K.CONDITION)
     out=g.product(key+'_kept',retained,K.MOLECULAR)
     waste=g.product(key+'_separated','Source physically separated fractions; no perfect molecular recovery/removal claimed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(condition,R.STRUCTURAL if molecular_reagent else R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical separation only.');return out
 
-def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',changes_molecule=True,molecular_reagent=False,additional=()):
+def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',changes_molecule=True,molecular_reagent=False,additional=(),setting=''):
     inputs=[(x,R.TEMPLATE)]
+    if setting:
+        inputs.append((g.input(key+'_setting',setting,K.CONDITION),R.CONDITION))
     if reagent:
         stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else (K.MOLECULAR if molecular_reagent else K.CONDITION));inputs.append((stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular_reagent else R.CONDITION)))
     out=g.product(key+'_product',product or label+'; reaction products/remnants/carryover remain unassigned',K.MOLECULAR)
     g.react(key,label,kind,tuple(inputs)+tuple(additional),(out,),reason=reason,changes_molecule=changes_molecule);return out
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import complement_segments, feature
+import illumina as il
+import seqprimers as sp
 SOURCE='Engel et al.DOI10.1093/nar/gkab1185; published non-manuscript PMC8887463 Methods83–115,Results159–165; published SIlegends/figurelabels. Selected5minRNAseq photolabeling, not7mincomparison or later detailedprotocol.'
 HYPERPREP_REFERENCE = ('Conditional common workflow from the KAPA RNA HyperPrep KK8541 and '
                        'HyperPrep with RiboErase KR1351 data sheets, p. 2; study edition unassigned')
@@ -47,17 +53,72 @@ class SelectedRNA:
         if any(type(i)is not int or not 0<=i<len(self.sequence) or self.marks[i]!='alkynylated' for i in selected):raise ValueError('selected azide–alkyneclick requires actual current alkynylated sites')
         return replace(self,marks=tuple('clicked_biotin' if i in selected else m for i,m in enumerate(self.marks)))
 
+TRUSEQ_SOURCE = ('Illumina Adapter Sequences #1000000002694, TruSeq dual-index adapter design; '
+                 'KAPA RNA HyperPrep guides: adapters with 3′ dT supplied separately')
+P5_PRIMER = PCRPrimer('INFERRED P5 amplification primer', il.P5[:20], inferred=True)
+P7_PRIMER = PCRPrimer('INFERRED P7 amplification primer', il.P7[:21], inferred=True)
+SEQ_PRIMERS = (sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['I2'], sp.TRUSEQ['R2'])
+I5 = feature('halo_i5', 'sample_index', 'unknown', note='Study index configuration and members unassigned')
+I7 = feature('halo_i7', 'sample_index', 'unknown', note='Study index configuration and members unassigned')
+
+
+def truseq_parts():
+    """TruSeq-type dual-index Y adapter (standard vendor chemistry, inferred)."""
+    top = (
+        Segment('P5 arm', il.P5, 'p5', inferred=True),
+        Segment('i5 index window', 'N' * 8, 'i5', placeholder=True, inferred=True, feature=I5),
+        Segment('Read 1 divergent arm', il.TRUSEQ_READ1[:-13], 'r1', inferred=True),
+        Segment('Universal paired core', il.TRUSEQ_READ1[-13:-1], inferred=True),
+        Segment('Adapter 3′ dT', il.TRUSEQ_READ1[-1], inferred=True),
+    )
+    bottom = (
+        Segment('Indexed paired core', il.CANONICAL_ARM_READ2[:12], inferred=True),
+        Segment('Read 2 divergent arm', il.CANONICAL_ARM_READ2[12:], 'r2', inferred=True),
+        Segment('i7 index window', 'N' * 8, 'i7', placeholder=True, inferred=True, feature=I7),
+        Segment('P7 complement', il.P7_RC, 'p7', inferred=True),
+    )
+    return top, bottom
+
+
+def truseq_adapter_scene():
+    p5, p7 = truseq_parts()
+    adapter = Scene()
+    adapter.strand('universal', p5, label='INFERRED TruSeq-type P5 adapter strand')
+    adapter.anneal('indexed', p7, to='universal', pair=(p7[0].name, p5[3].name), mod5='p',
+                   unpaired=tuple(part.name for part in p7[1:]),
+                   label='INFERRED TruSeq-type P7 adapter strand')
+    adapter.overhang('universal', p5[-1].name, polarity='3-prime', owner='adapter', text='3′ dT')
+    return adapter
+
+
+def ligated_scene(insert):
+    """Sealed adapter-cDNA duplex; each insert strand keeps its 3′ dA at the junction."""
+    p5, p7 = truseq_parts()
+    top_a = Segment('Insert 3′ dA', 'A', inferred=True)
+    bottom_a = Segment('Opposite insert 3′ dA', 'A', inferred=True)
+    opposite, = complement_segments((insert,))
+    joined = Scene()
+    joined.strand('ligated top', (*p5, insert, top_a, *p7), label='INFERRED first-strand cDNA with adapters')
+    joined.anneal('ligated bottom', (*p5, opposite, bottom_a, *p7), to='ligated top',
+                  pair=(opposite.name, insert.name),
+                  unpaired=tuple(x.name for x in p5[:3]) + tuple(x.name for x in p7[1:]),
+                  label='INFERRED dU-marked second strand with adapters')
+    joined.junction('ligated top', p5[-1].name, insert.name, 'Adapter-to-insert bond')
+    joined.junction('ligated top', top_a.name, p7[0].name, 'Insert-to-adapter bond')
+    return joined
+
+
 def protocol_graph():
     g=ProtocolGraph('Halo-seq — published5minphotolabeling route',authority=SOURCE,representation='published_instance')
     current=g.input('cells','Source HeLa cells with appropriate HaloTagfusion; doxycycline1µg/ml48h expression, fusionlocalization not predicted',K.MOLECULAR,primary=True)
     dbf_environment=g.input('dbf_environment','Source1uM DBF-Halo ligand incubation15min37°C',K.CONDITION)
-    current=op(g,'dbf',current,'DBFHaloligand1µM15min37°C',S.CHEMICAL_CONVERSION,reagent='Actual source DBF Halo ligand in HBSS',molecular_reagent=True,additional=((dbf_environment,R.CONDITION),),product='Selected covalent HaloTag–DBF proteinligand population plus unboundDBF/RNA/background; no RNA-biotin assigned')
-    current=clean(g,'media_washes',current,'Source twicecomplete-mediawash10min37°C')
-    current=op(g,'pa',current,'Propargylamine1mM5min37°C',S.GENERIC,reagent='Actual source1mM propargylamine/HBSS molecular contribution',molecular_reagent=True,changes_molecule=False,product='Cells incubated with propargylamine before illumination; intracellular distribution unassigned')
-    current=op(g,'photolabel',current,'Source greenlight5min with HaloDBF/propargylamine',S.CHEMICAL_CONVERSION,reagent='Source green-light exposure5min; DBF and PA already supplied upstream, no fresh addition',product='Selected oxidized/PA-alkynylatedRNA classes plus unlabeled/background molecules and photochemistry products; adductstructure/site selectivity unassembled')
-    current=clean(g,'trizol1',current,'SourceTrizolRNAextraction/20gaugeneedlehomogenization10passes',molecular_reagent=True)
-    current=op(g,'dnase',current,'SourceDNaseI37°C30min',S.DIGESTION,reagent='source DNaseI',catalyst=True,product='RNA preparation plus DNAdigestionfragments, no physical discard at enzyme step')
-    current=clean(g,'trizol2',current,'SourceTrizolrecovery afterDNase',molecular_reagent=True)
+    current=op(g,'dbf',current,'Attach the DBF ligand to the HaloTag fusion',S.CHEMICAL_CONVERSION,reagent='Actual source DBF Halo ligand in HBSS',molecular_reagent=True,additional=((dbf_environment,R.CONDITION),),product='Selected covalent HaloTag–DBF proteinligand population plus unboundDBF/RNA/background; no RNA-biotin assigned')
+    current=clean(g,'media_washes',current,'Wash away unbound ligand with complete media',setting='Two complete-media washes, 10 min at 37 °C each')
+    current=op(g,'pa',current,'Incubate cells with propargylamine',S.GENERIC,setting='5 min at 37 °C',reagent='Actual source1mM propargylamine/HBSS molecular contribution',molecular_reagent=True,changes_molecule=False,product='Cells incubated with propargylamine before illumination; intracellular distribution unassigned')
+    current=op(g,'photolabel',current,'Alkynylate RNA near DBF with green light',S.CHEMICAL_CONVERSION,reagent='Source green-light exposure5min; DBF and PA already supplied upstream, no fresh addition',product='Selected oxidized/PA-alkynylatedRNA classes plus unlabeled/background molecules and photochemistry products; adductstructure/site selectivity unassembled')
+    current=clean(g,'trizol1',current,'Extract total RNA with TRIzol',molecular_reagent=True,setting='TRIzol with 10 passes through a 20-gauge needle')
+    current=op(g,'dnase',current,'Digest DNA with DNase I',S.DIGESTION,setting='30 min at 37 °C',reagent='source DNaseI',catalyst=True,product='RNA preparation plus DNAdigestionfragments, no physical discard at enzyme step')
+    current=clean(g,'trizol2',current,'Recover RNA with TRIzol after DNase',molecular_reagent=True)
     supplies=g.input('click_supplies','Actual source CuAAC reagent inventory; packaging and number of stocks unassembled',K.MOLECULAR)
     biotin=g.product('click_biotin','Actual2mM biotin azide molecular contribution',K.MOLECULAR)
     ascorbate=g.product('click_ascorbate','Actual10mM freshly prepared sodium ascorbate contribution',K.MOLECULAR)
@@ -67,11 +128,11 @@ def protocol_graph():
     g.react('click_components','Expose actual reaction-supply classes; inventory grouping, not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(biotin,ascorbate,thpta,copper,tris),changes_molecule=False)
     reacted=g.product('click_product','Selected clicked-biotinRNAadducts, residual alkynylated/unmodifiedRNA and freeclickreagent/products; no automatic physical cleanup or nucleotide deletion',K.MOLECULAR)
     environment=g.input('click_environment','Actual source30min dark25°C CuAAC environment',K.CONDITION)
-    g.react('click','Actual source extracted-RNA CuAAC labeling',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(biotin,R.STRUCTURAL),(ascorbate,R.STRUCTURAL),(thpta,R.STRUCTURAL),(copper,R.CATALYST),(tris,R.CONDITION),(environment,R.CONDITION)),(reacted,))
+    g.react('click','Click biotin azide onto alkynylated RNA',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(biotin,R.STRUCTURAL),(ascorbate,R.STRUCTURAL),(thpta,R.STRUCTURAL),(copper,R.CATALYST),(tris,R.CONDITION),(environment,R.CONDITION)),(reacted,))
     current=reacted
-    current=clean(g,'ethanol',current,'Source sodiumacetate/ethanolrecovery forlargescaleRNA; QuickRNAMinitestalternative notmerged',molecular_reagent=True)
+    current=clean(g,'ethanol',current,'Precipitate RNA with sodium acetate and ethanol',molecular_reagent=True,setting='Sodium acetate/ethanol recovery for large-scale RNA; the Quick RNA Mini test alternative is not merged')
     g.declare_reviewed_scope(
-        ('cells', 'dbf_environment', 'dbf_stock', 'dbf', 'media_washes_condition',
+        ('pa_setting', 'dnase_setting', 'cells', 'dbf_environment', 'dbf_stock', 'dbf', 'media_washes_condition',
          'media_washes', 'pa_stock', 'pa', 'photolabel_stock', 'photolabel',
          'trizol1_condition', 'trizol1', 'dnase_stock', 'dnase',
          'trizol2_condition', 'trizol2'),
@@ -178,6 +239,19 @@ def protocol_graph():
                                  'report 14 PCR cycles. The separate Current Protocols article '
                                  'lists KK8541 as an example. Study-specific kit and index stock, '
                                  'Direct-zol revision, DNase use and adduct geometry remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'pending_originals', 'modelled', 'pcr',
+        'Reviewed 2026-12-20. Vendor part: the published Methods (PMC8887463, Library preparation) '
+        'name KAPA RNA HyperPrep, 100 ng input and 14 PCR cycles; the KK8541 and KR1351 guides on disk '
+        'give the dA/dT ligation of separately supplied adapters and the P5/P7 primer mix. Under the '
+        '2026-12-20 rule for standard vendor chemistry, TruSeq-type dual-index adapters and P5/P7 primers '
+        'are drawn as inferred with the kit named; index members and index cycles remain unassigned. '
+        'Photochemistry part: the Methods give the labelling procedure in full; Li et al. 2017 '
+        '(doi:10.1021/acschembio.7b00519, ref. 20) is cited only for Halo-DBF ligand synthesis and '
+        'refs 20-21 for the oxidation mechanism. The schematic takes the ligand as a supplied reagent '
+        'and draws no adduct structure, so these are outside the depicted procedural route. '
+        'Direct-zol revision and DNase use remain stated limits of an RNA cleanup that changes no '
+        'drawn sequence.'))
     return g
 
 
@@ -194,7 +268,7 @@ def dot_blot_aliquot(graph, prefix, source_rna):
 def add_library(g, current, *, prefix, stock_description):
     library_input=g.product(prefix + 'rna_100ng', f'100 ng RNA for library preparation {stock_description}', K.MOLECULAR, state=current.state)
     untransferred=g.product(prefix + 'rna_untransferred', f'Untransferred RNA {stock_description}', K.MOLECULAR, state=current.state)
-    g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
+    g.react(prefix + 'library_input_allocation','Allocate RNA for library preparation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.declare_reviewed_scope((prefix + 'library_input_allocation',),
                              'Published PMC8887463 Methods lines 107–109, RNAseq library input.')
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
@@ -263,36 +337,25 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'second_strand_tail', 'INFERRED — synthesize the dU-marked strand and add dA ends',
             S.EXTENSION, ((stopped, R.TEMPLATE), (enzyme_mix, R.CATALYST), (marking, R.STRUCTURAL)),
             (prepared,), source=HYPERPREP_REFERENCE)
-    geometry = reported_adapter_end(
-        'Conditional DNA adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
-        substrate_scenes=(tailed,), inferred=True,
-        statement='Both HyperPrep guides describe ligation of a separately supplied DNA adapter '
-                  'with a 3′ dT end to this class of dA-tailed duplex. The study stock and '
-                  'whole adapter sequence remain unresolved.')
-    adapter = g.input(prefix + 'adapter', 'Separately supplied adapter in the vendor reference route',
-                      K.ADAPTER, inferred=True, source=HYPERPREP_REFERENCE)
+    adapter_scene = truseq_adapter_scene()
+    adapter = g.input(prefix + 'adapter', 'INFERRED — TruSeq-type dual-index Y adapter supplied separately',
+                      K.ADAPTER, state=adapter_scene, inferred=True, source=TRUSEQ_SOURCE)
     ligase = g.input(prefix + 'ligase', 'DNA ligase role in the vendor reference route',
                      K.CATALYST, inferred=True, source=HYPERPREP_REFERENCE)
-    left_adapter = Segment('Left adapter duplex window', 'X' * 8, placeholder=True,
-                           inferred=True)
-    right_adapter = Segment('Right adapter duplex window', 'X' * 8, placeholder=True,
-                            inferred=True)
-    adapter_dt = Segment('Adapter-derived dT', 'T', inferred=True)
-    insert_da = Segment('Insert-derived dA', 'A', inferred=True)
-    linked = Construct((left_adapter, adapter_dt, *insert, insert_da, right_adapter))
-    precursor = ligation_product_scene(
-        linked, insert.segments[0].name, insert_da.name,
-        label='INFERRED — guide-compatible local dA/dT ligation junctions',
-    )
-    precursor.note('bottom', 'In the guide reference, the second strand contains dU at unassigned positions.')
-    ligated = g.product(prefix + 'ligated_cdna', 'Representative adapter-ligated cDNA class',
+    precursor = ligated_scene(insert.segments[0])
+    precursor.note('ligated bottom', 'In the guide reference, this strand contains dU at unassigned positions.')
+    ligated = g.product(prefix + 'ligated_cdna', 'INFERRED — TruSeq-adapted cDNA',
                         K.MOLECULAR, state=precursor, inferred=True, source=HYPERPREP_REFERENCE)
-    g.react(prefix + 'ligation', 'INFERRED — ligate compatible adapters to the prepared cDNA',
+    g.react(prefix + 'ligation', 'INFERRED — ligate TruSeq-type adapters by their 3′ dT',
             S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (ligated,), geometry=geometry)
+            (ligated,), geometry=AdapterLigationGeometry.known(
+                'cohesive', adapter_scene, tailed,
+                statement='Both HyperPrep guides ligate separately supplied adapters with a 3′ dT '
+                          'overhang to dA-tailed cDNA. The standard TruSeq-type Y adapter is drawn as '
+                          'inferred vendor chemistry; the study adapter stock and index members are unassigned.'))
     cleanup = g.input(prefix + 'ligation_cleanup', 'Post-ligation bead cleanup in both candidate guides',
                       K.SELECTION, inferred=True, source=HYPERPREP_REFERENCE)
-    pre = g.product(prefix + 'pre_pcr', 'Recovered representative adapter-ligated cDNA class',
+    pre = g.product(prefix + 'pre_pcr', 'Recovered adapter-ligated cDNA',
                     K.MOLECULAR, state=precursor, inferred=True, source=HYPERPREP_REFERENCE)
     rejected = g.product(prefix + 'ligation_cleanup_rejects', 'Separated cleanup fractions',
                          K.WASTE, inferred=True, source=HYPERPREP_REFERENCE)
@@ -311,10 +374,12 @@ def add_library(g, current, *, prefix, stock_description):
             'INFERRED — combine the ReadyMix and Library Amplification Primer Mix',
             S.GENERIC, ((ready_mix, R.STRUCTURAL), (primer_mix, R.STRUCTURAL)),
             (amplification_mix,), changes_molecule=False, source=amplification_reference)
-    f = g.product(prefix + 'pcr_forward', 'Forward-binding role of the supplied primer mix',
-                  K.OLIGO, inferred=True, source=amplification_reference)
-    r = g.product(prefix + 'pcr_reverse', 'Reverse-binding role of the same primer mix',
-                  K.OLIGO, inferred=True, source=amplification_reference)
+    f = g.product(prefix + 'pcr_forward', 'INFERRED — P5 primer of the supplied primer mix',
+                  K.OLIGO, inferred=True, source=amplification_reference,
+                  state=Construct([Segment('P5 amplification primer', P5_PRIMER.sequence, 'p5', inferred=True)]))
+    r = g.product(prefix + 'pcr_reverse', 'INFERRED — P7 primer of the same primer mix',
+                  K.OLIGO, inferred=True, source=amplification_reference,
+                  state=Construct([Segment('P7 amplification primer', P7_PRIMER.sequence, 'p7', inferred=True)]))
     enzyme = g.product(prefix + 'pcr_enzyme', 'Polymerase from that ReadyMix',
                        K.CATALYST, inferred=True)
     nucleotides = g.product(prefix + 'pcr_dntps', 'Nucleotide contribution from that ReadyMix',
@@ -326,33 +391,28 @@ def add_library(g, current, *, prefix, stock_description):
             S.GENERIC, ((amplification_mix, R.TEMPLATE),),
             (f, r, enzyme, nucleotides, buffer), changes_molecule=False,
             source=amplification_reference)
-    retained_strand = Construct(list(pre.state.strands['top'].segs),
-                                 name='Selected unmarked strand of recovered ligated cDNA')
-    copied = ligation_product_scene(
-        retained_strand, insert.segments[0].name, insert_da.name,
-        label='INFERRED — selected indexed duplex with copied junctions',
-    )
-    copied.note('top', 'The selected PCR descendant copies the adapter junctions. '
-                       'The guide excludes the dU-marked strand from amplification. '
-                       'Its physical fate and the actual primer sites remain open.')
-    companions = Scene()
-    companions.strand('possible template carryover', [
-        Segment('Possible unamplified dU-marked cDNA and other original template material',
-                '[recovery unassigned]', placeholder=True, inferred=True),
-    ])
-    library = g.product(prefix + 'amplified_library', 'Amplified library with possible residual template and carryover',
-                        K.LIBRARY, state=(*copied.rows(), *companions.rows()), inferred=True)
+    retained_strand = Construct(list(pre.state.strands['ligated top'].segs),
+                                name='Unmarked first-strand cDNA with both adapter arms')
+    copied = Construct(list(retained_strand), name='INFERRED — amplified TruSeq-type dual-index library')
+    library = g.product(prefix + 'amplified_library', 'INFERRED — amplified library',
+                        K.LIBRARY, state=copied, inferred=True)
+    residual = g.product(prefix + 'pcr_residual', 'Unamplified dU-marked strands and other original template material',
+                         K.MOLECULAR, state=pre.state, inferred=True)
     program_source = 'Published Halo-seq Methods, RNAseq, PMC8887463'
     source_program = g.input(prefix + 'pcr_program', 'Source 14-cycle amplification',
                              K.CONDITION, source=program_source)
     g.declare_reviewed_scope((source_program.id,), program_source)
-    g.react(prefix + 'pcr', 'INFERRED — amplify the retained library for the reported 14 cycles',
+    g.react(prefix + 'pcr', 'INFERRED — amplify the unmarked strand from P5 and P7',
             S.PCR, ((pre, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
-                    (source_program, R.CONDITION)), (library,), source=program_source,
-            geometry=PCRGeometry.unavailable(
-                pre.state, reason='The matching-family guides support a local adapter junction. '
-                'Study-specific adapter stock, primer identities and binding sites remain open.'))
+                    (enzyme, R.CATALYST), (nucleotides, R.NUCLEOTIDES), (buffer, R.CONDITION),
+                    (source_program, R.CONDITION)), (library, residual), source=program_source,
+            geometry=PCRGeometry.exact(retained_strand, P5_PRIMER, P7_PRIMER, statement=(
+                'INFERRED — the KAPA Library Amplification Primer Mix amplifies libraries flanked by '
+                'P5 and P7. The guide states that the dU-marked strand is not amplified, so the copies '
+                'derive from the first-strand cDNA. The kit sheet does not print the primer sequences; '
+                'the standard P5 and P7 outer ends are drawn.')))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'The dU-marked strand is not copied; its physical fate after cleanup is unassigned.'))
     g.declare_reviewed_scope(
         (prefix + suffix for suffix in (
             'kapa_fragmentation', 'kit_handoff', 'random_rt_primer', 'kapa_rt', 'first_strand',
@@ -392,10 +452,11 @@ def add_library(g, current, *, prefix, stock_description):
     run = 'SRR14267817' if prefix else 'SRR14267821'
     deposited = DepositedReadLayout(run, (('Read 1', 151), ('Read 2', 151)),
                                     'https://www.ncbi.nlm.nih.gov/sra/' + run)
-    g.sequence(submission, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(submission, SequencingPlan(submission.state, SEQ_PRIMERS,
+        acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={'Read 1': 'Quantify transcripts in each input or pulldown library',
-                   'Read 2': 'Quantify transcripts in each input or pulldown library'},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         deposited_reads=(deposited,),
         limitation='Published NovaSeq paired-end acquisition. Input and pulldown remain '
                    'distinct for the enrichment comparison. The Methods report 150 bases per mate. '
@@ -407,34 +468,36 @@ def add_library(g, current, *, prefix, stock_description):
 
 def render_page():
     from page import head, info
+    from protocol_views import SequencingReadout
 
     graph = protocol_graph()
-    start = graph.materials['fragmented_rna'].state
-    workflow = Workflow(MolecularState('Fragment from the pulldown RNA', tuple(start.rows())),
+    start = graph.materials['tailed_cdna'].state
+    workflow = Workflow(MolecularState('INFERRED — dA-tailed cDNA from the pulldown RNA', tuple(start.rows())),
                         track_graph=False)
     for product, label, note in (
-        ('first_cdna', 'Copy a selected RNA fragment into cDNA',
-         'A random primer initiates the first strand in the kit-family reference.'),
-        ('tailed_cdna', 'Make and A-tail the complementary strand',
-         'The guide marks that second strand with dU. The exact study-kit edition remains open.'),
-        ('ligated_cdna', 'Add compatible DNA adapters',
-         'The guide-compatible junctions pair the cDNA dA ends with adapter dT ends.'),
-        ('loaded_library', 'Copy and recover the selected library duplex',
-         'The reference PCR copies the unmarked original strand. The retained library carries both adapter junctions.'),
+        ('ligated_cdna', 'INFERRED — join TruSeq-type adapters to both dA ends',
+         'Each adapter 3′ dT pairs with a cDNA 3′ dA. The second cDNA strand carries dU.'),
+        ('loaded_library', 'INFERRED — copy the unmarked strand from P5 and P7',
+         'The dU-marked strand is not amplified, so the library keeps the strand of the first cDNA copy.'),
     ):
         state = graph.materials[product].state
-        workflow.react(label, state.rows(), note=note)
+        view = state if not isinstance(state, Construct) else Scene.duplex(list(state), label=state.name)
+        workflow.react(label, view.rows(), note=note)
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_halo_seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(tuple(read_spec(role, 150,
-                                       'Transcript-derived mate used to compare H2B pulldown and pre-enrichment input abundances.',
-                                       'include') for role in graph.sequencing['loaded_library'].acquired_roles),
-                        'The Methods report 150 bases per mate. The matching H2B input and '
-                        'pulldown archives each store 151 bases per mate. Study-specific '
-                        'sequencing primer and index geometry remain open.'),
+        head(TITLE), f'<main class="wrap"{complete}><h1>{TITLE}</h1>',
+        '<p><a href="01_halo_seq.html">Research notes</a> · '
+        '<a href="https://doi.org/10.1093/nar/gkab1185">Engel et al., Nucleic Acids Research 2022</a></p>',
+        info('A HaloTag fusion places the photocatalyst DBF at a chosen subcellular location. Green light '
+             'lets nearby RNA react with propargylamine; extracted RNA is then clicked to biotin azide and '
+             'captured on streptavidin. Input and pulldown RNA are made into separate rRNA-depleted KAPA '
+             'RNA HyperPrep libraries and compared. <a href="#sequencing-readout">Sequencing readout</a>. '
+             'INFERRED: the paper prints no adapter or primer sequence; the TruSeq-type dual-index adapter '
+             'and P5/P7 primers are drawn as standard vendor chemistry for the kit named.'),
         '<h2>Make a library from the pulldown RNA</h2>',
+        '<p>Captured RNA is fragmented, copied into first-strand cDNA by random priming, and '
+        'given a dU-marked second strand with 3′ dA ends. Those steps carry no assigned sequence and '
+        'appear in the full preparation below. The route starts from the dA-tailed cDNA.</p>',
         workflow_panel(workflow),
         '<details><summary>Full pulldown preparation and library recovery</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')), '</details>',
@@ -442,12 +505,16 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'input_loaded_library')), '</details>',
         '<details><summary>RNA dot blot</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_blot'), reference=True), '</details>',
-        '<details><summary>Matched archives and kit limitations</summary>',
-        deposited_read_layouts(graph.sequencing['loaded_library'], 'H2B pulldown'),
+        '<details><summary>Matched input archive and cleanup scope</summary>',
         deposited_read_layouts(graph.sequencing['input_loaded_library'], 'H2B input'),
-        sequencing_limitation(graph.sequencing['loaded_library']),
         info('The study reports a Direct-zol eluate. The column stages follow the MiniPrep family '
              'guide and the exact study revision and DNase use remain open.'), '</details>',
+        SequencingReadout(
+            'loaded_library',
+            caption='INFERRED — TruSeq-type dual-index pulldown library (the input library has the same structure)',
+            note='Both mates read the RNA-derived insert; transcript abundances in pulldown and input are '
+                 'compared. The index configuration and index-read cycles are not reported.',
+        ).render(graph),
         '</main>',
     ))
 
@@ -496,5 +563,8 @@ def selftest():
                for read in run.findall('Statistics/Read')],
               [(length, 0) for _, length in layout.reads])
     c('Untransferred RNA stock has explicit unresolved fate',g.terminals['rna_untransferred'].disposition,Disposition.UNRESOLVED)
-    c('historicalkit/readboundariespreventpublication',bool(protocol_graph().publication_problems()),True);c.report()
+    c('Graph passes publication after the 2026-12-20 vendor-chemistry review',protocol_graph().publication_problems(),[])
+    lib = ''.join(seg.top for seg in g.materials['loaded_library'].state)
+    c('Amplified library runs from P5 to the P7 complement', (lib.startswith(il.P5), lib.endswith(il.P7_RC)), (True, True))
+    c.report()
 if __name__=='__main__':selftest()

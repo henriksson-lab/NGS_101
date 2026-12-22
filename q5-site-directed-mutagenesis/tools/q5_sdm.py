@@ -24,7 +24,7 @@ def primer(name, sequence):
 
 def intended_product():
     return Construct((Segment('source forward-primer written end', FORWARD, inferred=True),
-        role('intervening retained control-plasmid interval; sequence/length unassigned', inferred=True),
+        role('remainder of the 6.7 kb control plasmid (NEB prints no sequence or map for it)', inferred=True),
         Segment('source reverse-primer written end', revcomp(REVERSE), inferred=True)),
         'INFERRED partial linear control amplicon')
 
@@ -44,7 +44,7 @@ def linear_product(*, phosphorylated=False):
 
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE, required_output=Disposition.CONSTRUCT)
-    template_parts = (role('source control plasmid; full sequence and methylation sites unassigned'),)
+    template_parts = (role('6.7 kb control SDM plasmid (lacZα with a premature stop at codon 23, BglII sites at 1948 and 2841; NEB prints no sequence)'),)
     parent = g.input('parent', 'source methylated control plasmid template', K.MOLECULAR,
         primary=True, state=closed_circle('source parental circular template', template_parts))
     f = g.input('forward', 'source control SDM forward primer', K.OLIGO,
@@ -60,7 +60,7 @@ def protocol_graph():
         geometry=PCRGeometry.unavailable(
             parent.state,
             reason='Manual Figure 3 specifies outward, back-to-back priming. '
-                   'The control template map and precise primer coordinates remain unresolved.'))
+                   'Manual Figure 3 specifies outward, back-to-back priming, and the control section states that the reverse primer is fully complementary to the 6.7 kb control plasmid while the forward primer is mutagenic. NEB prints neither the plasmid sequence nor coordinates for the primers, so the contact is not drawn on the template.'))
     kinase = g.input('kld_kinase', 'kinase component of the KLD mixture', K.CATALYST)
     ligase = g.input('kld_ligase', 'ligase component of the KLD mixture', K.CATALYST)
     dpni = g.input('kld_dpni', 'DpnI component of the KLD mixture', K.CATALYST)
@@ -73,7 +73,7 @@ def protocol_graph():
             closure_label='intended KLD last-to-first sealing'), chemical_state=intended_product())
     g.react('seal', 'KLD: intramolecular ligation of the PCR product', S.CIRCULARIZATION,
         [(phosphorylated,R.TEMPLATE),(ligase,R.CATALYST)], [circle],
-        geometry=CircularizationGeometry.known('double-strand intramolecular ligation', statement='The manual establishes KLD intramolecular ligation of the phosphorylated double-stranded PCR product. Exact selected template and terminal base states remain unassigned; no cohesive/blunt sequence is invented.'))
+        geometry=CircularizationGeometry.known('double-strand intramolecular ligation', statement='The manual establishes KLD intramolecular ligation of the phosphorylated double-stranded PCR product. The product ends are the two primer 5′ ends, which the manual places back to back, so the sealed junction is revcomp(reverse) followed by the forward primer; NEB does not print the template, so no further end bases are drawn.'))
     digested = g.product('digested_parent', 'digested parental-template class', K.MOLECULAR)
     g.react('digest_parent', 'KLD: digest parental-template carryover', S.DIGESTION,
         [(residual,R.TEMPLATE),(dpni,R.CATALYST)], [digested])
@@ -87,10 +87,10 @@ def protocol_graph():
 def render_page():
     return assemble_page(protocol_graph(), (
         head(TITLE), '<div class="wrap">', '<h1>'+TITLE+'</h1>',
-        '<p>The illustrated endpoint is the intended circular control construct before host recovery. Its full template and final genotype remain unassigned.</p>',
+        '<p>The illustrated endpoint is the intended circular control construct before host recovery. NEB does not print the control plasmid sequence, so only the primer-defined junction is drawn.</p>',
         '<p class="research-notes"><a href="01_q5_sdm.html">Research notes</a></p>',
         info('<a href="'+SOURCE_URL.replace('&','&amp;')+'">NEB E0554 manual Version2.0_7/20</a>.'),
-        info('INFERRED: the control-example product has the source primer-written ends and an unknown intervening interval. Full template, mismatch coordinates and end chemistry are unassigned. No generic plasmid length or exact primer landing is claimed.'),
+        info('INFERRED: the control-example product has the printed primer ends joined back to back and, between them, the rest of the 6.7 kb control plasmid, whose sequence NEB does not print. The four lower-case forward-primer bases are taken to be the mutagenic substitutions (the manual does not say so; the count matches its 4-nt substitution that reverts the stop codon to glutamine); the reverse primer is fully complementary to the plasmid.'),
         info('KLD is one mixture/incubation. The graph separates phosphorylation, ligation and parental-template digestion to explain the molecular relations; it does not prescribe separate incubations. Primers for Q5/KLD are back-to-back, unlike complementary overlapping QuikChange primers.'),
         WorkflowSection('Linear amplification and KLD circularization'),
         '<details><summary>Published control primer orders</summary>',

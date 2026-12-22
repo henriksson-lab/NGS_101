@@ -5,17 +5,23 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from protocol_model import role
 from pcr import PCRGeometry
-from illumina import TRIM_SEEN_IN_READ1
+from illumina import P7_RC, TRIM_SEEN_IN_READ1, TRUSEQ_P5_FULL, TRUSEQ_READ2
+import seqprimers as sp
 from protocol_graph import DepositedReadLayout, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
 TRUSEQ_LT_GUIDE = (
     'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012, '
     'pp. 37–40, 63–81 and 99–117, LT index stock and workflow'
 )
+PCR_PRIMER_EXCEPTIONS = {
+    'b_pcr': 'Published eTIPb Methods line 176 name the Illumina PCR Primer Cocktail and PCR Master Mix. '
+             'Illumina documents that the cocktail anneals to the ligated TruSeq adapter ends but does not '
+             'print the cocktail oligo orders; the library ends are drawn from the TruSeq adapter sequences.',
+}
 SOURCE_ORDERS={'top':'GTTGGATCCGATA[Bio-dT]CGC','bottom':'GGCCGCGATATCGGATCCAACT'}
 TOP=SOURCE_ORDERS['top'].replace('[Bio-dT]','T')
 BOTTOM=SOURCE_ORDERS['bottom']
@@ -76,22 +82,6 @@ def adapter_bearing_fragment(label, insert, *, read1_interval=False):
     scene.anneal('DNA complement', opposite, to='fragment',
                  pair=(opposite[-1].name, captured[0].name), label='Captured DNA duplex portion')
     return scene
-
-def etipb_reference_adapter_contact(insert):
-    """TruSeq LT reference contact on the eTIPb dA geometry."""
-    scene = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
-                           label='eTIPb DNA, fragment 5′ modifications unassigned')
-    dt = Segment('TruSeq reference 3′ dT', 'T', inferred=True)
-    adapter = Segment('unassigned adapter arm', 'XXXX', placeholder=True)
-    scene.anneal('reference adapter', (adapter, dt), to='top',
-                 pair=(dt.name, 'top 3-prime dA'), label='INFERRED — TruSeq LT reference')
-    partner = complement_segments([adapter])[0]
-    scene.anneal('opposite reference adapter strand', (partner,), to='reference adapter',
-                 pair=(partner.name, adapter.name))
-    scene.overhang('reference adapter', dt.name, polarity='3-prime', owner='adapter',
-                   text='TruSeq reference dT pairs to the eTIPb dA')
-    return scene
-
 
 class Builder:
     def __init__(self,g,x):self.g=g;self.x=x
@@ -232,43 +222,57 @@ def preparation_graph(branch='b'):
             b.op(prefix+'_library_tail', 'dA-tail the end-repaired bead-bound fragments',
                  ports=(b.cat(prefix+'_tail_enzymes', 'dA-tailing enzyme, identity unassigned'),),
                  kind=S.TAILING, state=tailed)
-            adaptor_state = Scene()
-            adaptor_state.strand(
-                'sequencing adaptor', [role('Later paired-end adaptor; molecular ends unassigned')],
-                label='Sequencing adaptor stock named in the eTIPb Methods')
             library_source = 'Published PMC7596052, eTIPb-seq Methods line 176'
-            adaptor = b.inp(prefix+'_sequencing_adaptor', 'Paired-end sequencing adaptor',
-                            K.ADAPTER, R.STRUCTURAL, state=adaptor_state, source=library_source)
-            b.op(prefix+'_library_adapter', 'Ligate the paired-end sequencing adaptor',
+            geometry = reported_adapter_end(
+                'TruSeq indexed adapter terminus', kind='cohesive', polarity='3-prime',
+                terminal_sequence='T', inferred=True, substrate_scenes=(tailed,),
+                statement='INFERRED — standard TruSeq chemistry: the Methods name a paired-end '
+                          'adaptor with the Illumina PCR Primer Cocktail and PCR Master Mix, and '
+                          'DRR155003 read-through matches the TruSeq index adapter. The single 3′ T '
+                          'follows Illumina guide 15026486 Rev. C, pp. 67 and 103. The index member is unassigned.')
+            adaptor = b.inp(prefix+'_sequencing_adaptor', 'INFERRED — TruSeq indexed paired-end adaptor',
+                            K.ADAPTER, R.STRUCTURAL, state=geometry.scenes[0], inferred=True,
+                            source=library_source + '; ' + TRUSEQ_LT_GUIDE)
+            terminal_t = Segment('Adapter-derived dT', 'T', inferred=True)
+            terminal_a = tailed.strands['top'].segs[-1]
+            joined = Construct((
+                Segment('TruSeq adapter paired stem', TRUSEQ_P5_FULL[-13:-1], inferred=True),
+                terminal_t, *insert, terminal_a,
+                Segment('TruSeq adapter paired stem (opposite end)', revcomp(TRUSEQ_READ2)[1:13],
+                        inferred=True),
+            ), name='INFERRED — TruSeq adapter-ligated eTIPb chimera')
+            ligated_view = ligation_product_scene(
+                joined, insert.segments[0].name, terminal_a.name,
+                label='INFERRED — TruSeq adapter stems sealed to both chimera ends')
+            ligated_view.note('top', 'Window on the paired adapter stems; the forked arms and index lie outside.')
+            b.op(prefix+'_library_adapter', 'INFERRED — ligate the TruSeq paired-end adaptor',
                  ports=(adaptor, b.cat(prefix+'_library_ligase', 'Sequencing-adaptor ligase, identity unassigned')),
-                 kind=S.LIGATION, state=adapter_bearing_fragment(
-                     'INFERRED — library adapter-bearing eTIPb chimera', insert),
-                 source=library_source, geometry=AdapterLigationGeometry.unavailable(
-                     'The streptavidin-bead-associated chimera has the source-specified 3′ dA tails. '
-                     'The later sequencing stock is a separate reagent. Its ligating end, '
-                     'the genomic 5′ end states and occupied bonds remain open.',
-                     b.x.state, adaptor[0].state))
-            g.annotate(DetailView(
-                prefix + '_library_adapter', 'INFERRED — period TruSeq LT dA/dT contact',
-                'The eTIPa kit guide describes a compatible 3′ dT end. '
-                'The eTIPb Methods leave the later sequencing adapter stock unassigned.',
-                etipb_reference_adapter_contact(insert),
-            ))
+                 kind=S.LIGATION, state=ligated_view, source=library_source, geometry=geometry)
             master=b.components(prefix+'_pcr_master','ONEactualIlluminaPCRmastermix; sourcevolumeunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'PCRenzymecomponentofsameactualmaster'),('nts',K.MOLECULAR,R.STRUCTURAL,'PCRnucleotidecomponentofsameactualmaster'),('buffer',K.CONDITION,R.CONDITION,'PCRbuffercomponentofsameactualmaster')])
             primers=b.components(prefix+'_primer_cocktail','ONEactualIlluminaPCRprimercocktail; volumeunassigned',[
                 ('forward',K.OLIGO,R.STRUCTURAL,'Actualcocktailforwardprimerclass, exactwholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'Actualcocktailreverseprimerclass, exactwholebody/indexunassembled')])
-            ligated_strand = b.x.state.strands['fragment'].segs
-            copied_core = Construct(ligated_strand[1:-1], name='Copied internal eTIPb junction')
+            index = Segment('TruSeq sample index, member unassigned', 'N' * 6, placeholder=True,
+                            inferred=True, feature=feature('etipb.i7', 'sample_index', 'unknown'))
+            library = Construct((
+                Segment('TruSeq universal adapter arm', TRUSEQ_P5_FULL[:-1], inferred=True),
+                terminal_t, *insert, terminal_a,
+                Segment('TruSeq index adapter arm before the index', revcomp(TRUSEQ_READ2)[1:],
+                        inferred=True),
+                index,
+                Segment('P7 complement', P7_RC, inferred=True),
+            ), name='INFERRED — amplified TruSeq eTIPb library')
+            amplified = Scene.duplex(list(library), label=library.name)
+            amplified.junction('top', terminal_t.name, insert.segments[0].name, 'Copied adapter-to-chimera boundary')
+            amplified.junction('top', terminal_a.name, library.segments[-3].name, 'Copied chimera-to-adapter boundary')
+            amplified.note('top', 'Read 1 read-through in DRR155003 matches the index-side adapter interval.')
             b.op(prefix+'_pcr', f'Amplify the adapter-bearing eTIPb fragments for {cycles} cycles',
                  ports=master+primers, kind=S.PCR, source=library_source,
-                 product='Amplified copies of the retained joining-adaptor interval; parent biotin is not copied. '
-                         'Exact copied ends remain open.',
-                 state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', copied_core,
-                                                read1_interval=True),
+                 product='Amplified copies of the retained joining-adaptor interval; parent biotin is not copied.',
+                 state=amplified,
                  geometry=PCRGeometry.unavailable(
-                     b.x.state, reason='The source describes paired-end adapter ligation before PCR. '
-                                       'Exact adapter strands and primer-cocktail sites are open.'))
+                     b.x.state, reason='The Illumina PCR Primer Cocktail anneals to the ligated adapter '
+                                       'ends; Illumina does not print its oligo orders.'))
             b.cleanup(prefix+'_ampure', 'Purify the PCR products with AMPure XP; ratio and elution volume unassigned',
                       state=b.x.state)
             g.declare_reviewed_scope((
@@ -311,10 +315,18 @@ def preparation_graph(branch='b'):
                 'DRR155003', (('Read 1', 101), ('Read 2', 101)),
                 'https://www.ebi.ac.uk/ena/browser/view/DRR155003',
             ),)
+        exact = {}
+        if branch == 'b':
+            exact = dict(library=Construct(lib.state.strands['top'].segs, 'INFERRED — eTIPb TruSeq library'),
+                         primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2'], sp.TRUSEQ['I1']),
+                         unassigned_roles=('Index 1 (i7)',))
+            limitation = ('The paper describes paired 100-base HiSeq 2000 reads. Read primer contacts '
+                          'follow the inferred TruSeq adapter arms. The index member and index-read '
+                          'acquisition are not reported.')
         g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                       read_lengths={'Read 1': 100, 'Read 2': 100},
                                       read_uses={'Read 1': 'include', 'Read 2': 'include'},
-                                      deposited_reads=deposit, limitation=limitation))
+                                      deposited_reads=deposit, limitation=limitation, **exact))
     if branch=='a':
         p1=g.product('p1','ActualTEST500-retainedbeadP1; mostlycovalentG, notpure',K.MOLECULAR);p2=g.product('p2','ActualTEST500releasedP2 includingTandresealedG, notpure',K.MOLECULAR)
         g.react('salt_fractionate','SourceTEST5004CphysicalP1/P2fractionation',S.CLEANUP,((b.x,R.TEMPLATE),b.inp('test500','ActualTEST500.5MNaCl')),(p1,p2))
@@ -445,48 +457,53 @@ def preparation_graph(branch='b'):
         g.cover_source_item(SourceCoverage('fraction_identity', 'not applicable',
                                            reason='P1/P2 separation belongs to eTIPa.'))
         g.cover_source_item(SourceCoverage('modification', 'modelled', 'adaptor_anneal'))
+        g.cover_source_item(SourceCoverage(
+            'native_library_geometry', 'modelled', 'b_pcr',
+            reason='Reviewed 2026-12-21 under the standard-vendor-chemistry rule: the eTIPb Methods '
+                   '(line 176) name a paired-end adaptor, PCR Primer Cocktail and PCR Master Mix from '
+                   'Illumina; the same study uses the TruSeq DNA LT kit for eTIPa, and DRR155003 Read 1 '
+                   'read-through matches the TruSeq index adapter. The TruSeq adapter arms, 3′ T and '
+                   'read primers are drawn as inferred from Illumina guide 15026486 Rev. C; the index '
+                   'member stays a placeholder and the cocktail oligo orders are not printed by Illumina.'))
     return g
 
 PAGE_FILE = 'etip-seq.html'
 
 
 def render_page():
-    import seqprimers as sp
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import assemble_page, deposited_read_layouts
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
-    graph = protocol_graph()
-    plan = graph.sequencing['b_library']
+    graph = protocol_graph().require_publishable()
     title = 'eTIPb-seq endogenous rat chromatin DNA'
     return assemble_page(graph, (
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_etip-seq.html">Research notes</a></p>',
-        info('Private preview of the selected endogenous rat cerebellar granule neuron preparation.'),
+        head(title), f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        '<p>Etoposide traps topoisomerase IIβ on DNA in rat cerebellar granule neurons. '
+        'A biotinylated adaptor joins DNA ends held together in the immunocaptured complex, '
+        'and paired reads identify the joined genomic intervals. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info('INFERRED — the sequencing adaptor, PCR primer cocktail and read primers are standard '
+             'Illumina TruSeq chemistry, drawn from Illumina guide 15026486 Rev. C. The Methods name '
+             'an Illumina paired-end adaptor and PCR reagents; the index member is unassigned.'),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Sequencing readout</h2>',
-        '<p>The two mates identify the genomic intervals brought together by the internal joining '
-        'adaptor. The study maps each mate independently, excludes reads that start with the '
-        'joining adaptor, and retains pairs with two unique alignments.</p>',
-        sp.read_spec_table(
-            (sp.read_spec(role, plan.read_lengths[role],
-                          'One end of the selected adaptor-joined chromatin fragment',
-                          plan.read_uses[role]) for role in plan.acquired_roles), plan.limitation),
-        '<p>The archive reports 101 bases for each mate across run DRR155003. The Methods '
-        'report paired 100-base reads.</p>',
-        '<details><summary>Deposited run and read-through evidence</summary>',
-        deposited_read_layouts(plan),
-        '<p>Recurrent Read 1 read-through in a subset supports the inferred '
-        'TruSeq-compatible interval in the amplified library.</p></details>',
         '<h2>Join internal adaptors and finish the sequencing library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'second_ligation_product',
-                                                    stop_steps={'first_ligation'})),
         workflow_panel(workflow_from_protocol_graph(graph, 'b_pcr_product',
-                                                    stop_steps={'b_library_tail'})),
+                                                    stop_steps={'first_ligation'})),
         '<details><summary>Full eTIPb preparation and separate quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'b_library')), '</details>',
-        AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING, '</main>',
+        SequencingReadout(
+            'b_library',
+            caption='INFERRED — eTIPb TruSeq library with read and index primer contacts.',
+            note='The two mates identify the genomic intervals brought together by the internal '
+                 'joining adaptor. The study maps each mate independently, excludes reads that start '
+                 'with the joining adaptor and retains pairs with two unique alignments. The archive '
+                 'stores 101 bases per mate in DRR155003; the Methods report 100.',
+            reads=(SourceRead('Read 1', 100, 'One end of the adaptor-joined chromatin fragment', 'include'),
+                   SourceRead('Read 2', 100, 'Opposite end of the same fragment', 'include'))),
+        AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING,
+        '<p class="research-notes"><a href="01_etip-seq.html">Research notes</a></p></main>',
     ), collapse_detail_views=True)
 
 
@@ -522,5 +539,5 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1038/s41598-020-75004-w')):
         text=p.read_text()
         for key,raw in SOURCE_ORDERS.items():c('Wholeoriginalmodifiedorder '+key,raw in text,True)
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

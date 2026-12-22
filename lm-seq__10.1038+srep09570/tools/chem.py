@@ -40,6 +40,7 @@ REVIEWED_SCOPE = (
 RT_TAIL = revcomp(TRUSEQ_SMALL_RNA_RA3)
 INDEX_EXTENSION = 'GTGACTGGAGTT'
 ADAPTER_LENGTH = len(INDEX2_PRIMER_RC) + 1
+SMALL_RNA_INDEX_READ_PRIMER = TRUSEQ_SMALL_RNA_RA3 + revcomp(INDEX_EXTENSION)
 EXAMPLE_INDEX = 'TTGGTTAGGT'  # Published Table2 ZH001; not selected study sample.
 SOURCE_OLIGO_EXCEPTIONS = {
     'hzg885': 'Published main Methods91 prints full /5phos/AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTddC. The shared scraper strips terminalddC entirely and reports only33nt body; physical donor retains appendedC as34th nucleotide. Local selftest checks the complete modified source ordering and physical terminalTC/length/blocker relation. Narrow text-parser exception only, not a source correction or chemistry exemption.'
@@ -63,6 +64,21 @@ class PhysicalDonor:
 
     def accept_at_three_oh(self):
         raise ValueError('Physical HZG885 terminal ddC has no 3primeOH; it cannot be this ligation acceptor')
+
+LIBRARY_NAMES = {
+    "5′ / 5′ / random priming hexamer''": 'random priming hexamer',
+    "5′ / 5′ / copied transcript''": 'copied transcript',
+    "5′ / source LC056'": 'LC056 complement (Read 1 site · P5)',
+}
+
+
+def _seq_primers():
+    import seqprimers as sp
+    return (sp.TRUSEQ['R1'],
+            sp.custom('Index 1 (i7)', 'TruSeq Small RNA index sequencing primer (inferred)',
+                      SMALL_RNA_INDEX_READ_PRIMER, 'Illumina "Illumina Adapter Sequences" #1000000002694',
+                      'Results (JATS line 55) name Illumina’s Small RNA index sequencing primer; sequence from the vendor document.'))
+
 
 def rt_primer_scene():
     sc = Scene()
@@ -142,7 +158,7 @@ def sequence_of(sc):
 def protocol_graph():
     g = ProtocolGraph('LM-Seq selected 100ng overnight ligation and SE51 library', authority=AUTHORITY,
                       representation='published_instance')
-    x = g.input('total_rna', 'Source100ng purified totalRNA; actual transcripts/sequence population unassigned', K.MOLECULAR, primary=True)
+    x = g.input('total_rna', 'Purified total RNA (100 ng; mixed transcripts)', K.MOLECULAR, primary=True)
 
     def reagent(key, label, kind=K.CONDITION, role=R.CONDITION, **kw):
         return g.input(key, label, kind, **kw), role
@@ -153,18 +169,20 @@ def protocol_graph():
         if kind == S.GENERIC: kw['changes_molecule'] = False
         g.react(key, label, kind, ((x, R.TEMPLATE),) + tuple(inputs), (y,), **kw); x = y
 
-    def cleanup(key, label):
+    def cleanup(key, label, conditions=None):
         nonlocal x
-        kept = g.product(key + '_kept', 'Source physically retained fraction; copresent/off-product recovery unassigned', K.MOLECULAR, state=x.state, inferred=x.inferred)
-        waste = g.product(key + '_waste', 'Actual discarded workup fractions; imperfect recovery and molecular carryover unassigned', K.WASTE)
-        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), reagent(key + '_buffer', label)), (kept, waste))
+        kept = g.product(key + '_kept', 'Retained material (recovery not quantified by the source)', K.MOLECULAR, state=x.state, inferred=x.inferred)
+        waste = g.product(key + '_waste', 'Discarded supernatant and washes', K.WASTE)
+        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), reagent(key + '_buffer', conditions or label)), (kept, waste))
         g.discard(waste, 'Physical workup, not ideal class-specific removal'); x = kept
 
-    def transfer(key, label):
+    def transfer(key, label, conditions):
         nonlocal x
         used = g.product(key + '_used', label, K.MOLECULAR, state=x.state, inferred=x.inferred)
-        remainder = g.product(key + '_remainder', 'Actual untransferred eluate/reaction stock; subsequent fate unassigned', K.MOLECULAR)
-        g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (used, remainder))
+        remainder = g.product(key + '_remainder', 'Untransferred eluate (later use not described by the source)', K.MOLECULAR)
+        volume = g.input(key + '_volume', conditions, K.CONDITION)
+        g.react(key, 'Transfer the ' + label.lower(), S.SPLIT, ((x, R.TEMPLATE), (volume, R.CONDITION)), (used, remainder))
+        g.declare_reviewed_scope((key + '_volume',), AUTHORITY)
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Untransferred remainder not automatically discarded')); x = used
 
     def qc(key, label, assays):
@@ -197,8 +215,10 @@ def protocol_graph():
         reagent('polya_binding_conditions', '65 °C for 5 min, hold at 4 °C, then 5 min at room temperature')),
        product='Bead-associated poly(A) RNA and unbound material before magnetic separation',
        source=POLYA_AUTHORITY)
-    cleanup('polya_wash', 'Initial magnetic separation (NEB E7490 v1.1): 2 min at room temperature; bead-bound material retained')
-    cleanup('polya_wash_first', 'INFERRED — first post-binding wash series; count unassigned')
+    cleanup('polya_wash', 'Separate the bead-bound RNA on a magnet',
+            'Initial magnetic separation (NEB E7490 v1.1): 2 min at room temperature')
+    cleanup('polya_wash_first', 'INFERRED — wash the bead-bound RNA (first wash series)',
+            'NEB v1.1 first wash series; the LM-Seq supplement shortens one series without naming it')
     op('polya_elute_intermediate', 'INFERRED — elute RNA from the beads in the same tube',
        S.EXTRACTION, (reagent('polya_intermediate_buffer', 'Guide intermediate elution conditions'),),
        product='Eluted RNA and original capture beads remain together', inferred=True)
@@ -206,18 +226,19 @@ def protocol_graph():
        S.GENERIC, (reagent('polya_rebinding_buffer', 'Guide rebinding conditions'),),
        product='RNA associated with the original beads, with unbound material still present',
        inferred=True)
-    cleanup('polya_wash_second',
-            'INFERRED — magnetically separate after rebinding and wash; count unassigned')
-    primer = g.input('hzg883', 'Source0.75ul20uMHZG883 in8.25ulEPF stock', K.OLIGO, state=rt_primer_scene())
-    op('fragment_elute', 'SourceEPF5ulwater/2.5ul5xbuffer/.75ulprimer;85C7min/coolice', S.FRAGMENTATION,
-       ((primer, R.STRUCTURAL), reagent('epf_buffer', 'Source8.25ulEPF stock conditions')),
-       product='Fragmented RNA, added HZG883 and original beads; exact cleavage sites and priming unresolved')
+    cleanup('polya_wash_second', 'INFERRED — separate and wash the rebound RNA',
+            'NEB v1.1 second wash series; the LM-Seq supplement shortens one series without naming it')
+    primer = g.input('hzg883', 'HZG883 RT primer (RA3-complement tail · random hexamer)', K.OLIGO, state=rt_primer_scene())
+    op('fragment_elute', 'Elute and heat-fragment the RNA in the presence of HZG883', S.FRAGMENTATION,
+       ((primer, R.STRUCTURAL), reagent('epf_buffer', '8.25 µl elute/prime/fragment mix: 5 µl water, 2.5 µl 5× SmartScribe '
+                                        'first-strand buffer, 0.75 µl 20 µM HZG883; 85 °C 7 min, then ice')),
+       product='Randomly fragmented RNA with HZG883 and the original beads')
     # Remove magnetic beads, preserving actual remaining supernatant separately.
-    sup = g.product('epf_supernatant', 'Actual fragmentedRNA/previously added HZG883 in supernatant; amounts unassigned', K.MOLECULAR)
-    bead = g.product('epf_beads', 'Magnet-retained beads and possible residual bound molecules; fate unassigned', K.MOLECULAR)
-    g.react('epf_magnet', 'Source magnet separation after cooling', S.SPLIT, ((x, R.TEMPLATE),), (sup, bead))
-    g.mark_terminal(Terminal(bead.id, Disposition.UNRESOLVED, 'Beads physically excluded from RT; molecular loss/fate unassigned')); x = sup
-    transfer('epf_transfer', 'Source actual6.5ul supernatant transfer from8.25ulEPF')
+    sup = g.product('epf_supernatant', 'Fragmented RNA and HZG883 in the supernatant', K.MOLECULAR)
+    bead = g.product('epf_beads', 'Magnet-retained beads with any residual bound molecules', K.MOLECULAR)
+    g.react('epf_magnet', 'Separate the beads on a magnet after cooling', S.SPLIT, ((x, R.TEMPLATE),), (sup, bead))
+    g.mark_terminal(Terminal(bead.id, Disposition.UNRESOLVED, 'Beads are excluded from RT; the source does not describe their later fate')); x = sup
+    transfer('epf_transfer', 'Supernatant for reverse transcription', '6.5 µl of the 8.25 µl supernatant')
     carried_primer = g.product('carried_hzg883', 'HZG883 carried in the transferred EPF aliquot',
                                K.OLIGO, state=primer.state)
     fragmented_rna = g.product('carried_rna', 'RNA fragments in the same transferred EPF aliquot',
@@ -226,19 +247,21 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE),), (fragmented_rna, carried_primer), changes_molecule=False)
     x = fragmented_rna
     op('reverse_transcribe', 'Copy RNA fragments with the carried HZG883 primer', S.REVERSE_TRANSCRIPTION,
-       ((carried_primer, R.STRUCTURAL), reagent('smartscribe', 'Source1ul SmartScribe RT100U', K.CATALYST, R.CATALYST),
-        reagent('rt_nts', 'Source1ul10mM-each dNTP', K.MOLECULAR, R.STRUCTURAL),
-        reagent('rt_additives', 'Source water/DTT/RNase inhibitor; no fresh primer addition')),
+       ((carried_primer, R.STRUCTURAL), reagent('smartscribe', 'SmartScribe reverse transcriptase', K.CATALYST, R.CATALYST),
+        reagent('rt_nts', 'dNTPs', K.MOLECULAR, R.STRUCTURAL),
+        reagent('rt_additives', '10 µl: 1 µl water, 0.25 µl 100 mM DTT, 1 µl 10 mM each dNTP, 0.25 µl RNase inhibitor, '
+                '1 µl SmartScribe (100 U); 23 °C 10 min, 42 °C 30 min; no fresh primer added')),
        product='RT mixture: cDNA/RNA hybrids, free RNA, retained HZG883 and unreacted/copied classes, not pure cDNA')
     ss_cdna = intended_acceptor_scene()
-    ss_cdna.note('intended cDNA', 'Transcript sequence, occupied hexamer and cDNA length remain unassigned.')
+    ss_cdna.note('intended cDNA', 'Copied transcript sequence, hexamer position and cDNA length vary between molecules.')
     op('remove_rna', 'Digest the RNA to expose single-stranded cDNA', S.DIGESTION,
-       (reagent('rnases', 'Source RNaseA/H catalysts', K.CATALYST, R.CATALYST),
-        reagent('rnase_conditions', 'Source11ulRNA digestion/heating conditions')),
+       (reagent('rnases', 'RNase A and RNase H', K.CATALYST, R.CATALYST),
+        reagent('rnase_conditions', '0.5 µl each RNase H and RNase A in 11 µl; 37 °C 15 min, 95 °C 5 min')),
        state=ss_cdna, product='Single-stranded cDNA with RNA digestion products and residual reagents')
-    cleanup('cdna_clean', 'Source20ulAMPure on11ul;15minRT/wash twice200ul80percentEtOH/dry/elute12ulEB')
-    transfer('cdna_transfer', 'Source10ul transfer from12ul eluate')
-    donor = g.input('hzg885', 'Source1.5ul20uM physical HZG885 with appendedddC', K.ADAPTER,
+    cleanup('cdna_clean', 'Purify the cDNA on AMPure beads',
+            '20 µl AMPure on 11 µl, 15 min room temperature, two 200 µl 80% ethanol washes, dry, elute 12 µl EB')
+    transfer('cdna_transfer', 'cDNA eluate for ligation', '10 µl of the 12 µl eluate')
+    donor = g.input('hzg885', 'HZG885 adapter (5′ phosphate, appended 3′ ddC)', K.ADAPTER,
         state=adapter_scene(), chemical_state={'five_prime': 'P', 'three_prime': 'ddC',
            'additional_terminal_modified_base': (len(INDEX2_PRIMER_RC), 'ddC'),
            'source_ordering': '/5phos/' + INDEX2_PRIMER_RC + 'ddC'})
@@ -251,29 +274,32 @@ def protocol_graph():
     ligated_view.junction('candidate ligated cDNA', 'copied transcript',
                           'ligated donor body', 'Conditional donor attachment')
     op('ligate', 'INFERRED direction — join the blocked HZG885 adapter to cDNA', S.LIGATION,
-       ((donor, R.STRUCTURAL), reagent('rna_ligase1', 'Source3ul T4RNA ligase1 stock10000Uml', K.CATALYST, R.CATALYST),
-        reagent('ligation_atp', 'Source3ul10mM ATP', K.MOLECULAR, R.STRUCTURAL),
-        reagent('ligation_conditions', 'Source3ul10xbuffer/9.5ul50percentPEG8000')),
+       ((donor, R.STRUCTURAL), reagent('rna_ligase1', 'T4 RNA ligase 1', K.CATALYST, R.CATALYST),
+        reagent('ligation_atp', 'ATP', K.MOLECULAR, R.STRUCTURAL),
+        reagent('ligation_conditions', '30 µl: 10 µl cDNA, 3 µl 10× RNA ligase buffer, 9.5 µl 50% PEG 8000, 3 µl 10 mM ATP, '
+                '1.5 µl 20 µM HZG885, 3 µl T4 RNA ligase 1 (10,000 U/ml); 22 °C 12–16 h')),
        geometry=AdapterLigationGeometry.known(
            'single-strand', donor.state, x.state,
            statement='HZG885 supplies the 5′ phosphate. The retained cDNA 3′ acceptor is inferred; Fig. 1 uses conflicting end wording.'),
-       state=ligated_view, inferred=True, product='Intended cDNA3OH-to-donor5P ligation population (derived direction), unligated cDNA/donor/free primers/off-products remain; whole junction unassembled')
+       state=ligated_view, inferred=True, product='INFERRED — cDNA 3′ end joined to the HZG885 5′ phosphate, with unligated cDNA, donor and primers still present')
     op('stop_ligation', 'Stop ligation with the source Tris/EDTA buffer', S.QUENCHING,
-       (reagent('stop_buffer', 'Source20ulTris/EDTA stop'),), state=x.state, inferred=x.inferred)
-    cleanup('ligation_clean1', 'Source90ulAMPure on50ul;15minRT/twoEtOH washes/elute22ul')
-    transfer('ligation_transfer1', 'Source20ul transfer from22ul eluate')
-    cleanup('ligation_clean2', 'Source36ulAMPure on20ul;15minRT/twoEtOH washes/elute22ul')
-    transfer('ligation_transfer2', 'Source20ul transfer from22ul eluate')
+       (reagent('stop_buffer', '20 µl 10 mM Tris-HCl pH 8.0 / 15 mM EDTA'),), state=x.state, inferred=x.inferred)
+    cleanup('ligation_clean1', 'Purify the ligation on AMPure beads',
+            '90 µl AMPure on 50 µl, 15 min room temperature, two ethanol washes, elute 22 µl')
+    transfer('ligation_transfer1', 'First ligation eluate', '20 µl of the 22 µl eluate')
+    cleanup('ligation_clean2', 'Purify the ligation again on AMPure beads',
+            '36 µl AMPure on 20 µl, 15 min room temperature, two ethanol washes, elute 22 µl')
+    transfer('ligation_transfer2', 'Second ligation eluate for PCR', '20 µl of the 22 µl eluate')
     recovered_strand = x.state.strands['candidate ligated cDNA']
     first, second = representative_copies(
         Construct(recovered_strand.segs, name='Recovered ligated cDNA before PCR'))
-    f = g.input('lc056', 'Source.5ul20uMLC056', K.OLIGO,
+    f = g.input('lc056', 'LC056 primer (P5 · Read 1 site; pairs to the HZG885 body)', K.OLIGO,
                 state=lc056_scene(), chemical_state=first.primer)
-    r = g.input('index_primer', 'Source.5ul20uM10nt sample-index primer; actualTable2choice unassigned', K.OLIGO, state=index_primer_scene())
-    premix = g.input('failsafe_premix', 'Actual source30ul FailSafePCR PremixE prepared stock', K.MOLECULAR)
-    premix_nts = g.product('pcr_nts', 'Nucleotide component of the same actual30ulPremixE; separate dose unassigned', K.MOLECULAR)
-    premix_buffer = g.product('pcr_premix_buffer', 'Buffer/condition component of the same actual30ulPremixE', K.CONDITION)
-    g.react('premix_components', 'Represent components of source30ulPremixE, not fresh independent additions', S.GENERIC,
+    r = g.input('index_primer', 'Sample-index primer (P7 · 10-nt Table 2 index · HZG883-tail arm; one per sample)', K.OLIGO, state=index_primer_scene())
+    premix = g.input('failsafe_premix', 'FailSafe PCR PreMix E', K.MOLECULAR)
+    premix_nts = g.product('pcr_nts', 'dNTPs supplied in PreMix E', K.MOLECULAR)
+    premix_buffer = g.product('pcr_premix_buffer', 'PreMix E buffer', K.CONDITION)
+    g.react('premix_components', 'Separate PreMix E into its nucleotide and buffer components', S.GENERIC,
             ((premix, R.TEMPLATE),), (premix_nts, premix_buffer), changes_molecule=False)
     duplex = second.product('Representative duplex with both primer sites')
     reference_geometry = PCRGeometry.exact(
@@ -299,44 +325,53 @@ def protocol_graph():
     selected_library = Scene.duplex(
         list(duplex), label='INFERRED — representative amplifiable duplex class',
         unpaired=tuple(part.name + "'" for part in duplex if part.is_role_token()))
-    selected_library.note('top', 'Tracked compatible class only. Actual sample index, '
-                                 'occupied founders and full mixture remain unresolved.')
+    selected_library.note('top', 'Representative amplifiable duplex; the 10-nt index is the '
+                                 'Table 2 member chosen for each sample.')
     op('pcr', 'Amplify with LC056 and add a 10-base sample index', S.PCR,
        ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
-        reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),
+        reagent('failsafe', 'FailSafe PCR enzyme mix', K.CATALYST, R.CATALYST),
         (premix_nts, R.STRUCTURAL), (premix_buffer, R.CONDITION),
-        reagent('pcr_water', 'Actual source8.5ulwater addition;20ul transferred material already supplies template')),
+        reagent('pcr_water', '60.1 µl: 20 µl ligation eluate, 8.5 µl water, 30 µl PreMix E, 0.6 µl enzyme, '
+                '0.5 µl each 20 µM primer; 95 °C 1 min; 18 × (95 °C 10 s, 55 °C 10 s, 68 °C 3 min); 68 °C 7 min')),
        geometry=StrandPCRGeometry(
            x.state, (PCRStrandContact('candidate ligated cDNA', f.id, first.primer, first.anneal_nt),),
-           'On the selected ligated class, LC056 pairs to the donor body. The terminal ddC '
-           'remains on the original donor. The index-primer site is formed on the first copy, '
-           'and the full reaction population remains unresolved.'),
+           'LC056 pairs to the 33-base HZG885 body on the ligated cDNA; the terminal ddC stays on '
+           'the original donor. The index primer pairs to the complement of the HZG883 tail, which '
+           'exists only on the LC056 copy (see the paired-site view).'),
        state=selected_library, inferred=True,
-       product='PCR copiedDNA plus remaining native donor/cDNA/primers/off-products; physical3ddC applies only to source original donor, not newly made DNA')
-    cleanup('pcr_clean', 'Source60ulAMPure on60.1ulPCR (nominal1x);elute22ul')
-    transfer('pcr_transfer', 'Source20ul transfer from22ul eluate')
+       product='Indexed PCR copies with residual ligation material and primers')
+    cleanup('pcr_clean', 'Purify the PCR product on AMPure beads', '60 µl AMPure on the 60.1 µl PCR (nominal 1:1), elute 22 µl')
+    transfer('pcr_transfer', 'Purified indexed library', '20 µl of the 22 µl eluate')
     qc('single_qc', 'Allocate an aliquot for individual library concentration QC', (
         ('concentration', 'the source Qubit dsDNA HS or PicoGreen assay', 'Individual library concentration'),
     ))
-    other = g.input('other_indexed_libraries', 'Other actually prepared indexed library contributions; chosen samples/molecules/amounts unassigned', K.MOLECULAR)
-    op('pool', 'Source physically pool indexed libraries; selectedless-than48 branch', S.POOL,
+    other = g.input('other_indexed_libraries', 'Other samples’ indexed libraries (study-specific pool)', K.MOLECULAR)
+    op('pool', 'Pool indexed libraries (fewer than 48 samples)', S.POOL,
        ((other, R.TEMPLATE),), state=x.state, inferred=x.inferred,
        product='Mixed indexed pool; representative tracked library class and other samples')
-    cleanup('pool_clean', 'Source nominal1xAMPure pool cleanup; selectedless-than48:elute14ul')
-    transfer('pool_transfer', 'Source12ul transfer from14ul eluate;48/96 alternative27/25 outside branch')
+    cleanup('pool_clean', 'Purify the pool on AMPure beads', 'Nominal 1:1 AMPure; fewer than 48 samples: elute 14 µl')
+    transfer('pool_transfer', 'Purified pool', '12 µl of the 14 µl eluate (48/96-sample option: 25 of 27 µl, not shown)')
     qc('pool_qc', 'Allocate separate aliquots for pooled-library QC', (
         ('concentration', 'Qubit dsDNA HS', 'Pooled DNA concentration'),
         ('size_profile', 'an Agilent BioAnalyzer High Sensitivity DNA chip', 'Pooled library size profile'),
     ))
-    lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled',
+    SEQ_PRIMERS = _seq_primers()
+    lib = g.product('library', 'Pooled indexed LM-Seq library',
                     K.LIBRARY, state=x.state)
     sequencer = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION)
     g.react('load', 'Submit the indexed pool for single-end acquisition', S.GENERIC,
             ((x,R.TEMPLATE),(sequencer,R.CONDITION)), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
-        acquired_roles=('Read 1', 'Index 1'),
-        read_lengths={'Read 1': 51, 'Index 1': 10},
-        limitation='HiSeq 2500. The loading amount, exact sequencing-primer landings and acquired index orientation remain open.',
+        library=Construct([replace(part, name=LIBRARY_NAMES.get(part.name, part.name)) for part in duplex],
+                          name='Representative LM-Seq library duplex'),
+        primers=SEQ_PRIMERS,
+        acquired_roles=('Read 1', 'Index 1 (i7)'),
+        read_lengths={'Read 1': 51, 'Index 1 (i7)': 10},
+        read_uses={'Read 1': 'include', 'Index 1 (i7)': 'demultiplex'},
+        limitation=('HiSeq 2500 single-end 51 + 10-base index (published Methods). Results state that the 3′ '
+                    'adaptor carries the annealing site for Illumina’s Small RNA index sequencing primer; its '
+                    'sequence and the TruSeq Read 1 primer on the LC056-built site are INFERRED from Illumina '
+                    'Adapter Sequences, as the paper prints neither. The loading amount is not reported.'),
     ))
     g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
     g.add_source_item(SourceItem('ligation_direction', 'Published ligation-direction discrepancy', AUTHORITY))
@@ -361,25 +396,16 @@ def render_page():
     import seqprimers as sp
     from chemdraw import panel, protocol_graph_panels
     from page import head, info
-    from protocol_views import assemble_page
+    from protocol_views import SequencingReadout, assemble_page
     from protocol_graph import AnnotationSlot
 
     graph = protocol_graph().require_publishable()
-    plan = graph.sequencing["library"]
     return assemble_page(graph, (
         head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>LM-Seq</h1>',
         info('Single-end transcript sequencing from randomly primed poly(A) RNA. '
-             'Shown here is the published overnight ligation branch.'),
+             'Shown here is the published single-end branch. '
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                         'Transcript-derived insert', 'include'),
-            sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1'],
-                         'Sample index', 'demultiplex'),
-        ), plan.limitation),
-        panel(graph.materials["library"].state.rows(), cls="long",
-              caption="INFERRED — representative indexed duplex; occupied sequencer contacts are open"),
         '<h2>From random priming to an indexed library</h2>',
         '<p>HZG883 adds a handle during reverse transcription. The HZG885 donor makes '
         'the opposite end available to LC056. Copying that strand exposes the site '
@@ -396,7 +422,13 @@ def render_page():
              'supports the two capture rounds shown. LM-Seq specifies one wash '
              'without identifying which wash series it changes.'),
         info('The modeled branch uses 100 ng total RNA; the full conditions are in the research notes.'),
-        AnnotationSlot.AFTER_WORKFLOW, '</details></div>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        SequencingReadout(
+            'library',
+            caption='INFERRED — representative indexed duplex with the standard TruSeq sequencing primers',
+            note=('Read 1 starts at the HZG885/LC056 junction and reads the copied transcript; the '
+                  '10-base index read reports the sample index carried by the index primer.')),
+        '</div>',
     ), collapse_detail_views=True)
 
 

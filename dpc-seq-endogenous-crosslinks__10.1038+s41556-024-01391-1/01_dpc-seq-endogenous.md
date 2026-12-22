@@ -76,3 +76,11 @@ supplies a compatible cleanup path. The earlier preparative gel selection
 remains part of the retained route. The native adapter stock and USER
 condition remain open.
 [Author-posted Protocol Exchange v1](https://www.researchgate.net/publication/378280586_DPC-seq_enables_genome-wide_monitoring_of_DNA-protein_crosslink_induction_and_repair)
+
+## Library assembly review (2026-12-21)
+
+🟢 Published Methods (PMC11098753 line 319): library preparation with the NEBNext Ultra II DNA Library Prep Kit (E7645L) using a 1/10 adaptor dilution and seven PCR cycles; equimolar pooling and NovaSeq PE50. ArrayExpress E-MTAB-12912 records no adaptor or index fields.
+
+🟡 The 1/10 dilution is the E7645 setting for the NEBNext hairpin adaptor, which is opened by USER before PCR. Under the 2026-12-20 rule for standard vendor chemistry the schematic draws the NEBNext hairpin adaptor, USER opening, the NEBNext Universal PCR Primer and an NEBNext Index Primer, and the standard Illumina Read 1, Read 2 and Index 1 primers from `lib/illumina.py`, all marked inferred. The final library is {{= len(chem.FINAL_LIBRARY) }} nt with a 24-nt insert placeholder.
+
+🔴 The NEBNext oligo set (single or dual index) and the index members and cycles are not reported. The page draws the single-i7 pair and states that a dual-index set would add an i5 window between P5 and Read 1. The NovaSeq (Methods) versus NextSeq 500 (SRA records) instrument discrepancy is shown on the page.

@@ -67,3 +67,55 @@ study’s Online Methods establish blunt polishing and adapter ligation,
 and the vendor methods collection assigns the TruSeq family. The
 historical kit member and native junction remain unresolved.
 [Illumina TruSeq DNA PCR-Free workflow guide](https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseq-dna-pcr-free-workflow/truseq-dna-pcr-free-workflow-reference-1000000039279-00.pdf)
+
+## HiSeq library and the cited MiSeq deposit
+
+The archived eight-page version of record places the cited accession
+SRX743626 at the end of the Online Methods section on targeted deep
+sequencing. The next section describes adapter ligation and HiSeq X Ten
+sequencing at Macrogen. ENA identifies SRX743626 as paired genomic PCR
+amplicons on MiSeq. All three ENA run rows in its study, SRP049277,
+belong to that experiment. The public accession therefore supports the
+validation preparation. The depicted HiSeq library still needs an
+exact run or a study-specific reagent record for its occupied primer
+sites, physical adapter termini and acquisition cycles.
+[Published Online Methods](https://cast.cau.edu.cn/Upload/PDFs/digenome-seq_%20genome-wide%20profiling%20of%20crisPr-cas9%20-20150327.pdf#page=8)
+· [ENA experiment](https://www.ebi.ac.uk/ena/browser/api/xml/SRX743626?download=false)
+· [ENA study run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP049277&result=read_run&fields=run_accession,experiment_accession,library_strategy,library_layout,instrument_model&format=tsv)
+
+## Inferred TruSeq library route (2026-12-20)
+
+Following the 2026-12-20 decision that standard Illumina chemistry may be
+drawn inferred with the study's kit named, the schematic now completes the
+WGS library from vendor documents. 🟢 The 2015 Methods report blunt polishing
+with End Repair Mix and adapter ligation. 🟢 Illumina's methods collection
+assigns the paper to the TruSeq family, and the 2016 companion (PMC4772022,
+Methods) names a TruSeq DNA library prep kit and states that no PCR precedes
+WGS. 🟡 The diagram therefore adds the TruSeq dA-tailing step (document
+1000000039279-00, Adenylate 3′ Ends) and ligates a TruSeq single-index
+Y adapter: universal adapter
+`5′ AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T` and
+indexed adapter `5′ P-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC[i7]ATCTCGTATGCCGTCTTCTGCTTG`
+(document 1000000002694 v22, TruSeq Single Indexes). Each ligated strand
+then runs from P5 to the P7 complement, so the library termini are
+established without a PCR step. The TruSeq Read 1, Index 1 and Read 2
+sites are computed on this construct.
+
+🔴 Still open: the study's kit member (LT single index or HT dual index;
+an HT adapter adds an i5 index between P5 and the Read 1 arm without
+changing either terminus), the index bases, any post-ligation PCR or bead
+cleanup in the 2015 preparation, and the acquired read and index cycles.
+The inferred interval agrees with the Isaac clipping motifs printed in the
+2015 Methods, which are computational parameters rather than read evidence.
+
+## Unresolved-primer round (20 December 2026)
+
+The remaining prose limit concerns the study's TruSeq adapter member and index. Re-checked:
+2015 Online Methods (version of record, `.pdf.txt` lines 1281–1295: Covaris, polishing,
+adapter ligation, HiSeq X Ten at Macrogen), the 2016 Genome Research companion (PMC4772022
+JATS line 136: "ligated with adaptors using TruSeq DNA library prep kit … HiSeq X Ten") and
+ENA SRP049277 (only MiSeq amplicon runs; the WGS reads are not in that project). 🔴 Neither
+paper names the TruSeq adapter index, the index width, an i5 index or the HiSeq X Ten read
+lengths, and no WGS run is linked from the sources to sample. The page keeps the inferred
+TruSeq LT single-index layout with a placeholder six-base window and now says exactly which
+values the papers do not report.

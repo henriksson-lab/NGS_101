@@ -6,8 +6,9 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from copy import deepcopy
-from chemdraw import Scene, Segment, complement_segments, protocol_graph_panels, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, protocol_graph_panels, revcomp
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
+from seqprimers import TRUSEQ, locate
 from protocol_model import role
 from restriction import MBOI
 
@@ -28,14 +29,37 @@ class T:
   self.g.mark_terminal(Terminal(y.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else 'Untransferred stock not silently consumed/discarded'))
   self.x=r if qc else y;return y
  def library(self,k,label,platform,reads):
-  y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY,state=self.x.state)
+  y=self.g.product(k+'_library',label,K.LIBRARY,state=self.x.state)
   instrument=self.g.input(k+'_sequencer', platform, K.CONDITION)
   self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,
                ((self.x,R.TEMPLATE),(instrument,R.CONDITION)),(y,),changes_molecule=False)
-  self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads), read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
+  self.g.sequence(y,SequencingPlan(
+      library=y.state, primers=(TRUSEQ["R1"], TRUSEQ["R2"]),
+      acquired_roles=tuple(reads), read_lengths=reads,
+      limitation="This inferred molecule represents the dominant adapter architecture observed in "
+                 "the sampled K562-HiCoP2 run. Zhang et al. name neither the adapter kit nor the "
+                 "PCR primer orders ('Illumina primers'), and do not report an index read."
+  ));return y
 
 RAO_END_PREP = ("Rao et al. 2014, Extended Experimental Procedures pp. S32–S33, "
                 "steps 42–51; delegated by Zhang et al. HiCoP Methods")
+READ_THROUGH_SOURCE = (
+    "K562-HiCoP2, GSM4287674/SRR10982079 paired read-through and "
+    "Illumina Adapter Sequences, TruSeq Single Indexes, Index Adapter 4"
+)
+RAO_FILL_IN = ("Rao et al. 2014, Extended Experimental Procedures step 14 (fill-in master mix: "
+               "biotin-14-dATP, dCTP, dGTP, dTTP, Klenow); HiCoP is 'a modification of the HiC "
+               "procedure [17]' and labels with biotin-dCTP instead")
+RUN_INDEX = "TGACCA"
+READ2_BINDING = revcomp(TRUSEQ_READ2)
+PCR_PRIMER_EXCEPTIONS = {
+    "pcr": "Zhang et al., published HiCoP Methods, JATS line 143, identifies the "
+           "13–19-cycle amplification reagents as Illumina primers. Zhang et al. do not name the adapter kit or print the PCR primer "
+           "orders, and the read-through cannot tell whether the TGACCA index came from the "
+           "adapter or a PCR primer. "
+           "Matched reads support the output arms and sequencing primer sites. "
+           "The Rao delegation covers end repair and dA tailing.",
+}
 
 
 def finishing_scene(stage, body=None):
@@ -61,6 +85,9 @@ def finishing_scene(stage, body=None):
  scene.mark("top", core.name, "Internal biotin-bearing contact region")
  if stage == "fragmented":
   scene.note("top", "Selected interval that retains a contact. Sonication breakpoints lie outside the view.")
+ if stage == "repaired":
+  scene.note("top", "The delegated end repair can remove biotin from unligated fragment ends. "
+                    "The internal contact label stays within the illustrated fragment.")
  if stage == "tailed":
   for strand in ("top", "bottom"):
    scene.ligation_end(strand, f"{strand} 3′ dA", kind="cohesive", polarity="3-prime",
@@ -72,23 +99,14 @@ def intended_atail_scene():
  return finishing_scene("tailed")
 
 
-def conditional_adapter_contact(substrate):
- source_view = deepcopy(substrate)
- tip = Segment("Complementary adapter candidate", "T", inferred=True)
- source_view.anneal("candidate donor", [tip], to="top",
-                    pair=(tip.name, "top 3′ dA"), label="Conditional 3′ dT donor end")
- source_view.ligation_end("candidate donor", tip.name, kind="cohesive",
-                          polarity="3-prime", owner="adapter")
- return source_view
-
-
 def adapter_geometry(substrate, stock):
- return AdapterLigationGeometry.unavailable(
-     "The delegated Rao end preparation establishes a compatible 5′-phosphorylated, "
-     "opposed 3′ dA class. HiCoP reports adapter addition after that stage. "
-     "The 3′ dT shown separately is a compatible candidate. The actual "
-     "HiCoP stock and sealed junction remain open.",
-     substrate, stock)
+ return AdapterLigationGeometry.known(
+     "cohesive", substrate, stock,
+     statement="The source end preparation produces opposed 3′ dA ends. A compatible "
+               "TruSeq 3′ dT contact is inferred from the matched library read-through "
+               "and the manufacturer’s A-tailed single-index geometry. Zhang et al. do not name the adapter kit.",
+ )
+
 
 AUTHORITY='Published2020 PMC7329539 mainMethods141–143/Results67–71 and actualFig1PDFp2/Fig3p5; publishedMOESM1DOCXcaptions/roles. Sourcequalified HiCoP contact/column route only, not CoP-only Tn5/HiSeq or unpublished/preprint defaults.'
 
@@ -96,13 +114,13 @@ def protocol_graph():
  g=ProtocolGraph('HiCoP source-qualified K562 accessible-contact library',authority=AUTHORITY,representation='published_instance')
  cells=g.input('crosslinked_cells','Actual source-prepared10^7 crosslinkedK562cells; upstream fixation/lysis allocation unassembled for selectedHiCoP',K.BIOLOGICAL,primary=True,chemical_state={'source':'HiCoPMethods143crosslinkedcells','upstream':'No silentCoP2percent ormouse1percentfixationrecipe inheritance'})
  b=T(g,cells)
- g.add_source_item(SourceItem('selection_boundary','Main67–71/Fig1/3 distinguishes OCEAN-C FAIRE enrichment from HiCoP silica-column purification of protein-free sonicated contact fragments.','Physical selection boundary retained; no exclusiveaccessiblecontact specificity claimed. OCEAN-C originalunread; comparison qualified to definingHiCoP account, no separateCoP-only count.'))
+ g.add_source_item(SourceItem('selection_boundary','Main67–71/Fig1/3 distinguishes OCEAN-C FAIRE enrichment from HiCoP silica-column purification of protein-free sonicated contact fragments.','Physical selection boundary retained; no exclusiveaccessiblecontact specificity claimed. OCEAN-C is a separate organic-extraction workflow. Its adapter and PCR procedure is not inherited.'))
  g.add_source_item(SourceItem('branch_scope','SelectedHiCoPMethods143: NovaSeqPE150/13–19PCRcycles/0.55–0.75xbeads.','PrecedingCoP-seqNGSsection Tn5/5cycleqPCR/HiSeq alternatives not merged; no actualHiCoPqPCRaliquot orTn5addition invented.'))
  b.op('mboi_digest','Cut cross-linked chromatin with MboI',(b.inp('mboi','ActualMboI enzyme',K.CATALYST,R.CATALYST),),kind=S.DIGESTION)
- supplies=g.input('fill_supplies','Aggregate actual source fill-in supplies; number/stockpackaging/doses unassembled',K.MOLECULAR)
- pol=g.product('fill_polymerase','Actual polymerase catalyst class performing sourcefill-in; identity/dose unassembled',K.CATALYST)
- bio=g.product('biotin_dctp','Actual source biotin-labelled dCTP nucleotide contributor; attachment atom/linker unassigned',K.MOLECULAR,chemical_state={'nucleotide':'biotin-labelled dCTP','meaning':'Affinity handle; not sampleindex/UMI','attachment':'Source name alone does not define exact modified atom/linker'})
- other=g.product('fill_other','Other actual fill-in molecular supplies; exactNTmix/buffers unassembled',K.MOLECULAR)
+ supplies=g.input('fill_supplies','Fill-in supplies: biotin-dCTP (Zhang et al.) with polymerase and unlabelled dNTPs following the cited Hi-C fill-in (Rao et al. 2014 step 14)',K.MOLECULAR,source=RAO_FILL_IN)
+ pol=g.product('fill_polymerase','INFERRED — Klenow fragment (DNA polymerase I large fragment), as in the cited Rao et al. 2014 fill-in; Zhang et al. do not name the polymerase',K.CATALYST,inferred=True,source=RAO_FILL_IN)
+ bio=g.product('biotin_dctp','Biotin-labelled dCTP (Zhang et al.; catalogue product and linker length not stated)',K.MOLECULAR,chemical_state={'nucleotide':'biotin-labelled dCTP','meaning':'Affinity handle; not sampleindex/UMI','attachment':'Source name alone does not define exact modified atom/linker'})
+ other=g.product('fill_other','INFERRED — unlabelled dATP, dGTP and dTTP, as in the cited Rao et al. 2014 fill-in with the biotin label moved to dCTP',K.MOLECULAR,inferred=True,source=RAO_FILL_IN)
  g.react('fill_inventory','Component inventory view, not documented premix or extra fresh doses',S.GENERIC,((supplies,R.TEMPLATE),),(pol,bio,other),changes_molecule=False)
  b.op('fill', 'INFERRED — fill MboI ends using biotin-dCTP',
       ((pol,R.CATALYST),(bio,R.STRUCTURAL),(other,R.STRUCTURAL)), kind=S.EXTENSION,
@@ -171,61 +189,60 @@ def protocol_graph():
  b.clean("tail_wash", "Magnetically recover the dA-tailed bead-associated DNA and wash",
          state=tailed.state)
  stock = Scene()
- stock.strand("HiCoP adapter", [role("Ordered adapter strands and terminal chemistry unassigned")])
+ tip = Segment("Compatible 3′ dT", "T", inferred=True)
+ stock.strand("Adapter candidate", (role("Adapter body (kit not named by Zhang et al.)"), tip),
+              label="Compatible TruSeq donor window")
+ stock.ligation_end("Adapter candidate", tip.name, kind="cohesive",
+                    polarity="3-prime", owner="adapter")
  ligation_source = "Zhang et al., Published HiCoP Methods, HiCoP procedure line 143"
- ad = g.input("adapters", "Adapter stock used for HiCoP; exact members unassigned",
-              K.ADAPTER, state=stock, source=ligation_source)
+ ad = g.input("adapters", "Adapter stock used for HiCoP; full orders open",
+              K.ADAPTER, state=stock, source=READ_THROUGH_SOURCE)
  ligation = g.input("adapter_ligation_supplies", "HiCoP adapter joining supplies",
                     K.MOLECULAR)
  tailing_view = b.x.state
  contact_body = tailing_view.strands["top"].segs[:-1]
- ligated_scene = Scene()
- for strand in ("top", "bottom"):
-  inherited = tailing_view.strands[strand].segs
-  arms = tuple(role(f"{strand} adapter arm at the {end} side", inferred=True)
-               for end in ("5′", "3′"))
-  parts = (arms[0], *inherited, arms[1])
-  label = "INFERRED — adapter-bearing contact fragment retaining the end-prep dA"
-  if strand == "top":
-   ligated_scene.strand(strand, parts, label=label)
-  else:
-   ligated_scene.anneal(strand, parts, to="top",
-                        pair=(inherited[1].name, contact_body[1].name),
-                        unpaired=tuple(part.name for part in parts if part.is_role_token())
-                                 + (inherited[-1].name,),
-                        label=label)
+ left_dT = Segment("dT beside the left genomic flank", revcomp(tailing_view.strands["bottom"].segs[-1].top),
+                   "r1", inferred=True)
+ right_dA = tailing_view.strands["top"].segs[-1]
+ left_stem = Segment("Inferred proximal Read 1 arm", TRUSEQ_READ1[-13:-1], "r1", inferred=True)
+ right_stem = Segment("Inferred proximal Read 2 arm", READ2_BINDING[1:13], "r2", inferred=True)
+ ligated_parts = (role("Distal left adapter arm"), left_stem, left_dT, *contact_body,
+                  right_dA, right_stem, role("Distal right adapter arm"))
+ ligated_scene = Scene.duplex(
+     ligated_parts, label="Inferred contact DNA with compatible proximal adapter stems",
+     unpaired=tuple(part.name + "'" for part in ligated_parts if part.is_role_token()),
+ )
  ligated_scene.mark("top", contact_body[1].name, "Retained biotin-bearing contact region")
- ligated_scene.note("top", "The end-prep dA nucleotides remain within the adapter-bearing example. "
-                    "The native donor arms and sealed bonds are unresolved.")
- ligated = g.product("adapter_ligation_product", "adapter-bearing PCR precursor",
-                     K.MOLECULAR, state=ligated_scene)
- g.react("adapter_ligation", "Add adapters to the prepared DNA fragments", S.LIGATION,
-         ((b.x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligation, R.STRUCTURAL)),
-         (ligated,), geometry=adapter_geometry(b.x.state, ad.state), source=ligation_source)
+ ligated_scene.note("top", "Compatible local geometry follows the source dA treatment "
+                    "and the matched read-through. Zhang et al. do not name the adapter kit.")
+ ligated = g.product("adapter_ligation_product", "Adapter-bearing PCR precursor",
+                     K.MOLECULAR, state=ligated_scene, inferred=True, source=READ_THROUGH_SOURCE)
+ g.react("adapter_ligation", "Ligate adapters to the prepared DNA fragments", S.LIGATION,
+         ((b.x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligation, R.STRUCTURAL)), (ligated,),
+         geometry=adapter_geometry(b.x.state, ad.state), source=ligation_source)
  b.x = ligated
- pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
- f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
- g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
+ pcr=g.input('pcr_supplies','PCR supplies (Zhang et al.: "Illumina primers"; polymerase and kit not named)',K.MOLECULAR)
+ f=g.product('pcr_forward','Forward Illumina PCR primer (sequence not printed by Zhang et al.)',K.OLIGO);r=g.product('pcr_reverse','Reverse Illumina PCR primer (sequence not printed by Zhang et al.)',K.OLIGO);cat=g.product('pcr_enzyme','PCR polymerase (not named by Zhang et al.)',K.CATALYST);nt=g.product('pcr_nt','dNTPs for PCR',K.MOLECULAR);buff=g.product('pcr_other','PCR buffer',K.MOLECULAR)
+ g.react('pcr_inventory','PCR components from the same supplies',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
  cycle_program=g.input('hicop_pcr_cycles','13–19 amplification cycles; sample-specific count open',
                        K.CONDITION,source=ligation_source)
- copied_contact = Scene()
- parent_top = b.x.state.strands["top"].segs
- parent_bottom = b.x.state.strands["bottom"].segs
- copied_left = Segment("copied opposite dA", revcomp(parent_bottom[-2].top), inferred=True)
- copied_top = (parent_top[0], copied_left, *parent_top[1:])
- core = contact_body[1]
- copied_contact.strand("top", copied_top,
-                       label="INFERRED — adapter-bearing amplification product")
- opposite = complement_segments(copied_top)
- copied_contact.anneal("bottom", opposite, to="top", pair=(core.name + "'", core.name),
-                       unpaired=tuple(part.name for part in opposite if part.is_role_token()),
-                       label="Inferred complementary copy")
- copied_contact.note("top", "The end-prep dA and the complement of the opposite dA "
-                     "lie inside the selected copy. Complete terminal arms remain unresolved.")
- b.op('pcr','Amplify the adapter-bearing contact DNA',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=copied_contact,geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
-                       'The selected Illumina primer and adaptor bodies remain unresolved. '
-                       'Rao step 60 is a distinct preparation rather than an assignment of these sites.'),
-      source='Published HiCoP Methods, HiCoP procedure line 143')
+ # Carry the observed proximal adapter regions and contact fragment from
+ # the ligated precursor. Raw read-through scopes the inferred distal arms
+ # and index to this deposited run; it does not identify the PCR oligo orders.
+ _, proximal_left, retained_dT, flank_a, core, flank_b, retained_dA, proximal_right, _ = (
+     b.x.state.strands["top"].segs
+ )
+ copied_contact = Construct((
+     Segment("P5 region", TRUSEQ_P5_FULL[:-len(TRUSEQ_READ1)], "p5", inferred=True),
+     Segment("Read 1 primer region", TRUSEQ_READ1[:-13], "r1", inferred=True),
+     proximal_left, retained_dT, flank_a, core, flank_b, retained_dA, proximal_right,
+     Segment("Read 2 primer region", READ2_BINDING[13:], "r2", inferred=True),
+     Segment("Sample index", RUN_INDEX, "cbc", inferred=True,
+             feature=feature("hicop_sample_index", "sample_index", "fixed")),
+     Segment("P7 complement", P7_RC, "p7", inferred=True),
+ ), name="Inferred K562-HiCoP2 library")
+ b.op('pcr','Amplify the adapter-bearing contact DNA',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=copied_contact,geometry=PCRGeometry.unavailable(b.x.state,reason=PCR_PRIMER_EXCEPTIONS["pcr"]),
+      source=ligation_source + "; " + READ_THROUGH_SOURCE)
  size = g.input('size_beads', '0.55–0.75× VAHTS DNA Clean beads', K.SELECTION)
  selected = g.product('size_select_kept', 'Recovered size-selected PCR library', K.MOLECULAR,state=b.x.state)
  excluded = g.product('size_select_excluded', 'Material outside the recovered size fraction', K.WASTE)
@@ -247,7 +264,7 @@ def protocol_graph():
  g.declare_reviewed_scope((fluorometer.id,'measure_final_library'),qc_source)
  b.x = retained
  b.aliquot('loading_allocation','Actualsequencingloadingallocation;amountunassigned')
- b.library('hicop','ActualHiCoPlibrary','IlluminaNovaSeq',{'Read 1':150,'Read 2':150})
+ b.library('hicop','Size-selected HiCoP library','Illumina NovaSeq',{'Read 1':150,'Read 2':150})
  return _publication_coverage(g)
 
 def selftest():
@@ -278,6 +295,17 @@ def selftest():
  c('SourceintendedAendretainedwithoutknownadapter',[(e.owner,e.polarity)for e in intended_atail_scene().ligation_ends],[('substrate','3-prime'), ('substrate','3-prime')])
  c("PCR geometry uses the adapter-ligation product",
    g.steps["pcr"].geometry.template is g.materials["adapter_ligation_product"].state, True)
+ library = g.materials["hicop_library"].state
+ plan = g.sequencing["hicop_library"]
+ c("The retained PCR molecule is the sequencing library",
+   plan.library is g.materials["pcr_product"].state and plan.library is library, True)
+ c("Both reconstructed arms carry their observed bases and surround the MboI contact",
+   (library.top().startswith(TRUSEQ_P5_FULL),
+    library.top().endswith(READ2_BINDING + RUN_INDEX + P7_RC),
+    "GATCGATC" in library.top()), (True, True, True))
+ c("Read 1 and Read 2 enter opposite ends of the retained contact fragment",
+   tuple((site.strand, site.free5) for site in (locate(library, primer) for primer in plan.primers)),
+   (("bottom", 0), ("top", 0)))
  c('Occupiedsubstrateviewinferredbydefault',all(seg.inferred for st in intended_atail_scene().strands.values() for seg in st.segs),True)
  c('Publication graph validates with declared limitations',g.publication_problems(),[]);c.report()
 
@@ -339,29 +367,27 @@ def contact_class(kind, *, sides=('A', 'B')):
 
 
 def render_page():
-    import seqprimers as sp
     from page import head, caveat
-    from chemdraw import panel
-    from protocol_views import assemble_page
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     g = protocol_graph()
     plan = g.sequencing['hicop_library']
-    readout = sp.read_spec_table(
-        (sp.read_spec(role, plan.read_lengths[role], 'Genomic sequence for paired contact alignment', 'include')
-         for role in plan.acquired_roles),
-        'The published HiCoP procedure uses NovaSeq paired-end sequencing. Exact read-primer sites and index acquisition remain open.',
-    )
+    readout = SequencingReadout(
+        'hicop_library',
+        caption='Inferred retained K562-HiCoP2 library (SRR10982079)',
+        note='Mate read-through supports the two arms and the six-base TGACCA interval. '
+             'The HiCoP method reports paired 150-base NovaSeq reads.',
+        reads=(
+            SourceRead('Read 1', plan.read_lengths['Read 1'], 'Genomic sequence from one fragment end', 'include'),
+            SourceRead('Read 2', plan.read_lengths['Read 2'], 'Genomic sequence from the opposite fragment end', 'include'),
+        ),
+    ).render(g)
     return assemble_page(g, [
         head('HiCoP — column-selected accessible chromatin contacts'),
         '<main class="wrap" data-protocol-complete="true"><h1>HiCoP</h1>'
         '<p>HiCoP combines contact ligation with silica-column enrichment of protein-free chromatin fragments.</p>'
-        '<p><a href="https://doi.org/10.1186/s13072-020-00348-6">Zhang et al., Epigenetics &amp; Chromatin (2020)</a> · <a href="01_hicop.html">Research note and evidence scope</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        readout,
-        '<p>For the published K562 library, the two 150-base mates identify genomic partners for contact calling. '
-        'The separate one-dimensional accessibility analysis uses single-end BAM '
-        'records derived from those same paired alignments.</p>',
-        panel(g.materials['hicop_library'].state.rows(), caption='INFERRED — retained DNA represented around a conditional MboI join. Complete genomic ends and occupied library arms remain open.'),
+        '<p><a href="https://doi.org/10.1186/s13072-020-00348-6">Zhang et al., Epigenetics &amp; Chromatin (2020)</a> · '
+        '<a href="01_hicop.html">Research note and evidence scope</a> · <a href="#sequencing-readout">Sequencing readout</a></p>',
         caveat('Silica-column selection takes place before crosslink reversal. Biotin affinity and column enrichment leave possible nonspecific products.'),
         '<h2>How the reads are built</h2>',
         '<p>MboI digest and fill-in place the biotin handle before proximity ligation. After shearing, '
@@ -375,12 +401,16 @@ def render_page():
                         ('column_bound', 'column_input'),
                         ('biotin_bound', 'dna_qc_remainder'),
                         ('tailed_contacts', 'repair_wash_kept'),
-                        ('pcr_product', 'tail_wash_kept'),
+                        ('adapter_ligation_product', 'tail_wash_kept'),
+                        ('pcr_product', 'adapter_ligation_product'),
                         ('size_select_kept', 'pcr_product')),
         ),
-        '<details><summary>Conditional adapter contact and source scope</summary>',
-        panel(conditional_adapter_contact(g.steps['adapter_ligation'].geometry.scenes[0]).rows(),
-              caption='INFERRED — intended 3′ dA ends and a conditional compatible donor'),
+        readout,
+        '<details><summary>Read evidence and source scope</summary>',
+        '<p>The inferred library matches phased read-through in the sampled '
+        '<a href="https://www.ebi.ac.uk/ena/browser/view/SRR10982079">K562-HiCoP2 archive</a>. '
+        'The two biological reads support the arrangement in this library. '
+        'Zhang et al. do not name the adapter kit or print the PCR primers, so reads cannot show whether the index came from the adapter or from PCR.</p>',
         '<p>The upstream fixation allocation remains open. Rao et al. Extended Experimental Procedures steps 42–51 supply end repair and dA tailing only. '
         'The preceding CoP-only accessibility, Tn5, HiSeq and qPCR procedures describe a separate route.</p></details>',
         '</main>',

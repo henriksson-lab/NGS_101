@@ -6,20 +6,20 @@ from copy import deepcopy
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
+from illumina import P5, P7, TRUSEQ_READ2
 import seqprimers as sp
-SEQ_PRIMERS=()
-ACQUIRED_ROLES=()
-SEQUENCING_INTRO=''
-SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
-SEQUENCING_ENDING=("Read 1 can continue from the small-RNA insert into the right-hand trimming interval. "
-                  "In paired-end sequencing, Read 2 can read through into the opposite interval on the other strand. "
-                  "The trimming intervals establish these local orientations. Exact primer sites remain unassigned.")
-CAVEAT='The amplified library shows the two read-through intervals specified in the kit guide. Full adapter and splint orders, primer binding sites and index placement remain open. The read-length recommendation describes a possible run.'
-SHOW_READ_CONTENT=False
+CAVEAT=('The two trimming intervals and the named LV UDI sets support the inferred Illumina library ends. '
+        'The 21 insert-proximal bases of each adapter are inferred from the printed trim motifs and the '
+        'Maguire 2020 predecessor 3′ adapter. NEB does not print the kit adapter ends, the randomized '
+        'splint or the ordered UDI oligos.')
+PCR_PRIMER_EXCEPTIONS = {
+    'pcr': 'E3420 v2.0_5/26 §7.1 names the premixed NEBNext LV UDI pair. '
+           'LV UDI manual v2.0_6/26 §3 gives the index reads. These documents '
+           'leave the full PCR primer orders and native first-copy contacts unresolved.',
+}
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
 def ss(label,parts):return molecule(label,tuple(parts))
-def endpoint(label,payload,left,right):return Construct((left,*payload,right),name=label)
 def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  reagent=g.input(key+'_selection',label,M.SELECTION)
  kept=g.product(key+'_retained','recovered '+template.label,kind,state=template.state if state is None else state)
@@ -58,7 +58,11 @@ def sequence(g,current,endpoint):
  g.mark_terminal(Terminal(
      assessed.id, Disposition.QC,
      'Dilute the analytical sample if needed for the instrument range; retain separate sequencing stock.'))
- g.sequence(lib,SequencingPlan(library=lib.state,limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(lib,SequencingPlan(
+     library=lib.state, primers=SEQUENCING_CONTACTS, acquisition='unspecified',
+     read_lengths={'Read 1': 56}, read_length_basis='recommended',
+     limitation='The vendor recommends a single 56-base read for typical inserts. '
+                'Longer and paired reads are options. The page has no executed run.'))
  return lib
 
 TITLE='NEBNext Low-bias Small RNA'
@@ -68,30 +72,68 @@ SUMMARY=('The recommended read reports the small-RNA insert and may continue int
          'The opening RNA comes from the earlier heat denaturation. The workflow retains the manual’s '
          'two adapter ligations and short-insert selection in route 8A.')
 MANUAL_TRIM={'Read 1':'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA','Read 2':'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'}
+# Insert-proximal adapter intervals (inferred).  The bases next to the insert in each
+# read-through motif are copied from the ligated adapter, not from a PCR primer tail.
+# 21 nt is the length of the 5′-phosphorylated DNA 3′ adapter printed by the cited
+# predecessor (Maguire et al. 2020, Supplementary Table S2 oligo 4), which equals the
+# first 21 bases of the E3420 Read 1 trim motif.  NEB states that the kit added
+# enhancements, so the commercial adapter ends beyond these intervals are not printed.
+ADAPTER_INTERVAL = 21
+MAGUIRE_3_ADAPTER = 'AGATCGGAAGAGCACACGTCT'
+ADAPTER3_TOP = MANUAL_TRIM['Read 1'][:ADAPTER_INTERVAL]
+ADAPTER5_END = revcomp(MANUAL_TRIM['Read 2'][:ADAPTER_INTERVAL])
+if ADAPTER3_TOP != MAGUIRE_3_ADAPTER:
+    raise ValueError('E3420 Read 1 trim no longer starts with the Maguire 3′ adapter')
+def adapter3_segment():
+ return Segment('3′ adapter, insert-proximal 21 nt', ADAPTER3_TOP, inferred=True,
+                note='INFERRED — first 21 nt of the E3420 Read 1 trim motif; identical to the '
+                     'Maguire 2020 3′ adapter. Kit 3′ end and activation not printed.')
+def adapter5_segment():
+ return Segment('5′ adapter, insert-proximal 21 nt', ADAPTER5_END, inferred=True,
+                note='INFERRED — reverse complement of the first 21 nt of the E3420 Read 2 trim '
+                     'motif. Kit 5′ extent and RNA/DNA composition not printed.')
+def splint_segments():
+ return [Segment('splint region paired to the 3′ adapter', revcomp(ADAPTER3_TOP), inferred=True,
+                 note='INFERRED — NEB FAQ: this bottom strand becomes the RT primer, so it pairs '
+                      'with the 3′ adapter.'),
+         Segment('randomized splint overhang', 'N' * 6, placeholder=True, inferred=True,
+                 note='Kit length, cleavable residue and 3′ block not printed; Maguire 2020 used '
+                      'dU + N6 + 3′ inverted dT.')]
 INPUT=ss('eligible small RNA',(role('native smallRNA less than120nt'),))
 INPUT.strands['molecule'].mod5='p';INPUT.strands['molecule'].mod3='OH'
 INPUT.ligation_end('molecule', INPUT.strands['molecule'].segs[0].name,
                    kind='single-strand', polarity='3-prime', owner='substrate',
                    text='Eligible RNA 3′ hydroxyl')
 INPUT.note('molecule','Native RNA supplies the known 3′ hydroxyl; the first adapter contact remains open.')
-LEFT=role('native LV UDI end A; exemplar i5 width eight, member/placement unassigned',molecular_feature=I5)
-RIGHT=role('native LV UDI end B; exemplar i7 width eight, member/placement unassigned',molecular_feature=I7)
-FINAL_LIBRARY = endpoint("Low-bias Small RNA 8A library, Read 1 strand orientation", (
+FINAL_LIBRARY = Construct((
+    Segment("P5", P5, "p5", inferred=True),
+    Segment("LV UDI i5", "N" * 8, "cbc", placeholder=True, inferred=True, feature=I5),
+    role("possible bases between i5 and Read 1"),
     Segment("Read 2 read-through interval on the opposite strand",
             revcomp(MANUAL_TRIM["Read 2"]), inferred=True),
     role("copied small RNA insert"),
     Segment("Read 1 read-through interval", MANUAL_TRIM["Read 1"], inferred=True),
-), LEFT, RIGHT)
-FINAL_CAPTION='INFERRED library intervals from the two manual-specified trimming sequences. The remaining adapter sequences and exact index member remain open.'
-READ_SPECS=(sp.read_spec('Read 1', '56 (recommendation)',
-                         'Small RNA insert, with adapter read-through for short inserts', 'include'),)
+    role("possible bases between Read 2 and i7"),
+    Segment("LV UDI i7", "N" * 8, "cbc", placeholder=True, inferred=True, feature=I7),
+    Segment("P7 complement", revcomp(P7), "p7", inferred=True),
+), name="Inferred Low-bias Small RNA 8A library with LV UDI termini")
+FINAL_CAPTION = "INFERRED — E3420 short-insert library with standard dual-index termini"
+SEQUENCING_CONTACTS = (
+    sp.TRUSEQ["R1"],
+    sp.custom("Read 2", "TruSeq Read 2 contact in the printed trim interval", TRUSEQ_READ2[1:],
+              "NEB E3420 v2.0_5/26, Sequencing and Data Processing, printed p. 11",
+              "The printed interval establishes 32 bases. The primer’s outermost 5′ base is outside that interval."),
+)
 
 def three_prime_product(substrate):
  insert, = substrate.strands['molecule'].segs
- adapter = role('native 3′ adapter; exact strand and bond unassigned')
+ adapter = adapter3_segment()
  sc = molecule('source RNA with linked 3′ adapter', (insert, adapter),
                junctions=((insert.name, adapter.name, 'Reported 3′ attachment'),))
  sc.strands['molecule'].mod5 = substrate.strands['molecule'].mod5
+ splint = splint_segments()
+ sc.anneal('splint', splint, to='molecule', pair=(splint[0].name, adapter.name),
+           unpaired=(splint[1].name,), label='INFERRED splint strand of the 3′ adapter')
  sc.ligation_end('molecule', insert.name, kind='splinted',
                  polarity='5-prime', owner='substrate', text='RNA 5′ phosphate')
  return sc
@@ -99,17 +141,28 @@ def three_prime_product(substrate):
 
 def dual_adapter_product(substrate):
  insert, adapter3 = substrate.strands['molecule'].segs
- adapter5 = role('native 5′ adapter; randomized-splint junction unassigned')
+ adapter5 = adapter5_segment()
  return molecule('source RNA with linked 5′ and 3′ adapter regions',
                  (adapter5, insert, adapter3),
                  junctions=((adapter5.name, insert.name, 'Reported 5′ attachment'),
                             (insert.name, adapter3.name, 'Previously joined 3′ region')))
 
 
+def rt_primer_state():
+ sc = Scene()
+ sc.strand('primer', [Segment('RT primer from the 3′-adapter splint', revcomp(ADAPTER3_TOP)[:-1],
+                              inferred=True)],
+           label='INFERRED — splint remainder after enzymatic modification; kit 3′ terminus not printed')
+ return sc
+
+
 def cdna_state(template):
  sc = deepcopy(template)
- sc.note('molecule', 'RNA template retained. Connectivity to the modified 3′ adapter priming moiety is unresolved.')
- sc.strand('cDNA',[role('generated3-adapter-derived RT primer'),role('antisense copy of smallRNA'),role('native copied5-adapter boundary')],label='ssDNA extension class; free/tethered primer topology unassigned; not completed library')
+ template_segs = sc.strands['molecule'].segs
+ copy = complement_segments(template_segs)
+ sc.anneal('cDNA', copy, to='molecule', pair=(copy[0].name, template_segs[-1].name), unpaired=(copy[1].name,),
+           label='INFERRED first-strand cDNA primed by the 3′-adapter splint remainder')
+ sc.note('cDNA', 'Whether the primer stays tethered to the template during RT is not printed.')
  return sc
 
 
@@ -119,10 +172,12 @@ def protocol_graph():
  heat=g.input('heat','§1 RNA denaturation; native reaction preparation',M.CONDITION)
  melted=g.product('melted','denatured eligible RNA',M.MOLECULAR,state=INPUT)
  g.react('denature','RNA denaturation §1',K.THERMAL_TREATMENT,((rna,I.TEMPLATE),(heat,I.CONDITION)),(melted,),changes_molecule=False)
- donor_3 = role('commercial 3′ adapter; full strand and activation unresolved')
- adapter3_view = ss('native 3′ adapter', (donor_3,))
- adapter3_view.note('molecule', 'Its 5′ end joins the RNA 3′ hydroxyl in the productive junction. '
-                    'Exact adapter chemistry remains unresolved.')
+ adapter3_view = Scene()
+ top3 = adapter3_segment(); splint3 = splint_segments()
+ adapter3_view.strand('molecule', [top3], label='INFERRED NEBNext LB 3′ adapter')
+ adapter3_view.anneal('splint', splint3, to='molecule', pair=(splint3[0].name, top3.name),
+                      unpaired=(splint3[1].name,))
+ adapter3_view.note('molecule', 'Its 5′ end joins the RNA 3′ hydroxyl. Kit 5′ activation is not printed.')
  a3=g.input('adapter3','1 µL prepared NEBNext LB 3′ adapter; dilution depends on input',M.ADAPTER,
             state=adapter3_view)
  l3=g.input('ligase3','NEBNextLB3-prime ligase',M.CATALYST)
@@ -138,10 +193,9 @@ def protocol_graph():
  processed=g.product('processed','ligated RNA after enzyme processing',M.MOLECULAR,state=three.state)
  debris=g.product('processed_adapter','enzymatically processed excess adapter products',M.MOLECULAR)
  g.react('process_adapter','Enzymatically process excess adapter §3',K.DIGESTION,((three,I.TEMPLATE),(free,I.TEMPLATE),(nuc,I.CATALYST)),(processed,debris))
- acceptor_5 = role('commercial 5′ adapter; full strand and splint register unresolved')
- adapter5_view = ss('native 5′ adapter', (acceptor_5,))
- adapter5_view.note('molecule', 'Its 3′ end joins the retained RNA 5′ phosphate in the productive junction. '
-                    'Exact adapter chemistry and splint contacts remain unresolved.')
+ adapter5_view = ss('INFERRED NEBNext LB 5′ adapter', (adapter5_segment(),))
+ adapter5_view.note('molecule', 'Its 3′ end joins the retained RNA 5′ phosphate. '
+                    'The kit 5′-adapter splint is not printed.')
  a5=g.input('adapter5','nativeLB5-prime adapter',M.ADAPTER,state=adapter5_view)
  l5=g.input('ligase5','NEBNext LB 5′ ligase',M.CATALYST)
  atp5=g.input('ligation5_atp','ATP for 5′ adapter ligation',M.MOLECULAR,source=SOURCE+' §4.2')
@@ -151,7 +205,7 @@ def protocol_graph():
  g.declare_reviewed_scope((ligation5_program.id,), SOURCE+' §4.4')
  dual=g.product('dual','both adapters on target RNA',M.MOLECULAR,state=dual_adapter_product(processed.state))
  carried_debris=g.product('adapter_products_after_ligation','Processed excess adapter products remain in the ligation mixture',M.MOLECULAR)
- generated=g.product('generated_rt_primer','RT priming contribution modified from the previously ligated 3′ adapter in the same reaction; topology open',M.OLIGO,state=ss('native priming component; topology unassigned',(role('3-adapter-derived RT priming moiety; chemistry/connectivity unassigned'),)))
+ generated=g.product('generated_rt_primer','RT priming contribution modified from the previously ligated 3′ adapter in the same reaction; topology open',M.OLIGO,state=rt_primer_state())
  g.react('ligate5','Ligate the 5′ adapter and generate the RT priming contribution (§4, Fig. 1)',K.LIGATION,
      ((processed,I.TEMPLATE),(debris,I.TEMPLATE),(a5,I.STRUCTURAL),(l5,I.CATALYST),
       (atp5,I.STRUCTURAL),(enhancer5,I.CONDITION),(ligation5_program,I.CONDITION)),
@@ -201,7 +255,7 @@ def protocol_graph():
  g.declare_reviewed_scope((pair.id, 'index_primer_components'), primer_source)
  pol = g.input('polymerase', '25 µL NEBNext Ultra II Q5 PCR Master Mix',
                M.CATALYST, source=SOURCE + ' §7.1')
- amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'INFERRED read-through intervals — amplify size-selected cDNA with LV UDI primers (9–22 cycles by input, §7)',f,r,pol)
+ amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'Amplify size-selected cDNA with the LV UDI pair (§7)',f,r,pol)
  for name, value in (('i5 forward-workflow', 'CCTTTCAC'), ('i7 expected read', 'TCTTGTTT')):
   indexed = Segment('E3390 A1 ' + name, value,
                     feature=feature('low_bias_e3390_a1_' + name[:2], 'sample_index', 'fixed'))

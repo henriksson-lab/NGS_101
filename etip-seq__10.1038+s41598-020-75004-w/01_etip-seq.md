@@ -111,3 +111,20 @@ sample indexes remain unassigned.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7596052/) ·
 [ENA run DRR155003](https://www.ebi.ac.uk/ena/browser/view/DRR155003) ·
 [SRA run statistics](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=DRR155003&rettype=full&retmode=xml)
+
+## eTIPb sequencing adaptor and library ends — 2026-12-21
+
+Sources read: published Methods lines 170 and 176, Illumina TruSeq DNA Sample Preparation
+Guide 15026486 Rev. C (pp. 67 and 103) and the DRR155003 run record.
+
+🟢 The eTIPb Methods ligate a "paired-end sequencing adaptor" and amplify for 15 cycles with
+the Illumina "PCR primer cocktail and PCR master mix". The same study prepares eTIPa with the
+TruSeq DNA LT kit.
+
+🟡 Under the standard vendor chemistry rule (2026-12-20), the schematic draws the adaptor as
+the TruSeq indexed adapter with a single 3′ T and the amplified library with the full TruSeq
+arms, P5 and P7. The recurring Read 1 read-through in DRR155003 matches the TruSeq index
+adapter, which supports this choice. The read primers are the TruSeq Read 1 and Read 2
+primers. Illumina does not print the PCR Primer Cocktail oligos, so the PCR records that
+limit instead of primer sequences. The index member and whether an index read was acquired
+remain open; the genomic arms are placeholders.

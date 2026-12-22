@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRStrandContact, StrandPCRGeometry, PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_handoff import export_material
 from protocol_graph import DetailView, Disposition, Highlight, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -141,7 +141,7 @@ def _index_amplification(graph, native, forward, reverse, polymerase, cdna_yield
     if revcomp(INDEX_I7_SUFFIX) in short_copy.chemical_state.top():
         raise ValueError("The starter copied from the short arm must lack the full i7 footprint")
     graph.mark_terminal(Terminal(short_copy.id, Disposition.UNRESOLVED,
-                      "This first copy ends before the full i7 primer site; its later fate in the PCR mixture is unassigned."))
+                      "Its 3′ end lacks the full i7 primer site, so the model copies it no further; the guide does not describe this by-product."))
     first_i7 = _index_copy(graph, "index_i7_first", top, reverse, polymerase, len(INDEX_I7_SUFFIX),
                            "INFERRED — i7 copies the native long-arm strand",
                            location + " gives the full i7 footprint on the native long-arm strand.")
@@ -168,7 +168,7 @@ def _index_amplification(graph, native, forward, reverse, polymerase, cdna_yield
                     PCRPrimer(reverse.label, reverse.state.top(), len(INDEX_I7_SUFFIX)),
                     statement=location + " supports inward primer binding on the derived indexed duplex."))
     graph.annotate(DetailView(short_copy.id, "First copy from the short adapter strand",
-                       "INFERRED — i5 installs its tail on this strand. The copied short adapter stem lacks the full i7 footprint. The strand’s later fate in the PCR mixture remains unassigned."))
+                       "INFERRED — i5 installs its tail on this strand. The copied short adapter stem lacks the full i7 footprint, so no primer in the mix can copy this strand to completion."))
     return indexed
 
 
@@ -230,7 +230,7 @@ def protocol_graph():
     permeabilization=g.input("permeabilization","Rev F tissue permeabilization",MaterialKind.CONDITION)
     released=g.product("released_rna","locally released RNA",MaterialKind.MOLECULAR,state=molecule("RNA",(role("transcript"),role("poly(A)"))))
     g.react("permeabilize","Permeabilize tissue over the array",StepKind.EXTRACTION,((tissue,InputRole.TEMPLATE),(permeabilization,InputRole.CONDITION)),(released,))
-    surface=g.input("surface_oligo","source slide-primer pattern; attachment chemistry unassigned",MaterialKind.OLIGO,
+    surface=g.input("surface_oligo","Slide capture primer, attached at its Read 1 end (10x does not disclose the attachment chemistry)",MaterialKind.OLIGO,
                     state=molecule("capture primer",tuple(capture_parts())),source=SOURCE+" Appendix p70")
     tso=g.input("tso","PN-3000228 template-switch oligo",MaterialKind.OLIGO,state=tso_state(),source=SOURCE+" Appendix p70")
     rt=g.input("rt","on-slide reverse transcription mix",MaterialKind.CATALYST)
@@ -249,7 +249,7 @@ def protocol_graph():
                                  name="Inferred released second strand")
     second_state=molecule("INFERRED released second strand",tuple(second_reference))
     cdna=g.product("released_cdna","INFERRED second-strand cDNA transferred from slide",MaterialKind.MOLECULAR,
-                   state=second_state,inferred=True,source=SOURCE+" Step2.2 transfer; strand identity conditional on unassigned slide attachment")
+                   state=second_state,inferred=True,source=SOURCE+" Step2.2 transfer; overview figure draws the capture strand on the slide, so the transferred strand is inferred to be the second strand")
     residue=g.product("slide_residue","discarded slide and retained material",MaterialKind.WASTE)
     g.react("denature","INFERRED released strand — denature and transfer cDNA",StepKind.STRAND_SEPARATION,
             ((duplex,InputRole.TEMPLATE),(koh,InputRole.CONDITION)),(cdna,residue))
@@ -327,7 +327,7 @@ def protocol_graph():
              (qpcr_program, InputRole.CONDITION), (qpcr_allocation, InputRole.CONDITION)), (qpcr_product,), source=SOURCE + " Step 3.1",
             geometry=PCRGeometry.unavailable(
                 qc.state, reason="The guide gives the same PN-2000089 primer mix for this assay. "
-                                 "The released strand and native first-copy geometry remain conditional."))
+                                 "The first-copy contact on the inferred released strand is shown with the sampling step."))
     assessed = g.product("qpcr_assessment", "Analytical qPCR readout", MaterialKind.QC)
     cycles = g.product("wta_cycle_count", "Production cycle count from the rounded Cq",
                        MaterialKind.CONDITION)
@@ -336,14 +336,16 @@ def protocol_graph():
             changes_molecule=False, source=SOURCE + " Steps 3.1–3.2")
     g.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical qPCR material from the sampled cDNA."))
     programme = g.input("wta_programme",
-                        "Rev F cDNA PCR programme in a nominal 100 µL reaction",
+                        "Rev F cDNA PCR programme in a nominal 100 µL reaction (~35 µL cDNA with 65 µL amplification mix)",
                         MaterialKind.CONDITION, source=wta_source)
     amp=g.product("amplified","amplified double-stranded spatial cDNA",MaterialKind.MOLECULAR,state=duplex_state,chemical_state={"stage":"amplified_full_length_cdna","polymer":"DNA","strandedness":"duplex_pattern","fragmented":False,"spatial_barcode_nt":16,"umi_nt":12,"sample_index_present":False})
-    g.react("wta","Amplify the retained ~35 µL cDNA with 65 µL amplification mix",StepKind.PCR,
+    g.react("wta","Amplify the retained cDNA with the prepared amplification mix",StepKind.PCR,
             ((main,InputRole.TEMPLATE),(wf,InputRole.STRUCTURAL),(wr,InputRole.STRUCTURAL),(wp,InputRole.CATALYST),(cycles,InputRole.CONDITION),
              (programme,InputRole.CONDITION)),(amp,),source=wta_source,
-            geometry=PCRGeometry.unavailable(main.state,reason="The actual template is the conditional transferred single strand. "
-                "Printed primer identities/scaffolds are known; native first-cycle geometry is not declared by substituting the amplified duplex."))
+            geometry=StrandPCRGeometry(main.state,(PCRStrandContact("molecule",wf.id,wf.state,len(CDNA_PCR_FORWARD)),),
+                "INFERRED: the forward primer pairs with the 3′ partial Read 1 complement of the transferred "
+                "second strand; the reverse primer then pairs with the copy of the TSO end, giving the printed duplex.",
+                template_id=main.id))
     g.declare_reviewed_scope((programme.id, "wta"), wta_source)
     clean=_cleanup(g,"cdna_cleanup",amp,"Step3.3 SPRIselect cleanup")
     cdna_qc_source = "10x CG000239 Rev F §3.4 and §§4.1, 4.5"
@@ -493,7 +495,7 @@ def protocol_graph():
         "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_index_well","inventory_visium_index","visium_forward","visium_reverse","visium_polymerase",
         "index_heat","index_denature","index_i5_short","index_i7_first","index_i5_second","index_i7_complete","visium_pcr",
         "index_size_select_beads","index_size_select","index_size_select_product"),SOURCE)
-    g.annotate(DetailView("reverse_transcribe","Slide-primer docking","Sequence pattern is printed; slide attachment chemistry remains unassigned.",state=capture_scene()))
+    g.annotate(DetailView("reverse_transcribe","Slide-primer docking","Sequence pattern is printed; the overview figure draws its Read 1 end on the slide. 10x does not disclose the attachment chemistry.",state=capture_scene()))
     g.require_publishable()
     export_material(g,'full_length_cdna_rev_f',clean,protocol='10x-visium-spatial-gene-expression',version='CG000239 Rev F',page='visium.html',source=SOURCE+' Step3.3, Appendix p70',limitation='Source-printed amplified duplex pattern before fragmentation. Native released-strand/PCR geometry is unresolved; spot/UMI/transcript members vary. This Rev F export is not substituted for the Rev A preparation cited by Spatial VDJ.')
     return g

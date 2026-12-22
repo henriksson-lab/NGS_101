@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
                       feature, panel, workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
+from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, SourceClaim, SourceCoverage, SourceDiscrepancy, MaterialKind as K,
                             DepositedReadLayout, InputRole as R, StepKind as S, SourceItem, SequencingPlan)
 from protocol_views import render_annotations
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -43,7 +43,10 @@ WT_DMS_READS = DepositedReadLayout('SRR955864', (('Read 1', 50),),
                                    'https://www.ncbi.nlm.nih.gov/sra/SRR955864')
 WT_CONTROL_READS = DepositedReadLayout('SRR955862', (('Read 1', 50),),
                                        'https://www.ncbi.nlm.nih.gov/sra/SRR955862')
-CORRECTION='Official corrigendum2019 DOI10.1261/rna.072405.119 changes originalMethods116 reversePCR arm TGTACTGG… to GTGACTGG…; model uses corrected value. Cached originalPMC main retains old arm; full correction file remains unretrieved, primarypublisher indexed correction text read.'
+CORRECTION=('Official 2019 corrigendum (DOI 10.1261/rna.072405.119) changes the reverse PCR arm from '
+            'TGTACTGG… to GTGACTGG…; the model uses the corrected value. The PMC3988572 archive copy retains '
+            'the original arm; the corrected publisher PDF (user-supplied 2026-12-20) prints the corrected arm '
+            'and carries the corrigendum page.')
 @dataclass(frozen=True)
 class NucleotideBlock:
     name:str
@@ -412,8 +415,21 @@ def graph_for_control(control='dms'):
     g.declare_reviewed_scope(('allocate_library_qc','tapestation','assess_library_qc','other_libraries',
                               'pool_libraries','hiseq','load_pool',loaded.id),acquisition_source)
     archived = ({'dms': (WT_DMS_READS,), 'none': (WT_CONTROL_READS,)}.get(control, ()))
-    g.sequence(loaded, SequencingPlan(acquisition='unspecified', deposited_reads=archived,
-        limitation='The published Methods identify HiSeq 2000. Acquired cycles and primer geometry remain open.'))
+    # Standard vendor chemistry (user decision 2026-12-20): the circularized RT primer
+    # supplies the complete TruSeq Read 1 site next to the RT stop, so the standard
+    # HiSeq Read 1 primer is drawn as inferred.
+    import seqprimers as sp
+    library = Construct(loaded.state.strands['top'].segs, name='Selected indexed Mod-seq copy')
+    read1 = sp.TRUSEQ['R1']
+    if sp.locate(library, read1, n=9, min_anneal=len(read1.seq)) is None:
+        raise ValueError('standard Read 1 no longer lands on the selected Mod-seq copy')
+    g.sequence(loaded, SequencingPlan(
+        library=library, primers=(read1,), acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'}, deposited_reads=archived,
+        limitation='The published Methods identify HiSeq 2000 but give no cycle count; the matched '
+                   'runs store one fixed 50-base read. The standard Read 1 primer is inferred from the '
+                   'TruSeq Read 1 site that the RT primer places next to the RT stop. Whether the '
+                   'six-base sample barcode was read as a separate index read is not reported.'))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
     g.declare_reviewed_scope((
         'cells', 'quench', 'quench_reagent', 'quench_conditions', 'harvest', 'harvest_condition',
@@ -432,9 +448,26 @@ def graph_for_control(control='dms'):
         'cdna_size_condition', 'cdna_size',
     ), 'Published Mod-seq Materials and Methods, Library preparation, PMC3988572 JATS lines 106–112; '
        'directly named reactions, recovery and RT steps with native kit details still open.')
+    g.annotate(SourceDiscrepancy(
+        'reverse', 'Reverse PCR primer arm corrected after publication',
+        (SourceClaim('Talkish et al. 2014, Materials and Methods (PMC3988572 archive copy)',
+                     'CAAGCAGAAGACGGCATACGAGAT-(6 nt barcode)-' + ORIGINAL_REVERSE_ARM),
+         SourceClaim('Corrigendum, RNA 25:840–856 (2019), DOI 10.1261/rna.072405.119, and the corrected online article',
+                     'CAAGCAGAAGACGGCATACGAGAT-(6 nt barcode)-' + CORRECTED_REVERSE_ARM)),
+        'The model uses the corrected arm.',
+        'The authors identify the original as a typographical error. The corrected arm matches the cited '
+        'Ingolia et al. 2012 primer and the standard TruSeq index-read site.',
+        'The six-base barcodes used for each sample are not printed.',
+        slot=AnnotationSlot.INTRO))
     g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry',
-        'The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. '
-        'The publisher archive and exact historical chemistry remain unresolved. The separate corrigendum was read.'))
+        'Reviewed 2026-12-20. The user supplied the corrected publisher PDF with the corrigendum page and '
+        'Supplemental Tables S1, S2 (replacement) and S3 (replacement); SuppFigLegends.docx was read earlier. '
+        'S1 lists total, 5′-adapter and Mod-stop read counts per sample, matching the modelled read classes; '
+        'S2 and S3 list DMS-dependent sites. None adds an oligo or reaction. The Mod-seeker python code is an '
+        'analysis implementation whose read handling (cutadapt trimming, 5′-adapter read removal, untemplated '
+        'base trimming) the published Data analysis section states; it is outside the library chemistry. '
+        'CircLigase, Phusion and HiSeq 2000 Read 1 are standard vendor chemistry.'))
+    g.cover_source_item(SourceCoverage('pending', 'modelled', 'loaded_library_pool'))
     return g
 
 def protocol_graph():return graph_for_control()
@@ -442,8 +475,6 @@ def protocol_graph():return graph_for_control()
 
 def render_page():
     from page import head
-    from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     plan = graph.sequencing['loaded_library_pool']
@@ -472,22 +503,18 @@ def render_page():
         state = graph.materials[key].state
         retained.react(action, state.rows(), name=action, note=caption)
 
+    from protocol_views import SequencingReadout
+    complete = not graph.publication_problems()
+    marker = ' data-protocol-complete="true"' if complete else ''
     return '\n'.join((
-        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
-        '<p><a href="01_mod_seq.html">Research notes</a></p>',
+        head(TITLE), f'<main class="wrap"{marker}><h1>{TITLE}</h1>',
+        '<p><a href="01_mod_seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<p>Mod-seq maps RNA accessibility by comparing reverse-transcription stops in '
-        'DMS-treated and untreated yeast samples.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 50, 'Map the cDNA endpoint to locate an RT stop', 'include'),
-        ), 'Fixed stored Read 1 length for the matched treated and untreated WT replicate 1 runs on HiSeq 2000.'),
-        '<p>The analysis shifts mapped starts one nucleotide toward the RNA 5′ end to nominate '
-        'modification sites. It filters residual reads that contain the 5′ linker. The library '
-        'carries a six-base sample barcode. Its acquisition and exact sequencing-primer placement remain open.</p>',
-        '<p>The selected PCR view uses the reverse primer from the <a href="https://doi.org/10.1261/rna.072405.119">'
-        'published correction</a>.</p>',
-        panel(graph.materials['loaded_library_pool'].state.rows(),
-              caption='INFERRED — conditional retained duplex with RNA-derived interval and six-base sample barcode'),
+        'DMS-treated and untreated yeast samples. The view follows one DMS-treated wild-type '
+        'yeast RNA fragment. The PCR view uses the reverse primer from the '
+        '<a href="https://doi.org/10.1261/rna.072405.119">published correction</a>.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From probed RNA to an indexed copy of its stop position</h2>',
         workflow_panel(retained),
         '<details><summary>Full yeast RNA and library preparation</summary>',
@@ -498,11 +525,17 @@ def render_page():
         '</details>',
         '<details><summary>Reverse-primer contact on the inferred first copy</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>',
-        '<details><summary>Matched stored read lengths</summary>',
-        deposited_read_layouts(plan),
-        f'<p>The matched untreated WT replicate 1 is <a href="{WT_CONTROL_READS.source_url}">'
-        f'{WT_CONTROL_READS.accession}</a>, which stores the same fixed 50-base Read 1.</p>',
-        '</details>',
+        SequencingReadout(
+            'loaded_library_pool',
+            caption='INFERRED — selected indexed copy with the standard Read 1 primer',
+            after_html=(
+                '<p>Read 1 starts at the cDNA end. For a DMS stop, the analysis shifts the mapped '
+                'start one nucleotide toward the RNA 5′ end to nominate the modified base. Reads that '
+                'contain the 5′ linker come from copies that ran to the fragment end and are removed. '
+                'The library carries a six-base sample barcode next to the reverse PCR primer.</p>'
+                f'<p>The matched untreated wild-type replicate 1 is <a href="{WT_CONTROL_READS.source_url}">'
+                f'{WT_CONTROL_READS.accession}</a>, which stores the same fixed 50-base Read 1.</p>'),
+        ).render(graph),
         '</main>',
     ))
 
@@ -537,5 +570,10 @@ def selftest():
     if have(c,p,label='sourceoligomodificationguard'):
         text=p.path.read_text();c('source printsNH2block andmixedDNA/RNA5linker','rAppCTGTAGGCACCATCAAT–NH2' in text and 'ATCGTaggcaccugaaa' in text,True)
         c('source prints twoC18backbonenodes','(SpC18)-CACTCA-(SpC18)' in text,True)
+    corrected=Source(sources_root()/'mod-seq__10.1261+rna.042218.113'/'user_modseq_RNA-2014-Talkish-713-20.pdf.txt','corrected publisher PDF with corrigendum')
+    if have(c,corrected,label='corrected publisher PDF'):
+        text=''.join(corrected.path.read_text().split())
+        c('Corrected publisher Methods print the corrected reverse arm',CORRECTED_REVERSE_ARM in text,True)
+    c('Supplement review leaves no publication hold',g.publication_problems(),[])
     c.report()
 if __name__=='__main__':selftest()

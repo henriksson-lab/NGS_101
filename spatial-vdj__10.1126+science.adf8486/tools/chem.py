@@ -78,10 +78,10 @@ def unknown_oligo(label,identifier=None):
     s=Scene();s.strand('source',[Segment(label,'[wholeorderingunassembled]',placeholder=True,feature=identifier)]);return s
 
 def pcr_supplies(b,key,label,primers,kapa=True):
-    g=b.g;stock=g.input(key+'_kapastock',('Actual KAPA HiFi HotStart ReadyMix2X KK2602 '+label)if kapa else('Actual indexPCR aggregate enzyme/NT/buffer supplies; identity/packaging/stockcounts unassigned '+label),K.MOLECULAR,chemical_state={'physical_stock':'One actual ReadyMix allocation per reaction; components copresent, no fresh separate additions'if kapa else'Aggregate actual indexPCR supplies; premix status/stockcounts/identities not assigned','volume':'25ul in source common pre/postcapture PCR; outer/inner stock volumes unassigned'if kapa else'IndexPCR supply volumes unassigned','packaging':'Named ReadyMix only, not assumed standalone buffer/enzyme additions'if kapa else'Not claimed to be a KAPAReadyMix or another namedkit'})
+    g=b.g;stock=g.input(key+'_kapastock',('Actual KAPA HiFi HotStart ReadyMix2X KK2602 '+label)if kapa else('KAPA HiFi HotStart ReadyMix KK2601 inherited from the cited Ståhl 2016 index PCR (ref. 6) '+label),K.MOLECULAR,chemical_state={'physical_stock':'One actual ReadyMix allocation per reaction; components copresent, no fresh separate additions'if kapa else'One KAPA HiFi HotStart ReadyMix allocation per index PCR, as in Ståhl 2016 supplement p. 8 (cited by the 2023 indexing Methods); components copresent','volume':'25ul in source common pre/postcapture PCR; outer/inner stock volumes unassigned'if kapa else'Ståhl 2016 used 1x ReadyMix in 25 ul; the 2023 Methods restate only the programme','packaging':'Named ReadyMix only, not assumed standalone buffer/enzyme additions'if kapa else'Named ReadyMix inherited from ref. 6, not separate buffer/enzyme additions'})
     if key=='preamp':stock.chemical_state.update({'physical_stock':'Aggregate actual ReadyMix allocations across a variable collection of separate PCR reactions; each actual reaction has one ReadyMix allocation, not one shared 25ul stock for all templates','volume':'25ulReadyMix PER reaction; multiplicity and aggregate totalamountunassigned','source_array_boundary':'Collection-mode source interface hides separate PCR wells; no duplication of one reaction, no physical pooling beforePCR'})
-    enzyme=g.product(key+'_enzyme','KAPA DNApolymerase component of actual same ReadyMix'if kapa else'ActualindexPCRDNApolymeraseclass, identityunassigned',K.CATALYST);nt=g.product(key+'_nt','Nucleotide components of actual same ReadyMix; concentrations unassembled'if kapa else'ActualindexPCRnucleotideclass; concentrationsunassigned',K.MOLECULAR);buf=g.product(key+'_buffer','Buffer components of actual same ReadyMix; formulation unassembled'if kapa else'ActualindexPCRbufferconditions; formulationunassigned',K.CONDITION)
-    g.react(key+'_components','Copresent components of actual named ReadyMix allocation; no physical dissociation'if kapa else'ExposeactualindexPCRsupplyclasses; packagingandnumberofstocksunassigned',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nt,buf),changes_molecule=False)
+    enzyme=g.product(key+'_enzyme','KAPA DNApolymerase component of actual same ReadyMix'if kapa else'KAPA HiFi HotStart DNA polymerase in the inherited ReadyMix',K.CATALYST);nt=g.product(key+'_nt','Nucleotide components of actual same ReadyMix; concentrations unassembled'if kapa else'Nucleotides in the inherited ReadyMix',K.MOLECULAR);buf=g.product(key+'_buffer','Buffer components of actual same ReadyMix; formulation unassembled'if kapa else'Buffer of the inherited ReadyMix',K.CONDITION)
+    g.react(key+'_components','Copresent components of actual named ReadyMix allocation; no physical dissociation'if kapa else'Copresent components of the inherited ReadyMix allocation; no physical dissociation',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nt,buf),changes_molecule=False)
     return ((enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION))+tuple(primers)
 def primer(b,key,label,identifier=None):
     if key in ('preamp_cdna_primers','postcapture_cdna_primers'):
@@ -89,7 +89,7 @@ def primer(b,key,label,identifier=None):
             state=visium_rev_a.cdna_primer_scene(),source=visium_rev_a.SOURCE,
             chemical_state={'source_scope':'Same cDNA primer preparation in the exact Visium revision cited by the final Spatial VDJ Methods; whole sequence patterns, not an independent stock-dose declaration','end_modifications':'unassigned'})
     if key=='index_primers':
-        return b.stock(key,'Source-linked Ståhl three-primer indexing preparation; selected six-base index unassigned',
+        return b.stock(key,'Ståhl 2016 InPE1.0, InPE2.0 and PCR Index primers (ref. 6); the study does not report each sample\'s six-base index',
             K.OLIGO,R.STRUCTURAL,state=indexing.primer_scene(),source=indexing.SOURCE,
             chemical_state={'scope':'Published precursor primer patterns inherited through explicit Engblom reference6; actual index member/end modifications and 2023 dosing unassigned'})
     kind = ('partread1' if key.endswith('_partread1') else
@@ -97,7 +97,7 @@ def primer(b,key,label,identifier=None):
             'inner' if key.endswith('_inner_v') else
             {'ig_probes':'ig','tr_probes':'tr','capture_blockers':'blockers'}.get(key))
     if kind:
-        return b.stock(key,'Published Data S1 ' + kind + ' oligo inventory; end modifications/occupancy unassigned',
+        return b.stock(key,'Published Data S1 ' + kind + ' oligos (Data S1 prints bases only, no end modifications)',
                        K.OLIGO,R.STRUCTURAL,state=oligos.pool_scene(kind),
                        chemical_state={'source':'Published Data S1 worksheet whole sequence fields',
                                        'physical_scope':'Actual pool allocation; source inventory rows, including repeated sequences; not a connected molecule or claim of distinct species/molarity',
@@ -116,7 +116,7 @@ def amp(b,key,label,primers,programme,kapa=True):
                       "an occupied allele, coordinates and full product boundaries are unassigned.")
         b.op(key,label,S.PCR,supplies,geometry=geometry,state=receptor_class(stage))
     else:
-        reason=('The Rev A cDNA primer pair is now declared, but actual source reaction collections, first-cycle occupancy and products remain unassembled; knowing the primer orders does not validate the PCR.'if key in ('preamp','postcapture')else'Published indexing order and cited Ståhl primer patterns; actual sample index, occupied products and 2023 formulation remain unassembled. Precursor reagent concentrations are not assigned to the 2023 reaction.')
+        reason=('The Rev A cDNA primer pair is now declared, but actual source reaction collections, first-cycle occupancy and products remain unassembled; knowing the primer orders does not validate the PCR.'if key in ('preamp','postcapture')else'The 2023 Methods delegate index PCR to Ståhl 2016 (ref. 6), whose supplement prints InPE1.0, InPE2.0 and the PCR Index pattern with a six-base index window. The study does not report which index each sample received; Ståhl primer concentrations are not transferred to the 2023 reaction.')
         if key == 'index':
             indexed = b.g.product(
                 'index_product', 'INFERRED — representative indexed TRB product',
@@ -601,7 +601,7 @@ def selftest():
     c('SamephysicalpreampReadyMixsuppliesknownenzymeandNT',tuple(g.steps['preamp_components'].outputs),('preamp_enzyme','preamp_nt','preamp_buffer'))
     c('ReadyMixcomponentproducerisoneaggregateinventoryinput',g.steps['preamp_components'].inputs[0].material,'preamp_kapastock')
     c('Variablepreampaggregateamountnotasingle25ulreaction','aggregate totalamountunassigned' in g.materials['preamp_kapastock'].chemical_state['volume'],True)
-    c('IndexPCRdoesnotinheritKAPAidentity', 'not assigned' in g.materials['index_kapastock'].chemical_state['physical_stock'],True)
+    c('Index PCR ReadyMix is scoped to the cited Ståhl 2016 delegate', 'Ståhl 2016' in g.materials['index_kapastock'].chemical_state['physical_stock'],True)
     c('Onlyselectedpooledloadingaliquotenterssequencer',g.steps['load'].inputs[0].material,'pool_loading_selected')
     c('Preparedsequencingpoolremainderiskeptuntransferred',g.terminals['pool_loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('Published IG pool preserves every source row',len(g.materials['ig_probes'].state.strands),174)

@@ -1,16 +1,9 @@
 # SureCell WTA 3′ (Illumina / Bio-Rad ddSEQ): droplet 3′ RNA-seq with split-pool bead barcodes
 
-> **Evidence marking.** 🟢 verbatim from a primary source (here: Illumina's own kit
-> documents) · 🟡 derived or inferred · 🔴 not published. Relationships marked 🟡
-> *(computed)* were worked out with `lib/`; the model is `tools/surecell.py`.
->
-> **The scg_lib_structs drawn page is not a source here.** It is inspiration only: no
-> sequence, length or reaction in this note or in the model is taken from it, and
-> agreement with it is not evidence. **The checked kit guide does not print bead, TPP1 or Sequencing Primer SP bases** 🔴. Official MiSeq and later NextSeq custom-primer guides have been read for instrument loading, but do not give SP bases; NovaSeq, HiSeq and MiniSeq guides remain unchecked. `tools/surecell.py` therefore contains no unverified kit base: every kit-derived region is a bracketed, inferred placeholder. The one base-level
-> fact that does have a vendor source is the N7xx index set, printed in Illumina's own
-> *Adapter Sequences* document. Earlier revisions of this note printed the drawn page's
-> reconstruction of the bead oligo, TPP1, the Read-1 primer and the spacers; those
-> sequences are gone from it.
+> **Evidence marking.** 🟢 Primary-source assignment. 🟡 Inferred structure
+> or empirical support. The selected NextSeq PBMC preparation uses the
+> original demonstrated workflow and a matched public read file. Complete
+> TPP1, custom Read 1 SP and bead-side oligo orders remain open.
 
 **Illumina Bio-Rad SureCell WTA 3′ Library Prep Kit for the ddSEQ System** — a vendor
 kit (Illumina cat. 20014279 / 20014280), run on the Bio-Rad **ddSEQ Single-Cell
@@ -70,68 +63,29 @@ Concept pages: [reverse transcription](../ref/concepts/reverse-transcription.md)
 deliberately **not** used (see [template switching](../ref/concepts/template-switching.md)
 for what it would have provided).
 
-## 2. Oligos — 🔴 Illumina published none
+## 2. Oligos and evidence
 
-The Illumina documents name the reagents — **3′ Barcode Mix**, **TPP1** (Tagment PCR
-Primer), **DNA Adapters N7xx**, **Sequencing Primer SP** — and nothing else: a
-`grep -E '[ACGT]{14,}'` over the extracted text of the Reference Guide, the checklist and
-both demonstrated protocols returns **no hit at all**. The guide's only statement about
-the custom primer is
+The PBMC guide specifies the **3′ Barcode Mix**, the **Nextera SureCell
+transposome**, **TPP1**, one **DNA Adapter (N7xx)** per library and a custom
+**Sequencing Primer SP** for Read 1. Its NextSeq preparation uses the
+supplied custom primer. The graph shows a source-supported candidate bead-side
+terminus and SP register. The complete bead, TPP1 and SP orders remain open.
 
-> "A custom sequencing primer is provided for Read 1. Dilute the provided primer to the
-> concentration …" — Reference Guide 1000000021452 v01 🟢
-
-So: the bead-oligo 5′ handle, TPP1, the Read-1 primer SP, the transposome's adapter load,
-the poly(dT) length and chemical modifications remain **unverified in the checked guides** 🔴, and
-`tools/surecell.py` asserts none of them — each is a bracketed placeholder created by its
-`inferred()` helper, which refuses anything that is not a bracketed description.
-
-### The one vendor-published base-level fact 🟢
-
-**DNA Adapters** supplied: N701–N707, N718 (8-sample kit); N701–N707, N710–N712,
-N714–N716, N718–N724, N726–N729 (24-sample kit) 🟢 (Reference Guide, Kit Options).
-Illumina *Adapter Sequences* v14 prints those N7xx bases in both orientations 🟢 — e.g.
-N701 is `TCGCCTTA` in the adapter and `TAAGGCGA` in the sample sheet. That identifies the
-index window only; the full SureCell index-PCR oligo around it stays 🔴.
-
-### What the real reads establish — 🟡 empirical, not a vendor source
-
-`umis_SureCell_K562_R1.fastq` holds ten real SureCell Read 1s, and `vals/umis` ships a
-parsing regex for them. Both are third-party, not vendor documents, so nothing here is
-🟢; but the evidence is sequencing data rather than someone's drawing:
-
-```
-read 1:  [0-? offset][6 nt]TAGCCATCGCATTGC[6 nt]TACCTCTGAGCTGAA[6 nt]ACG[8 nt]GAC(T)n…
-```
-
-- The two 15-nt constant spacers occur **18** and **14** times across the ten records
-  (sequence plus header copy), i.e. in every parseable read 🟡.
-- **Bead barcodes**: `umis_SureCell_barcodes.txt` lists 96 distinct 6-mers 🟡; in the nine
-  parseable reads every barcode1/2/3 matches exactly one of them (N as wildcard), so one
-  96-list serves all three positions 🟡 *(computed; 9 reads)*. Minimum pairwise Hamming
-  distance within the list is **3** 🟡 *(computed)*.
-- This fixes the *internal* anatomy of the bead oligo downstream of the handle, which is
-  why the model draws the barcode region as one placeholder of unstated anatomy rather
-  than claiming a resolved layout: the anatomy is supported, the bases of the flanking
-  kit oligos are not. Promoting it would mean treating a third-party parser as an
-  authority.
-- **DNA Adapters** supplied: N701–N707, N718 (8-sample kit); N701–N707, N710–N712,
-  N714–N716, N718–N724, N726–N729 (24-sample kit) 🟢 (Reference Guide, Kit Options).
-  Illumina *Adapter Sequences* v14 prints the N7xx bases in both orientations 🟢:
-  for example N701 is `TCGCCTTA` in the adapter and `TAAGGCGA` in the sample sheet.
-  The named N7xx set is the Nextera XT/Nextera DNA i7 index family; this does not
-  disclose the full SureCell index PCR primer or its chemical modifications. 🔴
-
-### Primer roles the guide does fix 🟢
-
-- The kit ships **one** custom primer, "Sequencing Primer (SP)", 50 µM, for **Read 1**
-  only 🟢 — so Index 1 and Read 2 run on the instrument's standard primers 🟡 *(implied by
-  the guide naming a custom primer for Read 1 alone)*. SP's bases are 🔴.
-- The library is **single-indexed**: only an N7xx (i7) adapter is supplied, and no i5
-  index is named anywhere in the kit documentation 🟢/🟡.
-- The transposome is named "Nextera SureCell transposome" 🟢; which adapter it carries is
-  not stated 🔴, so the model draws a `[transposome-derived end]` placeholder rather than
-  asserting `nextera.ADAPTOR_S7`.
+- The sampled barcode read and ddSeeker Figure 1 support phase · 6-base
+  barcode 1 · `TAGCCATCGCATTGC` · 6-base barcode 2 · `TACCTCTGAGCTGAA` ·
+  6-base barcode 3 · `ACG` · 8-base UMI · `GAC` · poly(dT) window. The
+  captured barcode/UMI arrangement is shown throughout the production route.
+  The phase composition and full poly(dT) tract length are unassigned.
+  [ddSeeker Figure 1 and Implementation](https://doi.org/10.1186/s12864-018-5249-x)
+- Illumina *Adapter Sequences* v14 prints compatible Nextera Read 2 transfer
+  strand `GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG`, Index 1 PCR family
+  `CAAGCAGAAGACGGCATACGAGAT[i7]GTCTCGTGGGCTCGG`, and N712 as
+  `TCCTCTAC` in the adapter and `GTAGAGGA` in sample-sheet orientation.
+  The original kit’s 24-sample inventory lists N712. The matching read-through
+  supports assigning the compatible fixed ordered interval to the selected
+  library class. Exact stock modifications and the other Tn5 monomer’s load
+  remain unassigned.
+  [Illumina Adapter Sequences v14, pp. 4 and 16](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/illumina-adapter-sequences-1000000002694-14.pdf)
 
 ## 3. Step by step
 
@@ -151,8 +105,7 @@ molecular interpretation of each step 🟡 *(computed from the guide's reagent r
 4. **Lysis and RT in droplets**: 37 °C 30 min, 50 °C 60 min, 85 °C 5 min, 4 °C (lid
    105 °C, 50 µL). The bead oligo-dTV primes on the poly(A) tail and the first strand
    is `bead handle · bc1 · spacer1 · bc2 · spacer2 · bc3 · ACG · UMI · GAC · dT · cDNA`.
-   🟡 What the 37 °C step does (lysis? releasing the oligos from the beads?) is not
-   stated 🔴.
+   The guide leaves the 37 °C substep's specific effect unassigned.
 5. **Break emulsion**: 20 µL Droplet Disruptor, then 100 µL water, without mixing.
 6. **First clean-up**: 90 µL Purification Beads (SPB) mixed into the aqueous layer only;
    two 80 % ethanol washes; elute in 35 µL RSB; the two wells of a sample are pooled
@@ -169,19 +122,18 @@ molecular interpretation of each step 🟡 *(computed from the guide's reagent r
 9. **Tagment**: 30 µL Tagmentation Mix (TCB 88 + TCE 44 µL per cartridge) on the 10 µL
    cDNA, **55 °C 5 min** → 4 °C (remove within 6 min); stop with 10 µL Tagment Stop
    Buffer, 5 min room temperature. Transposome is the **"Nextera SureCell
-   transposome"** 🟢; which adapter it carries is not stated 🔴, although a single-adapter
-   (homodimer) load is what the single-indexed library implies 🟡. Each fragment that
-   matters keeps the bead end on one side and gets ME + s7 on the other
+   transposome"** 🟢. The represented barcode-bearing fragment retains the bead
+   end on one side and a compatible ME+s7 arm on the other
    ([Tn5 tagmentation](../ref/concepts/tn5-tagmentation.md)).
 10. **Library PCR**: + 30 µL Tagmentation PCR Mix (TPM), **10 µL TPP1**, **10 µL one
     DNA Adapter (N7xx) per sample** (100 µL). 95 °C 30 s; **15 cycles** of 95 °C 10 s,
     60 °C 45 s, 72 °C 60 s; 72 °C 5 min. TPP1 primes on the bead handle (copied into
     the second strand), N7xx on s7, so only **bead-end ↔ s7** fragments are amplified
     exponentially; internal s7–s7 fragments carry no P5 site 🟡. There is **no 72 °C
-    gap-fill step**: the program starts at 95 °C 🟢. None is needed 🟡: of the two
-    strands of a bead-end fragment, the one that Tn5 joined to s7-ME at its 5′ end
-    ends at its 3′ end in the complement of the bead handle, so TPP1 primes on it in
-    cycle 1 and copies s7-ME, creating the N7xx site; the gapped strand is simply lost.
+    gap-fill step** before denaturation. In the compatible model, a strand can carry
+    the transferred s7–ME arm at its 5′ end and the bead-handle complement at its
+    opposite end. Extension from that template can supply the N7xx binding site.
+    The study leaves the first-cycle intermediates and the fate of the recessed strand open.
 11. **Library clean-up, two sequential bead clean-ups**: 58 µL SPB (0.58×) → bind, discard
     supernatant, elute 51 µL, keep 50 µL; then a "Second Bind" with 30 µL SPB (0.6× on
     50 µL) → discard supernatant, elute 22 µL, keep 20 µL 🟢 volumes (Reference Guide,
@@ -213,93 +165,84 @@ both library clean-ups and the Droplet Disruptor were added; "not amplified" and
 "empty droplet" outcomes are no longer drawn as physical discards (unresolved fate). The
 guide still gives no run lengths and no SP/TPP1/bead bases.
 
-## 4. Final library — 🟡 role-level layout, 🔴 most bases unresolved
+## 4. Final library and selected NextSeq evidence
 
-Top strand, 5′→3′ (the strand whose 5′ end is P5):
+The sampled human PBMC preparation is GSM5065451 / SRX10024678, which credits
+the SureCell WTA 3′ PBMC protocol and NextSeq 550. The matching graph shows
+the selected N712 class. The variant volume and NextSeq settings in the
+original PBMC guide take precedence over general kit instructions.
 
-```
-5'- P5 (29) · GCCTGTCCGCGG (12) · bead handle (25) · [offset 0-3?] · bc1 (6) · spacer1 (15) · bc2 (6) · spacer2 (15) · bc3 (6) · ACG · UMI (8) · GAC · (dT)n V · cDNA (sense, 3' end of the transcript) · ME' (19) · s7' (15) · i7' (8) · P7' (24) -3'
-```
+A bounded 1 MiB HTTP range from ENA’s SRR13632311 FASTQ produced 33,723
+complete 68-base barcode records. The exact two spacers and flanking
+trinucleotides occur in the expected full order in 24,070 records, with
+observed phase prefixes of zero to six bases. A search for the template
+orientation of the Nextera mosaic-end plus s7 interval gives 1,098 matches.
+Twelve short read-through records show the exact copied ME+s7, `GTAGAGGA`
+and complete P7 complement in that order. Two have the arm beginning at
+base 1 and ten at base 3. These short records establish the distal indexed
+interval present in the deposit. Their span leaves the upstream
+bead end unassigned.
 
-Only the barcode/UMI interior of that line has evidence (the real reads, §2) and only
-the i7 window has a vendor sequence; the 5′ region contributed by TPP1 and the 3′
-transposome-derived region are 🔴, so `tools/surecell.py` draws them as
-`[TPP1-selected barcode end]`, `[transposome-derived end]` and
-`[N7xx adapter, including index]` and asserts no length. The lengths written above come
-from the earlier drawn-page reconstruction and are kept only as an order-of-magnitude
-sketch, not as a claim.
+The graph infers the Nextera s7 arm in the barcode-bearing library using
+the joint evidence from the named transposome, N7xx amplification, physical
+read-through and Illumina’s printed Nextera substrate and primer family.
+One retained strand receives s7–ME on its 5′ end during tagmentation. The
+opposite 3′ end is recessed across the compatible nine-base stagger. The
+opposite arm, sample index and P7 are represented in the indexed daughter.
+The actual first-cycle intermediates and the fate of alternate tagmented
+fragments remain open.
 
-Strand bookkeeping 🟡 *(computed)*: the bead oligo *is* the first (antisense) cDNA
-strand, and the top strand above is that strand with whatever TPP1 adds to its 5′ end.
-So the cDNA written on the top strand is **antisense** to the mRNA, whatever a diagram
-labelled "cDNA" suggests. Read 1 is primed on the bottom strand and copies the top
-strand: barcodes, UMI, dT. Read 2 is primed on s7 + ME at the far end and copies the
-bottom strand: it is **sense** to the mRNA, starting at the random Tn5 cut and reading
-towards the polyadenylation site.
+Read 1 copies the bead-derived side into the identifiers. The guide
+recommends 68 Read 1 and 75 Read 2 cycles. The representative readout depicts
+compatible Nextera Read 2 and i7 entry on the s7/ME arm. The eight-base
+sample-index sequence is supported by read-through and the printed N712
+member. The run lists one FASTQ path despite paired metadata. The bounded
+range held 68-base reads only, and the deposited aggregate 71.5 bases per
+read does not itself assign a second mate register. No index file is
+listed. The compatible docking architecture leaves the executed mate and
+index cycle masks and full parent transposome stock unassigned.
+[GEO GSM5065451](https://ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5065451) · [ENA SRR13632311](https://www.ebi.ac.uk/ena/browser/view/SRR13632311) · [Illumina kit specifications](https://emea.illumina.com/library-prep-array-kit-selector/kits-and-arrays/surecell-wta-3-library-prep-kit.html)
 
-## 5. Read layout and sequencing
+## 5. Bead-side boundary and custom Read 1 contact
 
-- **Read 1** (custom SP primer) carries the variable phase, three barcode blocks and
-  the `ACG`–UMI–`GAC` interval. [Romagnoli et al., Figure 1 and Implementation](https://doi.org/10.1186/s12864-018-5249-x)
-  documents this read structure and the extraction of identifiers for the matching
-  transcript read. The ten `umis` example reads are **68 nt** (§2).
-- **Index 1** carries the eight-base N7xx sample index. Nine of
-  the ten example read headers carry `TAAGGCGA` (one has `TAAGGAGA`, one mismatch,
-  presumably a read error) 🟡; `TAAGGCGA` matches the vendor N701 sample-sheet
-  index exactly 🟢. The example headers establish the reported index width.
-- **Read 2** carries the transcript sequence. The cDNA orientation from the
-  tagmented end is inferred, and exact sequencing-primer landing remains open.
-- [Illumina kit specifications](https://emea.illumina.com/library-prep-array-kit-selector/kits-and-arrays/surecell-wta-3-library-prep-kit.html)
-  recommend **68 bases for Read 1 and 75 bases for Read 2**. The preparation guide requires Illumina
-  Experiment Manager ≥ 1.13 / bcl2fastq ≥ 2.18 for "the appropriate UMI settings" and
-  says SP is compatible "with this library and PhiX only" 🟢. Loading: NextSeq
-  2.7–3 pM, HiSeq 2500 18–20 pM, HiSeq 3000/4000 350–400 pM, MiSeq 25–32 pM 🟢.
+Bio-Rad’s 2017 patent visibly prints the same fixed interval in SEQ ID 11
+and 16. The illustrated oligos contain
+`CTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTACG` in the sequence listing
+on printed pp. 34–35 (PDF pp. 35–36). The candidate 37-base contact is
+`GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC`, the portion immediately before
+the variable phase in the inferred library. The printed patent example
+has a one-base difference in the second spacer from the selected PBMC
+reads. The patent supports the fixed interval in an example oligo.
+[Bio-Rad WO2017123770A1 original](https://patentimages.storage.googleapis.com/56/87/5e/65422f0f06c299/WO2017123770A1.pdf#page=35)
 
-**A variable offset before barcode1.** 🟡 *(computed from
-`umis_SureCell_K562_R1.fastq`)* Locating spacer1 in the ten example reads puts barcode1
-at read position 1 in four reads, position 2 in two (preceding base `A`), and position 4
-in three (preceding `GCA`); one read has no spacer1. The `umis` regex starts with a
-greedy `(.*)` before barcode1 for the same reason. So Read 1 does **not** always start
-with barcode1: the bead oligos carry a **0–3 nt (at least) phasing insert** before
-barcode1, presumably to diversify the
-first cycles of a low-complexity read. Its length set and sequences remain unverified from the checked guides
-🔴. With a 3-nt offset only 3 nt of dT remain within 68 cycles. Other observations 🟡:
-cycle 6 is `N` in every example read (a run-specific base-call dropout, not chemistry),
-one read has `TAACTCTGAGCTGAA` for spacer2 (one mismatch), and one read lacks
-spacer2–UMI entirely (a truncated bead oligo or synthesis error).
+The independent original-kit benchmark GSM4987493/SRX9725814 used a
+supplied custom Read 1 primer and a 150-cycle Read 2. The paper’s ddSEQ
+Methods p. 14 names NextSeq 500. The deposited SureCell sample and run
+identify NextSeq 550. The same paper prints a matching 37-base sequence
+in its separate Drop-seq method, whose primer order is outside this scope.
+[Yamawaki et al. published Methods](https://bmcgenomics.biomedcentral.com/track/pdf/10.1186/s12864-020-07358-4) · [GEO GSM4987493](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4987493) · [ENA SRR13296895](https://www.ebi.ac.uk/ena/browser/view/SRR13296895)
 
-## 6. What each acceptable source supports
+Two bounded `fastq-dump --split-spot` windows from SRR13296895 yielded
+4,000 × 68-base reads in spots 1–4,000 and 4,000 × 150-base reads in
+spots 36,530,114–36,534,113. An exact literal search for the full P5 and
+37-base arm in reverse orientation gave 16 matches in the long window
+and zero in the short window. Five long reads showed both native-like
+spacers in reverse order with six intervening barcode bases, six more
+barcode bases, zero to six phase bases, and the 37-base arm. Four of
+those reads continued through exact P5. One differed at a P5 base.
+These observations support the physical P5 plus 37-base terminus phased
+to the barcodes in the same-kit benchmark. The graph uses the supported
+compatible terminus and placement immediately before phase for the
+selected PBMC library. Its complete stock oligo orders, exact occupied
+primer length and executed Read 2 and index contacts remain open.
 
-| Point | Illumina kit documents | real reads / `umis` |
-|---|---|---|
-| RT in droplets from bead oligo-dT | yes 🟢 | — |
-| Second strand | "removes RNA, synthesizes replacement strand"; enzymes not named 🟢/🔴 | — |
-| Nextera SureCell transposome | name only 🟢; adapter load 🔴 | — |
-| PCR with TPP1 + N7xx, 15 cycles | yes 🟢 | — |
-| Custom Read 1 primer only | yes 🟢; its sequence 🔴 | — |
-| N7xx index bases | yes, *Adapter Sequences* v14 🟢 | N701 index seen in the read headers 🟡 |
-| Bead layout bc1·sp1·bc2·sp2·bc3·ACG·UMI·GAC·dT | — | yes (regex + reads) 🟡 |
-| Bead handle, TPP1, SP, spacer function, dT length, modifications | 🔴 | 🔴 |
-| Read 1 starts at barcode1 | — | **no**: a 0–3 nt offset precedes it 🟡 |
-| Read lengths | R1 = 68 and R2 = 75 recommended, kit specifications 🟢 | R1 = 68 nt in the ten example reads 🟡 |
+The 2017 PBMC guide names NextSeq document 15057456 without assigning a
+revision. The archived October 2015 v01 guide describes the custom Read 1
+loading position. Its scope is instrument loading. The later March 2020
+v03 guide is retained separately in the source review.
+[Archived NextSeq 15057456 v01](https://web.archive.org/web/20160803214717id_/http://support.illumina.com:80/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf)
 
-## 7. Open questions
-
-- 🔴 Every kit oligo sequence. Illumina printed none, and no acceptable source holds
-  them; the model asserts none.
-- 🔴 The phasing insert before barcode1: allowed lengths and bases.
-- 🔴 Whether the barcode oligos are released from the beads (the "unbound barcodes" in
-  the first clean-up suggests so), how, and what the 37 °C 30 min step and the
-  "Enhancer Enzyme" do.
-- 🔴 The transposome's adaptor load (s7 only, or s5 + s7 with the s5 ends simply lost).
-- 🔴 The `(dT)` length, and the purpose of the `ACG` / `GAC` trinucleotides flanking the
-  UMI (these two are visible in the real reads 🟡; everything 5′ of barcode1, including
-  the bead handle and whatever TPP1 adds, is not).
-- 🟡 That the library PCR relies on the un-gapped strand only (no gap fill) — inferred.
-- 🔴 Full SureCell N7xx index PCR primer structure and modifications remain undisclosed;
-  the index bases themselves are in Illumina *Adapter Sequences* v14.
-
-## 8. How this note was made (tool evaluation)
+## Earlier source and tool review
 
 `tools/get_sources.py` found the drawn page and the scg mirrors (the catalogue row has no
 DOI: a vendor kit). The four Illumina PDFs were found on the kit's support "documentation"
@@ -314,5 +257,8 @@ Sequences guide does print N7xx index bases. The scraper does not scan `.json` /
 The kit guide describes replacement-strand synthesis before tagmentation. The
 workflow draws that duplex and follows a representative retained bead-end
 fragment through stopping the tagmentation reaction. That is the substrate
-entering TPP1/N7xx amplification. Native tag geometry and primer footprints
-remain open.
+entering TPP1/N7xx amplification. A compatible bead-side PCR primer can
+copy through the stagger and transferred tract. The N712 primer can use
+the copied s7 contact to add the sample index and distal P7. The graph
+shows how this pair can account for the two physical ends. The exact
+commercial primer footprints and native first-cycle pathway remain open.

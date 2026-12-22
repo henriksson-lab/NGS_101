@@ -45,4 +45,16 @@ c('Both declared molecular classes belong to the same retained library stock',
   g.steps['represent_sequencing_classes'].inputs[0].material,
   sizing_split.outputs[-1])
 
+for terminal, expected_umis in (("sequencing_tso_class", 1), ("sequencing_internal_class", 0)):
+    plan = g.sequencing[terminal]
+    c(terminal + ' keeps both flow-cell ends from the indexing primers',
+      (plan.library.segments[0].top, plan.library.segments[-1].top),
+      (p.nx.P5, p.nx.revcomp(p.nx.P7)))
+    c(terminal + ' identifies the original transcript UMI only on the 5′ class',
+      sum(part.feature == p.UMI for part in plan.library), expected_umis)
+    c(terminal + ' has compatible sequencing contacts',
+      p.sp.verify(plan.library, p.SEQ_PRIMERS, required_roles=tuple(primer.role for primer in p.SEQ_PRIMERS)), [])
+c('Both primer families pair on each actual filled fragment class',
+  len(g.steps['index_pcr'].geometry.bindings()), 4)
+
 c.report()

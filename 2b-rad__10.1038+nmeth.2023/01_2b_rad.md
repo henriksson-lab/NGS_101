@@ -4,7 +4,7 @@ Wang, Meyer, McKay and Matz2012, *2b-RAD: a simple and flexible method for genom
 
 ## Original evidence
 
-🟢 One published original read: SupplementaryFile MOESM591, title/DOI verified. Selected scopes: Table6 actual SOLiD/AlfI libraries; Table8 imperfect RTR enrichment; Table10 lines528–580 and originalp11 rendered; DetailedProtocol848–1029; Appendix1031–1067. Mandatory scraper found87 candidates in this SI; relevant oligos were checked against the actual text/table. Defining main DOI route found no open full original; softwareZIP is not treated as chemical evidence. This is a private incomplete model, not a finished schematic or missing-information audit.
+🟢 One published original read: SupplementaryFile MOESM591, title/DOI verified. Selected scopes: Table6 actual SOLiD/AlfI libraries; Table8 imperfect RTR enrichment; Table10 lines528–580 and originalp11 rendered; DetailedProtocol848–1029; Appendix1031–1067. Mandatory scraper found87 candidates in this SI; relevant oligos were checked against the actual text/table. Defining main DOI route found no open full original; softwareZIP is not treated as chemical evidence. At that time this was a private incomplete model; see the 2026-12-20 review below. It is not a missing-information audit.
 
 ## Oligos and noncanonical cap
 
@@ -134,3 +134,33 @@ seal. At the opposite end, sld-3 pairs through the 5′ boundary of the
 isolated Adapter 1 short core. This comparison checks its contact
 without asserting a continuous extension path.
 [Published supplementary material, pp. 11 and 18](https://doi.org/10.1038/nmeth.2023)
+
+## Source review and publication readiness (2026-12-20)
+
+🟢 Both published accounts were already read: the version of record (author
+laboratory mirror, Online Methods) and Supplementary File MOESM591 (detailed
+SOLiD AlfI protocol, Table 10 and Appendix 1). Their different PCR
+organizations stay declared as a source discrepancy on the page. The graph
+follows the detailed AlfI preparation.
+
+🟢 Standard vendor chemistry (2026-12-20 user decision): the Applied
+Biosystems *SOLiD 4 System Library Preparation Guide* (PN 4445673B, Appendix
+D; cached as a vendor original in another protocol's source folder) prints the
+P1 Adaptor `CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT` (identical to sld-3),
+Library PCR Primer 1 `CCACTACGCCTCCGCTTTCCTCTCTATG` (sld-5), Library PCR
+Primer 2 `CTGCCCCGGGTTCCTCATTCT` (sld-6) and multiplex P2 adaptors made of P2,
+a barcode and the internal adaptor ending `CTGCTGTACGGCCAAGGCG` (the sld-4
+layout). The guide states that the P1 3′ region is needed for the sequencing
+primer and that the internal adaptor is used to sequence the barcode. 🟡 The
+page therefore states, as an inference, that the forward SOLiD read is primed
+at the 3′ end of P1 and reads into the AlfI tag. The study used SOLiD System
+3.0; no exact historical manual revision is required for these standard
+components.
+
+🟡 Still open and labelled on the page: inverted-dT cap bonds and short-strand
+seals, occupied PCR contacts, sample mapping between the two PCR
+descriptions, the barcode member, any barcode read and the instrument cycle
+count (35-base analysis versus 50-base deposit, declared as a discrepancy).
+
+Both source items are covered and the selected Ler-1 AlfI graph is
+publishable. No reads were sampled.

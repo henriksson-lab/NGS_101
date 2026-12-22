@@ -108,3 +108,68 @@ individual mate lengths, cycles and the run assignment for the selected
 library remain open. No reads were sampled.
 [Original archive run](https://www.ncbi.nlm.nih.gov/sra/SRR1605697)
 [Associated article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789492/)
+
+## Version of record and Nature Protocols companion — 2026-12-22
+
+This section supersedes the open questions above about version-of-record
+applicability, the adapter and the PCR primers.
+
+Sources read (user downloads in the external source directory):
+
+- `user_nsmb.2962.pdf.txt`: Daigaku et al., NSMB 22:192–198 (2015), version of
+  record. Methods, Library production and sequencing and Analysis of polymerase
+  usage; Fig. 1d–e legend; Accession codes (GSE62108). 🟢 The library Methods are
+  word-for-word the author manuscript text used before: 0.23 M NaOH, 55 °C, 2 h;
+  10 µg on a 2% TBE gel; 300–500 bp; BioPrime with dUTP for dTTP; all 20–60 ng into
+  NEBNext Ultra without USER; 250–600 bp AMPure insert selection; then USER and 13
+  PCR cycles with multiplexing index primers; 100-bp PE HiSeq 2500 or 150-bp PE
+  NextSeq 500. The 5′ end of R1 is the 5′ end of the alkali-hydrolysed ssDNA.
+  The version of record does not cite the Nature Protocols paper (published later).
+- `user_daigaku_41594_2015_BFnsmb2962_MOESM16_ESM.pdf.txt`: published SI; same
+  content as the cached MOESM16 copy (results figures and tables, no library chemistry).
+- `user_puseq_nprot.2015.116.pdf.txt`: Keszthelyi et al., Nat Protoc 10:1786–1801
+  (2015), the same group's detailed protocol for the method "developed for use in
+  S. pombe" in the defining paper. Introduction, Fig. 3 legend, Reagents, Steps 18–61,
+  Troubleshooting, Timing.
+  - 🟢 Reagents: NEBNext Ultra DNA library prep kit **E7370S**, NEBNext multiplex
+    oligos for Illumina **E7335**, BioPrime 18094-011, dUTP R0133, AMPure XP.
+  - 🟢 Introduction and Fig. 3: the end-repaired duplex is ligated to **hairpin
+    adapters that contain a uracil at the apex** of the loop. USER cleaves the dU
+    copy and the loop apex, leaving the original strand "tagged at both ends, with
+    the 5′ and the 3′ tags being distinct"; primers R1 and R2 (universal and index
+    primers) then amplify it.
+  - 🟢 Step 31–32: NEBNext End Repair buffer and End Prep enzyme mix; the 3′ overhang of
+    the original strand beyond the random-primed copy is digested (Fig. 3).
+  - 🟢 Steps 33–35: NEBNext adapter for Illumina, 15 µM diluted to 1.5 µM, Blunt/TA
+    ligase master mix. Step 47–48: USER, NEBNext High-Fidelity 2× PCR master mix,
+    Universal PCR primer and a sample-specific index primer, 37 °C 15 min then 13 cycles.
+  - Scraper: 0 oligo hits in the whole bundle; the protocol prints no sequences,
+    only catalogue numbers.
+
+🟡 Model: the adapter is the standard NEBNext uracil-loop adaptor and the PCR primers
+the E7335 Universal PCR Primer and a 6-nt Index Primer (index member unassigned).
+Their bases come from `lib/illumina.py` (NEB oligo-kit orders) under the 2026-12-20
+standard-vendor-chemistry rule, marked inferred. After USER the original strand reads
+5′-[Read 1 arm]-original 5′ end…insert dA-[Read 2-side arm]-3′, so Read 1 starts at
+the base immediately 3′ of the hydrolysed ribonucleotide, as the analysis requires.
+The dU copy is fragmented; the PCR contact is on the original strand.
+
+Differences between the two papers (protocol versions, not errors): Nat Protoc uses
+0.3 M NaOH (defining: 0.23 M); for size-selected ssDNA it copies with T4 DNA polymerase
+in NEB 2.1 buffer with 8N primers, keeping BioPrime Klenow only for non-size-selected
+DNA (defining: BioPrime for gel-selected DNA); it combines USER and PCR in one tube.
+The model follows the defining article throughout. Nat Protoc Step 63 trims one base
+from the 5′ end of reads during alignment (`--trim5 1`); this is an analysis setting
+and is not modelled.
+
+Apparent published errors (in `catalogue/published_discrepancies.md` via the graph):
+
+- Nat Protoc gives the post-ligation insert window as ~250–6,000 bp (Steps 36–46
+  heading) and ~250 to ~5,600 bp (Timing) for a 0.35×/0.26× AMPure selection; the
+  defining paper gives 250–600 bp. The model uses 250–600 bp.
+- Article: HiSeq 2500 for 100-bp PE reads; SRA SRX727119/SRX727120: HiSeq 2000.
+
+- Nat Protoc Step 19A(ii) stains with "0.5 µg/ml acridine
+orange solution (2,000× dilution in water from 10 mg/ml stock)"; a 2,000× dilution of
+10 mg/ml is 5 µg/ml, the defining paper's value. Declared on the gel step and shown on
+the page; the model uses 5 µg/ml.

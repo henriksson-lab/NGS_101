@@ -1,4 +1,4 @@
-"""Protocol-owned source-limited model; no finished-publication marker."""
+"""BisMapR protocol model with inferred standard NEBNext library chemistry."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -6,9 +6,12 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, complement_segments, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
-from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem, SourceCoverage
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from dumbbell import Dumbbell
+import illumina as il
+import seqprimers as sp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_HAIRPIN_MODEL, P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
@@ -68,58 +71,48 @@ def current_e7600_abasic_reference():
 
 def render_page():
     import html
-    g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             '<h2>Sequencing readout</h2>', info(READOUT),
-             read_spec_table([
-                 read_spec('Read 1', 38, 'Map the genomic fragment and assign the template strand from alignment orientation', 'include'),
-                 read_spec('Read 2', 38, 'Pair with Read 1 for genomic alignment', 'include'),
-             ], 'The figures are instrument cycles as reported in the paper.'),
-             info('Private incomplete model. ' + CAVEAT),
-             panel(Scene.duplex(list(g.materials['nextseq_library'].state)).rows(),
-                   caption='INFERRED — completed current E7600 family arms, with sample indexes unresolved.'),
+    from protocol_views import SequencingReadout, assemble_page
+    from protocol_graph import AnnotationSlot
+    g = protocol_graph().require_publishable()
+    parts = [head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
+             info(SUMMARY + ' <a href="#sequencing-readout">Sequencing readout</a>.'),
+             info('INFERRED — ' + CAVEAT),
              '<h2>From A-tailed DNA to the indexed library</h2>',
              workflow_panel(workflow_from_protocol_graph(
-                 g, 'nextseq_library', stop_steps={'preligation_step'})),
-             '<details><summary>Mouse runs and reference primer sites</summary>',
-             info('GEO GSE160578 distinguishes the two BisMapR mESC replicates from MapR, '
-                  'RNase A and RNA-seq controls. NextSeq 500 deposits SRR12959071 and SRR12959072 '
-                  'have variable-length mates averaging about 37.5 bases. '
-                  'The statistics do not give a fixed stored length or index-read layout.'),
-             diagram(g.materials['nextseq_library'].state, (TRUSEQ['R1'], TRUSEQ['R2']),
-                     caption='INFERRED — candidate Read 1 and Read 2 positions'),
-             '</details>']
+                 g, 'nextseq_library', stop_steps={'preligation_step'}))]
     for label, terminal in PREVIEWS:
         parts.extend([
             '<details><summary>' + html.escape(label) + '</summary>',
             workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
         ])
     parts.extend([
-        '<details><summary>Current NEB E7600 adapter reference</summary>',
-        info('The current E7600 manual, p. 3, prints this hairpin order. '
-             'The terminal dT is compatible with the study’s dA-tailed substrate. '
-             'The historical adapter order and sealed junction remain unverified.'),
-        oligo('E7600 hairpin, current reference', [Segment('ordered hairpin', NEBNEXT_HAIRPIN)],
+        '<details><summary>NEBNext hairpin adapter and its abasic loop</summary>',
+        info('The E7600 manual, p. 3, prints this hairpin order. Its terminal dT pairs with the '
+             'dA-tailed substrate. BisMapR names UDG in the PCR mixture rather than USER.'),
+        oligo('NEBNext hairpin adapter (E7600 family)', [Segment('ordered hairpin', NEBNEXT_HAIRPIN)],
               five="5′-P-", three="-3′"),
         panel(current_e7600_contact().rows(),
-              caption='INFERRED — conditional end contact for the current E7600 adapter'),
+              caption='INFERRED — end contact for the NEBNext hairpin adapter'),
         panel(current_e7600_abasic_reference().rows(),
-              caption='INFERRED — UDG leaves an abasic site in the current adapter reference'),
-        info('The vendor’s USER reference includes an additional backbone-cleaving activity. '
-             'The BisMapR Methods name UDG. The study’s subsequent opening step remains unassigned.'),
+              caption='INFERRED — UDG leaves an abasic site in the adapter loop'),
         '</details>',
+        AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout('nextseq_library',
+                          caption='INFERRED — NEBNext dual-indexed library and read directions'),
+        info('GEO GSE160578 matches the two BisMapR mESC replicates to NextSeq 500 runs '
+             'SRR12959071 and SRR12959072, whose stored mates average about 37.5 bases.'),
+        info(SOURCE),
+        '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
+        '</main>',
     ])
-    parts.append('</main>')
-    return '\n'.join(parts)
+    return assemble_page(g, parts)
 
 def selftest():
     from checks import Check
     c = Check(); g = protocol_graph()
-    c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
-    c('Original precursor and kit source obligation stays uncovered','pending_originals' in g.source_coverage,False)
+    c('Inferred NEBNext library satisfies the graph publication checks', g.publication_problems(), [])
     c('Known end-repair catalyst has a physical catalyst port',next(p.role for p in g.steps['end_repair'].inputs if p.material=='end_repair_stock'),R.CATALYST)
-    c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
+    c('Page carries the completion marker', 'data-protocol-complete="true"' in render_page())
     c('Every DNA molecular output continues to an operation or explicit terminal',not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c('UDG products remain physical DNA/material rather than discarded output',all(g.materials[mid].kind is not K.WASTE for mid in g.steps['udg'].outputs))
     c('PCR directly follows UDG in source reaction envelope, before physical cleanup',g.steps['pcr'].inputs[0].material=='udg_product')
@@ -137,26 +130,79 @@ def operation(g,ident,label,kind,x,state,reagent,*,reagent_kind=K.CONDITION,reag
     g.react(ident,label,kind,((x,R.TEMPLATE),(stock,reagent_role)),(out,),**kw)
     return out
 
+HAIRPIN = NEBNEXT_HAIRPIN_MODEL
+I5_FEATURE = feature('bismapr_i5', 'sample_index', 'unknown')
+I7_FEATURE = feature('bismapr_i7', 'sample_index', 'unknown')
+
+
+def hairpin_oligo():
+    """NEBNext Adaptor for Illumina (E7600 family), standard vendor order, inferred."""
+    p = il.NEBNEXT_HAIRPIN_DU_POS
+    n = HAIRPIN.stem_len
+    end = len(HAIRPIN.sequence) - HAIRPIN.overhang_3_len
+    seq = HAIRPIN.sequence
+    return Construct([
+        Segment('5′ stem', seq[:n], 'r2', inferred=True),
+        Segment('Read 2-side loop', seq[n:p], 'r2', inferred=True),
+        Segment('dU', seq[p:p + 1], 'w1', inferred=True),
+        Segment('Read 1-side loop', seq[p + 1:end - n], 'r1', inferred=True),
+        Segment('3′ stem', seq[end - n:end], 'r1', inferred=True),
+        Segment('3′ dT', HAIRPIN.overhang_3, inferred=True),
+    ], name='INFERRED — NEBNext Adaptor for Illumina (E7600 family)')
+
+
 def ligate(g,ident,label,x,adapter_label):
-    adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
-    adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
+    adapter_state = hairpin_oligo()
+    adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_state,inferred=True)
     enzyme=g.input(ident+'_enzyme','Enzymatics T4 DNA ligase',K.CATALYST)
-    insert, _ = x.state.strands["top"].segs
-    ligated = Scene.duplex([insert], label="Representative duplex interior after adapter ligation")
-    ligated.note("top", "Historical adapter arms and sealed junctions lie outside this view.")
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=ligated)
-    geometry=AdapterLigationGeometry.unavailable(
-        'The source establishes the dA-tailed substrate and names E7600. The separate current-guide stem and compatible contact do not assign the historical adapter end or the sealed junction.',
-        x.state, adapter_scene)
+    insert, tail = x.state.strands["top"].segs
+    donor = adapter_state.top()
+    closed = Dumbbell(Construct([insert], name='Selected converted and copied DNA'), donor, donor,
+                      name='INFERRED — hairpin adapter sealed at both dA-tailed ends',
+                      left_stem_length=HAIRPIN.stem_len, right_stem_length=HAIRPIN.stem_len,
+                      insert_overhang=tail.top, adapter_overhang=donor[-1])
+    out=g.product(ident+'_product',label,K.MOLECULAR,state=closed,inferred=True)
+    geometry=reported_adapter_end(
+        'NEBNext E7600-family hairpin adapter', kind='cohesive', polarity='3-prime',
+        terminal_sequence=donor[-1], body_sequence=donor[:-1], substrate_scenes=(x.state,),
+        inferred=True,
+        statement='BisMapR names the NEB E7600 Illumina adapters for its dA-tailed DNA. The standard '
+                  'NEBNext hairpin adapter carries a 3′ dT that pairs with the insert dA.')
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
 
+def index_primer(side):
+    if side == 'i5':
+        return Construct([Segment('P5', P5, 'p5', inferred=True),
+                          Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5_FEATURE),
+                          Segment('Read 1 arm', TRUSEQ_READ1, 'r1', inferred=True)],
+                         name='NEBNext i5 primer (E7600)')
+    return Construct([Segment('P7', P7, 'p7', inferred=True),
+                      Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+                      Segment('Read 2 arm', TRUSEQ_READ2, 'r2', inferred=True)],
+                     name='NEBNext i7 primer (E7600)')
+
+
+def opened_strands(closed, extra):
+    """Both insert strands with their adapter arms once the abasic loops are broken."""
+    opened = il.NEBNEXT_USER_OPENED
+    view = Scene()
+    for name, payload in (('opened upper strand', list(closed.insert)),
+                          ('opened lower strand', complement_segments(tuple(closed.insert)))):
+        view.strand(name, [Segment('5′ adapter arm', opened.right_arm, 'r1', inferred=True), *payload,
+                           Segment('insert dA', closed.insert_overhang, inferred=True),
+                           Segment('3′ adapter arm', opened.left_arm, 'r2', inferred=True)],
+                    label='INFERRED — strand released once its abasic loop breaks')
+    for name, parts, label in extra:
+        view.strand(name, parts, label=label)
+    return view
+
 def amplify(g, x):
     source = "Published BisMapR Methods, Library preparation and sequencing"
-    f = g.input('pcr_forward', 'NEB E7600 i5 primer role; exact study member unresolved',
-                K.OLIGO, state=molecule('forward primer', (role('source primer identity unassembled'),)))
-    r = g.input('pcr_reverse', 'NEB E7600 i7 primer role; exact study member unresolved',
-                K.OLIGO, state=molecule('reverse primer', (role('source primer identity unassembled'),)))
+    f = g.input('pcr_forward', 'NEBNext i5 index primer (E7600 dual-index family)',
+                K.OLIGO, state=index_primer('i5'), inferred=True)
+    r = g.input('pcr_reverse', 'NEBNext i7 index primer (E7600 dual-index family)',
+                K.OLIGO, state=index_primer('i7'), inferred=True)
     enzyme = g.input('pcr_enzyme', 'Q5 DNA polymerase', K.CATALYST)
     udg = g.input('udg_stock', 'Enzymatics uracil DNA glycosylase', K.CATALYST)
     mixture = g.product('pcr_mixture', 'Indexed PCR mixture containing UDG and Q5',
@@ -167,7 +213,12 @@ def amplify(g, x):
             S.GENERIC, ((x, R.TEMPLATE), (udg, R.CATALYST), *native_pcr_ports),
             (mixture, carried_udg), changes_molecule=False, source=source)
     treated = g.product('udg_product', 'Selected adapter-bearing template and uracil excision products in one PCR mixture',
-                        K.MOLECULAR, state=HybridPopulation('udg', mixture.state.strands['top'].segs[0]))
+                        K.MOLECULAR, inferred=True, state=opened_strands(mixture.state, (
+                            ('new_dna', [role('UDG-treated dU-containing second strand; abasic and fragmented')],
+                             'Uracil-marked new DNA, not a PCR template'),
+                            ('free_bases', [role('Excised uracil and other reaction products until cleanup')],
+                             'Reaction products'),
+                        )))
     carried = tuple(
         (g.product(stock.id + '_carried', stock.label + ' carried in the same PCR mixture',
                    stock.kind, state=stock.state), port)
@@ -179,22 +230,26 @@ def amplify(g, x):
             reason='Methods describe degradation and hairpin removal. Uracil excision itself '
                    'leaves an abasic backbone. The historical adapter design and subsequent '
                    'backbone-opening mechanism remain unassigned.')
-    insert = mixture.state.strands['top'].segs[0]
     reference = Construct((
-        Segment('P5', P5, inferred=True),
-        Segment('Current vendor i5 interval', 'N' * 8, placeholder=True),
-        Segment('Read 1 arm', TRUSEQ_READ1, inferred=True),
-        insert,
-        Segment('Read 2 arm complement', revcomp(TRUSEQ_READ2), inferred=True),
-        Segment('Current vendor i7 interval', 'N' * 8, placeholder=True),
-        Segment('P7 arm complement', revcomp(P7), inferred=True),
-    ), name='INFERRED — library limited to the E7600 family reference')
+        Segment('P5', P5, 'p5', inferred=True),
+        Segment('i5 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I5_FEATURE),
+        Segment('Read 1 arm', TRUSEQ_READ1, 'r1', inferred=True),
+        *mixture.state.insert,
+        Segment('insert dA', mixture.state.insert_overhang, inferred=True),
+        Segment('Index 1 / Read 2 arm', il.INDEX1_PRIMER, 'r2', inferred=True),
+        Segment('i7 index', 'N' * 8, 'cbc', placeholder=True, inferred=True, feature=I7_FEATURE),
+        Segment('P7 arm complement', revcomp(P7), 'p7', inferred=True),
+    ), name='INFERRED — NEBNext dual-indexed BisMapR library')
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
                     K.LIBRARY, state=reference, inferred=True)
     g.react('pcr', 'Amplify with the Q5 and barcode primers already present',
             S.PCR, ((treated, R.TEMPLATE), *carried), (out,),
-            geometry=PCRGeometry.unavailable(treated.state, reason='The same reaction carries UDG-treated DNA, Q5 and the earlier barcode pair. '
-                                            'The historical adapter arms and exact 3′ primer sites remain open.'), source=source)
+            geometry=StrandPCRGeometry(treated.state, (PCRStrandContact(
+                'opened upper strand', carried[1][0].id, carried[1][0].state,
+                len(il.NEBNEXT_USER_OPENED.left_arm) + 1),),
+                'INFERRED — the i7 primer spans the opened Read 2-side arm and insert dA. The i5 '
+                'primer anneals to the copy of the opposite arm.', template_id=treated.id),
+            source=source)
     g.declare_reviewed_scope(('assemble_pcr_mixture',), source)
     return out
 
@@ -205,13 +260,18 @@ SOURCE = ('<a href="https://doi.org/10.7554/eLife.65146">Defining article</a>, '
           'Figure 1, Results 52–76 and Methods 142–156. '
           '<a href="https://doi.org/10.1002/cpmb.113">Cited MapR 2020 protocol</a>, '
           'chromatin release and DNA recovery.')
+SUMMARY = ('MapR releases R-loop DNA; non-denaturing bisulfite converts exposed cytosines, a '
+           'dUTP second strand replaces the RNA, and UDG in the indexed PCR removes uracil-marked '
+           'copies so the hybrid-template strand is sequenced.')
 CAVEAT = ('BisMapR omits RNase A from the inherited MapR stop buffer. Exposed DNA and the '
           'newly synthesized strand acquire uracil by separate routes. UDG excises uracil '
-          'within the PCR mixture, leaving abasic DNA. Historical adapter topology and '
-          'subsequent backbone opening remain unresolved.')
-READOUT = ('The NextSeq 500 ran 38 cycles for each mate. Both mates map the genomic fragment, '
-           'and the alignment strand of Read 1 supplies the template-strand assignment. '
-           'The paper identifies dual-index PCR and leaves index-cycle and primer contacts open.')
+          'within the PCR mixture, leaving abasic DNA. Adapter and index-primer bases follow '
+          'the standard NEBNext E7600 family. The adapter loop is shown opened at its abasic '
+          'site, as PCR requires; the study names UDG alone, so the backbone break is inferred '
+          'from heating in the PCR.')
+READOUT = ('The NextSeq 500 ran 38 cycles for each mate. Both mates map the genomic fragment '
+           'to mm10, and the alignment strand of Read 1 supplies the template-strand assignment. '
+           'Dual-index PCR places i5 and i7 on the molecule; the index cycles are not reported.')
 PREVIEWS=(("Full R-loop preparation and library recovery","nextseq_library"),)
 
 @dataclass(frozen=True)
@@ -421,10 +481,12 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((sequencer.id, 'submit_library', submission.id), run_source)
     g.sequence(submission, SequencingPlan(
+        library=submission.state,
+        primers=(TRUSEQ['R1'], TRUSEQ['I1'], TRUSEQ['I2'], TRUSEQ['R2']),
         acquired_roles=('Read 1', 'Read 2'),
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
         read_lengths={'Read 1': 38, 'Read 2': 38},
-        read_uses={'Read 1': 'Map the pair to mm10 and assign the template strand from Read 1 orientation',
-                   'Read 2': 'Map the read pair to mm10 with Bowtie2'},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation=READOUT,
     ))
     # Independently reviewed literal source input/operation inventory. Unknown
@@ -438,4 +500,5 @@ def protocol_graph():
         'BisMapR then enters its own bisulfite route. The later E7600 comparator leaves '
         'the historical adapter, abasic-site backbone opening and dual-index occupancy open.',
     ))
+    g.cover_source_item(SourceCoverage('pending_originals', 'modelled', 'pcr'))
     return g

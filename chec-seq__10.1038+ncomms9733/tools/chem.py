@@ -1,13 +1,13 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, bases_pair, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 import illumina as il
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import Disposition, Terminal
 
 CHEC_UNIVERSAL_ADAPTER = il.P5[:-4] + il.TRUSEQ_READ1
@@ -74,16 +74,34 @@ def oligos():
 
 
 ORSI_REFERENCE, ORSI_REFERENCE_PRIMERS = chec_library()
-FINAL_LIBRARY = None
-SEQ_PRIMERS = ()
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["R2"])
+TRUSEQ_SOURCE = (
+    "Zentner and Henikoff 2013, Deep Sequencing, and Illumina Adapter Sequences "
+    "1000000002694 v22, TruSeq Single Indexes (representative multiplex candidate)."
+)
+PCR_PRIMER_EXCEPTIONS: dict[str, str] = {}
+# The 2015 ChEC article does not print its enrichment primers. The same laboratory's
+# 2015 Orsi Basic Protocol 3 (PMC4410783, oligo list) prints the P5/P7 enrichment
+# primers it uses with KAPA HiFi on TruSeq-arm Y adapters; they are the outer P5/P7
+# sequences shared by Illumina TruSeq enrichment.  Scope: inferred for ChEC, not a
+# recovered 2015 ChEC order.
+PCR_PRIMER_SOURCE = ("Inferred from Orsi et al. 2015 Basic Protocol 3 enrichment primers "
+                     "(same laboratory, KAPA HiFi PCR of TruSeq-arm adapters); outer P5/P7 "
+                     "flow-cell sequences of the Illumina TruSeq family.")
 TITLE = 'ChEC-seq — calcium-triggered chromatin endogenous cleavage sequencing'
 NOTES = '01_chec_seq.html'
-SOURCE = '<a href="https://doi.org/10.1038/ncomms9733">Zentner et al., Nature Communications (2015)</a>; the exact displayed library oligos come from the Henikoff laboratory’s separate <a href="https://doi.org/10.1002/0471142727.mb2131s110">Orsi et al. stepwise protocol (2015)</a>.'
+HENIKOFF_SI_URL = "https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf"
+END_WORKUP_SOURCE = ("Henikoff et al. 2011 Supporting Information, p. 1 steps 1–3; "
+                     "Zentner and Henikoff 2013 Deep Sequencing; ChEC Methods.")
+SOURCE = ('<a href="https://doi.org/10.1038/ncomms9733">Zentner et al., Nature Communications (2015)</a>. '
+          'Candidate adapter ends follow the cited 2013 multiplex preparation and '
+          '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm">'
+          'Illumina’s TruSeq Single Indexes table</a>.')
 SUMMARY = 'A protein of interest is genetically fused to MNase. Digitonin admits calcium into living yeast, activating cleavage beside occupied binding sites; short two-cut fragments are selected and converted into a paired-end Illumina library.'
 CAVEAT = (
     "The open workflow starts with the short DNA fragments recovered from the original digest. "
-    "The cited 2013 TruSeq workflow supports the inferred regional adapter stem and dA/dT junction. "
-    "The complete Orsi adapter is a separate reference. Exact native stocks, primer contact and index acquisition remain open."
+    "The cited 2013 workflow directly names TruSeq for multiplexing. Its single-index family supports the inferred route shown. "
+    "The enrichment primers shown are the same laboratory's 2015 Orsi P5/P7 primers, an inference: the 2015 ChEC article does not print its adapter, primer or index orders."
 )
 FINAL_CAPTION = 'The selected insert is bounded by two MNase-created ends near a protein-binding event. End repair and dA-tailing erase the original overhang geometry but retain both genomic boundary coordinates; the illustrated Orsi variant has one six-base i7 index and no i5 index. This does not identify the exact adapters/index member in the defining 2015 ChEC experiment.'
 READ_LENGTHS = {'Read 1': 25, 'Read 2': 25}
@@ -98,47 +116,73 @@ def dna_population(label, *, rna=False, protein=False, carrier=False):
     if carrier:sc.strand("carrier",[role("GlycoBlue carrier; component-specific recovery unassigned")],label="independent recovery carrier")
     return sc
 
-def native_library_state(label, *, carrier=False):
-    sc=Scene();parts=[role("native library end A; strand/boundary unassigned",inferred=True),role(label,inferred=True),
-         role("native indexed end(s); scheme/width unassigned",inferred=True,molecular_feature=feature("native_sample_index","sample_index","unknown"))]
-    sc.strand("native",parts,label="INFERRED boundaries — native library molecule")
-    sc.strand("opposite",[role("native opposite strand class; copied/paired extent unassigned",inferred=True)],label="native opposite DNA strand")
-    if carrier:sc.strand("carrier",[role("possible co-carried GlycoBlue; recovery unassigned")],label="independent carrier")
-    if carrier:sc.strand("rna_residual",[role("possible co-carried RNAhydrolysates; class-specific recovery unassigned")],label="independent RNA-derived residuals")
-    return sc
+def truseq_parts():
+    """Vendor single-index family with a representative common i7 flank."""
+    top = (
+        Segment("P5/Read 1 divergent arm", il.TRUSEQ_P5_FULL[:-13], "r1", inferred=True),
+        Segment("Universal paired core", il.TRUSEQ_P5_FULL[-13:-1], inferred=True),
+        Segment("Adapter 3′ dT", il.TRUSEQ_P5_FULL[-1], inferred=True),
+    )
+    bottom = (
+        Segment("Indexed paired core", il.CANONICAL_ARM_READ2[:12], inferred=True),
+        Segment("Read 2 divergent arm", il.CANONICAL_ARM_READ2[12:], "r2", inferred=True),
+        Segment("Single-index family window", "N" * 6, "i7", placeholder=True, inferred=True,
+                feature=feature("candidate_i7", "sample_index", "whitelist",
+                                whitelist="Illumina TruSeq Single Indexes, adapters 1–12")),
+        Segment("P7 complement", il.P7_RC, "p7", inferred=True),
+    )
+    return top, bottom
 
-def historical_join():
-    """Regional, inferred join for the directly cited 2013 TruSeq workflow."""
-    insert = Segment("short ChEC DNA interior", "X" * 22, placeholder=True)
+
+def historical_join(insert):
+    """Build the ligation-ready and selected product states for the cited TruSeq option."""
     ready = EndPreparedDuplex(Construct([insert]), overhang_inferred=True)
     target = dA_tailed_scene(ready, label="INFERRED dA-tailed ChEC substrate")
-    stem = Segment("TruSeq universal stem", il.TRUSEQ_READ1[-13:-1], inferred=True)
-    opposite = Segment("TruSeq indexed stem", il.CANONICAL_ARM_READ2[:12], inferred=True)
-    tail = Segment("adapter 3′ dT", il.TRUSEQ_READ1[-1], inferred=True)
-    if not bases_pair(tail.top, ready.three_prime_overhang):
-        raise ValueError("representative TruSeq adapter and ChEC substrate ends do not pair")
+    p5, p7 = truseq_parts()
+    p7_wings = tuple(part.name for part in p7[1:])
     adapter = Scene()
-    adapter.strand("universal", [stem, tail], label="INFERRED regional TruSeq universal adapter")
-    adapter.anneal("indexed", [opposite], to="universal", pair=(opposite.name, stem.name),
-                   label="INFERRED regional TruSeq indexed adapter")
-    adapter.overhang("universal", tail.name, polarity="3-prime", owner="adapter", text="3′ dT")
+    adapter.strand("universal", p5, label="INFERRED TruSeq single-index universal adapter")
+    adapter.anneal("indexed", p7, to="universal",
+                   pair=(p7[0].name, p5[1].name), mod5="p",
+                   unpaired=p7_wings, label="INFERRED TruSeq single-index indexed adapter")
+    adapter.overhang("universal", p5[-1].name, polarity="3-prime", owner="adapter", text="3′ dT")
     geometry = AdapterLigationGeometry.known(
         "cohesive", target, adapter,
-        statement="Regional inference from the cited 2013 TruSeq substitution and Illumina adapter references. Exact historical stock, outer arms and index scheme remain open.")
-    top = [
-        stem, tail, insert, Segment("insert 3′ dA", ready.three_prime_overhang, inferred=True),
-        opposite,
-    ]
-    sealed = ligation_product_scene(Construct(top), insert.name, "insert 3′ dA",
-                                    label="INFERRED local TruSeq joins; outer arms omitted")
-    return target, geometry, sealed
+        statement="The published 2013 multiplex route names TruSeq adapters. This single-index "
+                  "candidate shows the published Y arms and the complementary dA/dT ends.",
+    )
+    joined = Scene()
+    top_a = Segment("Insert 3′ dA", "A", inferred=True)
+    bottom_a = Segment("Opposite insert 3′ dA", "A", inferred=True)
+    opposite, = complement_segments((insert,))
+    joined.strand("ligated top", (*p5, insert, top_a, *p7), label="INFERRED ligated strand")
+    joined.anneal("ligated bottom", (*p5, opposite, bottom_a, *p7), to="ligated top",
+                  pair=(opposite.name, insert.name), unpaired=(p5[0].name, *p7_wings),
+                  label="INFERRED opposite ligated strand")
+    joined.junction("ligated top", p5[-1].name, insert.name, "Adapter-to-insert bond")
+    joined.junction("ligated top", top_a.name, p7[0].name, "Insert-to-adapter bond")
+    return target, geometry, joined
+
+
+def recover_end_workup(graph, material, stage):
+    wash = graph.input(f"native_{stage}_cleanup_reagents",
+                       "Phenol extraction and S-300 spin-column cleanup in the cited method",
+                       MaterialKind.CONDITION, source=END_WORKUP_SOURCE, inferred=True)
+    recovered = graph.product(f"native_{stage}_recovered", f"Recovered {stage} DNA",
+                              MaterialKind.MOLECULAR, state=material.state, inferred=True)
+    waste = graph.product(f"native_{stage}_cleanup_waste", "Excluded extraction and column fractions",
+                          MaterialKind.WASTE)
+    step = f"recover_native_{stage}"
+    graph.react(step, f"INFERRED — recover the {stage} DNA before the next reaction",
+                StepKind.CLEANUP, ((material, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (recovered, waste), changes_molecule=False, source=END_WORKUP_SOURCE)
+    graph.discard(waste, "Excluded fractions in the cited workup.")
+    graph.declare_reviewed_scope((wash.id, step, recovered.id), END_WORKUP_SOURCE)
+    return recovered
 
 
 def protocol_graph() -> ProtocolGraph:
-    final = FINAL_LIBRARY
-    primers = SEQ_PRIMERS
-    source = ("Zentner et al., Nature Communications (2015); doi:10.1038/ncomms9733; "
-              "separate illustrated library variant: Orsi et al., Current Protocols (2015)")
+    source = "Zentner et al., Nature Communications (2015); doi:10.1038/ncomms9733"
     graph = ProtocolGraph("ChEC-seq", authority=source)
     cells = graph.input(
         "fusion_cells", "living yeast expressing the chromatin-protein–MNase fusion",
@@ -174,24 +218,26 @@ def protocol_graph() -> ProtocolGraph:
         state=dna_population("quenched MNase-cut DNA",rna=True,protein=True))
     graph.react("quench", "Quench each timed digestion aliquot", StepKind.QUENCHING,
                 ((cut, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (stopped,))
-    proteinase = graph.input("proteinase_k", "proteinase K, 55°C for30min", MaterialKind.CATALYST)
-    deproteinized = graph.product("deproteinized", "deproteinized ChEC digest", MaterialKind.MOLECULAR, state=dna_population("DNA after proteolysis; digestionproducts remain until extraction",rna=True,protein=True))
+    proteinase = graph.input("proteinase_k", "proteinase K", MaterialKind.CATALYST)
+    pk_condition = graph.input("proteinase_k_condition", "55 °C for 30 min", MaterialKind.CONDITION)
+    deproteinized = graph.product("deproteinized", "deproteinized ChEC digest", MaterialKind.MOLECULAR, state=dna_population("DNA after proteolysis; digestion products remain until extraction",rna=True,protein=True))
     graph.react("deproteinize", "Digest proteins before nucleic-acid extraction", StepKind.DEPROTEINIZATION,
-                ((stopped, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (deproteinized,))
+                ((stopped, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST), (pk_condition, InputRole.CONDITION)), (deproteinized,))
     extraction=graph.input("extraction_condition","phenol/chloroform/isoamyl extraction",MaterialKind.CONDITION)
     extracted=graph.product("extracted_nucleic_acids","aqueous extracted ChEC nucleic acid",MaterialKind.MOLECULAR,state=dna_population("native cut DNA after organic extraction",rna=True))
     waste=graph.product("extraction_waste","removed organic/interface fraction",MaterialKind.WASTE)
     graph.react("extract","Extract nucleic acids",StepKind.EXTRACTION,((deproteinized,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(extracted,waste))
     graph.discard(waste,"Physical phenol/chloroform extraction fraction; proteolysis itself is not discard.")
-    etoh=graph.input("ethanol","ethanol precipitation and source ethanolwash",MaterialKind.SELECTION)
+    etoh=graph.input("ethanol","ethanol precipitation and ethanol wash",MaterialKind.SELECTION)
     carrier=graph.input("glycoblue","GlycoBlue recovery carrier",MaterialKind.MOLECULAR)
     precip=graph.product("precipitated","recovered nucleic acids and carrier",MaterialKind.MOLECULAR,state=dna_population("native recovered DNA",rna=True,carrier=True))
     sup=graph.product("precipitation_waste","removed precipitation supernatant/wash fraction",MaterialKind.WASTE)
     graph.react("precipitate","Precipitate and wash extracted nucleic acids",StepKind.CLEANUP,((extracted,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(etoh,InputRole.SELECTION)),(precip,sup))
     graph.discard(sup,"Physical source ethanol recovery fraction.")
-    rnase=graph.input("rnase","RNaseA;37°C20min",MaterialKind.CATALYST)
-    extracted=graph.product("extracted_dna","DNA/RNAhydrolysates afterRNase",MaterialKind.MOLECULAR,state=dna_population("native ChEC DNA",rna=True,carrier=True))
-    graph.react("digest_rna","Digest RNA after nucleic-acid recovery",StepKind.DIGESTION,((precip,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(extracted,))
+    rnase=graph.input("rnase","RNase A",MaterialKind.CATALYST)
+    rnase_condition=graph.input("rnase_condition","37 °C for 20 min",MaterialKind.CONDITION)
+    extracted=graph.product("extracted_dna","DNA and RNA hydrolysates after RNase",MaterialKind.MOLECULAR,state=dna_population("native ChEC DNA",rna=True,carrier=True))
+    graph.react("digest_rna","Digest RNA after nucleic-acid recovery",StepKind.DIGESTION,((precip,InputRole.TEMPLATE),(rnase,InputRole.CATALYST),(rnase_condition,InputRole.CONDITION)),(extracted,))
     beads = graph.input("ampure_selection", "2.5:1 AMPure size-selection rule",
                         MaterialKind.SELECTION)
     selected = graph.product(
@@ -205,7 +251,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(large, "binds the AMPure beads while the short ChEC fragments remain in supernatant")
     reviewed = [
         "fusion_cells", "digitonin", "permeabilize", "calcium", "timed_digest",
-        "proteinase_k", "deproteinize", "quench_reagents", "quench", "extraction_condition", "extract","ethanol","glycoblue","precipitate","rnase","digest_rna",
+        "proteinase_k", "proteinase_k_condition", "deproteinize", "quench_reagents", "quench", "extraction_condition", "extract","ethanol","glycoblue","precipitate","rnase","rnase_condition","digest_rna",
         "ampure_selection", "size_select",
     ]
     recovery = graph.input("postselect_recovery", "Phenol/chloroform/isoamyl alcohol extraction",
@@ -230,26 +276,32 @@ def protocol_graph() -> ProtocolGraph:
                                    (precipitant, InputRole.CONDITION)), (recovered, removed))
     graph.discard(removed, "Physical recovery retains precipitated DNA and possible carryover.")
     predecessor = "ChEC Methods and cited Henikoff 2011 and Zentner 2013 library preparation"
-    ready_state, ligation_geometry, joined_state = historical_join()
-    preparation = graph.input("native_end_reagents", "Historical Illumina end-preparation enzymes",
-                              MaterialKind.CATALYST, inferred=True, source=predecessor)
+    insert = Segment("short ChEC DNA interior", "X" * 22, placeholder=True)
+    ready_state, ligation_geometry, joined_state = historical_join(insert)
+    preparation = graph.input("native_end_reagents", "T4 DNA polymerase, Klenow and T4 PNK in the cited end repair",
+                              MaterialKind.CATALYST, inferred=True, source=END_WORKUP_SOURCE)
     blunt = Scene.duplex(
-        [Segment("short ChEC DNA interior", "X" * 22, placeholder=True)],
+        [insert],
         label="INFERRED blunt end-repaired ChEC fragment")
     repaired = graph.product("native_repaired", "Representative blunt end-repaired DNA",
                              MaterialKind.MOLECULAR, state=blunt, inferred=True, source=predecessor)
     graph.react("native_end_prepare", "INFERRED — polish the recovered fragment ends",
                 StepKind.END_REPAIR,
-                ((recovered, InputRole.TEMPLATE), (preparation, InputRole.CATALYST)), (repaired,))
-    tailing = graph.input("native_tail_reagents", "Historical dA-tailing preparation",
-                          MaterialKind.CATALYST, inferred=True, source=predecessor)
+                ((recovered, InputRole.TEMPLATE), (preparation, InputRole.CATALYST)), (repaired,),
+                source=END_WORKUP_SOURCE)
+    clean_repaired = recover_end_workup(graph, repaired, "repaired")
+    tailing = graph.input("native_tail_reagents", "Exonuclease-deficient Klenow and dATP in the cited A-tailing step",
+                          MaterialKind.CATALYST, inferred=True, source=END_WORKUP_SOURCE)
     ready = graph.product("native_ready", "Representative ligation-ready ChEC fragments",
                           MaterialKind.MOLECULAR, state=ready_state, inferred=True, source=predecessor)
     graph.react("native_a_tail", "INFERRED — add opposing 3′ dA overhangs",
                 StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (ready,))
-    adapter = graph.input("native_adapter", "Historical Illumina library adapter",
-                          MaterialKind.ADAPTER, inferred=True, source=predecessor)
+                ((clean_repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (ready,),
+                source=END_WORKUP_SOURCE)
+    clean_tailed = recover_end_workup(graph, ready, "tailed")
+    adapter = graph.input("native_adapter", "Candidate Illumina TruSeq single-index library adapter",
+                          MaterialKind.ADAPTER, state=ligation_geometry.scenes[1],
+                          inferred=True, source=TRUSEQ_SOURCE)
     ligase = graph.input("native_ligase", "Historical adapter ligation enzyme",
                          MaterialKind.CATALYST, inferred=True, source=predecessor)
     joined_state.strand("carrier", [role("possible co-carried GlycoBlue; recovery unassigned")],
@@ -262,7 +314,7 @@ def protocol_graph() -> ProtocolGraph:
                             inferred=True, source=predecessor)
     graph.react("native_ligate", "INFERRED — ligate library adapters",
                 StepKind.LIGATION,
-                ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                ((clean_tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=ligation_geometry)
     cleanup = graph.input("native_ligation_beads", "Post-ligation AMPure cleanup",
@@ -276,18 +328,46 @@ def protocol_graph() -> ProtocolGraph:
                 ((adapted, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                 (prepared, ligation_waste))
     graph.discard(ligation_waste, "Removed post-ligation material in the cited workflow.")
-    forward=graph.input("native_forward", "unassigned native forward library-primer role", MaterialKind.OLIGO, inferred=True)
-    reverse=graph.input("native_reverse", "unassigned native opposite library-primer role", MaterialKind.OLIGO, inferred=True)
+    p5_primer = PCRPrimer("INFERRED P5 enrichment primer", CHEC_P5_PCR, inferred=True)
+    p7_primer = PCRPrimer("INFERRED P7 enrichment primer", CHEC_P7_PCR, inferred=True)
+    forward=graph.input("native_forward", "INFERRED P5 enrichment primer (outer P5 end)", MaterialKind.OLIGO,
+                        state=Construct([Segment("P5 enrichment primer", CHEC_P5_PCR, "p5", inferred=True)]),
+                        inferred=True, source=PCR_PRIMER_SOURCE)
+    reverse=graph.input("native_reverse", "INFERRED P7 enrichment primer (outer P7 end)", MaterialKind.OLIGO,
+                        state=Construct([Segment("P7 enrichment primer", CHEC_P7_PCR, "p7", inferred=True)]),
+                        inferred=True, source=PCR_PRIMER_SOURCE)
     polymerase=graph.input("native_kapa", "KAPA polymerase named by defining ChEC Methods", MaterialKind.CATALYST)
-    library=graph.product("native_library", "INFERRED — native ChEC amplified library", MaterialKind.LIBRARY,
-                          state=native_library_state("native amplified DNA; end/index scheme unassigned", carrier=True), inferred=True)
+    pcr_template = Construct(prepared.state.strands["ligated top"].segs,
+                             name="Ligated TruSeq-arm strand")
+    amplified = Construct(prepared.state.strands["ligated top"].segs,
+                          name="Inferred ChEC TruSeq single-index amplicon")
+    library = graph.product("native_library", "Inferred amplified ChEC library",
+                            MaterialKind.LIBRARY, state=amplified,
+                            source=TRUSEQ_SOURCE, inferred=True)
     residual=graph.product("native_residual", "original pre-PCR molecules/carrier after copying", MaterialKind.MOLECULAR, state=prepared.state)
-    graph.react("native_pcr", "Reported KAPA library PCR — primer sites unresolved", StepKind.PCR,
+    graph.react("native_pcr", "Amplify the ligated library with KAPA", StepKind.PCR,
                 ((prepared,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,residual), geometry=PCRGeometry.unavailable(prepared.state,
-                    reason="The defining Methods report KAPA amplification of the adapter-prepared DNA. Study-specific primer sequences, binding sites and first-copy strand geometry remain unresolved."))
+                (library,residual), geometry=PCRGeometry.exact(pcr_template, p5_primer, p7_primer,
+                    statement="INFERRED — the P5 and P7 enrichment primers bind the outer ends "
+                              "of the TruSeq-arm adapters, so only adapter-flanked fragments "
+                              "are amplified. The 2015 ChEC article names KAPA but does not "
+                              "print its primers; these are the same laboratory's 2015 "
+                              "Orsi enrichment primers."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Copying does not erase original templates or carrier; source-specific final recovery is unassigned."))
-    graph.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
+    final_beads = graph.input("native_post_pcr_beads", "Post-PCR AMPure beads in the cited workflow",
+                              MaterialKind.SELECTION, source=predecessor, inferred=True)
+    final = graph.product("native_sequenced", "Recovered candidate ChEC library", MaterialKind.LIBRARY,
+                          state=library.state, inferred=True)
+    removed = graph.product("native_post_pcr_removed", "Removed post-PCR material", MaterialKind.WASTE)
+    graph.react("native_post_pcr_cleanup", "Recover amplified DNA after post-PCR cleanup",
+                StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
+                (final, removed), source=predecessor, changes_molecule=False)
+    graph.discard(removed, "Physical fraction removed by the cited post-PCR cleanup.")
+    graph.declare_reviewed_scope(("native_post_pcr_beads", "native_post_pcr_cleanup",
+                                  final.id), predecessor)
+    graph.sequence(final, SequencingPlan(library=final.state, primers=SEQ_PRIMERS,
+                                        acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
+                                        limitation=SEQUENCING_ENDING))
     reviewed.extend(("postselect_recovery","reextract_selected","postselect_ethanol","postselect_carrier",
                      "recover_selected","native_end_reagents","native_end_prepare","native_tail_reagents","native_a_tail",
                      "native_adapter","native_ligase","native_ligate","native_ligation_beads",
@@ -319,6 +399,6 @@ READ_SPECS=(sp.read_spec("Read 1", 25, "Genomic sequence inward from one MNase-c
             sp.read_spec("Read 2", 25, "Genomic sequence inward from the opposite MNase-created end", "include"))
 SEQUENCING_ENDING = (
     "The 25-base mates identify opposite ends of each recovered yeast DNA fragment. "
-    "The original adapter stock, sequencing-primer landing sites and index acquisition remain unassigned."
+    "The pictured TruSeq sites are candidate contacts. The 2015 ChEC article does not print its adapter stock, PCR primers or index member, or report index cycles."
 )
 SEQUENCING_INTRO=""

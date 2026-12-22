@@ -116,12 +116,21 @@ qPCR pair for genomic DNA / random-hexamer cDNA. 🟢)
 ### 2.3 Commercial primers (not listed in the paper's tables)
 
 The paper names the kits only: **Nextera Index Kit v2 Set A N70x** and **NEB E7600 i50x**
-🟢. Sequences 🟡 (upstream and `lib/`):
+🟢. Sequences 🟡 standard vendor parts from `lib/` (`illumina.nebnext_i5_primer`,
+`nextera.n7xx_primer`), marked inferred under the 2026-12-20 standard-chemistry rule;
+the page uses example members i501 and N701:
 
 ```
 NEB i50x      AATGATACGGCGACCACCGAGATCTACAC <i5:8> ACACTCTTTCCCTACACGACGCTCTTCCGATCT
 Nextera N7xx  CAAGCAGAAGACGGCATACGAGAT <i7:8> GTCTCGTGGGCTCGG
 ```
+
+🟡 Model (2026-12-20): the first PCR step is drawn as the standard Nextera XT initial
+extension, which fills the 9-nt Tn5 gap and copies the transferred s7/ME arm onto the
+barcode strand (`petri_seq.gap_filled()`). NEB i501 then pairs over the last 21 nt of
+the round-3 handle (its `TCCC` differs from the handle's `AGAA`), and Nextera N701 pairs
+over the 15-nt s7 complement; both PCR steps use `PCRGeometry.exact`. The study's actual
+i5/i7 members per library are not printed.
 
 The mirrored authors' protocol also gives an **optional EZ-Tn5 alternative** to the
 Nextera kit. It explicitly anneals `SB117` (`/5Phos/CTGTCTCTTATACACATCT`) with

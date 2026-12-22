@@ -52,6 +52,13 @@ if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS,
                          required_roles=tuple(p.role for p in SEQ_PRIMERS)):
     raise ValueError("ARTIC MiSeq branch: " + "; ".join(problems))
 
+PCR_PRIMER_EXCEPTIONS = {
+    "amplify_odd": "Pool 1 is a multiplex of many scheme-specific primer pairs; only the ZikaAsian ZIKA_400_1 pair is printed in Supplementary Table 1 and the full pool list is not in the sources read.",
+    "amplify_even": "Pool 2 is a multiplex of many scheme-specific primer pairs; its members are not printed in the sources read.",
+    "miseq_pcr_1": "The paper names the KAPA Hyper Prep Kit library amplification step without printing its primer orders; the P5/P7 terminal arms are inferred Illumina-compatible.",
+    "miseq_pcr_2": "The paper names the KAPA Hyper Prep Kit library amplification step without printing its primer orders; the P5/P7 terminal arms are inferred Illumina-compatible.",
+}
+
 FINAL_CAPTION = ("INFERRED — MiSeq branch after KAPA end repair/dA-tailing and SureSelectXT2 "
                  "index-adapter ligation; one approximately 400-base tiled amplicon is shown.")
 SEQUENCING_INTRO = ("The protocol recommends paired 250-base MiSeq reads (MiSeq Reagent Kit v2, 500 cycle) for 400-base amplicons. "

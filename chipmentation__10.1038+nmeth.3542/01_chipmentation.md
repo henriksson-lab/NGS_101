@@ -200,3 +200,37 @@ outside each printed ATAC-family primer footprint. Both intervals
 remain in the selected duplex around the ChIP-derived insert. Native
 end registers and the study index remain open.
 [Published ChIPmentation methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) · [Cited ATAC-seq primer family](https://pmc.ncbi.nlm.nih.gov/articles/PMC3959825/)
+
+The open production route now shows the two primer-derived flow-cell
+ends on the inferred ATAC-family library from PCR through the two
+bead selections, elution and loading. The cited Ad1 and Ad2 framework
+and a filled S5/S7 fragment support the shown candidate. The
+eight-base sample-index window belongs to that cited family. The
+selected study index, native nick-translation register and historical
+sequencing primer remain open. The compatible Read 1 contact points
+into the H3K4me1-selected genomic fragment for the matched single-end run.
+
+## Standard Nextera ends and cited ATAC primers (2026-12-20)
+
+🟡 Under the 2026-12-20 standard-chemistry rule, the TDE1 transposome
+is now drawn with the standard Nextera S5 and S7 mosaic-end adapters
+(`lib/nextera.py`, inferred; the article names the Nextera DNA Sample
+Prep Kit enzyme). Tagmentation gives the canonical product: each
+transferred strand carries S5 or S7 plus the mosaic end, and a
+{{= nextera.TAGMENTATION_GAP }}-nt gap remains opposite each recessed 3′ end. The
+72 °C step that the Methods call nick translation fills both gaps
+before cycling. The representative fragment carries S5 on one end and
+S7 on the other, the amplifiable combination.
+
+🟢 The Methods say libraries were made "using custom Nextera primers as
+described for ATAC-seq" (PMC4589892 line 76). Buenrostro et al. (2013)
+Supplementary Table 1 prints Ad1_noMX
+`{{= chipmentation.AD1_NOMX }}` and the Ad2.x family
+`CAAGCAGAAGACGGCATACGAGAT[i7]GTCTCGTGGGCTCGGAGATGT`. 🟡 Their 3′ arms
+pair with S5 + the first 7 ME bases and S7 + the first 6 ME bases of the
+filled fragment, so both PCRs now have an exact inferred geometry. The
+library is P5, S5, ME, insert, ME′, S7′, the eight-base Ad2.x i7 index
+and P7′. Ad1_noMX carries no i5 index. 🔴 The paper does not say which
+Ad2.x member each library used, so the i7 index stays a placeholder
+carrying its sample-index feature. The earlier notes above describing
+unassigned native adapter strands are history.

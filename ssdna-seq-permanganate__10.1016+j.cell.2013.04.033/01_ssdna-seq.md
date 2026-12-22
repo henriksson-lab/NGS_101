@@ -54,3 +54,16 @@ assigned, and the original extended procedures remain open.
 The accepted manuscript leaves the assay-specific GEO series as a placeholder. The later study links SRA072844, which contains read records for the original Raji replicates SRX263006 and SRX263007. Replicate 1 lists single-end Genome Analyzer II runs with mean lengths of 26 or 36 bases. For replicate 2, the exact HiSeq 2000 run SRR823514 statistics report one fixed 50-base read per spot. The ENA sample titles for SAMN01998279 and SAMN01998280 say Mus musculus, while the submitter alias, description, scientific name and cell-line attribute specify human Raji. The model follows those sample-specific fields. Run cycles, index acquisition and occupied library contacts remain unassigned. [Later study and archive locator](https://pmc.ncbi.nlm.nih.gov/articles/PMC7432990/) · [Replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX263006) · [Replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX263007)
 
 The official BioSample XML for replicate 2 carries the alias `human_Raji_ssDNA_rep2` and taxonomy ID 9606 despite the mouse title. The original SRX263007 preparation description confirms that TdT adds a tail from dCTP and biotin-16-dUTP before shearing and streptavidin selection. After recovery of the captured DNA, S1 nuclease removes the biotinylated tails before the library is made. This is a separate reaction from the earlier mung bean cleavage of oxidized DNA. The original record cites Kuchen et al. for the library procedure. Their published Epigenetic Analysis methods refer DNA library preparation to Illumina’s instructions without naming the historical revision or oligo orders. [Replicate 2 BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMN01998280) · [Original Raji record](https://www.ncbi.nlm.nih.gov/sra/SRX263007) · [Kuchen et al., Epigenetic Analysis](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Kuchen2010Immunity.pdf#page=10)
+
+## Capture originals follow-up (2026-12-20)
+
+The Dynabeads kilobaseBINDER Kit manual (cat. 60101, Rev. 008, October 2011)
+has now been retrieved and read. It specifies bead washing, binding in the
+proprietary Binding Solution for 3 h at room temperature, and washes in
+10 mM Tris-HCl/1 mM EDTA/2.0 M NaCl. That wash buffer matches the one the study
+prints. Jenne and Famulok 1999 (https://doi.org/10.2144/99262bm15) remains
+unavailable because tandfonline refuses automated access and there is no PMC
+copy, so `capture_protocol_originals` stays held. The Illumina genomic library
+hold can be discharged as inferred standard chemistry. However, the library and
+the capture and S1 states still need sequence-bearing models before the page can
+pass the visible-sequence and ends gates.

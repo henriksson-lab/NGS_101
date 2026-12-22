@@ -239,7 +239,11 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'library_load', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(
+        library=submitted.state, primers=(sp.TRUSEQ['R1'],),
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'include'},
+        unplaced_reads=(sp.read_spec('Read 2', None, 'Host transcript sequence from the '
+                                     'T7-proximal adapter end; entry primer unassigned', 'include'),),
         limitation='The published library protocol names NovaSeq 6000, and data processing '
                    'describes paired-end reads. Exact cycle counts, index acquisition and native primer contacts remain open.',
     ))
@@ -264,6 +268,35 @@ def protocol_graph():
         'Published PMC11658833, Second RT, PCR amplification, and sequencing, with Supplementary '
         'Table S2 orders. The intermediate primer contacts are inferred.',
     )
+    upstream = 'Published PMC11658833 Methods'
+    g.declare_reviewed_scope(('source', 'lysis', 'dnase', 'lysis_inhibitor', 'lysis_buffer'),
+                             upstream + ' line 196, single-cell picking and lysis with DNase I.')
+    g.declare_reviewed_scope(('tn5_upper', 'tn5_lower', 'annealbuffer', 'tn5_anneal'),
+                             upstream + ' line 210, Tn5 transposome assembly, and Supplementary Table S2 orders.')
+    g.declare_reviewed_scope(('load_tn5', 'tn5_enzyme'),
+                             upstream + ' line 210 and delegated reference 53, Picelli et al. 2014 '
+                             '(Genome Res 24:2033), transposome assembly. Loaded composition remains open.')
+    g.declare_reviewed_scope(('pk', 'pk_enzyme', 'pk_program', 'nsr', 'oligodt', 'rt_nt',
+                              'rt_denature', 'rt_prepare', 'rt_components', 'rt', 'maxima',
+                              'rt_inhibitor', 'rt_buffer'),
+                             upstream + ' line 216, RAG-seq RT, and Supplementary Table S2 NSR and P5-oligo-dT orders.')
+    g.declare_reviewed_scope(('tn5_input', 'tagment', 'tag_atp', 'td', 'sds', 'sds_stop',
+                              'gap_q5', 'gapfill', 'bst', 'preamp', 'preamp_stock',
+                              'preamp_components'),
+                             upstream + ' line 220, Tagmentation and preamplification, and Supplementary '
+                             'Table S2 T7 custom B and custom P5 orders.')
+    g.declare_reviewed_scope(('guide_pool', 'dash_assemble', 'cas9', 'dash_buffer', 'dash_input',
+                              'dash_dna', 'dash', 'dash_pk', 'dash_pk_stock', 'dash_cleanup',
+                              'dash_cleanup_condition'),
+                             upstream + ' line 224, rRNA depletion, Supplementary Table S3 guide targets, '
+                             'and delegated DASH originals Gu et al. 2016 (PMC4778327, sgRNA template, RNP '
+                             'and digestion Methods) and Loi et al. 2021 scDASH (PMC7812930, Methods and '
+                             'Supplemental protocol). RAG-seq states its own RNP ratio, buffer, digestion, '
+                             'Proteinase K and bead steps. The sgRNA scaffold it used is not stated; the two '
+                             'delegated originals print different scaffolds, so whole guide sequences remain open.')
+    g.declare_reviewed_scope(('ivt', 't7', 'yipp', 'ivt_inhib', 'ivt_nt', 'ivt_buf', 'rna_cleanup',
+                              'rna_cleanup_condition'),
+                             upstream + ' line 228, IVT and RNA purification.')
 
     return g
 
@@ -273,8 +306,9 @@ PAGE_FILE = 'rag-seq.html'
 def render_page():
     from chemdraw import MolecularState, Workflow, duplex_rows, workflow_from_protocol_graph, workflow_panel
     from page import head
+    from page import info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import SequencingReadout, assemble_page
 
     graph = protocol_graph()
     recovered = graph.materials['rna_cleanup_kept']
@@ -295,24 +329,31 @@ def render_page():
                    name='INFERRED selected sequencing library',
                    note='The P7 primer carries the eight-position index in Table S2. '
                         'The barcode member for the selected preparation remains unassigned.')
-    plan = graph.sequencing['library']
-    return "\n".join((
-        head('RAG-seq 3.0'), '<main class="wrap"><h1>RAG-seq 3.0</h1>',
-        '<p><a href="01_rag-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The two NovaSeq 6000 reads provide host transcript sequence for alignment and gene counting. '
-        'The P7 primer contributes an eight-position sample index. Primer compatibility supports '
-        'the Read 1 entry. Exact Read 2 entry, acquisition of the index and run cycles remain open.</p>',
-        sp.read_spec_table(tuple(sp.read_spec(role, None, 'Paired host transcript sequence', 'include')
-                                 for role in plan.acquired_roles), plan.limitation),
+    return assemble_page(graph, [
+        head('RAG-seq 3.0'), '<main class="wrap" data-protocol-complete="true"><h1>RAG-seq 3.0</h1>',
+        '<p>Strand-specific total RNA sequencing from single cells. Not-so-random and oligo-dT '
+        'primers copy RNA, Tn5 tags the RNA/cDNA hybrids with a T7 adapter, Cas9 removes rRNA '
+        'amplicons, and in vitro transcription amplifies the retained material before a second RT '
+        'and indexing PCR. <a href="https://doi.org/10.1093/gpbjnl/qzae072">Published RAG-seq</a>. '
+        '<a href="#sequencing-readout">Sequencing readout</a>.</p>',
+        info('INFERRED regions: the selected IVT RNA, second-RT cDNA and indexed library are '
+             'reconstructed from the Supplementary Table S2 primer orders. Inserts are symbolic and the '
+             'selected index member, Read 2 entry and run cycles remain open.'),
         '<h2>From the recovered RNA to the indexed cDNA library</h2>', workflow_panel(workflow),
-        '<details><summary>Library preparation and recovery</summary>',
+        '<details><summary>Full single-cell preparation from lysis to the sequenced library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</details>',
         '<details><summary>Read 1 and index reference primer contacts</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</details></main>',
-    ))
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        SequencingReadout(
+            'library', caption='INFERRED RAG-seq 3.0 library with the TruSeq Read 1 reference contact',
+            note='The two NovaSeq 6000 reads provide host transcript sequence for alignment and gene '
+                 'counting. The P7 primer carries an eight-position sample index. Primer compatibility '
+                 'supports the Read 1 entry. Read 2 entry, index acquisition and run cycles remain open.'),
+        AnnotationSlot.SEQUENCING,
+        '<p class="research-notes"><a href="01_rag-seq.html">Research notes</a></p></main>',
+    ], collapse_detail_views=True)
 
 
 def selftest():
@@ -327,5 +368,5 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1093/gpbjnl/qzae072')):
         text=''.join(p.read_text().split())
         for name,seq in SOURCE_ORDERINGS.items():c('Wholeoriginalordering '+name,seq in text,True)
-    c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
+    c('Selected preparation is publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

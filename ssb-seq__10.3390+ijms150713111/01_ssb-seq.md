@@ -53,3 +53,26 @@ programmed instrument cycles and mate or index structure remain open.
 The [Illumina letter of 7 September 2012](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10) gives distinct genomic-DNA and paired-end DNA adapter stocks. For the genomic-DNA candidate, the 5′-phosphorylated A strand and the B strand form an inferred 12-base stem with a 3′ dT on B. The printed RV23 anneals to the terminal interval of A. Extending RV23 across a representative dA-tailed insert and B creates the site for the printed FW22.
 
 The [same authors’ later chapter](https://pmc.ncbi.nlm.nih.gov/articles/PMC8057127/) repeats both exact primers and identifies the reagent only as Illumina adapter oligo mix in the materials and §3.5. The comparison remains conditional. The native stock, native primer occupancy, and programmed read configuration remain open. The 36-base alignment interval is a processed read length.
+
+## Publication review (2026-12-21)
+
+The study names only an Illumina “Adaptor oligo mix”. Under the
+standard-vendor rule the model draws the Illumina genomic DNA adapter
+from the 7 September 2012 letter (p. 10) as inferred 🟡: strand B
+(ACACTCTTTCCCTACACGACGCTCTTCCGATCT, 3′ dT) and 5′-phosphorylated
+strand A (GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG) form a 12-base stem. The
+printed Rv pairs with the 3′ end of adapter A on the ligated strand;
+the printed Fw is the first 22 bases of adapter B and primes only on
+the first Rv copy, so the amplicon ends at the two adapter termini.
+
+**Published discrepancy.** §3.5 calls Fw/Rv “Illumina primers”, but
+Illumina’s genomic DNA PCR primers are longer
+(AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT and
+CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT). The printed Fw lacks the P5
+flow-cell sequence required for cluster generation. The model keeps
+the printed primers; if they abbreviate the vendor primers, the
+library also carries P5. The schematic page shows this.
+
+The genomic DNA kit was single-read and unindexed. One 36-cycle read
+from the genomic DNA sequencing primer is inferred from the 36-base
+aligned reads in §3.7 🟡.

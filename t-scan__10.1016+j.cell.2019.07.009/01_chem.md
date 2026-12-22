@@ -39,3 +39,7 @@ Here `xxxxxxx` is the source's seven-base sample-index window. Its actual sample
 🟢 Indexed sample PCR3 products are physically pooled before gel purification with QIAquick Gel Extraction columns. MiSeq or NextSeq sequencing uses the custom T7-Pep2.2_Illumina_SP primer. Exact run cycles/index-primer placement remain open. The separate human-genome-library eight-stagger-primer/standard-sequencing route is not merged into this custom-primer case; stagger diversity is not relabelled as a UMI.
 
 The main identifies modified Xu2015 sequencing preparation as **Viral immunology. Comprehensive serological profiling of human populations using a synthetic human virome** (10.1126/science.aaa0698, reference673–677). This supports a scoped NGS component-adaptation link; the original itself remains unread. That directly cited preparation and historical GeneJET/QIAquick/Q5 documentation are deferred at depth one, not inherited molecular constructors. Source-selected molecular states, exact read geometry, engineered-stock construction and alternate screen branches remain incomplete. No source absence or full chemical validation is claimed.
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Blocker: the Cell version of record and STAR Methods ([doi:10.1016/j.cell.2019.07.009](https://doi.org/10.1016/j.cell.2019.07.009)) returned HTTP 403; PMC6939866 is an author manuscript with Tables S1–S8 and Methods S1 behind the PMC download gate. No page builder exists yet. The protocol stays disabled.

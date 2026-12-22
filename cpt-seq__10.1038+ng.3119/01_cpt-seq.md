@@ -2,7 +2,7 @@
 
 Amini et al. (2014), *Haplotype-resolved whole-genome sequencing by contiguity-preserving transposition and combinatorial indexing*, [defining article](https://doi.org/10.1038/ng.3119).
 
-This model follows a representative transposition-well and physical-well route. The historical PCR primers now have source-supported binding sites on that reference. The page remains notes-only while the custom physical index-cycle mapping is open.
+This model follows a representative transposition-well and physical-well route. The historical PCR primers now have source-supported binding sites on that reference. The December 2026 hold review below discharged the remaining graph holds; the custom instrument program stays unassigned on the page.
 
 ## Three originals inspected
 
@@ -16,7 +16,7 @@ The mandatory complete-bundle scraper was run with `--all`; all24 workbook oligo
 
 🟢 Both publisher supplement files carry a20May2015 notice: the first five rows of Supplementary Table4 were originally missing and are restored. The model uses that corrected workbook, not a truncated historical table.
 
-The rendered Figure3 connectorA appears to end `TCCACCC`, whereas the corrected Table4 oligos use `TCCACGC`. The model uses the complete workbook oligos. This apparent graphic-letter difference remains unadjudicated; no claim about the oligos actually manufactured follows. Both locations are identified on the private preview. Do not silently replace the workbook sequence with a diagram reading.
+The rendered Figure3 connectorA reads `TCGTCGGCAGCGTCTGCACCC` (ending `TGCACCC`; an earlier reading of `TCCACCC` was a misreading, corrected 2026-12-20 at 600 dpi), whereas the corrected Table4 oligos use `TCCACGC`. The model uses the complete workbook oligos. This apparent graphic-letter difference remains unadjudicated; no claim about the oligos actually manufactured follows. Both locations are identified on the schematic page and declared as a published discrepancy. Do not silently replace the workbook sequence with a diagram reading.
 
 ## Source-qualified route
 
@@ -229,3 +229,15 @@ lengths agree with the connector spans computed for the CPT-seq
 reference. Its NextSeq 500 run uses a different PCR-index width and
 genomic read length. The 2014 HiSeq 2000 mask remains unassigned.
 [WO2018018008A1, Library quantification and sequencing](https://patents.google.com/patent/WO2018018008A1/en)
+
+
+## Hold review, 2026-12-20
+
+Three graph holds were reviewed against the final published Online Methods, corrected Supplementary Figures 3–4, the companion Adey et al. supplement and the Illumina September 2012 index letter.
+
+- 🟢 **Physical-well index pairs.** The final Methods use 8 i5 and 12 i7 PCR primers for 96 unique combinations. The companion supplement lists PCR A–H = `TAGATCGC … CTAAGCCT` and PCR 1–12 = `TAAGGCGA … GTAGAGGA`, which equal Nextera N501–N508 and N701–N712 (i7 in sample-sheet orientation). Each physical well carries one pair; N501/N701 is the representative well. Graph item `physical_well_index_pair` is covered as modelled by the indexed PCR.
+- 🟡 **Index 2 priming.** The final Methods name custom primers for Read 1 (at clustering), Index 1 and Read 2 only. Corrected Figure 3 draws the Index 2 primer arrow over P5 reading into the P5 index. On a HiSeq 2000 with TruSeq v3 PE clustering, the forward-strand workflow primes the i5 read from the grafted flow-cell P5 oligo. The model declares that primer as inferred standard vendor chemistry (2026-12-20 rule). It reads PCR i5, then {{= cpt.index_connector_spans(cpt.final_reference())[1] }} connector bases, then T5, matching the Figure 4 order.
+- 🟡 **Dark-cycle program.** Figure 4 gives logical cycles 52–67 and 68–83; the companion places dark cycles between the components of each index. Neither states programmed counts. The page shows the computed connector spans ({{= cpt.index_connector_spans(cpt.final_reference())[0] }} bases for Index 1, {{= cpt.index_connector_spans(cpt.final_reference())[1] }} for Index 2) and says that the original program is unassigned. Graph item `dark_cycle_program` is covered as excluded with that reason. This is not a confirmed-absence claim.
+- The NIHMS681868 Word supplement is the accepted-manuscript version of the publisher supplements, which are read; it is set aside under the published-version-first rule.
+
+The page now uses a connected workflow followed by the shared sequencing readout. Index read lengths are left unfixed in the read table.

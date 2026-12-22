@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from chemdraw import Construct
 from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim
 SOURCE='Xiao et al.2018 DOI10.1186/s13059-018-1553-7; published PMC6193298 Methods181–197; Additionalfile4 step-by-step library recipes; FigS1 original carrier-template image'
 OLIGO_GUIDE = ('https://manualzz.com/doc/23807359/'
@@ -174,17 +175,25 @@ def selftest():
         text=''.join(original.path.read_text().split())
         c('source lateDNA carrier retained in recipe','Add100ng~2KbDNAcarrier' in text,True)
         c('source detailed smallRNA count kept distinct','22cyclesof' in text,True)
+    article=Source(sources_root()/'holo-seq__10.1186+s13059-018-1553-7'/'s13059-018-1553-7_PMC6193298.xml.txt','Published Methods, captured-sequencing primers')
+    if have(c,article,label='published indexed P7 primer form'):
+        from illumina import nebnext_i7_primer
+        c('Study-printed P7 index primer (captured-sequencing variant) has the drawn index-primer form',
+          nebnext_i7_primer('NNNNNN') in article.path.read_text(), True)
     full=protocol_graph()
-    c('Native mRNA kit, PCR contacts and acquisition remain required', full.publication_problems(), [
-        "authoritative source item 'native_holo_mrna_kit' is not accounted for",
-        "authoritative source item 'native_holo_pcr_occupancy' is not accounted for",
-        "authoritative source item 'native_holo_acquisition' is not accounted for",
-    ])
+    c('Graph passes publication after the 2026-12-20 vendor-chemistry review', full.publication_problems(), [])
+    from illumina import P5, P7_RC
+    top = ''.join(seg.top for seg in full.materials['library_handoff_product'].state)
+    c('Final library runs from P5 to the P7 complement', (top.startswith(P5[:-4]), top.endswith(P7_RC)), (True, True))
     c('NotI library is cleaned before selected PCR input',full._consumers['digest_noti_product'],['digest_cleanup'])
     pcr=full.steps['index_pcr']
-    c('Index PCR geometry references the recovered carrier-removal aliquot',
-      pcr.inputs[0].material=='pcr_template_selected' and
-      pcr.geometry.template is full.materials['pcr_template_selected'].state,True)
+    c('Index PCR consumes the recovered carrier-removal aliquot',
+      pcr.inputs[0].material,'pcr_template_selected')
+    retained = full.materials['pcr_template_selected'].state
+    c('PCR template keeps the retained insert and both opened adaptor arms',
+      (pcr.geometry.template.segments[1].name == retained.strands['left arm'].segs[0].name,
+       pcr.geometry.template.segments[-1].top == ''.join(x.top for x in retained.strands['left arm'].segs[2:])),
+      (True, True))
     c('Source end-template stock remainder is not consumed',full._consumers['end_template_remainder'],[])
     c('Selected loading stock is finished DNA library',full.materials['library_handoff_product'].kind,K.LIBRARY)
     c.report()
@@ -319,8 +328,9 @@ def full_mrna_graph():
     end_view = dA_tailed_scene(
         EndPreparedDuplex(insert, overhang_inferred=True),
         label='INFERRED — selected end-prepared cDNA duplex')
-    ds=op('end_prep','INFERRED — selected dA-tailed duplex after 20 °C then 65 °C end preparation',ds,
-          ((end,R.CATALYST),(eb,R.CONDITION)),S.END_REPAIR,state=end_view)
+    end_program=inp('end_prep_program','20 °C then 65 °C end-preparation incubation',K.CONDITION)
+    ds=op('end_prep','INFERRED — end-repair and dA-tail the cDNA duplex',ds,
+          ((end,R.CATALYST),(eb,R.CONDITION),(end_program,R.CONDITION)),S.END_REPAIR,state=end_view)
     adaptor_view, geom, sealed = hairpin_ligation_reference(insert, end_view)
     ad = g.input('adapter', 'Actual diluted NEBNext adaptor; E7337A reference shown',
                  K.ADAPTER, state=adaptor_view, source=ADAPTER_REFERENCE, inferred=True)
@@ -377,41 +387,60 @@ def full_mrna_graph():
     master=inp('q5_master','One actual12.5ul2x NEBNext Q5 Hot Start HiFi PCR Master Mix')
     enz=g.product('q5_enzyme','Polymerase component of same12.5ul stock',K.CATALYST);nt=g.product('q5_nt','Nucleotide component of same12.5ul stock',K.MOLECULAR);buf=g.product('q5_buffer','Buffer component of same12.5ul stock',K.CONDITION)
     g.react('q5_components','Inventory views of one actual PCR Master Mix',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='One physical source stock, not independent enzyme/nucleotide additions.')
-    fw = inp('pcr_i7', 'Actual 1.25 µL source Index/i7 primer; whole selected order unassembled',
-             K.OLIGO)
+    from chemdraw import feature
+    from illumina import P5, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2, nebnext_i7_primer, NEBNEXT_USER_OPENED as opened
+    from chemdraw import revcomp
+    from pcr import PCRGeometry, PCRPrimer
+    insert_seg, insert_da = end_view.strands['top'].segs
+    read1_arm = Segment('Opened Read 1 adaptor arm', opened.right_arm, 'r1', inferred=True)
+    read2_arm = Segment('Opened Read 2 adaptor arm', opened.left_arm, 'r2', inferred=True)
+    pcr_template = Construct([read1_arm, insert_seg, insert_da, read2_arm],
+                             name='INFERRED — cDNA strand with both opened NEBNext adaptor arms')
+    universal_primer = PCRPrimer('NEBNext Universal PCR Primer', NEBNEXT_UNIVERSAL_PRIMER,
+                                 len(TRUSEQ_READ1), inferred=True)
+    index_primer = PCRPrimer('NEBNext Index (i7) Primer, six-base index',
+                             nebnext_i7_primer('N' * 6), len(TRUSEQ_READ2) - 2, inferred=True)
+    fw = g.input('pcr_i7', 'INFERRED — NEBNext Index/i7 primer (E7335 single-index reference)',
+                 K.OLIGO, inferred=True, source=OLIGO_GUIDE,
+                 state=Construct([Segment('P7 tail', nebnext_i7_primer('')[:24], 'p7', inferred=True),
+                                  Segment('six-base index', 'N' * 6, 'i7', placeholder=True, inferred=True),
+                                  Segment('Read 2 primer body', TRUSEQ_READ2, 'r2', inferred=True)],
+                                 name='NEBNext Index primer'))
     universal = Construct([Segment('NEB E6861A Universal PCR Primer', NEBNEXT_UNIVERSAL_PRIMER,
                                    inferred=True, note='Source phosphorothioate before the terminal T')])
-    rv = g.input('pcr_i5', 'Source Universal primer role shown as the E6861A reference',
+    rv = g.input('pcr_i5', 'INFERRED — NEBNext Universal PCR Primer/i5 primer (E6861A reference)',
                  K.OLIGO, state=universal, inferred=True, source=OLIGO_GUIDE)
-    _, terminal, stem, _ = retained_pcr_reference.strands['left arm'].segs
-    pg = StrandPCRGeometry(
-        retained_pcr_reference, (
-            PCRStrandContact('left arm', rv.id, universal, len(terminal) + len(stem)),
-        ), "The compatible E7335 Universal primer pairs locally across the USER-opened reference junction "
-           "in the actual post-NotI PCR aliquot. The shared terminal tract leaves the study's primer roles, "
-           "kit revision and opposing contact unassigned.",
-    )
-    # Show a copied local junction of one conditional precursor, leaving primer arms open.
-    retained_window = retained_pcr_reference.strands['left arm'].segs[:3]
-    amplified_view = Scene.duplex(retained_window, label='INFERRED — local insert–adaptor product interval')
-    amplified_view.note('top', 'Only the reference-compatible proximal junction is shown. '
-                                'Historical primer orders, sample indexes and opposite ends remain unresolved.')
-    residual = Scene()
-    residual.strand('residual PCR components', [
-        Segment('Free PCR components', '[unused primers and master-mix constituents]',
-                placeholder=True),
-    ])
-    amplification_mix = MolecularState(
-        'Expected copied adaptor interval and residual PCR material',
-        tuple(amplified_view.rows()) + tuple(retained_pcr_reference.rows()) + tuple(residual.rows()),
-    )
+    index = Segment('Six-base sample index', 'N' * 6, 'i7', placeholder=True, inferred=True,
+                    feature=feature('holo_i7', 'sample_index', 'unknown',
+                                    note='NEBNext index member for each cell library unassigned'))
+    final = Construct([
+        Segment('P5 end', P5[:-4], 'p5', inferred=True),
+        Segment('Read 1 site', TRUSEQ_READ1, 'r1', inferred=True),
+        insert_seg, insert_da,
+        Segment('Read 2 site', revcomp(TRUSEQ_READ2)[1:], 'r2', inferred=True),
+        index,
+        Segment('P7 end', P7_RC, 'p7', inferred=True),
+    ], name='INFERRED — NEBNext single-index mRNA library')
+    residual = g.product('index_pcr_residual', 'Original templates, carrier pieces and unused PCR components',
+                         K.MOLECULAR, state=retained_pcr_reference)
     pcr_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
     program = g.input('index_pcr_program', '98 °C for 30 s; 16 cycles of 98 °C for 10 s and 65 °C for 75 s; '
                       '65 °C for 5 min',
                       K.CONDITION, source=pcr_source)
-    ds=op('index_pcr', 'INFERRED — amplify the recovered mRNA cDNA with the reported indexed PCR',
-          ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.NUCLEOTIDES),
-              (buf,R.CONDITION),(program,R.CONDITION)),S.PCR,geometry=pg,state=amplification_mix)
+    amplified = g.product('index_pcr_product', 'INFERRED — indexed NEBNext mRNA library copies',
+                          K.MOLECULAR, state=final, inferred=True, source=OLIGO_GUIDE)
+    g.react('index_pcr', 'INFERRED — add P5, P7 and the sample index by PCR',
+            S.PCR, ((ds,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.NUCLEOTIDES),
+                    (buf,R.CONDITION),(program,R.CONDITION)), (amplified, residual),
+            geometry=PCRGeometry.exact(pcr_template, universal_primer, index_primer, statement=(
+                'INFERRED — Additional file 4 adds the Index/i7 and Universal/i5 primers of the NEBNext '
+                'kit. The Universal primer anneals to the opened Read 1 arm and the index primer to the '
+                'Read 2 arm, adding P5, P7 and a sample index. The E7335 single-index set is drawn; '
+                'a dual-index set would add an i5 index next to P5.')),
+            source=pcr_source)
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Copying does not remove original templates or carrier pieces; the final cleanup partition is unassigned.'))
+    ds = amplified
     g.declare_reviewed_scope((program.id,), pcr_source)
     finishing_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
     hold = g.input('pcr_hold_temperature', 'Cooled hold at 4 °C after PCR',
@@ -425,7 +454,7 @@ def full_mrna_graph():
     final_beads = g.input('final_cleanup_beads', '0.9× AMPure XP for indexed PCR cleanup',
                           K.SELECTION, source=finishing_source)
     lib = g.product('library_handoff_product', 'Indexed ds-cDNA recovered from final AMPure cleanup',
-                    K.LIBRARY, state=amplified_view)
+                    K.LIBRARY, state=final, inferred=True)
     excluded = g.product('final_cleanup_removed', 'Excluded AMPure cleanup fractions', K.WASTE)
     g.react('final_cleanup', 'Recover the indexed mRNA library using 0.9× AMPure XP',
             S.CLEANUP, ((held, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),
@@ -441,19 +470,21 @@ def full_mrna_graph():
             S.GENERIC, ((lib,R.TEMPLATE),(instrument,R.CONDITION)), (loaded,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id,'mrna_submit',loaded.id),run_source)
+    import seqprimers as sp
     g.sequence(loaded, SequencingPlan(
-        acquired_roles=('Read 1',),
+        loaded.state, (sp.TRUSEQ['R1'], sp.TRUSEQ['I1']),
+        acquired_roles=('Read 1',), unassigned_roles=('Index 1 (i7)',),
         deposited_reads=(HCC_MRNA_DEPOSIT,),
-        read_uses={'Read 1': 'Map transcript-derived sequence for the mRNA expression analysis.'},
+        read_uses={'Read 1': 'include'},
         limitation='NCBI PRJNA492821 HCC_dual_mRNA_1–32 describe single-end HiSeq 2500 deposits '
                    'averaging 50 bases per spot. The exact HCC_dual_mRNA_1 record SRR7895276 '
                    'stores one fixed 50-base read per spot. The article’s 50-base raw-read processing statement '
-                   'applies to the small-RNA branch. The selected mRNA instrument recipe, '
-                   'index acquisition, primer site and loading allocations remain open. Additional file 2 '
+                   'applies to the small-RNA branch. The instrument cycles, index acquisition and '
+                   'loading allocations are not reported. Additional file 2 '
                    'Table S3 identifies the HCC_dual_mRNA cohort and reports mapped-read categories, '
                    'without assigning instrument cycles or a primer stock.',
     ))
-    g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','add_rna_elution_mix','fragmentation_hold','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
+    g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','add_rna_elution_mix','fragmentation_hold','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep_program','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(
         'native_holo_mrna_kit', 'Historical mRNA E7490/E7530 preparation and ordered stocks',
         'Main Methods and Additional file 4 define the selected mRNA route and NotI cleanup. '
@@ -469,6 +500,21 @@ def full_mrna_graph():
         'native_holo_acquisition', 'Study-specific mRNA acquisition and index contacts',
         'Deposited single-end mRNA lengths identify archive output, while actual '
         'native cycles, sequencing primer, loading allocation and index remain open.'))
+    rule = ('Reviewed 2026-12-20 against Additional file 4 (mRNA library construction: 20-fold diluted '
+            'NEBNext Adaptor, USER, Index Primer/i7 Primer and Universal PCR Primer/i5 Primer) and the '
+            'NEB E7530 v10.1 guide on disk. Under the 2026-12-20 user rule, standard NEBNext adaptor and '
+            'index-primer chemistry is drawn as inferred with the kit named; no exact historical revision '
+            'is required. ')
+    from protocol_graph import SourceCoverage
+    g.cover_source_item(SourceCoverage('native_holo_mrna_kit', 'modelled', 'adapter_ligation', rule +
+        'The study adaptor dilution and USER volume are kept from Additional file 4.'))
+    g.cover_source_item(SourceCoverage('native_holo_pcr_occupancy', 'modelled', 'index_pcr', rule +
+        'The Universal and index primers occupy the opened Read 1 and Read 2 arms of cDNA that '
+        'survived NotI; the E7335 single-index member is drawn and the study index member stays unassigned.'))
+    g.cover_source_item(SourceCoverage('native_holo_acquisition', 'modelled', 'mrna_library_loaded', rule +
+        'Read 1 uses the standard TruSeq Read 1 site carried by the NEBNext adaptor; the deposited '
+        'SRR7895276 reads are single-end 50 bases. Index-read acquisition and instrument cycles are '
+        'declared unassigned.'))
     return g
 
 PAGE_FILE = 'holo-seq.html'
@@ -477,47 +523,51 @@ PAGE_FILE = 'holo-seq.html'
 def render_page():
     from protocol_graph import AnnotationSlot
     from page import head,info
-    from chemdraw import MolecularState, Workflow, panel, protocol_graph_panels, workflow_panel
-    from protocol_views import assemble_page, render_annotations
-    from seqprimers import read_spec, read_spec_table
+    from chemdraw import MolecularState, Scene, Workflow, panel, protocol_graph_panels, workflow_panel
+    from protocol_views import SequencingReadout, assemble_page, render_annotations
 
     graph = protocol_graph()
     plan = graph.sequencing['mrna_library_loaded']
     start = graph.materials['end_prep_product']
     retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     for endpoint, title, caption in (
-        ('adapter_ligation_product', 'INFERRED — attach reference hairpin adapters to the cDNA',
-         'The compatible dA-tailed duplex accepts the hairpin ends. The exact study adapter remains open.'),
-        ('user_before_noti_product', 'INFERRED — open the attached adapters with USER',
-         'The mRNA recipe treats the ligated adapters before carrier depletion.'),
-        ('digest_cleanup_kept', 'Digest susceptible DNA and recover the retained cDNA',
-         'NotI also cuts susceptible cellular cDNA. The uncut representative keeps its adapter ends.'),
-        ('library_handoff_product', 'Amplify and recover the indexed mRNA DNA library',
-         'The local copied adapter junction represents one compatible product. The complete native primer '
-         'contacts and indexed ends remain unresolved.'),
+        ('adapter_ligation_product', 'INFERRED — attach NEBNext hairpin adaptors to the cDNA',
+         'The 3′ dT of each hairpin pairs with a cDNA 3′ dA, closing both ends.'),
+        ('user_before_noti_product', 'INFERRED — open the attached adaptors with USER',
+         'USER removes the dU in each loop, leaving Read 1 and Read 2 arms at the cDNA ends.'),
+        ('digest_cleanup_kept', 'Digest carrier DNA at NotI sites and recover the retained cDNA',
+         'NotI cuts carrier-derived DNA. A cDNA without a NotI site keeps both adaptor arms.'),
+        ('library_handoff_product', 'INFERRED — add P5, P7 and a sample index by PCR',
+         'The Universal and index primers anneal to the Read 1 and Read 2 arms.'),
     ):
         output = graph.materials[endpoint]
-        retained.react(title, output.state.rows(), name=output.label, note=caption)
-    return assemble_page(graph, (head('Holo-seq'), '<div class="wrap"><h1>Holo-seq</h1>',
-      '<p class="research-notes"><a href="01_holo_seq.html">Research notes</a></p>',
-      '<p>The selected human HCC library measures mRNA abundance after depletion of carrier-derived DNA.</p>',
-      '<h2 id="sequencing-readout">Sequencing readout</h2>',
-      read_spec_table((read_spec('Read 1', HCC_MRNA_DEPOSIT.reads[0][1],
-                                 plan.read_uses['Read 1'], 'include'),),
-                      'SRR7895276 stores one fixed 50-base mRNA read per spot on HiSeq 2500. '
-                      'Acquired index reads, the study primer contact and instrument settings remain open.'),
-      panel(graph.materials['mrna_library_loaded'].state.rows(),
-            caption='INFERRED — retained mRNA library interval with a local copy of the modeled opened adapter junction'),
+        state = output.state
+        view = state if not isinstance(state, Construct) else Scene.duplex(list(state), label=state.name)
+        retained.react(title, view.rows(), name=output.label, note=caption)
+    complete = ' data-protocol-complete="true"' if graph.publishable else ''
+    return assemble_page(graph, (head('Holo-seq'), f'<div class="wrap"{complete}><h1>Holo-seq</h1>',
+      '<p class="research-notes"><a href="01_holo_seq.html">Research notes</a> · '
+      '<a href="https://doi.org/10.1186/s13059-018-1553-7">Xiao et al., Genome Biology 2018</a></p>',
+      '<p>The selected human HCC library measures single-cell mRNA abundance after carrier RNA is '
+      'added for handling and carrier-derived DNA is removed with NotI before amplification. '
+      '<a href="#sequencing-readout">Sequencing readout</a>.</p>',
+      info('INFERRED: the supplement names the NEBNext adaptor, USER and the Index/i7 and Universal/i5 '
+           'primers but prints no sequences. Standard NEBNext sequences are drawn; the E7335 single-index '
+           'set is shown and the study index members are not reported.'),
       '<h2>From the end-prepared cDNA to the sequencing library</h2>',
       workflow_panel(retained),
       '<details><summary>Full mRNA preparation and NotI products</summary>',
-      protocol_graph_panels(graph, private_preview=True, annotations=False),
+      protocol_graph_panels(graph, private_preview=not graph.publishable, annotations=False),
       '</details>',
-      '<details><summary>Selected mRNA deposit and separate small-RNA context</summary>',
-      info(plan.limitation),
+      '<details><summary>Separate small-RNA context</summary>',
       render_annotations(graph_for_branch('small'), AnnotationSlot.INTRO),
       '</details>',
       AnnotationSlot.AFTER_WORKFLOW,
+      SequencingReadout(
+          'mrna_library_loaded',
+          caption='INFERRED — NEBNext single-index mRNA library',
+          note='Read 1 reads the cDNA insert from the Read 1 arm. SRR7895276 stores one fixed 50-base '
+               'read per spot on HiSeq 2500; index-read cycles are not reported.'),
       '</div>'), collapse_detail_views=True)
 
 if __name__=='__main__':selftest()

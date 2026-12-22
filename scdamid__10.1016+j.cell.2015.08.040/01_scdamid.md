@@ -8,17 +8,49 @@
 > sequence, length or reaction in this note or in the model is taken from it, and
 > agreement with it is not evidence.
 >
-> **Where the bases do come from.** Figure S1E (adaptor and primers), the Extended
-> Experimental Procedures and Table S2 (indexing primers) remain unverified 🔴.
-> The accessible text says that the methylation-detection
-> steps are "similar to that of conventional DamID (Vogel et al., 2007) and use largely
-> the same reagents" 🟢, and the Figure S1E legend states the primer's "NNNN: random
-> nucleotide tail added at the 5′ end" and the resulting **51-nt** read 🟢. The reused
-> conventional-DamID oligos — **AdRt, AdRb, AdR_PCR** — are themselves published, and this
-> repository holds a fetched original that prints them verbatim with their Vogel-2007
-> attribution (see the source table). They are therefore 🟡 for scDamID: the reuse is
-> stated, the per-oligo identity in *this* paper is not, so `tools/scdamid.py` creates
-> every one of them through `predecessor()`, which forces inferred styling.
+> **Where the bases come from (updated 2026-12-20).** The published Cell supplements
+> (Elsevier CDN, PII S0092867415010922) are now in the source bundle and print the
+> oligos: Figure S1E (adaptor, primer and 51-nt read structure), the Supplemental
+> Experimental Procedures (protocol, pre-amplification primer, P5 primer) and Table S2
+> (indexing primers). Sections 2–6 below were written while those were gated; where they
+> disagree with the next section, the next section is current.
+
+## 0. Published supplements — 2026-12-20
+
+Sources: `j.cell.2015.08.040_els_mmc1.pdf` (Supplemental Experimental Procedures,
+Tables S1–S2; text lines ~2600–3260 and 5000–5180 of its `.txt`) and
+`j.cell.2015.08.040_els_mmc3.pdf` (article with Supplemental Figures; Figure S1E on
+page S1, read from the rendered page because the figure text is not extracted).
+
+- 🟢 Figure S1E draws the ligated adaptor as AdRt `5′-CTAATACGACTCACTATAGGGCAGCGTGGTCGCGGCCGAGGA`
+  paired with AdRb `3′-GCCGGCTCCT` (= 5′-TCCTCGGCCG, 10 nt), joined to the DpnI fragment.
+  This is the Vogel et al. 2007 adaptor, which the Supplemental Procedures cite as
+  "double-stranded DamID adapter (Vogel et al., 2007)". The 10-nt AdRb settles the
+  earlier AdRb question for scDamID.
+- 🟢 Pre-amplification primer, Supplemental Procedures: `NNNNGTGGTCGCGGCCGAGGATC`
+  (4 random bases + the last 17 bases of AdRt + `TC`). Figure S1E labels the primer
+  `5′-NNNN GGTCGCGGCCGAGGATC` (two bases shorter), but its own product line reads
+  `NNNNGTGGTCGCGGCCGAGGAtc…` and the read processing text parses 4 random bases,
+  15 bp adapter, then GATC, which needs the GT. The model uses the printed 19-base body;
+  the conflict is declared as a `SourceDiscrepancy` and shown on the page.
+- 🟢 Library preparation, Supplemental Procedures: End-It (Epicentre) blunting, 3′ dA with
+  Klenow exo– and dATP, ligation of "Illumina Y-shaped adapters", then 9-cycle MyTaq PCR
+  with the Illumina P5 primer `ATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT`
+  and a Table S2 indexing primer.
+- 🟢 Table S2: 53 indexing primers `CAAGCAGAAGACGGCATACGAG` + 8-nt index +
+  `GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`; index 1 is `TAGCTTGT` and is the representative
+  drawn. So the index is in the PCR primer, not the ligated adapter.
+- 🟡 The printed P5 primer lacks the leading A of Illumina's P5 (`AATGATACGG…`). The
+  model draws it as printed; declared as a `SourceDiscrepancy`.
+- 🟡 *(computed, inferred)* The Y-shaped adapter is not printed. The printed primer 3′
+  ends require its arms: the P5 primer ends in TruSeq Read 1
+  `ACACTCTTTCCCTACACGACGCTCTTCCGATCT`, and the Table S2 3′ arm is the reverse complement
+  of `A` + `GATCGGAAGAGCACACGTCTGAACTCCAGTCAC`. A standard TruSeq-type Y adapter with
+  exactly these two strands (12-base `GATCGGAAGAGC` stem, 3′ dT, 5′-phosphorylated Read 2
+  strand) is drawn, marked inferred. Not disclosed: the adapter's exact strand lengths and
+  modifications (e.g. phosphorothioate) and its supplier.
+- 🟢 Reads: 51 bp, parsed as 4 random bases, 15 bp adapter (`GTGGTCGCGGCCGAG`) and genomic
+  DNA from the GATC. Index-read cycles are not stated.
 
 **scDamID**: Kind J, Pagie L, de Vries SS, Nahidiazar L, Dey SS, Bienko M, Zhan Y,
 Lajoie B, de Graaf CA, Amendola M, Fudenberg G, Imakaev M, Mirny LA, Jalink K, Dekker J,

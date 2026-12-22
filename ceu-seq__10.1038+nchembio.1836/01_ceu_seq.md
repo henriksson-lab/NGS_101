@@ -183,3 +183,30 @@ barcode and two trimmed bases describe acquisition and processing. The
 sample reports 50-base single-end sequencing and the matching archive
 stores 51-base reads. Native PCR and loaded sequencing contacts remain open.
 [Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) · [BamHI cut-site reference](https://www.neb.com/en-au/products/r0136-bamhi) · [SRR1663494](https://www.ncbi.nlm.nih.gov/sra/SRR1663494)
+
+## PCR contacts and readout from the version of record — 2026-12-20
+
+🟢 The Nature Chemical Biology version of record, Online Methods
+“Library construction”, now cached in the source bundle, prints the
+linker, barcoded RT primer, cut oligo and both PCR primers, the 8% TBE
+gel purification and “Illumina Hiseq 2000 or Hiseq 2500 with single end
+reads (50 bp)”. “CeU-Seq data preprocessing” demultiplexes by the inline
+barcode and removes the two bases after it. Reference 46 is König et al.
+(2010), whose Supplementary Methods give the same P5/P3 orders.
+[Version of record](https://www.nature.com/articles/nchembio.1836)
+
+🟡 Opening the circle at BamHI leaves the RT-primer handle
+`AGATCGGAAGAGCGTCGTG` at the 3′ end of the cDNA. The terminal 19 bases
+of the published P5 primer pair there. The terminal 20 bases of the
+published P7 primer pair with the first P5 copy: the copied cut-site
+handle followed by the RT-copied linker bases. Both library ends are
+therefore computed from published sequences. The insert and RT stop
+remain symbolic.
+
+🟡 Read 1 uses the standard Illumina Read 1 primer site that the P5 PCR
+primer supplies (vendor chemistry, inferred). It reads four random
+bases, the four-base barcode at cycles {{= ceu_seq.sp.feature_spans(ceu_seq.protocol_graph().sequencing['loaded_cdna'].library, ceu_seq.protocol_graph().sequencing['loaded_cdna'].primers, {'Read 1': 50})[0].cycles }}, two random bases removed in
+preprocessing, and then the cDNA stop end. This matches the GEO barcode
+pattern NNNNTCGANN. The P7 primer has no index, so no index read
+exists. The published 50-base recipe and the 51-base SRR1663494 spots
+remain a recorded discrepancy. No reads were sampled.

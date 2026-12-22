@@ -1,7 +1,7 @@
 """Wang2019/Cheng2018 selected single-transposon3′branch stLFR native graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
-from protocol_model import role
+from chemdraw import Construct, Scene, Segment, circle_rows, complement_segments, revcomp
+from protocol_model import Drawing, role
 from circular import CircularizationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
@@ -14,24 +14,84 @@ TITLE='stLFR — single-tube long-fragment reads'
 NOTES='01_stlfr.html'
 SOURCE='Wang2019 GenomeResearch doi:10.1101/gr.245126.118 Methods; Cheng2018 original detailedprotocol doi:10.1038/protex.2018.116 steps61–81 and original orderedworkbook.'
 SOURCE_LIMITATION = (
-    "Published Results assign two 100-base genomic reads to stLFR-1–4 on BGISEQ-500. "
-    "Supplemental Table S2 lists 254 total cycles for those samples and 200 for the comparator "
-    "lanes. The Cheng protocol depicts a 42-position co-barcode string associated with Read 1. That reported string does not assign physical cycle placement. "
-    "The remaining cycle allocation and occupied primer sites on the native circles remain unresolved."
+    "Wang et al. report two 100-base genomic reads and 254 total cycles for stLFR-1–4. "
+    "The 42-position co-barcode field carries three bead codes. The selected native closure, "
+    "Read 1 register and exact allocation of the remaining cycles are open."
 )
-READ_SPECS=(sp.read_spec('Read 1', None, '100 reported genomic bases; the co-barcode string is described separately', 'include'),
-            sp.read_spec('Read 2', None, '100 reported genomic bases from the opposite mate', 'include'))
-oligos=S.oligos
+READ_SPECS = (
+    sp.read_spec("Read 1", "Unassigned", "100 reported genomic bases toward the transferred transposon arm. "
+                 "Short inserts expose the reverse complement of that arm.", "include"),
+    sp.read_spec("Read 2", "Unassigned", "100 reported genomic bases in the opposite direction. "
+                 "Short inserts expose 22 technical bases and then the bead-side common arm.", "include"),
+)
+ENA_XML_ENDPOINT = "https://www.ebi.ac.uk/ena/browser/api/xml/"
+ARCHIVE_RUNS = (("stLFR-1", "ERR2755195"), ("stLFR-3", "ERR2755200"))
+STLFR3_EXPERIMENT = "ERX2768246"
+CNSA_PROJECT = "https://db.genomics.cn/cnsa/ajax/project/public_view/?q=CNP0000066"
+CNSA_EXPERIMENT_TABLE = (
+    "https://ftp.cngb.org/pub/CNSA/data7/public_info/CNP0000066/"
+    "metadata_CNP0000066_experiment.tsv"
+)
+CNSA_RUNS = {"ERR2755195": "CNR0006054", "ERR2755200": "CNR0006059"}
+oligos = S.oligos
 
-def native_readout_state(kind):
- sc=Scene()
- parts=[role('reported '+kind+' physical polymer/closure context; strand andrepeat arrangement unassigned')]
- for source_segment in S.barcode_read().segments:
-  if source_segment.feature is not None:
-   parts.append(role(source_segment.name+' logical identity; native placement/multiplicity unassigned',molecular_feature=source_segment.feature))
- parts.append(role('native genomic fragment and opposite context; physical arrangement unassigned'))
- sc.strand('native scope',parts,label=kind+' scope; logical barcode lineages, not base-resolved topology')
- return sc
+
+def regional_library_core(amplicon):
+    """Split the copied material at source-defined anchor intervals."""
+    parts = amplicon.segments
+    barcode_arm = parts[0].top + parts[1].top
+    assert len(barcode_arm) == 23 and S.BGI_BARCODE.endswith(barcode_arm)
+    transposon = parts[-3].top
+    assert transposon.endswith(S.BGI_R2)
+    return [
+        Segment("co-barcode anchor interval", barcode_arm, "cbc"),
+        *parts[2:-3],
+        Segment("retained capture tag", transposon[:-len(S.BGI_R2)]),
+        Segment("Read 2 anchor interval", S.BGI_R2, "r2"),
+        parts[-2],
+        Segment("PCR2-derived branch arm", parts[-1].top, "r1"),
+    ]
+
+
+def regional_circle(amplicon):
+    return Construct([
+        Segment("unresolved circular junction", "[CIRCLE JUNCTION]", placeholder=True),
+        *regional_library_core(amplicon),
+    ], name="Candidate ssDNA circle core")
+
+
+def dnb_reference(amplicon, show_contacts=False):
+    """Show the complementary copy of the workbook-derived core, leaving the seam open."""
+    repeated_core = complement_segments(regional_library_core(amplicon), suffix=" copy")
+    scene = Scene()
+    seam = Segment("unassigned repeat junction", "[REPEAT JUNCTION]", placeholder=True,
+                   note="The circle seam and any finishing bases remain unassigned.")
+    scene.strand("repeat", [seam, *repeated_core, seam],
+                 label="Candidate DNB repeat — junction and occupied polarity open",
+                 repeat_template=True)
+    if show_contacts:
+        barcode_footprint = 23
+        barcode_tail = Segment("unplaced co-barcode primer 5′ end", S.BGI_BARCODE[:-barcode_footprint],
+                               inferred=True)
+        barcode = Segment("matched co-barcode primer", S.BGI_BARCODE[-barcode_footprint:], "cbc")
+        read2 = Segment("BGI Read 2 primer", S.BGI_R2, "r2")
+        scene.anneal("read 2", [read2], to="repeat", pair=(read2.name, "Read 2 anchor interval copy"),
+                     label="Compatible workbook Read 2")
+        scene.anneal("co-barcode primer", [barcode_tail, barcode], to="repeat",
+                     pair=(barcode.name, "co-barcode anchor interval copy"),
+                     unpaired=(barcode_tail.name,),
+                     label="Co-barcode primer, 3′ contact only")
+        scene.arrow("read 2", "Toward genomic sequence")
+        scene.arrow("co-barcode primer", "Toward the three bead codes")
+    scene.note("repeat", "Compatible core derived from the PCR daughter. The branch-specific "
+               "Read 1 primer has no full match on this direct-closure model.")
+    return scene
+
+
+def gap_read1_matches_direct_closure(amplicon):
+    sequence = "".join(part.top if not part.placeholder else "N" * len(part)
+                       for part in amplicon.segments)
+    return any(S.R1_GAP in strand + strand for strand in (sequence, revcomp(sequence)))
 
 
 def transposome_scene():
@@ -135,7 +195,7 @@ def wash(g,key,template,label):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    dna=g.input('dna','long genomic DNA',MaterialKind.BIOLOGICAL,state=Construct([role('long genomic DNA; native extent unassigned')],name='long DNA'),primary=True)
+    dna=g.input('dna','GM12878 long genomic DNA',MaterialKind.BIOLOGICAL,state=Construct([role('long genomic DNA; native extent unassigned')],name='long DNA'),primary=True)
     transposome=g.input('transposome','singleTransposon1T +5′P DNA/dUTransposonB',MaterialKind.ADAPTER,state=transposome_scene())
     tn5=g.input('tn5','Tn5 insertion, source55°C10min',MaterialKind.CATALYST)
     tagged=g.product('tagged','capture-tagged long genomic DNA',MaterialKind.MOLECULAR,state=native_state('tagged'))
@@ -216,8 +276,23 @@ def protocol_graph():
                           'computed PCR1 contact. Its abundance and actual first-cycle order remain open.',
                           state=first_copy))
     g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCRcopies do not establish disposal ofbiotin-tethered originals orblocked/ribose strands; physical recovery unassigned.'))
-    amplified=wash(g,'pcr_cleanup',amplified,'Originalstep81→59–60:AgencourtXPpurification; source no barcode-ambiguity rejection')
-    circle=g.product('native_circle','reportedBGIcircle; native strand/closure geometry unassigned',MaterialKind.MOLECULAR,state=native_readout_state('BGIcircle'))
+    qc_source = "Cheng et al. (2018), original Protocol Exchange manuscript, step 81 referring to steps 59–60."
+    gel_sample = g.product('pcr_gel_sample', '20 ng PCR product for agarose-gel quality control',
+                            MaterialKind.QC, state=amplified.state)
+    cleanup_input = g.product('pcr_for_cleanup', 'Remaining co-barcoded PCR products for purification',
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    g.react('pcr_gel_allocation', 'Take a PCR-product aliquot for gel quality control',
+            StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (gel_sample, cleanup_input),
+            changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope(('pcr_gel_allocation',), qc_source)
+    g.mark_terminal(Terminal(gel_sample.id, Disposition.QC, 'Independent analytical gel sample.'))
+    amplified=wash(g,'pcr_cleanup',cleanup_input,'Recover the amplified library by bead cleanup before circularization')
+    circle_core = regional_circle(amplicon)
+    circle = g.product("native_circle", "BGISEQ-500 ssDNA circle, closure unassigned",
+                       MaterialKind.MOLECULAR,
+                       state=Drawing(tuple(circle_rows(circle_core, "Closed ssDNA; junction unresolved"))),
+                       chemical_state=circle_core, inferred=True,
+                       source=SOURCE + " (workbook-derived compatibility; exact seam remains open)")
     circle_source = "Wang et al. (2019), Results, stLFR library process, PMC6499310 line 138"
     closure = g.input('circle_ligase', 'Closure catalyst; exact identity unassigned',
                       MaterialKind.CATALYST, source=circle_source, inferred=True)
@@ -232,7 +307,8 @@ def protocol_graph():
     dnb_enzyme=g.input('dnb_enzyme','reportedDNB amplification enzyme; identity unassigned',MaterialKind.CATALYST)
     dnb_source = "Wang et al. (2019), Results, stLFR library process; Drmanac et al. (2010), p. 80"
     dnbs = g.product('dnbs', 'Solution-phase DNA nanoballs', MaterialKind.MOLECULAR,
-                     state=native_readout_state('DNA nanoball/repeated-copy population'))
+                     state=dnb_reference(amplicon), inferred=True,
+                     source=SOURCE + " (candidate complementary repeat; exact native orientation open)")
     g.react('dnb', 'Generate DNA nanoballs by rolling-circle replication', StepKind.EXTENSION,
             ((circle, InputRole.TEMPLATE), (priming, InputRole.STRUCTURAL), (dnb_enzyme, InputRole.CATALYST)),
             (dnbs,), source=dnb_source)
@@ -246,6 +322,13 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                                        read_uses={"Read 1": "include", "Read 2": "include"},
                                        limitation=SOURCE_LIMITATION))
+    g.annotate(DetailView(
+        "library", "Compatible PCR-derived contacts on a DNB repeat",
+        "The workbook Read 2 primer matches the transferred arm. The co-barcode primer "
+        "matches the next 23 bases on the common end; its 5′ continuation is unassigned. "
+        "The printed branch-specific Read 1 Gap oligo does not match the direct seam.",
+        state=dnb_reference(amplicon, show_contacts=True),
+    ))
     g.declare_reviewed_scope(REVIEWED, SOURCE)
     g.declare_reviewed_scope((branch_incubation.id,), SOURCE)
     g.declare_reviewed_scope((

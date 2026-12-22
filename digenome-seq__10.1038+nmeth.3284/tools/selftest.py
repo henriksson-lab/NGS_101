@@ -8,7 +8,13 @@ from checks import Check
 import chem
 
 c = Check()
-# No method-specific WGS oligos are assigned in this capped source scope.
-# Construct the native source-limited graph; its delegated library step stays explicit.
-chem.protocol_graph()
+graph = chem.protocol_graph()
+plan = graph.sequencing["submitted_library"]
+c("The sequenced material retains the ligation product",
+  graph.materials["submitted_library"].state is graph.materials["library"].state, True)
+c("The validation amplicon archive supplies no read roles or cycles to the WGS plan",
+  (plan.acquisition_unspecified, plan.acquired_roles, plan.read_lengths, plan.deposited_reads),
+  (True, (), {}, ()))
+c("The 2016 companion's no-PCR statement leaves the ligation product as the sequenced molecule",
+  any(step.kind.name == "PCR" for step in graph.steps.values()), False)
 c.report()

@@ -116,3 +116,20 @@ inferred. The exact local landing remains open. This configuration is
 presented as a separate experiment beside the generic supplementary v1.0
 P7-side copy. Accessibility and gene expression retain their own read
 assignments and diagrams.
+
+## Complete reporter library and remaining source hold (2026-12-20)
+
+🟡 The ADT and HTO reporter libraries are now assembled end to end. The
+Multiome gel-bead primer (CG000338 Rev A Appendix: partial Read 1,
+16-base cell barcode, 12-base UMI, dT30VN) pairs with the reporter
+poly(A) and copies the reporter. The Appendix IV P5 index primer lands on
+the partial Read 1 and the ADT or HTO P7 primer lands on the reporter
+handle, giving P5–i5–Read 1–cell barcode–UMI–dT30–reporter identity–reporter
+UMI–Read 2 site (TruSeq for ADT, Nextera for HTO)–i7–P7.
+
+The `unassembled` hold stays uncovered. Only the PMC accepted manuscript
+of the main article is cached; the published version of record
+(Nature Methods 2022, https://doi.org/10.1038/s41592-022-01461-y,
+PDF https://link.springer.com/content/pdf/10.1038/s41592-022-01461-y.pdf)
+returned a challenge page and the host is in cool-down. Under the
+2026-12-20 rule the accepted manuscript cannot substitute for it.

@@ -229,3 +229,7 @@ sequencing adapter unassigned. No reads were sampled.
 [5TERA3 replicate 1 SRA XML](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR12961083&rettype=full&retmode=xml)
 
 The default readout distinguishes variable-length native RNA from the companion cDNA. It reports 3′-to-5′ acquisition, with terminal adapters used to identify both ends in basecalled reads. The exact matched archive records one stored read per spot. The historical motor kit and its contact remain open. [Published 5TERA3 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/) [Selected HeLa archive SRR12961083](https://www.ncbi.nlm.nih.gov/sra/SRR12961083)
+
+## Re-enable attempt (2026-12-20)
+
+The published Methods delegate DNase treatment, rRNA and small-RNA subtraction, and streptavidin enrichment to reference 43, the [Akron sequencing Nature Protocols paper](https://doi.org/10.1038/s41596-019-0151-9). That paper is not in PMC or Europe PMC, and the publisher page is paywalled from this network. Only its Reporting Summary could be retrieved. The pending hold therefore stays and the protocol stays disabled. The ONT SQK-RNA002 motor adapter is standard vendor chemistry and no longer needs an exact kit revision under the 2026-12-20 rule.

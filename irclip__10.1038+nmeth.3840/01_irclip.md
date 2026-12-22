@@ -2,7 +2,12 @@
 
 Zarnegar et al., *Nature Methods* (2016), [doi:10.1038/nmeth.3840](https://doi.org/10.1038/nmeth.3840).
 
-The first source pass records the printed oligo inventory. A targeted local follow-up now represents the C18-bearing RT primer, circular cDNA and one conditional first-extension path. The source-described two-PCR finish is now declared at a coarse occupied-product class level. Exact full PCR populations/read geometry and applicability to the final published procedure remain unresolved.
+The diagram retains the typed C18-bearing RT primer and cDNA circle
+and follows one conditional linear product through both PCR stages.
+Published Methods supply both terminal primers and the custom Read 1
+oligo. Sequence and display checks validate the modeled product.
+The molecular behavior of both C18 spacers across the full reaction
+remains open.
 
 
 ## Published workflow follow-up
@@ -126,6 +131,52 @@ views preserve the source-written primer tails. The second match is
 conditional on the existing C18-stop hypothesis. The full PCR1 product
 population, PCR2 sites and final-procedure applicability remain open.
 
-## Custom P6 sequencing-primer contact
+## 2026-12-19 — PCR product and custom P6 readout
 
-The accepted manuscript's cDNA synthesis section lists P6solexa and the custom P6 sequencing oligo. The model pairs the full sequencing oligo with the complementary P6solexa-derived region on a representative PCR2 strand. The inferred local contact faces the internal interval. Native occupancy, the full sequenced molecule and acquisition cycles remain open. [Associated manuscript, Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5477425/).
+The DOI-matched publisher-formatted article prints the complete C18
+barcode1 RT primer, P3tall/P6tall and P3solexa/P6solexa amplification
+oligos, and the custom P6 sequencing oligo. Its Online Methods also
+report removing the first 17 bases during analysis. The article
+itself supplies the wet-lab library method. FAST-iCLIP is cited here
+for RT-stop processing and computational comparison.
+[Published Online Methods, pp. 6–7](https://static1.squarespace.com/static/545670d1e4b00fca3d64d933/t/573503fd40261dc8813e85e4/1463092226169/irCLIP.pdf#page=6)
+
+In the conditional C18-stop model, P6tall copies through the circle’s
+closure and stops at the second C18 linker. The resulting linear strand
+gives P3tall a 20-base 3′ contact across the copied adapter-arm and
+RT-tail boundary. Reciprocal copies make a candidate PCR1 duplex
+bounded by the complete P6tall and P3tall oligos. The two bead size
+selections retain that molecular class for PCR2. P6solexa and
+P3solexa bind the copied tall-primer arms, and successive extensions
+give the end-to-end duplex with the full P6 and P3 flow-cell arms.
+Physical products are represented by this tested conditional
+geometry. Other C18 traversal outcomes and yields remain open.
+
+The full custom P6 sequencing primer pairs to the copied P6solexa
+arm. In the illustrated sequencing orientation, bases 1–17 are
+N5, then the barcode1 complement `CGTGAT`, then N3 and W3. The next
+base comes from the RNA-derived insert and represents the RT-stop
+side of the molecule. The primer order on the original first cDNA
+instead carries `ATCACG`; the diagram records both the stock and
+sequencing orientations. The paper collapses duplicates before
+trimming the 17-base prefix and 3′ adapter sequence.
+
+The original 100,000-cell hnRNP-C submission GSM2078374 contains
+SRR3199719 and SRR3199720. Their SRA per-read statistics have one
+application read per spot, mean length 76 and standard deviation zero.
+These spans describe the deposited examples. The source does not assign
+their exact original barcode1 stock or acquired instrument mask. This
+pass used the archive descriptors without sampling reads.
+[GSE78832](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE78832) ·
+[SRA descriptors](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3199719&rettype=full&retmode=xml)
+
+The RT reaction receives 13.75 µl recovered RNA. The first PCR1 selection uses 4.5 µl isopropanol and 54 µl AMPure XP.
+The second uses 1.5 µl and 18 µl, respectively, and elutes directly into
+the P3solexa/P6solexa primer mix. PCR2 runs for three cycles. The final
+AMPure cleanup uses 36 µl beads, two 70% ethanol washes and a 20 µl
+water eluate. The BioAnalyzer aliquot remains separate from the
+production stock. [Published library construction](https://static1.squarespace.com/static/545670d1e4b00fca3d64d933/t/573503fd40261dc8813e85e4/1463092226169/irCLIP.pdf#page=6)
+
+### PCR2 eluent wording (2026-12-20)
+
+🟢 Online Methods (PMC5477425, irCLIP library construction): after the second PCR1 bead size selection the beads are "eluted in 10 μL 500 nM P3solexa/P6solexa oligo mix", then 10 μL 2× Phusion HF master mix is added. Both PCR2 primers are printed (P3solexa, P6solexa) and already drawn with exact geometry. 🔴 The Methods give no elution time or temperature; the page now says so instead of "unassigned", and the 10 µL / 500 nM amount sits on the elution condition rather than in the primer-mix name.

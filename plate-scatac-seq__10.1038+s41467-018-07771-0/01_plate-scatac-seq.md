@@ -307,3 +307,7 @@ is used to select the study’s 18 total production cycles. The production
 wells follow the Supplementary Methods’ 10 min gap fill. After pooling
 and size selection, NanoDrop and Bioanalyzer measurements assess
 analytical material from the pool.
+
+## Unresolved-primer prose round (2026-12-20)
+
+The qPCR cycle-optimization well previously had unassigned primers and placeholder fragments. Methods "qPCR for library amplification" (JATS line 141) say the qPCR follows assembly of the same 20 µl PCR reaction described in the Supplementary Methods, whose step 1 pre-loads every sorted-nucleus well with the S5xx/N7xx Nextera index primer mix (MOESM1 lines 2630–2633). 🟡 The optimization well now carries the same inferred gap-filled S5/S7 fragment and the representative S502/N701 primers as the production well; both the 8-cycle pre-amplification and the continued qPCR use exact S502/N701 geometry. The pre-amplified population is drawn as the indexed library copies. Tagmentation and gap-fill temperatures moved from step titles to condition inputs.

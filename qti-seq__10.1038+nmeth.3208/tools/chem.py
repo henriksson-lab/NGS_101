@@ -17,14 +17,14 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Source preparation; the source does not resolve its individual molecular products',state=None,**kw):
         y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,*,state=None):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state if state is None else state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
+        y=self.g.product(key+'_kept','Retained fraction (recovery not quantified by the source)',K.MOLECULAR,state=self.x.state if state is None else state);w=self.g.product(key+'_waste','Excluded workup fraction',K.WASTE)
+        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def recover_dna_band(self, key, size, gel, *, state=None):
         g = self.g
         selected = g.product(key + '_excised', f'Excised gel containing the {size} band',
@@ -37,7 +37,7 @@ class B:
         self.x = selected
         return self.clean(key, 'Recover DNA from the excised gel using NaCl/EDTA elution buffer', state=state)
 
-    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
+    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock (amount and later use not stated by the source)',qc=False):
         y = self.g.product(key+'_selected', kept, K.QC if qc else K.MOLECULAR,
                            state=self.x.state)
         r = self.g.product(key+'_remainder', rest, K.MOLECULAR, state=self.x.state)
@@ -47,13 +47,16 @@ class B:
     def pcr(self,key,label,forward,reverse,**kw):
         # Source one bulk preparation: produced components are copresent, not physical fractions.
         chemicals=kw.pop('primer_chemicals',{})
+        program=kw.pop('program',None)
         geometry=kw.pop('geometry')
-        stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR, source=kw.get('source'))
+        stock=self.g.input(key+'_stock','Prepared PCR reagent stock (one tube)',K.MOLECULAR, source=kw.get('source'))
         specs=[('f',K.OLIGO,forward,R.STRUCTURAL),('r',K.OLIGO,reverse,R.STRUCTURAL),('enzyme',K.CATALYST,None,R.CATALYST),('nt',K.MOLECULAR,None,R.STRUCTURAL),('buffer',K.CONDITION,None,R.CONDITION)]
         out=[];ins=[]
         for suffix,kind,state,role in specs:
-            z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
-        self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False,source=kw.get('source'))
+            names={'f':'forward primer','r':'reverse primer','enzyme':'polymerase','nt':'dNTPs','buffer':'buffer'}
+            z=self.g.product(key+'_'+suffix,'PCR stock '+names[suffix],kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
+        if program:ins.append(self.cond(key+'_program',program))
+        self.g.react(key+'_components','Identify the co-present components of the one PCR stock',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False,source=kw.get('source'))
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self, key, label, plan, run_inputs, source):
         library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
@@ -168,25 +171,39 @@ def candidate_prefixes():
     return prefixes
 
 
+ABASIC_LABEL = 'Ø abasic residue (Gao et al. print Ø without naming its synthetic chemistry)'
+
+
+def rt_primer_parts(choice='MCA02'):
+    p = SourceRTPrimer(choice)
+    return [Segment('5′ primer DNA', p.left), role(ABASIC_LABEL),
+            Segment('3′ primer DNA', p.right[:-2]),
+            Segment('variable VN priming bases', p.right[-2:], placeholder=True)]
+
+
 def primer_left_scene():
-    p=SourceRTPrimer();s=Scene();s.strand('left',[Segment('source leftDNAblock',p.left)],mod5='P',label='PartialleftDNAblockofoneprimer; Ølinker/rightblock retainedinchemical_state, not silentlyjoined');return s
+    """The whole printed MCA02 RT primer, 5′-phosphorylated, with its Ø residue."""
+    s = Scene()
+    s.strand('left', rt_primer_parts(), mod5='P',
+             label='Printed MCA02 RT primer (one of four sample-barcoded primers)')
+    return s
 
 def protocol_graph():
-    b=B('QTI-seq selectedLTMculturedcell footprint preparation',AUTHORITY,'Actualtwo10cmdishescells, upstreamgrowth/starvationoutsidegraph',K.BIOLOGICAL);g=b.g
-    b.op('lyse','Source400ulicepolysomebuffer+5uMLTM/MatrixD6x20s40sice',S.EXTRACTION,(b.stock('ltm','Actualsource5uMlactimidomycin molecularstock'),b.cond('lysis_buffer','Source10mMHEPES7.4/100mMKCl/5mMMgCl2/ice; noinitialCHXcomparatoraddition')))
-    clear=g.product('lysate_supernatant','Actual12000xg10min4Csupernatant',K.MOLECULAR);pel=g.product('lysate_pellet','Actualremovedlysatepellet',K.MOLECULAR)
-    g.react('clarify','Source12000xg4C10minretainssupernatant',S.SPLIT,((b.x,R.TEMPLATE),),(clear,pel));g.mark_terminal(Terminal(pel.id,Disposition.UNRESOLVED,'Nonretainedclarificationpellet'));b.x=clear
-    b.op('pmy','Source25uMpuromycin15min remodelsphysicalribosomepopulation',S.CHEMICAL_CONVERSION,inputs=(b.stock('puromycin','Actual25uMpuromycin, molecularnascentchainacceptor'),b.stock('energy_atp','Actual.8mMATP'),b.stock('creatine_phosphate','Actual10mMcreatinephosphate'),b.cat('creatine_kinase','Actual40ugmlcreatinephosphokinase'),b.cond('pmy_buffer','Source16mMHEPES7.4/.1mMspermidine')),product='SourceLTM/PMYtreatedribosome/RNA/peptidepopulations; no perfectinitiatingretention or completeelongatorremoval claim')
-    pooled=g.product('gradient_selected','Actualsourcepooledgradientpolysomefractions; exactfractionnumbers/amountsunassembled',K.MOLECULAR);other=g.product('gradient_other','Actualothergradientfractions, exactfateunassigned',K.MOLECULAR)
-    g.react('gradient','Source15–45%sucroseSW41/38000rpm100min4C; .375mlmin/1minfractionation',S.SPLIT,((b.x,R.TEMPLATE),b.cond('gradient_buffer','Source10mMHEPES7.4/100mMKCl/5mMMgCl2/CHX100ugml/5mMDTT/20UmlSUPERaseIn')),(pooled,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Otherphysicalgradientfractions'));b.x=pooled
-    b.op('rnase','SourceRNaseI750Uper100A260/4C1h',S.DIGESTION,(b.cat('rnase_i','ActualEcoliRNaseI750Uper100A260'),b.cond('rnase_program','Source4C1h')))
-    b.op('rnase_stop','SourceSUPERaseIn50Uper100URNaseI',S.QUENCHING,(b.stock('superase_stop','ActualsourceSUPERaseIn inhibitorprotein'),b.cond('superase_ratio','Source50Uinhibitorper100URNaseI quenchingratio')))
-    b.clean('rna_extract','SourceTRIzolRNAextraction; wholeinput/RNAyieldunassigned')
-    b.op('dephos','Dephosphorylate the extracted RNA with T4 PNK',S.DEPHOSPHORYLATION,(b.cat('pnk','Actual20UT4PNK'),b.cat('dephos_inhib','Actual10USUPERaseIn'),b.cond('pnk_buffer','Source1xPNKbuffer, nofreshATPintroduced')))
+    b=B('QTI-seq selectedLTMculturedcell footprint preparation',AUTHORITY,'Cultured cells from two 10-cm dishes',K.BIOLOGICAL);g=b.g
+    b.op('lyse','Lyse the cells in polysome buffer containing lactimidomycin',S.EXTRACTION,(b.stock('ltm','Lactimidomycin (LTM)'),b.cond('lysis_buffer','400 µl ice-cold polysome buffer (10 mM HEPES pH 7.4, 100 mM KCl, 5 mM MgCl2) with 5 µM LTM; Lysing Matrix D, 6 × 20 s with 40 s on ice; no cycloheximide')))
+    clear=g.product('lysate_supernatant','Clarified lysate supernatant',K.MOLECULAR);pel=g.product('lysate_pellet','Removed lysate pellet',K.MOLECULAR)
+    g.react('clarify','Clarify the lysate by centrifugation and keep the supernatant',S.SPLIT,((b.x,R.TEMPLATE),b.cond('clarify_spin','12,000 × g, 4 °C, 10 min')),(clear,pel));g.mark_terminal(Terminal(pel.id,Disposition.UNRESOLVED,'Pellet not carried forward'));b.x=clear
+    b.op('pmy','Release elongating ribosomes with puromycin',S.CHEMICAL_CONVERSION,inputs=(b.stock('puromycin','Puromycin (nascent-chain acceptor)'),b.stock('energy_atp','ATP'),b.stock('creatine_phosphate','Creatine phosphate'),b.cat('creatine_kinase','Creatine phosphokinase'),b.cond('pmy_buffer','25 µM puromycin, 0.8 mM ATP, 10 mM creatine phosphate, 40 µg/ml creatine phosphokinase in 16 mM HEPES pH 7.4, 0.1 mM spermidine; 15 min')),product='LTM/puromycin-treated ribosome, RNA and peptide populations (initiating-ribosome retention and elongator removal need not be complete)')
+    pooled=g.product('gradient_selected','Pooled polysome gradient fractions (fraction numbers not printed)',K.MOLECULAR);other=g.product('gradient_other','Other gradient fractions',K.MOLECULAR)
+    g.react('gradient','Separate ribosomes on a sucrose gradient and pool polysome fractions',S.SPLIT,((b.x,R.TEMPLATE),b.cond('gradient_buffer','15–45% sucrose in 10 mM HEPES pH 7.4, 100 mM KCl, 5 mM MgCl2, 100 µg/ml cycloheximide, 5 mM DTT, 20 U/ml SUPERase-In; SW41, 38,000 rpm, 100 min, 4 °C; 0.375 ml/min, 1-min fractions')),(pooled,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Other gradient fractions are not carried forward'));b.x=pooled
+    b.op('rnase','Digest polysomes to monosome footprints with RNase I',S.DIGESTION,(b.cat('rnase_i','E. coli RNase I'),b.cond('rnase_program','750 U RNase I per 100 A260 units; 4 °C, 1 h')))
+    b.op('rnase_stop','Stop digestion with SUPERase-In',S.QUENCHING,(b.stock('superase_stop','SUPERase-In RNase inhibitor'),b.cond('superase_ratio','50 U SUPERase-In per 100 U RNase I')))
+    b.clean('rna_extract','Extract total RNA with TRIzol')
+    b.op('dephos','Dephosphorylate the extracted RNA with T4 PNK',S.DEPHOSPHORYLATION,(b.cat('pnk','T4 polynucleotide kinase'),b.cat('dephos_inhib','SUPERase-In RNase inhibitor'),b.cond('pnk_buffer','20 U T4 PNK and 10 U SUPERase-In in 1× PNK buffer without added ATP')))
     b.op('stop_pnk', 'Heat-inactivate T4 PNK before gel separation', S.THERMAL_TREATMENT,
          (b.cond('pnk_stop_condition', '65 °C for 20 min'),),
          product='Dephosphorylated RNA mixture after heat inactivation', state=b.x.state)
-    b.op('rna_gel','Source15percentdenaturingTBEureaPAGE thenSYBRGoldvisualization',S.GENERIC,(b.stock('sybr','ActualSYBRGold molecularstain'),b.cond('gel_buffer','Source2xNovexsamplebuffer/denaturing15percentPAGE')))
+    b.op('rna_gel','Separate RNA on a denaturing gel and stain with SYBR Gold',S.GENERIC,(b.stock('sybr','SYBR Gold nucleic acid stain'),b.cond('gel_buffer','2× Novex sample buffer; 15% denaturing TBE-urea PAGE')))
     band = g.product('excised_rna_band', 'Excised gel band at approximately 28 nt',
                      K.MOLECULAR)
     other_bands = g.product('excluded_rna_bands', 'Gel material outside the selected band',
@@ -197,39 +214,36 @@ def protocol_graph():
     g.discard(other_bands, 'Material outside the excised interval does not enter RNA recovery.')
     b.x = band
     b.op('elute_rna_band', 'Disrupt the excised gel and elute RNA overnight', S.EXTRACTION,
-         (b.cond('rna_band_elution', 'Source sodium acetate, EDTA and SUPERase-In'),),
+         (b.cond('rna_band_elution', 'Sodium acetate, EDTA and SUPERase-In'),),
          product='RNA eluate with gel debris before filtration')
     b.clean('rna_gel_filter', 'Remove gel debris with a Spin-X column')
     pap_source = 'Gao et al., final published Online Methods, cDNA library construction of ribosome-protected mRNA fragments, UCSF PDF pp. 8–9'
-    footprint = role('Footprint RNA interior; bases unassigned')
+    footprint = role('Footprint RNA interior (variable ribosome-protected sequence)')
     substrate = Scene()
     substrate.strand('RNA', (footprint,), mod3='OH',
                      label='Footprint RNA end competent for PAP')
     b.clean('rna_band', 'Recover and resuspend purified RNA after ethanol precipitation', state=substrate)
-    b.op('pap_denature', 'Denature the purified footprint RNA at 65 °C for 30 s', S.THERMAL_TREATMENT,
-         (b.cond('pap_denature_conditions', 'Source 10 mM Tris pH 8'),),
+    b.op('pap_denature', 'Denature the purified footprint RNA', S.THERMAL_TREATMENT,
+         (b.cond('pap_denature_conditions', '10 mM Tris pH 8; 65 °C for 30 s'),),
          state=b.x.state, source=pap_source)
     tailed_footprint = Scene()
     tailed_footprint.strand('RNA', (footprint, role('Variable poly(A) extension'),
                                   Segment('3′ terminal rA', 'A')), mod3='OH',
-                           label='RNA carrying a 3′ poly(A) tail of unassigned length')
+                           label='RNA carrying a variable-length 3′ poly(A) tail')
     b.op('pap', 'Add a 3′ poly(A) tail to footprint RNA', S.TAILING,
-         (b.cat('pap_enzyme', '3 U E. coli poly(A) polymerase'),
-          b.stock('pap_atp', '1 mM ATP'), b.cat('pap_inhib', '0.75 U/µL SUPERase-In'),
-          b.cond('pap_buffer', '1× poly(A) polymerase buffer, 37 °C for 45 min')),
-         product='Tailed footprint RNA with unresolved tail lengths and reaction companions',
+         (b.cat('pap_enzyme', 'E. coli poly(A) polymerase'),
+          b.stock('pap_atp', 'ATP'), b.cat('pap_inhib', 'SUPERase-In RNase inhibitor'),
+          b.cond('pap_buffer', '3 U poly(A) polymerase, 1 mM ATP, 0.75 U/µL SUPERase-In in 1× poly(A) polymerase buffer; 37 °C for 45 min')),
+         product='Tailed footprint RNA with variable tail lengths and reaction companions',
          state=tailed_footprint, source=pap_source)
-    primer=g.input('rt_primer','SourcewholeMCA02representativeRTordering; biologicalsamplechoiceunassigned',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts,'five_prime':'P','sample_index_role':feature('qti.sample','sample_index','unknown'),'barcode_window':'unassembled; source variableleadingprefixes notmoleculeUMI','whole_primer_context':'PartialleftDNAblockdrawn; Ø/rightDNAblocksremainexplicitorderedparts'})
-    b.op('rt_prepare','Source.5mMdNTP/printed2.5mMRTprimer65C5min/ice5min',S.THERMAL_TREATMENT,((primer,R.STRUCTURAL),b.stock('rt_nt','Actualsource.5mMdNTP, perbase/totalconventionunassigned'),b.cond('rt_anneal','Literal2.5mMprimerretained; notsilentlyuMcorrected')),
+    primer=g.input('rt_primer','MCA02 RT primer (representative of the four printed sample-barcoded RT primers)',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts,'five_prime':'P','sample_index_role':feature('qti.sample','sample_index','unknown'),'barcode_window':'unassembled; source variableleadingprefixes notmoleculeUMI','whole_primer_context':'Whole printed primer drawn; Ø residue chemistry not named by the source'})
+    b.op('rt_prepare','Mix the tailed RNA with dNTPs and the RT primer, then heat-denature and chill',S.THERMAL_TREATMENT,((primer,R.STRUCTURAL),b.stock('rt_nt','dNTP mix'),b.cond('rt_anneal','0.5 mM dNTP and 2.5 mM primer as printed; 65 °C for 5 min, then ice for 5 min')),
          state=b.x.state, source=pap_source)
     tmp=g.product('rt_template','Same-tube footprint RNA with the applied 3′ poly(A) tail',
-                  K.MOLECULAR, state=b.x.state);pr=g.product('retained_rt_primer','Same-tube retainedexternalMCA02primercomponent',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts})
-    g.react('rt_components','Copresenttemplate andretainedexternalprimer, notphysicalfractions/freshaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
+                  K.MOLECULAR, state=b.x.state);pr=g.product('retained_rt_primer','MCA02 RT primer carried in the same tube',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts})
+    g.react('rt_components','Identify the tailed RNA and RT primer co-present in the same tube',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     primer_reference=SourceRTPrimer()
-    cdna_parts=(Segment('5′ primer DNA',primer_reference.left),
-                role('printed Ø abasic residue; exact synthetic chemistry unassigned'),
-                Segment('3′ primer DNA',primer_reference.right[:-2]),
-                Segment('variable VN priming bases',primer_reference.right[-2:],placeholder=True),
+    cdna_parts=(*rt_primer_parts(primer_reference.choice),
                 Segment('RT extension interval', 'N' * 28, placeholder=True,
                         note='Representative width of the selected footprint; sequence and actual lengths vary'))
     rt_view = Scene()
@@ -238,13 +252,13 @@ def protocol_graph():
     rt_view.strand('RNA and free primer companions',[role('Original RNA and other RT material')],
                    label='Separate possible material in the RT mixture')
     rt_program = g.input(
-        'rt_program_reference', 'Historical SuperScript III oligo(dT) programme comparison; study programme unassigned',
+        'rt_program_reference', 'SuperScript III manufacturer programme (Gao et al. follow the manufacturer\'s instructions without printing times or temperatures)',
         K.CONDITION, source=RT_GUIDE, inferred=True)
     b.op('rt', 'Reverse-transcribe the tailed footprint with the retained custom oligo',
          S.REVERSE_TRANSCRIPTION, (
-             (pr, R.STRUCTURAL), b.cat('ssiii','Actual200USSIII'),
-             b.cat('rt_inhib','Actual40URNaseOUT'),
-             b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT'),
+             (pr, R.STRUCTURAL), b.cat('ssiii','SuperScript III reverse transcriptase'),
+             b.cat('rt_inhib','RNaseOUT RNase inhibitor'),
+             b.cond('rt_buffer','200 U SuperScript III and 40 U RNaseOUT in 20 mM Tris pH 8.4, 50 mM KCl, 5 mM MgCl2, 10 mM DTT'),
              (rt_program, R.CONDITION)),
          state=rt_view, source=pap_source)
     g.declare_reviewed_scope((rt_program.id,), RT_GUIDE)
@@ -257,8 +271,8 @@ def protocol_graph():
     circle = circularize_ssdna(Construct(recovered_strand.segs, name='Representative QTI cDNA circle'),
                                 five_prime_phosphate=recovered_strand.mod5 == 'P')
     b.op('circle','Circularize the recovered single-stranded cDNA with CircLigase II',
-         S.CIRCULARIZATION,(b.cat('circligase','Source CircLigase II'),
-                            b.cond('circle_buffer','Source CircLigase buffer, MnCl2 and betaine')),
+         S.CIRCULARIZATION,(b.cat('circligase','CircLigase II'),
+                            b.cond('circle_buffer','CircLigase buffer, MnCl2 and betaine')),
          product='Circularized and co-carried unreacted cDNA classes',state=circle,
          geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
@@ -274,7 +288,7 @@ def protocol_graph():
     linear.strand('reopened', reopened, mod5='P on Ø residue', mod3='OH',
                   label='INFERRED single strand opened before the abasic residue')
     b.op('linearize','INFERRED — reopen the cDNA circle at its abasic residue with APE1',S.DIGESTION,
-         (b.cat('ape1','Source APE1'),b.cond('ape_buffer','Source acetate, magnesium and DTT buffer')),
+         (b.cat('ape1','APE1 endonuclease'),b.cond('ape_buffer','Acetate, magnesium and DTT buffer')),
          product='Representative opened strand with the abasic residue at its 5′ end; other classes remain',
          state=linear, source=pap_source + '; ' + APE_REFERENCE)
     b.recover_dna_band('linear_band', '100 nt', 'Novex 10% denaturing TBE-urea gel')
@@ -291,13 +305,14 @@ def protocol_graph():
         (PCRStrandContact('reopened', 'pcr_f', first_contact.primer, first_contact.anneal_nt),),
         'Conditional qNTI201 contact on the retained opened strand. The copied span stops before '
         'the representative terminal AP residue. qNTI200 requires the selected first daughter.')
-    b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
+    b.pcr('pcr','Amplify the opened cDNA with qNTI201 and qNTI200',
           oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'), state=selected_duplex,
           source=pcr_source, geometry=pcr_contact,
+          program='0.5 U Phusion in HF buffer, 0.2 mM dNTP, 0.5 µM each primer; 12 cycles of 98 °C 10 s, 60 °C 20 s, 72 °C 10 s',
           primer_chemicals={'f': first_contact.primer, 'r': second_contact.primer})
     g.annotate(DetailView('pcr', 'INFERRED — conditional qNTI200 contact on the selected daughter',
                           second_contact.statement, state=second_contact))
-    g.declare_reviewed_scope(('pcr_stock', 'pcr_components', 'pcr'), pcr_source)
+    g.declare_reviewed_scope(('pcr_stock', 'pcr_components', 'pcr', 'pcr_program'), pcr_source)
     b.recover_dna_band('pcr_band', '120 bp', '8% native TBE polyacrylamide gel')
     g.declare_reviewed_scope(('pcr_band_gel', 'pcr_band_select',
                               'pcr_band_condition', 'pcr_band'), pcr_source)
@@ -370,7 +385,7 @@ def protocol_graph():
         'library_load',
     ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')
     g.declare_reviewed_scope((
-        'source', 'lyse', 'ltm', 'lysis_buffer', 'clarify', 'pmy', 'puromycin',
+        'source', 'lyse', 'ltm', 'lysis_buffer', 'clarify', 'clarify_spin', 'pmy', 'puromycin',
         'energy_atp', 'creatine_phosphate', 'creatine_kinase', 'pmy_buffer',
         'gradient', 'gradient_buffer',
     ), 'Gao et al., final Online Methods, Preparation of cell lysates and Polysome profiling, PDF p. 8.')

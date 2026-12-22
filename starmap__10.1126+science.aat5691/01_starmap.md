@@ -16,11 +16,9 @@
   polyacrylamide embedding, proteinase-K clearing, and six SEDAL cycles.
 - 🟢 In SEDAL an 11-nt partly degenerate reading probe and an 8-nt fluorescent
   decoding probe form a 19-bp ligated duplex only at a correct interrogation base.
-- 🟡 The schematic uses symbolic target arms and code bases while the original
-  Tables S1 and S2 are being recovered. The public manuscript supplement's contents
-  page and methods explicitly cite those sequence tables, but the available PDF copy
-  ends before the tables. The sequences are therefore unverified here, not established
-  as unpublished. A later STARmap-family table is a different panel and revision.
+- The selected mouse visual-cortex view carries the original *Actb* code CACCG
+  through the padlock and into the rolony. Fig. S3H,L specify the full optical register
+  G–CACCG–G. The original Tables S1 and S2 were recovered on 2026-12-20 (section below). Later STARmap-family panel revisions remain separate.
 - 🟢 A later STARmap-family protocol, doi:10.1038/s41596-025-01248-3, is retained as
   supporting evidence for the named SEDAL reagents, but its oligos are not presented
   as if they were the original 2018 panel.
@@ -63,8 +61,98 @@ bundle; its hits are the 2025 successor panel only.
 STARmap produces spatially anchored DNA rolonies read by microscopy and iterative
 ligation chemistry. It does not produce an Illumina R1/I1/I2/R2 library.
 
-## Original SEDAL sequence window
+## Original SEDAL windows in mouse visual cortex
 
-The rendered Wang supplementary Fig. S3A (NSF bundle PDF p. 31, printed supplement p. 13) shows the cycle-4 example over the rolony window 5′-GGTTA-3′. The drawing writes the matched reading and decoding strands in the opposite direction. In 5′→3′ order their junction-adjacent windows are `ACC` and `TA`, and the joined window is `TAACC`. The two leading positions of the reading-probe pool are degenerate (Fig. S3A legend, PDF p. 32). The model shows this original junction in the visible imaging reaction. It uses the actual published thin-section workflow and leaves the distal portions of both probes outside the window. [Published methods and figures](https://par.nsf.gov/servlets/purl/10063217#page=31)
+Supplementary Fig. S3H defines a seven-base optical window with a fixed G
+before the five-base gene code and a G that checks the reconstructed sequence
+after the code. Fig. S3L reports the original mouse visual-cortex Actb code
+CACCG. In the 5′→3′ template sense shown in Fig. S3A/H, the resulting internal
+rolony register is `GCACCGG`. Each image measures one color class shared by
+four dinucleotides. Starting with the known first G, the shared base between
+successive cycles determines the decoded pairs `GC`, `CA`, `AC`, `CC`, `CG`,
+and `GG`. These pairs follow from the published Actb code and decoding rule.
+The final G checks the reconstruction. Fig. S15E defines the underlying 17-base
+sequence unit as an 11-base docking region plus five code bases and one flank.
+The first invariant G is the overlapping docking-edge base. The last G follows
+the code. The underlying padlock carries the reverse complement of the reported
+rolony interval because the primer is extended around the closed padlock.
 
-The same figure also reports readout codes for the four-gene visual-cortex comparison in Fig. S3K/L. These codes are observations in that specific comparison. They do not establish the full SNAIL padlock or a dye-resolved order for any SEDAL probe. The sequence tables are cited in the “STARmap probe design” section. Publisher and PMC supplement routes did not supply the original Tables S1/S2. The authors' software repository documents image processing and does not provide verified ordering sequences in the inspected README. The contemporaneous patent family's probe-design description confirms that the complete sequences were supplied as a publisher Excel file. The published supplement remains the target for exact panel orders. [2018 author software repository](https://github.com/weallen/STARmap) · [Inventors’ probe-design description](https://patents.google.com/patent/US20210164039A1/en)
+Fig. S3A prints the separate cycle-four worked example on a rolony window
+5′-GGTTA-3′, part of the `GGTTATG` example in Fig. S3H. In 5′→3′ order the
+matched reader and decoder junction intervals are `ACC` and `TA`; ligation
+makes the `TAACC` window. Their roles place the corresponding Actb cycle-four
+decoder against `CC`. The diagram models the Actb register using the source
+geometry, with explicit unspecified intervals for the remaining bases of the
+11-base reader and 8-base decoder. It marks the fluorescent 5′ end and the
+reader's 3′ inverted dT of the 19-base optical reporter. These are transient
+oligos. Formamide strips each fluorescent reporter before the next image.
+
+The optical readout spans seven internal positions of each drawn repeat.
+The original full circular padlock and the transient reader/decoder ends
+remain unassigned.
+The breadth of individual probe sequences, fluorescent modifications and
+ordered target oligos should be checked in the original Tables S1/S2. The
+author code's color-decoding routine starts from an input fixed base and
+then walks each overlapping pair. The repository has an analysis codebook
+loader and no original panel-orders file in the inspected tree.
+[Published supplementary methods and figures](https://par.nsf.gov/servlets/purl/10063217#page=31) · [Original analysis release](https://github.com/weallen/STARmap/tree/0b1cddf459a69b73f935aca7f7e0008c349453c0)
+
+The original article links an AAAS supplement landing page. Ordinary access
+returns browser-verification HTML. NIHMS JATS and BioStudies list the companion
+PDF, and the NSF public PDF includes the supplementary methods and figures
+but ends at Fig. S18. The two tables remain requested via the exact AAAS
+landing location, with individual workbook URLs unassigned.
+[AAAS supplement landing page](https://science.sciencemag.org/content/suppl/2018/06/20/science.aat5691.DC1) · [BioStudies file inventory](https://www.ebi.ac.uk/biostudies/studies/S-EPMC6339868)
+
+## (2026-12-20) recovered source: Science Supplementary Materials and Tables S1–S2
+
+Read from `$CHEM_DATA/sources/starmap__10.1126+science.aat5691/`:
+`aat5691_wang_sm_table-s1.xlsx` (sheets "160 genes_Fig.2-4", "1020 genes_Fig.5",
+"28 genes_Fig.6", "4 abundant genes_Fig.S3", "Others"; read through the `.txt` twin
+and parsed row by row) and `aat5691_wang_sm_table-s2.xlsx` (sheets "SEDAL_Fig.1-5",
+"Seq_Fig.6", "Detection oligo_Fig.S15", read in full). `aat5691-wang-sm.pdf` is the
+publisher's copy of the supplementary methods already read in the NSF bundle; it was
+not re-read in this pass. The scraper collapses each gene's four padlocks into one
+family; the parse below covers every row.
+
+- 🟢 Every padlock in the 160-gene (640), 1020-gene (4,078), Fig. S3 (16) and
+  "Others" (YFP, Gapdh) rows has the layout
+  `/5Phos/ACATTA`–target arm–`AATTATTAC`–5-nt code–`CATACACTAAAGATA`
+  (YFP rows: spacer `AATTATTA` then code `ATGAA`), and every primer is target arm–
+  `TAATGTTATCTT` (the YFP primers carry `/5Acryd/`). Target arms are 19–25 nt on both
+  probes, agreeing with Fig. S1A; the methods text says 20–25 nt (discrepancy shown).
+- 🟢 Fig. S3 sheet, *Actb*:
+  `Actb_01 /5Phos/ACATTAGCAGCGATATCGTCATCCATAATTATTACCGGTGCATACACTAAAGATA` and
+  `Actb_11 AGCCGTTGTCGACGACCAGTAATGTTATCTT` (Actb_02–04, Actb_12–14 also printed).
+  The padlock code `CGGTG` is the reverse complement of the Fig. S3L rolony code
+  `CACCG` — the existing model agrees.
+- 🟡 Computed with the model: the primer tail halves `TAATGT`/`TATCTT` pair with the
+  padlock ends `ACATTA`/`AAGATA` (checked by `PrimerTemplatedPadlockTopology`). The
+  padlock 5′ end lies next to its target arm, so the padlock RNA site must be 5′ of the
+  primer site for the two tails to meet; the linear scene now draws that order.
+  Pairing Actb_01 with Actb_11 follows the table numbering (_0n with _1n; the Gapdh
+  rows use _0n/_n1) and is not stated. The RNA is drawn as the complement of the arms.
+- 🟢 Table S2 "SEDAL_Fig.1-5": `R1 /5Phos/ATACACTAAAG`, `R2 /5Phos/CATACACTAAA`,
+  `R3 /5Phos/NCATACACTAA/3InvdT/`, `R4 /5Phos/NNCATACACTA/3InvdT/`,
+  `R5 /5Phos/NNNCATACACT/3InvdT/`, `R6 /5Phos/NNNNCATACAC/3InvdT/`; sixteen decoders
+  `2base_F1–F16 /5AlexXXXN/NNNNNN<pair>`, Alexa 488 (AA CC GG TT), 546 (AC CA GT TG),
+  594 (AG GA CT TC), 647 (AT TA GC CG).
+- 🟡 Each reader shifts one base along the padlock docking sequence `CATACACTAAAG`, so
+  cycles 1–6 interrogate the padlock pairs GC, TG, GT, GG, CG, CC immediately 5′ of the
+  reader — the rolony pairs GC, CA, AC, CC, CG, GG that the model already derived from
+  Fig. S3H/L. Cycle 4 uses R4 with decoder 2base_F3 (`/5Alex488N/NNNNNNGG`). The page
+  now draws R4's fixed bases and lists reader, decoder and dye per cycle. The bases at
+  the degenerate N positions are drawn as the matched pool member (inferred); the four
+  distal decoder positions stay as placeholders.
+- 🟢/discrepancy: Table S2 prints R1 and R2 without `/3InvdT/`, whereas the Fig. S3A
+  legend gives every reading probe a 3′ inverted dT. Shown on the page; the model uses R4.
+- 🟢 Not drawn: "Seq_Fig.6" (thick-tissue) OR1–OR7 `/5Phos/…/3InvdT/` and one-base
+  decoders `1base_F1–F4 /5AlexXXXN/ACTAGAAN`; 28-gene Fig. 6 padlocks use another
+  docking sequence (e.g. `…TAGAATTCTCGTAAGAAGATA`); "Detection oligo_Fig.S15"
+  `Detect1 /647N/CATACACTAAAGATAACAT`, `Detect2 /546N/TCGTAGACTAAGATAACAT`.
+- Model changes: Actb_01/Actb_11 bases replace the placeholder arms, splint, spacer and
+  docking; the rolony now starts with the incorporated primer and its first copy omits
+  the 3′-arm complement that the primer already pairs with.
+- Open: the 0–2-nt RNA gap and the RNA itself are not printed; pairing of _01/_11 is
+  inferred; whether R1/R2 were ordered without the 3′ block; the full supplementary PDF
+  (`aat5691-wang-sm.pdf`) was not re-read against the NSF copy.

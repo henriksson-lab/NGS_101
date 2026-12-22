@@ -111,3 +111,24 @@ Classification of those pairs by genomic mapping and assignment of the
 study oligos remain open.
 [Read 1 record](https://www.encodeproject.org/files/ENCFF399GKD/) ·
 [Read 2 record](https://www.encodeproject.org/files/ENCFF393LJC/)
+
+## Hold review for publication (2026-12-20)
+
+Two source holds kept the exonuclease/attenuated graph unpublished. Both were re-read against the
+published article (PMC5633380) and its supplements.
+
+- **ExoV-to-library transfer.** The Methods sections "ExoV treatment" and "Library preparation and
+  low-input Nextera protocol" (JATS lines 100–106), the Figure 1 legend and Figures S1–S5 describe
+  the final 70 °C heat inactivation and then tagmentation. 🟡 They report no recovery or cleanup
+  between the two. The graph carries the heat-treated mixture unchanged into tagmentation
+  (`entry_boundary`) and states that the intervening handling is not reported. This is not a
+  claim that no cleanup was done. Files S1 and S2 contain coverage summaries only.
+- **Nextera XT stocks.** Nextera XT is standard vendor chemistry, so the user rule of 2026-12-20
+  applies: no exact historical kit revision is required. The A/B adapters, S5/S7 arms, P5/P7 and
+  the XT index-primer family (`P5–i5–S5`, `P7–i7–S7`) come from `lib/nextera.py` as 🟡 inferred
+  sequences, with the study's kit named. The index members used in the study are not reported
+  and remain placeholders.
+
+Both items are covered as modelled in the graph. The page now shows the workflow before the
+sequencing readout. Still open: the handling after tagmentation, the index members and the
+original acquisition cycles.

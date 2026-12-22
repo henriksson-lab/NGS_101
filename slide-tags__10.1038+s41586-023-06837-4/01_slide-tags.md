@@ -24,19 +24,19 @@ Defining source: Russell et al., 2024, [doi:10.1038/s41586-023-06837-4](https://
 
 🟢 The full ligated-design bead oligo in MOESM1 is `5′-TTT_PC_GCCGGTAATACGACTCACTATAGGGCTACACGACGCTCTTCCGATCTJJJJJJJJTCTTCAGCGTTCCCGAGAJJJJJJJNNNNNNNVVGCTCGGACACATGGGCG-3′`. The main article PDF and JATS instead print `TTT_PC_zCCGG...`; this is an apparent discrepancy **within the published sources**. The model displays the supplement's base-only form because `z` is not defined as a nucleotide or modification in these Methods. Its intended meaning in the main article remains uncertain.
 
-🟢 The Multiome branch adds spike-in primer `GTGACTGGAGTTCAGACGT`. Spatial-tag PCR uses `STAG_iP7_a1`, `CAAGCAGAAGACGGCATACGAGATATTTACCGCAGTGACTGGAGTTCAGACGT*G*T`, and `P5-STAG_ip5_a1`, `AATGATACGGCGACCACCGAGATCTACACGACAATAAAGACACTCTTTCCCTACACGACGC*T*C`; asterisks mark the printed terminal phosphorothioate bonds. The 3′ RNA branch instead uses the named `STAG_P701_NEX` and `P5-Truseq Hybrid` primers, whose bases are not printed in these Methods passages.
+🟢 The Multiome branch adds spike-in primer `GTGACTGGAGTTCAGACGT`. Spatial-tag PCR uses `STAG_iP7_a1`, `CAAGCAGAAGACGGCATACGAGATATTTACCGCAGTGACTGGAGTTCAGACGT*G*T`, and `P5-STAG_ip5_a1`, `AATGATACGGCGACCACCGAGATCTACACGACAATAAAGACACTCTTTCCCTACACGACGC*T*C`; asterisks mark the printed terminal phosphorothioate bonds. The mouse hippocampus SLAC spatial-tag PCR uses the named `STAG_P701_NEX` and `P5-Truseq Hybrid` primers. Figure 2C supplies the P5 order and STAG family; the individual P701 index remains unassigned.
 
 🟢 The cited CG000317 Rev C Appendix p. 71 prints the 3′ v3.1 RNA bead primer `CTACACGACGCTCTTCCGATCT-N16-N12-T30VN` and feature-barcode capture bead primer `GTCAGATGTGTATAAGAGACAG-N16-N12-TTGCTAGGACCGGCCTTAAAGC`. CG000338 Rev F Appendix p. 81 prints the same fixed RNA scaffold plus the Multiome ATAC primer `AATGATACGGCGACCACCGAGATCTACAC-N16-CGCGTCTG` and final ATAC/GEX library structures. `N16` and `N12` are variable barcode and UMI windows, not undisclosed fixed sequence.
 
 🟡 The public graph keeps variable cell and puck barcodes as roles, and does not yet reconstruct every branch-specific strand junction. This is a modeling limit, not a claim that the fixed commercial oligos are unavailable.
 
-🟢 The [author spatial parser](https://github.com/broadchenf/Slide-tags/blob/main/cell_barcode_matcher.R) assigns `R1_file_path` to an internal variable named `R2` and `R2_file_path` to `R1` (lines 8–9, 30–41). It extracts a 16-base cell barcode and 12-base feature UMI from positions 1–16 and 17–28 of the cell-barcode input (lines 55–59, 135–139), and reconstructs a 14-base puck barcode from positions 1–8 and 27–32 of the spatial input (lines 135–164). The 12-base UMI agrees with CG000317 Rev C. The printed puck oligos contain two `J` blocks of 8 and 7 positions (15 total), while this parser consumes 8 and 6 positions (14 total); Earlier model values of UMI10 and a contiguous 20-base puck barcode were unsupported. Branch-specific FASTQ read lengths remain unspecified.
+🟢 The spatial parser slices a 16-base cell barcode and a 12-base feature UMI from positions 1–16 and 17–28 of the cell-barcode input (lines 63–65 and 152–156). It reconstructs a 14-base puck barcode from positions 1–8 and 27–32 of the spatial input. The printed puck oligos have two `J` blocks of eight and seven bases, so the parser consumes one fewer base than the printed design allows. The published commands use generic filenames, and their assignments and comments differ across filtering, file import and position extraction. They do not give a run-specific R1/R2 map. [Author spatial parser](https://github.com/broadchenf/Slide-tags/blob/main/cell_barcode_matcher.R)
 
 🟡 Derived TAGS 3′ spatial-tag library (round 2026-10-17-breadth-first-18). Supplementary Methods 1.5 (MOESM1 line 85) states that for TAGS arrays "Spatial barcode libraries were prepared as Cell Surface Protein Library preparations" (index PCR step 4.1f, 7 cycles for 5.5×5.5 mm and 9 cycles for 3 mm arrays). The printed TAGS oligo ends in the reverse complement of CG000317 Capture Sequence 1 ({{= slide_tags.CAPTURE_SEQUENCE_1 }}) and begins with the TruSeq Read 2 arm, whose reverse complement is the guide's `AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC` feature-library end. The final panel therefore places the reverse complement of the puck payload (`BB`, N7, J7, linker complement {{= chemdraw.revcomp(slide_tags.TAGS_LINKER) }}, J8) between Capture Sequence 1 and the Read 2 arm. Read 2 then reads J8 (cycles 1–8), the printed 18-nt linker (9–26) and J7 (27–33): the parser's 14 positions are J8 plus the first six J7 bases, and the seventh J7 base is not used. This replaces the earlier inferred placement, which had the 8- and 6-base pieces in reverse order and an unassigned 18-base spacer. It is a derivation from the printed oligo and guide, not a printed library structure.
 
 🟢 Multiome ATAC library (round 2026-10-17 follow-up). The model now draws the CG000338 Rev F Appendix p. 81 ATAC structure instead of a generic Nextera dual-index shell: P5, the 16-base GEM barcode and the `{{= slide_tags.MULTIOME_SPACER }}` spacer precede the Read 1N S5/ME arm, and the only sample index is the 8-base i7. Rev F "Sequencing" states that the 24-cycle i5 read covers the 8-base spacer and 16-base 10x Barcode; the derived read table reproduces that order. The earlier shell put the cell barcode after the mosaic end and added an i5 sample index, which this Multiome library does not have. Its Tn5 adaptors and the Sample Index N set are not printed in Rev F, so the transposome and ATAC index-PCR primer inputs remain without exact sequence.
 
-🔴/open: The SLAC (ligated) mouse-brain branch, amplified with a custom PCR using `STAG_P701_NEX` and `P5-Truseq Hybrid` (MOESM1 line 87; bases not printed), and the Multiome spatial-tag shell are not drawn. The inspected Methods do not state which puck design was used with Multiome; the Multiome spike-in `GTGACTGGAGTTCAGACGT` equals the first 19 nt of the TAGS/poly(A) puck 5′ arm, and `STAG_iP7_a1` carries the same arm, but the capture junction on Multiome gel beads is not reconstructed.
+🟡 The mouse hippocampus SLAC branch traces the inferred puck interval through custom spatial-tag PCR. The US Figure 2C supports both fixed outer arms. The exact STAG index and occupied sequencing contacts remain open. The Multiome spatial-tag view shows the outer ends contributed by the printed custom primers. The native Multiome puck design and capture junction remain unassigned. Its spike-in `GTGACTGGAGTTCAGACGT` equals the first 19 bases of the TAGS and poly(A) puck 5′ arm, and `STAG_iP7_a1` carries the same interval.
 
 
 ## Native graph implementation handoff, 2026-10-18 batch06
@@ -127,5 +127,118 @@ Supplementary Methods §1.5 add the study’s 19-nt spatial-tag spike during
 native Pre-Amp Mix (PN 2000270 or 2000274) as separate stocks. The spike is
 a third input, and the seven-cycle program is in §4.2. The resulting mixed
 material goes to §4.3 SPRI selection. The stock identifiers establish
-reagent provenance. The native primer sequences, the actual Multiome
-tag-copy precursor and first-cycle contacts remain open.
+reagent provenance. 10x does not print the Pre-Amp Primers sequences, and
+neither source shows the spatial tag copy in the mixed GEM material, so no
+pre-amplification contacts are drawn.
+
+🟡 2026-12-20: 10x does not print the ATAC Enzyme B transposon strands. The
+Rev F Appendix ATAC layout (Read 1N = s5+ME, Read 2N = s7+ME) supports drawing
+standard Nextera mosaic-end adapters, marked inferred. For the ATAC index PCR,
+SI-PCR Primer B PN-2000128 is drawn as `AATGATACGGCGACCACCGAGA`, the sequence
+10x CG000209 Rev D Step 4.1 prints for that part number, and Sample Index N,
+Set A as a P7–N8–s7 family taken from the same layout (both inferred). 10x
+does not disclose the Amp Mix polymerase or the cDNA amplification primer
+sequences; the labels now say so.
+
+
+## Indexed GEX and TAGS production routes
+
+The study names CG000317 Rev C for 3′ libraries and CG000338 Rev F for Multiome. For GEX, the guide diagrams put the bead-derived Read 1 handle, 16-base cell barcode, 12-base UMI and oligo(dT) before the transcript cDNA. At the selected distal end, the PN-2000094 long strand continues onward from the dA junction. The printed TT sample-index family supplies the P5/i5 and P7/i7 regions by reciprocal PCR. Both parts of the model trace from their guide-matched precursor through the indexed product and recovery. The Multiome guide independently names the same adapter part and TT primer set for its GEX preparation. The example uses the fixed arms and ten-base index windows, while actual study index members and cycle allocations remain open. [CG000317 Rev C](https://assets.ctfassets.net/an68im79xiti/5h2ArMSJZe0MFp4f23gJ1u/f36654916159ae8e9fe778ebf2cb8b67/CG000317_ChromiumNextGEMSingleCell3-v3.1_CellSurfaceProtein_RevC.pdf#page=72) · [CG000338 Rev F](https://cdn.10xgenomics.com/image/upload/v1666737555/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevF.pdf)
+
+For the separate short TAGS route, the printed Cell Surface Protein NT indexing family contacts the product with the feature bead handle on one side and the TAGS-derived Read 2 arm on the other. The computed reciprocal copies carry the expected cell barcode and UMI next to the copied puck sequence. Both supported 3′ routes now precede the readout. The assay’s other sequenced spatial products still need source review. The SLAC brain Methods give primer names without orders, and the Multiome spatial primers do not uniquely identify the retained puck-copy junction. Ordinary sequence processing cannot settle these physical junctions by itself.
+
+## Custom spatial-tag library boundaries
+
+The Multiome spatial library uses the short material retained from the
+step 4.3 supernatant. The article and Supplementary Methods §1.5 print the
+two custom PCR orders. Their product starts with the P5-STAG_ip5_a1 order
+and ends with the reverse complement of STAG_iP7_a1. The ten-base
+index words are `GACAATAAAG` in the ordered P5 primer and `ATTTACCGCA`
+in the ordered P7 primer. The article specifies terminal
+phosphorothioate linkages on both primers. The open diagram follows the
+selected short fraction through this PCR to the indexed product. The
+capture junction, puck design and ordering of the internal barcode
+regions remain unassigned.
+[Published Slide-tags Methods](https://www.takara.co.kr/file/manual/pdf/41586_2023_Article_6837.pdf)
+
+The shown i7 contact is a candidate. The standard Index 1 primer’s terminal
+21 bases can pair with the printed P7-side interval in the product and
+would read `TGCGGTAAAT` from the shown strand. The occupied Read 1 and
+Read 2 contacts and instrument index cycles remain open.
+
+The separate Multiome ATAC view follows the retained bead eluate through
+its indexing PCR and cleanup. It shows the four guide-based candidate
+sequencing contacts in the open readout. The ATAC instrument and index
+cycles remain unassigned for this study.
+
+The mouse hippocampus SLAC PCR uses named P5-Truseq Hybrid and
+STAG_P701_NEX primers. The co-inventors’ application depicts the ligated
+SLAC V4/FB1 puck, a 178-bp short spatial cDNA and a 252-bp indexed
+spatial product in Figs. 2A–C. Fig. 2C places TruSeq-P5 Hybrid on the
+puck side and STAG_P70X_NEX on the gel-bead side. The US facsimile prints
+the full P5 hybrid, which independently matches the earlier same-name
+comparator and the 22-base puck contact. Its STAG order is drawn 3′→5′ with
+an N8 index. Reading the narrow I-shaped glyphs as T yields the full
+33-base Nextera Read 1 arm and 24-base P7 arm. The 3′-most 22 bases of that
+primer match the copied bead handle. Those contacts and the two primer
+families give a 252-base product, matching the figure. The P701 index
+bases and sequence listing remain open, as do the instrument's occupied
+primers and submitted read trimming.
+[US20250340864 A1, Fig. 2C](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20250340864#page=5)
+
+The printed SLAC splint supports a single inferred contact across the
+puck–FB1 join. Its 26 paired bases span the last 12 bases of the puck
+oligo and the first 14 bases of the FB1 extension. The resulting capture
+end is the exact 22-base reverse complement of the Capture Sequence 1
+region on the 10x feature gel-bead primer. The displayed first-copy
+route carries the gel-bead cell barcode and UMI next to that capture
+sequence and copies through the FB1 and puck intervals. The ligated
+material's terminal modifications remain unassigned.
+[Published Supplementary Methods §1.3](https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-023-06837-4/MediaObjects/41586_2023_6837_MOESM1_ESM.docx) · [10x CG000317 Rev C, p. 71](https://assets.ctfassets.net/an68im79xiti/5h2ArMSJZe0MFp4f23gJ1u/f36654916159ae8e9fe778ebf2cb8b67/CG000317_ChromiumNextGEMSingleCell3-v3.1_CellSurfaceProtein_RevC.pdf#page=71)
+
+The authors’ GSM7814155 record identifies endogenous mouse hippocampus,
+ligated pucks and the custom SLAC PCR. Supplementary Table 14 specifies
+the 3 mm SLAC array for that tissue. The record links SRX21946874.
+[Author GEO sample GSM7814155](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7814155&targ=self&form=text&view=full)
+
+The NCBI experiment package lists two paired NextSeq 1000 deposits.
+SRR26236607 has 235,994,837 spots with fixed 8-, 42- and 28-base fields
+and original `M_S2` I1, R1 and R2 files. SRR26236606 has 192,742,212
+spots with fixed 10-, 10-, 28- and 90-base fields and `slidetag_m_S1`
+I1, I2, R1 and R2 files. The one FASTQ derivative per run in the ENA
+filereport totals 42 or 90 bases per spot, respectively. Mapping those
+ENA lengths directly onto physical mates would omit other deposited
+fields. The short, single-index run is the spatial-tag candidate. Its
+file-to-field assignment, upstream trimming and physical read entry
+remain open.
+[Official SRA experiment package](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=29847559&retmode=xml) · [ENA PRJNA1022468](https://www.ebi.ac.uk/ena/browser/view/PRJNA1022468)
+
+The 42-base field fits the whole puck interval beginning at J8. The
+published oligo gives J8, the 18-base linker, J7, N7 and VV, totaling
+42 bases. The parser reads positions 1–8 and 27–32 of its spatial input.
+The 28-base field fits the 16-base cell barcode followed by the 12-base
+UMI. These candidate field roles follow from source sequences, archive
+field lengths and parser offsets. Physical mate assignment and trimming
+remain open. The final library shows the inferred puck interval in
+puck-oligo orientation and the cell barcode and UMI on the opposite gel-bead
+side of the linked capture region, consistent with the co-inventors’ drawing.
+The two candidate sequencing contacts on this structure enter the puck
+J8 block and cell barcode respectively. The I1 file and eight-base
+deposit field corroborate the index width shown in the figure.
+[Published Supplementary Methods §§1.3 and 1.5](https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-023-06837-4/MediaObjects/41586_2023_6837_MOESM1_ESM.docx) · [Author scripts](https://github.com/broadchenf/Slide-tags)
+
+The public Broad SCP2162 inventory lists seven processed expression,
+coordinate and metadata files. The cited Zenodo DOI resolves to the 2019
+Slide-seq V1.0 code archive. The separate Slide-tags GitHub tree named in
+the article supplies the processing scripts. The available records leave
+the exact mate-to-field assignment, trimming and ordered primers open.
+[SCP2162 inventory](https://singlecell.broadinstitute.org/single_cell/api/v1/site/studies/SCP2162) · [Zenodo 2571615](https://zenodo.org/records/2571615) · [Slide-tags author tree](https://api.github.com/repos/broadchenf/Slide-tags/git/trees/a2edb5418562b03269069276f65c010a8ccc542e)
+
+The named NEB M0541S reagent has early manufacturer guidance for Illumina
+library PCR and a February 2020 quality-control specification. The 2013
+card identifies a specific old reagent lot. The 2020 specification gives
+product release criteria. The current NEB protocol identifies its scope
+as standard endpoint PCR. The original paper specifies ten cycles for
+the spatial library and leaves the exact manufacturer cycling edition and
+program unassigned.
+[2013 NEB M0541S card](https://www.yumpu.com/en/document/view/9715939/datasheet-for-nebnextr-high-fidelity-2x-pcr-master-mix-m0541-) · [2020 product specification](https://www.neb.com/en/-/media/catalog/specifications/m/0/m0541s_l_v2.pdf?hash=0259211BA5A8E5F5D758FDF31C624AF7&rev=47e851a1114b46ad970cee76284c06f5) · [Current NEB M0541 PCR protocol](https://www.neb.com/en/protocols/pcr-using-nebnext-high-fidelity-2x-pcr-master-mix-m0541)

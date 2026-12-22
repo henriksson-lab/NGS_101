@@ -113,3 +113,19 @@ fragment terminus, instrument primer and acquired length remain open.
 Figure 4B and D plot reads over their positions in the two alignment summaries.
 The plotted read spans vary. The instrument primer and acquired length remain open.
 [Published Figure 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/figure/F4/)
+
+## Source-item dispositions (2026-12-20)
+
+- `native_ligation_occupancy`: no LAF-Seq source reports per-molecule
+  ligation occupancy. The published Results and Figure 3 give an aggregate
+  efficiency (over 90% of fished-out fragments ligated to RC-Ai and P1). The
+  contacts on the page are representative inferred states 🟡, and the
+  occupancy stays an open question rather than an unread source.
+- `ion_acquisition`: OneTouch 2 templating, enrichment, sequencing-primer
+  annealing and PGM loading are standard Ion Torrent vendor chemistry. Under
+  the user decision of 2026-12-20 no exact historical kit revision is needed.
+  The page draws them as inferred from the reviewed OT2 200 guide
+  (MAN0007220) and PGM Sequencing 200 Kit v2 guide (MAN0007273). The paper
+  names OneTouch 2, the Ion 318 chip and the read direction from the RC-Ai
+  end 🟢. The Ion sequencing primer sequence is not disclosed by the vendor,
+  and the paper does not report a read length; both remain open questions.

@@ -30,3 +30,7 @@ records the two reads on the selected HapMap preparation and leaves their
 cycle counts open because the run assignment is unresolved. The source
 supports duplex consensus as a downstream computational step.
 [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC9089460/)
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Blocker: the version of record (Nat. Biomed. Eng., [doi:10.1038/s41551-022-00855-9](https://www.nature.com/articles/s41551-022-00855-9)) was fetched, but nature.com served only the paywalled view (abstract, data availability, references). Its Methods are needed and the PMC9089460 author manuscript cannot substitute for them. The `pending` hold stays until the published Methods are downloaded interactively.

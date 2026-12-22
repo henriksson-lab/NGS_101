@@ -3,10 +3,10 @@ from copy import deepcopy
 from dataclasses import replace
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import revcomp, Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
@@ -16,14 +16,12 @@ SOURCE = ('<a href="https://doi.org/10.1038/s41588-018-0244-3">Chu et al., Natur
           'Jurkat sample records <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956">GSM3309956</a> '
           'and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957">GSM3309957</a> cite '
           '<a href="https://doi.org/10.1126/science.1229386">Kwak et al. (2013)</a>. '
-          '<a href="https://doi.org/10.1038/nprot.2016.086">Mahat et al. (2016), Table 1</a> corroborates VRA3.')
-CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the common PRO-seq 3′ adapter "
-          "in the library preparation expressly cited by the two Jurkat ChRO sample records. "
-          "The complete VRA5-derived read interval recurs in both Jurkat deposits and supports "
-          "the displayed 5′ adapter assignment. The oligo lots and full primer orders remain open. "
-          "Other samples include documented six-base UMI variants. The representative blunt Q5 "
-          "duplex shows the adapter-derived intervals conditional on retention during amplification. "
-          "The biotin run-on label is a chemical affinity label.")
+          '<a href="https://doi.org/10.1038/nprot.2016.086">Mahat et al. (2016), Table 1</a> gives the '
+          'VRA3, VRA5, RP1 and RPI-n orders used in the model.')
+CAVEAT = ("The depicted Jurkat branch follows the TruSeq option in the PRO-seq source cited by both "
+          "Jurkat sample records. Its VRA3 comes from that source and its VRA5 is supported by both "
+          "Jurkat deposits. RP1, RPI-n, the outer arms and read contact are inferred for that "
+          "preparation. Exact oligo stocks, sample index and acquired index settings remain open.")
 VRA3 = "GAUCGUCGGACUGUAGAACUCUGAAC"
 VRA5_DNA = revcomp(TRUSEQ_SMALL_RNA_RA3)
 VRA5 = VRA5_DNA.replace("T", "U")
@@ -35,19 +33,12 @@ VRA3_SOURCE = ("GEO GSM3309956 and GSM3309957 delegate library preparation to Kw
                "Mahat et al. 2016, Table 1 corroborates the body and terminal groups.")
 Q5_REFERENCE = ("NEB M0491 PCR protocol, Reaction Components and General Guidelines §13; "
                 "current manufacturer reference, study revision not established")
-FINAL_CAPTION = ("INFERRED — the representative blunt Q5 duplex retains the VRA3-derived interval "
-                 "and the VRA5-derived interval supported by the Jurkat reads. "
-                 "Its outer arms and exact sequencing-primer landing remain unassigned.")
+TRUSEQ_SOURCE = ("Kwak et al. 2013, Supporting Online Material pp. 2–3, TruSeq RP1/RPI and VRA5 route; "
+                 "Mahat et al. 2016, Table 1, complete RP1 and RPI-n orders")
 JURKAT_RUN_SAMPLES = {"SRR7616133": "GSM3309956", "SRR7616134": "GSM3309957"}
 JURKAT_SPOT_LENGTH = 76
-SEQUENCING_ENDING = ("The selected Jurkat deposits SRR7616133 and SRR7616134 are single-end NextSeq 500 "
-                     "runs with a reported mean length of 76 bases. Exact instrument cycles and index "
-                     "acquisition remain open. For ChRO-seq, the nascent RNA 3′ end is represented "
-                     "by the 5′ end of the sequenced read; leChRO-seq instead represents the RNA 5′ end "
-                     "by the read 3′ end. The first six sequenced bases are a molecule identifier only "
-                     "for libraries marked in Supplementary Table 1; this does not set an instrument-wide run mask.")
-READ_SPECS = (sp.read_spec("Read 1", None,
-    "Nascent-RNA-derived cDNA; read 5′ end represents the nascent RNA 3′ end", "include"),)
+SEQUENCING_ENDING = ("The Jurkat archives describe one application read per 76-base spot. "
+                     "Instrument cycles, full loaded primer stock and any index acquisition remain open.")
 OLIGOS = (
     "Cited PRO-seq predecessor, 3′ RNA adapter VRA3: 5′-pGAUCGUCGGACUGUAGAACUCUGAAC-/Inverted dT/-3′",
     "Cited PRO-seq predecessor, 5′ RNA adapter VRA5: 5′-CCUUGGCACCCGAGAAUUCCA-3′",
@@ -232,114 +223,102 @@ def protocol_graph():
                 (ligated5,), geometry=rna_adapter_end_geometry(
                     "5′", substrate=ready.state, adapter=vra5_rna), source=VRA5_SOURCE)
     third = _capture_release(graph, "third", ligated5)
-    rt_primer = graph.input("rt_primer", "study adapter-complementary RT primer", MaterialKind.OLIGO)
-    rtase = graph.input("rtase", "reverse transcription reagent, source 18080-044", MaterialKind.CATALYST)
     recovered_rna = third.state.strands["ligated RNA"]
     vra5, *nascent, vra3 = recovered_rna.segs
     vra3_dna_notation = replace(vra3, top=vra3.top.replace("U", "T"))
-    vra3_cdna = Segment("VRA3-complementary interval",
-                        revcomp(vra3_dna_notation.top), inferred=True)
-    cdna_run_on = Segment("cDNA of the run-on RNA region", "XXX...XXX", placeholder=True,
-                          note="Schematic span. The RNA's biotin is a chemical tag.")
-    cdna_core = Segment("cDNA of the upstream transcript region", "XXX...XXX", placeholder=True,
-                        note="Schematic span. Transcript identity and length vary.")
-    cdna_view = molecule("INFERRED — Jurkat cDNA region", (
-        role("RT primer 5′ region; exact primer unresolved"),
-        vra3_cdna,
-        cdna_run_on,
-        cdna_core,
-        Segment("VRA5-complementary interval", revcomp(vra5.top.replace("U", "T")), inferred=True,
-                note="Full interval observed in both deposited Jurkat read samples."),
-    ))
+    vra3_copy = revcomp(vra3_dna_notation.top)
+    rt_footprint = TRUSEQ_SMALL_RNA_RA5[:21]
+    rp1 = Construct((Segment("P5", P5, "p5", inferred=True),
+                     Segment("RP1 terminal footprint", rt_footprint, "r1", inferred=True)),
+                    name="Inferred TruSeq RP1")
+    rpi = Construct((
+        Segment("P7", P7, "p7", inferred=True),
+        Segment("Six-base i7 sample index", "N" * 6, "cbc", inferred=True, placeholder=True,
+                feature=feature("chro.jurkat.index", "sample_index", "fixed")),
+        Segment("RPI index-primer extension", RPI_INDEX_ARM, inferred=True),
+        Segment("RPI 3′ footprint", VRA5_DNA, inferred=True),
+    ), name="Inferred TruSeq RPI-n family")
+    rna_reference = Construct((
+        replace(vra5, top=VRA5_DNA),
+        role("Upstream transcript interval"),
+        role("Nascent RNA 3′-end interval"),
+        vra3_dna_notation,
+    ), name="Reference VRA5-bearing RNA in DNA notation")
+    rt_extension = PrimerExtension(
+        rna_reference, rp1, len(rt_footprint),
+        "The TruSeq option places RP1 on VRA3. Copying continues through the remaining VRA3 "
+        "bases, the run-on RNA, and VRA5.", template_mod3=recovered_rna.mod3)
+    first_strand = rt_extension.product("Inferred Jurkat first-strand cDNA")
+    rt_primer = graph.input("rt_primer", "Inferred TruSeq RP1 RT primer", MaterialKind.OLIGO,
+                            state=rp1, source=TRUSEQ_SOURCE, inferred=True)
+    rtase = graph.input("rtase", "SuperScript III Reverse Transcriptase (18080-044)",
+                        MaterialKind.CATALYST)
+    cdna_view = molecule(first_strand.name, first_strand.segments)
     cdna_view.strand("original RNA", recovered_rna.segs,
                      mod5=recovered_rna.mod5, mod3=recovered_rna.mod3,
                      label="Possible original RNA retained after reverse transcription")
     cdna_view.blank("original RNA")
-    cdna_view.note("original RNA", "The Methods proceed from reverse transcription to Q5 PCR. "
-                   "RNA integrity, pairing and oligo carryover are unassigned.")
-    cdna = graph.product("cdna", "RT preparation containing nascent-RNA-derived first-strand cDNA", MaterialKind.MOLECULAR,
-                         state=cdna_view, inferred=True)
-    graph.react("reverse_transcribe", "The adapter-ligated RNA is copied into first-strand cDNA", StepKind.REVERSE_TRANSCRIPTION,
-                ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
-    forward = graph.input("pcr_forward", "study PCR forward primer", MaterialKind.OLIGO)
-    reverse = graph.input("pcr_reverse", "study PCR reverse primer", MaterialKind.OLIGO)
+    cdna_view.note("original RNA", "The published ChRO Methods proceed from RT to Q5 PCR. "
+                   "RNA integrity and hybrid occupancy remain open.")
+    cdna = graph.product("cdna", "RT preparation containing nascent-RNA-derived first-strand cDNA",
+                         MaterialKind.MOLECULAR, state=cdna_view, inferred=True)
+    carried_rp1 = graph.product("pcr_forward", "Inferred excess RP1 carried from the RT mixture",
+                                MaterialKind.OLIGO, state=rp1, inferred=True, source=TRUSEQ_SOURCE)
+    graph.react("reverse_transcribe", "RP1 copies the double-adapted RNA in the TruSeq option",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)),
+                (cdna, carried_rp1), source=source + "; " + TRUSEQ_SOURCE)
+    rpi_input = graph.input("pcr_reverse", "Inferred TruSeq RPI-n index-primer family", MaterialKind.OLIGO,
+                            state=rpi, source=TRUSEQ_SOURCE, inferred=True)
     pcr = graph.input("pcr_enzyme", "Q5 High-Fidelity DNA Polymerase (NEB M0491L)",
                       MaterialKind.CATALYST)
     nucleotide_mix = graph.input("pcr_dntps", "Deoxynucleotide substrates for Q5 amplification",
                                  MaterialKind.MOLECULAR, source=Q5_REFERENCE, inferred=True)
     buffer = graph.input("pcr_buffer", "Q5 reaction buffer",
                          MaterialKind.CONDITION, source=Q5_REFERENCE, inferred=True)
+    indexed_extension = PrimerExtension(
+        first_strand, rpi, len(VRA5_DNA),
+        "RPI-n pairs to the VRA5-derived end of the first strand and extends from that contact. "
+        "Its 5′ end adds P7 and the sample index.")
+    reciprocal = PrimerExtension(
+        indexed_extension.product("RPI-n daughter"), rp1, len(rp1),
+        "The carried RP1 pairs to its copied region in the RPI-n daughter. This extension "
+        "supplies the complementary P7-side arm and makes the duplex.")
+    copied_cDNA = [segment for segment in first_strand if segment.is_role_token()]
     product = Construct(
-        [Segment("Unassigned left library arm", "XXX...XXX", placeholder=True),
-         *cdna.state.strands["molecule"].segs[1:],
-         Segment("Unassigned right library arm", "XXX...XXX", placeholder=True)],
-        name="Representative Jurkat ChRO-seq library",
+        (rp1.segments[0], Segment("VRA3 copy", vra3_copy, "r1", inferred=True), *copied_cDNA,
+         *complement_segments(rpi.segments)), name="Inferred Jurkat ChRO-seq TruSeq library",
     )
+    if product.top().upper() != reciprocal.product().top().upper():
+        raise ValueError("The two PCR copies must account for the selected library")
     blunt_dna = Scene.duplex(
-        product.segments,
-        label="INFERRED — representative blunt Q5 duplex",
+        product.segments, label=product.name,
+        unpaired=tuple(segment.name + "'" for segment in copied_cDNA),
     )
-    blunt_dna.mark("top", cdna_run_on.name, "Read 1 starts at the nascent RNA 3′ end →",
-                   through=cdna_core.name)
-    blunt_dna.note("top", "The depicted daughter retains the nascent cDNA and both adapter-derived "
-                   "intervals from the first strand. Their placement and the PCR boundaries remain "
-                   "conditional on the study primer positions. Other "
-                   "lengths, sample-specific primer orders and index geometry remain unassigned.")
     final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,
                           state=blunt_dna, inferred=True)
-    graph.react("library_pcr", "INFERRED — Q5 copying yields a blunt duplex",
-                StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
+    graph.react("library_pcr", "Q5 PCR adds the sample index and completes both arms", StepKind.PCR,
+                ((cdna, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
+                 (rpi_input, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
                  (nucleotide_mix, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (final,),
-                geometry=PCRGeometry.unavailable(
-                    cdna.state, reason="The first-strand cDNA preparation supplies the template. "
-                                       "The Jurkat reads support the VRA5-derived interval. The "
-                                       "full PCR primer orders and occupied contacts remain unresolved. "
-                                       "The reciprocal primer would act on a newly copied strand."),
-                source=source + "; " + Q5_REFERENCE)
+                geometry=StrandPCRGeometry(
+                    cdna.state, (PCRStrandContact("molecule", "pcr_reverse", rpi, len(VRA5_DNA)),),
+                    "The RPI-n primer pairs to first-strand cDNA. Its daughter provides the RP1 contact."),
+                source=source + "; " + TRUSEQ_SOURCE + "; " + Q5_REFERENCE)
     graph.declare_reviewed_scope(("pcr_dntps", "pcr_buffer"), Q5_REFERENCE)
     graph.annotate(Highlight("library_pcr", "Manufacturer PCR reference in the published article",
-                            "The published Methods specify NEB M0491L and refer to NEB for cDNA "
-                            "amplification. They name Illumina for NextSeq 500 sequencing. The accepted "
-                            "manuscript refers to an unspecified Illumina library protocol. This schematic "
-                            "follows the published Methods and uses current NEB guidance for blunt PCR ends. "
-                            "Study cycling, primer orders and the historical NEB revision remain open."))
-    rp1_contact = TRUSEQ_SMALL_RNA_RA5[:21]
-    rp1 = Construct((Segment("RP1", P5 + rp1_contact, inferred=True),),
-                    name="E-MTAB-6154 TruSeq RP1 reference")
-    rna_reference = Construct((
-        replace(vra5, top=VRA5_DNA),
-        *nascent,
-        vra3_dna_notation,
-    ), name="Reference TruSeq RNA sequence in DNA notation")
-    rt_reference = PrimerExtension(
-        rna_reference, rp1, len(rp1_contact),
-        "The E-MTAB-6154 Kwak-derived preparation uses RP1 in RT and carries excess primer into PCR.",
-        template_mod3=recovered_rna.mod3)
-    graph.annotate(DetailView(
-        "reverse_transcribe", "INFERRED — RT contact in the VRA5 reference option",
-        "The candidate RP1 binds the VRA3 region on the depicted VRA5-bearing template. "
-        "The Jurkat reads support the VRA5-derived interval. The complete historical RT "
-        "primer order is unassigned.", state=rt_reference.rows()))
-    rpi_primer = Construct((
-        Segment("P7", P7, inferred=True),
-        Segment("Six-base i7 sample-index window", "N" * 6, placeholder=True),
-        Segment("RPI index-primer arm", RPI_INDEX_ARM, inferred=True),
-        Segment("RPI family 3′ annealing region", VRA5_DNA, inferred=True),
-    ), name="TruSeq RPI-n reference")
-    pcr_reference = PrimerExtension(
-        rt_reference.product("Candidate TruSeq-derived single-stranded cDNA"),
-        rpi_primer, len(VRA5_DNA),
-        "BioStudies E-MTAB-6154 P-MTAB-72199 describes a Kwak-derived preparation with a "
-        "TruSeq RP1/RPI option and an alternative GX2/GX1 option. The RPI-n order "
-        "comes from Mahat et al., Table 1, and its 3′ end pairs to the VRA5-derived region. "
-        "The Jurkat reads leave the actual index and RPI order open.")
-    graph.annotate(DetailView(
-        "library_pcr", "INFERRED — first copy in the TruSeq reference option",
-        pcr_reference.statement, state=pcr_reference.rows()))
+                            "The version of record names NEB Q5 M0491L for cDNA amplification "
+                            "and Illumina NextSeq 500 for sequencing. The schematic uses current NEB "
+                            "guidance for the blunt PCR ends. Study cycling and the historical NEB "
+                            "guide revision remain open."))
+    for target, title, extension in (
+        ("reverse_transcribe", "RP1 contact on VRA3", rt_extension),
+        ("library_pcr", "RPI-n contact on the first-strand cDNA", indexed_extension),
+        ("library_pcr", "Reciprocal RP1 contact on the RPI-n daughter", reciprocal),
+    ):
+        graph.annotate(DetailView(target, title, extension.statement, state=extension))
     gx2 = Construct((
-        Segment("E-MTAB-6154 GX2 RT primer", "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
+        Segment("Kwak et al. GX2 RT primer", "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
                 inferred=True),
     ), name="Cited GX2 reference")
     gx_rna = Construct((
@@ -348,9 +327,9 @@ def protocol_graph():
         vra3_dna_notation,
     ), name="Reference GX RNA in DNA notation")
     gx2_reference = PrimerExtension(
-        gx_rna, gx2, len(rp1_contact),
+        gx_rna, gx2, len(rt_footprint),
         "The cited GX option uses GX2 for reverse transcription and carries excess GX2 into PCR. "
-        "E-MTAB-6154 P-MTAB-72199 names GX1 as its other primer. The Jurkat reads support VRA5.",
+        "The Kwak supplement names GX1 as its other primer. The Jurkat reads support VRA5.",
         template_mod3=recovered_rna.mod3)
     graph.annotate(DetailView(
         "reverse_transcribe", "INFERRED — RT contact in the GX reference option",
@@ -367,33 +346,6 @@ def protocol_graph():
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the GX reference option",
         gx_pcr_reference.statement, state=gx_pcr_reference.rows()))
-    for option, first_copy, carried in (
-        ("TruSeq", pcr_reference, rp1),
-        ("GX", gx_pcr_reference, gx2),
-    ):
-        reciprocal = PrimerExtension(
-            first_copy.product(f"Conditional {option} first PCR copy"),
-            carried, len(carried),
-            "The carried RT primer pairs to its copied region in this reference first "
-            "PCR daughter. The Jurkat library chemistry and actual occupancy remain open.",
-        )
-        graph.annotate(DetailView(
-            "library_pcr", f"INFERRED — reciprocal contact in the {option} reference option",
-            reciprocal.statement, state=reciprocal,
-        ))
-        if option == "TruSeq":
-            candidate = reciprocal.product()
-            candidate_duplex = Scene.duplex(
-                candidate.segments, label="Compatible TruSeq library",
-                unpaired=tuple(segment.name + "'" for segment in candidate if segment.is_role_token()),
-            )
-            graph.annotate(DetailView(
-                "library_pcr", "INFERRED — full VRA5/RP1/RPI-n reference duplex",
-                "The cited PRO-seq TruSeq option gives this compatible P5/P7 library. "
-                "The matched Jurkat reads support VRA5; the primer orders and example "
-                "six-base sample-index window are reference assignments.",
-                state=candidate_duplex,
-            ))
     graph.annotate(Highlight(
         "library", "Library quantification in the cited PRO-seq procedure",
         "Mahat et al. steps 144–146 describe quantifying an aliquot by Qubit or "
@@ -410,8 +362,12 @@ def protocol_graph():
     graph.declare_reviewed_scope((sequencer.id, "submit_jurkat_library", submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
         library=product, acquired_roles=("Read 1",),
-        read_uses={"Read 1": "include"},
-        limitation=SEQUENCING_ENDING))
+        primers=(sp.custom("Read 1", "Inferred VRA3-derived insert-adjacent contact", vra3_copy,
+                           TRUSEQ_SOURCE, "The 3′ footprint follows the inferred library geometry."),),
+        read_uses={"Read 1": "include"}, limitation=SEQUENCING_ENDING,
+        deposited_reads=tuple(DepositedReadLayout(
+            run, (("Read 1", JURKAT_SPOT_LENGTH),), f"https://www.ebi.ac.uk/ena/browser/view/{run}"
+        ) for run in JURKAT_RUN_SAMPLES)))
     observed_read = Scene()
     observed_read.strand("Read 1 interval", (
         Segment("VRA5-derived bases observed in both Jurkat deposits", TRUSEQ_SMALL_RNA_RA3),
@@ -421,7 +377,7 @@ def protocol_graph():
         "The complete VRA5-complementary interval occurs in 36,628 reads from SRR7616133 "
         "and 29,966 from SRR7616134 in the first 50,000 reads of each run. "
         "These observations leave the complete primer orders and index settings open.",
-        state=observed_read, slot=AnnotationSlot.SEQUENCING,
+        state=observed_read, slot=AnnotationSlot.AFTER_WORKFLOW,
     ))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

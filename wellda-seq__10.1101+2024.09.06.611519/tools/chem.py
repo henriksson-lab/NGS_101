@@ -148,6 +148,15 @@ ATAC_PRIMERS = (
 )
 
 
+_STANDARD_NOTE = ("INFERRED standard NextSeq 2000 reagent primer: the preprint spikes custom primers "
+                  "into the run only for the ATAC library, and the DNA library carries the Illumina "
+                  "Tn5 (TDE1) Nextera S5/S7 ends.")
+DNA_PRIMERS = tuple(
+    sp.SeqPrimer(p.role, p.name + " (inferred)", p.seq, p.source,
+                 (p.note + " " if p.note else "") + _STANDARD_NOTE)
+    for p in (sp.NEXTERA[k] for k in ("R1", "I1", "I2", "R2")))
+
+
 def _verified_atac():
     lib = atac_library()
     problems = sp.verify(lib, ATAC_PRIMERS, required_roles=tuple(p.role for p in ATAC_PRIMERS))
@@ -164,8 +173,8 @@ SUMMARY = ("Nuclei are bulk-tagmented with a custom Tn5 (Tn5-1, DEpi adapters) t
            "One on-chip PCR gives the ATAC and DNA fragments well-specific barcode pairs; pooled products are then "
            "enriched separately per modality.")
 CAVEAT = ("Barcodes are drawn as 8-nt placeholders (Supplementary Tables 5–6). Read lengths are not stated in the preprint, "
-          "and only the ATAC custom sequencing primers are printed; the DNA library's sequencing primers and index-read "
-          "cycles are not modelled. The two primer-binding views describe the intended products of one shared-well reaction. "
+          "and only the ATAC custom sequencing primers are printed. The DNA library is drawn with the standard Nextera "
+          "primers of the NextSeq 2000 reagents (inferred), because custom primers were spiked in only for ATAC. The two primer-binding views describe the intended products of one shared-well reaction. "
           "Other end combinations and their recoveries are unresolved.")
 FINAL_LIBRARY = _verified_atac()
 SEQ_PRIMERS = ATAC_PRIMERS
@@ -175,10 +184,11 @@ FINAL_CAPTION = ("ATAC library (Extended Data Fig. 1a). ATAC_CB1 and ATAC_CB2 to
 EXTRA_MOLECULAR_STATES = (
     ("DNA library", DNA_LIBRARY,
      "DNA library (Extended Data Fig. 1b): Nextera S5/S7 ends from Tn5-2, DNA_CB1 and DNA_CB2 from the on-chip "
-     "PCR, then DNA_CB3 and P7 from the DNA enrichment primer. Sequencing primers for this library are not printed."),
+     "PCR, then DNA_CB3 and P7 from the DNA enrichment primer. The standard Nextera sequencing primers are inferred."),
 )
 SEQUENCING_INTRO = ("Both libraries were sequenced on a NextSeq 2000. For the ATAC library the four custom primers "
-                    "below were spiked in (Methods Step 3); the DNA library's primers and all read lengths are not stated.")
+                    "below were spiked in (Methods Step 3). The DNA library is read with the inferred standard Nextera primers. "
+                    "The preprint does not state read lengths.")
 READ_LENGTHS = None
 SEQUENCING_ENDING = ""
 SEQUENCING_UNAVAILABLE = ""
@@ -275,8 +285,30 @@ def protocol_graph() -> ProtocolGraph:
           (dual,))
 
     neutral = inp("neutralization", "neutralization mix (EDTA, dNTP) with first-index primers", MaterialKind.CONDITION)
-    s5 = inp("well_s5_primers", "wellDA_ATAC_S5XX + wellDA_DNA_S5XX (one well-specific pair)", MaterialKind.OLIGO)
-    n7 = inp("well_n7_primers", "wellDA_ATAC_N7XX + wellDA_DNA_IN_N7XX (one well-specific pair)", MaterialKind.OLIGO)
+    def primer_pair(*orders):
+        # Ordered primers carry the 8-nt well window as N8 (Methods prints XXXXXXXX).
+        scene = Scene()
+        for name, parts in orders:
+            parts = [Segment(p.name, "N" * 8, p.tag, placeholder=True, feature=p.feature)
+                     if p.top == "X" * 8 else p for p in parts]
+            scene.strand(name, parts, label=name)
+        return scene
+    s5 = inp("well_s5_primers", "wellDA_ATAC_S5XX + wellDA_DNA_S5XX (one well-specific pair)", MaterialKind.OLIGO,
+             state=primer_pair(
+                 ("wellDA_ATAC_S5XX", [Segment("P5", il.P5, "p5"), Segment("spacer", ATAC_S5_SPACER),
+                                       _cb("ATAC_CB1", "atac_cb1", "Supplementary Table 5 ATAC-CB1 (S5XX, 72)"),
+                                       Segment("DEpi handle 1", ATAC_HANDLE1, "s5")]),
+                 ("wellDA_DNA_S5XX", [Segment("P5", il.P5, "p5"),
+                                      _cb("DNA_CB1", "dna_cb1", "Supplementary Table 6 DNA-CB1 (S5XX, 72)"),
+                                      Segment("Nextera S5", nx.S5, "s5")])))
+    n7 = inp("well_n7_primers", "wellDA_ATAC_N7XX + wellDA_DNA_IN_N7XX (one well-specific pair)", MaterialKind.OLIGO,
+             state=primer_pair(
+                 ("wellDA_ATAC_N7XX", [Segment("P7", il.P7, "p7"),
+                                       _cb("ATAC_CB2", "atac_cb2", "Supplementary Table 5 ATAC-CB2 (N7XX, 72)"),
+                                       Segment("DEpi handle 2", ATAC_HANDLE2, "s7")]),
+                 ("wellDA_DNA_IN_N7XX", [Segment("DNA_IN link", DNA_IN_LINK),
+                                         _cb("DNA_CB2", "dna_cb2", "Supplementary Table 6 DNA-CB2 (IN_N7XX, 72)"),
+                                         Segment("Nextera S7", nx.S7, "s7")])))
     gapfill_pol = inp("gapfill_polymerase", "KAPA HiFi HotStart polymerase in the shared on-chip master mix",
                       MaterialKind.CATALYST)
     atac_template, dna_template = atac_gap_filled(), dna_gap_filled()
@@ -350,9 +382,12 @@ def protocol_graph() -> ProtocolGraph:
         limitation="The methods name all four custom primers used in the NextSeq 2000 "
                    "ATAC run. Acquired cycle counts are unassigned.",
     ))
-    g.sequence(dna_lib, SequencingPlan(library=dna_lib.state, acquisition="unspecified", limitation=(
-        "The preprint prints no sequencing primers or read lengths for the DNA library; bcl2fastq "
-        "demultiplexes DNA and ATAC by index without mismatches.")))
+    g.sequence(dna_lib, SequencingPlan(library=dna_lib.state, primers=DNA_PRIMERS,
+                                       acquisition="unspecified", limitation=(
+        "The preprint names custom primers only for the ATAC library, so the DNA library is drawn with "
+        "the standard Nextera primers of the NextSeq 2000 reagents (inferred). It does not state which "
+        "reads or how many cycles were acquired; bcl2fastq demultiplexes DNA and ATAC by index without "
+        "mismatches.")))
 
     g.annotate(SourceDiscrepancy(
         "well_s5_primers", "Barcode-table numbering",

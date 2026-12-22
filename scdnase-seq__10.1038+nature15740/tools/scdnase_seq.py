@@ -110,11 +110,11 @@ def native_primer_contact(ligated: Scene) -> PrimerExtension:
 
 def final_round_reference(template: Construct) -> PCRGeometry:
     return PCRGeometry.exact(
-        template, PCRPrimer('Reference P5', il.P5, len(il.P5)),
-        PCRPrimer('Reference P7', il.P7, len(il.P7)),
-        statement='The short P5 and P7 reference oligos face inward on a completed '
-                  'first-round duplex. The study names these primer classes, with '
-                  'exact physical oligo lengths and bodies unresolved.')
+        template, PCRPrimer('P5', il.P5, len(il.P5), inferred=True),
+        PCRPrimer('P7', il.P7, len(il.P7), inferred=True),
+        statement='INFERRED — the Methods name P5 and P7 primers for the second PCR. The '
+                  'standard Illumina P5 and P7 sequences face inward on the selected '
+                  'first-round duplex; the study does not print the oligo lengths it ordered.')
 
 
 SEQ_PRIMERS = (
@@ -225,30 +225,35 @@ def protocol_graph():
         (ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapters.state,
             contact_pairs=tuple((adapters.state.overhangs[0], end) for end in tailed.state.overhangs),
             statement="Vendor obsolete Multiplexing oligos have a3′T strand for the source-qualified end-preparation reference."))
-    p5=g.input("p5_primer","Multiplexing PCR Primer1.0",MaterialKind.OLIGO,state=Construct(p5_primer()))
-    p7=g.input("indexed_p7_primer","Multiplexing indexed primer architecture (six-base index)",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()))
-    polymerase=g.input("pcr_polymerase","library PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
+    kit_pcr_source = ("Illumina Multiplexing Sample Preparation Guide (kit 1005709): PCR Primer InPE 1.0, "
+                      "InPE 2.0 and PCR Primer Index in one reaction; sequences from Illumina Adapter "
+                      "Sequences 1000000002694 v22 pp. 100-101")
+    p5=g.input("p5_primer","Multiplexing PCR Primer InPE 1.0",MaterialKind.OLIGO,state=Construct(p5_primer()))
+    pre=g.input("pre_index_primer","Multiplexing PCR Primer InPE 2.0 (inferred kit component)",
+                MaterialKind.OLIGO,state=Construct(p7_preindex_primer()),inferred=True,source=kit_pcr_source)
+    p7=g.input("indexed_p7_primer","Multiplexing PCR Primer Index (six-base i7; per-cell index not printed)",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()))
+    polymerase=g.input("pcr_polymerase","library PCR polymerase (not named in the Methods)",MaterialKind.CATALYST)
+    g.declare_reviewed_scope((pre.id,), kit_pcr_source)
     amplified=g.product("indexed_amplicons","indexed target amplicons with unresolved carrier-derived background",MaterialKind.MOLECULAR,state=final_library())
     contact = native_primer_contact(ligated.state)
+    pre_anneal = 1 + sum(len(part) for part in adapter_top())
+    pre_construct = Construct(p7_preindex_primer())
+    first_pcr = StrandPCRGeometry(
+        ligated.state,
+        tuple(PCRStrandContact(strand, pre.id, pre_construct, pre_anneal) for strand in ("top", "bottom")),
+        'INFERRED — kit chemistry: InPE 2.0 pairs over the 3′ dA and the whole '
+        '5′-phosphorylated adapter arm at the 3′ end of each ligated strand. InPE 1.0 then '
+        'binds the Read 1 complement on that copy, and the index primer binds through its '
+        '13-base GTGACTGGAGTTC end on the InPE 2.0 extension, adding P7 and the six-base i7.')
     g.react("indexed_pcr","The first PCR adds the cell index",StepKind.PCR,
-        ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
-         (polymerase,InputRole.CATALYST)),(amplified,),
-        geometry=StrandPCRGeometry(
-            ligated.state,
-            (PCRStrandContact('top', p5.id, contact.primer, contact.anneal_nt),),
-            contact.statement + ' The short indexed primer itself has no established '
-                                'initial landing. A separate kit comparison shows InPE 2.0.'))
-    preindex = PrimerExtension(
-        contact.template, Construct(p7_preindex_primer()),
-        1 + sum(len(part) for part in adapter_top()),
-        'The vendor InPE 2.0 3′ end matches the dA and the complete 5′-phosphorylated '
-        'adapter arm in this reference. This overlaps the InPE 1.0 footprint.',
-    )
-    g.annotate(DetailView('indexed_pcr', 'INFERRED — InPE 2.0 contact on the kit reference',
-                          preindex.statement + ' The two contacts are alternatives on a strand. '
-                          'The assay’s complete first-PCR mixture and occupancy remain unresolved.',
-                          state=preindex))
-    founder = contact.product("Representative first copy initiated by Multiplexing PCR Primer 1.0")
+        ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(pre,InputRole.STRUCTURAL),
+         (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
+        geometry=first_pcr)
+    g.annotate(DetailView('indexed_pcr', 'Possible InPE 1.0 stem contact on the ligated strand',
+                          contact.statement + ' This 13-base match is shared with InPE 2.0 and '
+                          'is not the kit-intended first contact.', state=contact))
+    preindex, _ = first_pcr.bindings()
+    founder = preindex.product("Representative first copy initiated by Multiplexing PCR Primer InPE 2.0")
     founder_view = Scene()
     founder_view.strand("founder strand", list(founder), label=founder.name)
     g.annotate(DetailView(amplified.id, "INFERRED — one first copy from the ligated genomic strand",
@@ -262,12 +267,14 @@ def protocol_graph():
     g.react("size_select","The first gel retains 160–300 bp fragments",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(selected,rejected))
     g.discard(rejected,"E-gel fraction outside the160–300bp selected window is not recovered")
-    final_p5=g.input("final_p5_primer","second-round P5 primer (exact physical sequence unassigned)",MaterialKind.OLIGO)
-    final_p7=g.input("final_p7_primer","second-round P7 primer (exact physical sequence unassigned)",MaterialKind.OLIGO)
+    final_p5=g.input("final_p5_primer","Illumina P5 primer (inferred standard flow-cell sequence)",MaterialKind.OLIGO,
+                     state=Construct([seg("P5", il.P5, "p5", inferred=True)]),inferred=True)
+    final_p7=g.input("final_p7_primer","Illumina P7 primer (inferred standard flow-cell sequence)",MaterialKind.OLIGO,
+                     state=Construct([seg("P7", il.P7, "p7", inferred=True)]),inferred=True)
     second_pcr_source = "Jin et al., Nature Methods, DNase I digestion and Pico-Seq library preparation, PMC4697938"
     final_polymerase = g.input("final_pcr_polymerase", "Polymerase for the separate second PCR",
                                MaterialKind.CATALYST, source=second_pcr_source)
-    final_program = g.input("final_pcr_program", "Second PCR program with 68 °C annealing",
+    final_program = g.input("final_pcr_program", "98 °C 10 s, 68 °C 30 s, 72 °C 30 s; 22 cycles",
                              MaterialKind.CONDITION, source=second_pcr_source)
     g.declare_reviewed_scope((final_polymerase.id, final_program.id), second_pcr_source)
     copied_duplex = Construct(selected.state.segments, name="Representative selected second-round copy")
@@ -276,11 +283,7 @@ def protocol_graph():
     g.react("final_pcr","P5/P7 primers amplify the selected DNA",StepKind.PCR,
         ((selected,InputRole.TEMPLATE),(final_p5,InputRole.STRUCTURAL),(final_p7,InputRole.STRUCTURAL),
          (final_polymerase,InputRole.CATALYST),(final_program,InputRole.CONDITION)),
-         (final_product,),source=second_pcr_source,geometry=PCRGeometry.unavailable(selected.state,
-            reason="The second PCR consumes the 160–300 bp first-PCR E-gel fraction. Methods call its two primers P5 and P7 without resolving their order sequences or binding footprints on that fraction."))
-    references = final_round_reference(selected.state)
-    g.annotate(DetailView(selected.id, 'INFERRED — P5/P7 reference on a first-round duplex',
-                          references.statement, state=references.rows()))
+         (final_product,),source=second_pcr_source,geometry=final_round_reference(selected.state))
     original_view = Scene.duplex(selected.state.segments,
                                  label='INFERRED — selected E-gel precursor in the PCR mixture')
     original_view.note('top', 'The first-round indexed molecule supplies the repeat-copy template.')
@@ -297,7 +300,7 @@ def protocol_graph():
         acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)",),
         limitation="For the selected single mouse ES cell GSM1697057, the archive "
                    "identifies SRR2057611 as single-end HiSeq 2000. The general Methods "
-                   "specify HiSeq 2500. Original cycle counts and index acquisition remain open."))
+                   "specify HiSeq 2500. The study does not report cycle counts or index acquisition."))
     g.declare_reviewed_scope(("cell","nuclease","digest","carrier","proteinase_k","stop_buffer","stop_digest",
         "dna_extraction","extract_dna","dna_precipitant","recover_dna","end_repair_mix","end_prepare","adapters","ligase","adapter_ligation",
         "p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr",

@@ -134,3 +134,11 @@ lengths and the RT endpoint remain open. [Published Methods, reverse
 transcription, biotin pull-down and oligonucleotide orders](https://pmc.ncbi.nlm.nih.gov/articles/PMC4931010/).
 
 The representative ES-1 amplicon is drawn as a paired DNA duplex. Both RNA-derived inserts use paired X blocks because their sequences and lengths vary. The inline identifier and copied linker use the same anchored columns on the two strands. The width of each X block is a display convention. [Published Methods and ES-1 oligo orders](https://pmc.ncbi.nlm.nih.gov/articles/PMC4931010/)
+
+## Final PCR, pilot PCRs and qPCR primers (2026-12-20)
+
+🟢 *Final PCR amplification* (PMC4931010 JATS line 209): "using full-length PCR primer PE 1.0 and 2.0 (Illumina). The number of PCR cycles was carefully titrated by running pilot PCRs with small aliquots of DNA". No polymerase is named for either PCR.
+
+🟡 The pilot PCRs are drawn with the same PE 1.0/2.0 primers, because the Methods name no other primers for this amplification. PE 1.0 ends in DP5 and PE 2.0 in DP3, so either primes any DSN survivor that kept both preamplification sites. DSN leaves a single-stranded survivor population, and the Methods do not characterise which strand or ends each survivor keeps; the PCR template therefore stays a population view rather than a redrawn pre-DSN duplex.
+
+🟡 The libraries were "quantified by Qubit (Invitrogen) and quantitative PCR" without a named kit. The qPCR step is drawn with the standard P5/P7 library-qPCR primer pair (KAPA KR0405 sequences), marked inferred; both are 5′ prefixes of PE 1.0 and PE 2.0.

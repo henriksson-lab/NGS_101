@@ -48,3 +48,49 @@ not assign the instrument cycle mask. The delegated guide uses the
 Randomer-derived UMI and transcript. The informative-strand view shows
 those identifiers and keeps the separate sample index region open.
 [Exact SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX31843185)
+
+## Delegated protocol version, 2026-12-21
+
+The RNA secondary strand, library amplification, indexing primers and size
+selection are delegated to Kim et al. 2024, Nature Protocols
+(DOI 10.1038/s41596-024-01065-0), Part 3. Only its NIHMS author manuscript
+(PMC11896753) and the publisher ESM files are on disk. nature.com serves an
+access page from this host. Without the published version the final library
+ends stay open and the protocol stays disabled.
+
+## Published Seq-Scope protocol and the RNA library, 2026-12-22
+
+This section supersedes the 2026-12-21 hold above.
+
+Source read: `user_seqscope_s41596-024-01065-0.pdf.txt`, Kim et al., Nature Protocols
+20:643–689 (2025), doi:10.1038/s41596-024-01065-0, the published version (user download).
+Sections: Reagents (oligonucleotides), Fig. 1 legend, Part 1 sequencing note, Part 3 Steps
+85–159. Scraper: 9 hits, each checked in the text; the oligos match the author manuscript.
+
+🟢 Seq-Scope-X Methods, "Standard procedure and library preparation": after gel removal "the
+established Seq-Scope protocol was then followed, starting from the reverse transcription
+step. All subsequent steps ... were strictly adhered to, except for the tissue digestion step
+(Proteinase K treatment)".
+
+🟢 Chip oligo (Reagents), verbatim: {{= chem.HDMI32_DRAI }}. 1st-Seq reads the HDMI with the
+custom Read1-DraI primer; DraI (TTT^AAA) then exposes the oligo(dT) 3′ end, leaving the
+array strand 5′-P7 handle–Read 1 region–HDMI32–linker–dT30-3′ (🟡 the cut position is derived
+from the DraI site and the Fig. 1 statement that chip processing exposes oligo(dT)).
+
+🟢 Part 3: RT from the array oligo-dT; secondary strand with Randomer v2
+`TCAGACGTGTGCTCTTCCGATCTNNNNNNNNB`, Klenow exo−, NEBuffer 2, dNTPs and optional T-Stopper
+`TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT/3Phos/` (37 °C, 2 h); two 0.1 N NaOH elutions, neutralization,
+AMPure; library amplification PCR (KAPA HiFi, 13–15 cycles) with RPEPCR*F
+`TCTTTCCCTACACGACGC*T*C` and RPEPCR*R `TCAGACGTGTGCTCTTCC*G*A`; AMPure; indexing PCR (8–9
+cycles) with WTA1*F `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCT*T*C` and
+WTA1*R*N705 `CAAGCAGAAGACGGCATACGAGATAGGAGTCCGTGACTGGAGTTCAGACGTGTGCTCTTCC*G*A` (index
+replaceable: N706–N708 listed); Zymo DCC-25; 2% agarose, 400–850 bp; Zymoclean recovery.
+Sequencing: ≥32 Read 1 cycles (HDMI), 50+ Read 2 cycles, 8 Index 1 cycles if multiplexed.
+
+🟡 Final library (computed and checked against TruSeq R1/I1/R2 primers in the model):
+P5–Read 1 region–HDMI32–linker–dT30–cDNA–Randomer UMI (VN8 on this strand)–Read 2–i7–P7.
+Read 1 gives the HDMI; Read 2 gives the 9-base Randomer UMI and then the transcript.
+
+Open: the liver libraries' index member (the N70x family is drawn as an 8-N placeholder) and
+the run cycle masks (deposits store 40/90, 32/86, 32/98, 32/86). The TotalSeq-A branch is not
+on the page and keeps its own unreviewed source item.

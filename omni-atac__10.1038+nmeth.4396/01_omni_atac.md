@@ -35,9 +35,15 @@ Corces et al., *Nature Methods* (2017),
      (JATS line 898). 2× TD buffer is home-made: 20 mM Tris-HCl pH 7.6, 10 mM MgCl2,
      20% dimethylformamide (Supplementary Protocol 1, Buffers and Reagents). Model
      correction (2026-10-17): earlier versions of this note and page said TDE1.
-   - 🟡 The defining article does not print the Tn5 loading oligos. The S5/S7 plus
-     mosaic-end adapter geometry is inferred from the 3' ends of the Ad1/Ad2 primers
-     that must anneal to it; Picelli 2014 has not been read in this pass.
+   - 🟡 The defining article does not print the Tn5 loading oligos. Its Online Methods
+     ("Transposase production", JATS lines 585–587) say the transposase "was produced
+     and prepared as described previously" (ref. 26, Picelli et al. 2014). 🟢 Picelli
+     2014 Methods (PMC4248319, Tn5 transposome assembly) print the Illumina-system
+     oligos: Tn5MErev `5′-[phos]CTGTCTCTTATACACATCT-3′`, Tn5ME-A
+     `5′-TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG-3′` and Tn5ME-B
+     `5′-GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAG-3′`. 🟡 The page draws these as the
+     loaded adapters (2026-12-20), inferred to apply to the in-house preparation;
+     their S5/S7 3′ handles match the Ad1/Ad2 primer 3′ ends.
 4. 🟢 Transposed DNA is purified on a Zymo DNA Clean & Concentrator-5 column (eluted
    in 21 µl). All ~20 µl enters a 50-µl NEBNext 2× Master Mix PCR with 2.5 µl each
    25 µM Ad1 and Ad2: 72 °C 5 min, 98 °C 30 s, then 5 cycles of 98 °C 10 s, 63 °C
@@ -80,8 +86,9 @@ no genomic read length; it now uses 75 + 75. 🟡 The Index 1 cycle count is una
 
 - Frozen-tissue (Supplementary Protocol 2, density gradient) and 500-cell variants.
 - Pre-treatment of cultured cells with 200 U/ml DNase and FACS of primary T cells.
-- Which Ad2 index members were used per library; Picelli 2014 Tn5 loading oligos and
-  Protocol Exchange protex.2017.096 not read in the 2026-10-17 bounded pass.
+- Which Ad2 index member each library received (not reported in the article or its
+  supplementary tables); Protocol Exchange protex.2017.096 not read. Picelli 2014
+  loading oligos were read on 2026-12-20 (above).
 
 ## Source-owned validation migration, 2026-10-18
 

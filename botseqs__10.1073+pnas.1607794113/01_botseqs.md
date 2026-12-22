@@ -130,3 +130,21 @@ The canonical single-index library remains an explicitly inferred compatibility 
 Recounting every Table S1 row gives 44 libraries: 36 at 10^5-fold/18 cycles, six at 10^7-fold/20 cycles and two at 10-fold/20 cycles, all PE100. Earlier note counts of 43/35 were repository counting errors, not publication discrepancies. The exact meaning of the two 10-fold entries remains unassigned; no extra dilution recipe is inferred. This capped pass makes no absence claim.
 
 Implementation review: the adapter-ligated stock, retained WGS aliquot and diluted BotSeqS aliquot now share an explicit unresolved precursor Scene. Both unavailable-PCR views preserve that state without drawing a complementary strand from the inferred completed library. The canonical compatibility construct is used only for post-PCR products. This is a model correction using the source scope above; no additional originals were read.
+
+## Adapter placeholders replaced 2026-12-20 (round 2026-12-20-unresolved-primers)
+
+Re-read: PMC Methods (TruSeq DNA PCR-Free kit, Illumina Y adapters), SI Appendix lines
+4–28 and 55–58, Dataset S1 Table S1 header (no index column).
+
+- 🟡 The Y-adapter arms are now the standard TruSeq universal adapter and single-index
+  adapter strands of the named TruSeq DNA PCR-Free kit (Illumina adapter sequences;
+  inferred vendor chemistry under the 2026-12-20 rule, no kit revision needed). The
+  universal strand's 3′ dT pairs with each fragment's 3′ dA.
+- 🟢/🟡 The SI TS-PCR Oligo1/Oligo2 are 22-base prefixes of P5 and P7. On the ligated
+  Y-adapter strands only Oligo2 has a site (each strand's 3′ P7 end); Oligo1 anneals to
+  the copies. The graph now draws these contacts on the ligated product.
+- 🔴 Not reported: which TruSeq index (set and member) each library carried, and whether
+  the index was read. The i7 window is drawn as six N bases. A dual-index HT adapter would
+  add an i5 index without changing either terminus.
+- 🔴 Illumina does not print the TruSeq PCR Primer Cocktail component sequences used for
+  the matched-WGS aliquot; that PCR keeps a step-specific primer exception.

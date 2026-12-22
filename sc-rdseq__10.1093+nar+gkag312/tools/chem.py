@@ -9,7 +9,7 @@ from page import head, info
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
 from protocol_graph import (AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, DetailView, Terminal, Disposition, DepositedReadLayout,
-                            SequencingPlan, SourceCoverage, SourceItem)
+                            SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem)
 from protocol_model import role
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 AUTHORITY='PublishedPMC13076218main70–76/98–142; SIactualFigS1p2/TableS1p20; nestedrDS_220.xlsxfirstsheetrows1–6. Closed3originals.'
@@ -297,6 +297,25 @@ def protocol_graph():
                               'stop_arna_fragmentation','pe2_random','rt2_enzyme','rt2_nts',
                               'rt2_conditions','second_rt'),AUTHORITY + ' library preparation Methods')
     g.add_source_item(SourceItem('volume_trace','MainfragmentaRNAeluate10ul; nextsecondRTcalls12ulRNAin20ulreaction.','Retainbothsourcevalues; stockorigin/dilution/allocationunassembled, no2ultopuporpublicationerrorclaim.150ulfirstRTinletstockisdifferentstage.'))
+    # Reviewed 2026-12-20 (PMC13076218 JATS line 118): the internal volume mismatch is shown as a
+    # published discrepancy; the molecular route does not depend on it.
+    g.annotate(SourceDiscrepancy('second_rt_input', 'Fragment eluate and second-RT input volumes differ',
+        (SourceClaim('Published Methods, Library preparation (PMC13076218 JATS line 118)',
+                     'fragmented RNA was purified and eluted in 10 µl of 10 mM Tris–HCl'),
+         SourceClaim('Same paragraph, next sentence (PMC13076218 JATS line 118)',
+                     '12 µl RNA was mixed with the second-RT reagents in a 20 µl reaction')),
+        'Carry the fragmented RNA into the second RT without assigning a transferred volume.',
+        'Both values are printed in the same published paragraph; the listed second-RT components sum to 20 µl only with 12 µl of RNA.',
+        'Whether the eluate was larger than stated, water was added, or the RNA volume is misprinted is not resolved. The molecular route shown does not depend on it.'))
+    g.annotate(SourceDiscrepancy('submit_library', 'Sequencing instrument in the Methods and the archive differ',
+        (SourceClaim('Published Methods, Sequencing (PMC13076218 JATS line 136)',
+                     'sc-rDSeq libraries were sequenced on a NovaSeq 6000 with 50/70/8/8 cycles'),
+         SourceClaim('GEO GSM8635331 and SRA SRX26741467/SRR31367870 records',
+                     'the selected PC9 sc-rDSeq run lists an Illumina NextSeq 2000')),
+        'Use the published 50/70/8/8 cycle plan and name the archived instrument for the selected run.',
+        'The published Methods and the original archive XML were both inspected.',
+        'Whether this run differs from the general Methods or the archive metadata is wrong is not resolved.'))
+    g.cover_source_item(SourceCoverage('volume_trace', 'modelled', 'second_rt_input'))
     g.declare_reviewed_scope((
         'post_rt_oil_conditions', 'post_rt_oil', 'demulsifier', 'break_droplets',
         'aqueous_recovery_conditions', 'aqueous_recovery', 'primer_exoi', 'primer_hinfi',
@@ -349,6 +368,7 @@ def render_page():
         head('sc-rDSeq'), '<main class="wrap"><h1>sc-rDSeq</h1>',
         '<p><a href="01_sc-rdseq.html">Research notes</a></p>',
         '<p>Private preview of the PC9 control single-cell RNA library.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         read_spec_table((
             read_spec('Read 1', plan.read_lengths['Read 1'], 'Cell barcode and molecular barcode intervals', 'extract'),

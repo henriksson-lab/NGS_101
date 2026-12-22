@@ -1,12 +1,13 @@
 """Local source and reaction model for hybrid-bag-seq."""
-from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 import seqprimers as sp
+import nextera as nx
 from illumina import P5
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
-from rare_cell_and_affinity import _scene, _workflow
+from rare_cell_and_affinity import _scene
 from types import SimpleNamespace
 
 TRANSCRIPT = role("transcript-derived insert")
@@ -102,20 +103,18 @@ def _round1_ligation_scenes():
     return cut, geometry, product
 
 
-def bag_final_library() -> Construct:
-    """Read-1-side order derived from the author-protocol oligo polarities.
+NEXTERA_URL = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm"
+NEXTERA_SOURCE = (
+    "Illumina Adapter Sequences #1000000002694 v22, Nextera Transposase Adapters and PCR Primers."
+)
 
-    Adapter3's 3' arm equals Adapter2's 5' arm, and Adapter2's 3' arm equals
-    Adapter1's 5' arm, so the P5-Adapter3 strand reads Adapter3, BC3, Adapter2,
-    BC2/vt2, Adapter1, BC1/vt1 and then CATG. The article places the genomic
-    four varietal bases two bases beyond CATG. The Tn5 end is unassigned here.
-    """
-    return Construct([
-        Segment("P5", P5, "p5"),
-        Segment("P5-Adapter3 spacer", P5_EXTENSION, "r1"),
+
+def tag_bearing_end():
+    """The regional tag order derived from the author-protocol oligo polarities."""
+    return [
         Segment("Adapter3 common arm", ADAPTER3_COMMON, "r1"),
         _ident("BAG barcode round 3", 6, BAG_BARCODE, "cbc"),
-        Segment("round-3 2N stagger (3N family also printed)", "NN", placeholder=True),
+        Segment("round-3 2N stagger", "NN", placeholder=True),
         Segment("Adapter2 common arm", ADAPTER2_COMMON, "linker"),
         _ident("BAG barcode round 2", 6, BAG_BARCODE, "cbc"),
         _ident("varietal tag round 2", 4, BAG_VARIETAL, "umi"),
@@ -123,71 +122,84 @@ def bag_final_library() -> Construct:
         _ident("BAG barcode round 1", 5, BAG_BARCODE, "cbc"),
         _ident("varietal tag round 1", 4, BAG_VARIETAL, "umi"),
         Segment("CATG NlaIII site", NLAIII_END),
-        role("two template bases after CATG", length_bp=2),
-        role("template-derived varietal bases", length_bp=4, molecular_feature=BAG_VARIETAL),
-        role("remaining DNA- or RNA-derived insert"),
-        role("Tn5 end, N7 index and P7 (Nextera adapter not printed in hybrid sources)"),
-    ], name="hybrid BAG-seq library")
+        Segment("two template bases after CATG", "NN", placeholder=True),
+        Segment("template-derived varietal bases", "NNNN", placeholder=True, feature=BAG_VARIETAL),
+        Segment("variable insert (schematic span)", "N" * 24, placeholder=True),
+    ]
 
-def bag_workflow() -> Workflow:
-    captured = _scene("hybrid BAG", role("polyacrylamide gel matrix"),
-                      role("5′-Acrydite random-TG DNA primer"),
-                      role("5′-Acrydite poly(dT) RNA primer"),
-                      role("single nucleus"))
-    copies = _scene("gel-bound copies", role("Acrydite anchor"), GENOMIC,
-                    role("Acrydite anchor"), TRANSCRIPT, role("TSO-derived NlaIII site"))
-    cut = _scene("NlaIII-cleaved copies", role("Acrydite anchor"),
-                 role("DNA- or RNA-derived copy"), role("CATG sticky end"))
-    tagged = _scene("three-round tagged molecules", role("UP1"),
-                    role("BAG barcode 1 + varietal tag 1"),
-                    role("BAG barcode 2 + varietal tag 2"),
-                    role("BAG barcode 3"), role("DNA- or RNA-derived copy"))
-    final = bag_final_library()
-    return _workflow(_scene("single nucleus", role("single sorted nucleus")), (
-        ("Co-encapsulate at 85 °C and polymerize the hybrid BAG", captured,
-         "Both 5′-Acrydite primers copolymerize into the gel; the lower denaturation temperature preserves RNA."),
-        ("Reverse-transcribe RNA and Klenow-extend genomic DNA", copies,
-         "Both copy types remain covalently gel-bound; the TSO supplies a double-stranded NlaIII site to cDNA."),
-        ("Treat with Exonuclease I and RNase H", _scene("enzyme-treated copies", role("Acrydite anchor"),
-                                                         role("DNA- or RNA-derived copy")),
-         "Author protocol steps 17–19 (37 °C, 1.5 h, then washes); the protocol does not state the molecular targets."),
-        ("Digest the bound copies with NlaIII (two sequential reactions)", cut,
-         "Cleavage exposes the sticky end used by the first split-pool extension."),
-        ("Ligation-extension tag, NaOH denaturation, Bst-extension tag, then split PCR", tagged,
-         "Round 1 Adapter1 (Klenow exo− + Quick Ligase); NaOH/Brij-35 denaturation and neutralization; round 2 Adapter2 with Bst 2.0; "
-         "150 µm filtration of fused BAGs; round 3 KAPA HiFi PCR with TG primer and Adapter3. The three rounds form a 17-nt BAG barcode."),
-        ("Pool, AMPure-purify and tagment the amplicons", _scene("tagmented BAG amplicons", role("tag-bearing end"),
-                                                       role("random Tn5 end")),
-         "Two pooled 0.8× AMPure XP cleanups; ~1.5 ng amplicon is tagmented with Amplicon Tagment enzyme (55 °C, 5 min) and neutralized."),
-        ("Add P5 and the N7 sample index by PCR", _scene("hybrid BAG-seq library", *tuple(final)),
-         "P5-Adapter3 and a Nextera_N70x primer (10 cycles, Nextera PCR mix), then 0.8× AMPure XP. Paired-end 150-bp sequencing: the custom Read1-Adapter3 primer reads the tag-bearing end; the other read starts at a random tagmentation end."),
-    ))
+
+def _transferred_end():
+    return (Segment("N7 handle", nx.S7, "s7", inferred=True),
+            Segment("Nextera mosaic end", nx.ME, "me", inferred=True))
+
+
+def _terminal_window():
+    return Segment("Nine-base insert window at the stagger", "N" * nx.TAGMENTATION_GAP,
+                   placeholder=True, inferred=True)
+
+
+def n7_tagged_fragment(amplicon: Construct) -> Scene:
+    """A retained terminal fragment on which N7 transfer opposes the uncut tag."""
+    *tag_end, distal = amplicon
+    if distal.top != revcomp(ROUND3_TG_PRIMER):
+        raise ValueError("The tag-retaining cut must replace the distal TG primer end")
+    opposite = complement_segments(tag_end)
+    mosaic = _transferred_end()[-1]
+    short, = complement_segments((mosaic,))
+    scene = Scene()
+    scene.strand("Tag-bearing strand", tag_end)
+    scene.anneal("N7-transferred strand", [*_transferred_end(), _terminal_window(), *opposite],
+                 to="Tag-bearing strand", pair=(opposite[-1].name, tag_end[0].name))
+    scene.anneal("Short mosaic-end partner", [short], to="N7-transferred strand",
+                 pair=(short.name, mosaic.name))
+    scene.same_line("Tag-bearing strand", "Short mosaic-end partner", inner_ends=False)
+    if scene.strands["Short mosaic-end partner"].col - scene.strands["Tag-bearing strand"].end() != nx.TAGMENTATION_GAP:
+        raise ValueError("Selected terminal fragment must show the nine-base stagger")
+    scene.footer("Inferred selected product · nine-base gap at the cut end", "Tag-bearing strand")
+    return scene
+
+
+def _n701_parts():
+    if not N701_PRIMER.endswith(nx.S7):
+        raise ValueError("N701 spacer must terminate in the Nextera N7 priming handle")
+    n701 = N701_PRIMER[:-len(nx.S7)]
+    if not n701.startswith(nx.P7) or len(n701) != len(nx.P7) + 8:
+        raise ValueError("The workbook N701 must carry P7 and an eight-base sample index")
+    return (Segment("P7", nx.P7, "p7"),
+            Segment("N701 index", n701[len(nx.P7):], "cbc",
+                    feature=feature("sample_index", "sample_index", "fixed")),
+            Segment("N7 priming arm", nx.S7, "s7"))
+
+
+def bag_final_library() -> Construct:
+    """One indexed library with the workbook's N701 as an example."""
+    return Construct([
+        Segment("P5", P5, "p5"),
+        Segment("P5-Adapter3 spacer", P5_EXTENSION, "r1"),
+        *tag_bearing_end(),
+        *complement_segments((_terminal_window(),)),
+        *complement_segments(_transferred_end()),
+        *complement_segments(_n701_parts()[:-1]),
+    ], name="Hybrid BAG-seq library (N701 example)")
 
 SPEC = SimpleNamespace(
     TITLE="Hybrid BAG-seq — joint single-nucleus DNA and RNA sequencing",
     NOTES="01_hybrid_bag_seq.html",
     SOURCE='Defining source: <a href="https://doi.org/10.1186/s13059-025-03790-5">Li et al., Genome Biology (2025)</a>; hybrid capture-primer sequences and split-pool chemistry are printed in the <a href="https://doi.org/10.17504/protocols.io.rm7vzqr92vx1/v1">linked author protocol</a>.',
     SUMMARY="Acrydite random-TG and poly(dT) primers copolymerized into one gel capture genomic DNA and RNA-derived cDNA from the same nucleus before three rounds of split-pool tagging.",
-    CAVEAT=("The tag-bearing end is assembled from the author-protocol common arms; barcodes, varietal tags and the 2N stagger stay placeholders (a 3N round-3 family is also printed). "
-            "INFERRED — the first-round adapter alignment and local ligation junction follow from the NlaIII overhang and printed Adapter1. "
-            "The Read 1 order is derived from oligo polarity, not copied from a figure. The Tn5/N7/P7 end is a role because the Nextera adapter is not printed in the hybrid sources. "
-            "The Exonuclease I/RNase H step is shown as performed, but its molecular targets are not stated by the protocol. N701 is a family representative. The older BAG capture primers differ from this hybrid version."),
+    CAVEAT=("Barcode families, varietal tags and the cut position vary. The depicted library "
+            "uses the workbook’s N701 and the two-base round-3 stagger as examples. The "
+            "three-base stagger family is also printed."),
     FINAL_LIBRARY=bag_final_library(),
     SEQ_PRIMERS=(sp.custom("Read 1", "Read1-Adapter3", CUSTOM_READ1_PRIMER,
-                           "protocols.io rm7vzqr92vx1 v1 Primers and step 41"),),
-    READ_LENGTHS={"Read 1": 150},
-    ACQUIRED_ROLES=("Read 1",),
-    SHOW_READ_CONTENT=False,
-    READ_SPECS=(sp.read_spec("Read 1", 150, "BAG barcode 3, stagger, Adapter2, BAG barcode 2 + varietal tag 2, Adapter1, BAG barcode 1 + varietal tag 1, CATG, then template; article trims the first 80 bases after extracting barcode/varietal tags", "extract_then_include"),
-                sp.read_spec("Read 2", 150, "random Tn5 end into template; Adapter1-derived GAGCGGACTCTGCG trimmed when present (primer not placed here)", "include"),
-                sp.read_spec("Index 1 (i7)", None, "Nextera N70x sample index; acquisition length not stated in inspected sources", "undetermined"),
-                sp.read_spec("Index 2 (i5)", None, "no i5 index in P5-Adapter3; acquisition not described", "undetermined")),
-    FINAL_CAPTION="Tag-bearing end with source-printed common arms; Read 1 begins at BAG barcode round 3. The Tn5 end is a role.",
-    SEQUENCING_INTRO="The custom Read1-Adapter3 primer (author protocol step 41) ends where BAG barcode round 3 begins. Read 2, from the random tagmentation end, and index reads are not placed in this model.",
-    SEQUENCING_ENDING="NovaSeq 6000 paired-end 150-bp reads were used. Read 1 begins with an 80-base tag/adapter block containing the 17-nt BAG barcode and 12-nt varietal tag.",
-    SEQUENCING_UNAVAILABLE=("Read 2 and the i7 index read start in the Nextera Tn5 end, whose adapter "
-                            "sequence and read primers are not printed in the hybrid sources; they are not placed here."),
-    workflow=bag_workflow,
+                           "protocols.io rm7vzqr92vx1 v1 Primers and step 41"),
+                 sp.custom("Read 2", "Inferred Nextera Read 2", nx.READ2_PRIMER, NEXTERA_SOURCE),
+                 sp.NEXTERA["I1"]),
+    READ_LENGTHS={"Read 1": 150, "Read 2": 150},
+    ACQUIRED_ROLES=("Read 1", "Read 2"),
+    SEQUENCING_LIMITATION=("Read 1 uses the printed custom primer. The displayed Read 2 "
+                            "contact is inferred from the Nextera XT arm. The i7 site is shown "
+                            "as a candidate because index acquisition and cycle counts are unresolved."),
     oligos=lambda: (f"5′-{BAG_DNA_CAPTURE_WRITTEN}-3′ — Acrydite random-TG DNA capture primer",
                              f"5′-{BAG_RNA_CAPTURE_WRITTEN}-3′ — Acrydite poly(dT) RNA capture primer",
                              f"5′-{HYBRID_TSO_WRITTEN}-3′ — hybrid template-switch oligo",
@@ -333,8 +345,12 @@ def _bag_graph(spec):
                                  "The other wells are represented later by their parallel PCR products."))
     graph.declare_reviewed_scope(("round3_water", "prepare_round3_tg_pool",
                                   "allocate_round3_tg_pool"), round3_source)
-    amplified = graph.product("amplified", "three-round BAG-tagged amplicons",
-                              MaterialKind.MOLECULAR, state=well.state)
+    amplified = graph.product(
+        "amplified", "three-round BAG-tagged amplicons", MaterialKind.MOLECULAR,
+        state=Construct([*tag_bearing_end(),
+                         Segment("TG primer complement", revcomp(ROUND3_TG_PRIMER), inferred=True)],
+                        name="Adapter3-to-TG round-3 amplicon"), inferred=True,
+        source=round3_source)
     graph.react("round3_pcr", "Add the third BAG barcode by split PCR", StepKind.PCR,
                 ((well, InputRole.TEMPLATE), (round3_f, InputRole.STRUCTURAL),
                  (round3_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -421,15 +437,10 @@ def _bag_graph(spec):
     graph.declare_reviewed_scope((chip.id,"allocate_bioanalyzer","measure_pre_tagment","allocate_tagment_input"),mass_source)
     transposome = graph.input("transposome", "Amplicon Tagment enzyme in Nextera TD buffer (55 °C, 5 min)", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase (Nextera XT kit)", MaterialKind.CATALYST)
-    retained_interval = Scene()
-    adapter_site = Segment("Adapter3 reverse complement", revcomp(ADAPTER3_COMMON), inferred=True)
-    retained_interval.strand(
-        "Adapter3-retaining fragment",
-        [role("Tn5-derived end, gap and insert unresolved"), adapter_site],
-        label="INFERRED selected Adapter3-retaining fragment",
-    )
-    tagmented = graph.product("tagmented", "tagmented BAG-tagged amplicons", MaterialKind.MOLECULAR,
-                              state=retained_interval)
+    retained_interval = n7_tagged_fragment(tagment_input.state)
+    tagmented = graph.product("tagmented", "Adapter3-retaining fragment with an N7 cut end",
+                              MaterialKind.MOLECULAR, state=retained_interval, inferred=True,
+                              source=f"Hybrid author protocol v1, kit list and step 38.1. {NEXTERA_SOURCE}")
     waste = graph.product("tn5_waste", "fragments lacking the tag-bearing end (candidate nonamplifying class)",
                           MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment ~1.5 ng pooled amplicons",
@@ -447,7 +458,7 @@ def _bag_graph(spec):
     p5_primer = graph.input("p5_adapter3", "P5-Adapter3 final PCR primer", MaterialKind.OLIGO,
                             state=Construct([Segment("P5-Adapter3", P5_ADAPTER3)]))
     n7_primer = graph.input("n7_primer", "Nextera N70x indexed final PCR primer (N701 representative)", MaterialKind.OLIGO,
-                            state=N701_PRIMER)
+                            state=Construct(_n701_parts(), name="N701 PCR primer"))
     index_source = "Hybrid BAG-seq author protocol v1, steps 38.3–38.4."
     final_mix = graph.input("final_polymerase", "Nextera PCR mix", MaterialKind.MOLECULAR,
                             source=index_source)
@@ -465,19 +476,32 @@ def _bag_graph(spec):
     graph.declare_reviewed_scope(("final_pcr_mix_roles", final_water.id, final_program.id), index_source)
     pcr_product = graph.product("index_pcr_product", "indexed PCR product", MaterialKind.MOLECULAR,
                                 state=spec.FINAL_LIBRARY)
+    contacts = StrandPCRGeometry(
+        neutralized.state,
+        (PCRStrandContact("N7-transferred strand", p5_primer.id, p5_primer.state,
+                          len(ADAPTER3_COMMON)),),
+        "The P5-Adapter3 primer can copy the N7-bearing strand through its transferred arm.",
+    )
+    p5_copy = contacts.bindings()[0].product("P5-Adapter3 daughter before sample indexing")
+    n701_copy = PrimerExtension(
+        p5_copy, Construct(_n701_parts(), name="N701 PCR primer"), len(nx.S7),
+        "N701 can bind the copied N7 handle and install i7 and P7 during the reported PCR.",
+    )
+    n701_tail_length = len(N701_PRIMER) - len(nx.S7)
+    if p5_copy.top().upper() != spec.FINAL_LIBRARY.top()[:-n701_tail_length].upper():
+        raise ValueError("The drawn library must retain the P5 daughter through the copied N7 handle")
+    indexed_opposite = Construct(complement_segments(spec.FINAL_LIBRARY.segments))
+    if not PrimerExtension.matches_reference(n701_copy.product(), indexed_opposite):
+        raise ValueError("The opposite PCR daughter must account for the drawn N701 family member")
     graph.react("index_pcr", "Add P5 and the N7 sample index by PCR", StepKind.PCR,
                 ((neutralized, InputRole.TEMPLATE),
                  (p5_primer, InputRole.STRUCTURAL),
                  (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST),
                  (final_mix_other, InputRole.STRUCTURAL), (final_water, InputRole.CONDITION),
                  (final_program, InputRole.CONDITION)),
-                (pcr_product,), source=index_source, geometry=StrandPCRGeometry(
-                    neutralized.state,
-                    (PCRStrandContact("Adapter3-retaining fragment", p5_primer.id, p5_primer.state,
-                                      len(ADAPTER3_COMMON)),),
-                    "The common Adapter3 arm is inferred on the selected retained strand in the "
-                    "neutralized mixture. Its P5 contact is checked locally. Native fragment "
-                    "termini and the opposing N70x register remain open."))
+                (pcr_product,), source=index_source, geometry=contacts)
+    graph.annotate(DetailView("index_pcr", "N701 contact on the inferred P5 daughter",
+                              n701_copy.statement, state=n701_copy))
     final_beads = graph.input("ampure_final", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     library = graph.product("library", "hybrid BAG-seq library", MaterialKind.LIBRARY,
                             state=spec.FINAL_LIBRARY)
@@ -487,7 +511,10 @@ def _bag_graph(spec):
     graph.discard(final_unbound, "removed with the bead supernatant")
     graph.sequence(library, SequencingPlan(library=spec.FINAL_LIBRARY, primers=tuple(spec.SEQ_PRIMERS),
                                            acquired_roles=spec.ACQUIRED_ROLES,
-                                           read_lengths=spec.READ_LENGTHS))
+                                           read_lengths=spec.READ_LENGTHS,
+                                           read_uses={"Read 1": "extract_then_include", "Read 2": "include"},
+                                           unassigned_roles=("Index 1 (i7)",),
+                                           limitation=spec.SEQUENCING_LIMITATION))
     reviewed.extend(("round3_forward", "round3_reverse", "round3_polymerase", "round3_pcr",
                      "transposome", "tn5", "tagment", "tagment_neutralizer", "neutralize_tagmentation", "p5_adapter3", "n7_primer",
                      "final_polymerase", "index_pcr", "ampure_final", "cleanup_final", "library"))

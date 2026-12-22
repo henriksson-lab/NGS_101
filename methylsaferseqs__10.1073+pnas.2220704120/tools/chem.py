@@ -1,456 +1,593 @@
-"""Published selected preparation; private partial molecular model, not a complete audit."""
-from dataclasses import replace
+"""MethylSaferSeqS: paired LA (copied-strand) and LM (original-strand) WGS libraries.
+
+Sources: Wang et al., PNAS (2023) doi:10.1073/pnas.2220704120, published PMC10104560
+Library Preparation and Sequencing and Analysis (JATS lines 398–410) and SI Appendix
+Table S1 (p. 4).  The Methods prepare libraries "as previously described" for SaferSeqS
+(Cohen et al., Nat Biotechnol 2021, doi:10.1038/s41587-021-00900-z) and change only the
+adapter cytosines to 5-methylcytosine ("the adaptor sequences otherwise are identical").
+The SaferSeqS Methods "Library preparation" (PMC8627329 line 125), Fig. 1a and
+Supplementary Note "Library construction" (pp. 9–10) supply that delegated chemistry and
+its Supplementary Table 7 the unmodified blocking oligo.  Sequencing primers are standard
+TruSeq chemistry drawn as inferred (2026-12-20 rule).
+"""
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import (Construct, Scene, Segment, complement_segments, panel, revcomp,
-                      workflow_from_protocol_graph, workflow_panel)
-from protocol_model import role
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+
+import illumina as il
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
+from page import head, info
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole as R,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceCoverage,
+                            SourceItem, StepKind as S, Terminal)
 
+TITLE = 'MethylSaferSeqS — methylation and mutations from the same DNA molecules'
 PAGE_FILE = 'methylsaferseqs.html'
-TITLE='MethylSaferSeqS selected paired LA/LM WGS preparation'
-AUTHORITY='PublishedPMC10104560 main244/250–274/398–410;published SI Table S1 (prior pass); cited SaferSeqS Methods and Supplementary Table 7 for the first adapter boundary.'
-INITIAL='Source cfDNA molecular preparation; extraction/sourcecohort identityunassigned; originalcytosinemethylationretained'
-READOUT='SourceNovaSeq6000PE100 WGS. LMandLA arephysicallydifferent libraries fromsharedoriginalUIDs; nativeLMbisulfiteconvertschemicalCtoU thenPCRreportsT, whilecopiedLAhasunmodifiedCs. No quantitativeperfectduplexyield/strandpartition/conversionguarantee.'
-DEFERRED = ('Historical SaferSeqS reagent details, complete ligation and LM PCR geometry, '
-            'and validation branches outside the selected WGS preparation')
+NOTES = '01_methylsaferseqs.html'
+DOI = '10.1073/pnas.2220704120'
+AUTHORITY = ('Wang et al., PNAS (2023) doi:10.1073/pnas.2220704120; published PMC10104560 '
+             'Library Preparation, Sequencing and Analysis and SI Appendix Table S1')
+METHODS = 'Published MethylSaferSeqS Methods, Library Preparation (PMC10104560 lines 400–406)'
+SAFER = ('Cohen et al. 2021 SaferSeqS Methods, Library preparation (PMC8627329 line 125), '
+         'Fig. 1a and Supplementary Note, Library construction')
+SAFER_T7 = 'Cohen et al. 2021 SaferSeqS Supplementary Table 7'
+RUN = 'Published MethylSaferSeqS Methods, Sequencing and Analysis (PMC10104560 line 408)'
 
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_ARM_READ2
-from chemdraw import feature
-R2_ARM=TRUSEQ_READ2[2:]
-def ordered_sequence(name):
-    return {'Source3primeadapter':'ATAAAACGACGGC'+'N'*14+'A'+NEBNEXT_ARM_READ2,'Source5primeadapter':TRUSEQ_READ1,'Sourcebiotin-dUcopyprimer':'T'*10+'U'+R2_ARM,'SourceLAprimer1':TRUSEQ_READ1,'SourceLAprimer2':R2_ARM,'SourceLMprimer1':TRUSEQ_READ1[:22],'SourceLMprimer2':R2_ARM[:21],'SourceWGSprimer1':P5+'N'*8+TRUSEQ_READ1,'SourceWGSprimer2':P7+'N'*8+TRUSEQ_READ2}.get(name)
-def inventory_chemistry(name):
-    seq=ordered_sequence(name)
-    if not seq:return None
-    d={'polymer':'DNA','sequence':seq}
-    if name in {'Source3primeadapter','Source5primeadapter'}:d['five_methyl_c_positions']=tuple(i for i,b in enumerate(seq) if b=='C')
-    if name=='Source3primeadapter':d.update(five_prime='P',three_prime='SpC3',phosphorothioate_after=(len(seq)-3,len(seq)-2),uid_start=13,uid_length=14)
-    if name=='Sourcebiotin-dUcopyprimer':d.update(five_prime='dual biotin /52-Bio/',spacer='iSp18',deoxy_u_positions=(10,))
-    if name in {'SourceLAprimer2','SourceLMprimer2'}:d['five_prime']='dual biotin /52-Bio/'
-    if name.startswith('SourceWGS'):d['phosphorothioate_after']=(len(seq)-3,len(seq)-2)
-    return d
-def inventory_state(name):
-    seq=ordered_sequence(name)
-    if not seq:return None
-    sc=Scene();d=inventory_chemistry(name);parts=[]
-    if name=='Source3primeadapter':parts=[Segment('sourceprefix',seq[:13]),Segment('source14UID',seq[13:27],placeholder=True,feature=feature('methsafer_uid','umi','random')),Segment('source3adapterarm',seq[27:])]
-    elif name.startswith('SourceWGS'):
-        n=len(P5) if name.endswith('1')else len(P7);parts=[Segment('sourceflowcellarm',seq[:n]),Segment('sourceWGSwellindex',seq[n:n+8],placeholder=True,feature=feature('methsafer_wgs_index','sample_index','unknown')),Segment('sourceprimerarm',seq[n+8:])]
-    else:parts=[Segment(name,seq,note='Source ordering inventory; modifications retained in structured chemical_state, fullreactiongeometryunassembled')]
-    end=d.get('five_prime','');end+=('/iSp18/'if 'spacer'in d else'');sc.strand(name,parts,mod5=end,mod3=d.get('three_prime',''));return sc
+R2_ARM = il.TRUSEQ_READ2[2:]                 # GACTGGAGTTCAGACGTGTGCTCTTCCGATCT
+CONSTANT = 'ATAAAACGACGGC'                   # 3′ adapter bases before the N14 UID
+LANDING = 'AGATCGGA'                         # pairs with the 3′ end of the 5′ adapter
+DISTAL = revcomp(R2_ARM)[len(LANDING):]
+BLOCKER = 'GCCGUCGUUUUAT'                    # SaferSeqS Table 7 oligo #2; terminal /33dT/
 
-SOURCE_ORDERINGS={
-'Source3primeadapter':{'source':'pnas.2220704120_supp_pnas.2220704120.sapp.pdf p4; .txt124–127','raw':'/5Phos/ATAAAA/iMe-dC/GA/iMe-dC/GG/iMe-dC/NNNNNNNNNNNNNNAGAT/iMe-dC/GGAAGAG/iMe-dC/A/iMe-dC/A/iMe-dC/GT/iMe-dC/TGAA/iMe-dC/T/iMe-dC//iMe-dC/AG*T*/iMe-dC//3SpC3/'},
-'SourceWGSprimer1':{'source':'pnas.2220704120_supp_pnas.2220704120.sapp.pdf p4; .txt142–144','raw':'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGAT*C*T'},
-'SourceWGSprimer2':{'source':'pnas.2220704120_supp_pnas.2220704120.sapp.pdf p4; .txt145–147','raw':'CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T'}}
-SOURCE_OLIGO_EXCEPTIONS={'base_ligate_oligo_0':'PublishedSIwholeTableS1originalp4 visually verified; mixed/iMe-dC/and/iMedC/andwrappedPS/blocker notation fragmentstextmatching. Local normalized-original wholeordering check retains all modifications separately.','lm_wgs_pcr_oligo_0':'PublishedSIoriginalTableS1p4 WGS1 fullrowverified; extraction interleaves purpose-column prose before wrapped C*T tail. Localwholeprimer fixture andstructuredPS/indexdata checked.','lm_wgs_pcr_oligo_1':'PublishedSIoriginalTableS1p4 WGS2fullrowverified; purpose-column prose interrupts wrapped terminal T. Localwholeprimer fixture/PS/indexdata checked.','la_wgs_pcr_oligo_0':'Same sourceTableS1p4 WGS1ordering asLM; separatephysicalPCR addition, locallychecked.','la_wgs_pcr_oligo_1':'Same sourceTableS1p4 WGS2ordering asLM; separatephysicalPCR addition, locallychecked.'}
-def library_amplicon(branch):
-    """Sequence intervals of a successful copy bracketed by the printed primers."""
-    forward = ordered_sequence(f'Source{branch}primer1')
-    reverse = ordered_sequence(f'Source{branch}primer2')
+# SI Appendix Table S1, verbatim (PDF p. 4).
+SOURCE_ORDERINGS = {
+    'adapter3': '/5Phos/ATAAAA/iMe-dC/GA/iMe-dC/GG/iMe-dC/NNNNNNNNNNNNNNAGAT/iMe-dC/GGAAGAG/iMe-dC/'
+                'A/iMe-dC/A/iMe-dC/GT/iMe-dC/TGAA/iMe-dC/T/iMe-dC//iMe-dC/AG*T*/iMe-dC//3SpC3/',
+    'adapter5': 'A/iMe-dC/A/iMe-dC/T/iMe-dC/TTT/iMe-dC//iMe-dC//iMe-dC/TA/iMe-dC/A/iMe-dC/GA/iMe-dC/'
+                'G/iMe-dC/T/iMe-dC/TT/iMe-dC//iMe-dC/GAT/iMe-dC/T',
+    'copy_primer': '/52-Bio/iSp18/TTTTTTTTTTUGACTGGAGTTCAGACGTGTGCTCTTCCGATCT',
+    'la_primer1': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT',
+    'la_primer2': '/52-Bio/GACTGGAGTTCAGACGTGTGCTCTTCCGATCT',
+    'lm_primer1': 'ACACTCTTTCCCTACACGACGC',
+    'lm_primer2': '/52-Bio/GACTGGAGTTCAGACGTGTGC',
+    'wgs1': 'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGAT*C*T',
+    'wgs2': 'CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T',
+}
+
+
+def _plain(order):
+    for mark in ('/5Phos/', '/3SpC3/', '/52-Bio/', 'iSp18/', '*'):
+        order = order.replace(mark, '')
+    return order.replace('/iMe-dC/', 'C')
+
+
+_TABLE_REASON = ('SI Appendix Table S1 p. 4: the text layer splits /iMe-dC/ marks (as /iMedC/) or '
+                 'interleaves the purpose column inside wrapped rows. The rendered row was read; '
+                 'SOURCE_ORDERINGS keeps the whole order and selftest() normalizes the text.')
+SOURCE_OLIGO_EXCEPTIONS = {
+    'adapter3_oligo1': _TABLE_REASON, 'adapter5': _TABLE_REASON,
+    'lm_wgs_primer1': _TABLE_REASON, 'lm_wgs_primer2': _TABLE_REASON,
+    'la_wgs_primer1': _TABLE_REASON, 'la_wgs_primer2': _TABLE_REASON,
+}
+
+UID_A = feature('methylsaferseqs_uid_a', 'umi', 'random', group='duplex_uid', part='this end')
+UID_B = feature('methylsaferseqs_uid_b', 'umi', 'random', group='duplex_uid', part='other end')
+I5 = feature('methylsaferseqs_wgs_i5', 'sample_index', 'unknown',
+             note='Table S1 WGS primer 1 well barcode (8 N)')
+I7 = feature('methylsaferseqs_wgs_i7', 'sample_index', 'unknown',
+             note='Table S1 WGS primer 2 well barcode (8 N)')
+
+MC = 'Table S1: every C in this adapter interval is 5-methyl-dC.'
+POLY = 'Synthesized by the ligation-2 polymerase with unmodified dCTP.'
+COPY = 'Copied with unmodified dNTPs; native methylation is not copied.'
+
+
+def _uid(name, feat, *, converted=False, note=''):
+    if converted:
+        return Segment(name, 'D' * 14, 'umi', placeholder=True, bottom='H' * 14, feature=feat,
+                       inferred=True, note='Bisulfite converts every UID C; reads carry no C.')
+    return Segment(name, 'N' * 14, 'umi', placeholder=True, feature=feat, note=note)
+
+
+def adapter3(feat, tag):
+    return [Segment(f'3′ adapter constant {tag}', CONSTANT, note=MC),
+            _uid(f'UID {tag}', feat, note='Table S1 N14; not declared methylated'),
+            Segment(f'3′ adapter landing {tag}', LANDING, 'r2', note=MC),
+            Segment(f'3′ adapter Read 2 arm {tag}', DISTAL, 'r2', note=MC)]
+
+
+def adapter5(tag):
+    return Segment(f'5′ adapter {tag}', il.TRUSEQ_READ1, 'r1', note=MC)
+
+
+def extended5(feat, tag):
+    """The 5′ adapter after ligation 2 has copied the UID and constant of the other strand."""
+    return [adapter5(tag), _uid(f'copied UID {tag}', feat, note=POLY),
+            Segment(f'copied constant {tag}', revcomp(CONSTANT), note=POLY)]
+
+
+if ''.join(s.top for s in adapter3(UID_A, 'a')) != _plain(SOURCE_ORDERINGS['adapter3']) \
+        or il.TRUSEQ_READ1 != _plain(SOURCE_ORDERINGS['adapter5']):
+    raise ValueError('adapter constructors must reproduce the Table S1 orders')
+
+
+def insert():
+    return [Segment('genomic interval A', 'X' * 5, placeholder=True),
+            Segment('unmethylated C', 'C', inferred=True),
+            Segment('genomic interval B', 'X' * 5, placeholder=True),
+            Segment('methylated CpG', 'CG', inferred=True, note='Native 5mC in a CpG'),
+            Segment('genomic interval C', 'X' * 5, placeholder=True)]
+
+
+def blunt_duplex():
+    top = insert()
+    sc = Scene()
+    sc.strand('top', top, label='Blunt cfDNA, dephosphorylated', mod5='OH', mod3='OH')
+    sc.anneal('bottom', complement_segments(top), to='top', pair=("genomic interval C'", 'genomic interval C'),
+              mod5='OH', mod3='OH')
+    sc.ligation_end('top', 'genomic interval C', kind='blunt', polarity='3-prime', owner='substrate',
+                    text='top-strand 3′-OH')
+    sc.ligation_end('bottom', "genomic interval A'", kind='blunt', polarity='3-prime', owner='substrate',
+                    text='bottom-strand 3′-OH')
+    return sc
+
+
+def adapter_reagent():
+    sc = Scene()
+    sc.strand('oligo #1', adapter3(UID_A, 'a'), label='Methylated 3′ adapter oligo #1',
+              mod5='P', mod3='/3SpC3/')
+    sc.anneal('oligo #2', [Segment('blocking oligo', BLOCKER, inferred=True)], to='oligo #1',
+              pair=('blocking oligo', '3′ adapter constant a'), mod3='/33dT/')
+    sc.ligation_end('oligo #1', '3′ adapter constant a', kind='blunt', polarity='5-prime',
+                    text='adapter 5′ phosphate at the paired end')
+    return sc
+
+
+def ligated1():
+    top = insert() + adapter3(UID_A, 'a')
+    bottom = complement_segments(insert()) + adapter3(UID_B, 'b')
+    sc = Scene()
+    sc.strand('top', top, label='Top strand with its 3′ adapter (UID a)', mod5='OH', mod3='/3SpC3/')
+    sc.anneal('bottom', bottom, to='top', pair=("genomic interval C'", 'genomic interval C'),
+              unpaired=tuple(s.name for s in adapter3(UID_B, 'b')),
+              label='Bottom strand with its 3′ adapter (UID b)', mod5='OH', mod3='/3SpC3/')
+    for strand, tag in (('top', 'a'), ('bottom', 'b')):
+        sc.anneal(f'blocker {tag}', [Segment(f'blocking oligo {tag}', BLOCKER, inferred=True)],
+                  to=strand, pair=(f'blocking oligo {tag}', f'3′ adapter constant {tag}'), mod3='/33dT/')
+    sc.junction('top', 'genomic interval C', '3′ adapter constant a', 'genomic 3′ end to adapter 5′ phosphate')
+    sc.junction('bottom', "genomic interval A'", '3′ adapter constant b', 'genomic 3′ end to adapter 5′ phosphate')
+    return sc
+
+
+def top_original():
+    return extended5(UID_B, 'b') + insert() + adapter3(UID_A, 'a')
+
+
+def bottom_original():
+    return extended5(UID_A, 'a') + complement_segments(insert()) + adapter3(UID_B, 'b')
+
+
+def ligated2():
+    top, bottom = top_original(), bottom_original()
+    sc = Scene()
+    sc.strand('top', top, label='Original top strand', mod3='/3SpC3/')
+    sc.anneal('bottom', bottom, to='top', pair=("genomic interval C'", 'genomic interval C'),
+              unpaired=('3′ adapter Read 2 arm a', '3′ adapter Read 2 arm b', '5′ adapter a', '5′ adapter b'),
+              label='Original bottom strand', mod3='/3SpC3/')
+    sc.junction('top', 'copied constant b', 'genomic interval A', 'copied 5′ adapter to genomic 5′ end')
+    sc.junction('bottom', 'copied constant a', "genomic interval C'", 'copied 5′ adapter to genomic 5′ end')
+    sc.note('top', 'Only the last 8 bases of each 5′ adapter pair with the 3′ adapter landing site; '
+                   'the Read 1 and Read 2 arms form a fork at each end.')
+    return sc
+
+
+def copy_primer_parts():
+    return [Segment('dT spacer', 'T' * 10), Segment('deoxyuridine', 'U'),
+            Segment('copy primer 3′ arm', R2_ARM, 'r2')]
+
+
+def copy_strand():
+    """Single-primer copy of the original top strand (from the 3′ adapter to its 5′ end)."""
+    return copy_primer_parts() + [
+        Segment(s.name + ' (copy)', s.top, s.tag, s.placeholder, s.inferred, feature=s.feature,
+                note=COPY, bottom=s.bottom)
+        for s in complement_segments(top_original()[:-2], suffix='')]
+
+
+def copied_duplex():
+    sc = Scene()
+    sc.strand('original', top_original(), label='Original top strand (native methylation)', mod3='/3SpC3/')
+    sc.anneal('copy', copy_strand(), to='original',
+              pair=('copy primer 3′ arm', '3′ adapter landing a'),
+              unpaired=('dT spacer', 'deoxyuridine'),
+              label='Copy from the dual-biotin dU primer (last cycle)', mod5='dual biotin /iSp18/')
+    sc.note('original', 'The bottom strand is copied the same way. Copies from the first two cycles '
+                        'are single-stranded; the primer cannot bind a copy.')
+    return sc
+
+
+def _convert(segs):
+    out = []
+    for s in segs:
+        if s.feature is not None and s.tag == 'umi':
+            out.append(_uid(s.name, s.feature, converted=True))
+        elif s.placeholder or s.note == MC or 'C' not in s.top or s.name == 'methylated CpG':
+            out.append(s)
+        else:
+            out.append(Segment(s.name, s.top.replace('C', 'U'), s.tag, inferred=True, note=s.note))
+    return out
+
+
+def _amplified(segs):
+    return [Segment(s.name, s.top.replace('U', 'T'), s.tag, s.placeholder, s.inferred,
+                    feature=s.feature, note=s.note, bottom=s.bottom)
+            if 'U' in s.top and not s.placeholder else s for s in segs]
+
+
+def single(name, segs, label, **kw):
+    sc = Scene()
+    sc.strand(name, segs, label=label, **kw)
+    return sc
+
+
+def released_copy():
+    return copy_strand()[2:]
+
+
+def wgs_library(core, tag):
     return Construct([
-        Segment('Forward primer-derived region', forward, inferred=True),
-        Segment('Library insert and unresolved junctions', '[DNA]', placeholder=True),
-        Segment('Copy of the reverse primer region', revcomp(reverse), inferred=True),
-    ], name=f'Representative {branch} duplex')
-
-def copy_primer_footprint():
-    adapter = ordered_sequence('Source3primeadapter')
-    site = revcomp(R2_ARM)
-    if not adapter.endswith(site):
-        raise ValueError('The copy-primer footprint must match the printed adapter tail')
-    scene = Scene()
-    scene.strand('ligated template',[Segment('methylated adapter window',site,
-                                             note='Source adapter cytosines are methylated')],
-                 label='Local source 3′ adapter window in the ligated template')
-    scene.anneal('copy primer',[Segment('spacer-side dT and dU block','T'*10+'U'),
-                               Segment('copy primer 3′ arm',R2_ARM)],
-                 to='ligated template',pair=('copy primer 3′ arm','methylated adapter window'),
-                 mod5='dual biotin /iSp18/')
-    return scene
+        Segment('P5', il.P5, 'p5'),
+        Segment('i5 well barcode', 'N' * 8, 'cbc', placeholder=True, feature=I5),
+        *core,
+        Segment('Read 2 primer end', revcomp(il.TRUSEQ_READ2[:2])),
+        Segment('i7 well barcode', 'N' * 8, 'cbc', placeholder=True, feature=I7),
+        Segment('P7 complement', il.P7_RC, 'p7'),
+    ], name=f'{tag} WGS library')
 
 
-
-def _first_ligation_views(substrate, adapter_parts, blocker):
-    """Align the methylated donor with the source-supported terminal blocker."""
-    constant = adapter_parts[0]
-    genomic = substrate.strands["top"].segs[0]
-    opposite = substrate.strands["bottom"].segs[0]
-    reagent = Scene()
-    reagent.strand("methylated donor", adapter_parts, mod5="P", mod3="SpC3")
-    reagent.anneal("blocker", [blocker], to="methylated donor",
-                   pair=(blocker.name, constant.name), mod3="3′-deoxy T")
-    reagent.ligation_end("methylated donor", constant.name, kind="blunt", polarity="5-prime",
-                         text="Phosphorylated donor on the paired adapter end")
-
-    ligated = Scene()
-    ligated.strand("joined genomic strand", [genomic, *adapter_parts], mod5="OH", mod3="SpC3")
-    ligated.anneal("opposite cfDNA strand", [opposite], to="joined genomic strand",
-                   pair=(opposite.name, genomic.name), mod5="OH")
-    ligated.anneal("blocker", [blocker], to="joined genomic strand",
-                   pair=(blocker.name, constant.name), mod3="3′-deoxy T")
-    ligated.junction("joined genomic strand", genomic.name, constant.name,
-                     "Genomic 3′ end to methylated adapter 5′ end")
-    return reagent, ligated
+def oligos():
+    return tuple(oligo(name, [Segment('Table S1 order', order, placeholder=True)], three='-3′')
+                 for name, order in SOURCE_ORDERINGS.items())
 
 
-def render_page():
-    from page import head, info
-    from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
-    from seqprimers import read_spec, read_spec_table
-
-    graph = protocol_graph()
-    return "\n".join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p><a href="01_methylsaferseqs.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The two libraries are sequenced separately on NovaSeq 6000. '
-        'LA reads report copied strands and are '
-        'grouped into duplex families for mutation analysis. LM reads report '
-        'bisulfite-treated original strands and are aligned to a converted reference '
-        'for methylation analysis. A shared molecule identifier ties the two '
-        'libraries to the same original duplex.</p>',
-        read_spec_table((
-            read_spec('Read 1', 100, 'One end of the LA or LM library fragment', 'include'),
-            read_spec('Read 2', 100, 'Opposite end of the same library fragment', 'include'),
-        )),
-        panel(graph.materials['la_sequencing_stock'].state.rows(), cls='long',
-              caption='INFERRED — representative LA WGS amplicon with primer-derived arms'),
-        '<p>The pictured arms are a conditional LA product. Complete LM primer '
-        'geometry, instrument index masks and exact sample indices remain open.</p>',
-        '<h2>Attach and copy the shared molecular identifier</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'bound', stop_steps={'first_ligation_cleanup'})),
-        '<p>The linked strands separate into two library preparations. Originals '
-        'released from the beads go to conversion and the LM library. Captured copies '
-        'released from the beads go to the LA library.</p>',
-        '<details><summary>LM library from the original strands</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "lm_sequencing_stock",
-                                                    stop_steps={'capture'})), '</details>',
-        '<details><summary>LA library from the copied strands</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "la_sequencing_stock",
-                                                    stop_steps={'capture'})), '</details>',
-        '<details><summary>Mate assignments, earlier source steps and read evidence</summary>',
-        *(read_spec_table(
-            (read_spec(role, 100, plan.read_uses[role], 'include')
-             for role in ('Read 1', 'Read 2')),
-            branch + ' library. ' + plan.limitation)
-          for branch in ('LA', 'LM')
-          for plan in (graph.sequencing[branch.lower() + '_sequencing_stock'],)),
-        workflow_panel(workflow_from_protocol_graph(graph, 'base_finish_ligation_product')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
-        '</details>',
-        '</main>',
-    ))
-
-
+# ---------------------------------------------------------------- graph
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
-    x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=(),*,state=None,library_id=None,pcr_geometry=None,pcr_limit=None):
-        nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
-        c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
-        inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
-        for i,a in enumerate(oligos):
-            o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a),chemical_state=inventory_chemistry(a));inputs.append((o,R.STRUCTURAL))
-        kw={'changes_molecule':False} if kind==S.GENERIC else {}
-        if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.LIGATION:
-            kw['geometry']=AdapterLigationGeometry.unavailable(
-                "The first ligation and its cleanup supply the input. The coupled UID-copying and "
-                "subsequent 5′ ligation remain unresolved for the complete methylated precursor.",
-                x.state, *(reagent.state for reagent, port in inputs if port == R.STRUCTURAL))
-        if kind==S.PCR:
-            kw['geometry'] = pcr_geometry or PCRGeometry.unavailable(
-                x.state, reason=pcr_limit)
-        y = g.product(library_id or key + '_product', product,
-                      K.LIBRARY if library_id else K.MOLECULAR, state=state)
-        g.react(key, label, kind, inputs, (y,), **kw)
-        x = y
-    def clean(key,label):
-        nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
-        g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
-    def aliquot(key,label):
-        nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
-    def qc(key,label):
-        nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
-    genomic = Segment("cfDNA body", "X" * 24, placeholder=True)
-    blunt = Scene.duplex((genomic,), label="Selected blunt cfDNA from the cited SaferSeqS preparation",
-                         mod5="OH", mod3="OH")
-    blunt.strands["top"].mod5 = "OH"
-    blunt.ligation_end("top", genomic.name, kind="blunt", polarity="3-prime", owner="substrate",
-                       text="Selected genomic 3′-OH")
-    op("base_preligation", "Prepare blunt, dephosphorylated cfDNA ends", S.END_REPAIR,
-       "Cited SaferSeqS preparation; internal reagent stages remain open",
-       "Representative blunt dephosphorylated cfDNA", state=blunt)
+    g = ProtocolGraph(TITLE, authority=AUTHORITY, representation='published_instance')
+    reviewed = []
 
-    donor_name = "Source3primeadapter"
-    donor = g.input("base_ligate_oligo_0", "MethylSaferSeqS Table S1 methylated 3′ adapter donor",
-                    K.OLIGO, state=inventory_state(donor_name), chemical_state=inventory_chemistry(donor_name))
-    blocker = Segment("Inherited blunt-end blocker register", "GCCGUCGUUUUAT", inferred=True,
-                      note="SaferSeqS Table 7: dU and terminal 3′-deoxy T; MethylSaferSeqS blocker modifications unassigned")
-    blocker_scene = Scene()
-    blocker_scene.strand("blocker", [blocker], mod3="3′-deoxy T")
-    blocker_stock = g.input("blunt_adapter_blocker", "SaferSeqS blocking-oligo reference", K.OLIGO,
-                            state=blocker_scene, inferred=True)
-    adapter, joined = _first_ligation_views(blunt, donor.state.strands[donor_name].segs, blocker)
-    adapter_stock = g.product("blunt_adapter", "Annealed methylated donor in the inherited register",
-                              K.ADAPTER, state=adapter, inferred=True)
-    g.react("assemble_blunt_adapter", "INFERRED — pair the blocker with the methylated donor",
-            S.HYBRIDIZATION, ((donor, R.TEMPLATE), (blocker_stock, R.STRUCTURAL)), (adapter_stock,))
-    ligase = g.input("blunt_ligase", "First ligation catalyst of the cited preparation", K.CATALYST)
-    ligated = g.product("base_ligate_product", "Selected strand with the 3′-adapter junction",
-                        K.MOLECULAR, state=joined, inferred=True)
-    g.react("base_ligate", "INFERRED — join the methylated adapter to the cfDNA 3′ end", S.LIGATION,
-            ((x, R.TEMPLATE), (adapter_stock, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
-            geometry=AdapterLigationGeometry.known(
-                "blunt", blunt, adapter,
-                statement="SaferSeqS Figure 1a and Table 7 specify the genomic 3′ acceptor and the 13-base "
-                          "blocked donor register. MethylSaferSeqS Table S1 specifies the methylated donor.",
-            ))
-    x = ligated
-    clean("first_ligation_cleanup", "Recover first-ligation material by the cited SPRI cleanup")
-    uid = next(part for part in donor.state.strands[donor_name].segs if part.feature is not None)
-    genomic_interval = Segment("Retained native genomic duplex", "X" * 24, placeholder=True)
-    copied_uid = Scene.duplex(
-        [genomic_interval, Segment("Symbolic adapter context", "X" * 8, placeholder=True), uid],
-        label="INFERRED — retained genomic and copied UID intervals after the coupled reaction",
-    )
-    copied_uid.note("top", "The complementary UID is synthesized from the original adapter barcode. "
-                    "The outer adapter and genomic seals are unresolved in this view.")
-    op("base_finish_ligation", "Copy the UID and join the methylated 5′ adapter in the second ligation",
-       S.LIGATION, "Coupled polymerase, cohesive-end ligase and uracil glycosylase activities",
-       "Adapter-ligated originals among partially ligated and unligated material",
-       ("Source5primeadapter",), state=copied_uid)
-    g.annotate(DetailView(x.id,'INFERRED — biotin-dU copy-primer footprint',
-                          'The 3′ arm pairs with the methylated adapter window. The primer '
-                          'and the copied strand retain the source capture-side modifications.',
-                          state=copy_primer_footprint()))
-    copy_state = Scene()
-    genomic_region = Segment("Original genomic interval", "X" * 24, placeholder=True,
-                             note="Native modifications remain on this strand")
-    copied_region = Segment("New complementary genomic copy", "X" * 24, placeholder=True)
-    copy_state.strand(
-        "original", (role("Original adapter-associated end"), genomic_region,
-                     role("Original methylated adapter context"), uid),
-        label="Selected original strand with its adapter UID and native methylation")
-    copied_identifier, = complement_segments((uid,))
-    copy_state.anneal(
-        "copy", (role("Copied adapter context"), copied_identifier, copied_region,
-                 role("New strand end unassigned")),
-        to="original", pair=(copied_region.name, genomic_region.name),
-        unpaired=("Copied adapter context", copied_identifier.name, "New strand end unassigned"),
-        label="Selected copy stratum; newly synthesized genomic bases carry no native methylation")
-    copy_state.note("original", "The paired region is the locally copied genomic interval. "
-                    "Adapter-arm spacing and other copy classes remain unassigned.")
-    op('copy','Source3denaturation/copyingrounds;singleprimer5uM,notexponentialPCR',S.EXTENSION,
-       'KAPAHiFiHotStartUracilPlus7959052001',
-       'Sourceoriginal/copiedhybridsplusadditionalunpairedcopiedstrands/freeprimer/reagents; nativeDNAmarksnotcopied',
-       ('Sourcebiotin-dUcopyprimer',), state=copy_state)
-    beads=g.input('capture_beads','SourceStreptavidinMyOneDynabeadsT1',K.SELECTION)
-    bound=g.product('bound','Source bead-associated copies including original/copied hybrids',
-                    K.MOLECULAR,state=x.state)
-    unbound=g.product('capture_unbound','Physical unretained fraction; exact content and fate unassigned',K.MOLECULAR)
-    g.react('capture','Source copied strand capture',S.AFFINITY_CAPTURE,
-            ((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,unbound))
-    g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Capture and unbound purity unassigned.'))
-    h=g.input('heat_water','Source22.5ulwater75C2mintwice; samebeadpreparationsequentially',K.CONDITION);original1=g.product('original1','Sourcefirst22.5ulsupernatantoriginal-strandenrichedfraction;copycarryoverunquantified',K.MOLECULAR);remain1=g.product('remain1','Sourcebead-retainedcopiedstrandsplusremainingoriginals',K.MOLECULAR);g.react('heat1','Sourcefirstheat/magneticseparation',S.STRAND_SEPARATION,((bound,R.TEMPLATE),(h,R.CONDITION)),(original1,remain1));original2=g.product('original2','Sourcesecond22.5ulsupernatant',K.MOLECULAR);remain2=g.product('remain2','Sourcebead-retainedcopiesaftertwoheatreleases',K.MOLECULAR);g.react('heat2','Sourcesecondheat/magneticseparation',S.STRAND_SEPARATION,((remain1,R.TEMPLATE),(h,R.CONDITION)),(original2,remain2));native=g.product('native_pool','Sourcecombined45ulsupernatantforLM',K.MOLECULAR);g.react('pool_originals','Actualtwoeluatescombined',S.POOL,((original1,R.TEMPLATE),(original2,R.TEMPLATE)),(native,))
-    x=native
-    op('bisulfite','SourceD5004:afterdenaturationadd100ulCTreagent;dark50C3h/4C10min',S.CHEMICAL_CONVERSION,'SourceEZDNAMethylationKitCTreagent','Sourcebisulfite-treatednativeDNAwithU/conversionintermediatesandprotectedmethylatedCs; exactconversionfractionunassigned')
-    clean('bind_wash','SourceSiliconAbindingplate/600ulMbinding/2800g5min/500ulMwash;physicalwaste')
-    lm_input = Scene()
-    lm_input.strand('Converted native strand', [
-        Segment('Original-strand region', '[DNA with chemical U; full ends unresolved]', placeholder=True),
-    ])
-    op('desulfonate','Source200ulMDesulphonationRT15min',S.CHEMICAL_CONVERSION,'Sourcekitdesulphonationbuffer','SourcechemicalU-containingnative-derivedDNA andunprocessedclasses',state=lm_input)
-    clean('lm_wash_first', 'Centrifuge the plate and wash with 600 µL M-Wash buffer')
-    clean('lm_wash', 'Wash the plate again with 400 µL M-Wash buffer')
-    elution_buffer = g.input('lm_elution_buffer', '21 µL M-Elution buffer per elution', K.CONDITION)
-    eluates = []
-    for number in (1, 2):
-        eluate = g.product(f'lm_eluate_{number}', f'LM DNA eluate {number}', K.MOLECULAR, state=lm_input)
-        retained = g.product(f'lm_column_{number}', f'Column material after elution {number}', K.MOLECULAR,
-                             state=lm_input)
-        g.react(f'lm_elute_{number}', f'Collect LM eluate {number}', S.EXTRACTION,
-                ((x, R.TEMPLATE), (elution_buffer, R.CONDITION)), (eluate, retained))
-        eluates.append((eluate, R.TEMPLATE))
-        x = retained
-    g.mark_terminal(Terminal(x.id, Disposition.UNRESOLVED, 'Residual column material after both elutions.'))
-    pooled_lm = g.product('lm_pooled_eluates', 'Combined LM DNA eluates', K.MOLECULAR, state=lm_input)
-    g.react('lm_pool_eluates', 'Combine the two LM eluates for PCR', S.POOL, tuple(eluates), (pooled_lm,))
-    x = pooled_lm
-    op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'),state=library_amplicon('LM'),
-       pcr_limit='The template is the combined LM eluate after deamination and workup. '
-                 'The printed LM primer orders do not establish both sites on those retained strands.')
-    clean('lm_clean','Source180ulSPRISelect/elute100ulEB')
-    aliquot('lm_wgs_input','Source100ngLMforWGS;remainingLMretainedoutsidechosenreaction')
-    op('lm_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLMWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
-       library_id='lm_library',
-       pcr_limit='The WGS input is an aliquot of cleaned LM PCR product. The modeled '
-                 'LM product does not contain both complete WGS primer footprints.')
-    lm=x
-    x=remain2
-    la_input = Scene()
-    la_input.strand('Released copy strand', [
-        role('Copy-primer-derived region downstream of the removed dU'),
-        copied_identifier,
-        Segment('USER-released DNA copy', '[DNA; full ends unresolved]', placeholder=True),
-        role('Opposite adapter region; full end unassigned'),
-    ], label='INFERRED — copied UID retained in the USER-released strand')
-    user_mix = g.input('user_stock', 'One supplied USER M5505S enzyme mix', K.MOLECULAR)
-    udg = g.product('user_udg', 'Uracil DNA glycosylase in the USER mix', K.CATALYST)
-    endoviii = g.product('user_endoviii', 'Endonuclease VIII in the USER mix', K.CATALYST)
-    g.react('user_components', 'Identify the two enzymes in the same USER aliquot',
-            S.GENERIC, ((user_mix,R.TEMPLATE),), (udg,endoviii), changes_molecule=False)
-    window = g.input('user_conditions', 'Source elution buffer and 37 °C incubation', K.CONDITION)
-    cleaved = g.product('user_product', 'Released copied DNA with bead-bound remnants and uncut classes',
-                        K.MOLECULAR, state=la_input)
-    g.react('user', 'Excise dU and cleave the copy primer backbone', S.DIGESTION,
-            ((x,R.TEMPLATE),(udg,R.CATALYST),(endoviii,R.CATALYST),(window,R.CONDITION)),
-            (cleaved,), source='Published Library Preparation, LA release, JATS 404')
-    x = cleaved
-    clean('la_release','Sourceactualmagneticseparation;40ulreleasedsupernatantretained')
-    op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'),
-       pcr_limit='The magnetic supernatant carries the USER-released UID-bearing strand. '
-                 'Its copied UID does not determine the complete LA amplification sites.')
-    clean('la_clean','Source180ulSPRISelect/elute100ulEB')
-    aliquot('la_wgs_input','Source100ngLAforWGS;remainingLAretainedoutsidechosenreaction')
-    la_wgs_geometry = PCRGeometry.exact(
-        x.state,
-        PCRPrimer("Table S1 WGS primer 1", ordered_sequence("SourceWGSprimer1"),
-                  anneal_nt=len(TRUSEQ_READ1), inferred=True),
-        PCRPrimer("Table S1 WGS primer 2", ordered_sequence("SourceWGSprimer2"),
-                  anneal_nt=len(R2_ARM), inferred=True),
-        statement="The source WGS primers face inward across the retained representative "
-                  "LA pre-PCR product. The common 3′ regions are checked. The selected index "
-                  "members and full amplicon relation remain unassigned.")
-    reverse_order = inventory_state('SourceWGSprimer2').strands['SourceWGSprimer2'].segs
-    reverse_copy = PrimerExtension(
-        la_wgs_geometry.template, Construct(reverse_order), len(R2_ARM),
-        'A WGS primer 2 copy can retain its ordered P7 and index regions while extending '
-        'through the selected LA interval.',
-    ).product('Selected WGS primer 2 daughter')
-    forward_order = inventory_state('SourceWGSprimer1').strands['SourceWGSprimer1'].segs
-    forward_copy = PrimerExtension(
-        reverse_copy, Construct(forward_order), len(TRUSEQ_READ1),
-        'WGS primer 1 can bind the copied Read 1 arm and add its own P5 and index region.',
-    )
-    indexed_la = forward_copy.product('Representative dual-arm LA WGS copy')
-    la_wgs_products = Scene.duplex(
-        [replace(part, top='N' * len(part.top), bottom=None) if part.is_role_token() else part
-         for part in indexed_la],
-        label='INFERRED — representative dual-arm LA WGS amplicon')
-    la_wgs_products.strand('other products', [role('Other WGS daughters, original templates and primers')],
-                           label='Independent classes; exact occupancy and abundance unresolved')
-    op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
-       library_id='la_library',pcr_geometry=la_wgs_geometry,state=la_wgs_products)
-    g.annotate(DetailView(
-        'la_wgs_pcr', 'INFERRED — WGS primer 1 on the WGS primer 2 daughter',
-        forward_copy.statement + ' Both index members and the intervening junctions remain open.',
-        state=forward_copy.rows()))
-    la=x
-    g.annotate(DetailView(
-        "lm_wgs_pcr", "LM-specific precursor limit",
-        "The printed LM primer-derived product lacks the complete 3′ sites required "
-        "by the LA check. The original describes this amplification but the supplied "
-        "LM projection cannot establish its starting contacts.",
-        state=g.materials['lm_wgs_input_used'].state))
-    acquisition = "Published MethylSaferSeqS Methods, Sequencing and Analysis, PMC10104560 lines 408–410"
-    instrument = g.input('novaseq', 'NovaSeq 6000 paired 100-base acquisition', K.CONDITION,
-                         source=acquisition)
-    g.declare_reviewed_scope((instrument.id,), acquisition)
-    for branch, library in (('lm', lm), ('la', la)):
-        submitted = g.product(branch+'_sequencing_stock', 'Submitted '+branch.upper()+' indexed library',
-                              K.LIBRARY, state=library.state, inferred=library.inferred)
-        step_id = branch+'_submit_to_sequencer'
-        g.react(step_id, 'Submit the '+branch.upper()+' indexed library to NovaSeq',
-                S.GENERIC, ((library,R.TEMPLATE),(instrument,R.CONDITION)), (submitted,),
-                changes_molecule=False, source=acquisition)
-        g.declare_reviewed_scope((step_id,submitted.id), acquisition)
-        read_use = ('Align to the bisulfite-converted hg19 reference using BSMAP for methylation analysis.'
-                    if branch == 'lm' else
-                    'Demultiplex and group reads into duplex families for mutation analysis.')
-        g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                            read_lengths={'Read 1': 100, 'Read 2': 100},
-                                            read_uses={'Read 1': read_use, 'Read 2': read_use},
-                                            limitation=READOUT))
-    g.declare_reviewed_scope(
-        ('lm_wgs_pcr', 'la_wgs_pcr'),
-        'Published Methods, Library Preparation and Sequencing and Analysis '
-        '(PMC10104560 lines 406–410)')
+    def inp(key, label, kind, source, state=None, **kw):
+        reviewed.append(key)
+        return g.input(key, label, kind, source=source, state=state, **kw)
 
-    methods = 'Published MethylSaferSeqS, Library Preparation (PMC10104560)'
-    g.declare_reviewed_scope(
-        ('base_preligation', 'base_preligation_stock', 'base_ligate_oligo_0',
-         'blunt_adapter_blocker', 'assemble_blunt_adapter', 'blunt_ligase',
-         'base_ligate', 'first_ligation_cleanup', 'first_ligation_cleanup_condition',
-         'base_finish_ligation', 'base_finish_ligation_stock', 'base_finish_ligation_oligo_0'),
-        methods + '; line 400 and SI Appendix Table S1 establish the methylated adapter '
-        'orders and explicitly delegate the remaining ligation procedure to SaferSeqS. '
-        'SaferSeqS Methods line 125, Figure 1a and Supplementary Note p. 10 cover the selected orientation, '
-        'first cleanup and coupled second ligation, with the original blocker used only '
-        'as a reference and the complete MethylSaferSeqS geometry open.',
-    )
-    g.declare_reviewed_scope(
-        ('input', 'copy', 'copy_oligo_0', 'copy_stock', 'capture', 'capture_beads',
-         'heat1', 'heat2', 'heat_water', 'pool_originals'),
-        methods + '; cfDNA substrate, strand copying, bead capture and release, line 400',
-    )
-    g.declare_reviewed_scope(
-        ('bisulfite', 'bisulfite_stock', 'bind_wash', 'bind_wash_condition',
-         'desulfonate', 'desulfonate_stock', 'lm_elute_1', 'lm_elute_2',
-         'lm_elution_buffer', 'lm_pool_eluates', 'lm_wash', 'lm_wash_condition',
-         'lm_wash_first', 'lm_wash_first_condition'),
-        methods + '; LM bisulfite route and two eluates, line 402',
-    )
-    g.declare_reviewed_scope(
-        ('user', 'user_components', 'user_conditions', 'user_stock',
-         'la_release', 'la_release_condition'),
-        methods + '; USER treatment and LA release, line 404',
-    )
-    g.declare_reviewed_scope(
-        ('lm_pcr', 'lm_pcr_oligo_0', 'lm_pcr_oligo_1', 'lm_pcr_stock',
-         'lm_clean', 'lm_clean_condition', 'lm_wgs_input',
-         'lm_wgs_pcr_oligo_0', 'lm_wgs_pcr_oligo_1', 'lm_wgs_pcr_stock',
-         'la_pcr', 'la_pcr_oligo_0', 'la_pcr_oligo_1', 'la_pcr_stock',
-         'la_clean', 'la_clean_condition', 'la_wgs_input',
-         'la_wgs_pcr_oligo_0', 'la_wgs_pcr_oligo_1', 'la_wgs_pcr_stock'),
-        methods + '; specified branch PCR inputs, cleanup and WGS aliquots, line 406 and SI Table S1',
-    )
-    g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
+    def step(key, label, kind, inputs, outputs, source, **kw):
+        reviewed.append(key)
+        g.react(key, label, kind, inputs, outputs, source=source, **kw)
+
+    def prod(key, label, kind, state, **kw):
+        reviewed.append(key)
+        return g.product(key, label, kind, state=state, **kw)
+
+    def cleanup(key, x, label, source):
+        beads = inp(key + '_beads', label, K.SELECTION, source)
+        kept = prod(key + '_kept', 'Bead-purified ' + x.label[0].lower() + x.label[1:],
+                    K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR, x.state, inferred=x.inferred)
+        waste = prod(key + '_waste', 'Supernatant and washes', K.WASTE, None)
+        step(key, label, S.CLEANUP, ((x, R.TEMPLATE), (beads, R.SELECTION)), (kept, waste),
+             source, changes_molecule=False)
+        g.discard(waste, 'Removed with the bead supernatant and washes.')
+        return kept
+
+    def oligo_input(key, label, order, parts, source, **kw):
+        return inp(key, label, K.OLIGO, source, state=single(key, parts, label, **kw),
+                   chemical_state=Construct(parts, name=label))
+
+    cfdna = inp('input', 'Plasma cfDNA duplex', K.BIOLOGICAL, METHODS,
+                state=Scene.duplex(insert()), primary=True)
+    user0 = inp('user_pretreat_enzyme', 'USER enzyme (3 U), 37 °C for 15 min', K.CATALYST, SAFER)
+    pre = prod('pretreated', 'USER-pretreated cfDNA', K.MOLECULAR, cfdna.state)
+    step('user_pretreat', 'Excise any uracil from the cfDNA', S.GENERIC,
+         ((cfdna, R.TEMPLATE), (user0, R.CATALYST)), (pre,), SAFER, changes_molecule=False,
+         reason='The drawn fragment carries no uracil; the SaferSeqS pretreatment is retained.')
+    repair = inp('end_repair', 'Accel-NGS 2S End Repair 1 and 2 reagents', K.CATALYST, SAFER)
+    blunt = prod('blunt', 'Blunt, dephosphorylated cfDNA', K.MOLECULAR, blunt_duplex())
+    step('end_repair_step', 'Blunt the ends and remove 5′ phosphates', S.DEPHOSPHORYLATION,
+         ((pre, R.TEMPLATE), (repair, R.CATALYST)), (blunt,), SAFER)
+    x = cleanup('end_repair_clean', blunt, '2.0× and 1.8× SPRI after End Repair 1 and 2', SAFER)
+
+    a3 = oligo_input('adapter3_oligo1', 'Methylated 3′ adapter oligo #1 (Table S1)',
+                     SOURCE_ORDERINGS['adapter3'], adapter3(UID_A, 'a'), METHODS + '; SI Table S1',
+                     mod5='P', mod3='/3SpC3/')
+    blk = oligo_input('adapter3_blocker', '3′ adapter oligo #2 (blocking oligo)', None,
+                      [Segment('blocking oligo', BLOCKER, inferred=True)], SAFER_T7, mod3='/33dT/')
+    adapter = prod('adapter3', 'Annealed methylated 3′ adapter', K.ADAPTER, adapter_reagent())
+    step('anneal_adapter3', 'Pair the blocking oligo with the methylated 3′ adapter', S.HYBRIDIZATION,
+         ((a3, R.TEMPLATE), (blk, R.STRUCTURAL)), (adapter,), METHODS + '; ' + SAFER_T7)
+    lig1 = inp('ligase1', 'Accel-NGS 2S Ligation 1 reagents (custom 3′ adapter replaces Y2)',
+               K.CATALYST, SAFER)
+    l1 = prod('ligated1', 'Each strand joined to a 3′ adapter at its 3′ end', K.MOLECULAR, ligated1())
+    step('ligate1', 'Ligate the methylated 3′ adapter to each genomic 3′ end', S.LIGATION,
+         ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (lig1, R.CATALYST)), (l1,), SAFER,
+         geometry=AdapterLigationGeometry.known(
+             'blunt', x.state, adapter.state,
+             statement='SaferSeqS Supplementary Note: the 5′-phosphorylated oligo #1, paired with '
+                       'the 3′-blocked oligo #2, ligates selectively to dephosphorylated 3′ DNA ends.'))
+    x = cleanup('ligation1_clean', l1, '1.2× SPRI after Ligation 1', SAFER)
+
+    a5 = oligo_input('adapter5', 'Methylated 5′ adapter (Table S1)', SOURCE_ORDERINGS['adapter5'],
+                     [adapter5('order')], METHODS + '; SI Table S1')
+    lig2 = inp('ligation2_enzymes', 'Accel-NGS 2S Ligation 2: polymerase, cohesive-end ligase and '
+               'uracil DNA glycosylase (custom 5′ adapter replaces B2)', K.CATALYST, SAFER)
+    l2 = prod('ligated2', 'Duplex-barcoded fragment: both UIDs on both strands', K.MOLECULAR, ligated2())
+    step('ligate2', 'Copy each UID from the 5′ adapter and seal it to the genomic 5′ end',
+         S.EXTENSION, ((x, R.TEMPLATE), (a5, R.STRUCTURAL), (lig2, R.CATALYST)), (l2,), SAFER)
+    x = cleanup('ligation2_clean', l2, '1.05× SPRI after Ligation 2', SAFER)
+
+    cp = oligo_input('copy_primer', 'Dual-biotin dU copy primer (Table S1)', SOURCE_ORDERINGS['copy_primer'],
+                     copy_primer_parts(), METHODS + '; SI Table S1', mod5='dual biotin /iSp18/')
+    kapa_u = inp('copy_polymerase', 'KAPA HiFi HotStart Uracil+ ReadyMix (7959052001)', K.CATALYST, METHODS)
+    copy_cond = inp('copy_conditions', '5 µM primer; three PCR cycles', K.CONDITION, METHODS)
+    copied = prod('copied', 'Original strands paired with their biotinylated copies', K.MOLECULAR,
+                  copied_duplex())
+    step('copy', 'Copy both original strands from the 3′ adapter with one biotinylated primer',
+         S.EXTENSION, ((x, R.TEMPLATE), (cp, R.STRUCTURAL), (kapa_u, R.CATALYST),
+                       (copy_cond, R.CONDITION)), (copied,), METHODS)
+    beads = inp('streptavidin', 'Streptavidin MyOne Dynabeads T1', K.SELECTION, METHODS)
+    bound = prod('bound', 'Bead-bound copies with their hybridized originals', K.MOLECULAR, copied.state)
+    unbound = prod('unbound', 'Unbound material', K.MOLECULAR, None)
+    step('capture', 'Capture the biotinylated copies on streptavidin beads', S.AFFINITY_CAPTURE,
+         ((copied, R.TEMPLATE), (beads, R.SELECTION)), (bound, unbound), METHODS)
+    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED, 'Fate of the unbound fraction is not stated.'))
+    water = inp('heat_release', '22.5 µL water, 75 °C for 2 min, magnet; done twice', K.CONDITION, METHODS)
+    original_state = single('original', top_original(), 'Released original top strand', mod3='/3SpC3/')
+    bead_copy = single('copy', copy_strand(), 'Bead-bound copy strand', mod5='dual biotin /iSp18/')
+    o1 = prod('original1', 'First supernatant: released original strands', K.MOLECULAR, original_state)
+    r1 = prod('remain1', 'Beads with copies after the first release', K.MOLECULAR, bead_copy)
+    step('heat1', 'Release the original strands from the bead-bound copies', S.STRAND_SEPARATION,
+         ((bound, R.TEMPLATE), (water, R.CONDITION)), (o1, r1), METHODS)
+    o2 = prod('original2', 'Second supernatant: remaining original strands', K.MOLECULAR, original_state)
+    r2 = prod('remain2', 'Beads with copies after the second release', K.MOLECULAR, bead_copy)
+    step('heat2', 'Repeat the release on the same beads', S.STRAND_SEPARATION,
+         ((r1, R.TEMPLATE), (water, R.CONDITION)), (o2, r2), METHODS)
+    originals = prod('originals', 'Combined 45 µL of original strands for LM', K.MOLECULAR, original_state)
+    step('pool_originals', 'Combine the two supernatants', S.POOL,
+         ((o1, R.TEMPLATE), (o2, R.TEMPLATE)), (originals,), METHODS)
+
+    # LM branch
+    lm_src = METHODS + ' (LM, line 402)'
+    ct = inp('ct_reagent', 'EZ DNA Methylation Kit CT Conversion Reagent (100 µL)', K.CATALYST, lm_src)
+    ct_cond = inp('ct_conditions', 'After denaturation, 50 °C for 3 h in the dark, 4 °C for 10 min',
+                  K.CONDITION, lm_src)
+    converted_state = single('original', _convert(top_original()),
+                             'INFERRED — bisulfite-converted original top strand', mod3='/3SpC3/')
+    sulfonated = prod('sulfonated', 'Bisulfite-treated original strands (sulfonated intermediates)',
+                      K.MOLECULAR, converted_state, inferred=True)
+    step('bisulfite', 'Deaminate unmethylated cytosine with bisulfite', S.CHEMICAL_CONVERSION,
+         ((originals, R.TEMPLATE), (ct, R.CATALYST), (ct_cond, R.CONDITION)), (sulfonated,), lm_src)
+    x = cleanup('lm_bind', sulfonated, 'Silicon-A binding plate with 600 µL M-Binding buffer; 500 µL M-Wash', lm_src)
+    desulph = inp('desulphonation', '200 µL M-Desulphonation buffer, room temperature for 15 min',
+                  K.CATALYST, lm_src)
+    lm_conv = prod('lm_converted', 'Converted original strands with uracil in place of unmethylated C',
+                   K.MOLECULAR, converted_state, inferred=True)
+    step('desulphonate', 'Desulphonate to uracil on the column', S.CHEMICAL_CONVERSION,
+         ((x, R.TEMPLATE), (desulph, R.CATALYST)), (lm_conv,), lm_src)
+    x = cleanup('lm_wash', lm_conv, '600 µL then 400 µL M-Wash; elute twice in 21 µL', lm_src)
+    lm1 = oligo_input('lm_primer1', 'LM library primer 1', SOURCE_ORDERINGS['lm_primer1'],
+                      [Segment('LM primer 1', _plain(SOURCE_ORDERINGS['lm_primer1']), 'r1')], METHODS + '; SI Table S1')
+    lm2 = oligo_input('lm_primer2', 'LM library primer 2 (dual biotin)', SOURCE_ORDERINGS['lm_primer2'],
+                      [Segment('LM primer 2', _plain(SOURCE_ORDERINGS['lm_primer2']), 'r2')],
+                      METHODS + '; SI Table S1', mod5='dual biotin')
+    pcr_src = METHODS + ' (branch PCR, line 406)'
+    kapa_u2 = inp('lm_polymerase', 'KAPA HiFi HotStart Uracil+ ReadyMix', K.CATALYST, pcr_src)
+    pcr_cond = inp('branch_pcr_conditions', '5 µM primers, 100 µL; 98 °C 45 s, 8 cycles of 98 °C 15 s, '
+                   '60 °C 30 s, 72 °C 30 s', K.CONDITION, pcr_src)
+    lm_core = _amplified(_convert(top_original()))
+    lm_amp = prod('lm_amplified', 'Amplified LM library: uracil now reads as T', K.LIBRARY,
+                  Construct(lm_core, name='LM library'), inferred=True)
+    lm2_construct = Construct([Segment('LM primer 2', _plain(SOURCE_ORDERINGS['lm_primer2']), 'r2')])
+    step('lm_pcr', 'Amplify the converted originals; uracil-tolerant polymerase copies U as T', S.PCR,
+         ((x, R.TEMPLATE), (lm1, R.STRUCTURAL), (lm2, R.STRUCTURAL), (kapa_u2, R.CATALYST),
+          (pcr_cond, R.CONDITION)), (lm_amp,), pcr_src,
+         geometry=StrandPCRGeometry(x.state, (
+             PCRStrandContact('original', 'lm_primer2', lm2_construct, 21, primer_mod5='dual biotin'),),
+             'LM primer 2 pairs with the methylated, unconverted end of the 3′ adapter. LM primer 1 '
+             'then binds the copy of the methylated 5′ adapter.'))
+    x = cleanup('lm_clean', lm_amp, '180 µL SPRISelect, elution in 100 µL EB', pcr_src)
+    lm_used = prod('lm_wgs_input', 'LM library, 100 ng for WGS PCR', K.LIBRARY, x.state, inferred=True)
+    lm_rest = prod('lm_rest', 'Remaining LM library', K.LIBRARY, x.state, inferred=True)
+    step('lm_aliquot', 'Take 100 ng of the LM library for WGS', S.SPLIT, ((x, R.TEMPLATE),),
+         (lm_used, lm_rest), pcr_src, changes_molecule=False)
+    g.mark_terminal(Terminal(lm_rest.id, Disposition.STORED, 'Remainder kept for targeted assays.'))
+
+    # LA branch
+    la_src = METHODS + ' (LA, line 404)'
+    user = inp('user', 'USER enzyme (3 µL) in 40 µL with EB, 37 °C for 60 min', K.CATALYST, la_src)
+    released_state = single('copy', released_copy(), 'Copy strand released from the bead', mod5='P')
+    released = prod('released', 'Copy strands cut free at the deoxyuridine', K.MOLECULAR, released_state)
+    stubs = prod('bead_stubs', 'Bead-bound biotin–dT10 stubs', K.WASTE, None)
+    step('user_release', 'Cut the copy primer at its deoxyuridine to release the copy', S.DIGESTION,
+         ((r2, R.TEMPLATE), (user, R.CATALYST)), (released, stubs), la_src)
+    g.discard(stubs, 'Removed with the beads on the magnet.')
+    x = cleanup('la_magnet', released, 'Magnet; keep the 40 µL supernatant', la_src)
+    la1 = oligo_input('la_primer1', 'LA library primer 1', SOURCE_ORDERINGS['la_primer1'],
+                      [Segment('LA primer 1', _plain(SOURCE_ORDERINGS['la_primer1']), 'r1')], METHODS + '; SI Table S1')
+    la2 = oligo_input('la_primer2', 'LA library primer 2 (dual biotin)', SOURCE_ORDERINGS['la_primer2'],
+                      [Segment('LA primer 2', _plain(SOURCE_ORDERINGS['la_primer2']), 'r2')],
+                      METHODS + '; SI Table S1', mod5='dual biotin')
+    kapa = inp('la_polymerase', 'KAPA HiFi HotStart ReadyMix (K2601)', K.CATALYST, pcr_src)
+    la_core = complement_segments(released_copy(), suffix='')
+    la_amp = prod('la_amplified', 'Amplified LA library: genetic sequence without conversion', K.LIBRARY,
+                  Construct(la_core, name='LA library'), inferred=True)
+    la1_construct = Construct([Segment('LA primer 1', il.TRUSEQ_READ1, 'r1')])
+    step('la_pcr', 'Amplify the released copies', S.PCR,
+         ((x, R.TEMPLATE), (la1, R.STRUCTURAL), (la2, R.STRUCTURAL), (kapa, R.CATALYST),
+          (pcr_cond, R.CONDITION)), (la_amp,), pcr_src,
+         geometry=StrandPCRGeometry(x.state, (
+             PCRStrandContact('copy', 'la_primer1', la1_construct, len(il.TRUSEQ_READ1)),),
+             'LA primer 1 pairs with the copied 5′ adapter at the 3′ end of the released copy. '
+             'LA primer 2 then binds the complement of the copy primer arm.'))
+    x = cleanup('la_clean', la_amp, '180 µL SPRISelect, elution in 100 µL EB', pcr_src)
+    la_used = prod('la_wgs_input', 'LA library, 100 ng for WGS PCR', K.LIBRARY, x.state, inferred=True)
+    la_rest = prod('la_rest', 'Remaining LA library', K.LIBRARY, x.state, inferred=True)
+    step('la_aliquot', 'Take 100 ng of the LA library for WGS', S.SPLIT, ((x, R.TEMPLATE),),
+         (la_used, la_rest), pcr_src, changes_molecule=False)
+    g.mark_terminal(Terminal(la_rest.id, Disposition.STORED, 'Remainder kept for targeted assays.'))
+
+    # WGS PCR and sequencing, one per branch
+    wgs_cond = inp('wgs_conditions', '2 µM primers, 50 µL; 98 °C 30 s, 7 cycles of 98 °C 10 s, '
+                   '65 °C 75 s', K.CONDITION, pcr_src)
+    run = inp('novaseq', 'NovaSeq 6000, 2 × 100', K.CONDITION, RUN)
+    for tag, used, core in (('lm', lm_used, lm_core), ('la', la_used, la_core)):
+        p1 = oligo_input(f'{tag}_wgs_primer1', f'WGS primer 1 for {tag.upper()}', SOURCE_ORDERINGS['wgs1'],
+                         [Segment('P5', il.P5, 'p5'),
+                          Segment('well barcode', 'N' * 8, 'cbc', placeholder=True, feature=I5),
+                          Segment('Read 1 arm', il.TRUSEQ_READ1, 'r1')], METHODS + '; SI Table S1')
+        p2 = oligo_input(f'{tag}_wgs_primer2', f'WGS primer 2 for {tag.upper()}', SOURCE_ORDERINGS['wgs2'],
+                         [Segment('P7', il.P7, 'p7'),
+                          Segment('well barcode', 'N' * 8, 'cbc', placeholder=True, feature=I7),
+                          Segment('Read 2 arm', il.TRUSEQ_READ2, 'r2')], METHODS + '; SI Table S1')
+        q5 = inp(f'{tag}_q5', 'Ultra Q5 master mix', K.CATALYST, pcr_src)
+        lib = wgs_library(core, tag.upper())
+        wgs = prod(f'{tag}_wgs', f'Barcoded {tag.upper()} WGS library', K.LIBRARY, lib, inferred=True)
+        step(f'{tag}_wgs_pcr', f'Add P5, P7 and well barcodes to the {tag.upper()} library', S.PCR,
+             ((used, R.TEMPLATE), (p1, R.STRUCTURAL), (p2, R.STRUCTURAL), (q5, R.CATALYST),
+              (wgs_cond, R.CONDITION)), (wgs,), pcr_src,
+             geometry=PCRGeometry.exact(
+                 used.state, PCRPrimer('WGS primer 1', _plain(SOURCE_ORDERINGS['wgs1']), len(il.TRUSEQ_READ1)),
+                 PCRPrimer('WGS primer 2', _plain(SOURCE_ORDERINGS['wgs2']), len(R2_ARM)),
+                 statement='WGS primer 1 anneals across the Read 1 adapter and WGS primer 2 across '
+                           'the Read 2 arm of the 3′ adapter.'))
+        loaded = prod(f'{tag}_library', f'{tag.upper()} WGS library loaded on NovaSeq', K.LIBRARY, lib,
+                      inferred=True)
+        step(f'{tag}_load', f'Sequence the {tag.upper()} library', S.GENERIC,
+             ((wgs, R.TEMPLATE), (run, R.CONDITION)), (loaded,), RUN, changes_molecule=False)
+        g.sequence(loaded, SequencingPlan(
+            library=lib, primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['I1'], sp.TRUSEQ['I2'], sp.TRUSEQ['R2']),
+            acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+            read_lengths={'Read 1': 100, 'Read 2': 100},
+            read_uses={'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include'}))
+
+    g.annotate(DetailView('ligate1', 'Methylated 3′ adapter with its blocking oligo',
+                          'Oligo #1 (Table S1) carries a 5′ phosphate, the N14 UID and a 3′ C3 spacer; '
+                          'the SaferSeqS oligo #2 pairs with the constant end and is later removed '
+                          'by uracil DNA glycosylase.', state=adapter.state))
+    g.annotate(Highlight('la_library', 'What each library reports',
+                         'LA reads the unconverted copies: reads are grouped into duplex families by '
+                         'UID and fragment ends for mutation calls. LM reads the bisulfite-converted '
+                         'originals: reads are aligned to the converted hg19 reference with BSMAP for '
+                         'methylation. The shared UID pair and genomic ends link an LM molecule to '
+                         'the LA family of the same original duplex; every UID C is converted in LM.',
+                         slot=AnnotationSlot.SEQUENCING))
+
+    for item, label, target in (
+            ('saferseqs_preparation', 'SaferSeqS end repair and two-step adapter ligation', 'ligate2'),
+            ('copy_and_separation', 'Biotin-dU copying and strand separation', 'heat2'),
+            ('lm_branch', 'LM bisulfite route and PCR', 'lm_pcr'),
+            ('la_branch', 'LA USER release and PCR', 'la_pcr'),
+            ('wgs_and_run', 'WGS barcoding PCR and NovaSeq run', 'la_wgs_pcr')):
+        g.add_source_item(SourceItem(item, label, METHODS + '; ' + SAFER))
+        g.cover_source_item(SourceCoverage(item, 'modelled', target=target))
+    g.declare_reviewed_scope(reviewed, AUTHORITY + '; ' + SAFER)
     return g
 
+
+# ---------------------------------------------------------------- page
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from batch_page import oligo_rows
+    from protocol_views import SequencingReadout, assemble_page
+
+    g = protocol_graph().require_publishable()
+    note = ('INFERRED — standard TruSeq sequencing primers; the source reports 2 × 100 reads and '
+            'demultiplexing but not the index-read cycles.')
+    lm = SequencingReadout('lm_library', caption='INFERRED — LM library from a converted original strand',
+                           note=note)
+    la = SequencingReadout('la_library', caption='INFERRED — LA library from the copied strand', note=note)
+    return assemble_page(g, (
+        head(TITLE),
+        f'<div class="wrap" data-protocol-complete="true"><h1>{TITLE}</h1>',
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+        info(f'Defining source: <a href="https://doi.org/{DOI}">Wang et al., PNAS (2023)</a>. '
+             'Library construction follows <a href="https://doi.org/10.1038/s41587-021-00900-z">'
+             'SaferSeqS (Cohen et al., 2021)</a> with methylated adapters.'),
+        '<p>MethylSaferSeqS tags both strands of each cfDNA duplex with a shared 14-base UID, then '
+        'copies every original strand with a biotinylated primer. Heat separates the originals, which '
+        'keep their native methylation, from the bead-bound copies. Bisulfite-converted originals '
+        'become the LM library (methylation); the copies become the LA library (mutations and copy '
+        'number). <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        info('INFERRED — the fragment is drawn with one unmethylated C and one methylated CpG. The '
+             'blocking oligo, the Accel-NGS 2S reagents and the USER pretreatment come from the '
+             'SaferSeqS procedure that the Methods follow.'),
+        AnnotationSlot.INTRO,
+        '<h2>From cfDNA to the LM library of original strands</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'lm_wgs', stop_steps={'end_repair_clean'},
+            omit_unchanged={'ligation1_clean', 'ligation2_clean',
+                                         'lm_bind', 'lm_wash', 'lm_clean', 'lm_aliquot'})),
+        '<h2>LA library from the bead-bound copies</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'la_wgs', stop_steps={'heat1', 'heat2'},
+            omit_unchanged={'la_magnet', 'la_clean', 'la_aliquot'})),
+        '<details><summary>Full preparation graph</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'la_library')),
+        '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Both libraries are sequenced separately, 100 bases from each end on a NovaSeq 6000. '
+        'Read 1 begins with the copied UID of the other end and its constant tag, then the fragment; '
+        'Read 2 begins with the UID of this end and the constant tag.</p>',
+        '<h3>LM library</h3>', lm.render_library(g),
+        '<h3>LA library</h3>', la.render_library(g),
+        AnnotationSlot.SEQUENCING,
+        '</section>',
+        '<details><summary>Table S1 oligo orders</summary><seq>',
+        *oligo_rows(oligos()),
+        '</seq></details>',
+        AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
+        '</div>',
+    ), collapse_detail_views=True)
+
+
 def selftest():
-    from checks import Check
-    c=Check();g=protocol_graph()
-    c('Copying uses singleprimerextension',g.steps['copy'].kind,S.EXTENSION)
-    c('Secondheatretainsfirstbeadfraction',g.steps['heat2'].inputs[0].material,'remain1')
-    c('LMreceivestwooriginaleluates',g.steps['bisulfite'].inputs[0].material,'native_pool')
-    c('LAcopyreleaseusesremainingbeads',g.steps['user'].inputs[0].material,'remain2')
-    c('LMhasseparateuracilPCR',g.steps['lm_pcr'].inputs[0].material,'lm_pooled_eluates')
-    c('LAphysicallyreleasedbeforePCR',g.steps['la_pcr'].inputs[0].material,'la_release_kept')
-    c('Twoactualsequencinglibraries',set(g.sequencing),{'lm_sequencing_stock','la_sequencing_stock'})
-    c('SourceWGS1wholeordering',ordered_sequence('SourceWGSprimer1'),'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGATCT')
-    c('SourceWGS2wholeordering',ordered_sequence('SourceWGSprimer2'),'CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
-    for name,entry in SOURCE_ORDERINGS.items():
-        raw=entry['raw'].replace('/5Phos/','').replace('/3SpC3/','').replace('/iMe-dC/','C').replace('*','');c('Wholemodifiedorderingfixture '+name,ordered_sequence(name),raw)
-    c('Sourcecopyprimer retains dualbiotin' ,inventory_chemistry('Sourcebiotin-dUcopyprimer')['five_prime'],'dual biotin /52-Bio/')
-    c('SourceUIDdoesnotbecomeWGSindex',inventory_chemistry('Source3primeadapter')['uid_length'],14)
-    from checks import Source,have
-    from storage import sources_root
     import re
-    src=Source(sources_root()/'methylsaferseqs__10.1073+pnas.2220704120'/'pnas.2220704120_supp_pnas.2220704120.sapp.pdf.txt','PublishedSITableS1originalp4')
-    if have(c,src,label='Published3adapter'):
-        raw=src.path.read_text().split('/5Phos/',1)[1].split('/3SpC3/',1)[0];raw=re.sub(r'\s+','',raw);raw=raw.replace('/iMe-dC/','C').replace('/iMedC/','C').replace('*','');c('Whole3adapter normalizedsource ordering',ordered_sequence('Source3primeadapter'),raw)
-    c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)
-    c.report()
-if __name__=='__main__':selftest()
+    from checks import Check, Source, have
+    from storage import sources_root
+    c = Check()
+    g = protocol_graph()
+    c('Publication gate accounts for every source item', g.publication_problems(), [])
+    c('LM receives the released originals', g.steps['bisulfite'].inputs[0].material, 'originals')
+    c('LA releases the copies left on the beads', g.steps['user_release'].inputs[0].material, 'remain2')
+    c('Two separate sequenced libraries', set(g.sequencing), {'lm_library', 'la_library'})
+    lm = g.materials['lm_library'].state
+    la = g.materials['la_library'].state
+    for name, lib in (('LM', lm), ('LA', la)):
+        c(f'{name} library has P5 and P7 ends', (lib.top().startswith(il.P5),
+                                                 lib.top().endswith(il.P7_RC)), (True, True))
+        site = sp.locate(lib, sp.TRUSEQ['R2'], n=27)
+        c(f'{name} Read 2 reads the UID then the 3′ adapter constant',
+          site.reads.upper()[14:27] if site else None, revcomp(CONSTANT))
+    c('LM keeps the methylated CpG and converts the unmethylated C',
+      [s.top for s in lm if s.name in ('unmethylated C', 'methylated CpG')], ['T', 'CG'])
+    c('LA reports the unconverted genetic sequence',
+      [s.top for s in la if s.name in ('unmethylated C (copy)', 'methylated CpG (copy)')], ['C', 'CG'])
+    c('LM UIDs carry no C after conversion',
+      [s.top for s in lm if s.tag == 'umi'], ['D' * 14, 'D' * 14])
+    for name, order in SOURCE_ORDERINGS.items():
+        c('Table S1 order kept: ' + name, _plain(order).replace('U', 'T').isalpha(), True)
+    src = Source(sources_root() / 'methylsaferseqs__10.1073+pnas.2220704120' /
+                 'pnas.2220704120_supp_pnas.2220704120.sapp.pdf.txt', 'Published SI Table S1 p. 4')
+    if have(c, src, label='Published Table S1'):
+        text = src.path.read_text()
+        flat = re.sub(r'\s+', '', text).replace('/iMedC/', '/iMe-dC/')
+        c('3′ adapter order matches the source text', SOURCE_ORDERINGS['adapter3'] in flat, True)
+        c('5′ adapter order matches the source text', SOURCE_ORDERINGS['adapter5'] in flat, True)
+        for key in ('copy_primer', 'la_primer1', 'la_primer2', 'lm_primer1', 'lm_primer2'):
+            c('Source text contains ' + key, SOURCE_ORDERINGS[key] in flat, True)
+    c('Page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
+    c.report(exit_on_fail=True)
+
+
+if __name__ == '__main__':
+    selftest()

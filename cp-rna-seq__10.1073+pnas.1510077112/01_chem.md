@@ -147,3 +147,24 @@ tRNAs. The historical vendor comparison and the independent 2016 workflow
 have separate disclosures. The original 2015 appendix and actual cycles and
 index assignments remain open.
 [Published 2015 article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/) · [SRR2064659](https://www.ncbi.nlm.nih.gov/sra/SRR2064659)
+
+## 2015 library route with standard kit chemistry — 2026-12-21
+
+The 2015 PNAS article was read from its publisher-deposited PMC copy
+(Results "Development of cP-RNA-seq", Fig. 5 legend, every Materials and Methods
+section and every SI Appendix citation). The scraper finds only the RA3 trimming motif.
+
+- 🟢 The cP-RNA-Seq Methods: 35–50-nt gel purification, CIP, 10 mM NaIO4, T4 PNK, then
+  "directional ligation of adapters, cDNA generation, and PCR amplification ... using the
+  TruSeq Small RNA Sample Prep kit (Illumina) according to the manufacturer's protocol";
+  HiSeq 2000; cutadapt removes `5′-TGGAATTCTCGGGTGCCAAGG-3′`.
+- 🟢 The SI Appendix is cited only for Figs. S1–S9 and Tables S1–S6 (RACE, Northern probes,
+  siRNAs and qRT-PCR). It is outside the procedural scope of the library; both retrieval
+  routes still serve challenge pages.
+- 🟡 Under the 2026-12-20 standard-chemistry rule the 2015 graph now draws RA3, RA5, RTP,
+  RP1 and RPI from the Illumina adapter table, marked inferred, with the kit named. RTP
+  pairs with RA3, RP1 with the copied RA5 interval and RPI with the RP1-initiated copy.
+  The study's RPI index member is not reported (placeholder). Read 1 uses the RA5-facing
+  contact and starts at the RNA 5′ end; the archive SRR2064659 stores one 50-base read.
+- 🟡 5′ phosphorylation after T4 PNK is inferred: the 2015 Methods do not mention ATP,
+  but RA5 ligation requires a 5′ phosphate (the 2016 procedure adds ATP).

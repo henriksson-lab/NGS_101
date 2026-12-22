@@ -124,3 +124,24 @@ Flynn Step 51 freeze-dries the pre-PAGE column eluate before Step 52
 resuspends the retained cDNA in loading buffer. The diagram separates this
 physical transfer from the later heating and gel selection. The earlier
 linker-dependent recovery remains open.
+
+## Linker variant and library structure (2026-12-20)
+
+🟡 The selected HEK293/mES route is now drawn with the 3′-biotin linker
+`/5rApp/AGATCGGAAGAGCGGTTCAG/3Biotin/` (inferred). The PARIS 2016 supplement does not
+name the variant. Flynn 2016 Step 26 (critical step) assigns the 3′-biotin linker to
+samples in which every RNA molecule must be recovered (DMSO) and the 3′-ddC linker to
+click-biotinylated NAI-N3 RNA. PARIS chimeras carry no click biotin, so the inherited
+streptavidin recovery in Flynn Steps 43–50 needs the biotin linker. The authors' 2018
+detailed PARIS protocol also prints a preadenylated, 3′-biotin-blocked adapter. That
+later protocol is supporting evidence only, not the 2016 reagent list.
+
+🟡 The final library is now computed from the inherited primers. P5-Solexa anneals
+with its 3′-terminal 19 nt on the RT body of the closed cDNA circle. It extends away
+from both iSp18 spacers, through the N4 tag, the 4-nt barcode and the DDDNN tag, across
+the CircLigase junction into the RNA-derived cDNA and then the copied adapter. It stops
+at iSp18 spacer 2. P3-Solexa's 3′-terminal 20 nt are the reverse complement of the
+whole adapter core, so it anneals there on the first copy. The library therefore reads
+P5-Solexa, the copied tags and barcode, RNA A, RNA B, the adapter core and the P3-Solexa
+tail. No polymerase bypass of a spacer is required. The selected barcode member and the
+NextSeq read lengths remain unprinted.

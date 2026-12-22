@@ -54,7 +54,13 @@ Methods S1), Document S2 `…-mmc3.pdf` (version of record plus supplements) and
   relative to the RPIX primer printed in the same figure, STAR Methods and Methods S1
   (which give `…CCAAGGAACTCCAGTCAC-I6-…` on that strand). The model uses the primer.
 - 🔴 Not named in Methods S1: an Index 1 or Read 2 primer for the SBO library (its RPIX
-  index is 6 nt while Index 1 runs 8 cycles); those reads are not drawn on it.
+  index is 6 nt while Index 1 runs 8 cycles).
+- 🟡 2026-12-20: the RPIX arm plus SBO handle equals the Illumina TruSeq Small RNA PCR arm
+  (`{{= illumina.TRUSEQ_SMALL_RNA_PCR_ARM }}`, checked in `chem.py`). The page now draws the
+  TruSeq Small RNA index-read and Read 2 sites as inferred standard-primer contacts: 10x
+  CG000477 Rev E (p. 72) sequences Small RNA Read 2 libraries on NextSeq 500/550 with standard
+  primers. Index 1 reads the six RPIX bases and then two P7 bases; Read 2 reads the UMI, then
+  the sample barcode. Whether the authors used those SBO reads is not stated.
 - Deferred: 10x CG000168 Rev A / CG000209 Rev D, SNuBar-ARC branch, author code, a second
   independent pass on Documents S1/S2.
 
@@ -120,6 +126,6 @@ its own input template. For the SBO, the inferred first copy retains
 the sample barcode and molecular identifier, with the P5 and
 cell-barcode overhang supplied by the GEM primer. Later amplification
 and composition of the retained collection are shown separately.
-The original CG000209 Rev D guide and study-specific SBO i7 and
-Read 2 contacts remain open.
+The original CG000209 Rev D guide remains open. The SBO i7 and Read 2
+contacts are drawn as inferred TruSeq Small RNA standard-primer sites.
 [Published Supplementary Figure S1A and Methods S1](https://doi.org/10.1016/j.molcel.2021.09.026)

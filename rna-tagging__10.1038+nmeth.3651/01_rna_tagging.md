@@ -34,7 +34,14 @@ The graph now represents an explicitly illustrative allocation count (default ni
 
 In-vivo PUP2/nucleotides are already in the input cells; the model no longer adds a fresh free-enzyme aliquot to them. Initial GTP/ITP and the two separate1200U yeastPAP additions are physical contributions, with no extra nucleotide dose inferred at the second addition. Source selective-RT and second-strand dNTP inputs are explicit. The U-select register, RNA inosine and distinction from synthetic-standard preparations remain unchanged.
 
-Original `pending` remains required: final-VOR and historical kit/source-version reconciliation, along with whole product/read geometry and remaining preparation scope. A literal selected source inventory does not claim unread kit internals. No source-absence claim or finished public page is accepted.
+The original `pending` hold was discharged on 2026-12-20 (see the hold review below). A literal selected source inventory does not claim unread kit internals. No source-absence claim is made.
+
+### Hold review (2026-12-20)
+
+- 🟢 Published Nature Methods supplements were fetched and read: MOESM552 (Supplementary Figures 1–15, captions only) and the MOESM535–558 source-data, GO and per-gene workbooks. Supplementary Figure 2a describes the same synthetic U-tag standards as the associated manuscript. No published supplement contains a procedure or oligo table, so none changes the drawn route (graph item `published_supplements`, not applicable).
+- 🟡 Historical kit editions (TruSeq small-RNA adapter arms, P5/P7, RiboZero Gold, GeneJET, Dynabeads, GoTaq Green, RNA Clean XP) are discharged under the 2026-12-20 standard-vendor-chemistry rule. Every drawn oligo is printed in the associated manuscript (graph item `standard_vendor_reagents`, not applicable).
+- 🟢 Version-of-record Online Methods (Nature Methods 12(12), 1163ff, December 2015) were read in full. The publisher PDF was downloaded through institutional access with an article-page session cookie; the generic `pdf:` fetcher receives an HTML page. The transcriptome-wide sections agree with accepted manuscript lines 119–181 on every drawn oligo, amount and step: poly(A) selection and 28 µL elution, RiboZero Gold, G-I tailing with the second PAP addition, selective RT, RNase H, GeneJET cDNA cleanup, the Klenow second strand with `GTTCAGAGTTCTACAGTCCGACGATCNNNNNN`, two 1:1 RNA Clean XP cleanups, RP1 and the barcoded primer (“Standard Illumina barcodes were inserted at the XXXXXX position”), about nine pooled PCRs, two 0.8:1 size selections, HiSeq 2500 2 × 50 bp, and the same read processing. A text guard in the self-test checks the version of record. Graph item `pending` is modelled at `size_kept`.
+- 🟡 The readout now shows two inferred sequencing-primer footprints. Read 1 uses the RA5 site rebuilt by RP1 and the second-strand primer tail. Read 2 uses the complement of the RA3 copy carried by the U-select primer, reading into its C9 tract, as the Read 2 processing requires. The source does not name the loaded sequencing oligos, the sample-index member, or whether an index read was acquired.
 
 ## Representative second strand and PCR input
 
@@ -131,3 +138,11 @@ with the yeast reference. The called tag is the non-genomic tail from this
 analysis. The illustration marks three terminal U positions opposite DNA supplied
 by the RT primer and separately shows the upstream bases copied from RNA.
 [Associated manuscript, FASTQ file manipulations and Definition of Tagged RNAs](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)
+
+## 2026-12-21 user-supplied publisher files
+
+The user supplied the Nature Methods publisher PDF and Supplementary Information
+(browser download 2026-12-21, `user_nmeth.3651.pdf`, `user_rna_tagging_*_MOESM552_ESM.pdf`). Both are
+byte-identical to the version-of-record files read on 2026-12-20 (`nmeth.3651_vor.pdf`, MOESM552), so
+the published Online Methods comparison above stands and the publisher-page review entries are now
+recorded as read. No value changed.

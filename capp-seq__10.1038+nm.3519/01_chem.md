@@ -50,3 +50,48 @@ parallel post-capture amplification, pooled QIAquick recovery and paired
 100-base HiSeq 2000 acquisition. The source cites SRP040228 for the
 study. A matched native plasma run and the exact historical reagent
 orders remain open. [Published Online Methods](https://resource-jxq.jereh-network.com/11585/14122509523986_0.pdf#page=8)
+
+## 2026-12-20 review of the remaining graph hold
+
+The last graph hold covered the historical kit, backbone primer orders,
+native pre-capture contacts, index acquisition and a matched plasma run.
+Sources read: the version of record (Nature Medicine 20:548–554, 2014;
+`nm.3519.pdf`), specifically its Online Methods sections on cell-free DNA
+purification, library construction, and hybrid selection and next-generation
+sequencing (text lines 1911–1962). Also read: the published Supplementary
+Methods A3 and A4 (MOESM16, lines 1707–1745) and the SRA record SRP040228/SRX497505
+cited by the Online Methods. The PMC4016134 author-manuscript Methods
+(lines 136–146) agree in substance; they were used only as a consistency check.
+The version of record adds the SRP040228 deposit statement.
+
+🟢 The version-of-record Online Methods name "indexed Illumina TruSeq adapters"
+and "Illumina backbone oligonucleotides" (500 nM before capture, 2 µM after
+capture). They do not
+modify the adapter chemistry. The scraper found only diagnostic breakpoint and
+qPCR primers.
+
+🟡 The 2026-12-20 standard-chemistry rule applies, so the model draws standard
+Illumina parts as inferred without an exact historical manual revision. These
+are the TruSeq single-index Y-adapter (P5 universal strand with 3′ dT, and the
+5′-phosphorylated indexed strand with a six-base index and P7), its forked
+ligation product, the 22-nt P5/P7 backbone primers in both PCRs and the TruSeq
+Read 1 and Read 2 sites. On the forked product, the P5 primer site exists only
+after the first copy. The pre-capture PCR therefore keeps unassigned
+first-cycle contacts. The page draws the forked product with the shared
+Y-adapter visual: paired 13-base stems and diverging P5 and indexed P7 arms.
+
+🟢 Bounded read check (observation, not an oligo assignment): SRR1197524 is
+"100% cfDNA from healthy subject C1" (SRP040228, HiSeq 2000, 2×101, no index
+read). Its first 200,000 read pairs were checked. Read 1 adapter read-through
+gives `AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC`, then `ACTTGA` (17 of 19
+read-throughs with six following bases), then `ATCTCGTATGCCGTCTTCTGCTTG`.
+Read 2 read-through gives `AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT` followed by
+`AGATCTCGGTGGTCGCCGTATCATT`. This agrees with a single-index TruSeq library,
+with the six-base index between the indexed-adapter body and P7. The C1
+library carries `ACTTGA`. The other pooled libraries' indices stay unassigned,
+so the diagram keeps an `NNNNNN` index. The subset and a manifest are kept outside
+the repository, under `$CHEM_DATA/read_checks/capp-seq__10.1038+nm.3519/`.
+
+🔴 Still unassigned: the per-library index identities, the index-read
+program and the first-cycle contacts on the forked pre-capture template. The
+page shows these as limits. No published discrepancy was found.

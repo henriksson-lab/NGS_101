@@ -29,7 +29,7 @@ preparation and keeps the corrected mRNA route distinct.
 
 The source reports paired-end HiSeq2500 and an asymmetric read pileup whose RNA3′end corresponds to Nm (manuscript Methods125–129/Fig1). The model does not invent a fully acquired read plan from trimming strings. It covers eight OED cycles, finalOE, physical cleanups and5′phosphorylation, with an explicit downstream boundary at post-PNK cleanup/historical kit/adapters/PCR/read geometry. Notes status. Publisher SI figures, workbook, cited ProtocolExchange DOI10.1038/protex.2017.088 and applicable historical kit guide remain deferred; no information is claimed absent.
 
-🟡 The associated manuscript's *Identification of Nm sites in the transcriptome* section reports different first-pass adapter trimming targets for Read 1 and Read 2 (XML text line 133). The amplified-library view shows them separately in their respective read orientations. Their positions relative to the insert and each other, complete adapter orders, and occupied sequencing geometry remain open. No reads were sampled.
+🟡 The associated manuscript's *Identification of Nm sites in the transcriptome* section reports different first-pass adapter trimming targets for Read 1 and Read 2 (XML text line 133). The amplified-library view shows them separately in their respective read orientations. Since 2026-12-20 both targets are matched by the inferred NEBNext library ends (section below). No reads were sampled.
 
 No explicit catalogue-parent lineage established. Manuscript Introduction cites periodate/nucleoside chemistry predecessors and compares2OMe-seq/RiboMeth-seq, but conceptual comparison is not derivation of their library components. Do not infer family inheritance from shared small-RNA adapters.
 
@@ -98,7 +98,7 @@ after oxidation and elimination without dephosphorylation. It supports
 showing a ligation junction for the selected retained Nm-ended class
 and a blocked 3′ phosphate on the shortened class. The model
 reaction uses a fluorescent validation adapter. The preparative
-adapter's identity and full order remain open.
+adapter is drawn as the inferred NEBNext 3′ SR adaptor (section below).
 [Published supplemental figures and notes](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM1_ESM.pdf)
 
 ## Untreated-input library
@@ -117,3 +117,31 @@ grouping remain open.
 ### Treated and untreated library inputs to the sequencer
 
 The associated manuscript, Nm-seq Methods, reports HiSeq 2500 cluster generation at 10 pM per sample with TruSeq Rapid PE Cluster, Rapid SBS and Multiplex Sequencing Primer kits. Both branches now show the physical transfer of the selected library. The diagram leaves template hybridization, primer loading and study pool membership unresolved. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712428/)
+
+## Inferred NEBNext small-RNA oligos (2026-12-20)
+
+🟡 Supplementary Protocol 1 step 19 names the NEBNext Small RNA Library
+Prep Set (E7330S) with an overnight 16 °C 3′ ligation. Its oligos are
+standard vendor chemistry. The NEB E7300 manual v5.0 (May 2018) oligo
+table (bundle `source_pdf_6eacc5a50f5893acd9df.pdf.txt`, lines 1170–1300)
+prints the shared SR oligos verbatim:
+
+| Oligo | Order |
+|---|---|
+| 3′ SR adaptor | `5′-rAppAGATCGGAAGAGCACACGTCT-NH2-3′` |
+| SR RT primer | `5′-AGACGTGTGCTCTTCCGATCT-3′` |
+| 5′ SR adaptor (RNA) | `5′-rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC-3′` |
+| SR primer | `5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG-s-A-3′` |
+| Index primers | `5′-CAAGCAGAAGACGGCATACGAGAT-[6-nt index]-GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T-3′` |
+
+Three study-specific observations support these as the drawn
+oligos. The manuscript's fluorescent ligation-assay adaptor has the same
+`rApp` 3′ SR body. The Read 1 trimming target
+`AGATCGGAAGAGCACACGTCTGAACTCCAGTCA` is the 3′ adaptor plus the index-primer
+arm. The Read 2 target is the exact reverse complement of SR primer plus
+5′ adaptor. The model therefore draws these adapters, the RT primer and
+both PCR primers as inferred through ligation, RT and PCR, in both the
+enriched and untreated-input libraries. The index member, cycle numbers and
+loaded sequencing primers are not reported. The 2018 corrigendum's
+mispriming concerns this original adapter set and does not change the
+drawn bases.

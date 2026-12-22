@@ -12,9 +12,60 @@ page 35) was also read to resolve column assignment and read directions. Tables
 and figures remain source originals, not inferred from scraper output.
 The full-bundle oligo scraper was run and its relevant hits checked against these
 locations. The main article institutional mirror returned HTTP 403 according to
-the retrieval manifest; its complete Methods have **not** been read in this pass.
-MOESM6 and the remainder of MOESM5 have not been comprehensively reviewed.
-This is not an exhaustive missing-information audit or a complete protocol model.
+the retrieval manifest. On 2026-12-20 the version of record was downloaded from
+nature.com through institutional access (`nbt.3973_published.pdf`, 21 pages) and
+its main text and Online Methods were read (see "Version-of-record review" below).
+Supplementary Table 8 was also read. Table 1 was used only as the barcode dictionary.
+This is not an exhaustive missing-information audit.
+
+## Version-of-record review (2026-12-20)
+
+Sources: nature.com PDF of Peterson et al. 2017 (main text lines 30–60; Online
+Methods "Antibody DNA barcode conjugations" 1043–1062, "REAP-seq assay" 1181–1234,
+blocking-buffer experiment 1340–1355); MOESM5 Supplementary Discussion 1–34,
+Figs. 2–3, Tables 6–8; 10x CG00026 Rev B Steps 2, 4 and 5.
+
+- 🟢 Online Methods: the label is a 5′-aminated 65–66 nt oligo, Nextera Read 1
+  (33 bp) + 8 bp antibody barcode + 24–25 bp poly(dA) "that binds to the poly(dT)
+  primer on the bead". The main text says the same. **Correction:** an earlier pass
+  recorded a published poly(dT)-label discrepancy from the UCSF mirror. The version of
+  record does not print it, and the mirror can no longer be checked (HTTP 403). The
+  discrepancy has been withdrawn from the page.
+- 🟢 Supplementary Discussion: bead oligo = 14 bp cell barcode, 10 bp UMI, 30 bp
+  oligo-dT and PCR/sequencing primers. Poly(dT) primes both mRNA and the label. Reverse
+  transcriptase extends the primed label, giving a ~155 bp dsDNA product that carries the
+  antibody barcode, cell barcode, UMI and two primer sequences.
+- 🟢 Online Methods: Exonuclease I removes unbound single-stranded cell-barcode
+  oligos (~114 bp) and free labels (~65–66 bp).
+- 🟢 Supplementary Table 7 fixes the library order: P5–sample index–Nextera Read 1–Ab
+  barcode–oligo dA (25)–UMI–TruSeq Read 2 (34)–10x barcode (14)–P7 (24). 🟢 Supplementary
+  Table 8, a bead-mimic RT primer for bulk tests, prints
+  `5′-CAAGCAGAAGACGGCATACGAGAT-N70X-GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT-N10-T22VN-3′`.
+  🟡 The model therefore draws the v1 bead primer as P7–cell barcode–TruSeq Read 2–UMI–oligo-dT.
+  CG00026 Rev B lists the same components. Their bases are standard Illumina sequences
+  and are inferred.
+- 🟡 GEM copying in the graph: bead oligo-dT anneals to the label poly(dA) and is
+  extended through the antibody barcode and Nextera arm. The label 3′ end is drawn
+  unextended because the source does not state whether it is extended.
+- 🟢 Protein PCR: KAPA HiFi HotStart, three primers (P7, P5 and P5–sample index–part of
+  Nextera Read 1), each at 0.3 µM, 18 cycles; ~185 bp product. 🟡 The indexed P5 primer anneals with
+  its 20 Nextera bases to the copied arm on the bead strand.
+- **Published discrepancy (P7 orientation).** Table 6 prints P7 as
+  `ATCTCGTATGCCGTCTTCTGCTTG`. That sequence is identical to the 3′ end of the indexed
+  copy and cannot prime either strand. Table 8 prints `CAAGCAGAAGACGGCATACGAGAT`
+  (labelled "P7 (rev comp)"). The model uses the CAAG… orientation and marks it inferred.
+- **Published discrepancy (oligo-dT length).** The Supplementary Discussion gives a
+  30 bp bead oligo-dT, while Table 7 shows a 25 bp oligo dA. The Methods give a ~185 bp
+  library, which matches 25. The model draws 25; the true length is unresolved.
+- 🟡 RNA library: Online Methods run the v1 kit "according to manufacturer's protocol";
+  Supplementary Fig. 3 states that all downstream RNA steps are standard v1. Under the
+  2026-12-20 standard-vendor-chemistry rule the v1 guide (CG00026 Rev B) supplies the
+  library order (Step 5: P5, sample index and Read 1 added in library construction; P7,
+  Read 2 and barcode from the bead). It also supplies standard Illumina primers and the
+  required cycles (Read 1 98, i7 14, i5 8, Read 2 10). The matched archive SRR5758365
+  stores 98 bases. The v1 kit's adaptor, cDNA primer mix and SI-PCR oligos are not printed,
+  so those geometries stay unavailable. The study's sample index is not reported and
+  stays a placeholder.
 
 ## Published chemistry
 
@@ -160,7 +211,7 @@ detected. The exact protein PCR primer polarity, 10x v1 RNA-library
 steps and complete library history remain open.
 [Published PDF, Online Methods p. 6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6)
 
-The historical CG000026 Rev B §4.3 places two successive incubations on the same cDNA preparation: end repair followed by A-tailing, with polymerase stock supplied once. The graph shows these as inferred v1 operations following the retained post-shearing fraction. Native study adapter ligation, oligo contacts and the rest of the RNA route remain open.
+The historical CG000026 Rev B §4.3 places two successive incubations on the same cDNA preparation: end repair followed by A-tailing, with polymerase stock supplied once. The graph shows these as inferred v1 operations following the retained post-shearing fraction. The v1 adaptor and SI-PCR oligos are not printed, so those contacts stay unavailable; the final library order is modelled from CG00026 Rev B Step 5.
 
 ## Source follow-up
 
@@ -170,9 +221,11 @@ GEO identifies GSM2685243 as the PBMC protein sample. Its run SRR5758370 is depo
 
 ## Native cell-to-SPRI handoff
 
-The published REAP-seq assay washes DNA-barcoded antibody-labeled cells before Chromium 3′ v1 processing. The first 0.6× SPRI step retains longer RNA-derived cDNA on beads and saves the short reporter-containing supernatant for a separate recovery. The native GEM product geometry and complete RNA-library finishing remain open. [Published REAP-seq article and Online Methods, pp. 1 and 5–6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf)
+The published REAP-seq assay washes DNA-barcoded antibody-labeled cells before Chromium 3′ v1 processing. The first 0.6× SPRI step retains longer RNA-derived cDNA on beads and saves the short reporter-containing supernatant for a separate recovery. The 2026-12-20 version-of-record review (above) now models the GEM copying step and the standard v1 RNA library. [Published REAP-seq article and Online Methods, pp. 1 and 5–6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf)
 
-The [published Online Methods, Antibody DNA barcode conjugations](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6) print a poly(dT) reporter tail paired with a bead poly(dT) primer. Published Supplementary Methods, Overview and Fig. 2, identify the reporter tail as poly(dA). The model uses the supplement’s complementary reporter and bead primer.
+The version-of-record Online Methods ("Antibody DNA barcode conjugations") describe a
+24–25 bp poly(dA) label tail that binds the bead poly(dT) primer, in agreement with the
+supplement. The poly(dT)-label discrepancy recorded earlier has been withdrawn (see above).
 
 ## Matched PBMC protein and mRNA archives
 

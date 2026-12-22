@@ -1,11 +1,12 @@
 """Source-owned AlkAniline cleavage selection; historical kit geometry stays explicit."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 import illumina as il
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
-from protocol_model import molecule, role
+from protocol_model import role
+import seqprimers as sp
 
 TITLE = 'AlkAniline-Seq — positive selection of modification-derived RNA cleavage'
 NOTES = '01_alkaniline_seq.html'
@@ -13,44 +14,46 @@ METHOD_SOURCE = "https://doi.org/10.1016/bs.mie.2021.06.001"
 KIT_SOURCE = "https://s3.amazonaws.com/pr-journal/77pfw26.pdf"
 SUPPLEMENT = "https://www.lafontainelab.com/wp-content/uploads/Marchand2018Supplemental.pdf"
 RUN_AUTHORITY = "Marchand et al. (2018), Supporting Information, p. 2, lines 35–53"
-KIT_AUTHORITY = "Marchand et al. 2021 §5.4; NEB E7300S/L vendor manual v5.0 (May 2018), pp. 18–20"
+KIT_AUTHORITY = "NEB E7300S/L vendor manual v5.0 (May 2018), pp. 6–9, 18–20; Marchand et al. 2021 §5.4"
 SOURCE = (
     '<a href="https://doi.org/10.1002/anie.201810946">Marchand et al. (2018)</a>, Figure 1. '
     f'<a href="{SUPPLEMENT}">Published Supporting Information</a>, p. 2. '
     f'<a href="{METHOD_SOURCE}">Marchand et al. (2021)</a>, §5.4. '
-    f'<a href="{KIT_SOURCE}">NEB E7300 v5.0 (May 2018)</a>, pp. 18–20.'
+    f'<a href="{KIT_SOURCE}">NEB E7300 v5.0 (May 2018)</a>, pp. 6–9, 18–20.'
 )
-SUMMARY = 'Alkaline treatment creates abasic sites at susceptible RNA modifications; background dephosphorylation precedes aniline cleavage, whose new 5′ phosphates select RNA beginning at N+1 for library conversion.'
 CAVEAT = (
-    "Figure 1 of the 2018 article establishes selective 5′ attachment at N+1. "
-    "The authors’ detailed 2021 protocol and a 2018 NEB kit manual support the inferred "
-    "3′ adapter and RT-primer body and the order of the library steps. The original "
-    "Supporting Information specifies NEB E7330S or an Illumina equivalent. The kit branch "
-    "for the depicted RNA sample, its actual 5′ adapter, and its PCR primers remain open."
+    "The published Supporting Information names E7330S or an Illumina equivalent. "
+    "The diagram represents the inferred NEBNext branch, using the contemporaneous E7300 companion "
+    "kit's oligo table and the authors' later NEBNext workflow. "
+    "The Supporting Information (p. 2) does not report which kit each sample used, which of the "
+    "48 NEBNext i7 index primers it carried, or the sequencing primer loaded on the instrument."
 )
 RNA = role("RNA starting at N+1")
+CDNA = role("cDNA beginning at N+1")
 BACKGROUND = role("RNA without a newly exposed 5′ phosphate")
-ADAPTER_5 = role("Historical 5′ RNA adapter; body open")
+ADAPTER_5_DNA = "GTTCAGAGTTCTACAGTCCGACGATC"
+ADAPTER_5 = Segment("NEBNext 5′ SR RNA adapter", ADAPTER_5_DNA.replace("T", "U"), inferred=True)
 ADAPTER_3 = Segment("NEBNext 3′ SR adapter", "AGATCGGAAGAGCACACGTCT", inferred=True)
-RT_PRIMER = Segment("NEBNext SR RT primer", revcomp(ADAPTER_3.top), inferred=True)
-FINAL_LIBRARY = Construct([
-    role("Historical Illumina left library end"),
-    role("cDNA beginning at N+1"),
-    ADAPTER_3,
-    role("Historical index and outer PCR end"),
-], name="AlkAniline source-qualified library endpoint")
-FINAL_CAPTION = 'The informative read 5′ coordinate is one nucleotide downstream of the susceptible position.'
-SEQ_PRIMERS = ()
-READ_LENGTHS = {'Read 1': 50}
-SEQUENCING_INTRO = (
-    'Read 1 starts at N+1, the first nucleotide of the selected downstream RNA fragment. '
-    'The study maps reads end to end and counts those 5′ starts as evidence of cleavage at N.'
-)
-SEQUENCING_ENDING = SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE = (
-    'The Supporting Information reports single-end 50-base reads on HiSeq 1000 or MiSeq. '
-    'The instrument for the illustrated sample, loaded primer and index read remain unassigned.'
-)
+RT_PRIMER = Segment("NEBNext SR RT primer", "AGACGTGTGCTCTTCCGATCT", inferred=True)
+FORWARD_FOOTPRINT = ADAPTER_5_DNA[:21]
+SAMPLE_INDEX = Segment("i7 sample index", "N" * 6, "cbc", inferred=True, placeholder=True,
+                       feature=feature("alkaniline.nebnext.sample_index", "sample_index", "fixed"))
+SR_PRIMER = Construct((
+    Segment("P5", il.P5, "p5", inferred=True),
+    Segment("SR primer footprint", FORWARD_FOOTPRINT, inferred=True,
+            note="The terminal internucleotide bond is phosphorothioate."),
+), name="NEBNext SR PCR primer")
+INDEX_PRIMER = Construct((
+    Segment("P7", il.P7, "p7", inferred=True),
+    SAMPLE_INDEX,
+    Segment("Index PCR primer arm", il.TRUSEQ_READ2, "r2", inferred=True,
+            note="The terminal internucleotide bond is phosphorothioate."),
+), name="NEBNext index PCR primer family")
+READ_PRIMER = sp.custom("Read 1", "Inferred insert-adjacent 5′ SR contact", ADAPTER_5_DNA,
+                        KIT_AUTHORITY, "Neither the study nor the NEB E7300 manual prints the loaded Read 1 "
+                        "sequencing primer; the contact shown is the 5′ SR adapter copy it must anneal to.")
+READ_LENGTHS = {"Read 1": 50}
+
 
 def _rna(label, parts, *, mod5='', mod3=''):
     scene = Scene()
@@ -72,7 +75,7 @@ def selective_five_prime_geometry(*templates):
     ends = _rna("Cleavage product at N+1 bearing the 3′ adapter", [RNA, ADAPTER_3],
                 mod5="P", mod3="NH2")
     ends.strand("5′ adapter", [ADAPTER_5], mod3="OH",
-                label="Ligating terminus of the historical 5′ adapter")
+                label="Inferred NEBNext 5′ SR RNA adapter")
     ends.ligation_end("RNA", RNA.name, kind="single-strand", polarity="5-prime",
                       owner="substrate", text="New 5′ phosphate")
     ends.ligation_end("5′ adapter", ADAPTER_5.name, kind="single-strand",
@@ -107,7 +110,11 @@ def adapter_state(*, primed=False, five_prime=False):
 def oligos():
     return (
         "Inferred NEBNext 3′ SR adapter — 5′-rApp" + ADAPTER_3.top + "-NH2-3′",
+        "Inferred NEBNext 5′ SR adapter — 5′-" + "".join("r" + base for base in ADAPTER_5.top) + "-3′",
         "Inferred NEBNext SR RT primer — 5′-" + RT_PRIMER.top + "-3′",
+        "Inferred NEBNext SR PCR primer — 5′-" + SR_PRIMER.top()[:-1] + "*" + SR_PRIMER.top()[-1] + "-3′",
+        "Inferred NEBNext index PCR primer family — 5′-" + INDEX_PRIMER.top()[:-1] + "*" + INDEX_PRIMER.top()[-1] + "-3′",
+        "Each * marks a phosphorothioate bond. NNNNNN represents one fixed i7 member per sample.",
     )
 
 
@@ -120,7 +127,8 @@ def protocol_graph():
         state=_rna('alkali-treated RNA', [role('RNA fragments containing abasic positions')]))
     g.react('hydrolyse', 'Partially hydrolyse RNA and generate modification-derived abasic sites', StepKind.CHEMICAL_CONVERSION,
         ((start, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (fragmented,))
-    phosphatase = g.input('phosphatase', 'alkaline phosphatase (Figure 1a; exact historical preparation unassigned)', MaterialKind.CATALYST)
+    phosphatase = g.input('phosphatase', 'NEB Antarctic Phosphatase', MaterialKind.CATALYST,
+                          source="Published Supporting Information, p. 2, extensive dephosphorylation")
     reset = g.product('dephosphorylated', 'RNA fragments reset to 5′-OH/3′-OH ends', MaterialKind.MOLECULAR,
         state=_rna('background-dephosphorylated RNA', [role('RNA with abasic positions')], mod5='OH', mod3='OH'))
     g.react('dephosphorylate', 'Remove pre-existing 5′ and 3′ phosphates', StepKind.DEPHOSPHORYLATION,
@@ -133,7 +141,8 @@ def protocol_graph():
     g.react('aniline', 'Cleave abasic sites and expose the N+1 fragment 5′ phosphate', StepKind.CHEMICAL_CONVERSION,
         ((reset, InputRole.TEMPLATE), (aniline, InputRole.CONDITION)), (downstream, other))
     adapter3 = g.input("adapter3", "Inferred NEBNext 3′ SR adapter, 5′ rApp and 3′ amine",
-                       MaterialKind.ADAPTER, inferred=True, source=KIT_AUTHORITY)
+                       MaterialKind.ADAPTER, inferred=True, source=KIT_AUTHORITY,
+                       state=_rna("NEBNext 3′ SR adapter", [ADAPTER_3], mod5="rApp", mod3="NH2"))
     ligase3 = g.input("ligase3", "NEBNext 3′ ligation enzyme mix", MaterialKind.CATALYST)
     ligated3 = g.product("ligated3", "3′-adapted RNA and co-present adapter material",
                          MaterialKind.MOLECULAR, state=adapter_state())
@@ -148,7 +157,9 @@ def protocol_graph():
     g.react("prime", "INFERRED — anneal RT primer and block excess 3′ adapter", StepKind.HYBRIDIZATION,
             ((ligated3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)), (primed,),
             source=KIT_AUTHORITY)
-    adapter5 = g.input("adapter5", "Historical 5′ RNA adapter, ordered sequence open", MaterialKind.ADAPTER)
+    adapter5 = g.input("adapter5", "Inferred NEBNext 5′ SR RNA adapter", MaterialKind.ADAPTER,
+                       state=_rna("NEBNext 5′ SR RNA adapter", [ADAPTER_5], mod3="OH"),
+                       source=KIT_AUTHORITY, inferred=True)
     ligase5 = g.input("ligase5", "NEBNext 5′ ligation enzyme mix", MaterialKind.CATALYST)
     ligated = g.product("selected_rna", "Primer-bound RNA carrying both adapters", MaterialKind.MOLECULAR,
                         state=adapter_state(primed=True, five_prime=True))
@@ -160,34 +171,51 @@ def protocol_graph():
     g.mark_terminal(Terminal(other_ligation.id, Disposition.UNRESOLVED,
                              "Background molecules can remain in the tube. Failure to acquire the 5′ adapter "
                              "does not establish physical removal."))
-    rt = g.input("rt_enzyme", "NEBNext kit reverse transcriptase, exact 2018 formulation open",
+    rt = g.input("rt_enzyme", "NEBNext kit ProtoScript II reverse transcriptase",
                  MaterialKind.CATALYST)
+    adapted_rna = ligated.state.strands["RNA"]
+    first_strand = Construct((
+        ligated.state.strands["retained primer"].segs[0],
+        CDNA,
+        Segment("Copy of 5′ SR RNA adapter", revcomp(adapted_rna.segs[0].top), inferred=True),
+    ), name="Inferred cleavage-selected first-strand cDNA")
+    cdna_state = Scene()
+    cdna_state.strand("first strand", list(first_strand), label=first_strand.name)
+    cdna_state.strand("adapted RNA", adapted_rna.segs, mod3=adapted_rna.mod3,
+                      label="RNA template in the same RT mixture")
     cdna = g.product("cdna", "Cleavage-selected first-strand cDNA", MaterialKind.MOLECULAR,
-                     state=molecule("cDNA strand entering amplification", (
-                         RT_PRIMER, role("Cleavage-selected cDNA"), role("Copy of 5′ RNA adapter"))))
+                     state=cdna_state, inferred=True)
     g.react("rt", "INFERRED — extend the retained adapter-bound RT primer",
             StepKind.REVERSE_TRANSCRIPTION,
             ((ligated, InputRole.TEMPLATE), (ligated, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)),
             (cdna,), source=KIT_AUTHORITY)
-    template = Construct((
-        RT_PRIMER,
-        role("Cleavage-selected cDNA"),
-        Segment("Copy of reference NEBNext 5′ SR adapter",
-                revcomp(il.TRUSEQ_SMALL_RNA_RA5), inferred=True),
-    ), name="cDNA from the NEB E7300 v5.0 reference 5′ adapter")
-    anneal = il.TRUSEQ_SMALL_RNA_RA5[:21]
-    sr_primer = Construct((Segment("NEBNext SR primer P5 arm", il.P5, inferred=True),
-                           Segment("NEBNext SR primer 3′ end", anneal, inferred=True,
-                                   note="Terminal phosphorothioate bond in vendor order")))
-    copy = PrimerExtension(template, sr_primer, len(anneal),
-                           "The SR primer printed in the NEB v5.0 reference can copy through the RNA-derived interval "
-                           "if the study used the reference 5′ adapter and reverse transcription "
-                           "copied that adapter interval.")
-    g.annotate(DetailView(cdna.id, "INFERRED — SR primer contact for the kit reference",
-                          copy.statement, state=copy))
-    forward = g.input('library_forward', 'historical library forward primer; identity unassigned', MaterialKind.OLIGO)
-    reverse = g.input('library_reverse', 'historical library opposite-end primer; identity unassigned', MaterialKind.OLIGO)
-    pcr_source = KIT_AUTHORITY + ", §5.1 amplification setup (kit reference)"
+    forward = g.input("library_forward", "Inferred NEBNext SR PCR primer", MaterialKind.OLIGO,
+                      state=SR_PRIMER, inferred=True, source=KIT_AUTHORITY)
+    reverse = g.input("library_reverse", "Inferred NEBNext index PCR primer family", MaterialKind.OLIGO,
+                      state=INDEX_PRIMER, inferred=True, source=KIT_AUTHORITY)
+    pcr_source = KIT_AUTHORITY + ", section 5.1 amplification setup (kit branch)"
+    forward_copy = PrimerExtension(
+        first_strand, SR_PRIMER, len(FORWARD_FOOTPRINT),
+        "The SR primer supplies P5 and copies the remainder of the 5′ adapter, the selected "
+        "RNA-derived interval, and the SR RT-primer interval.",
+    )
+    indexed_copy = PrimerExtension(
+        forward_copy.product("SR-primer daughter"), INDEX_PRIMER, len(RT_PRIMER.top),
+        "The index primer binds the copied RT-primer interval and supplies the i7 index and P7.",
+    )
+    final_library = Construct((
+        SR_PRIMER.segments[0],
+        Segment("5′ SR adapter copy", ADAPTER_5_DNA, "r1", inferred=True),
+        CDNA,
+        ADAPTER_3,
+        Segment("Index primer extension", revcomp(il.TRUSEQ_READ2[:-len(RT_PRIMER.top)]),
+                "r2", inferred=True),
+        SAMPLE_INDEX,
+        Segment("P7 copy", revcomp(il.P7), "p7", inferred=True),
+    ), name="Inferred AlkAniline-seq NEBNext library")
+    indexed_daughter = indexed_copy.product("Index-primer daughter")
+    if Construct(complement_segments(indexed_daughter.segments)).top().upper() != final_library.top().upper():
+        raise ValueError("The indexed copy must reproduce the selected library")
     mix = g.input('library_pcr_mix', 'Reference LongAmp Taq 2× Master Mix',
                   MaterialKind.MOLECULAR, inferred=True, source=pcr_source)
     pol = g.product('library_polymerase', 'Polymerase role in the reference master mix',
@@ -199,24 +227,46 @@ def protocol_graph():
             changes_molecule=False, source=pcr_source)
     water = g.input('library_pcr_water', 'Water added separately in the kit reference',
                     MaterialKind.CONDITION, inferred=True, source=pcr_source)
-    library = g.product('library', 'AlkAniline dsDNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    library_state = Scene.duplex(final_library.segments, label=final_library.name,
+                                 unpaired=(CDNA.name + "'",))
+    library = g.product('library', 'AlkAniline dsDNA library', MaterialKind.LIBRARY,
+                        state=library_state, inferred=True)
     g.react('library_pcr', 'Amplify cleavage-selected cDNA into the source dsDNA library', StepKind.PCR,
         ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
          (components, InputRole.STRUCTURAL), (water, InputRole.CONDITION)),
-        (library,), geometry=PCRGeometry.unavailable(cdna.state, reason=
-            'The shown precursor includes the RT-primer region. Actual 2018 PCR primer sequences and first-copy pairing remain open.'))
+        (library,), geometry=StrandPCRGeometry(
+            cdna.state, (PCRStrandContact("first strand", "library_forward", SR_PRIMER,
+                                        len(FORWARD_FOOTPRINT)),),
+            "The SR primer binds first-strand cDNA. Its daughter provides the indexing-primer contact."),
+        source=pcr_source)
+    g.annotate(DetailView("library_pcr", "SR primer contact on first-strand cDNA",
+                          forward_copy.statement, state=forward_copy))
+    g.annotate(DetailView("library_pcr", "Index primer contact on the SR-primer daughter",
+                          indexed_copy.statement, state=indexed_copy))
     g.declare_reviewed_scope((mix.id, 'library_mix_inventory', water.id), pcr_source)
+    peers = g.input("peer_libraries", "Other libraries in the reported multiplexed pool",
+                    MaterialKind.LIBRARY, source=RUN_AUTHORITY)
+    pool = g.product("multiplexed_library", "Multiplexed pool carrying the selected library",
+                     MaterialKind.LIBRARY, state=library_state, inferred=True)
+    g.react("pool_libraries", "Pool the indexed libraries for multiplexed sequencing", StepKind.POOL,
+            ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pool,),
+            changes_molecule=False, source=RUN_AUTHORITY)
     instrument = g.input('instrument', 'Illumina HiSeq 1000 or MiSeq',
                          MaterialKind.CONDITION, source=RUN_AUTHORITY)
     loaded = g.product('loaded_library', 'Derived DNA library submitted for sequencing',
-                       MaterialKind.LIBRARY, state=library.state)
+                       MaterialKind.LIBRARY, state=pool.state)
     g.react('load_library', 'Submit the recovered library to single-end sequencing',
-            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
             (loaded,), changes_molecule=False, source=RUN_AUTHORITY)
-    g.declare_reviewed_scope((instrument.id, 'load_library', loaded.id), RUN_AUTHORITY)
-    g.sequence(loaded, SequencingPlan(library=loaded.state, acquired_roles=('Read 1',),
-        read_lengths=READ_LENGTHS, read_uses={'Read 1': 'Count mapped fragment starts'},
-        limitation=SEQUENCING_UNAVAILABLE))
+    g.declare_reviewed_scope((peers.id, "pool_libraries", pool.id, instrument.id, 'load_library', loaded.id),
+                             RUN_AUTHORITY)
+    g.sequence(loaded, SequencingPlan(
+        library=final_library, primers=(READ_PRIMER,), acquired_roles=("Read 1",),
+        read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
+        limitation="The study reports 50-base single-end sequencing on HiSeq 1000 or MiSeq. "
+                   "The sequence diagram shows the named NEBNext branch. The study does not report "
+                   "which instrument or i7 index primer each sample used, the loaded Read 1 primer "
+                   "or whether an index read was acquired."))
     g.declare_reviewed_scope(('input','alkaline_condition','hydrolyse','phosphatase','dephosphorylate',
         'aniline_condition','aniline','adapter5','adapter3','ligase3','ligate3','ligated3','rt_primer','prime','primed','ligase5','ligate','rt_enzyme','rt',
         'library_forward','library_reverse','library_polymerase','library_pcr','library'), SOURCE)

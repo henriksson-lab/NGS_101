@@ -11,17 +11,17 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True,state=state)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,*,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+    def clean(self,key,label,extra=(),*,state=None):
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 def unknown_scene():
@@ -124,15 +124,20 @@ def protocol_graph():
             k=fate+'_'+locus.lower();b.x=x
             primers=[b.stock(k+'_'+end,'Actual '+name,K.OLIGO,R.STRUCTURAL,state=oligo(name)) for end,name in [('fw','2B_'+locus+'_Fw'),('rv','2B_'+locus+'_Rv_all')]]
             supplies=(b.stock(k+'_pol','Actual PCR polymerase functional allocation; identity/dose/packaging unassigned'),b.stock(k+'_supplies','Actual PCR nucleotide/buffer supplies aggregate; identities/packaging unassigned',K.MOLECULAR,R.STRUCTURAL))
-            b.op(k+'_pcr','Separate '+fate+' BC_'+locus+' PCR; plate-specific six-base index',S.PCR,tuple(primers)+supplies,geometry=reporter_pcr_geometry(locus))
+            b.op(k+'_pcr','Separate '+fate+' BC_'+locus+' PCR; plate-specific six-base index',
+                 S.PCR,tuple(primers)+supplies,geometry=reporter_pcr_geometry(locus),
+                 state=amplicon_scene((locus,)))
             b.split(k+'_pool_select','Actual equimolar contribution selected from this PCR','Selected PCR pool contribution','Untransferred PCR stock');products.append(b.x)
-    pool=g.product('amplicon_pool','Actual equimolar pool of four input/IP UP/DN PCR contributions',K.MOLECULAR);g.react('equimolar_pool','Actual source equimolar PCR pooling',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
-    b.clean('gel','Source100–150bp agarose fraction; recovery/other molecular classes unassigned')
+    pool=g.product('amplicon_pool','Actual equimolar pool of four input/IP UP/DN PCR contributions',
+                   K.MOLECULAR,state=amplicon_scene(('UP','DN')))
+    g.react('equimolar_pool','Actual source equimolar PCR pooling',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
+    b.clean('gel','Source100–150bp agarose fraction; recovery/other molecular classes unassigned',
+            state=pool.state)
     b.split('master_select','Selected share for indexed sequencing masterpool','Selected sample pool contribution','Untransferred size-selected stock')
     other_pools = g.input('other_pools', 'Other indexed input and ChIP pool contributions; '
                           'sample identities, quantities and count unassigned', K.MOLECULAR)
     masterpool = g.product('masterpool_product', 'Combined indexed sequencing master pool',
-                           K.MOLECULAR)
+                           K.MOLECULAR, state=b.x.state)
     g.react('masterpool', 'Combine indexed contributions from multiple sample pools',
             S.POOL, ((b.x, R.TEMPLATE), (other_pools, R.TEMPLATE)), (masterpool,),
             changes_molecule=False, source='Published Figure 1B and Barcode data preprocessing.')
@@ -144,7 +149,7 @@ def protocol_graph():
     g.react('load','Supply the pooled library alongside the custom sequencing primers',
             S.GENERIC,((b.x,R.TEMPLATE),)+tuple(seq),(lib,),changes_molecule=False,
             source='Published ChIP and Barcode data preprocessing Methods')
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Source single-end >50bp; exact cycle count unassigned; primer contacts, index read-cycle allocation and whole allele remain unassembled. Computational six-index/20barcode extraction is not a physical trim.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Source single-end >50 bp. The custom primer contacts are inferred from the reported primer orders. Exact cycle counts, index acquisition and whole alleles remain open.'))
     declare_page_scope(g)
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Source-qualified partial graph; barcode identifies clone-linked protein/locus, not a cell or molecular deduplication UMI.'))
     g.add_source_item(SourceItem('run_scope','Source single-end >50bp; exact cycle count unassigned.','No invented integer cycle count or sequencing construct/landing proof.'))
@@ -167,6 +172,12 @@ def selftest():
     c('No early input/IP pooling',g.steps['input_deproteinize'].inputs[0].material,'input100')
     c('Only selected PCR contributions pooled',[x.material for x in g.steps['equimolar_pool'].inputs],[f+'_'+l+'_pool_select_selected'for f in ('input','ip')for l in ('up','dn')])
     c('Final loading has stock remainder','load_select_remainder'in g.terminals,True)
+    loaded = g.materials['library'].state
+    c('Both reporter ends survive pool selection and loading',
+      tuple((strand.segs[0].top, strand.segs[-1].top) for strand in loaded.strands.values()),
+      tuple((ORDERS[f'2B_{locus}_Fw'][:-len(ORDERS[f'2B_{locus}_Seq'])],
+             revcomp(ORDERS[f'2B_{locus}_Rv_all'].split('N' * 6)[0]))
+            for locus in ('UP', 'DN')))
     c('Custom primers are suffixes of actual forward orders',all(ORDERS['2B_'+x+'_Fw'].endswith(ORDERS['2B_'+x+'_Seq'])for x in ('UP','DN')),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'journal.pbio.2005542_supp_pbio.2005542.s012.xlsx'
     if have(c,Source(p,'https://doi.org/10.1371/journal.pbio.2005542.s012')):
@@ -218,11 +229,15 @@ def amplicon_parts(locus):
             Segment(locus+' P7-side boundary',revcomp(p7),inferred=True)]
 
 
-def amplicon_rows():
+def amplicon_scene(loci):
     sc=Scene()
-    for locus in ('UP','DN'):
+    for locus in loci:
         sc.strand(locus,amplicon_parts(locus),label='INFERRED BC_'+locus+' PCR')
-    return sc.rows()
+    return sc
+
+
+def amplicon_rows():
+    return amplicon_scene(('UP','DN')).rows()
 
 
 def read_binding_scene(locus):
@@ -233,6 +248,7 @@ def read_binding_scene(locus):
     sc.anneal('custom read',[Segment(locus+' supplied custom read primer',ORDERS['2B_'+locus+'_Seq'])],
               to='complement',pair=(locus+' supplied custom read primer',locus+" custom sequencing site'"),
               label='Source custom read primer')
+    sc.arrow('custom read', 'Read 1 enters the reporter')
     return sc
 
 
@@ -282,30 +298,31 @@ def render_page():
         head('Epi-Decoder'), '<div class="wrap" data-protocol-complete="true"><h1>Epi-Decoder</h1>',
         info('Korthout et al., <a href="https://doi.org/10.1371/journal.pbio.2005542">PLOS Biology (2018)</a>. '
              'The selected experiment measures protein association with the yeast HO/KanMX locus.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(readout, 'Single-end HiSeq 2500 or MiSeq. The analysis extracts '
-                           'a 20-base reporter barcode and a six-base sample index. '
-                           'The exact cycle count and separate index acquisition remain unassigned.'),
-        '<p>The input library measures each clone’s abundance. The TAP-ChIP library measures '
-        'the corresponding protein-associated reporter DNA. The analysis compares the two counts.</p>',
-        caveat('INFERRED — the supported local primer contacts describe the selected reporter '
-               'classes. Complete occupied amplicons, exact barcode members and read-cycle '
-               'positions remain unresolved.'),
         '<h2>How the reporter library is made</h2>',
         '<p>The open path traces the input UP reporter. Input DN and both TAP-ChIP '
         'reporter classes enter the pool as separate PCR contributions.</p>',
         protocol_graph_panels(graph, cls='long', collapse_precursors=True,
                               first_view=(('library', 'input_up_template'),)),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        *(panel(read_binding_scene(locus).rows(),
+                caption=f'INFERRED — {locus} reporter in the sequenced pool')
+          for locus in ('UP','DN')),
+        sp.read_spec_table(readout, 'Single-end HiSeq 2500 or MiSeq. The analysis extracts '
+                           'a 20-base reporter barcode and a six-base sample index. '
+                           'The exact cycle count and separate index acquisition remain unassigned.'),
+        '<p>The input library measures each clone’s abundance. The TAP-ChIP library measures '
+        'the corresponding protein-associated reporter DNA. The analysis compares the two counts.</p>',
+        caveat('Each source custom read primer is a complete suffix of its corresponding forward '
+               'PCR primer. The diagrams show the inferred contacts and the two primer-derived ends. '
+               'Complete genomic inserts and barcode members remain open.'),
+        '</section>',
         '<p><strong>Source wording.</strong> The Methods give 1% formaldehyde for the '
         'Fix Solution and specify adding one-tenth culture volume. The final concentration '
         'is unassigned here.</p>',
         *(f'<details><summary>{caption}</summary>{workflow_panel(workflow)}</details>'
           for caption, workflow in zip(captions, molecular_walkthroughs())),
-        '<details><summary>Published oligos and local custom read primer contacts</summary>',
-        '<p>Both custom read primers are complete suffixes of their respective forward '
-        'PCR primers. These contacts are shown on the intended PCR references.</p>',
-        *(panel(read_binding_scene(locus).rows(),
-                caption=f'INFERRED — {locus} reporter reference') for locus in ('UP','DN')),
+        '<details><summary>Published PCR and sequencing oligo orders</summary>',
         *(panel(oligo(name).rows(), caption=name) for name in ORDERS),
         '</details>',
         '<p><a href="01_epi-decoder.html">Research notes</a></p></div>',

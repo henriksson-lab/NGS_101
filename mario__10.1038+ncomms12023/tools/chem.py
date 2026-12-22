@@ -518,14 +518,17 @@ def protocol_graph():
     g.react("allocate_pcr_pilots", "Separate cycle-titration aliquots from production DNA",
             StepKind.SPLIT, ((surviving, InputRole.TEMPLATE),),
             (pilot_template, production_template), changes_molecule=False, source=amplification_source)
-    pilot_primers = g.input("pilot_pcr_primers", "Primer supply for pilot PCRs, orders unassigned",
-                            MaterialKind.MOLECULAR, source=amplification_source)
-    pilot_forward = g.product("pilot_pcr_forward", "Pilot forward-primer role", MaterialKind.OLIGO)
-    pilot_reverse = g.product("pilot_pcr_reverse", "Pilot reverse-primer role", MaterialKind.OLIGO)
+    pilot_primers = g.input("pilot_pcr_primers",
+                            "PE 1.0/2.0 primer supply for the pilot PCRs (inferred: the Methods name only these primers for this PCR)",
+                            MaterialKind.MOLECULAR, source=amplification_source, inferred=True)
+    pilot_forward = g.product("pilot_pcr_forward", "Pilot PE PCR Forward Primer 1.0", MaterialKind.OLIGO,
+                              state=mc.PE1, inferred=True)
+    pilot_reverse = g.product("pilot_pcr_reverse", "Pilot PE PCR Reverse Primer 2.0", MaterialKind.OLIGO,
+                              state=mc.PE2, inferred=True)
     g.react("pilot_primer_roles", "Identify primer roles for the pilot PCRs", StepKind.GENERIC,
             ((pilot_primers, InputRole.TEMPLATE),), (pilot_forward, pilot_reverse),
             changes_molecule=False, source=amplification_source)
-    pilot_polymerase = g.input("pilot_pcr_polymerase", "Pilot PCR polymerase, formulation unassigned",
+    pilot_polymerase = g.input("pilot_pcr_polymerase", "Pilot PCR polymerase (not named in the Methods)",
                                MaterialKind.CATALYST, source=amplification_source)
     pilot_products = g.product("pilot_pcr_products", "Amplified titration aliquots",
                                MaterialKind.QC)
@@ -535,8 +538,9 @@ def protocol_graph():
                            (pilot_reverse, InputRole.STRUCTURAL),
                            (pilot_polymerase, InputRole.CATALYST)), (pilot_products,),
             geometry=PCRGeometry.unavailable(
-                pilot_template.state, reason="The methods report pilot PCRs for titration. "
-                                             "Pilot reagent orders and native contacts remain open."),
+                pilot_template.state, reason="Same template class as the production PCR: DSN leaves a "
+                                             "single-stranded survivor population whose individual ends "
+                                             "the Methods do not characterise."),
             source=amplification_source)
     cycles = g.product("production_pcr_cycles", "Cycle count selected by the pilot PCRs",
                        MaterialKind.CONDITION)
@@ -553,7 +557,7 @@ def protocol_graph():
                   state=mc.PE1)
     pe2 = g.input("pe2", "Illumina PE PCR Reverse Primer 2.0", MaterialKind.OLIGO,
                   state=mc.PE2)
-    production_polymerase = g.input("production_pcr_polymerase", "Final PCR polymerase, formulation unassigned",
+    production_polymerase = g.input("production_pcr_polymerase", "Final PCR polymerase (not named in the Methods)",
                                     MaterialKind.CATALYST, source=amplification_source)
     g.declare_reviewed_scope((production_polymerase.id,), amplification_source)
     final_duplex = sequencing_duplex(final)
@@ -565,7 +569,10 @@ def protocol_graph():
              (pe2, InputRole.STRUCTURAL), (production_polymerase, InputRole.CATALYST),
              (cycles, InputRole.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(production_template.state,
-                reason="Actual post-DSN DNA population; source primers are explicit but native surviving strand pairing/ends are unassigned, not a reconstructed pre-DSN duplex."))
+                reason="PE 1.0 and PE 2.0 end in the DP5 and DP3 sequences, so they prime any survivor "
+                       "that kept both preamplification sites. DSN leaves a single-stranded survivor "
+                       "population; the Methods do not characterise which strand or ends each survivor "
+                       "keeps, so the template is not redrawn as the pre-DSN duplex."))
     cleanup=g.input("final_selection", "1.8×SPRI and gel selection250–550bp", MaterialKind.SELECTION)
     selected=g.product("selected_library", "size-selected ES-1 MARIO library", MaterialKind.LIBRARY,state=library.state)
     excluded=g.product("final_excluded", "SPRI supernatants/washes and non-excised gel material", MaterialKind.WASTE)
@@ -593,19 +600,26 @@ def protocol_graph():
                              source=acquisition_source)
         result = g.product(key+"_final_qc",description,MaterialKind.QC)
         if key == "qpcr":
-            forward = g.input("qpcr_forward", "Analytical forward primer role", MaterialKind.OLIGO,
-                              source=acquisition_source)
-            reverse = g.input("qpcr_reverse", "Analytical reverse primer role", MaterialKind.OLIGO,
-                              source=acquisition_source)
-            catalyst = g.input("qpcr_polymerase", "Analytical PCR polymerase role",
+            # The Methods do not name the qPCR kit. Library qPCR for Illumina libraries
+            # targets the P5/P7 ends; the KAPA pair is shown as standard vendor chemistry.
+            qpcr_p5, qpcr_p7 = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+            if not (mc.PE1.startswith(qpcr_p5) and mc.PE2.startswith(qpcr_p7)):
+                raise AssertionError("P5/P7 qPCR primers must match the PE primer 5' ends")
+            forward = g.input("qpcr_forward", "P5 library-qPCR primer (inferred; kit not named, KAPA sequence shown)",
+                              MaterialKind.OLIGO, state=Construct([Segment("P5 qPCR primer", qpcr_p5, inferred=True)]),
+                              source=acquisition_source + "; KAPA KR0405 primer sequences", inferred=True)
+            reverse = g.input("qpcr_reverse", "P7 library-qPCR primer (inferred; kit not named, KAPA sequence shown)",
+                              MaterialKind.OLIGO, state=Construct([Segment("P7 qPCR primer", qpcr_p7, inferred=True)]),
+                              source=acquisition_source + "; KAPA KR0405 primer sequences", inferred=True)
+            catalyst = g.input("qpcr_polymerase", "qPCR polymerase (not named in the Methods)",
                                MaterialKind.CATALYST, source=acquisition_source)
             g.react("qpcr_measure", "Amplify the separate library aliquot for quantification",
                     StepKind.PCR, ((aliquot, InputRole.TEMPLATE), (instrument, InputRole.CONDITION),
                                    (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                                    (catalyst, InputRole.CATALYST)), (result,),
                     geometry=PCRGeometry.unavailable(
-                        aliquot.state, reason="The source reports qPCR quantification. The exact "
-                        "analytical primer orders, assay stock and occupied sites remain open."),
+                        aliquot.state, reason="The source reports qPCR quantification without naming the kit; "
+                        "the P5/P7 primer pair is inferred standard library-qPCR chemistry."),
                     source=acquisition_source)
             g.declare_reviewed_scope((forward.id, reverse.id, catalyst.id), acquisition_source)
         else:

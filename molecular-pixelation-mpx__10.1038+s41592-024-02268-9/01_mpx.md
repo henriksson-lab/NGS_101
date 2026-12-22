@@ -80,5 +80,42 @@ protein barcode, then the 10-base UMI, 22 bases of BS1, 25 of UPI-A
 and 13 of BS2. The page labels this layout as an inference for the original
 paper. Exact original primer landings, sealed junctions and index
 acquisition remain open. The exact Pixelator 0.12.0 source was not located
-in the checked public release paths. No archived reads were sampled.
+in the checked public release paths in that pass.
+
+## Sequenced reporter and source-matched readback
+
+The published Table S5 A_GFP is the 42-base BS2 region. It carries the
+complete 22-base B-pixel binding arm at its 5′ end and the complete 22-base
+A-pixel primer contact at its 3′ end with two shared bases. A_GFP copies
+the 25-base A UPI and seals to the reporter’s phosphorylated BS1. In the
+second round, the extended reporter binds through BS2 and B_GFP copies
+four remaining B-arm bases and the 25-base B UPI before sealing. The
+inferred productive reporter retains the source CD274 example, UMI and
+3′ antibody attachment. It represents the supported join geometry within
+the reaction mixture. [Published Figure 1 and Table S5](https://www.nature.com/articles/s41592-024-02268-9)
+
+The P7 primer first copies the reporter’s AOC end. The P5 primer copies
+that opposite strand, which restores the complete Read 1 contact and
+produces the indexed duplex. The final library and bead-cleaned production
+view carry the same PCR-derived P5 and P7 ends.
+
+The author’s unstimulated PBMC dataset identifies two D21 samples from
+the publication and reports 44/78 acquisition plus eight cycles each for
+i7 and i5. The first 4,096 name-matched pairs from each sample reproduced
+the exact Read 1 BS2 prefix and both Read 2 binding motifs in 3,365 and
+3,402 pairs, respectively. Read 2 begins at the reverse complement of
+the protein barcode. Reads with the CD274 BC1 and both expected binding
+motifs occurred in each subset. Header calls were predominantly
+`TACAGACT+CCTACTGA` in Sample01 and `AGATACGG+AGAACGAG` in Sample02.
+The diagram represents Sample01 and shows the i7 sequence and the
+eight-base i5 region. The i5 header value is reported separately because
+its orientation relative to the ordered primer is unverified.
+[Published D21 PBMC dataset](https://software.pixelgen.com/datasets/1k-human-pbmcs-v1.0-immunology-I/)
+
+The linked UM00001 v1.01 vendor manual is readable in indexed publisher
+text, including its workflow and index table. The deposited index pairs
+are distinct from the kit presets in that table. The direct original
+PDF path returns 404. The main article and its own supplementary protocol
+govern the diagram’s experiment-specific reagents and cleanups.
+[Pixelgen UM00001 v1.01](https://www.pixelgen.com/wp-content/uploads/2023/11/um00001-mpx-user-manual-v1.01.pdf#page=7)
 [Pixelgen kit comparison](https://software.pixelgen.com/datasets/technote-mpx-v1-vs-v2/#sequencing)

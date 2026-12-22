@@ -39,7 +39,7 @@
 
 ## Open questions
 
-- The 10x CG000209 Rev F original was not read in this pass. Its gel-bead primer, barcoding polymerase and the SI-NA-X ATAC indexing structure (Supp. Table 1 row 34) remain role-level.
+- The parent ATAC library follows the exact cited CG000209 Rev F structure. Its actual Plate N Set A well and index members remain unresolved. The genotype bead-to-target register remains open.
 - The polymerase/master mix for the hemi-nested and indexing PCRs is not named in the inspected passage.
 - The multiplex-adapted route (P5/IS2 pre-amplification for 8 cycles, nested PCR reduced to 8 cycles, and a longer annealing time for the first 6 in-droplet cycles) is not drawn. Neither are GoT-ChA-ASAP (ADT spike-in) and the DOGMA-seq extension.
 
@@ -81,3 +81,30 @@ resuspension in water. The schematic carries those washed,
 DNA-bearing beads into on-bead indexing PCR and tracks the wash
 liquids separately.
 [Published GoT-ChA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11139586/)
+
+
+## Parent ATAC and targeted genotyping readouts
+
+The unmodified parent 10x continuation receives about 40 µL of the mixed
+eluate after the shared GEM reaction. The target-enrichment route uses
+the separate 5 µL aliquot. The 10x Rev F appendix, printed p. 50,
+shows the linear parent ATAC strand with a full bead-derived P5, a
+16-base cell barcode and both Nextera insert arms. The parent route tracks
+that specific fragment class within the mixed ATAC aliquot. In sample
+index PCR, the reverse Plate N Set A primer (PN-3000427) copies the linear
+strand. SI-PCR Primer B (PN-2000128) copies the new strand. The paired
+products retain the guide's complete P5 and P7 ends through the two
+SPRIselect fractions. The first supernatant is transferred and the
+second pellet releases the recovered indexed library.
+[10x CG000209 Rev F, §§4.1–4.2 and Appendix p. 50](https://assets.ctfassets.net/an68im79xiti/6Be7TWXkltEluNIaWgA0dj/37c815979660f6a718328d525914a5d5/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevF.pdf)
+
+The source assigns NovaSeq 6000 50/8/16/50 cycles to both preparations.
+The two parent ATAC insert reads measure fragments and i7 identifies the
+sample through Plate N Set A. The targeted library's reads cover the
+enriched locus and i7 comes from RPI-X. The i5 cell barcode joins the
+two results computationally. The targeted read-primer geometry remains
+open. For mitochondrial analyses, the study maps the parent ATAC reads
+to a nuclear-mitochondrial-sequence-masked human reference and calls
+mitochondrial variants from the aligned reads. Co-occurring mitochondrial
+variants can support imputation of missing targeted genotypes.
+[Published scATAC-seq with GoT-ChA and mitochondrial data preprocessing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11139586/)

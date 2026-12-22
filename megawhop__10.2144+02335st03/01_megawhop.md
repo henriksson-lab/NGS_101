@@ -30,3 +30,12 @@ determination. This clone-level check does not establish a pooled
 sequencing-library endpoint or verify the exact constructs represented
 by the current private model.
 [Original article, Non-Mutagenic PCR Library of GFP and Fig. 3](https://doi.org/10.2144/02335st03)
+
+## Publication review (2026-12-20)
+
+The defining BioTechniques article (doi:10.2144/02335st03) could not be fetched
+(HTTP 403; no open copy), so it is not on disk for re-reading. The pTD-tac
+predecessor (reference 6, PMC168288) is open in PMC but unread, and the GFPuv
+coding predecessor (doi:10.1038/nbt0396-315) is unread. The graph also lacks a
+constructed-DNA endpoint. This plasmid chemistry is outside the 2026-12-20 rule for
+standard vendor chemistry.

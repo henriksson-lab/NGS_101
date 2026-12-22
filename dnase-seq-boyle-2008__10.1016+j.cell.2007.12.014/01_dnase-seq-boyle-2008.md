@@ -261,3 +261,11 @@ genomic alignment tag reported for Solexa is a separate analytical
 length. The original acquisition cycles and native linker sealing states
 remain open. [Published supplemental data](https://ars.els-cdn.com/content/image/1-s2.0-S0092867407016133-mmc1.pdf),
 [MmeI cleavage positions](https://www.neb.com/en-fr/faqs/is-mmei-cutting-exact-or-is-the-spacing-variable)
+
+
+### Disabled-protocol re-enable pass, 2026-12-20
+
+The [Crawford et al. 2006b Methods](https://doi.org/10.1101/gr.4074106) were re-read from the PMC article page (PMC1356136). Nuclei were prepared and digested "as previously described (Crawford et al. 2004)"; the brief restatement gives NP40 lysis, DNase I titration for 10 min, EDTA stop, embedding in InCert agarose, LIDS washes, in-gel T4 DNA polymerase blunting, melting and phenol extraction. A blunt biotinylated MmeI linker was then ligated and MmeI left a 2-base overhang for an NN linker. Together with Boyle Supplemental Figure S11, this supports the drawn T4-blunted end and the two linker contacts as inferred geometry. The Solexa sample record GSM252783 delegates nuclei preparation and DNase digestion to Crawford 2006a, 2004 and 2006b. [Crawford 2004](https://pmc.ncbi.nlm.nih.gov/articles/PMC327130/) has so far been checked only at abstract level. [Crawford 2006a](https://pmc.ncbi.nlm.nih.gov/articles/PMC2698431/) has not been read. Neither is in the PMC open-access bucket, and the PMC host is in fetcher cool-down, so the nuclei-preparation and DNase-digestion step stays open and the protocol stays disabled. Both now have fetch rows in `catalogue/extra_sources.tsv`.
+
+The GSM252783 data table reports counts of 20-base tag sequences. No reviewed record gives the instrument cycle count, so the Solexa run-assignment hold is recorded as not applicable and the cycle count remains a stated read limitation. The page now shows the workflow before the sequencing readout and adds the completeness marker only when the graph is publishable.
+

@@ -71,3 +71,23 @@ exo-minus A-tailing. The reference workup uses 1.8× SPRI recovery after
 end repair and after A-tailing, 1.6× after ligation, and 1.0× after
 amplification. The eLife study leaves the use of Bowman's optional no-insert
 control, native spike timing and exact sample index open. [Bowman Additional file 2, library steps 1–4](https://pmc-oa-opendata.s3.amazonaws.com/PMC3711846.1/1471-2164-14-466-S2.pdf)
+
+## Spike-in timing, index and wash-buffer value (2026-12-21)
+
+The earlier hold covered the native control transfer and the selected
+sample index. This pass reread the published Methods (lines 349–355 and
+383–395), Supplementary file 5 and the Bowman et al. (2013) oligo table
+and workup (Additional files 1–2).
+
+- 🟡 Line 385 adds the same spike-in amount to every library, at 1/10,000
+  of the DNA recovered at 0 h. The synthetic 150 bp controls are
+  sequenced and mapped, so they must enter before adapter ligation. The
+  graph draws them pooled with the ChIP DNA before Bowman end polishing.
+  This is an inference; the polishing step makes the controls' original
+  end chemistry irrelevant.
+- 🟢 The Bowman PCR.1–6 family is printed. The six-base index member used
+  for this sample remains a read limitation, not a missing reaction.
+- 🔴 Published discrepancy, now declared on the page: the bead wash buffer
+  prints "500 M NaCl" (eLife v2 Methods and PDF p. 18). This value is
+  physically impossible, and the same paragraph prints its other salts in
+  mM. The model keeps the printed value unresolved.

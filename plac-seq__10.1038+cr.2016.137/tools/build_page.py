@@ -1,81 +1,85 @@
 #!/usr/bin/env python3
 """Build native PLAC-seq library workflow and paired-read interpretation."""
 from pathlib import Path
+from html import escape
 import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
-import seqprimers as sp
-from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_panel
-from page import head, info
-from protocol_views import HandoffSection, WorkflowSection, assemble_page
+from chemdraw import protocol_graph_panels
+from page import head, info, table
+from protocol_views import SequencingReadout, SourceRead
 
 OUT = HERE.parent / "plac-seq.html"
-
-
-def retained_route(graph):
-    states = graph.materials
-    start = states["digested"]
-    workflow = Workflow(MolecularState("MboI-cut ends in fixed mouse chromatin",
-                                       tuple(start.state.rows())), track_graph=False)
-    for endpoint, title, label, note in (
-        ("filled", "Fill the restriction ends", "Separate biotin-bearing ends",
-         "Fill-in incorporates biotin at each of the two ends before they join."),
-        ("contacts", "Join nearby ends in the nucleus", "Biotin-bearing contact junction",
-         "The two filled ends form the GATCGATC junction joining the two represented loci."),
-        ("chip", "Select antibody-associated chromatin", "Immunoprecipitated contacts",
-         "After shearing, immunoprecipitation enriches fragments associated with the selected protein or histone mark."),
-        ("enriched", "Retain the tagged junctions", "Biotin-enriched contact DNA",
-         "Reversal releases DNA from the recovered chromatin. Streptavidin retains the biotin-bearing fraction of that DNA."),
-        ("a_tailed", "Prepare the selected fragment ends", "Repaired DNA with opposed 3′ dA ends",
-         "End repair blunts the sheared fragment. A-tailing provides the two outer ligation ends."),
-        ("adapter_ready", "Ligate sequencing adapters", "Adapter-bearing contact DNA",
-         "The inherited procedure supports adapter ligation. The compatible dT interface is inferred."),
-        ("library_library", "Copy and recover the contact library", "Eluted contact sequencing library",
-         "Amplification copies the genomic junction and preserves the inferred dA/dT adapter interfaces."),
-    ):
-        workflow.react(title, states[endpoint].state.rows(), name=label, note=note)
-    return workflow_panel(workflow, cls="long")
 
 
 def render() -> str:
     spec = chem.SPEC
     graph = spec.protocol_graph()
-    plan, = graph.sequencing.values()
-    library = plan.library
-    unpaired = tuple(s.name + "'" for s in library if s.is_role_token())
-    reads = sp.read_spec_table(tuple(
-        sp.read_spec(role, "unassigned", "Genomic mate aligned independently before contact pairing",
-                     plan.read_uses[role])
-        for role in plan.acquired_roles
-    ), plan.limitation)
-    return assemble_page(graph, (
-        head(spec.TITLE), '<main class="wrap" data-protocol-complete="true">',
-        f'<h1>{spec.TITLE}</h1>', info(spec.SOURCE), info(spec.SUMMARY),
-        f'<p class="research-notes"><a href="{spec.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 and Read 2 start at opposite ends of one enriched contact '
-        'fragment. Each mate is aligned separately. The alignment pair links '
-        'the two genomic loci represented by the fragment.</p>',
-        reads,
-        panel(duplex_rows(library, label="library", unpaired=unpaired),
-              cls="long", caption="Inferred dA/dT interfaces flank the genomic contact. "
-                                  "Outer adapter sequences and index placement remain open."),
+    readout = SequencingReadout(
+        "sequenced_library",
+        caption=("INFERRED — amplified H3K27ac contact fragment with standard TruSeq single-index arms. "
+                 "The i7 bases and index width are unassigned."),
+        reads=(
+            SourceRead("Read 1", "Unassigned", "Genomic DNA from one end of the enriched contact fragment. "
+                       f'Nominal archive span {chem.NOMINAL_MATE_SPANS["Read 1"]} bases.', "include"),
+            SourceRead("Read 2", "Unassigned", "Genomic DNA from the opposite end of the same fragment. "
+                       f'Nominal archive span {chem.NOMINAL_MATE_SPANS["Read 2"]} bases.', "include"),
+        ),
+        after_html=(f'<p><a href="{chem.ARCHIVE_DESCRIPTOR}">{chem.ARCHIVE_RUN}</a> records two '
+                    'application reads starting at positions 1 and 102 in its nominal 201-base spot. '
+                    'NCBI identifies the two original compressed mate files. Stored read lengths average '
+                    '100.39 and 100.38 bases, with variation in both mates. The acquisition '
+                    'cycle settings and clipping history remain open. '
+                    f'<a href="{escape(chem.ORIGINAL_ARCHIVE)}">Original NCBI file inventory</a></p>'
+                    '<p>Downstream analysis aligns '
+                    'each mate independently and pairs uniquely mapped ends.</p>'),
+    )
+    return "\n".join([
+        head(spec.TITLE), '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true">',
+        f'<h1>{spec.TITLE}</h1>', info(spec.SOURCE),
+        f'<p class="research-notes"><a href="{spec.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         '<h2>From proximity ligation to a protein-anchored library</h2>',
-        retained_route(graph),
-        '<details><summary>Full contact preparation, controls and material outcomes</summary>',
-        WorkflowSection("Complete molecular preparation"),
-        '</details>',
-        '<details><summary>Source scope and contact-pair filtering</summary>',
-        '<p>The H3K27ac sample record confirms end repair, dA addition and Illumina adapter '
-        'ligation. The series identifies HiSeq 4000. '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2295898">Sample GSM2295898</a> · '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE86150">Series GSE86150</a></p>',
-        info(spec.FINAL_CAPTION), info(spec.CAVEAT), HandoffSection(),
+        '<p>The diagram follows the mouse F123 H3K27ac library deposited as '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2295898">GSM2295898</a>. '
+        'Biotin fill-in and proximity ligation create the GATCGATC contact in fixed nuclei. '
+        'After shearing, H3K27ac immunoprecipitation selects associated chromatin. '
+        'Streptavidin captures the biotin-bearing DNA recovered after crosslink reversal, extraction '
+        'and precipitation. On-bead end repair removes '
+        'biotin from unligated ends. dA-tailing, ligation of an inferred TruSeq-type indexed adapter and '
+        'P5/P7 PCR produce the contact copies. '
+        'The PCR solution leaves the T1 beads and passes through two AMPure recoveries before sequencing.</p>',
+        '<p>The extraction and precipitation follow published Data S1. The archived sample record '
+        'leaves open which of its two pre-capture purification routes was used.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, annotations=True, first_view=(
+            ("contacts", "nuclei"), ("sheared", "ligated_nuclei"), ("chip", "chip_input"),
+            ("purified_chip_dna", "chip"), ("enriched", "purified_chip_dna"),
+            ("end_repaired", "capture_workup_retained"), ("a_tailed", "end_repair_workup_retained"),
+            ("adapter_ready", "tailing_workup_retained"), ("library_amplified", "washed_contacts"),
+            ("amplicon_solution", "library_amplified"),
+            ("spri_rebound_library", "amplicon_solution"),
+            ("sequenced_library", "spri_rebound_library"),
+        )),
+        readout.render(graph),
+        '<details><summary>Adapter and PCR primer evidence</summary>',
+        info(spec.CAVEAT),
+        '<p>Data S1 reports a changed capture bead amount and a qPCR-chosen PCR cycle count. '
+        'Rao’s delegated PCR cites the Illumina Oligo Only guide 1003492 Rev. A. '
+        '<a href="https://doi.org/10.1038/nprot.2009.68">Hodges et al., Table 1</a> prints '
+        'the two named genomic DNA reference orders. Illumina’s February 2016 sequence guide '
+        'prints the same orders under its legacy, unindexed Genomic DNA kit.</p>',
+        table(("Reference primer", "5′ to 3′"), chem.REFERENCE_PCR_ORDERS.items()),
+        '<p>Primer 1.1 matches the February 2016 TruSeq LT universal adapter sequence. '
+        'Primer 2.1 shares 22 initial bases with the reverse complement of the Index 1 '
+        'adapter in that guide, then differs, so it cannot extend on an indexed adapter. '
+        'The schematic therefore draws the standard TruSeq indexed Y adapter with '
+        'TruSeq-compatible P5/P7 enrichment primers, marked inferred. The adapter stock, '
+        'sample index and primers used for this library remain open.</p>',
         '</details></main>',
-    ), collapse_detail_views=True)
+    ])
 
 
 if __name__ == "__main__":

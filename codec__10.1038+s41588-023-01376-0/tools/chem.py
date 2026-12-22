@@ -6,7 +6,7 @@ from dataclasses import replace
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from adapter_ligation import reported_adapter_end
@@ -18,7 +18,7 @@ from endprep import repair_and_dA_tail, dA_tailed_scene
 from protocol_model import role
 
 # Bae et al. 2023, Supplementary Table 5.  The paper publishes eight matched
-# sample-index sets; set 1 is the representative molecule drawn here.  The three Ns
+# matched index pairs in two groups; the oligos ending in -1 are the representative. The three Ns
 # are the per-molecule UMI, not an undisclosed sequence.
 UMI5_FEATURE = feature("codec_umi5","umi","random")
 UMI7_FEATURE = feature("codec_umi7","umi","random")
@@ -31,10 +31,19 @@ CODEC_ADAP5_1 = il.P5 + CODEC_SID5_1 + "T"
 CODEC_ADAP7_1 = il.P7 + CODEC_SID7_1 + "T"
 CODEC_LINKER_CORE_5 = "GCTAGACTCTGACGTGTTGATCCTCGAAGC"
 CODEC_LINKER_CORE_7 = revcomp(CODEC_LINKER_CORE_5)
+CODEC_SPACER_5 = "TTACATAGTTATCC"
+CODEC_SPACER_7 = "CAATCTATAAGTT"
 CODEC_BRID5_1 = (revcomp(CODEC_SID5_1) + "NNN" + revcomp(il.TRUSEQ_READ1)
-                 + "TTACATAGTTATCC" + CODEC_LINKER_CORE_5)
+                 + CODEC_SPACER_5 + CODEC_LINKER_CORE_5)
 CODEC_BRID7_1 = (revcomp(CODEC_SID7_1) + "NNN" + revcomp(il.TRUSEQ_READ2)
-                 + "CAATCTATAAGTT" + CODEC_LINKER_CORE_7)
+                 + CODEC_SPACER_7 + CODEC_LINKER_CORE_7)
+# Methods exception (5) names IDT xGen Library Amplification Primer Mix 1077677 without
+# printing its strands. The mix amplifies P5/P7-ended libraries; the standard Illumina
+# P5/P7 amplification primers are drawn as inferred vendor chemistry (2026-12-20 rule).
+XGEN_P5_PRIMER = Construct((Segment("P5 amplification primer", il.P5[:20], "p5", inferred=True),),
+                           name="Inferred xGen P5 amplification primer")
+XGEN_P7_PRIMER = Construct((Segment("P7 amplification primer", il.P7[:21], "p7", inferred=True),),
+                           name="Inferred xGen P7 amplification primer")
 
 def codec_oligos():
     """Copyable representative CODEC adapter set, preserving ordering modifications."""
@@ -79,32 +88,44 @@ def codec_final_library() -> Construct:
 
     The source establishes the outward read order on both sides of the central bridge:
     primer, 3-nt UMI, 18-nt matched sample index, terminal T, original-strand copy.
-    The bridge itself stays a role token because the figure does not print the extended
-    product as one contiguous strand; the four input oligos above remain fully exact.
+    The central bridge is computed, not printed: bridge7 (Read 2 complement, spacer7, core7)
+    continues by copying bridge5 across the paired core, giving spacer7 + core7 + the
+    reverse complement of spacer5 before the Read 1 site. Fig. 1b does not print the
+    extended product as one strand, so these bases are inferred.
     """
     # Preserve bridge7's printed SID7rc–NNN–Read2rc local region. Read2
     # extends toward its 5′ end and therefore reports the source SID7 in sense.
-    # This local orientation does not resolve global post-extension topology.
+    # Fig. 1b and Extended Data Fig. 1c use Table 5 colors: the top strand
+    # starts with purple P5 and orange SID5 and finishes at the teal P7 complement.
     library = Construct([
-        Segment("P7", il.P7, "p7"),
-        Segment("Crick-strand copy", "x" * 28, placeholder=True),
+        Segment("P5", il.P5, "p5"),
+        Segment("Outer P5-side ligation arm", CODEC_ADAP5_1[len(il.P5):]),
+        Segment("Original top strand region", "X" * 20, placeholder=True),
         Segment("adap7 terminal T complement", revcomp(CODEC_ADAP7_1[-1])),
         Segment("SID7 reverse complement", revcomp(CODEC_SID7_1), "cbc",
                 feature=SID7_FEATURE),
         Segment("Read 2 UMI", "N" * 3, "umi",
                 feature=UMI7_FEATURE,placeholder=True,length_bp=3),
         Segment("Read 2 primer site reverse complement", revcomp(il.TRUSEQ_READ2), "r2"),
-        Segment("CODEC bridge linker", "[CODEC bridge linker]", "me",
-                placeholder=True),
+        Segment("bridge7 spacer", CODEC_SPACER_7, inferred=True),
+        Segment("central bridge duplex (core7)", CODEC_LINKER_CORE_7, "me", inferred=True),
+        Segment("copied bridge5 spacer", revcomp(CODEC_SPACER_5), inferred=True),
         Segment("Read 1 primer site", il.TRUSEQ_READ1, "r1"),
         Segment("Read 1 UMI", "N" * 3, "umi",
                 feature=UMI5_FEATURE,placeholder=True,length_bp=3),
         Segment("SID5", CODEC_SID5_1, "cbc",
                 feature=SID5_FEATURE),
         Segment("adap5 terminal T", CODEC_ADAP5_1[-1]),
-        Segment("Watson-strand copy", "X" * 28, placeholder=True),
-        Segment("P5 reverse complement", il.P5_RC, "p5"),
+        Segment("Original bottom strand region", "x" * 20, placeholder=True),
+        Segment("Outer P7-side ligation arm complement", revcomp(CODEC_ADAP7_1[len(il.P7):])),
+        Segment("P7 reverse complement", il.P7_RC, "p7"),
     ], name="CODEC linked-duplex sequencing library")
+    top = library.top()
+    start, end = top.index(revcomp(il.TRUSEQ_READ2)), top.index(il.TRUSEQ_READ1) + len(il.TRUSEQ_READ1)
+    bridge7_tail = CODEC_BRID7_1[len(CODEC_SID7_1) + 3:]
+    bridge5_copy = revcomp(CODEC_BRID5_1[len(CODEC_SID5_1) + 3:-len(CODEC_LINKER_CORE_5)])
+    if top[start:end] != bridge7_tail + bridge5_copy:
+        raise ValueError("the central bridge must be bridge7 continued by a copy of bridge5")
     for role, sid in (("R1", CODEC_SID5_1), ("R2", CODEC_SID7_1)):
         prefix = "NNN" + sid + "T"
         landing = sp.locate(library, sp.TRUSEQ[role], n=len(prefix))
@@ -117,20 +138,15 @@ def _p(name: str, base: str, n: int, tag: str | None = None) -> Segment:
     return Segment(name, base * n, tag, placeholder=True)
 
 
-def codec_linked_duplex(adapted: Scene) -> Scene:
-    """One CODEC product containing readable copies of both original strands."""
-    watson, crick = (
+def codec_linked_duplex(adapted: Scene, reference: Construct) -> Construct:
+    """Carry both insert regions into the source-defined linear library reference."""
+    top, bottom = (
         next(seg for seg in adapted.strands[strand].segs if seg.name == "original genomic strand")
         for strand in ("P5-linked strand", "P7-linked strand")
     )
-    parts = [replace(watson, name="Watson copy"), _p("CODEC linkage", "L", 14, "me"),
-             replace(crick, name="reverse complement of Crick strand")]
-    sc = Scene(); sc.strand("linked duplex", parts, label="single CODEC cluster molecule")
-    sc.junction("linked duplex", "Watson copy", "CODEC linkage", "strand linkage")
-    sc.junction("linked duplex", "CODEC linkage", "reverse complement of Crick strand", "strand linkage")
-    sc.note("linked duplex", "one read pair carries both complements of the original duplex")
-    sc.labels("linked duplex")
-    return sc
+    copies = {"Original top strand region": top, "Original bottom strand region": bottom}
+    return Construct(tuple(replace(copies[part.name], name=part.name) if part.name in copies else part
+                           for part in reference), name=reference.name)
 
 
 
@@ -140,7 +156,13 @@ DEFINITION = SimpleNamespace(
     source_label='Bae et al., Nature Genetics (2023)',
     summary='Each mate reads one original strand from a single cluster molecule. The opening DNA comes from a sheared duplex whose ends were repaired and recovered before adapter ligation.',
     sequencing='Standard TruSeq Read 1 and Read 2 primers bind within the two published bridge oligos and read outward through a 3-nt UMI, an 18-nt inline sample index and one original strand copy.',
-    caveat='Supplementary Table 5 publishes all four adapter oligos in eight matched sample-index sets. Set 1 is shown as a representative; native linked post-extension architecture has not yet been reconstructed as a complete contiguous strand; the endpoint remains a region-level reference.',
+    caveat=('Supplementary Table 5 prints eight matched index pairs in two groups. The four oligos ending in -1 '
+            'illustrate the source-supported arms and contacts; Supplementary Table 1 does not say which '
+            'quartet the SPM library used. INFERRED: the central bridge between the Read 2 and Read 1 sites is '
+            'computed from the two printed bridge oligos, because Fig. 1b does not print the extended '
+            'product as one strand. The xGen '
+            'amplification primers are inferred standard Illumina P5/P7 primers; IDT 1077677 is named '
+            'without printed strands.'),
 )
 
 TITLE = DEFINITION.title
@@ -154,7 +176,7 @@ FINAL_CAPTION = DEFINITION.sequencing
 SEQUENCING_INTRO = DEFINITION.sequencing
 READ_LENGTHS = {"Read 1": 260, "Read 2": 260}
 SEQUENCING_ENDING = ("Supplementary Table 1, CODEC WGS, assigns 260 bases per mate on "
-                     "NovaSeq SP to the native SPM sample with commercial end repair/dA-tailing. "
+                     "NovaSeq SP to the native SPM sperm genomic DNA sample with commercial end repair/dA-tailing. "
                      "The same sample’s ddBTP-blocked preparation uses 166 bases per mate.")
 oligos = codec_oligos
 
@@ -187,7 +209,7 @@ def adapter_bound_scene():
 def _local_graph(d, final, primers):
     source = f"{d.source_label}; doi:{d.doi}"
     graph = ProtocolGraph(d.title, authority=source)
-    duplex = graph.input("duplex", "native SPM genomic Watson/Crick duplex",
+    duplex = graph.input("duplex", "native SPM sperm genomic duplex",
                          MaterialKind.BIOLOGICAL,
                          state=Scene.duplex([role("original genomic strand")],unpaired=("original genomic strand'",)),
                          primary=True)
@@ -283,8 +305,13 @@ def _local_graph(d, final, primers):
     graph.mark_terminal(Terminal(double.id,Disposition.UNRESOLVED,"Extended Data Fig.2b candidate double ligation; exact products and physical recovery unassigned, not a source-supported discard."))
     strand_polymerase = graph.input("strand_polymerase", "phi29 DNA polymerase (M0269L), 0.2 mM dNTP, 30 °C 20 min",
                                     MaterialKind.CATALYST, source=methods + " exception (4)")
+    retained_final = codec_linked_duplex(adapted.state, final)
+    linked_scene = Scene()
+    linked_scene.strand("linked duplex", retained_final.segments,
+                        label="One strand with both original-strand regions and the central bridge")
     linked = graph.product("linked", "physically linked copies of both original complements",
-                           MaterialKind.MOLECULAR, state=codec_linked_duplex(adapted.state))
+                           MaterialKind.MOLECULAR, state=linked_scene,
+                           chemical_state=retained_final, inferred=True)
     intermolecular = graph.product("intermolecular", "Putative intermolecular-extension byproduct", MaterialKind.MOLECULAR,inferred=True)
     graph.react("link_duplex", "Copy and physically link both complements by strand displacement",
                 StepKind.EXTENSION,
@@ -294,7 +321,7 @@ def _local_graph(d, final, primers):
     ext_beads = graph.input("extension_ampure", "0.75x AMPure XP", MaterialKind.SELECTION,
                             source=methods + " exception (4)")
     linked_clean = graph.product("linked_clean", "purified linked-duplex products", MaterialKind.MOLECULAR,
-                                 state=linked.state)
+                                 state=linked.state, chemical_state=linked.chemical_state)
     ext_waste = graph.product("extension_waste", "extension reaction components and short material",
                               MaterialKind.WASTE)
     graph.react("extension_cleanup", "0.75x AMPure cleanup after strand-displacing extension",
@@ -307,33 +334,29 @@ def _local_graph(d, final, primers):
     primer_source = "Bae et al. 2023 CODEC Methods, IDT 1077677"
     primer_mix = graph.input("amplification_primer_mix", "xGen Library Amplification Primer Mix",
                              MaterialKind.MOLECULAR, source=primer_source)
-    amplification_primers = graph.product("amplification_primers", "Forward primer from the xGen mix",
-                                           MaterialKind.OLIGO, source=primer_source)
-    amplification_partner = graph.product("amplification_partner", "Reverse primer from the same xGen mix",
-                                           MaterialKind.OLIGO, source=primer_source)
+    amplification_primers = graph.product("amplification_primers", "Inferred P5 primer from the xGen mix",
+                                           MaterialKind.OLIGO, state=XGEN_P5_PRIMER, inferred=True,
+                                           source=primer_source)
+    amplification_partner = graph.product("amplification_partner", "Inferred P7 primer from the same xGen mix",
+                                           MaterialKind.OLIGO, state=XGEN_P7_PRIMER, inferred=True,
+                                           source=primer_source)
     graph.react("amplification_primer_inventory", "Identify the two primer roles in the supplied xGen mix",
                 StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),),
                 (amplification_primers, amplification_partner), changes_molecule=False,
                 source=primer_source)
     pcr_enzyme = graph.input("pcr_enzyme", "KAPA HiFi HotStart ReadyMix (KAPA Library Amplification manual, 2 min extension)", MaterialKind.CATALYST,
                              source="Bae et al. 2023 CODEC Methods; Roche 07958935001")
-    linked_regions = linked_clean.state.strands["linked duplex"].segs
-    watson, _, crick = linked_regions
-    copied_regions = {"Watson-strand copy": watson, "Crick-strand copy": crick}
-    retained_final = Construct(
-        tuple(replace(copied_regions[part.name], name=part.name)
-              if part.name in copied_regions else part for part in final),
-        name=final.name,
-    )
-    amplified = graph.product("amplified", "amplified CODEC library before cleanup", MaterialKind.MOLECULAR, state=retained_final)
+    amplified = graph.product("amplified", "amplified CODEC library before cleanup",
+                              MaterialKind.MOLECULAR, state=linked_clean.chemical_state, inferred=True)
     graph.react("library_pcr", "Amplify the concatenated library with xGen primers", StepKind.PCR,
                 ((linked_clean, InputRole.TEMPLATE), (amplification_primers, InputRole.STRUCTURAL),
                  (amplification_partner, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(linked_clean.state,
-                    reason="The bead-recovered, strand-displaced linked product is the substrate. "
-                           "The ordered xGen primer strands and their occupied sites on this "
-                           "post-extension preparation remain unresolved. The IDT 1077677 "
-                           "certificate names the mix but does not print primer bases."), source=primer_source)
+                geometry=StrandPCRGeometry(linked_clean.state, (
+                    PCRStrandContact("linked duplex", "amplification_partner", XGEN_P7_PRIMER,
+                                     len(XGEN_P7_PRIMER.top())),),
+                    "The inferred P7 primer pairs with the P7 complement at the 3′ end of the "
+                    "linked strand. The P5 primer then binds the copy of the P5 arm."),
+                source=primer_source)
     library = amplified
     post_cleanup_scope = []
     for repeat, recovered_id in ((1, "first_pcr_eluate"), (2, "library")):
@@ -341,7 +364,7 @@ def _local_graph(d, final, primers):
         post_beads = graph.input(f"post_pcr_ampure_{repeat}", f"0.65× AMPure XP for pass {repeat}",
                                  MaterialKind.SELECTION, source=methods + " exception (6)")
         recovered = graph.product(recovered_id, f"CODEC library recovered after AMPure pass {repeat}",
-                                  MaterialKind.LIBRARY, state=final)
+                                  MaterialKind.LIBRARY, state=library.state)
         pcr_waste = graph.product(f"pcr_waste_{repeat}", "Bead-cleanup supernatant and washes",
                                   MaterialKind.WASTE)
         graph.react(step, f"Recover genomic DNA library by AMPure pass {repeat}",
@@ -390,12 +413,13 @@ def _local_graph(d, final, primers):
     reviewed.extend(("deadenylase", "amplification_primer_mix", "amplification_primer_inventory", "amplification_primers", "amplification_partner", "pcr_enzyme", "library_pcr", "amplified",
                      *post_cleanup_scope, "library"))
     graph.annotate(Highlight(target="library", title="Representative adapter set and sequencing run",
-        explanation=("Supplementary Table 5 prints eight matched four-oligo sets. Set 1 "
-                     "represents the primer and read geometry only. Extended Data Fig. 1f and "
+        explanation=("Supplementary Table 5 prints eight matched index pairs in two groups. The -1 quartet "
+                     "represents the primer and read geometry. Extended Data Fig. 1f and "
                      "Supplementary Text describe NNNA/NNNT read-start variants. The three "
-                     "positions illustrated apply to set 1. " + SEQUENCING_ENDING
+                     "positions illustrated apply to the -1 quartet. " + SEQUENCING_ENDING
                      + " Sample indexes are inline in both reads. The concatenated endpoint "
-                       "represents local sequence regions. The full linked strand remains unresolved."),
+                       "shows the central bridge computed from bridge7 and a copy of bridge5; "
+                       "Fig. 1b does not print it as one contiguous strand."),
         slot=AnnotationSlot.AFTER_WORKFLOW))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

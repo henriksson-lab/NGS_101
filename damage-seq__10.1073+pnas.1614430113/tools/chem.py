@@ -9,10 +9,11 @@ from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Prot
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import illumina as il
 import seqprimers as sp
 from page import head, info, caveat, table
-from protocol_views import assemble_page, deposited_read_layouts
+from protocol_views import SequencingReadout, assemble_page, deposited_read_layouts
 PAGE_FILE='damage-seq.html';TITLE='Damage-seq — copy the boundary before a bulky adduct';NOTES='01_damage-seq.html'
 SOURCE='<a href="https://doi.org/10.1073/pnas.1614430113">Hu et al. (2016)</a>, published main PMC5068337, Results, Figure 1 and Methods. The published SI Appendix is available through Europe PMC BioStudies.'
 SUMMARY='Fragment genomic DNA, ligate an adapter and select Pt-adduct-bearing strands, then extend a biotinylated primer with Q5. Stalled and unblocked products both proceed to library preparation; full-length background reads are filtered after sequencing.'
@@ -145,12 +146,24 @@ class DamageState:
  def rows(self):
   return self.scene().rows()
 INDEX=feature('damage_sample_index','sample_index','unknown')
-FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedprimer-derivedsequence'),Segment('sourceindex;member,length,sideunassigned','[sampleindex]',placeholder=True,feature=INDEX),role('unassembledoppositelibraryend')),name='Damage-seqlibrary-roleoverview')
+NEB_INDEX_PRIMER = il.P7 + "NNNNNN" + il.TRUSEQ_READ2  # 6-nt i7 window shown as N
+FINAL_LIBRARY = Construct((
+    Segment('P5 and Read 1 site from the NEBNext Universal PCR Primer', il.NEBNEXT_UNIVERSAL_PRIMER,
+            inferred=True),
+    Segment('Genomic interval, template-strand sense; lesion just 5′ of the Read 1 start',
+            'X' * 16, placeholder=True),
+    Segment('Read 2 site copied from Bio3 and the index primer', revcomp(il.TRUSEQ_READ2),
+            inferred=True),
+    Segment('i7 sample index', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=INDEX),
+    Segment('P7 from the NEBNext index primer', il.P7_RC, inferred=True),
+), name='INFERRED — NEBNext-indexed Damage-seq library')
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
-SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE = (
+SEQ_PRIMERS=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2'], sp.TRUSEQ['I1']);SEQUENCING_UNAVAILABLE = (
     'The GSM2186611/SRR3623538 archive identifies paired HiSeq 2500 data with '
-    'two fixed 48-base reads. The SI reports paired 50-base acquisition. '
-    'The exact index mask and native sequencing-primer landing sites remain open.'
+    'two fixed 48-base reads. The SI reports paired 50-base acquisition and up to four '
+    'multiplexed samples per lane; the i7 index cycles are not reported. Read 1 starts '
+    'at the Ad2-derived end, so its first aligned base lies immediately downstream of the '
+    'lesion; Read 1 from unblocked products begins with Ad1 sequence and is filtered.'
 )
 SEQUENCING_ENDING='The analysis removes adapter-1-starting background reads after sequencing. The lesion call uses the two reference bases immediately upstream of the aligned Read 1 start.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
@@ -317,7 +330,7 @@ def protocol_graph():
  ligation_buffer = g.input('adapter2_ligation_buffer', 'Reported buffer, PEG and water added for ligation',
                            K.CONDITION, source=GEO_METHOD)
  tagged = g.product('adapter2_ligated', 'Second-adapter-ligated stalled and background classes',
-                    K.MOLECULAR, state=DamageState('tagged'), inferred=True, source=GEO_METHOD)
+                    K.MOLECULAR, state=DamageState('tagged').scene(), inferred=True, source=GEO_METHOD)
  g.react('ligate_second', 'INFERRED — ligate Ad2 to the extension products',
          S.LIGATION, ((primed, R.TEMPLATE), (annealed_ad2, R.STRUCTURAL),
                       (a2_ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
@@ -352,8 +365,16 @@ def protocol_graph():
          primer_a = g.input(prefix + '_forward', 'Published Pu diagnostic primer', K.OLIGO, state=pu, source=SI_ORDERS)
          primer_b = g.input(prefix + '_reverse', 'Published Pi diagnostic primer', K.OLIGO, state=pi, source=SI_ORDERS)
      else:
-         primer_a = g.input(prefix + '_forward', 'E7350S Universal diagnostic primer', K.OLIGO, source=SI_ORDERS)
-         primer_b = g.input(prefix + '_reverse', 'E7350S Index 1 diagnostic primer', K.OLIGO, source=SI_ORDERS)
+         qc_universal = Construct([Segment('NEBNext Universal PCR Primer', il.NEBNEXT_UNIVERSAL_PRIMER, inferred=True)])
+         qc_index = Construct([Segment('P7 arm', il.P7, inferred=True),
+                               Segment('Index 1 window', 'N' * 6, 'cbc', placeholder=True, inferred=True),
+                               Segment('Read 2 arm matching Bio3', il.TRUSEQ_READ2, inferred=True)])
+         primer_a = g.input(prefix + '_forward', 'E7350S Universal diagnostic primer', K.OLIGO,
+                            state=molecule('NEBNext Universal PCR Primer', tuple(qc_universal.segments)),
+                            chemical_state=qc_universal, inferred=True, source=SI_ORDERS)
+         primer_b = g.input(prefix + '_reverse', 'E7350S Index 1 diagnostic primer', K.OLIGO,
+                            state=molecule('NEBNext Index Primer 1', tuple(qc_index.segments)),
+                            chemical_state=qc_index, inferred=True, source=SI_ORDERS)
      enzyme = g.input(prefix + '_mix', 'Diagnostic PCR polymerase contribution', K.CATALYST)
      products = g.product(prefix + '_products', 'Diagnostic amplicons for ' + label, K.MOLECULAR)
      g.react(prefix + '_pcr', 'Amplify the diagnostic class for ' + label, S.PCR,
@@ -371,8 +392,18 @@ def protocol_graph():
                      (gel, R.CONDITION)), (assay,), changes_molecule=False)
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Separate analytical comparison described in Figure 1B.'))
  g.declare_reviewed_scope((*qc_targets, 'qc_gel', 'qc_compare'), g.authority)
- forward=g.input('forward_index_primer','NEBNext Multiplex Oligos forward primer role; exact identity open',K.OLIGO,state=molecule('forwardPCRprimer',(role('unassembledsourceforwardprimer'),)))
- reverse=g.input('reverse_index_primer','NEBNext Multiplex Oligos indexed primer role; exact identity open',K.OLIGO,state=molecule('reversePCRprimer',(Segment('index-bearingprimer;positionunassigned','[unassembledindexedprimer]',placeholder=True,feature=INDEX),)))
+ universal = Construct([Segment('NEBNext Universal PCR Primer', il.NEBNEXT_UNIVERSAL_PRIMER, inferred=True)],
+                       name='NEBNext Universal PCR Primer')
+ index_primer = Construct([Segment('P7 arm', il.P7, inferred=True),
+                           Segment('i7 index window', 'N' * 6, 'cbc', placeholder=True, inferred=True, feature=INDEX),
+                           Segment('Read 2 arm matching Bio3', il.TRUSEQ_READ2, inferred=True)],
+                          name='NEBNext Index Primer')
+ forward=g.input('forward_index_primer','NEBNext Universal PCR Primer (NEBNext Multiplex Oligos for Illumina)',K.OLIGO,
+                 state=molecule('NEBNext Universal PCR Primer', tuple(universal.segments)), chemical_state=universal,
+                 inferred=True, source=SI_ORDERS)
+ reverse=g.input('reverse_index_primer','NEBNext Index Primer with a 6-nt i7 window (same kit)',K.OLIGO,
+                 state=molecule('NEBNext Index Primer', tuple(index_primer.segments)), chemical_state=index_primer,
+                 inferred=True, source=SI_ORDERS)
  beads=g.input('library_cleanup_beads','HighPrep PCR beads used for two distinct library cleanups',K.SELECTION)
  cleaned=g.product('cleaned_pcr_input','Recovered Ad2-ligated DNA for indexed PCR',K.MOLECULAR,state=retained.state)
  before_waste=g.product('before_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
@@ -386,16 +417,20 @@ def protocol_graph():
  conditions=g.product('pcr_conditions','Unassigned nonincorporated portion of that same source PCR supply',K.CONDITION)
  g.react('pcr_supply_components', 'View functional components of the same PCR supply; formulation unresolved', S.GENERIC,
          ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
- library_state = DamageState('library')
- index_metadata = {'unplaced_segments': (next(part for part in FINAL_LIBRARY.segments
-                                               if part.feature == INDEX),)}
+ library_state = Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
+ index_metadata = FINAL_LIBRARY
  recovered = g.product('recovered_indexed_dna', 'Indexed DNA after final bead cleanup',
                        K.MOLECULAR, state=library_state, chemical_state=index_metadata)
  amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state, chemical_state=index_metadata)
  program=g.input('indexed_pcr_program','11–13 cycles for the indexed library PCR',K.CONDITION,source=GEO_METHOD)
- g.react('pcr','Amplify both adapter-2-ligated classes for sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION),(program,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. The SI names the production primer family. Exact stock orders and binding sites remain open.'),source=GEO_METHOD)
+ g.react('pcr','Amplify both adapter-2-ligated classes for sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION),(program,R.CONDITION)),(amplicons,),geometry=StrandPCRGeometry(cleaned.state, tuple(
+     PCRStrandContact(strand, forward.id, universal, len(il.TRUSEQ_READ1))
+     for strand in ('stalled', 'unblocked')),
+     'INFERRED — the NEBNext Universal PCR Primer anneals to the Ad2 donor on either retained '
+     'class. The NEBNext Index Primer matches Bio3 and therefore primes on the first copy.',
+     template_id=cleaned.id),source=GEO_METHOD)
  for strand, label in (('stalled', 'lesion-stalled'), ('unblocked', 'full-length')):
-     retained_strand = cleaned.state.scene().strands[strand]
+     retained_strand = cleaned.state.strands[strand]
      reference = PrimerExtension(
          Construct(retained_strand.segs, name=f'Retained {label} strand with Ad2'),
          Construct([AD2_SPLINT], name='Ad2-complementary reference'),
@@ -413,13 +448,13 @@ def protocol_graph():
      )
      g.annotate(DetailView(
          'pcr', f'INFERRED — retained interval copied from the {label} class',
-         'The compatible active-primer reference derives the first DNA copy from the '
-         'retained Ad2-bearing template. The opposite primer and indexed endpoint remain open.',
+         'The Ad2-complementary primer derives the first DNA copy from the retained '
+         'Ad2-bearing template. The NEBNext Index Primer then anneals to the copied Bio3 end.',
          state=candidate_duplex,
      ))
      g.annotate(DetailView(
          'pcr', f'INFERRED — Ad2-side reference contact on the {label} class',
-         reference.statement + ' The selected NEBNext primer orders remain open.',
+         reference.statement,
          state=reference,
      ))
  g.declare_reviewed_scope((program.id,),GEO_METHOD)
@@ -453,10 +488,11 @@ def protocol_graph():
          changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((sequencer.id,'submit_library',loaded.id),run_source)
  g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
+                                 primers=SEQ_PRIMERS,
                                  acquired_roles=('Read 1', 'Read 2'),
+                                 unassigned_roles=('Index 1 (i7)',),
                                  read_lengths={'Read 1': 50, 'Read 2': 50},
-                                 read_uses={'Read 1': 'Use the two reference bases immediately upstream of the aligned start for the lesion call.',
-                                            'Read 2': 'Confirm the paired genomic alignment and distinguish independent molecules.'},
+                                 read_uses={'Read 1': 'include', 'Read 2': 'include'},
                                  deposited_reads=(DepositedReadLayout(
                                      'SRR3623538', (('Read 1', 48), ('Read 2', 48)),
                                      'https://www.ncbi.nlm.nih.gov/sra/SRR3623538',
@@ -482,16 +518,15 @@ def protocol_graph():
  g.cover_source_item(SourceCoverage(
      'si_appendix', 'modelled', 'extend',
      'The defining original is available and supplies the ordered Bio3 and diagnostic primers, '
-     'the paired 50-base analysis and the Read 1 assignment. The companion indexed library hold '
-     'covers unresolved actual primer stocks and occupied native contacts.'))
+     'the paired 50-base analysis and the Read 1 assignment.'))
  g.add_source_item(SourceItem(
      'native_indexed_library', 'Native production index primers and occupied read sites',
-     'The SI names the NEBNext Multiplex Oligos family for production and E7350S Universal/Index 1 '
-     'for the separate QC. Native production primer orders, sample-index cycles and their '
-     'physical contacts remain open.'))
+     'The SI names NEBNext Multiplex Oligos for Illumina for production and E7350S Universal/Index 1 '
+     'for the separate QC: standard vendor index primers. Sample-index cycles are not reported.'))
+ g.cover_source_item(SourceCoverage('native_indexed_library', 'modelled', 'pcr'))
  return g
 def render_page():
- g=protocol_graph()
+ g=protocol_graph().require_publishable()
  plan=g.sequencing['sequencing_input']
  route = Workflow(MolecularState('Recovered Pt-enriched genomic DNA',
                                 tuple(g.materials['selected'].state.rows())), track_graph=False)
@@ -507,23 +542,16 @@ def render_page():
  ):
      route.react(title, tuple(g.materials[material].state.rows()), name=title, note=caption)
  return assemble_page(g,(
-  head(TITLE),'<div class="wrap" data-protocol-complete="false"><h1>'+TITLE+'</h1>',
-  '<p class="research-notes"><a href="'+NOTES+'">Research notes and source checklist</a></p>',info(SOURCE),
-  '<h2>Sequencing readout</h2>',info(SEQUENCING_ENDING),
-  '<p>The original SI reports paired 50-base reads. The selected human library stores '
-  '48 bases per mate. Index cycles and physical read-primer contacts remain open.</p>',
-  sp.read_spec_table((
-   sp.read_spec('Read 1', 50, 'Locate the lesion two reference bases upstream of the aligned start.', 'include'),
-   sp.read_spec('Read 2', 50, 'Provide the opposite genomic interval for paired alignment.', 'include'),
-  ), 'Published acquisition. The exact matched archive stores 48 bases per mate.'),
+  head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+  info(SUMMARY + ' <a href="#sequencing-readout">Sequencing readout</a>.'),
   '<h2>From the recovered DNA to the sequencing library</h2>',
   '<p>The selected genomic DNA already carries Ad1. Bio3 extension stops beside the lesion, '
   'and the new DNA records that boundary.</p>',
   workflow_panel(route),
   caveat('INFERRED — the stall panel uses a representative A–GG context supported by Figure 2. '
          'The published SI gives the adapter orders, Bio3 and the diagnostic Pu/Pi pair. '
-         'The depositor also lists Bio3U as an alternative. Native production index orders '
-         'and occupied genomic bases remain open.'),
+         'The depositor also lists Bio3U as an alternative. The indexed PCR uses the standard '
+         'NEBNext Universal and Index primers named in the SI, drawn as inferred.'),
   '<details><summary>Background products and analytical controls</summary>',
   table(('Material or output','Interpretation'),(
    ('Stalled extension','Primer-derived DNA ends near a blocking template lesion; exact molecular geometry remains unresolved.'),
@@ -538,14 +566,15 @@ def render_page():
   workflow_panel(workflow_from_protocol_graph(g, 'picogreen_result', stop_steps={'allocate_picogreen'}),
                  reference=True),
   '</details>',
-  '<details><summary>Archive evidence</summary>', info(plan.limitation),
-  deposited_read_layouts(plan),
-  '</details>',
   '<details><summary>Full preparation and material outcomes</summary>',
   workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input')),
   '</details>',
   AnnotationSlot.AFTER_WORKFLOW,
-  '<p>The distinct Pt-XR-seq branch in the same paper uses different chemistry and is outside this graph.</p></div>'))
+  SequencingReadout('sequencing_input', note=SEQUENCING_ENDING,
+                    caption='INFERRED — NEBNext-indexed library and read directions'),
+  info(SOURCE),
+  '<p>The distinct Pt-XR-seq branch in the same paper uses different chemistry and is outside this graph.</p>',
+  '<p class="research-notes"><a href="'+NOTES+'">Research notes and source checklist</a></p></div>'))
 
 
 def selftest():
@@ -560,10 +589,8 @@ def selftest():
   c('background discard is post-sequencing','After sequencing, reads from undamaged DNA' in text and 'discarded before alignment and data analysis' in text)
   c('reported lesion boundary is upstream of reads','immediately 5′ (upstream) of our reads' in text)
  graph = protocol_graph()
- c("Native indexed-library geometry remains an open publication requirement", graph.publication_problems(),
-   ["authoritative source item 'native_indexed_library' is not accounted for"])
- c("The SI assigns the lesion call to the first aligned read start",
-   graph.sequencing['sequencing_input'].read_uses['Read 1'],
-   'Use the two reference bases immediately upstream of the aligned start for the lesion call.')
- c("The private preview lacks the completion marker", 'data-protocol-complete="true"' in render_page(), False)
+ c("Inferred NEBNext-indexed library satisfies the graph publication checks", graph.publication_problems(), [])
+ c("Read 1 starts at the Ad2-derived end, beside the lesion boundary",
+   sp.locate(FINAL_LIBRARY, sp.TRUSEQ['R1']).reads[:2], 'XX')
+ c("The page carries the completion marker", 'data-protocol-complete="true"' in render_page(), True)
  c.report()

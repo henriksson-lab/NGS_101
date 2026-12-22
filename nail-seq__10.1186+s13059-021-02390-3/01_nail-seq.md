@@ -85,3 +85,35 @@ The matched GEO dual-label K562 replicate 1 names EdU GSM5322386 and
 BrdU GSM5322387 as distinct fractions. Its linked SRA records each store
 paired fixed 150-base reads on HiSeq 2500. The archive observation applies
 to this pair. [EdU run SRR14585512](https://www.ncbi.nlm.nih.gov/sra/SRR14585512) · [BrdU run SRR14585513](https://www.ncbi.nlm.nih.gov/sra/SRR14585513)
+
+## 2026-12-20 hold review: delegated extraction and bridge-to-library geometry
+
+Sources: NAIL-seq Methods (PMC8188667, “NAIL-seq”, EdU-seq-HU and read-processing paragraphs),
+Additional file 5 Table S4, and the delegated original ref. 70, Yin et al. 2019 *Cell Discov* 5:18
+(PEM-seq, PMC6434046: Materials and methods, bridge adapter ligation, PCR amplification for Illumina
+sequencing, supplementary oligo table).
+
+- 🟢 Ref. 70 has no genomic-DNA extraction or Proteinase K recipe. The NAIL extraction is drawn
+  only as the Methods report it. Neither source reports the T4 PNK buffer or phosphate donor.
+- 🟢 Table S4: Bridge Adapter-1 = 5′-P core `CCACGCGTGCTCTACA`, a 17-base RMB and a tail that is
+  the reverse complement of the TruSeq Read 1 arm, with an N6 splint on Bridge-1-down. Bridge
+  Adapter-2 up is the 3′-OH TruSeq Read 2 arm, with an N6 splint on Bridge-2-down. Ref. 70 uses
+  the same bridge core and N6 splint design.
+- 🟡 Junctions: each N6 splint pairs with six bases at one end of the captured strand. The
+  phosphorylated Bridge-1 core joins the strand's 3′ end and the Bridge-2 3′ OH joins its
+  PNK-phosphorylated 5′ end.
+- 🟡 First copy: the 3′ 20 bases of P5-I5 pair with the Bridge-1 tail. The copy runs through the
+  RMB, the core, the genomic interval and Bridge-2. The 3′ 20 bases of P7-I7-Index pair with the
+  copied Bridge-2 and add CAC, the six-base index and P7. The assembled library carries complete
+  TruSeq Read 1, Read 2 and Index 1 sites. The read primers are drawn as inferred standard Illumina
+  chemistry. Read 1 starts with the RMB, which the Methods use to collapse duplicates.
+- Ref. 70 runs a nested Taq PCR with short I5/I7 primers before a P5/P7 tagging PCR. The NAIL
+  orders already carry full P5 and P7, and the sibling EdU-seq-HU paragraph reports a single
+  13-cycle tagging PCR with P5-I5 and P7-I7. The model therefore shows one tagging PCR. This is a
+  method adaptation, not a published error.
+- 🔴 The study's i7 index sequences and whether the index read was acquired are not reported. The
+  i7 role is declared unassigned.
+
+The `unassembled` hold is covered as modelled. The graph is publishable and the page carries the
+graph-complete marker. Earlier statements here that these junctions and contacts “remain open”
+are historical.

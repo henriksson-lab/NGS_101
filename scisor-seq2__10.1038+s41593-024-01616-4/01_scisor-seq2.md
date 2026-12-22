@@ -64,3 +64,23 @@ class and co-present originals to the following source-described
 separation. The on-bead PCR retains capture context until the protocol
 physically removes the beads and transfers the supernatant. The
 identity and recovery of individual co-carried species remain open.
+
+## Adapter bodies under the standard-chemistry rule (2026-12-20)
+
+🟡 PacBio branch: the SMRTbell Express 2.0 Overhang Adapter v3 is now
+drawn as the standard SMRTbell hairpin body with its 3′ dT
+(`lib/pacbio.py`, inferred, kit named by the study). It is shown on the
+adapter input and as one of the two identical caps of the closed
+library. 🟡 ONT branch: the SQK-LSK110 adapter top strand is drawn with
+the arm shared by the ONT-published Kit 14 ligation-adapter top strand
+(CHTD_500) and the Dorado LSK109/110-era front template, ending in the
+dT overhang (`{{= chem.ONT_ARM }}`-T, inferred). 🔴 The AMX-F leader
+and motor protein stay a placeholder: ONT does not disclose them. The
+cDNA end the ONT adapter joins stays unmodelled because the cited
+ACDE_9110_v110_revC procedure revision has not been read.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The SQK-LSK110 AMX-F adapter is drawn with the `CCTGT` start of ONT's Dorado LSK110 template (class b) and the 27-nt partner printed as the Kit 14 Ligation Adapter bottom strand in CHTD_500 rev AV section 15 (class a), assumed unchanged since LSK110 and marked inferred. Correction: the earlier drawing used the R9 `AATG` start for LSK110.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. The AMX-F fuel-fix change is also undisclosed. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

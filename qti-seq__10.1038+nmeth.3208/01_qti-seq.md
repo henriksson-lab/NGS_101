@@ -8,8 +8,12 @@ The final Online Methods describe protected footprint RNA, a barcoded
 RT primer with two DNA blocks separated by Ø, cDNA circularization,
 APE1 reopening and amplification with qNTI201 and qNTI200. In the
 inferred reopened strand, incision lies 5′ of Ø and leaves a phosphate
-on the terminal abasic residue and an opposing 3′ hydroxyl. The exact
-synthetic form of Ø remains unassigned. The first PCR primer pairs to
+on the terminal abasic residue and an opposing 3′ hydroxyl. Gao et al.
+print Ø without naming its synthetic form (for example a natural AP site or a
+tetrahydrofuran dSpacer); the page draws the whole printed MCA02 primer with Ø as
+a labelled non-nucleotide residue (2026-12-20 unresolved-primer round, which also
+replaced the space-stripped reagent labels and moved their conditions into
+condition inputs). The first PCR primer pairs to
 the recovered opened strand. The second pairs to its computed daughter.
 The model carries that duplex through gel recovery and pooling, then
 checks the complete custom HiSeq primer site on the loaded representative.

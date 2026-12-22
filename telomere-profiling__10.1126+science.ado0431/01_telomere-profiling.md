@@ -38,11 +38,11 @@ Published discrepancies (shown on the page):
 
 The motor-loaded Oxford Nanopore adapter, rather than a sequencing primer, controls strand entry through the pore. 🟢 MinION sequencing with Guppy basecalling (published Results lines 122, 126; SM lines 140–147, 211).
 
-🔴 (not printed in the inspected texts; not confirmed absent) The defining workflow does not print the complete historical motor-bearing ONT adapter assembly. Current ONT adapter oligonucleotides are not substituted into this earlier library without evidence that the kit revision is identical.
+🟡 Adapter DNA (2026-12-20, standard-vendor rule): the page draws the adapter strands that ONT prints for its current kits (Chemistry Technical Document CHTD_500 v1 rev AV, section 15; Ligation, Native and Rapid adapters share the top strand) as the DNA part of the study's SQK-LSK110 AMX-F, marked inferred: top `5′-{{= nanopore_library.LA_TOP }}-3′` (3′ dT overhang) and bottom `5′-{{= nanopore_library.LA_BOTTOM }}-3′`. The 3′ dT pairs the end-prep 3′ dA, and both sealed junctions are drawn. ONT does not print separate AMX-F strands, and does not disclose the motor protein or how it is loaded on the adapter; that part stays undrawn.
 
 ## 5. Open questions
 
-- The PvuI eluate enters the delegated SQK-LSK110 workflow. The [available ONT gDNA guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/) (GDE_9108_v110_revY_11Mar2026, §§2, 4–5) names Adapter Mix F and documents end preparation before adapter attachment for that revision. The published Methods give the kit version without pinning the guide revision. The historical procedure, adapter strands and sealed junction remain open.
+- The PvuI eluate enters the delegated SQK-LSK110 workflow. The [available ONT gDNA guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/) (GDE_9108_v110_revY_11Mar2026, §§2, 4–5) names Adapter Mix F and documents end preparation before adapter attachment for that revision. The published Methods give the kit version without pinning the guide revision. The adapter DNA is drawn from ONT CHTD section 15 (inferred, see section 4); ONT does not print separate AMX-F strands or disclose the motor protein.
 - The unit inconsistency in TeloTag annealing ("5mM"/"30 mM" vs "0.3μM").
 - The splint families of the 13 non-NB50 TeloTags (not printed; derived).
 - The fig. S5 alternative digests (AsiSI/PvuI, BamHI/EcoRI) are not drawn.
@@ -56,10 +56,16 @@ The motor-loaded Oxford Nanopore adapter, rather than a sequencing primer, contr
 
 The released NB50 model now uses the published TeloTag and the named PvuI-HF cut site. On the chromosome side, cleavage retains two paired bases of the recognition site and a two-base 3′ `AT` overhang on the TeloTag strand. The associated splint is drawn with its restriction-generated 5′ phosphate. The TeloTag barcode lies on the retained side, and the 3′ biotin-bearing section lies on the bead side of the cut.
 
-The published Supplementary Methods then delegate to standard SQK-LSK110. The available ONT guide names repair and end preparation before adapter ligation. The graph therefore shows the representative released end entering an inferred kit end-preparation step and shows one 3′ dA at that reference ligation boundary. The exact study-era guide revision, motor adapter strand orders, other fragment-end structures, and the sealed adapter junction remain open. No reads were sampled. [Published Supplementary Materials](https://www.science.org/doi/suppl/10.1126/science.ado0431/suppl_file/science.ado0431_sm.pdf) · [NEB PvuI-HF](https://www.neb.com/en-us/products/r3150-pvui-hf) · [ONT SQK-LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+The published Supplementary Methods then delegate to standard SQK-LSK110. The available ONT guide names repair and end preparation before adapter ligation. The graph therefore shows the representative released end entering an inferred kit end-preparation step and shows one 3′ dA at that reference ligation boundary. The adapter strands come from ONT CHTD section 15 (inferred). Other fragment-end structures are not drawn. No reads were sampled. [Published Supplementary Materials](https://www.science.org/doi/suppl/10.1126/science.ado0431/suppl_file/science.ado0431_sm.pdf) · [NEB PvuI-HF](https://www.neb.com/en-us/products/r3150-pvui-hf) · [ONT SQK-LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
 
 The ONT guide lists Adapter Mix F and Quick T4 DNA ligase for its ligation
 step. The local reference pairs the prepared TeloTag end’s 3′ dA to an
 inferred compatible adapter 3′ dT and carries that pair through both
-sealed bonds. This reference leaves the actual study-era motor tip and
-full adapter assembly unresolved. [ONT SQK-LSK110 guide, §5](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+sealed bonds. The adapter strands are ONT's printed CHTD section 15
+sequences (inferred for AMX-F); ONT does not disclose the motor protein. [ONT SQK-LSK110 guide, §5](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The page already drew the CHTD section 15 LA strands, inferred for SQK-LSK110 AMX-F; the CCTG start is now also cited to ONT's Dorado LSK110 template (class b) and the wording states precisely what ONT does not publish.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

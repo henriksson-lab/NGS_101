@@ -26,6 +26,59 @@ Two formats in one paper, both covered here: **VASA-plate** (FACS into 384-well 
 CEL-seq2/SORT-seq barcoding and library) and **VASA-drop** (inDrop v3 hydrogel beads plus two
 picoinjections, Nextera-style library).
 
+## Current library and sequencing evidence
+
+**Plate.** The VASA paper delegates PE1/PE2 to original CEL-seq and
+SORT-seq. Muraro et al. identify the TruSeq Small RNA 5′ adapter in the
+capture oligo and specify TruSeq Small RNA primers for library finishing.
+The diagram therefore shows the compatible vendor RA5, RA3/RTP and
+RP1/RPI common arms as an inference. The 5′ adapter is copied into aRNA,
+then into the RA3/RTP-primed cDNA. RP1 binds the RA5 copy. The resulting
+daughter supplies the RPI contact, and reciprocal copying supplies both
+outer library ends. The model keeps VASA's own UFI and cell barcode
+lengths. The vendor reference RPI lists six-base indexes, whereas VASA
+reports eight index cycles. The actual plate index width, member and
+loaded sequencing oligos remain unassigned.
+[Published VASA-seq Methods](https://doi.org/10.1038/s41587-022-01361-8) ·
+[SORT-seq Methods](https://doi.org/10.1016/j.cels.2016.09.002) ·
+[Illumina TruSeq Small RNA sequences, 1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+**Drop.** Supplementary Table 12 gives both PCR primer families.
+All 46 i7 primers share the 15-base priming tail GGGTGTCGGGTGCAG.
+Extended Data Fig. 1b places a common 15-base interval between
+barcode 1 and the added sample i7 index. An independent inDrops v3
+preparation prints the same tract immediately 5′ of bead barcode 1.
+The diagram therefore shows the local bead tract and its copied i7 primer
+site as inferred for VASA-drop. The i7-initiated PCR daughter carries
+the published P7 arm. The printed RA3/RTP region lacks the complementary S5
+sequence required by the i5 primer. Formation of the full two-ended
+product, including the native i5 junction, remains unresolved.
+[VASA-seq Methods and Extended Data Fig. 1b](https://doi.org/10.1038/s41587-022-01361-8) ·
+[Tattikota et al., inDrops v3 stock orders](https://elifesciences.org/articles/54818#s4)
+
+The recovered Briggs supplementary file is the original Science First
+Release supplement dated 26 April 2018. Its printed p. 4 directs capture
+and library preparation to Klein et al. (2015) and links the updated
+demultiplexing code. Figure S1 documents optimization, and Table S1
+summarizes libraries and cell counts. The Briggs GEO record separately
+identifies two v3 pools and points to the supplement for v3 chemistry and
+example YAML. The reviewed PDF does not give a v3 bead order at its
+library preparation or sample-table locators. The source of that complete
+stock order remains open.
+[Archived original Briggs supplement](https://web.archive.org/web/20220419014509id_/https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf) ·
+[Briggs GEO record GSM3095835](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3095835)
+
+The original VASA-drop Methods identify SuperScript III and dNTPs in the
+second picoinjection. The collected droplet fractions incubate at 50 °C
+for two hours and are heat-inactivated at 70 °C before demulsification.
+The recovered cDNA then enters the delegated inDrop preparation through
+IVT. Both post-PCR bead recoveries carry the depicted library into the
+readout. The precise i5 landing path remains open.
+[VASA-drop Methods, second picoinjection and downstream preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC9750877/)
+
+The source inventory and earlier passes below preserve the history of the
+model. Their descriptions of open plate arms predate this reconstruction.
+
 ## Sources
 
 Fetched by `tools/get_sources.py` into
@@ -50,7 +103,7 @@ only authority used for the regions the paper does not print:
 
 | Oligo | Source the authors name | On disk? |
 |---|---|---|
-| inDrop v3 polyacrylamide bead barcoding | Briggs et al. 2018, doi:10.1126/science.aar5780 | Main article local; original detailed supplement gated 🔴 |
+| inDrop v3 polyacrylamide bead barcoding | Briggs et al. 2018, doi:10.1126/science.aar5780 | Main article and original supplementary PDF both read 🟢 |
 | inDrop bead barcoding reagents (and the IVT sequence) | Zilionis et al. 2017, doi:10.1038/nprot.2016.154 | Original oligo supplement local; main protocol gated 🟡 |
 | Cel-seq2 primers for VASA-plate | Muraro et al. 2016, doi:10.1016/j.cels.2016.09.002 — "Indexes used available at GSE176588" | Muraro supplement and **384 exact GEO indexes now local** 🟢; full plate capture oligo still unresolved |
 | RA3 and RTP **for VASA-plate** | Hashimshony et al. 2012, doi:10.1016/j.celrep.2012.08.003 | 🔴 no (but see `../cel-seq__10.1016+j.celrep.2012.08.003/01_cel-seq.md`, which traces the same CEL-seq arms to Illumina's TruSeq Small RNA adapter document) |
@@ -58,9 +111,9 @@ only authority used for the regions the paper does not print:
 
 The GEO index mapping and two predecessor supplements were recovered after the initial
 note. The 384 plate barcode members are published; `tools/vasa.py` still draws an
-inferred placeholder for the unverified full capture arm. Briggs's v3 bead supplement
-and the original Hashimshony 2012 plate adapter source remain unavailable. No
-unverified predecessor bases are filled in from a reconstruction.
+inferred plate arm. The archived Briggs supplement establishes the delegated method
+and the linked analysis route. The separate v3 comparator supports the local i7
+tract. The exact full native bead order remains open.
 
 ---
 
@@ -135,7 +188,7 @@ listed because the model draws exactly them and nothing more:
 | Region | Established by the paper | Not established 🔴 |
 |---|---|---|
 | VASA-plate capture oligo | it is a CEL-seq2/SORT-seq primer carrying a T7 promoter, a 6-nt UFI, an **8-nt** cell barcode from a 384-member set (one per well), then anchored poly(T), read in that 5'→3' order 🟢 | every base; the barcode list; the T7/adapter 5' region; whether the poly(T) is T24V |
-| VASA-drop bead oligo | an inDrop v3 hydrogel bead oligo carrying barcode 1, a linker, barcode 2, a 6-nt UFI and poly(T); Index 1 spans barcode 1 (8) + a "15 bp common sequence" + i7 (8) 🟢 | every base, including the bead linker between the two barcodes, the barcode whitelists, and the photocleavable/acrydite chemistry |
+| VASA-drop bead oligo | an inDrop v3 hydrogel bead oligo carrying barcode 1, a linker, barcode 2, a 6-nt UFI and poly(T); Index 1 spans barcode 1 (8) + a "15 bp common sequence" + i7 (8) 🟢 | every base, including the actual inter-barcode linker, barcode whitelists and full bead construction |
 | VASA-plate terminal PCR arms ("PE1/PE2") | the Methods call them PE1 and PE2 and cite refs 1 and 27 (Hashimshony 2012, Muraro 2016) 🟢 | the two sequences, and which index set the plate libraries used |
 | all sequencing primers, both formats | read **lengths** and read **contents** (above) 🟢 | not one primer sequence is printed for either format |
 
@@ -183,24 +236,24 @@ Two smaller points that *are* settled, by the paper against itself:
   `nextera.ADAPTOR_S5[:14]`) — 51 nt, all 46.
 - `VD_ILMN8_i7_N` = **`illumina.P7`** (24) + 8-nt i7 + `GGGTGTCGGGTGCAG` — 47 nt, all 46.
   That 15-nt tail is the **"15 bp common sequence"** that Extended Data Fig. 1b places
-  between barcode 1 and the i7 inside the 31-cycle Index 1 read 🟢. For the primer to work
-  it must anneal at the 5' end of the aRNA, i.e. to the first 15 transcribed bases 🟡
-  *(computed)*; its leading `GGG` is the canonical T7 +1…+3 that any class-III T7 promoter
-  produces 🟡. The remaining 12 bases are bead-oligo sequence immediately downstream of the
-  promoter, and **the bead oligo is not published** 🔴 — so the model keeps them as the
-  verbatim `DROP_COMMON` string from Table 12 and does not claim to know the bead context
-  they come from.
+  between barcode 1 and the i7 inside the 31-cycle Index 1 read 🟢.
+  Tattikota et al. print these 15 bases immediately before barcode 1 in
+  an independent inDrops v3 bead order. Inferred passage through IVT and
+  the second RT places the reverse complement near the recovered cDNA's
+  3′ end. The i7 primer binds there and adds its sample index and P7 arm.
+  The exact native T7 start and inter-barcode linker remain open.
+  [Independent inDrops v3 stock orders](https://elifesciences.org/articles/54818#s4)
 - All 46 i5 and all 46 i7 indices are distinct within their set. The i7 indices `i7_1..22`
   are the same 8-mers as `i5_25..46`, in the same order (not reverse-complemented). The
   pairing of i5 and i7 primers per sample ("unique dual-indexed") is not given. 🔴
 - None of the indices is in `illumina.NEBNEXT_I5_SET1/2` or `NEBNEXT_I7_SET1/2` (either
   orientation); the source set is not named. 🔴
 
-**VASA-drop bead linker and ligation adapter** — 🔴 **not published.** The paper gives the
+**VASA-drop bead linker and ligation adapter** — exact study assignments open. The paper gives the
 *order* of the bead's segments (barcode 1 · linker · barcode 2 · UFI · poly(T), via the
 31-cycle Index 1 and 14-cycle Read 2 layouts) but no base of the linker, and §2c shows that
 the drop ligation/RT chemistry as printed does not close. `tools/vasa.py` therefore draws
-`[proprietary bead linker]` as an `inferred=True` bracketed token inside
+`[inter-barcode linker unassigned]` as an `inferred=True` bracketed token inside
 `drop_library()` and asserts nothing about the ligation junction; the i5 arm it draws is
 only what Table 12 prints (`illumina.P5` + i5 + `nextera.S5`). An earlier revision of this
 note identified the linker as `nextera.ADAPTOR_S7` and the ligation adapter as
@@ -311,15 +364,17 @@ reads the RNA sense 🟡 *(computed from the T7/oligo-dT geometry)*.
 **VASA-drop** (`drop_library()`):
 
 ```
-5'- P5 · <i5 8> · s5 (TCGTCGGCAGCGTC) · <fragment cDNA> · A… · <UFI 6>' · <bc2 8>' · [proprietary bead linker] · <bc1 8>' · CTGCACCCGACACCC · <i7 8>' · P7' -3'
+5'- P5 · <i5 8> · S5 · [i5-to-insert junction] · <fragment cDNA> · A… · <UFI 6>' · <bc2 8>' · [inter-barcode linker] · <bc1 8>' · CTGCACCCGACACCC · <i7 8>' · P7' -3'
 ```
 
-with `'` marking the reverse complement of the segment as written on the bead or primer.
-Established: both terminal arms verbatim from the 92 printed `VD_ILMN8` primers 🟢; the
-barcode-2 / UFI and barcode-1 / common-sequence / i7 groupings and their widths, from the
-14- and 31-cycle read layouts of Extended Data Fig. 1b 🟢. Not established: the bead
-linker 🔴, and what lies between the s5 arm and the cDNA — see §2c, where the printed drop
-RA3/RTP pair and the printed i5 arm are shown not to interlock 🔴. The barcodes sit on the
+A prime marks the reverse complement of the bead or PCR primer sequence. The shown
+P7 complement is inferred from the i7-primed daughter; full reciprocal copying remains
+open. Extended Data Fig. 1b establishes the identifier intervals and widths.
+The S5 tract is supplied by the printed i5 oligo, with its joining position in the
+native library open. The 5′ P5 terminus is inferred (2026-12-20): the printed
+`VD_ILMN8_i5` oligos place `illumina.P5` directly 5′ of the i5 window, the source
+demultiplexes on an 8-cycle Index 2 read of that window, and standard Illumina
+flow-cell chemistry requires P5 at the end carrying i5 🟡. The barcodes sit on the
 **P7 side**, the reverse of VASA-plate, so Read 1 reads the fragment and Read 2 reads
 barcode 2 + UFI 🟡 *(computed)*.
 
@@ -355,8 +410,9 @@ reads with a correct i5/i7 combination are kept (Extended Data Fig. 1b). 🟢
   cited inDrop protocols, or the GEO read structure.
 - 🔴 The VASA-plate CEL-seq2/SORT-seq primer sequences and 384 barcodes — cited to Muraro
   2016 with the barcodes in GSE176588; neither fetched (requested in `extra_sources.tsv`).
-- 🔴 The inDrop v3 bead oligo and barcode lists — cited to Briggs 2018 and Zilionis 2017;
-  neither fetched (requested in `extra_sources.tsv`).
+- The exact VASA-drop inDrop v3 stock and barcode lists remain open. Briggs 2018
+  and Zilionis 2017 have been read for their relevant scopes. The independent v3
+  comparator and the native i7 table support the local 15-base tract.
 - 🔴 The VASA-plate PE1/PE2 PCR primers — cited to Hashimshony 2012; not fetched
   (requested in `extra_sources.tsv`).
 - 🔴 i5/i7 pairing scheme, and why i7_1..22 reuse i5_25..46 8-mers.
@@ -394,8 +450,8 @@ Supplementary Table 12 gives the drop-labelled RA3 and RTP pair. The
 model now carries the RTP-extended single-stranded cDNA into RNA
 digestion and the PCR input view. The extra primer 5′ G and the
 adapter-pairing region are preserved. The PCR product remains a distinct
-state. The plate cDNA sequence and the terminal PCR primer assignments
-remain open, and the graph keeps two primer roles in each library PCR.
+state. The inferred i7 contact is shown on the recovered VASA-drop cDNA.
+Both primer roles are recorded in each library PCR.
 
 ## Recovered cDNA input to indexing PCR
 
@@ -403,17 +459,59 @@ The published downstream Methods specifies RNase A treatment, a
 1× AMPure XP cleanup, and elution in 20 µL. Both workflows now follow
 this recovered stock into an explicit 10 µL PCR allocation. The VASA-drop
 aliquot carries the RTP-primed cDNA reference through both handoffs.
-Recovery of individual molecules, later use of the remaining stock and
-the occupied terminal primer sites remain open.
+The inferred i7 site is shown on that cDNA. Recovery of individual
+molecules and later use of the remaining stock remain open.
 
 
 The selected VASA-drop capture and amplified RNA views carry two
 distinct bead-barcode features and the UFI. The published RTP docks
 on RA3, and its modeled copy retains all three identifiers through
 RNA digestion, bead recovery and allocation to indexing PCR. The
-bead linker and final PCR contacts remain open.
+native inter-barcode linker and i5 contact remain open.
 
 The VASA-drop final PCR runs its first two cycles at the published 55 °C
 annealing setting before the remaining 65 °C cycles. The same primer and
-enzyme mixture carries over. Occupied sites on the original first strand
-and the boundaries of early products remain unassigned.
+enzyme mixture carries over. The inferred i7 contact extends from the
+recovered cDNA and adds the i7 index and P7 arm. The i5 contact
+and the full two-ended PCR product remain open.
+
+## Jaitin 2014 supplement (2026-12-20)
+
+Recovered original: Jaitin et al., *Science* 343:776–779 (2014), complete 35-page
+Supplementary Material (`Jaitin-SM.pdf`, publisher URL
+`https://www.science.org/doi/suppl/10.1126/science.1247651/suppl_file/jaitin-sm.pdf`,
+MD5 060ceeff47924ff7e59ab1b982c9122d) and Tables S1–S6 (`.xls`). It reaches this
+protocol only through Klein 2015, which Briggs 2018 cites for the inDrop library and
+which cites Jaitin for the underlying recipe; VASA-drop itself delegates only the route
+through IVT. `scrape_primers.py` was run on the source directory; its Jaitin hits are
+Table S7–S9 rows, verified below.
+
+Sections read: Methods "MARS-Seq: 384-well plates automation setup and library
+construction" steps 1–5 (pp. 2–6), Figure S2 (steps 1–10), Tables S7–S9. Tables S1–S6
+are sequencing statistics and gene-expression tables with no chemistry.
+
+What applies here 🟢: step 4 performs second-strand synthesis (NEB kit) and in-vitro
+transcription with the T7 High Yield kit (NEB) on SPRI beads, followed by Turbo DNase I
+and SPRI recovery of aRNA. This is the background recipe for the inDrop pre-IVT/IVT
+route that VASA-drop inherits; it does not change the modelled VASA molecules.
+
+What does not apply: Jaitin's post-IVT library construction (Zn²⁺ fragmentation,
+T4 RNA ligase I ligation of a 5′-phosphorylated, 3′-C3-blocked partial Read 1 adapter,
+second RT, nested P5_Rd1/P7_Rd2 PCR) is MARS-seq chemistry. VASA replaces it with its
+own poly(A)/RA3 ligation, RTP and `VD_ILMN8` PCR reagents, so none of Table S7's arms
+can be inherited. Verbatim Table S7 orders, recorded for reference only 🟢:
+
+- barcoded RT primer `CGATTGAGGCCGGTAATACGACTCACTATAGGGGCGACGTGTGCTCTTCCGATCTXXXXXXNNNNTTTTTTTTTTTTTTTTTTTTN`
+- ligation adapter `AGATCGGAAGAGCGTCGTGTAG` (5′ phosphate, 3′ C3 spacer)
+- second RT primer `TCTAGCCTTCTCGCAGCACATC`
+- P5_Rd1 `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT`
+- P7_Rd2 `CAAGCAGAAGACGGCATACGAGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`
+
+🟡 *(computed)* The printed second RT primer equals the ligation-adapter reverse
+complement written 3′→5′ (its string reversal is `CTACACGACGCTCTTCCGATCT`). This is a
+Jaitin transcription issue that affects MARS-seq pages, not this protocol.
+
+Open after this read: the VASA-drop i5-to-insert junction (the printed i5 S5 tail has no
+site on RA3/RTP), the inter-barcode linker and the full two-ended PCR product. Jaitin
+cannot resolve them; the cited VASA primer tables, the authors, or public VASA-drop reads
+could.

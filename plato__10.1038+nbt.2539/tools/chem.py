@@ -6,7 +6,9 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
                       workflow_from_protocol_graph, workflow_panel)
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from pcr import PCRPrimer
+from protocol_views import SequencingReadout
 from page import head,info
 import seqprimers as sp
 PAGE_FILE='chem.html'
@@ -18,8 +20,13 @@ PRDREV = "CTCTTCAGCTTGCTTCTGAAGCTT"
 ATT_B2 = "GAAGCTTGACAACTTTGTACAAGAAAGTTGGGTA"
 P5_PRDREV = "AATGATACGGCGACCACCGA" + PRDREV
 INDEX_P7 = "CAAGCAGAAGACGGCATACGAGAT"
+T7B = "ATACGAAATTAATACGACTCACTATAGGGAGACCACAACGG"
+TOLAK = "CCGCACACCAGTAAGGTGTGCGGTTTCAGTTGCCGCTTTCTTTCT"
+P5_QPCR = "AATGATACGGCGACCACCGA"
+P7_2 = "CAAGCAGAAGACGGCATACGA"
 READ1 = sp.custom("Read 1", "PRDREV-attB2-SP",
                   PRDREV + "GACAACTTTGTACAAGAAAGTTGG", "Published Supplementary Table 4")
+INDEX_READ = sp.TRUSEQ["I1"]
 TAIL_COMPATIBLE = Segment("Paired dA interval", "A" * len(DT_TAIL), inferred=True)
 SOURCE_OLIGO_EXCEPTIONS = {
     'index': 'Published Table 4 prints /7 nt bar code/ between the two known INDEX '
@@ -62,15 +69,19 @@ def duplex(product):
 
 class Operations:
     def __init__(self,g):self.g=g
-    def op(self,key,x,label,reagent=None,state=None,chemical_state=None):
+    def op(self,key,x,label,reagent=None,state=None,chemical_state=None,kind=S.GENERIC,changes=True,role=R.CONDITION):
         g=self.g;inputs=[(x,R.TEMPLATE)]
         if reagent:
-            y=g.input(key+'_condition',reagent,K.CONDITION);inputs.append((y,R.CONDITION))
+            mk={R.CATALYST:K.CATALYST,R.STRUCTURAL:K.MOLECULAR}.get(role,K.CONDITION)
+            y=g.input(key+'_condition',reagent,mk);inputs.append((y,role))
         y=g.product(key+'_out',label+'; preparation includes unremoved companion species',K.MOLECULAR,state=state,chemical_state=chemical_state)
-        g.react(key,label,S.GENERIC,inputs,(y,));return y
-    def join(self,key,inputs,label,state=None,chemical_state=None):
+        g.react(key,label,kind,inputs,(y,),changes_molecule=changes);return y
+    def join(self,key,inputs,label,state=None,chemical_state=None,kind=S.GENERIC,geometry=None,catalyst=None):
         g=self.g;y=g.product(key+'_out',label+'; reaction components remain until an explicit separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
-        g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
+        kw={'geometry':geometry} if geometry is not None else {}
+        ports=tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs))
+        if catalyst:ports+=((g.input(key+'_enzyme',catalyst,K.CATALYST),R.CATALYST),)
+        g.react(key,label,kind,ports,(y,),**kw);return y
     def clean(self,key,x,label):
         g=self.g;z=g.input(key+'_selection',label,K.SELECTION)
         y=g.product(key+'_kept','Source physically retained fraction: '+label,K.MOLECULAR,state=x.state)
@@ -90,11 +101,28 @@ class Operations:
 
 def finish(g,x,readout):
     g.sequence(x, SequencingPlan(
+        library=Construct(x.state.strands['top'].segs, name='Indexed PLATO ORF library'),
+        primers=(READ1, INDEX_READ),
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation=readout,
-        read_uses={'Read 1': 'Identify the displayed ORF by mapping sequence from its 3′ region.'},
+        read_uses={'Read 1': 'include'},
     ))
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
-    g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
+    g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT))
+    g.cover_source_item(SourceCoverage('unassembled', 'excluded', reason=UNASSEMBLED_REVIEW));return g
+
+UNASSEMBLED_REVIEW = (
+    'Reviewed 2026-12-21: published MOESM14 Online Methods (Plasmids; Ribosome display of human '
+    'ORFeome v5.1; mRNA sample preparation and Illumina sequencing; Analysis of Illumina data) and '
+    'the complete MOESM15 Table 4 "Primers for PLATO system" (T7B, TolAk, PRDREV, TolA100RT, '
+    'Adaptor-(dT)24, P5-PRDREV, INDEX, P5, P7_2, PRDREV-attB2-SP, attB1, attB2). Every primer used '
+    'in the template PCR, RT, library PCRs and qPCR now carries its printed sequence. The cited '
+    'ribosome-display backbone (ref. 5, Amstutz et al. 2006, Cell Biology: A Laboratory Handbook, '
+    '3rd ed., Vol. 1, 497-509, Elsevier book chapter) was not read and is judged outside the procedural '
+    'scope (2026-12-21): it describes the plasmid from which pRD-DEST was built, so the T7B/TolAk '
+    'template geometry and the spacer between the TolA100RT and PRDREV sites remain unplaced. Neither '
+    'lies in the sequenced amplicon, which starts at the printed PRDREV site and ends at the INDEX primer. Kit revisions are standard commercial reagents named '
+    'in the Methods. The 7-nt barcode members and instrument index cycles are not published and are '
+    'shown as open.')
 
 def render_page():
     graph = protocol_graph()
@@ -115,23 +143,27 @@ def render_page():
         route.react(title, state.rows if isinstance(state, MolecularState) else state.rows(),
                     name=title, note=caption)
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>PLATO</h1>',
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>PLATO</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', 50, plan.read_uses['Read 1'], 'include'),),
-                           'The paper reports a custom single-end HiSeq 2000 read. Its ORF '
-                           'sequence identifies the displayed protein. The seven-base sample barcode '
-                           'assigns the library. The instrument index cycles remain open.'),
+        info('PLATO displays a human ORF library on ribosomes, captures bait-bound complexes and '
+             'sequences the 3′ region of each recovered ORF. The library sequences follow the published '
+             'Table 4 primers. The cDNA interval between the primer sites and the dA-tail length are '
+             'inferred. <a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
         '<h2>From the recovered ORF cDNA to the sequencing library</h2>',
         '<p>Affinity selection retains ribosome-associated RNA. Reverse transcription copies that '
         'RNA into the recovered cDNA shown here.</p>',
         workflow_panel(route),
         '<details><summary>Full affinity selection and library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
-        '<details><summary>Custom primer contact on the inferred ORF library</summary>',
-        sp.diagram(Construct(graph.materials[ENDPOINT].state.strands['top'].segs), (READ1,),
-                   caption='INFERRED — custom Read 1 contact across the PRDREV and attB2 interval'),
-        '</details></main>',
+        SequencingReadout(
+            ENDPOINT,
+            note=('The paper reports one custom 50-base single-end HiSeq 2000 read primed by '
+                  'PRDREV-attB2-SP. It reads into the 3′ region of the ORF. The seven-base sample barcode '
+                  'sits between the INDEX P7 arm and the adaptor handle. INFERRED — the TruSeq Index 1 '
+                  'primer fits the adaptor handle. The barcode members and index cycles are not published.'),
+            caption='INFERRED — indexed ORF library with the custom Read 1 primer and candidate index primer',
+        ).render(graph),
+        '</main>',
     ))
 
 TITLE='PLATO — ribosome display to recovered-RNA sequencing'
@@ -154,37 +186,45 @@ class DisplayPopulation:
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
     x=g.input('entry_pool','Source normalized humanORFeomev5.1 entry clone super-pools; full backbone/insert inventory unassembled',K.MOLECULAR,primary=True)
-    x=o.op('lr',x,'Source Gateway LR into pRD-DEST; recovered source constructs/physical bacterial workup unassembled','Gateway LR system; exact backbone version unreviewed')
-    t7=g.input('t7b','Source T7B primer,Table4 available but uninspected',K.OLIGO);tol=g.input('tolak','Source TolAk primer,Table4 uninspected',K.OLIGO)
-    x=o.join('template_pcr',(x,t7,tol),'Source PrimeSTAR10cycles amplifies linear stop-codon-free RD templates from18super-pools')
-    x=o.clean('dna_column',x,'QIAquickPCRpurification of each source super-pool')
-    x=o.op('superpool_mix',x,'Equal DNA weight source18super-pool combination; individual constituents/amounts unassembled')
-    x=o.op('ivt',x,'T7Ribomax creates new RNA transcripts; original DNA/reagents retained','T7RibomaxLarge transcription kit')
-    x=o.clean('rna_column',x,'RNeasyRNAproduct purification')
-    x=o.op('translation',x,'RTS100E.coliHY30°C15min creates source ribosome-displayed ORFs; genotype remains RNA','7.5µgRNA/50µL withRNAseOUT',chemical_state=DisplayPopulation())
-    x,rest=o.split('translation_allocate',x,'Source12.5µLtranslation aliquot into ice-coldRDselectionbuffer','Other translation preparation aliquots; later allocation unassembled')
-    x=o.clean('clarify',x,'14000g5min4°C; move source supernatant to new ice-coldtube; sediment removed')
-    bait=g.input('bait','Prepared blocked bait-bearing beads; source GST-LYN/GSTcontrols selected representative route, bait manufacture unassembled',K.MOLECULAR)
-    x=o.join('bind',(x,bait),'Source100µLdisplayedRNA preparation binds blocked beads4°C6h')
-    x=o.clean('wash',x,'Six500µLicecoldRDwashbuffer washes; retain source beads with associated population')
-    x=o.op('disrupt',x,'EB20/20mMEDTA37°C10min disrupts ribosomal complexes and releases encoding RNA; beads/protein/RNA not automatically separated','50µLEB20+RNAseOUT',chemical_state=DisplayPopulation().disrupt())
-    x=o.clean('recover_rna',x,'Source RNeasy purification of elutedRNA; exact bead-transfer geometry unassembled')
-    x=o.op('fragment',x,'NEBNextmagnesium fragmentation94°C3min; RNA fragments are actual substrates','NEBNextMagnesiumRNAFragmentationModule')
-    x=o.clean('spin50',x,'Spin-50mini-column cleanup of fragmentedRNA')
+    dest=g.input('prd_dest','pRD-DEST destination vector: the ribosome-display backbone with an inserted attR1-ccdB-CMR-attR2 cassette',K.MOLECULAR)
+    lr_mix=g.input('lr_condition','Gateway LR Clonase enzyme mix',K.CATALYST)
+    lr_out=g.product('lr_out','pRD-ORFeome expression clones; bacterial transformation and recovery are summarized',K.MOLECULAR)
+    g.react('lr','Recombine the ORFs into pRD-DEST by Gateway LR',
+            S.SITE_SPECIFIC_RECOMBINATION,((x,R.TEMPLATE),(dest,R.TEMPLATE),(lr_mix,R.CATALYST)),(lr_out,));x=lr_out
+    t7=g.input('t7b','Published Table 4 T7B forward primer',K.OLIGO,state=Construct([Segment('T7B',T7B)]))
+    tol=g.input('tolak','Published Table 4 TolAk reverse primer',K.OLIGO,state=Construct([Segment('TolAk',TOLAK)]))
+    x=o.join('template_pcr',(x,t7,tol),'Amplify linear ribosome-display templates from each super-pool',
+             kind=S.PCR,geometry=PCRGeometry.unavailable(Construct([role('pRD-ORFeome super-pool template')]),
+             reason='T7B and TolAk are printed in Table 4; the pRD-DEST backbone sequence between them is not '
+                    'printed in the reviewed sources, so their sites are not placed on a template.'))
+    x=o.clean('dna_column',x,'Purify each super-pool template (QIAquick)')
+    x=o.op('superpool_mix',x,'Combine the 18 super-pool templates in equal amounts',changes=False)
+    x=o.op('ivt',x,'Transcribe the templates into ORF RNA','T7 RiboMAX Large Scale RNA Production System T7 enzyme mix',kind=S.TRANSCRIPTION,role=R.CATALYST)
+    x=o.clean('rna_column',x,'Purify the RNA (RNeasy)')
+    x=o.op('translation',x,'Translate the RNA into stalled ribosome–mRNA–protein complexes','RTS 100 E. coli HY translation extract with ribosomes; 7.5 µg RNA per 50 µL with RNaseOUT, 30 °C, 15 min',chemical_state=DisplayPopulation(),kind=S.BINDING,role=R.STRUCTURAL)
+    x,rest=o.split('translation_allocate',x,'Take one translation aliquot into selection buffer','Other translation preparation aliquots; later allocation unassembled')
+    x=o.clean('clarify',x,'Clarify by centrifugation and keep the supernatant')
+    bait=g.input('bait','Blocked GST-LYN bait beads (GST controls run separately); bait production summarized in the notes',K.MOLECULAR)
+    x=o.join('bind',(x,bait),'Bind displayed complexes to the bait beads',kind=S.BINDING)
+    x=o.clean('wash',x,'Wash the beads and keep the bound complexes')
+    x=o.op('disrupt',x,'Release the encoding RNA from the ribosomal complexes with EDTA','EB20 elution buffer (20 mM EDTA) with RNaseOUT, 37 °C, 10 min',chemical_state=DisplayPopulation().disrupt(),kind=S.EXTRACTION)
+    x=o.clean('recover_rna',x,'Purify the released RNA (RNeasy)')
+    x=o.op('fragment',x,'Fragment the recovered RNA with magnesium','NEBNext Magnesium RNA Fragmentation Module, 94 °C, 3 min',kind=S.FRAGMENTATION)
+    x=o.clean('spin50',x,'Clean up the RNA fragments (Spin-50 column)')
     rt=g.input('tolart','Source Table 4 TolA100RT primer',K.OLIGO,
                state=Construct([Segment('TolA100RT', TOLA_RT)]))
     cdna = represented_cdna()
     copied_view = Scene()
     copied_view.strand('cDNA', cdna.segments, label='INFERRED — the copy retains the source sequencing interval')
-    x=o.join('rt',(x,rt),'SuperScriptIII copies the retained ORF RNA', state=copied_view)
-    x=o.op('exoi',x,'Exonuclease I digests susceptible unused primer','ExonucleaseI', state=x.state)
-    x=o.op('rnaseh',x,'RNase H digests RNA in the RNA–DNA hybrid','RNaseH', state=x.state)
-    x=o.clean('cdna_column',x,'QIAquickPCRpurification retains source cDNA preparation')
+    x=o.join('rt',(x,rt),'SuperScriptIII copies the retained ORF RNA', state=copied_view, kind=S.REVERSE_TRANSCRIPTION, catalyst='SuperScript III reverse transcriptase')
+    x=o.op('exoi',x,'Exonuclease I digests susceptible unused primer','ExonucleaseI', state=x.state, kind=S.DIGESTION, role=R.CATALYST)
+    x=o.op('rnaseh',x,'RNase H digests RNA in the RNA–DNA hybrid','RNaseH', state=x.state, kind=S.DIGESTION, role=R.CATALYST)
+    x=o.clean('cdna_column',x,'Purify the cDNA (QIAquick)')
     tailed = Construct([*cdna.segments, TAIL_COMPATIBLE], name='Conditional dT24-compatible cDNA')
     tailed_view = Scene()
     tailed_view.strand('tailed cDNA', tailed.segments, label=tailed.name)
-    x=o.op('tail',x,'TdT polyadenylates the DNA 3′ end','InvitrogenTdTreactionkit', state=tailed_view)
-    x=o.clean('tail_column',x,'QIAquickPCRpurification afterTdT')
+    x=o.op('tail',x,'TdT polyadenylates the DNA 3′ end','Terminal deoxynucleotidyl transferase with dATP (Invitrogen TdT kit)', state=tailed_view, kind=S.TAILING, role=R.CATALYST)
+    x=o.clean('tail_column',x,'Purify the tailed cDNA (QIAquick)')
     dt = g.input('adaptor_dt', 'Source Table 4 Adaptor-(dT)24 primer', K.OLIGO,
                  state=Construct(dt_primer()))
     paired = g.product('first_extension_pair', 'INFERRED local adaptor-primed cDNA contact',
@@ -202,18 +242,24 @@ def protocol_graph():
     first_product = adaptor_copy.product('First adaptor-initiated complementary strand')
     first_view = Scene()
     first_view.strand('selected complementary copy', first_product.segments, label=first_product.name)
+    carried_dt = g.product('carried_adaptor_dt', 'Unextended Adaptor-(dT)24 left in the first-extension tube',
+                           K.OLIGO, state=dt.state)
     x = g.product('first_extension_out', 'First adaptor-initiated cDNA copy and its template',
                   K.MOLECULAR, state=first_view, chemical_state=first_product)
     g.react('first_extension', 'Extend the adaptor primer before adding the forward primer',
                 S.EXTENSION, ((paired, R.TEMPLATE), (bound_dt, R.STRUCTURAL), (polymerase, R.CATALYST),
-                              (dntps, R.STRUCTURAL)), (x,), geometry=adaptor_copy)
+                              (dntps, R.STRUCTURAL)), (x, carried_dt), geometry=adaptor_copy)
     f = g.input('p5_prdrev', 'Source Table 4 P5-PRDREV primer', K.OLIGO,
                 state=Construct([Segment('P5-PRDREV', P5_PRDREV)]))
     p5_copy = PrimerExtension(first_product, f.state, len(PRDREV),
                               'P5-PRDREV pairs to the copied PRDREV interval.')
     unindexed = p5_copy.product('Conditional duplex carrying the ORF read interval')
-    x=o.join('pcr1',(x,f),'P5-PRDREV copies the adaptor-initiated product', state=duplex(unindexed))
-    x=o.clean('pcr1_column',x,'QIAquickPCRpurification of firstPCR')
+    x=o.join('pcr1',(x,carried_dt,f),'P5-PRDREV copies the adaptor-initiated product', state=duplex(unindexed),
+             kind=S.PCR, geometry=PCRGeometry.single_contact(
+                 first_product, PCRPrimer('P5-PRDREV', P5_PRDREV, len(PRDREV)), strand='top',
+                 statement='P5-PRDREV pairs with the copied PRDREV interval. The Adaptor-(dT)24 '
+                           'reverse primer is carried over from the single-cycle first extension.'))
+    x=o.clean('pcr1_column',x,'Purify the first PCR product (QIAquick)')
     inventory = SampleIndexInventory()
     index = g.input('index', 'Source Table 4 INDEX primer family', K.OLIGO, chemical_state=inventory,
                     state=Construct([Segment('INDEX P7 arm', INDEX_P7),
@@ -223,13 +269,20 @@ def protocol_graph():
     indexed = PrimerExtension(unindexed, index.state, len(DT_HANDLE),
                               'The INDEX primer pairs to the copied adaptor handle.').product(
                                   'Conditional indexed ORF duplex')
-    x=o.join('pcr2',(x,index),'Copy with the reported seven-base INDEX primer', state=duplex(indexed))
-    x=o.clean('pcr2_column',x,'QIAquickPCRpurification of secondPCR')
+    f2 = g.input('p5_prdrev_pcr2', 'Source Table 4 P5-PRDREV primer added to the second PCR', K.OLIGO,
+                 state=Construct([Segment('P5-PRDREV', P5_PRDREV)]))
+    x=o.join('pcr2',(x,f2,index),'Copy with the reported seven-base INDEX primer', state=duplex(indexed),
+             kind=S.PCR, geometry=PCRGeometry.exact(
+                 unindexed, PCRPrimer('P5-PRDREV', P5_PRDREV, len(PRDREV)),
+                 PCRPrimer('INDEX', INDEX_P7 + 'N' * inventory.width + DT_HANDLE, len(DT_HANDLE)),
+                 statement='Published Online Methods: forward P5-PRDREV and reverse INDEX on the first PCR product.'))
+    x=o.clean('pcr2_column',x,'Purify the second PCR product (QIAquick)')
     x, assay = o.qc('quantify', x, 'Analytical aliquot of purified second PCR product')
     qpcr_source = 'Published PLATO Supplementary Online Methods, p. 6'
     primer_mix = g.input('quantify_primers', 'Source P5/P7_2 analytical primer mix', K.MOLECULAR)
-    primers = tuple(g.product('quantify_'+arm.lower(), arm+' contribution to the same analytical mix', K.OLIGO)
-                    for arm in ('P5', 'P7_2'))
+    primers = tuple(g.product('quantify_'+arm.lower(), arm+' contribution to the same analytical mix', K.OLIGO,
+                              state=Construct([Segment(arm, seq)]))
+                    for arm, seq in (('P5', P5_QPCR), ('P7_2', P7_2)))
     g.react('quantify_primer_inventory', 'Identify the two priming roles in the analytical stock',
             S.GENERIC, ((primer_mix, R.TEMPLATE),), primers, changes_molecule=False, source=qpcr_source)
     qpcr = g.input('quantify_supermix', 'Platinum SYBR Green qPCR SuperMix', K.CATALYST)
@@ -274,4 +327,5 @@ def selftest():
         c('Table 4 INDEX arms bracket the exact seven-base placeholder',
           g.materials['index'].state.top(), printed_index)
     c('Sequencing pool excludes analytical qPCRaliquot',g.steps['pool'].inputs[0].material,'quantify_production')
-    c('Fullsourcegeometry incomplete',g.publishable,False);c.report()
+    c('Reviewed graph is publishable',g.publishable,True)
+    c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()

@@ -4,15 +4,91 @@ from copy import deepcopy
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
-from illumina import P7_RC
 from pcr import PCRGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from protocol_graph import (DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import chain, molecule, role
+import illumina
 
 DMS_LINKER = Segment("microRNA cloning linker-1", "CTGTAGGCACCATCAAT", "r2")
 DMS_BLOCK = Segment("terminal dideoxyC", "C", note="/3ddC/: terminal nucleotide lacks 3′ OH")
-# SRR815612 read-through spans the final 21 bases of the P7 reverse complement.
-P7_READ_THROUGH = P7_RC[-21:]
+LINKER_STOCK_BASES = len(DMS_LINKER.top) + len(DMS_BLOCK.top)
+# Directly observed in five linker-bearing reads from two SRR815612 spot windows.
+P7_READ_THROUGH = "TCGTATGCCGTCTTCTGCTTG"
+# Eight bases retained in 37 reads with enough sequence to show this overlap
+# and a pre-linker interval compatible with the selected cDNA band.
+POST_LINKER_WINDOW = "TCGTATGC"
+POST_LINKER_COUNTS = (20, 17)
+POST_LINKER_COMPLEMENT = Segment(
+    "Observed post-linker interval, complement", revcomp(POST_LINKER_WINDOW), "r2",
+    inferred=True, note="RNA-sense reads with 25 upstream bases support this eight-base interval. "
+                        "A compatible historical design contains it in both the RT and PCR orders.",
+)
+RUN_ACCESSION = "SRR815612"
+RUN_URL = "https://www.ebi.ac.uk/ena/browser/view/" + RUN_ACCESSION
+ORIGINAL_RUN_FILENAME = "TGACCA2July12Fu.txt.gz"
+REPLICATE_2_RUN_XML_URL = (
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=365926&retmode=xml"
+)
+REPLICATE_2_FILENAME = "TGACCA1une12Yea.txt.gz"
+RUN_XML_URL = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra"
+               "&id=SRR815612&rettype=full&retmode=xml")
+STORED_READ_BASES = 50
+MAX_PREFIX_BEFORE_OBSERVED_LINKER = STORED_READ_BASES - len(DMS_LINKER.top) - len(P7_READ_THROUGH)
+SELECTED_CDNA_MIN = 25
+RPL33A_WINDOW = Segment("RPL33A internal example", "GGUUCUAAGA",
+                       note="Rouskin final Fig. 3a, positions 3–12. Fragment ends remain schematic.")
+INGOLIA_2011_PDF = (
+    "https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia2011.pdf#page=16"
+)
+# Ingolia 2012 Reagents, terminal DNA block of its spacer-containing RT primer.
+INGOLIA_RT_TERMINAL_BLOCK = "TTCAGACGTGTGCTCTTCCGATCTATTGATGGTGCCTACAG"
+INGOLIA_POST_LINKER_COMPARATOR = revcomp(INGOLIA_RT_TERMINAL_BLOCK)[len(DMS_LINKER.top):]
+assert revcomp(P7_READ_THROUGH) == illumina.P7[:len(P7_READ_THROUGH)]
+# Standard Illumina flow-cell ends, drawn inferred. The read-through observation fixes the
+# P7 side at the 21 bases oNTI231-like prefix directly after the linker (no index window).
+P7_OUTER = Segment("P7 flow-cell sequence, outer part (inferred)", illumina.P7[:len(P7_READ_THROUGH) - len(POST_LINKER_WINDOW)],
+                   "r2", inferred=True,
+                   note="Standard Illumina P7. The 21 bases directly after the linker are observed in reads; "
+                        "the bases beyond them and any index are not.")
+P5_SIDE_OUTER = Segment("TruSeq Read 1 site and P5 flow-cell sequence (inferred)", revcomp(illumina.NEBNEXT_UNIVERSAL_PRIMER),
+                        "r2", inferred=True,
+                        note="Reverse complement of the standard Illumina P5/TruSeq Read 1 primer. The cited Ingolia "
+                             "2012 RT primer prints its first 49 bases and its forward PCR primer the P5 tail.")
+# RT primer reconstruction for the drawn cDNA (inferred). Rouskin et al. print only the linker.
+# 5' block: first 49 bases of the cited Ingolia 2012 RT primer (Reagents), the same block whose
+# reverse complement forms the inferred P5-side library end. Spacer order Sp18-CACTCA-Sp18 is
+# printed identically in Ingolia 2012 and Ingolia 2011 (oNTI225-Link1). The 21-base block before
+# the linker contact is oNTI225-Link1's (Ingolia 2011, p. S2) and is observed as read-through in
+# SRR815612; the 2012 primer would instead place a TruSeq adapter there.
+INGOLIA_2012_RT_5PRIME = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGC"
+ONTI225_P7_BLOCK = "CAAGCAGAAGACGGCATACGA"
+assert ONTI225_P7_BLOCK == revcomp(P7_READ_THROUGH)
+assert revcomp(illumina.NEBNEXT_UNIVERSAL_PRIMER).startswith(INGOLIA_2012_RT_5PRIME)
+RT_PRIMER_5PRIME = Segment(
+    "RT primer 5′ block (inferred; Ingolia 2012 RT primer bases 1–49)", INGOLIA_2012_RT_5PRIME, "r1",
+    inferred=True, note="Cited predecessor's RT primer 5′ block; its reverse complement is the stop-side "
+                        "Read 1 site of the library. The Rouskin order is not printed.")
+RT_PRIMER_SPACER_1 = Segment("RT-primer internal spacer 1 (inferred)", "[iSp18]", placeholder=True, inferred=True,
+                             note="Non-nucleotide spacer in both Ingolia predecessor RT primers.")
+RT_PRIMER_MID = Segment("RT-primer inter-spacer bases (inferred)", "CACTCA", inferred=True,
+                        note="Printed between the two Sp18 spacers in Ingolia 2011 and 2012.")
+RT_PRIMER_SPACER_2 = Segment("RT-primer internal spacer 2 (inferred)", "[iSp18]", placeholder=True, inferred=True,
+                             note="Non-nucleotide spacer in both Ingolia predecessor RT primers.")
+RT_PRIMER_P7_BLOCK = Segment(
+    "RT primer P7 block (inferred; oNTI225-Link1, read-through observed)", ONTI225_P7_BLOCK, "r2",
+    inferred=True, note="Ingolia 2011 oNTI225-Link1 terminal block; its reverse complement follows the "
+                        "linker in SRR815612 reads. RT versus PCR origin of those read bases is not resolved.")
+PARTIAL_LIBRARY_CAPTION = ("Yeast DMS-seq library: Illumina ends inferred from the cited predecessor and standard "
+                           "flow-cell sequences; study-specific primers and index unassigned")
+PCR_PRIMER_EXCEPTIONS = {
+    "library_pcr": (
+        "Rouskin final Library Generation describes 8–10 cycles with Illumina adapter primers "
+        "after CircLigase. The cited Ingolia Reagents give primer orders for the predecessor. "
+          "Ingolia 2011 gives an older compatible linker-side RT and PCR sequence. "
+          "The selected yeast DMS-seq primer orders and their sites on the circle remain open."
+    ),
+}
 
 
 TITLE = 'DMS-seq — in-vivo RNA structure probing'
@@ -27,7 +103,10 @@ CAVEAT = ("The graph follows the source yeast in-vivo 30 °C branch: DMS probing
           "60–70 bp for fragments and 25–45 bp for inserts. The final published Library Generation "
           "Methods specify the same ranges in nucleotides, with the cDNA size measured above the RT "
           "primer. The associated manuscript gives wider intervals. Exact RT/PCR primer orders remain open.")
-FINAL_LIBRARY = Construct((role('P5'), role('DMS-stop cDNA'), role('indexing status unassigned'), role('P7')), name='DMS-seq library')
+FINAL_LIBRARY = Construct((P7_OUTER,
+                           POST_LINKER_COMPLEMENT,
+                           Segment('Linker complement', revcomp(DMS_LINKER.top), 'r2', inferred=True),
+                           role('DMS-stop cDNA'), P5_SIDE_OUTER), name='DMS-seq library')
 FINAL_CAPTION = 'Role-level PCR product; linker-1 is source-published; selected PCR and sequencing-primer geometry remains unverified.'
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
@@ -145,7 +224,8 @@ def protocol_graph() -> ProtocolGraph:
     zinc = graph.input("fragment_condition", "95 °C denature 2 min; Ambion Zn²⁺ fragmentation buffer, 95 °C 2 min",
                         MaterialKind.CONDITION, source=DMS_METHODS)
     fragments = graph.product("fragment_product", "randomly fragmented modified RNA", MaterialKind.MOLECULAR,
-                              state=molecule("RNA fragments", (role("modified RNA fragment"), role("3′ phosphate end"))))
+                              state=molecule("RNA fragments", (role("RNA upstream flank"), RPL33A_WINDOW,
+                                                               role("RNA downstream flank with 3′ phosphate"))))
     graph.react("fragment", "Fragment the selected DMS-modified mRNA", StepKind.FRAGMENTATION,
                 ((mrna, InputRole.TEMPLATE), (zinc, InputRole.CONDITION)), (fragments,))
     stop = graph.input("fragment_stop_solution", "Commercial RNA fragmentation Stop solution and immediate chill",
@@ -160,31 +240,36 @@ def protocol_graph() -> ProtocolGraph:
     selected = _recover_rna_band(graph, "rna_size", rna_band)
     pnk = graph.input("repair_enzyme", "T4 PNK in 1× PNK buffer, 37 °C 1 h, no ATP addition specified",
                        MaterialKind.CATALYST, source=DMS_METHODS)
-    rna = role("modified RNA fragment")
+    rnase_inhibitor = graph.input("repair_rnase_inhibitor", "SUPERase Inhibitor in the PNK reaction",
+                                  MaterialKind.CONDITION, source=DMS_METHODS)
+    rna_end = role("unassigned RNA fragment 3′ end")
+    rna_parts = (role("RNA upstream flank"), RPL33A_WINDOW, rna_end)
     ready = Scene()
-    ready.strand("RNA", [rna], label="Representative RNA acceptor", mod3="OH")
-    ready.ligation_end("RNA", rna.name, kind="single-strand", polarity="3-prime", owner="substrate")
+    ready.strand("RNA", rna_parts, label="Representative RNA acceptor", mod3="OH")
+    ready.ligation_end("RNA", rna_end.name, kind="single-strand", polarity="3-prime", owner="substrate")
     repaired = graph.product("repair_product", "3′-dephosphorylated modified RNA", MaterialKind.MOLECULAR,
                              state=ready)
     graph.react("repair", "Remove fragmentation-derived RNA 3′ phosphates", StepKind.DEPHOSPHORYLATION,
-                ((selected, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (repaired,))
+                ((selected, InputRole.TEMPLATE), (pnk, InputRole.CATALYST),
+                 (rnase_inhibitor, InputRole.CONDITION)), (repaired,))
     adapter = graph.input("ligate_adapter", "1 µg /5rApp/ linker-1 /3ddC/", MaterialKind.ADAPTER,
                            state=linker_reagent(), source=DMS_METHODS)
     ligase = graph.input("ligate_ligase", "T4 RNA ligase 2 truncated K227Q; DTT, PEG, ligase2 buffer; RT 1.5 h",
                           MaterialKind.CATALYST, source=DMS_METHODS)
     tagged_state = Scene()
     linker = adapter.state.strands["adapter"]
-    tagged_state.strand("tagged RNA", [rna, *linker.segs], label="RNA with DNA linker",
+    tagged_state.strand("tagged RNA", [*rna_parts, *linker.segs], label="RNA with DNA linker",
                         mod3=linker.mod3)
-    tagged_state.junction("tagged RNA", rna.name, DMS_LINKER.name, "RNA-linker ligation")
+    tagged_state.junction("tagged RNA", rna_end.name, DMS_LINKER.name, "RNA-linker ligation")
     tagged = graph.product("ligate_product", "linker-ligated DMS RNA", MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("ligate", "Linker-1 joins the RNA 3′ end", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-                (tagged,), geometry=dms_ligation_geometry(adapter.state, repaired.state))
+                (tagged,), geometry=dms_ligation_geometry(adapter.state, repaired.state),
+                reason="The published method adds the linker and ligation reagents directly to the repaired RNA.")
     tagged_band = _gel(graph, "ligation_gel", tagged, "The 10% TBU PAGE fraction retains linker-tagged RNA",
                        tagged_state, "unligated excess linker and RNA outside the recovered band")
     purified = _recover_rna_band(graph, "ligation_gel", tagged_band)
-    primer = graph.input("rt_primer", "DMS-seq RT primer (selected member/modified predecessor applicability unassigned)",
+    primer = graph.input("rt_primer", "DMS-seq RT primer, inferred from Ingolia 2012/2011 predecessors and read-through",
                           MaterialKind.OLIGO, source=DMS_METHODS)
     enzyme = graph.input("rt_enzyme", "SuperScript III, 20 µL reaction at 52 °C", MaterialKind.CATALYST,
                           source=DMS_METHODS)
@@ -193,9 +278,10 @@ def protocol_graph() -> ProtocolGraph:
     template = next(iter(reference.strands))
     reference.anneal("reference RT primer", [linker_contact], to=template,
                      pair=(linker_contact.name, DMS_LINKER.name))
-    cdna_parts = (role("Remaining RT-primer-derived region, sequence unassigned"),
+    cdna_parts = (RT_PRIMER_5PRIME, RT_PRIMER_SPACER_1, RT_PRIMER_MID, RT_PRIMER_SPACER_2,
+                  RT_PRIMER_P7_BLOCK,
                   linker_contact,
-                  Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * 25,
+                  Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * SELECTED_CDNA_MIN,
                           placeholder=True, note="Representative width at the selection limit. "
                           "The selected extension spans 25–45 nt above the primer."))
     cdna_state = Scene()
@@ -236,29 +322,32 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=CircularizationGeometry.known("single-strand intramolecular ligation",
                     statement="Rouskin Figure 1a and Library Generation show direct closure of the selected "
                     "first strand with CircLigase. The cited Ingolia Reagents and Steps 45–46 identify the "
-                    "5′-phosphorylated primer and first-strand closure. The terminal bases and primer order remain unassigned."))
+                    "5′-phosphorylated primer and first-strand closure. The drawn primer bases are inferred from those predecessors and the read-through; the Rouskin order is not printed."))
     forward = graph.input("library_forward", "DMS-seq library forward PCR primer (member unassigned)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "DMS-seq library reverse PCR primer (indexing unassigned)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "DMS-seq library PCR mix (identity unassigned)", MaterialKind.CATALYST)
-    stop_insert = circle.state.linear.segments[-1]
+    linker_interval, stop_insert = circle.state.linear.segments[-2:]
     parts = (
-        Segment("P7-matching interval", revcomp(P7_READ_THROUGH), "p7", inferred=True),
-        Segment("Linker complement", revcomp(DMS_LINKER.top), "r2"),
+        P7_OUTER,
+        POST_LINKER_COMPLEMENT,
+        linker_interval,
         stop_insert,
-        Segment("Stop-side sequencing arm", "XXX...XXX", placeholder=True),
+        P5_SIDE_OUTER,
     )
-    product = Scene.duplex(parts)
+    product = Scene.duplex(parts, label="Selected-library model, Illumina ends inferred")
+    product.mark("bottom", stop_insert.name + "'", "← Read 1 from the stop toward the linker")
     library = graph.product("library_library", "DMS-seq Illumina sequencing library",
-                            MaterialKind.LIBRARY, state=product)
+                            MaterialKind.LIBRARY, state=product, inferred=True,
+                            source=DMS_METHODS + "; SRR815612 spots 1–4096, selected-band-compatible overlap")
     residual_circle = graph.product(
         "pcr_original_circles", "Possible remaining original cDNA circles",
         MaterialKind.MOLECULAR, state=circle.state,
     )
-    graph.react("library_pcr", "INFERRED — adapter-bearing PCR daughters", StepKind.PCR,
+    graph.react("library_pcr", "Amplify the selected cDNA and add Illumina adapter sequences", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library, residual_circle), geometry=PCRGeometry.unavailable(circle.state,
-                    reason="The study-specific RT and PCR primer sequences and landing sites remain unassigned "
-                           "on the depicted DMS-seq circle."))
+                    reason="The study-specific PCR primer orders are not printed, and the drawn RT primer "
+                           "and its spacer-interrupted circle are inferred, so landing sites stay unverified."))
     graph.mark_terminal(Terminal(
         residual_circle.id, Disposition.UNRESOLVED,
         "PCR can copy the circle. Its later recovery and the fates of other PCR products remain open.",
@@ -274,12 +363,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((platform.id, "submit_library", loaded.id), run_source)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1",), read_uses={"Read 1": "include"},
-        limitation="The original acquisition cycles, index read, occupied primer site and "
-                   "complete library arms remain open."))
+        deposited_reads=(DepositedReadLayout(RUN_ACCESSION, (("Read 1", STORED_READ_BASES),), RUN_URL),),
+        limitation="The deposited read count and length describe the stored sequence. "
+                   "The original acquisition cycles, index read, occupied primer site and "
+                   "complete physical library ends remain open."))
     graph.declare_reviewed_scope(("input", "probe_condition", "probe", "rna_recovery", "recover_rna", "fragment_condition", "fragment",
         "fragment_stop_solution", "stop_fragmentation", "rna_size_gel", "rna_size",
         "rna_size_elution_buffer", "rna_size_elute", "rna_size_precipitation_reagents", "rna_size_precipitate",
-        "repair_enzyme", "repair", "ligate_adapter", "ligate_ligase", "ligate", "ligation_gel_gel", "ligation_gel",
+        "repair_enzyme", rnase_inhibitor.id, "repair", "ligate_adapter", "ligate_ligase", "ligate",
+        "ligation_gel_gel", "ligation_gel",
         "ligation_gel_elution_buffer", "ligation_gel_elute", "ligation_gel_precipitation_reagents", "ligation_gel_precipitate",
         "rt_primer", "rt_enzyme", "rt", "cdna_size_gel", "cdna_size", "cdna_recovery_condition", "recover_stop_cdna", "circle_enzyme", "circle", "library_forward", "library_reverse",
         "library_polymerase", "library_pcr", "library_library"), DMS_METHODS)

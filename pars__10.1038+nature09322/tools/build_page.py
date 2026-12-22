@@ -25,15 +25,15 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p><strong>Read 1</strong> starts at an RNA cleavage site. V1 preferentially cuts '
         'paired RNA and S1 preferentially cuts single-stranded RNA. Comparing read starts '
-        'estimates local base-pairing propensity. The historical primer geometry and index '
-        'acquisition are unassigned.</p>',
+        'estimates local base-pairing propensity. Adapter ends are inferred from the kit PCR primers; '
+        'the kit barcode member and index acquisition are not reported.</p>',
     ]
     for terminal, enzyme in (("v1_library", "V1"), ("s1_library", "S1")):
         library = graph.sequencing[terminal].library
         unpaired = tuple(segment.name + "'" for segment in library if segment.is_role_token())
         parts.extend((f'<h3>{enzyme} library</h3>',
                       panel(duplex_rows(library, label=f"{enzyme} library", unpaired=unpaired),
-                            caption="Regional SOLiD endpoint with the common P1 sequence and unresolved selected P2 end")))
+                            caption="SOLiD endpoint: kit P1, cleavage-defined insert, inferred internal adapter, unreported barcode and kit P2")))
     parts.extend((
         '<h2>From V1 cleavage to the SOLiD library</h2>',
         '<p>Refolded poly(A) RNA enters separate V1 and S1 reactions. The first adapter '

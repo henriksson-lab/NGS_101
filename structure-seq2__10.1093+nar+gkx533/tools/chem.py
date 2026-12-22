@@ -187,7 +187,12 @@ def protocol_graph():
     ligase=g.input('ligase','T4 DNA ligase, betaine and PEG 8000',MaterialKind.CATALYST)
     ligated=g.product('ligated','hairpin-ligated ssDNA',MaterialKind.MOLECULAR,state=LIGATED,
                       chemical_state=_FIRST_COPY.template)
-    other=g.product('ligate_other','unreacted donor and residual primer-donor by-product',MaterialKind.MOLECULAR,state=molecule('residual reaction classes',(role('unassigned residual donor/primer-donor population'),)))
+    residual=Scene()
+    residual.strand('free donor',SS2_HAIRPIN_DONOR.segments,mod5='p',mod3='C3 spacer',label='Unreacted hairpin donor')
+    residual.strand('primer-donor by-product',(*SS2_RT_PRIMER.segments,*SS2_HAIRPIN_DONOR.segments),mod3='C3 spacer',
+                    label='Free RT primer ligated directly to the donor (no cDNA insert)')
+    residual.junction('primer-donor by-product',SS2_RT_PRIMER.segments[-1].name,SS2_HAIRPIN_DONOR.segments[0].name,'T4 DNA ligation')
+    other=g.product('ligate_other','unreacted donor and residual primer-donor by-product',MaterialKind.MOLECULAR,state=residual)
     g.react('ligate','INFERRED compatible pairing — ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
         'splinted', _splinted_donor(donor.state.strands['hairpin donor'].segs,
                                     recovered.state.strands['molecule'].segs), statement=

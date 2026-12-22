@@ -8,8 +8,7 @@ import illumina as il
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
-    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView,AnnotationSlot)
-from protocol_views import render_annotations
+    StepKind as S,SequencingPlan,SourceItem,SourceCoverage,SourceClaim,SourceDiscrepancy,Terminal,Disposition,DetailView,AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
@@ -24,9 +23,11 @@ INDEX_FEATURE=feature('mad_dash.sample','sample_index','fixed',note='Published T
 @dataclass(frozen=True)
 class ThirdAdapterChemistry:
     sequence:str=A3
-    published_words:str='SI1135–1145 prints adenylation on3primeend and3carbonspacer on5primeend; main says preadenylated without resolving polarity.'
-    terminal_assignment:str='unresolved; full authoritative ordering/end chemistry not verified'
-    compatible_hypothesis:str='Inferred conventional ligation-compatible5primeadenylate/3primeblock; NOT adopted as a source-established reagent.'
+    order:str='/5rApp/'+A3+'/3SpC3/'
+    order_sources:str=('Roberts et al. 2015 Supplementary Methods oligo table (MAD-DASH ref. 22, the reproduced '
+                       'protocol) and Vigneault et al. 2012 Table (BCmiRNA_3prime rApp-adapter) both print '
+                       '/5rApp/ACGGGCTAATATTTATCGGTGG/3SpC3/.')
+    published_words:str='MAD-DASH SI lines 1135-1145 (prose reproduced from Roberts 2015) say adenylation on the 3prime end and a 3-carbon spacer on the 5prime end.'
 
 @dataclass(frozen=True)
 class RNAAdapterInventory:
@@ -45,6 +46,50 @@ class SelectedBreak:
             raise ValueError('Explicit DNA and an internal caller-selected cut required')
     @property
     def physical_products(self):return (self.original[:self.cut],self.original[self.cut:])
+
+SMALL_RNA='Small RNA'
+
+
+def three_prime_adapter_scene():
+    sc=Scene()
+    sc.strand('A3', [Segment('3′ adapter', A3)], mod5='rApp', mod3='SpC3',
+              label='Preadenylated 3′ DNA adapter (predecessor ordering record)')
+    sc.ligation_end('A3', '3′ adapter', kind='single-strand', polarity='5-prime', owner='adapter')
+    return sc
+
+
+def three_ligated_scene():
+    sc=Scene()
+    sc.strand('RNA', [Segment(SMALL_RNA, '[small RNA]', placeholder=True), Segment('3′ adapter', A3)],
+              mod3='SpC3', label='Small RNA joined to the 3′ DNA adapter')
+    sc.junction('RNA', SMALL_RNA, '3′ adapter', 'RNA–DNA ligation')
+    return sc
+
+
+def _rna(bases):
+    return bases.replace('T', 'U')
+
+
+def primed_scene(*, with_five_prime=False):
+    """RT primer annealed to the 3′ adapter, optionally after the 5′ RNA adapter joins."""
+    parts = [Segment(SMALL_RNA, '[small RNA]', placeholder=True), Segment('3′ adapter', A3)]
+    if with_five_prime:
+        parts = [Segment('Shared 5′ RNA adapter arm', _rna(A5_CORE)),
+                 Segment('Example variable 3′ end (pool member 1)', _rna(DIVERSITY[0]), inferred=True),
+                 *parts]
+    sc = Scene()
+    sc.strand('RNA', parts, mod3='SpC3',
+              label=('5′ RNA adapter, small RNA and 3′ adapter' if with_five_prime
+                     else 'Adapter-joined small RNA'))
+    sc.anneal('RT primer', [Segment('RT primer 5′ extension', 'GCT'),
+                            Segment('RT primer binding core', revcomp(A3))],
+              to='RNA', pair=('RT primer binding core', '3′ adapter'),
+              label='Published RT primer')
+    sc.junction('RNA', SMALL_RNA, '3′ adapter', 'RNA–DNA ligation')
+    if with_five_prime:
+        sc.junction('RNA', 'Example variable 3′ end (pool member 1)', SMALL_RNA, 'RNA–RNA ligation')
+    return sc
+
 
 def body(name,bases):return Construct([Segment(name,bases)])
 def indexed_primer():return Construct([Segment('P7',il.P7),Segment('source Index01',SAMPLE_INDEX,feature=INDEX_FEATURE),Segment('source RT arm',RT_PRIMER)])
@@ -157,18 +202,34 @@ def pcr(g,key,x,cycles,*,reference=(), duplex_reference=None):
 
 def protocol_graph():
     g=ProtocolGraph('MAD-DASH — published brain/multiplex-adapter/bead-cleanup study route',authority=SOURCE,representation='published_instance')
-    x=g.input('rna','Source50ng purchased human brain totalRNA; all RNA classes retained, no initial size selection',K.MOLECULAR,primary=True)
-    a3_view = Scene()
-    a3_view.strand('A3', [Segment('Published A3 ordering body', A3)])
-    a=g.input('adapter3','Published A3 ordering body; preadenylation known but SI end-polarity wording unresolved',K.ADAPTER,state=a3_view,chemical_state=ThirdAdapterChemistry())
+    rna_view = Scene()
+    rna_view.strand('RNA', [Segment(SMALL_RNA, '[small RNA]', placeholder=True)], mod3='OH',
+                    label='Representative small RNA with a native 3′-OH')
+    rna_view.ligation_end('RNA', SMALL_RNA, kind='single-strand', polarity='3-prime', owner='substrate')
+    x=g.input('rna','Source50ng purchased human brain totalRNA; all RNA classes retained, no initial size selection',K.MOLECULAR,primary=True,state=rna_view)
+    a=g.input('adapter3','Preadenylated 3′ DNA adapter /5rApp/…/3SpC3/',K.ADAPTER,state=three_prime_adapter_scene(),chemical_state=ThirdAdapterChemistry())
     lig=g.input('ligase2','Source truncated T4RNA ligase2; source main25C1h',K.CATALYST)
-    y=g.product('three_ligated','Source3prime-ligation mixture: intended RNAs, largerRNA, free adapter, failed substrates and reagents',K.MOLECULAR)
-    g.react('ligate3','Source main3prime-adapter ligation; complete end geometry unresolved',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
-        'The supplement assigns adenylation and the blocking spacer to the opposite ends from '
-        'the expected chemistry. The ordering body is known, but its terminal assignments remain open.',
-        a.state))
+    y=g.product('three_ligated','3′-ligation mixture: adapter-joined RNAs with free adapter, unligated RNA and reagents',K.MOLECULAR,state=three_ligated_scene())
+    g.react('ligate3','Join the preadenylated adapter to the RNA 3′ end',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+        'single-strand', rna_view, a.state,
+        statement='The predecessor ordering records of the reproduced protocol print the 3′ adapter body '
+                  'with a 5′ adenylate and a 3′ C3 spacer. The 5′-adenylated end joins the RNA 3′-OH; '
+                  'the spacer blocks the adapter 3′ end in the later RNA ligase 1 step.'),
+        source='MAD-DASH Methods line 56 and Table S1; Roberts et al. 2015 Supplementary Methods oligo table; Vigneault et al. 2012 oligo table')
+    g.annotate(SourceDiscrepancy(
+        'ligate3', '3′ adapter end chemistry in the supplementary protocol',
+        (SourceClaim('MAD-DASH Supplemental Materials v3, General considerations (text lines 1135–1145)',
+                     'The 3′ adapter “is adenylated on its 3′ end” and “has a 3-carbon spacer on its 5′ end”.'),
+         SourceClaim('Roberts et al. 2015 Supplementary Methods oligo table (MAD-DASH ref. 22); Vigneault et al. 2012 oligo table',
+                     'The same adapter body is ordered as /5rApp/ACGGGCTAATATTTATCGGTGG/3SpC3/.')),
+        'The model uses the ordering records: 5′ adenylate and 3′ C3 spacer.',
+        'Truncated T4 RNA ligase 2 transfers a 5′-adenylated donor to an RNA 3′-OH, and the MAD-DASH '
+        'main Methods call the adapter pre-adenylated. The supplementary sentence is reproduced from '
+        'Roberts et al. 2015, whose own oligo table prints the opposite terminal assignment.',
+        'MAD-DASH Table S1 lists the adapter body without modifications, so the study order itself is '
+        'not printed; the shared body and reproduced protocol support the predecessor order.'))
     primer=g.input('rt_primer','Source retained RTprimer, added before5prime ligation',K.OLIGO,state=body('RTprimer',RT_PRIMER))
-    primed=g.product('primed','Source adapter/RTprimer annealing mixture; includes free/primed adapter and RNA/reagents, no perfect dimer prevention',K.MOLECULAR)
+    primed=g.product('primed','Source adapter/RTprimer annealing mixture; includes free/primed adapter and RNA/reagents, no perfect dimer prevention',K.MOLECULAR,state=primed_scene())
     g.react('anneal_rt','Source main25C1h RTprimer annealing',S.HYBRIDIZATION,((y,R.TEMPLATE),(primer,R.STRUCTURAL)),(primed,))
     adapters=[]
     for i,div in enumerate(DIVERSITY,1):
@@ -177,7 +238,7 @@ def protocol_graph():
     pool=g.product('adapter5_pool','Source equimolar four-RNA-adapter stock; no preferred member assigned',K.MOLECULAR, state=five_prime_adapter_pool(adapters))
     g.react('pool_adapter5','Source physical four-adapter pool',S.POOL,tuple((a,R.TEMPLATE) for a in adapters),(pool,))
     lig1=g.input('ligase1','Source T4RNAligase1/ATP;adapterstock70C2min thenice before addition',K.CATALYST)
-    y=g.product('five_ligated','RNA/adapter ligation mixture includes intended products and adapter dimers, original/failed substrates and reagents',K.MOLECULAR)
+    y=g.product('five_ligated','RNA/adapter ligation mixture includes intended products and adapter dimers, original/failed substrates and reagents',K.MOLECULAR,state=primed_scene(with_five_prime=True))
     g.react('ligate5','Source main25C1h RNA5prime-adapter ligation',S.LIGATION,((primed,R.TEMPLATE),(pool,R.STRUCTURAL),(lig1,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
         'The four pooled RNA donor bodies are known, including their different 3′ regions. '
         'The occupied RNA partners and native sealed junctions remain unassigned.', pool.state))
@@ -320,30 +381,59 @@ def protocol_graph():
         'Published MAD-DASH Methods, PMC6698666 lines 54 and 58. These observations establish '
         'the treatment and handling order for the selected analytical DNA library.',
     )
+    import seqprimers as sp
     g.sequence(pooled, SequencingPlan(
+        library=pcr2_contact_reference().template,
+        primers=(sp.custom('Read 1', 'Standard TruSeq Read 1 primer (inferred)', il.TRUSEQ_READ1,
+                           'Illumina Adapter Sequences #1000000002694; standard Illumina chemistry',
+                           'The published Reverse PCR primer carries the full TruSeq Read 1 site. '
+                           'The study reports standard Illumina protocols; the run primer stock is not named.'),),
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-        read_uses={'Read 1': 'Sequence the small-RNA insert for alignment after adapter trimming.'},
-        limitation='Selected bead-cleaned brain library, HiSeq 2500 single-end 50 cycles. '
-                   'The separate bead-cleaned plasma library used NextSeq single-end 75 cycles. '
+        read_uses={'Read 1': 'include'},
+        limitation='Selected bead-cleaned brain library, HiSeq 2500 single-end 50-base reads. '
+                   'The separate bead-cleaned plasma library used NextSeq single-end 75-base reads. '
                    'The 7-base PCR sample index and 6-base RNA-adapter diversity interval '
                    'have separate roles. The exact index acquisition and native read contacts remain open.',
     ))
-    g.add_source_item(SourceItem('pending','Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
+    g.add_source_item(SourceItem('predecessor_adapter_records',
+        'Predecessor supplements and adapter-ordering/ligation-end originals',
+        'Roberts et al. 2015 NAR (PMC4666382) Methods and Supplementary Methods oligo table; '
+        'Vigneault et al. 2012 Curr Protoc Hum Genet (PMC3673877) protocol and oligo table'))
+    g.cover_source_item(SourceCoverage('predecessor_adapter_records','modelled','ligate3'))
+    g.add_source_item(SourceItem('alon2011_attribution',
+        'Alon et al. 2011 Genome Res (PMC3166835), named as the original basis of the Roberts protocol',
+        'MAD-DASH Supplemental Materials v3 lines 1104–1107; MAD-DASH main ref. 13'))
+    g.cover_source_item(SourceCoverage('alon2011_attribution','not applicable',
+        reason='Lineage attribution only. The MAD-DASH supplement states that it reproduces the Roberts '
+               '2015 protocol and takes no text from Alon 2011; every reagent and step drawn comes from '
+               'MAD-DASH, Roberts 2015 and the Church-lab detailed protocol (Vigneault 2012). The original '
+               'was not retrievable (not in PMC Cloud; Europe PMC full text HTTP 500; publisher host '
+               'behind a challenge page), so no claim rests on it.'))
     return g
 
 PAGE_FILE = 'mad-dash.html'
 
 
 def render_page():
-    from page import head
-    from seqprimers import read_spec, read_spec_table
+    from page import head, info
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     title = 'MAD-DASH — human brain RNA library'
-    starting = graph.materials['rt_product']
-    route = Workflow(MolecularState('First-copy cDNA from adapter-ligated small RNA',
+    starting = graph.materials['rna']
+    route = Workflow(MolecularState('Small RNA in human brain total RNA',
                                     tuple(starting.state.rows())), track_graph=False)
     for key, label, caption in (
+        ('three_ligated', 'Join the preadenylated 3′ adapter to the RNA',
+         'Truncated RNA ligase 2 transfers the 5′-adenylated adapter to the RNA 3′-OH. '
+         'The 3′ C3 spacer blocks the adapter end in the next ligation.'),
+        ('primed', 'Anneal the RT primer to the 3′ adapter',
+         'The primer pairs with the adapter before the 5′ ligation, which limits adapter-dimer formation.'),
+        ('five_ligated', 'Join one of four 5′ RNA adapters to the RNA 5′ end',
+         'The pool members share the Read 1-side arm and differ in their six 3′-terminal bases. '
+         'Member 1 is shown as an example.'),
+        ('rt_product', 'Extend the RT primer into first-strand cDNA',
+         'Reverse transcription copies the insert and the 5′ adapter. The copied tract is drawn as a placeholder.'),
         ('pcr1_product', 'Copy the small-RNA insert and add indexed sequencing handles',
          'Limited PCR creates indexed duplex copies that enter the depletion step.'),
         ('cut_mixture', 'Cleavage disrupts adapter-dimer templates',
@@ -356,27 +446,35 @@ def render_page():
     ):
         output = graph.materials[key]
         route.react(label, output.state.rows(), name=label, note=caption)
-    return '\n'.join((
-        head(title), f'<main class="wrap"><h1>{title}</h1>',
-        '<p><a href="01_mad_dash.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', 50, graph.sequencing['sequencing_pool'].read_uses['Read 1'], 'include'),
-        ), 'The bead-cleaned brain library was run on HiSeq 2500. Sample demultiplexing used '
-           'custom indexes. The shown 7-base PCR index is a table example with no sample '
-           'assignment. The 6-base interval belongs to the RNA adapter. Index cycles remain open. '
-           'The supplement’s adapter-end wording differs from the ligation-compatible polarity.'),
-        '<p>The analysis counted adapter-dimer reads as reads with zero bases after adapter trimming. '
-        'Reads with an insert were analyzed separately. '
-        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207685">'
-        'Matched multiplex-adapter brain sample</a>.</p>',
-        '<h2>From the first cDNA copy to the retained library</h2>',
+    readout = SequencingReadout(
+        'sequencing_pool',
+        caption='INFERRED — selected indexed small-RNA library with the TruSeq Read 1 contact',
+        note='Bead-cleaned brain library, HiSeq 2500 single-end 50-base reads. Read 1 starts at the '
+             'insert after the shared 5′ adapter arm. The 7-base PCR index shown is the Table S1 '
+             'Index01 example, without a sample assignment. Index acquisition remains open.',
+        after_html=(
+            '<p>The analysis counted adapter-dimer reads as reads with zero bases after adapter trimming. '
+            'Reads with an insert were analyzed separately. '
+            '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207685">'
+            'Matched multiplex-adapter brain sample</a>.</p>'),
+    )
+    return assemble_page(graph, (
+        head(title),
+        f'<main class="wrap" data-protocol-complete="true"><h1>{title}</h1>',
+        info('<a href="https://doi.org/10.1093/nar/gkz425">Hardigan et al. (2019)</a>. '
+             'Cas9 cleaves adapter-dimer templates between two PCR rounds so that intact '
+             'small-RNA library molecules dominate the amplified library.'),
+        '<p class="research-notes"><a href="01_mad_dash.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2>From small RNA to the retained library</h2>',
         workflow_panel(route),
         '<details><summary>Full small-RNA library preparation and pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_pool')),
         '</details>',
+        readout,
         '<details><summary>Primer contacts in the production and quantification reactions</summary>',
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
         '</main>',
     ))
@@ -399,7 +497,8 @@ def selftest():
     c('Remainder is not inferred stored from different SI volume branch',g.terminals['ligation_remainder'].disposition,Disposition.UNRESOLVED)
     c('Analytical QC material excluded from production pool',g.steps['normalize'].inputs[0].material,'production')
     c('Both PCR rounds retain the same sample feature',g.materials['pcr1_r'].state.segments[1].feature,g.materials['pcr2_r'].state.segments[1].feature)
-    c('Unresolved source polarity prevents finished publication',bool(g.publication_problems()),True)
+    c('Graph is publishable once predecessor adapter records are reviewed',list(g.publication_problems()),[])
+    c('3′ adapter is drawn with the predecessor order',(g.materials['adapter3'].state.strands['A3'].mod5,g.materials['adapter3'].state.strands['A3'].mod3),('rApp','SpC3'))
     src=Source(sources_root()/'mad-dash__10.1093+nar+gkz425'/'nar_gkz425_supp_gkz425_supplemental_files_Hardigan-et-al_MAD_DASH_Supplemental_Tables_v2.xlsx.txt','Published TableS1 original workbook strings/rows inspected')
     if have(c,src,label='Published TableS1'):
         t=src.path.read_text();c('Source RT and whole PCR primer bodies retained',all(x in t for x in (RT_PRIMER,il.NEBNEXT_UNIVERSAL_PRIMER,il.P7+SAMPLE_INDEX+RT_PRIMER)),True)

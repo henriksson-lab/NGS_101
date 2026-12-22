@@ -158,7 +158,7 @@ def walkthrough(graph):
         'Release in NuPAGE buffer70°C5min, gel electrophoresis/nitrocellulose/film, choose two source membrane fractions above40kDa. Each receives ProteinaseK55°C30min then PK/urea repeat, phenol/CHCl3 extraction and ethanol recovery. The selected replicate1 RT primer has3random bases plus CA experiment code and5′phosphate. Its terminal9nt binds an internal L3 interval, leaving the printed outerAG beyond that binding site; no terminal22nt perfect match is fabricated.')
     add('3 · SSIII extends to the protein crosslink stop',_linear_scene(materials['rt_hybrid'].state).rows(),
         'INFERRED — source primer-derived linear cDNA reference',
-        'RNA/primer/dNTP annealing70°C5min then42°C. SSIII42°C10min,50°C40min,55°C20min; hold4°C. The cDNA retains the complete RT primer, copies the upstream L3 interval and an unassigned RNA interval to crosslink stop. The focused cDNA reference does not establish exact peptide occupancy or quantitative truncation. Printed source volume inconsistencies remain stated below.')
+        'RNA/primer/dNTP annealing70°C5min then42°C. SSIII42°C10min,50°C40min,55°C20min; hold4°C. The cDNA retains the complete RT primer, copies the upstream L3 interval and the captured, sample-specific RNA sequence up to the crosslink stop. The focused cDNA reference does not establish exact peptide occupancy or quantitative truncation. Printed source volume inconsistencies remain stated below.')
     add('4 · Digest RNA, then physically recover and size-select cDNA',materials['rnase_mixture'].state.rows(),
         'INFERRED — selected cDNA class; digestion and purification are separate',
         '95°C2min then RNaseA37°C20min produces RNA fragments; ethanol recovery follows.6%TBE-urea gel selects100–175nt and175–350nt classes, recovered separately. No degradation fragment is silently removed before cleanup. This reference selects one class; the other fraction and residual material remain separate in the preparation graph.')
@@ -177,7 +177,7 @@ def walkthrough(graph):
         'One0.3µl paired-end primer mix plus10µl2×Immomix.95°C10min;35cycles95°C10s/65°C10s/72°C20s;72°C3min. On this reference source P7 primer has a20nt inward foot and P5 a19nt opposite foot;5′flowcell/read-primer portions begin as overhangs. Source primer/template contributions and preservation of the random barcode/CA identifier are checked. Actual complete occupied library products remain unassembled in the preparation graph.')
     add('9 · Desalt and sequence a selected library contribution',materials['g25_desalt_retained'].state.rows(),
         'INFERRED — same prepared DNA reference; acquisition boundaries retained',
-        'Pre-spin the resuspended Microspin G-25 column before applying PCR products. Recover the library from the separate elution spin, then select the loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. Actual run-primer polymers and extra index-read mask remain unassigned; the inline random3/experiment2 are distinct from an invented Illumina sample index. The replicate-2 RT arm length and printed volumes remain source limits.')
+        'Pre-spin the resuspended Microspin G-25 column before applying PCR products. Recover the library from the separate elution spin, then select the loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. The source does not name the loaded sequencing primer; the P5 PCR primer carries the standard Illumina Read 1 primer site, used here as the inferred contact. No index read is reported, and the archived runs hold only the 54-base read; the inline random3/experiment2 are the only identifiers. The replicate-2 RT arm length and printed volumes remain source limits.')
     return w
 
 
@@ -383,7 +383,7 @@ def protocol_graph():
                    'conditional P5-side read geometry accounts for their orientation relative to the RT primer. '
                    'The representative duplex shows only the selected replicate’s insert and identifier. '
                    'The study experiment ERX006813 has three single-end archived runs, '
-                   'all with uniform 54-base reads. Exact loaded primer and index mask remain unresolved.'))
+                   'all with uniform 54-base reads and no index read. The loaded primer is not named; the inferred contact is the standard Illumina Read 1 primer site carried by the P5 PCR primer.'))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
     return g.require_publishable()
 
@@ -423,7 +423,7 @@ def render_page():
         'barcode, and the remaining insert reports the cDNA stop',
         plan.read_uses['Read 1']),),
         'Illumina GA2 single-end. In this read direction, the selected replicate’s CA primer code '
-        'is read as TG. The historical loaded primer and separate index acquisition remain open.'),
+        'is read as TG. INFERRED — the source does not name the loaded primer; the standard Illumina Read 1 primer site on the P5 PCR primer is the contact shown. No index read is reported.'),
     '<p>The study calls the nucleotide immediately upstream of the aligned cDNA '
     'the crosslink site.</p>',
     '<p>The three hnRNP C replicates share one lane. The archive contains three 54-base '

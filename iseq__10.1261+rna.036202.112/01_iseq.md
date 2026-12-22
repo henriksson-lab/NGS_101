@@ -12,7 +12,7 @@ The Results (p. 259) describe no fragmentation or size selection for the I-RNA l
 
 ## Source limits
 
-The [linked Supplemental Protocol](https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1) remained inaccessible. The study does not identify which manual revision GeneWorks followed or assign individual sample indexes. No reads were sampled.
+The [linked Supplemental Protocol](https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1) was recovered on 2026-12-20; see below. The study does not identify which manual revision GeneWorks followed or assign individual sample indexes. No reads were sampled.
 
 ## Historical kit follow-up
 
@@ -75,3 +75,65 @@ on the selected library remain unresolved.
 ## Locating the released end
 
 The two 65-base mates are aligned together. The I-RNA pair locates the released RNA’s 3′ end, where a G call opposite reference A is candidate evidence of inosine. The B-RNA library is made separately from the retained fraction and supplies coverage and background information. The cited detailed Supplemental Protocol remains inaccessible. [Published library preparation and sequence analysis](https://rnajournal.cshlp.org/content/19/2/257.full.html)
+
+## (2026-12-20) recovered source: Supplemental Protocol and VOR PDF
+
+Recovered by browser download: the version-of-record PDF
+(`RNA-2013-Cattenoz-257-70.pdf`) and the supplemental material
+(`SuppMaterialREV.pdf`, `Supp_Tab3REV.xls`) from
+[the publisher supplement record](https://rnajournal.cshlp.org/content/19/2/257/suppl/DC1).
+The oligo scraper finds only the Supplemental Table 8 qPCR primers and one example
+read; there are no library oligos in either file.
+
+Supplemental Protocol, “Detailed protocol for the extraction of inosine-containing
+RNA species followed by high-throughput sequencing”:
+
+- 🟢 Oxidation: “Mix 30ug of RNA … with 75µL of 0.5M Na-acetate and 75µL of 50mM
+  sodium periodate”, 90 min at room temperature in the dark.
+- 🟢 Labeling: “Add 75µL of 40mM (~10mg/mL) biotin-hydrazide (Sigma B7639)”, 4 h.
+- 🟢 Glyoxal: RNA with Na-phosphate pH 7, DMSO and 40% glyoxal, 45 min at 37 °C,
+  then 1 M sodium borate and ethanol precipitation.
+- 🟢 Capture: Dynabeads M-270 (Invitrogen #653-05) in Tris-borate.
+- 🟢 Release: “Add 3µL of RNAseT1 (Ambion #AM2280)… Collect the supernatant (this
+  is the I-RNA)”, MinElute column cleanup.
+- 🟢 B-RNA: beads in “95% formamide and 10mM EDTA”, heated at 65 °C, “Collect the
+  beads eluate (this is the B-RNA)”.
+- 🟢 Glyoxal removal for both fractions: sodium phosphate pH 7.0 and DMSO,
+  “3hrs at 65˚C”.
+- 🟢 “the cleavage of the inosine by RNAse T1 leave a phosphorylated 3’end. It is
+  important to treat the RNA from the supernatant with PNK … in order to be able
+  to ligate adapters”. The page now draws the released I-RNA with a 3′ phosphate.
+- 🟢 TAP (Epicentre #T19050), then “T4 polynucleotide kinase (NEB #M0201S)” in
+  5X T4 DNA ligase buffer that “needs to contain ATP”. 🟡 With ATP, PNK also
+  phosphorylates the 5′ end, so the repaired I-RNA is drawn 5′-phosphorylated
+  with a 3′ hydroxyl, ready for RA3 and RA5 ligation.
+- 🟢 The bead RNAs “contain a biotin and are oxidized on their 3’end which
+  completely prevent a consecutive ligation of adapters … I suggest to reverse
+  transcribe them with random hexamer”. This is consistent with the TruSeq RNA
+  route the Methods name for B-RNA.
+- 🟢 The protocol stops at “The I-RNA is ready for deep sequencing.” It has no
+  adapter, index, PCR or size-selection step.
+
+VOR PDF: confirms the existing reading of Results p. 259 (“The I-RNA was sequenced
+without fragmentation or size selection”) and Methods p. 266 (AMPure “to select
+for inserts >100 nt”). 🟡 The Results say I-RNA was “eluted and precipitated”;
+the Supplemental Protocol recovers it on MinElute columns. The graph keeps one
+recovery step and names both.
+
+Model changes: reagent identities from the Supplemental Protocol, 3′ phosphate on
+released I-RNA, PNK end states, Supplemental Protocol source item now accounted
+for, RPI index drawn as a fixed six-base placeholder (vendor table) and an explicit
+PCR-primer exception for the B-RNA primer cocktail.
+
+Still open: the I-RNA size-selection discrepancy (the only remaining graph
+publication gate), the selected RPI and AR indexes, the PPC oligo orders, and
+the page layout. The readout audit reports no visible final library with known
+ends, and the readout table currently comes before the workflow.
+
+## Size-selection discrepancy coverage — 2026-12-21
+
+The Results (p. 259, no size selection) and Methods (p. 266, AMPure selection for inserts over 100 nt) disagree. This is a published discrepancy. It is declared on the I-RNA selection step and shown on the page, and the source item is now counted as covered. The page now carries the three remaining items (2026-12-21 rebuild).
+
+- 🟡 B-RNA: a forked TruSeq indexed adapter (universal strand with a 3′ T over a 12-base stem, indexed strand with a six-base index and the P7 arm) is ligated to the dA-tailed cDNA. The PCR Primer Cocktail oligo orders are not printed in guide 15008136 Rev. A. The cocktail is drawn as the terminal 20-base P5 and 21-base P7 primer pair that anneals to the adapter ends, labelled inferred. The AR member and its index are not assigned.
+- 🟡 Readout: both libraries are drawn from their final constructs after the workflows, with primer sites located by computation. B-RNA: TruSeq Read 1 and Read 2. I-RNA: the vendor Small RNA sequencing primer for Read 1 (inferred; not printed in the guides on disk).
+- 🔴 Read 2 of the I-RNA run: the Methods report paired 65-nt reads but name no Read 2 primer, and the Small RNA guides print none. Neither the TruSeq nor the PE Read 2 primer matches the RA3 end (checked by computation). The RPIx 3′ arm is drawn as a labelled candidate and the Read 2 role is declared unassigned.

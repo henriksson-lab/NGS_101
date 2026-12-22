@@ -8,42 +8,93 @@ from protocol_model import closed_circle, molecule, role
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
-# Local endpoint records only source-supported roles. The complete historical
-# adapters are not selected by a canonical platform constructor.
-FINAL_LIBRARY = Construct([
-    role("historical TruSeq left adapter; exact species unassigned"),
-    role("tandem-repeat cDNA"),
-    Segment("source dA junction", "A"),
-    role("historical TruSeq right insert-facing arm; unassigned"),
-    role("sample index; molecular extent and member unassigned", tag="cbc",
-         molecular_feature=feature("cirseq_sample_index", "sample_index", "unknown")),
-    role("historical TruSeq right terminal arm; unassigned"),
-], name="CirSeq source-limited adapter endpoint")
-SEQ_PRIMERS = ()
-TRUSEQ_DA_LIGATION = AdapterLigationGeometry.unavailable(
-    "Step 31 dA-tails the cDNA and Step 35 ligates TruSeq indexed adapters. The later 2015 FC-121-4001 guide confirms a 3′-T family end, but complete historical adapter identity/revision has not been assigned. The native graph does not import a canonical Y-stem or later primer shell.")
+import illumina as il
+from adapter_ligation import reported_adapter_end
+from chemdraw import complement_segments
+from endprep import dA_tailed_scene
+from pcr import PCRStrandContact, StrandPCRGeometry
+from protocol_graph import SourceClaim, SourceDiscrepancy
+
+# Standard TruSeq single-index chemistry (user rule 2026-12-20): Step 35 and the
+# REAGENTS list name TruSeq indexed adapters and PCR primer cocktail FC-121-4001.
+# The adapter and primer bases are drawn from the Illumina Adapter Sequences
+# document through lib/illumina, marked inferred, with the kit named.
+KIT = "TruSeq indexed adapters and PCR primer cocktail, Illumina FC-121-4001"
+VENDOR = "Illumina Adapter Sequences #1000000002694, TruSeq single-index adapters"
+UNIVERSAL = il.TRUSEQ_P5_FULL                     # 58 nt, 3′-T ligating end
+INDEX_ADAPTER_5 = il.INDEX1_PRIMER                # 33 nt, begins with the 12-nt stem
+
+
+def _s(name, text, tag=None, **kw):
+    return Segment(name, text, tag, inferred=True, **kw)
+
+
+U_P5 = _s("P5", il.P5, "p5")
+U_ARM = _s("Read 1 arm", UNIVERSAL[len(il.P5):-13], "r1")
+U_STEM = _s("Read 1 site 3′ end with ligating T", UNIVERSAL[-13:], "r1")
+I_STEM = _s("Index adapter stem", INDEX_ADAPTER_5[:12], "r2")
+I_ARM = _s("Index read primer site", INDEX_ADAPTER_5[12:], "r2")
+I7 = _s("i7 index", "N" * 6, "cbc", placeholder=True,
+        feature=feature("cirseq_sample_index", "sample_index", "whitelist",
+                        whitelist="Illumina TruSeq LT single-index adapter set"))
+P7_END = _s("P7", il.P7_RC, "p7")
+TANDEM = (Segment("RNA copy 1", "X" * 10, placeholder=True, length_bp=90),
+          Segment("RNA copy 2", "X" * 10, placeholder=True, length_bp=90),
+          Segment("RNA copy 3", "X" * 10, placeholder=True, length_bp=90))
+INSERT_DA = Segment("insert 3′ dA", "A")
+LEFT = (U_P5, U_ARM, U_STEM)
+RIGHT = (I_STEM, I_ARM, I7, P7_END)
+FINAL_LIBRARY = Construct([*LEFT, *TANDEM, INSERT_DA, *RIGHT],
+                          name="INFERRED — TruSeq single-index CirSeq library")
+SEQ_PRIMERS = (sp.TRUSEQ["R1"],)
+ADAPTER_BASES = len(UNIVERSAL) + len(INDEX_ADAPTER_5) + len(I7) + len(il.P7_RC)
+TANDEM_DUPLEX = Construct(list(TANDEM), name="tandem-repeat cDNA")
+TAILED = dA_tailed_scene(repair_and_dA_tail(TANDEM_DUPLEX),
+                         label="blunted, 5′-phosphorylated, dA-tailed tandem-repeat cDNA")
+TRUSEQ_DA_LIGATION = reported_adapter_end(
+    "TruSeq indexed adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+    inferred=True, substrate_scenes=(TAILED,),
+    statement=("Step 31 dA-tails the cDNA and Step 35 ligates TruSeq indexed adapters "
+               f"({KIT}). The standard universal oligo ends in a 3′ T that pairs with "
+               "the substrate 3′ dA; bases are from the vendor adapter table."))
 TITLE = 'CirSeq — circular resequencing of RNA virus populations'
 NOTES = '01_cirseq.html'
 SOURCE = '<a href="https://doi.org/10.1038/nprot.2014.118">Acevedo and Andino, <i>Nature Protocols</i> (2014)</a>.'
 SUMMARY = 'Short viral RNA fragments are circularized and copied repeatedly by rolling-circle reverse transcription, placing at least three linked template copies inside one Illumina read.'
-CAVEAT = ('The original protocol names TruSeq indexed adapters and PCR primer cocktail FC-121-4001, but this model has not reconstructed the complete historical adapter/primer species. '
-          'Step 43 states 135 combined adapter bases; the former generic canonical shell did not match that source value and is no longer used. '
-          'The 2015 kit guide is a comparator: it lists six reported index bases plus a seventh adapter base and a 3′-T ligating end, without establishing full 2014 lot equivalence. '
-          'The native graph retains the original RNA 85–100-nt window and the recommended 300-nt single-read profile, with primer sites unassigned.')
+CAVEAT = ('INFERRED — The protocol names TruSeq indexed adapters and the PCR primer cocktail (FC-121-4001) '
+          'without printing their bases. The adapter and primer sequences shown are the standard '
+          'TruSeq single-index sequences from the Illumina adapter table. The study index member '
+          'and any index read are not reported. Repeat copies are drawn as three placeholders of '
+          'one 85–100-nt circle.')
 READ_LENGTHS = {'Read 1': 300}
-SEQUENCING_UNAVAILABLE = 'The selected source recommendation uses a 300-nt single read; the current model has not reconstructed the historical TruSeq primer/adapter sites.'
-SEQUENCING_ENDING = SEQUENCING_UNAVAILABLE
-FINAL_CAPTION = 'TruSeq adapters flank a double-stranded cDNA insert containing tandem copies of one circular RNA fragment.'
-SEQUENCING_INTRO = "The selected source recommendation is a 300-nt single read on MiSeq v2. The exact adapter/primer reconstruction remains open; an indexed-adapter name does not establish an acquired index cycle plan or a paired Read 2 run."
+FINAL_CAPTION = ('INFERRED — standard TruSeq single-index adapters flank tandem copies of one '
+                 'circularized RNA fragment; Read 1 enters the first copy.')
+SEQUENCING_INTRO = ("The protocol recommends 300-nt single reads on MiSeq. "
+                    "Read 1 covers at least three tandem copies, which are aligned into a consensus. "
+                    "The indexed adapter carries a sample index; the protocol reports no index-read settings.")
+
+
 def oligos():
     return ()
 
-def ligated_candidate_scene():
-    scene = Scene()
-    scene.strand("candidate", list(FINAL_LIBRARY), label="ligated candidate strand; opposite structure not reconstructed")
-    scene.junction("candidate", "historical TruSeq left adapter; exact species unassigned", "tandem-repeat cDNA", "adapter ligation")
-    scene.junction("candidate", "source dA junction", "historical TruSeq right insert-facing arm; unassigned", "adapter ligation")
-    return scene
+
+def adapter_ligated_scene():
+    """The two TruSeq Y-adapters sealed onto the dA-tailed tandem cDNA."""
+    top = [*LEFT, *TANDEM, INSERT_DA, *RIGHT]
+    insert_comp = complement_segments(list(TANDEM))
+    bottom = [_s("right universal adapter 3′ end with T", UNIVERSAL[-13:], "r1"),
+              *insert_comp, Segment("bottom insert 3′ dA", "A"),
+              _s("left index adapter stem", INDEX_ADAPTER_5[:12], "r2")]
+    sc = Scene()
+    sc.strand("top", top, label="INFERRED — adapter-ligated strand (Y arms unpaired)")
+    sc.anneal("bottom", bottom, to="top", pair=(insert_comp[-1].name, TANDEM[0].name),
+              unpaired=tuple(seg.name for seg in insert_comp if seg.is_role_token()),
+              label="opposite strand: adapter stems and insert")
+    sc.junction("top", U_STEM.name, TANDEM[0].name, "adapter ligation")
+    sc.junction("top", INSERT_DA.name, I_STEM.name, "adapter ligation")
+    sc.note("bottom", "The opposite strand continues into its own universal and index arms, not drawn.")
+    return sc
+
 
 def protocol_graph():
     library = FINAL_LIBRARY
@@ -109,30 +160,38 @@ def protocol_graph():
     dna_polymerase = graph.input("second_strand_polymerase",
                                  "NEBNext second-strand synthesis enzyme mix (E6111)",
                                  MaterialKind.CATALYST)
-    ds_construct = Construct([role("tandem-repeat cDNA")],
-                             name="double-stranded tandem-repeat cDNA")
+    ds_construct = TANDEM_DUPLEX
     double_stranded = graph.product("double_stranded_cdna", ds_construct.name,
-                                    MaterialKind.MOLECULAR, state=ds_construct)
+                                    MaterialKind.MOLECULAR, state=Scene.duplex(
+                                        list(TANDEM), label="double-stranded tandem-repeat cDNA",
+                                        unpaired=tuple(seg.name + "'" for seg in TANDEM if seg.is_role_token())))
     graph.react("second_strand", "Synthesize the second cDNA strand", StepKind.EXTENSION,
                 ((tandem, InputRole.TEMPLATE),
                  (dna_polymerase, InputRole.CATALYST)), (double_stranded,),
                 reason="Step 25 uses the NEBNext second-strand module at 16 °C for 2.5 h; its priming mechanism remains unassigned pending applicable module-original review.")
     repair = graph.input("end_repair_mix", "NEBNext end-repair enzyme mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired_cdna", "blunt tandem-repeat cDNA",
-                             MaterialKind.MOLECULAR, state=ds_construct)
+                             MaterialKind.MOLECULAR, state=double_stranded.state)
     graph.react("end_repair", "Blunt the double-stranded cDNA", StepKind.END_REPAIR,
                 ((double_stranded, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
                 (repaired,))
     tailing = graph.input("a_tailing_enzyme", "Klenow fragment (3′→5′ exo−)", MaterialKind.CATALYST)
     tailed = graph.product("tailed_cdna", "dA-tailed tandem-repeat cDNA",
                            MaterialKind.MOLECULAR,
-                           state=repair_and_dA_tail(ds_construct))
+                           state=TAILED)
     graph.react("a_tail", "Add one 3-prime dA to each cDNA end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
-    adapters = graph.input("truseq_adapters", "historical TruSeq indexed adapters (FC-121-4001); complete species unassigned", MaterialKind.ADAPTER)
+    adapter_view = Scene()
+    adapter_view.strand("universal oligo", list(LEFT), label="TruSeq universal adapter oligo")
+    adapter_view.anneal("index oligo", list(RIGHT), to="universal oligo",
+                        pair=(I_STEM.name, U_STEM.name),
+                        unpaired=(I_ARM.name, I7.name, P7_END.name, U_P5.name, U_ARM.name),
+                        label="TruSeq indexed adapter oligo")
+    adapters = graph.input("truseq_adapters", "TruSeq indexed adapter (FC-121-4001), standard sequences",
+                           MaterialKind.ADAPTER, state=adapter_view, inferred=True, source=VENDOR)
     ligase = graph.input("adapter_ligase", "NEBNext Quick T4 DNA ligase", MaterialKind.CATALYST)
     ligated = graph.product("ligated_library", "TruSeq-ligated CirSeq library",
-                            MaterialKind.MOLECULAR, state=ligated_candidate_scene())
+                            MaterialKind.MOLECULAR, state=adapter_ligated_scene(), inferred=True)
     graph.react("adapter_ligation", "Ligate TruSeq indexed adapters", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), geometry=TRUSEQ_DA_LIGATION)
@@ -150,23 +209,34 @@ def protocol_graph():
                 ((ligated, InputRole.TEMPLATE), (ligated_rule, InputRole.SELECTION)),
                 (ligated_selected, ligated_rejected))
     graph.discard(ligated_rejected, "left in the urea-PAGE gel; excised fragments must be at least 435 bases (135 adapter bases plus at least 300 insert bases)")
-    pcr_primers = graph.input("pcr_primer_cocktail", "TruSeq PCR primer cocktail (FC-121-4001), P5-side member",
-                              MaterialKind.OLIGO, inferred=True)
+    ppc1 = Construct([_s("PPC P5 primer", il.P5[:20], "p5")], name="TruSeq PPC P5 member")
+    ppc2 = Construct([_s("PPC P7 primer", il.P7[:21], "p7")], name="TruSeq PPC P7 member")
+    pcr_primers = graph.input("pcr_primer_cocktail", "TruSeq PCR primer cocktail (FC-121-4001), P5 member",
+                              MaterialKind.OLIGO, state=ppc1, inferred=True, source=VENDOR)
     pcr_primers_p7 = graph.input("pcr_primer_cocktail_p7",
-                                 "TruSeq PCR primer cocktail (FC-121-4001), P7-side member",
-                                 MaterialKind.OLIGO, inferred=True)
+                                 "TruSeq PCR primer cocktail (FC-121-4001), P7 member",
+                                 MaterialKind.OLIGO, state=ppc2, inferred=True, source=VENDOR)
     phusion = graph.input("phusion", "Phusion high-fidelity DNA polymerase", MaterialKind.CATALYST)
+    final_state = Scene.duplex(list(library), label=FINAL_CAPTION,
+                               unpaired=tuple(seg.name + "'" for seg in library if seg.is_role_token()))
     amplified = graph.product("amplified_library", "amplified CirSeq library",
-                              MaterialKind.MOLECULAR, state=library)
-    graph.react("library_pcr", "Amplify 15 cycles with Phusion (Steps 46–47)", StepKind.PCR,
+                              MaterialKind.MOLECULAR, state=final_state, inferred=True)
+    cycling = graph.input("pcr_cycling", "15 amplification cycles at 98/65/72 °C (Steps 46–47)",
+                          MaterialKind.CONDITION)
+    graph.react("library_pcr", "Amplify the adapter-ligated library with the TruSeq PCR primers", StepKind.PCR,
                 ((ligated_selected, InputRole.TEMPLATE), (pcr_primers, InputRole.STRUCTURAL),
-                 (pcr_primers_p7, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    ligated_selected.state, reason="The original protocol names the FC-121-4001 cocktail (0.5 µM each primer if ordered separately); the model has not assigned the historical primer species or copied adapter ends on this actual ligation product. Splitting the cocktail into opposite-end roles remains inferred; the 2015 comparator does not supply the missing historical model state."))
+                 (pcr_primers_p7, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST),
+                 (cycling, InputRole.CONDITION)), (amplified,),
+                geometry=StrandPCRGeometry(
+                    ligated_selected.state,
+                    (PCRStrandContact("top", pcr_primers_p7.id, ppc2, len(ppc2)),),
+                    "The standard PPC P7 member pairs with the index-adapter 3′ end of the ligated "
+                    "strand. The P5 member pairs only with the copy of the universal arm. "
+                    "Bases are the vendor PPC sequences for FC-121-4001."))
     page_rule = graph.input("native_page_purification", "7.5% native PAGE excision",
                             MaterialKind.SELECTION)
     final = graph.product("sequencing_library", "PAGE-purified CirSeq library",
-                          MaterialKind.LIBRARY, state=library)
+                          MaterialKind.LIBRARY, state=final_state, inferred=True)
     page_rejected = graph.product("rejected_amplified_sizes",
                                   "amplified DNA outside the excised band",
                                   MaterialKind.WASTE)
@@ -177,7 +247,18 @@ def protocol_graph():
     graph.discard(page_rejected, "left in the 7.5% PAGE gel (Step 52 repeats Steps 42–44)")
     graph.sequence(final, SequencingPlan(library=library, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
-        limitation="The selected recommended MiSeq profile uses single 300-nt reads to contain tandem copies; the exact historical sequencing primer/site is not reconstructed. No paired Read 2 or index acquisition is assigned from a canonical adapter shell."))
+        primers=SEQ_PRIMERS,
+        limitation="The protocol recommends single 300-nt reads so that one read contains at least three tandem copies. "
+                   "The TruSeq Read 1 site is inferred from the standard adapter. No paired Read 2 or index-read settings are reported."))
+    graph.annotate(SourceDiscrepancy(
+        "truseq_adapters", "Combined indexed-adapter length",
+        (SourceClaim("Acevedo and Andino 2014, Procedure Step 43 CRITICAL STEP",
+                     "Excised fragments of at least 435 bases account for the combined length of the indexed adapters (135 bases)."),
+         SourceClaim("Illumina Adapter Sequences #1000000002694, TruSeq single-index adapters",
+                     f"The universal (58 nt) and indexed (63 nt) adapter oligos add {ADAPTER_BASES} bases to an insert.")),
+        "The drawing uses the vendor adapter sequences.",
+        "The protocol names FC-121-4001 but prints no adapter bases; the vendor table gives the full standard oligos.",
+        "The protocol does not say how it counted 135 bases or whether separately ordered equivalent oligos were longer."))
     graph.declare_reviewed_scope((
         "viral_rna", "zinc_fragmentation", "fragment", "size_selection", "select_size",
         "polynucleotide_kinase", "phosphorylate", "rna_ligase", "circularize",
@@ -187,7 +268,7 @@ def protocol_graph():
         "truseq_adapters", "adapter_ligase", "adapter_ligation", "ligated_library",
         "ligated_size_selection", "selected_ligated_library", "rejected_ligated_sizes",
         "select_ligated", "pcr_primer_cocktail", "pcr_primer_cocktail_p7", "phusion", "amplified_library",
-        "library_pcr", "native_page_purification", "rejected_amplified_sizes",
+        "library_pcr", "pcr_cycling", "native_page_purification", "rejected_amplified_sizes",
         "purify_amplified", "sequencing_library",
     ), source)
     return graph.require_publishable()

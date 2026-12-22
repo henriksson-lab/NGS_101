@@ -28,10 +28,12 @@ NOTES = "01_taps.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-019-0041-2">Liu et al., <i>Nature Biotechnology</i> (2019)</a>; '
           'library procedure from published Supplementary Note 7 and the authors\' accepted-manuscript Online Methods.')
 SUMMARY = "TET oxidation and pyridine–borane reduction make 5mC and 5hmC read as T, while unmodified C remains C."
-CAVEAT = ("INFERRED regions: Supplementary Note 7 prints only the two ligation-adapter oligos. The P5 end, the "
-          "i7-side extension and P7 come from NEBNext Multiplex Oligos for Illumina index primers (E7335S named "
-          "as an example) whose exact study ordering and chosen index remain unresolved; those bases "
-          "are drawn from the standard TruSeq layout and marked inferred. The six-base Index 6 sequence printed in "
+CAVEAT = ("INFERRED regions: Supplementary Note 7 prints only the two ligation-adapter oligos and directs the "
+          "library PCR to the index primers of NEBNext Multiplex Oligos for Illumina (E7335S named as an example). "
+          "The P5 end, the i7-side extension and P7 are drawn from the NEB E7335 manual's printed Universal PCR "
+          "Primer and Index Primer sequences and marked inferred. Liu et al. do not report which six-base index "
+          "each genomic library received, so that window stays an N6 slot for the kit's Index 1–12 family. "
+          "The six-base Index 6 sequence printed in "
           "Supplementary Note 2 belongs to a synthetic validation molecule, not the genomic library.")
 INDEX6 = "GCCAAT"  # Synthetic validation molecule only, not the genomic library index.
 
@@ -41,8 +43,16 @@ ADAPTER_TOP = "ACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 ADAPTER_BOTTOM = "GATCGGAAGAGCACACGTCT"   # 5'-/5Phos/
 SUPP_NOTE_7 = "Liu et al. 2019 Supplementary Note 7 (published MOESM1)"
 METHODS = "Liu et al. 2019 accepted manuscript (Oxford ORA), Methods 'Whole-genome TAPS'"
-NEB_LIMIT = ("Supplementary Note 7 names E7335S as an example. The vendor common indexed-primer arm "
-             "is compatible with the printed Y adapter. Historical lot and selected index remain open.")
+NEB_LIMIT = ("Supplementary Note 7 names E7335S as an example. The NEB manual prints the Universal PCR Primer "
+             "and the Index Primer common arm, which pair with the printed Y adapter. Liu et al. do not report "
+             "the per-sample index.")
+
+# NEB E7335 manual (v8.0_6/24), "NEBNext Adaptors and Primers Set 1": index primers are
+# 5'-CAAGCAGAAGACGGCATACGAGAT[i7]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T-3'.  Values are the
+# printed "expected index primer sequence read" (Index 1-12); the oligo carries their reverse complement.
+E7335_SET1_READS = {1: "ATCACG", 2: "CGATGT", 3: "TTAGGC", 4: "TGACCA", 5: "ACAGTG", 6: "GCCAAT",
+                    7: "CAGATC", 8: "ACTTGA", 9: "GATCAG", 10: "TAGCTT", 11: "GGCTAC", 12: "CTTGTA"}
+E7335_SET1_WINDOWS = {k: revcomp(v) for k, v in E7335_SET1_READS.items()}
 
 
 def _stem_split() -> tuple[str, str]:
@@ -106,9 +116,10 @@ def library():
         Segment("dA junction / Read 2 site start", "A"),
         Segment("adapter bottom oligo", ADAPTER_BOTTOM, "r2"),
         Segment("index-primer extension", il.INDEX1_PRIMER[len(ADAPTER_BOTTOM):], "r2", inferred=True),
-        Segment("candidate six-base i7 interval", "N" * 6, "cbc", placeholder=True, inferred=True,
+        Segment("E7335 i7 index (Index 1–12; per-sample choice not reported)", "N" * 6, "cbc",
+                placeholder=True, inferred=True,
                 feature=feature("sample_i7", "sample_index", "unknown",
-                                note="NEBNext Multiplex Oligos kit named, chosen index not reported")),
+                                note="NEBNext E7335 Set 1 Index 1–12 family; Liu et al. do not report which index each library received")),
         Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True),
     ], name="TAPS TruSeq-layout library")
     primers = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
@@ -118,9 +129,9 @@ def library():
 
 
 FINAL_LIBRARY, SEQ_PRIMERS = library()
-FINAL_CAPTION = ("Candidate final library with a six-base i7 window. The window, P5 end, "
-                 "i7-side extension and P7 end are inferred from the compatible NEBNext primer family.")
-SEQUENCING_INTRO = ("The whole-genome Methods report paired-end 80-base reads on NextSeq 500. The i7 footprint is a library reference; its run acquisition is unassigned.")
+FINAL_CAPTION = ("INFERRED ends: final library with the six-base E7335 i7 window. The P5 end, "
+                 "i7-side extension and P7 end follow the NEB-printed Universal and Index primers.")
+SEQUENCING_INTRO = ("The whole-genome Methods report paired-end 80-base reads on NextSeq 500. They do not report an index read length, so the i7 window is shown as a library feature only.")
 READ_LENGTHS = {"Read 1": 80, "Read 2": 80}
 READ_USES = {"Read 1": "include", "Read 2": "include"}
 
@@ -229,13 +240,13 @@ def protocol_graph() -> ProtocolGraph:
     forward_state = Construct([Segment("NEBNext universal", il.NEBNEXT_UNIVERSAL_PRIMER, inferred=True)])
     reverse_state = Construct([
         Segment("P7 arm", il.P7, inferred=True),
-        Segment("E7335 candidate index", "N" * 6, "cbc", placeholder=True,
+        Segment("E7335 Index 1–12 window", "N" * 6, "cbc", placeholder=True,
                 inferred=True, feature=index_feature),
         Segment("Common index-primer arm", il.TRUSEQ_READ2, inferred=True),
     ])
-    fwd = g.input("library_forward_primer", "Candidate NEBNext universal primer",
+    fwd = g.input("library_forward_primer", "NEBNext Universal PCR Primer (NEB-printed; kit named by the study)",
                   MaterialKind.OLIGO, state=forward_state, inferred=True)
-    rev = g.input("library_reverse_primer", "Candidate E7335 Set 1 primer with index unassigned",
+    rev = g.input("library_reverse_primer", "NEBNext E7335 Index Primer (Index 1–12; study does not report which)",
                   MaterialKind.OLIGO, state=reverse_state, inferred=True)
     pcr_source = "Published Supplementary Information, TAPS protocol, library amplification"
     mix = g.input("pcr_ready_mix", "KAPA HiFi HotStart Uracil+ ReadyMix (KK2801)",
@@ -264,19 +275,19 @@ def protocol_graph() -> ProtocolGraph:
                              "Still in the same PCR. The graph follows one representative lineage."))
     contact = PrimerExtension(
         template, reverse_state, 1 + len(ADAPTER_BOTTOM),
-        "The candidate Set 1 primer pairs across the printed short adapter and adjacent insert dA.")
+        "The NEB-printed index primer common arm pairs across the printed short adapter and adjacent insert dA.")
     first_copy = contact.product("Representative E7335-initiated first copy")
     first_view = Scene()
     first_view.strand("first copy", list(first_copy), label=first_copy.name)
     copied = g.product("taps_first_copy", first_copy.name, MaterialKind.MOLECULAR,
                        state=first_view, chemical_state=first_copy, inferred=True)
-    g.react("pcr_first_copy", "INFERRED within PCR — extend a candidate E7335 index primer",
+    g.react("pcr_first_copy", "INFERRED within PCR — extend the NEBNext index primer",
             StepKind.EXTENSION, ((selected, InputRole.TEMPLATE),(rev, InputRole.STRUCTURAL),
                                  (pol, InputRole.CATALYST),(nt, InputRole.STRUCTURAL)),
             (copied,), source=pcr_source, geometry=contact)
     second = PrimerExtension(
         first_copy, forward_state, len(ADAPTER_TOP),
-        "The candidate universal primer binds the complement of the printed long adapter.")
+        "The NEB-printed Universal PCR Primer binds the complement of the printed long adapter.")
     complete = second.product("Representative paired-founder library strand")
     pair = Scene()
     pair.strand("second copy", list(complete))
@@ -292,7 +303,7 @@ def protocol_graph() -> ProtocolGraph:
                               copied.id, founded.id), pcr_source)
     amplified = g.product("amplified", "Amplified library (DHU copied as T)", MaterialKind.MOLECULAR,
                           state=complete, inferred=True)
-    g.react("library_pcr", "INFERRED — continue the 5-cycle PCR with the candidate primer family",
+    g.react("library_pcr", "INFERRED — continue the 5-cycle PCR with the NEBNext primers",
             StepKind.PCR,
             ((founded, InputRole.TEMPLATE),(fwd, InputRole.STRUCTURAL),(rev, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST),(nt, InputRole.STRUCTURAL)), (amplified,),

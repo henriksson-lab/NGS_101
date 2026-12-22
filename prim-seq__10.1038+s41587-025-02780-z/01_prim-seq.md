@@ -75,3 +75,28 @@ deviation. The HEK-1 extraction prose names NovaSeq 6000 and 150 cycles per mate
 The schematic records both observations. It uses archive lengths for the linked
 sequencing endpoint and leaves the original acquisition mask and reason for the
 disagreement open. No reads were sampled.
+
+## First pass of the recovered published article — 2026-12-20
+
+Sources read: the published Nature Biotechnology article PDF (recovered by interactive browser download, Methods "PRIM-seq", PDF text lines 7405-7559, plus Fig. 2 and Extended Data Fig. 1 captions) and, again, Supplementary Fig. 9. The statements above that the full Methods were unread are superseded by this section. Article reference 48 (SMART-display) is delegated and **not yet read**.
+
+Oligos, verbatim from the Methods (🟢):
+
+```
+top    5′-/Phos/TGACCAATGGCGCCGGGCCTTTCTTTATGTTTTTGGCGTCTTGG-3′
+bottom 5′-/Phos/TGACCAAGACGCCAAAAACA/iBiodT/AAAGAAAGGCCCGGCGCCATTGG-3′
+App    5′-/App/TGACCAAGACGCCAAAAACA/iBiodT/AAAGAAAGGCCCGGCGCCATTGG-3′   (NEB E2610S, Zymo clean-up)
+TSO    5′-/dSp/AGT AAA GGA GAC CTC AGC TTC ACT GGA rGrGrG-3′            (End Capture TSO, contains BbvCI CCTCAGC)
+```
+
+The bottom strand is identical to the Supplementary Fig. 9 order after reversing its 3′→5′ printing; the biotin is the internal biotin-dT at nucleotide 21 and the 5′ phosphate exists before adenylation. The model now draws the unactivated bottom strand with 5′ phosphate and checks the Methods text in the self-test.
+
+Steps (🟢 unless marked): (1) SMART-display protein library (puromycin-linked mRNA, ref 48) on streptavidin T1 beads, biotin block; first-strand cDNA with SuperScript II and the End Capture TSO; second strand with DNA polymerase I. (2) Input-cell RNA, Mg-fragmented, snap-cooled, end-repaired with Quick CIP, ligated overnight to the App linker bottom strand with T4 RNA ligase 2 truncated KQ (15 % PEG 8000), then annealed to the top strand. (3) Incubation with the bead-bound proteins, formaldehyde crosslink, urea/low-salt washes. (4) BbvCI digestion of the TSO site on the cDNA, then T4 DNA ligase proximity ligation of cDNA1 to the linker sticky end. (5) Proteinase K reverse crosslinking, cDNA2 synthesis by SuperScript II and second strand with DNA polymerase I plus RNase H. (6) NEBNext Ultra II FS fragmentation (also releases from beads), NEBNext Ultra II ligation kit adaptors, streptavidin T1 capture of biotin-linker DNA, 15-cycle PCR with NEBNext E7335S Universal and Index 1 primers on the beads, 0.75× AMPure. Paired-end 150 cycles on a NovaSeq 6000.
+
+🟡 Derived: BbvCI cuts CC^TCAGC / GGAGT^CG and leaves a 5′ TCA overhang on the protein-side end; that is the reverse complement of the 5′ TGA overhang at the cDNA-facing end of the linker top strand. The Quick CIP treatment supports a 3′-OH RNA acceptor for the App donor; the RNA itself stays a placeholder.
+
+Read layout: library = cDNA1 – linker – cDNA2 chimera with NEBNext adaptors; reads are the two mates; sample index from Index 1 primer (vendor reference CGTGAT). Adaptor identity and junctions are vendor-defined and drawn inferred.
+
+Published conflict (declared as a SourceDiscrepancy on the page and in the register): Methods say NovaSeq 6000 with 150 cycles per read; GSM8332737 and SRR29432925 record HiSeq 4000 with two 101-base reads. Unresolved; no reads sampled.
+
+Open questions: the SMART-display oligos (ref 48); drawing the BbvCI-cut cDNA1 end and its ligation to the linker top strand as an `AdapterLigationGeometry` step; the exact NEBNext adaptor form (standard vendor chemistry, may be inferred); a second independent reader for the missing-information gate.

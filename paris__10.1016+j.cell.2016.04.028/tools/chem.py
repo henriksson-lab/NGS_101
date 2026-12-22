@@ -14,7 +14,7 @@ SOURCE='Lu et al., Cell2016, <a href="https://doi.org/10.1016/j.cell.2016.04.028
 SUMMARY=('The selected 2016 NextSeq library reports RNA-proximity fragments after tag-based '
          'duplicate removal and demultiplexing. Gapped or chimeric alignments identify the RNA '
          'partners. The physical run mask and primer placements remain open.')
-CAVEAT='Three distinct source scopes: original2016 HeLa random-hexamer RT is a separate route; selected2016 HEK293/mES inherits Flynn2016 adapter priming;2018 comparison reagents remain outside actual graph molecules/read plans. The source does not assign which inherited3′-biotin versus3′-ddC linker variant PARIS used. PostRT variant-specific capture/RNA handling remains an explicit unresolved recovery boundary. Native ss-circle PCR copying/amplicon and read acquisition are not reconstructed from later oligos.'
+CAVEAT='Three distinct source scopes: original2016 HeLa random-hexamer RT is a separate route; selected2016 HEK293/mES inherits Flynn2016 adapter priming;2018 comparison reagents remain outside actual graph molecules/read plans. INFERRED 3′-biotin linker: PARIS does not name the linker variant; Flynn2016 Step 26 (critical step) assigns the 3′-biotin linker to samples in which every RNA must be recovered (DMSO), while the 3′-ddC linker serves click-biotinylated NAI-N3 RNA. PARIS chimeras carry no click biotin, so streptavidin recovery (Flynn Steps 43–50) needs the 3′-biotin linker. INFERRED library: the P5-Solexa primer on the circle copies away from both iSp18 spacers, through the RT tags and the RNA chimera into the adapter, where P3-Solexa anneals; no spacer bypass is required. The physical read lengths and run mask of the NextSeq run are not printed.'
 ADAPTER='AGATCGGAAGAGCGGTTCAG'
 RT_BODY='AGATCGGAAGAGCGTCGTGGA'
 RT_BIND='TACTGAACCGC'
@@ -32,14 +32,15 @@ def cdna_scene():
  sc=Scene();sc.strand('cDNA',list(CDNA),label='actual first-strand target',mod5='P',mod3='OH');return sc
 
 def duplex_scene():
- sc=Scene();sc.strand('RNA A',[role('RNA partnerA paired interval; extent unassigned')],label='RNA A');sc.strand('RNA B',[role('RNA partnerB paired interval; extent unassigned')],label='independent RNA B')
- sc.note('RNA A','AMT crosslinked base-paired duplex; native sequences/paired coordinates are unassigned, not fixed24nt fragments.')
+ sc=Scene();sc.strand('RNA A',[role('RNA partner A paired interval; variable extent')],label='RNA A');sc.strand('RNA B',[role('RNA partner B paired interval; variable extent')],label='independent RNA B')
+ sc.note('RNA A','AMT crosslinked base-paired duplex; each duplex pairs variable endogenous sequences, not fixed 24-nt fragments.')
  return sc
 
+LINKER_3PRIME='3′ biotin (inferred)'
 def chimera_scene(*,adapted=False):
  parts=[role('RNA A fragment'),role('RNA B fragment')]
- if adapted:parts.extend([Segment('inherited adapter core',ADAPTER),role('terminal blocker variant; biotin or appended-ddC unassigned')])
- sc=Scene();sc.strand('chimera',parts,label='single covalent RNA chimera'+(' with adapter' if adapted else ''),mod3='blocked;3′biotin/ddC variant unassigned' if adapted else 'OH')
+ if adapted:parts.append(Segment('inherited adapter core',ADAPTER))
+ sc=Scene();sc.strand('chimera',parts,label='single covalent RNA chimera'+(' with adapter' if adapted else ''),mod3=LINKER_3PRIME if adapted else 'OH')
  sc.junction('chimera',parts[0].name,parts[1].name,'RNA proximity ligation')
  if adapted:
   sc.junction('chimera',parts[1].name,parts[2].name,'3′ adapter ligation')
@@ -50,9 +51,8 @@ def chimera_scene(*,adapted=False):
 def adapter_scene():
  sc=Scene()
  sc.strand('adapter',[Segment('adapter 5′ base',ADAPTER[:1]),
-                      Segment('remaining adapter core',ADAPTER[1:]),
-                      role('3′ blocker variant unresolved')],
-           label='Inherited adapter family',mod5='rApp',mod3='blocked; variant unassigned')
+                      Segment('remaining adapter core',ADAPTER[1:])],
+           label='Flynn 2016 linker; 3′-biotin variant inferred',mod5='rApp',mod3=LINKER_3PRIME)
  sc.ligation_end('adapter','adapter 5′ base',kind='single-strand',polarity='5-prime',
                  owner='adapter',text='5′-adenylated donor end')
  return sc
@@ -64,14 +64,29 @@ SEQUENCING_ENDING = (
     "The 2016 PARIS supplement reports multiplexed NextSeq. Preprocessing trims "
     "the 3′ adapter, collapses duplicate records while retaining their tag sequence, "
     "splits libraries by barcode and trims the 5′ adapter before alignment. "
-    "Gapped and chimeric alignments are analysis outputs. Physical read lengths, "
-    "acquired index cycles and exact custom priming remain unassigned.")
+    "Gapped and chimeric alignments are analysis outputs. The supplement prints no "
+    "read lengths or index-read setting for the NextSeq run.")
 SEQUENCING_INTRO=SEQUENCING_ENDING
-SEQUENCING_UNAVAILABLE='Circular-template first-copy/amplicon proof is deferred model work, not a claim that publication data are absent.'
-READ_SPECS=tuple(sp.read_spec(x,None,'Read/index acquisition unassigned for selected2016 route; no2018 or2015 run mask substituted','undetermined') for x in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
-FINAL_LIBRARY=Construct([Segment('source P5 Solexa PCR end',P5),role('PCR-selected RNA-chimera/RT-derived body; tag/index geometry unassigned',molecular_feature=INDEX),Segment('source P3 Solexa reverse complement',revcomp(P3))],name='PARIS2016 source-limited expected PCR endpoint')
-FINAL_CAPTION='Expected primer-bounded endpoint only; exact internal circle-selected geometry and modified-spacer bypass boundaries are unassigned. Actual PCR input remains a spacer-containing ss circle.'
-def oligos():return ('<b>Actual2016 selected adapter route; four-base index member unassigned</b>',oligo('2016 inherited RT-primer family',rt_parts(),five='5′-/5Phos/-'),oligo('2016 inherited adapter core;3′block variant unassigned',[Segment('adapter core',ADAPTER)],five='5′-/5rApp/-',three='-/3′block unassigned/-3′'),oligo('2016 inherited P5-Solexa',[Segment('P5',P5)]),oligo('2016 inherited P3-Solexa',[Segment('P3',P3)]),'<b>Separate2016 HeLa random-hexamer route</b> —5′-/5phos/DDDNNXXXXNNNNNNTACCCTTCGCTTCACACACAAG/iSp18/GGATCC/iSp18/TACTGAACCGCNNNNNN-3′; XXXX=4nt sample barcode; firstN6 duplicate tag, terminalN6 RNA priming','<b>Later2018 comparator inventory only; not used in actual2016 graph/read plans</b>',*later_oligos())
+SEQUENCING_UNAVAILABLE='The library structure is computed from the inherited primers; the NextSeq read lengths are not printed.'
+READ_SPECS=tuple(sp.read_spec(x,None,'Not printed for the selected2016 route; no2018 or2015 run mask substituted','undetermined') for x in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
+# INFERRED first copy of the closed cDNA circle: P5-Solexa anneals to the RT body
+# and extends 5′-ward on the template, through the N4 tag, barcode and DDDNN tag,
+# across the CircLigase junction into the RNA-derived cDNA and the copied adapter,
+# then stops at iSp18 spacer 2. P3-Solexa's 3′ end is the reverse complement of
+# the whole adapter core, so it anneals there on that first copy.
+if not revcomp(P3).startswith(ADAPTER):
+ raise ValueError('P3-Solexa no longer anneals across the adapter core')
+FINAL_LIBRARY=Construct([
+ Segment('P5-Solexa primer',P5,'p5',inferred=True),
+ Segment('copied N4 tag','NNNN',placeholder=True,length_bp=4,feature=UMI2,inferred=True),
+ Segment('copied 4nt sample barcode','NNNN','cbc',placeholder=True,length_bp=4,feature=INDEX,inferred=True),
+ Segment('copied DDDNN tag','NNHHH',placeholder=True,length_bp=5,feature=UMI1,inferred=True),
+ role('RNA A-derived interval'),role('RNA B-derived interval'),
+ Segment('ligated adapter core',ADAPTER,'r2',inferred=True),
+ Segment('P3-Solexa 5′ tail (reverse complement)',revcomp(P3)[len(ADAPTER):],'p7',inferred=True)],
+ name='PARIS2016 inferred PCR library')
+FINAL_CAPTION='INFERRED — first copy of the closed cDNA circle primed by P5-Solexa, then P3-Solexa across the adapter core; neither iSp18 spacer is copied.'
+def oligos():return ('<b>Actual2016 selected adapter route; four-base index member unassigned</b>',oligo('2016 inherited RT-primer family',rt_parts(),five='5′-/5Phos/-'),oligo('2016 inherited linker (Flynn 3′-biotin variant, inferred)',[Segment('adapter core',ADAPTER)],five='5′-/5rApp/-',three='-/3Biotin/-3′'),oligo('2016 inherited P5-Solexa',[Segment('P5',P5)]),oligo('2016 inherited P3-Solexa',[Segment('P3',P3)]),'<b>Separate2016 HeLa random-hexamer route</b> —5′-/5phos/DDDNNXXXXNNNNNNTACCCTTCGCTTCACACACAAG/iSp18/GGATCC/iSp18/TACTGAACCGCNNNNNN-3′; XXXX=4nt sample barcode; firstN6 duplicate tag, terminalN6 RNA priming','<b>Later2018 comparator inventory only; not used in actual2016 graph/read plans</b>',*later_oligos())
 def protocol_graph():
     """Build a psoralen contact graph from source-specific reagent choices."""
     source = SOURCE
@@ -144,13 +159,14 @@ def protocol_graph():
                 StepKind.CHEMICAL_CONVERSION,
                 ((chimera, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)),
                 (reversed_chimera,))
-    adapter=graph.input("rna_adapter","inherited5′App adapter core;3′biotin/ddC variant unassigned",MaterialKind.ADAPTER,state=adapter_scene())
-    adapter_ligase=graph.input("adapter_ligase","FlynnStep26 T4RNAligase1/highconcentration;15%PEG8000,25°C3h",MaterialKind.CATALYST)
+    adapter=graph.input("rna_adapter","Flynn 2016 5′App linker, 3′-biotin variant (inferred)",MaterialKind.ADAPTER,state=adapter_scene(),inferred=True)
+    adapter_ligase=graph.input("adapter_ligase","T4 RNA ligase 1, high concentration (Flynn Step 26)",MaterialKind.CATALYST)
+    ligation_condition=graph.input("adapter_ligation_condition","15% PEG8000, 25 °C 3 h (Flynn Step 26)",MaterialKind.CONDITION)
     tagged=graph.product("tagged_rna","adapter-tagged RNA chimera",MaterialKind.MOLECULAR,state=chimera_scene(adapted=True))
-    graph.react("ligate_adapter","Ligate source adapter on selected2016 HEK293/mES route",StepKind.LIGATION,((reversed_chimera,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adapter_ligase,InputRole.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.known(
+    graph.react("ligate_adapter","Ligate source adapter on selected2016 HEK293/mES route",StepKind.LIGATION,((reversed_chimera,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adapter_ligase,InputRole.CATALYST),(ligation_condition,InputRole.CONDITION)),(tagged,),geometry=AdapterLigationGeometry.known(
         "single-strand", adapter.state, reversed_chimera.state,
         statement="The inherited ligation uses the adapter's 5′-adenylated donor end "
-                  "and the chimera's 3′ OH. The opposite biotin or ddC blocker remains unresolved."))
+                  "and the chimera's 3′ OH. The 3′-biotin blocker is inferred from the Flynn Step 26 critical step."))
     rna_gel=graph.input("rna_gel","denaturingPAGE;PARIS retains>40nt inserts;FlynnSteps27–39",MaterialKind.SELECTION)
     sized=graph.product("sized_tagged_rna","gel-recovered adapter-tagged chimera",MaterialKind.MOLECULAR,state=tagged.state)
     free=graph.product("free_linker","gel-excluded linker/short RNA products",MaterialKind.WASTE)
@@ -170,7 +186,7 @@ def protocol_graph():
                            MaterialKind.CONDITION, source=recovery_source)
     remaining_rna = Scene()
     remaining_rna.strand("possible companions", [role("possible RNA templates or RNA products")],
-                         label="Presence after variant-dependent handling is unresolved")
+                         label="RNA templates removed by the RNase step of the inferred Flynn recovery")
     post_rt_view = Drawing((*first_strand.rows(), Row(), *remaining_rna.rows()))
     recovered = graph.product("recovered_cdna", "cDNA-containing preparation before column recovery",
                                MaterialKind.MOLECULAR, state=post_rt_view)
@@ -178,15 +194,16 @@ def protocol_graph():
                 StepKind.MAGIC, ((cdna, InputRole.TEMPLATE), (handling, InputRole.CONDITION)),
                 (recovered,), source=recovery_source,
                 reason="The HEK293/mES branch delegates this stage to Flynn et al. from step 26. "
-                       "The selected linker and affinity handle are unresolved, leaving the physical "
-                       "capture, RNA fate and exact elution path of this preparation open.")
+                       "With the inferred 3′-biotin linker, Flynn steps 43–50 capture the RNA–cDNA "
+                       "hybrids on streptavidin, digest RNA and heat-elute the cDNA; PARIS does not "
+                       "itself describe this stage.")
     graph.annotate(DetailView(
-        recovered.id, "Conditional — original Flynn affinity recovery",
+        recovered.id, "Inferred — Flynn streptavidin recovery for the 3′-biotin linker",
         "In the source reference, a preparation with a biotin handle is captured on "
         "streptavidin and washed (steps 43–48). RNase treatment in the elution mixture follows "
         "(step 49), then heat elution, magnetic separation and transfer to a new tube (step 50). "
-        "The cDNA enters the column in step 51. The PARIS linker variant leaves this "
-        "capture and elution path conditional.",
+        "The cDNA enters the column in step 51. The capture follows from the inferred "
+        "3′-biotin linker.",
         state=first_strand,
     ))
     column_source = "Flynn et al. 2016, cited library preparation, step 51"
@@ -275,7 +292,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((companions.id, "pool_paris_libraries", multiplex.id,
                                   nextseq.id, "load_paris_libraries", loaded.id), run_source)
     graph.sequence(loaded,SequencingPlan(library=loaded.state,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
-    graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
+    graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','adapter_ligation_condition','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
     return graph.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

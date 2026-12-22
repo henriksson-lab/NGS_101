@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_graph import SourceClaim,SourceDiscrepancy,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 PAGE_FILE = 'pore-cupine.html'
 OLIGO_A = 'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC'
 TETRA_OLIGO_B = 'GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCCGAGTACTCC'
@@ -21,6 +21,16 @@ TETRA_RUNS = (
 RTA_SOURCE = 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena.'
 MOTOR_SOURCE = 'Tetrahymena NAI-N3 sample GSM4490616 (SRX8237439), Treatment protocol; exposure duration unassigned.'
 DOCKING_SOURCE = RTA_SOURCE + ' Cited Tetrahymena ribozyme structural reference 1X8W, RNA terminus.'
+METHODS = ('Published article (version-of-record PDF), Methods: "In vitro transcription, folding and '
+           'in vitro structure probing" and "Direct RNA sequencing library preparation".')
+# The Methods cite "Supplementary Table 1" for the replacement adapters, but the published
+# Supplementary Table 1 (MOESM3) holds read statistics; the oligos are in Supplementary Table 3.
+TABLE_CITATION_DISCREPANCY = (
+    'Published discrepancy: the Methods (Direct RNA sequencing library preparation) say the '
+    'replacement adapter sequences are in Supplementary Table 1. The published Supplementary '
+    'Table 1 lists direct RNA sequencing statistics; the adapter oligos (Oligo A, Oligo B) are '
+    'in Supplementary Table 3. The model uses the Supplementary Table 3 sequences, the only '
+    'published adapter sequences. Whether other adapters were intended is not stated.')
 
 
 def adapter_inventory():
@@ -33,12 +43,12 @@ def adapter_inventory():
 def adapter_contact():
     scene = Scene()
     scene.strand('A', [Segment('A bases 1–20', OLIGO_A[:20], inferred=True),
-                      Segment('A 3′ flank', OLIGO_A[20:])], mod5='p')
-    scene.anneal('B', [Segment('B 5′ flank', TETRA_OLIGO_B[:19]),
+                      Segment('A 3′ overhang (sequencing-adapter ligation contact, inferred)', OLIGO_A[20:])], mod5='p')
+    scene.anneal('B', [Segment('B 5′ tail (probable tether site, inferred)', TETRA_OLIGO_B[:19]),
                        Segment('B bases 20–39', TETRA_OLIGO_B[19:39], inferred=True),
                        Segment('B 3′ flank', TETRA_OLIGO_B[39:])],
                  to='A', pair=('B bases 20–39', 'A bases 1–20'),
-                 unpaired=('B 5′ flank', 'B 3′ flank'))
+                 unpaired=('B 5′ tail (probable tether site, inferred)', 'B 3′ flank'))
     scene.ligation_end('A', 'A bases 1–20', kind='splinted', polarity='5-prime', owner='adapter')
     return scene
 
@@ -50,13 +60,14 @@ def linked_rta(rna, adapter, *, motor=False):
     scene.strand('RNA–A', (*rna.strands['recovered RNA'].segs, *a),
                  label='INFERRED — RNA joined at its 3′ end to the phosphorylated Oligo A')
     scene.anneal('B', b, to='RNA–A', pair=('B bases 20–39', 'A bases 1–20'),
-                 unpaired=('B 5′ flank',), label='Oligo B spans the RNA and A contact')
+                 unpaired=('B 5′ tail (probable tether site, inferred)',), label='Oligo B spans the RNA and A contact')
     scene.junction('RNA–A', 'receiving 3′ terminal interval', 'A bases 1–20',
                    'Inferred RNA 3′ to A 5′ seal')
     scene.note('B', 'The ten-base RNA contact matches the terminus of the cited structural reference. '
                'The native template end and the occupied register in this preparation remain open.')
     if motor:
-        scene.note('RNA–A', 'Motor-associated library. The motor contact remains unresolved.')
+        scene.note('RNA–A', 'Motor-associated library. INFERRED — the motor-bearing RNA adapter ligates at the '
+                   'Oligo A 3′ overhang (Smith et al. 2019); ONT does not publish that adapter, its motor or the junction.')
     return scene
 
 
@@ -95,7 +106,10 @@ class B:
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
 
 
-AUTHORITY='Published main Nature HTML abstract/ExtendedData4 caption; actual author/publisher corrections read. Full main Methods uninspected; Supplementary Table 3 establishes the standalone Tetrahymena adapter. Narrow in-vitro TetrahymenaRNA5min branch only, no full kit or successor equivalence.'
+AUTHORITY=('Published article (version-of-record PDF) Methods and Extended Data Fig. 4 caption; '
+           'author and publisher corrections read; Supplementary Table 3 adapter oligos. '
+           'Selected in-vitro Tetrahymena RNA, 100 mM NAI-N3 five-minute branch only; '
+           'SQK-RNA001 internals are proprietary and not drawn.')
 def protocol_graph():
     b=B('PORE-cupine selected chemical-probed native-RNA preparation',AUTHORITY,'Source in-vitro transcribed full-length Tetrahymena RNA; synthesis/whole sequence/ends unassembled');g=b.g
     g.add_source_item(SourceItem('author_correction','Published AuthorCorrection10.1038/s41587-020-00755-w actual body707: missing Lambert affiliation and acknowledgment.','Retain stated correction scope only; does not establish complete article/recipe equivalence.'))
@@ -136,8 +150,7 @@ def protocol_graph():
                               'bioanalyzer', 'bioanalyzer_instrument', 'bioanalyzer_measure'),
                              'Published Extended Data Fig. 4f–i caption')
     b.x = production
-    column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI-N3 deposit',
-                     K.SELECTION)
+    column = g.input('rna_column', 'Zymo Research RNA column', K.SELECTION, source=METHODS)
     rna_region = Scene()
     rna_region.strand('recovered RNA', production.state.strands['selected RNA'].segs,
                       label='Selected column-purified RNA')
@@ -147,8 +160,9 @@ def protocol_graph():
     recovered = g.product('column_rna', 'Column-purified RNA supplied for native adapter ligation',
                           K.MOLECULAR, state=rna_region, inferred=True)
     other = g.product('column_remainder', 'Material outside the recovered RNA fraction', K.MOLECULAR)
-    g.react('column_recovery', 'INFERRED — purify RNA on a column before adapter ligation', S.CLEANUP,
-            ((b.x, R.TEMPLATE), (column, R.SELECTION)), (recovered, other), source=MOTOR_SOURCE)
+    g.react('column_recovery', 'Column-purify the probing reaction before adapter ligation', S.CLEANUP,
+            ((b.x, R.TEMPLATE), (column, R.SELECTION)), (recovered, other),
+            source=METHODS + ' ' + MOTOR_SOURCE)
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Column retention and wash fate are unassigned.'))
     g.declare_reviewed_scope((column.id, 'column_recovery'), MOTOR_SOURCE)
     b.x = recovered
@@ -163,24 +177,25 @@ def protocol_graph():
                        'and places it next to the 5′ phosphorylated Oligo A in the inferred junction.'),
          source=DOCKING_SOURCE + ' ' + MOTOR_SOURCE)
     b.op('associate_motor', 'INFERRED — associate the motor with the RNA adapter', S.BINDING,
-         inputs=(b.stock('motor','Source motor-protein contribution for nanopore sequencing'),),
+         inputs=(b.stock('motor','SQK-RNA001 motor-bearing RNA adapter (proprietary)'),),
          product='Motor-associated native RNA library preparation',
          state=linked_rta(recovered.state, rta.state, motor=True), changes_molecule=False,
-         source=MOTOR_SOURCE)
+         source=METHODS + ' ' + MOTOR_SOURCE)
     g.declare_reviewed_scope(('native_finish','motor','associate_motor'), MOTOR_SOURCE)
     lib = g.product('library', 'Motor-associated native RNA at sequencing submission',
                     K.LIBRARY, state=b.x.state, inferred=True)
-    acquisition_source = 'Published Extended Data Fig. 4 caption'
+    acquisition_source = 'Published Extended Data Fig. 4 caption; ' + METHODS
     g.react('loading', 'Submit the motor-associated preparation for native RNA sequencing',
             S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
             source=acquisition_source)
     g.declare_reviewed_scope(('loading', lib.id), acquisition_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
                                  read_uses={'Read 1': 'Basecall the RNA and align it to the transcript reference. Interpret dwell and current features on the aligned molecule.'},
-                                 limitation='The published branch reads native RNA. The matched GSM4490616 '
-                                            'archive records four MinION runs with variable-length reads. '
-                                            'The archive exposure duration, physical flow cell and '
-                                            'actual motor contact remain open.'))
+                                 limitation='The published branch reads native RNA: SQK-RNA001 was used '
+                                            'with its single RT step omitted, on R9.4.1 or R9.5 flow cells '
+                                            'in a MinION. The matched GSM4490616 archive records four MinION '
+                                            'runs with variable-length reads. The flow cell for this sample, '
+                                            'the exposure duration and the motor contact remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '
@@ -191,52 +206,56 @@ def protocol_graph():
         'The authors name SQK-RNA001 and FLO-MIN106 as basecaller settings. The README does not '
         'assign a physical adapter stock, flow cell or exact kit revision to the five-minute branch.',
     ))
+    g.cover_source_item(SourceCoverage(
+        'publisher_correction', 'not applicable',
+        reason='The replacement Reporting Summary now attached (MOESM2, last updated 16 June 2020) '
+               'belongs to this study (H9 cells; Albacore 2.3.3 or Guppy 3.1.5 basecalling) and '
+               'describes no library-preparation step.'))
+    g.cover_source_item(SourceCoverage('selected_scope', 'modelled', 'probe'))
+    g.cover_source_item(SourceCoverage('tetrahymena_adapter_role', 'modelled', 'native_finish'))
+    g.cover_source_item(SourceCoverage('basecalling_reference', 'modelled', 'loading'))
+    # Shown in page prose (TABLE_CITATION_DISCREPANCY); recorded for the central register.
+    g.annotate(SourceDiscrepancy(
+        'native_finish', 'Adapter sequences cited to the wrong supplementary table',
+        (SourceClaim('Methods, Direct RNA sequencing library preparation',
+                     'replacement adapter sequences are in Supplementary Table 1'),
+         SourceClaim('Supplementary Tables 1 and 3',
+                     'Table 1 lists read statistics; Oligo A and Oligo B are in Table 3')),
+        'The model uses the Supplementary Table 3 sequences, the only published adapter sequences.',
+        'Aw et al. 2021 Nature Biotechnology, Methods and Supplementary Tables 1 and 3.',
+        'Whether other adapters were intended is not stated.'))
     return g
 
 def render_page():
     from page import head
-    from seqprimers import read_spec, read_spec_table
+    from chemdraw import protocol_graph_panels
+    from protocol_graph import AnnotationSlot
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
 
     title = 'PORE-cupine'
     graph = protocol_graph()
     plan = graph.sequencing['library']
-    start = graph.materials['probed_rna_stock']
-    workflow = Workflow(MolecularState('Probed Tetrahymena RNA', tuple(start.state.rows())),
-                        track_graph=False)
-    for key, label, caption in (
-        ('column_rna', 'Recover the RNA for library preparation',
-         'The selected RNA fraction supplies the receiving 3′ end.'),
-        ('native_finish_product', 'Join the replacement adapter to the RNA 3′ end',
-         'In the inferred junction, Oligo B pairs to the last ten bases of the reference RNA '
-         'and to the first twenty bases of phosphorylated Oligo A.'),
-        ('library', 'Associate the motor with the retained native library',
-         'The construction record places motor association after adapter ligation. '
-         'The motor contact and instrument setup remain open.'),
-    ):
-        output = graph.materials[key]
-        workflow.react(label, output.state.rows(), name=label, note=caption)
-
-    return '\n'.join((
+    readout = SequencingReadout(
+        'library', caption='INFERRED — native Tetrahymena RNA with the replacement adapter at its 3′ end',
+        note='The pore reads the RNA strand directly from the adapter-ligated 3′ end; no cDNA is made.',
+        reads=(SourceRead('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),))
+    return assemble_page(graph, (
         head(title),
-        '<main class="wrap"><h1>PORE-cupine</h1>',
+        '<main class="wrap" data-protocol-complete="true"><h1>PORE-cupine</h1>',
         '<p><a href="01_pore-cupine.html">Research notes</a></p>',
         '<p>The Tetrahymena example uses nanopore current measurements to study the structure '
-        'of chemically probed RNA.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', 'Variable', plan.read_uses['Read 1'], 'include'),),
-                        plan.limitation),
+        'of chemically probed RNA. The library is native RNA: the direct RNA kit was used '
+        'without its reverse-transcription step. <a href="#sequencing-readout">Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
         '<h2>From the recovered RNA to the motor-associated library</h2>',
-        workflow_panel(workflow),
+        protocol_graph_panels(graph, cls='long', collapse_precursors=True,
+                              first_view=(('library', 'column_rna'),)),
+        readout,
         '<details><summary>Matched Tetrahymena sequencing archive</summary>',
         f'<p><a href="{TETRA_ARCHIVE}">SRA experiment SRX8237439</a> groups these MinION runs.</p>',
         '<ul>' + ''.join(f'<li>{run}, mean {mean} bases, standard deviation {stdev}.</li>'
                          for run, mean, stdev in TETRA_RUNS) + '</ul></details>',
-        '<details><summary>Tetrahymena probing and library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '</details>',
-        '<details><summary>Tetrahymena replacement adapter assembly</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'tetra_rta')),
-        '</details></main>',
+        '</main>',
     ))
 
 
@@ -252,12 +271,20 @@ def selftest():
     c('Analytical fraction does not enter native RNA finishing',g.steps['column_recovery'].inputs[0].material,'probed_rna_stock')
     c('Author metadata correction does not introduce a procedural gate',
       any("'author_correction'" in p for p in g.publication_problems()), False)
-    c('Selected preparation and replacement-summary requirements remain open',
-      all(any(repr(k) in p for p in g.publication_problems())
-          for k in ('publisher_correction', 'selected_scope')), True)
+    c('Selected preparation and replacement summary are accounted for after the VOR read',
+      any(repr(k) in p for p in g.publication_problems()
+          for k in ('publisher_correction', 'selected_scope')), False)
     c('Submission uses the motor-associated preparation',
       g.steps['loading'].inputs[0].material, 'associate_motor_product')
     c('No copied cDNA transition imported',all(x.kind!=S.REVERSE_TRANSCRIPTION for x in g.steps.values()),True)
+    vor=sources_root()/Path(__file__).resolve().parents[1].name/'s41587-020-0712-z.pdf.txt'
+    if have(c,Source(vor,'Published article PDF (version of record)')):
+        t=' '.join(vor.read_text().split())
+        c('VOR Methods: SQK-RNA001 without the RT step, replaced RTA, Zymo column, R9.4.1/R9.5',
+          all(x in t for x in ('SQK-RNA001','omission of a single RT step',
+                               'replaced with a DNA adapter complementary to the 3′ end of the RNA',
+                               'column purified (Zymo Research)','R9.4.1 or R9.5',
+                               'adapters are detailed in Supplementary Table 1')),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41587-020-0712-z.html.txt'
     if have(c,Source(p,'https://www.nature.com/articles/s41587-020-0712-z')):
         t=''.join(p.read_text().split());c('Selected literal probe example in published caption','NAI-N3(100mMfor5minsor25mins)modifiedTetrahymenaRNA' in t,True);c('Filter remains computational','longerthan50%ofannotatedlengths' in t,True)
@@ -291,5 +318,5 @@ def selftest():
         c('Matched archive links the RNA sample to four variable-length MinION runs',
           (record.findtext('.//SAMPLE/TITLE'), record.findtext('.//INSTRUMENT_MODEL'), sorted(runs)),
           ('tetra_NAI_N3', 'MinION', list(TETRA_RUNS)))
-    c('Private incomplete chemistry',bool(g.publication_problems()),True);c.report()
+    c('Graph publication gates pass after the 2026-12-20 VOR read',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

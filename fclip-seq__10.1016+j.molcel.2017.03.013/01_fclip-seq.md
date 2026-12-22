@@ -1,5 +1,16 @@
 # fCLIP-seq — defining-source retrieval scope
 
+## Defining Methods read — 2026-12-20 (supersedes the retrieval-hold statements below)
+
+The Molecular Cell 66, 258-269 version of record was recovered by institutional browser download (`PIIS1097276517302034.pdf`, MANIFEST.tsv) and its STAR Methods were read: "DROSHA fCLIP-seq - Crosslinking, Immunoprecipitation, and RNA Purification", "Library Preparation and High-Throughput Sequencing" and "Sequence processing and alignment of fCLIP-seq libraries" (text lines 1985-2042). Statements in the older sections below that the Methods were inaccessible are historical.
+
+- 🟢 Cells crosslinked with 0.1% formaldehyde (10 min, quenched with glycine), lysed in CLIP Wash buffer, sonicated, DNase I; anti-DROSHA IP on protein A Sepharose; elution in PK-7M urea buffer, Proteinase K (65 C, 12 h), phenol extraction. The model begins at this IP RNA (crosslinking and IP are upstream of the drawn route).
+- 🟢 DNase I, alkaline phosphatase, T4 PNK with phenol after each; 10% urea-PAGE, 25-160 nt; 3' adapter with T4 Rnl2tr KQ; second urea-PAGE; 5' adapter with T4 RNA ligase 1; SuperScript III RT with the RT primer; Phusion PCR with 5' and 3' PCR primers; 6% acrylamide gel; HiSeq 2500. Matches GSM2459873.
+- 🟢 Oligos: Table S5 (unchanged, rows 3-7): 3' adapter 5'-rApp NNNNT GGAATTCTCGGGTGCCAAGG /3ddC/; RNA 5' adapter GUUCAGAGUUCUACAGUCCGACGAUC NNNN; RT primer GCCTTGGCACCCGAGAATTCCA; 5' PCR primer (P5 + 21-nt adapter tract); two 3' PCR primers differing in the index (TGGTCA, AAGCTA).
+- 🟢 Processing: `cutadapt -O 5 -g TACAGTCCGACGATC -A TGGAATTCTCGGGTGCCAAGG`, paired reads joined with `pear -n 50`, PCR duplicates collapsed on the same 5' and 3' 4-nt random sequences, STAR to hg38 (`--outFilterMultimapNmax 5 --outFilterMismatchNmax 4`). The model now types both N4 windows as UMI features (duplicate collapse), resolving the earlier "identifier use unassigned".
+- 🔴 Still not stated: sequencing read cycles, loaded sequencing primers, which index primer was used for which library, and the 2019 Methods 152 protocol (unread). No published discrepancy found.
+
+
 [Defining2017publication](https://doi.org/10.1016/j.molcel.2017.03.013), *Genome-wide Mapping of DROSHA Cleavage Sites on Primary MicroRNAs and Noncanonical Substrates*.
 
 The standard source tool found no open defining body. A root-declared official publishedPDF locator, `https://www.cell.com/article/S1097276517302034/pdf`, was attempted through the same tool and returnedHTTP403. Direct primaryScienceDirectpage access also returned403. No challenge bypass or replacement recipe was attempted.
@@ -145,3 +156,11 @@ PCR footprint. Actual RT completion and primer occupancy, the 2017
 STAR Methods, and sample-specific index and cycle settings remain open.
 No reads were sampled. [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx)
 [Original HEK293T GSM2459873 Methods record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+
+## 2026-12-20 page status
+
+The graph's only source item (`defining_methods`, STAR Methods and Table S5) was already
+covered. The page now carries the graph-complete marker, with the sequencing readout placed
+after the molecular workflow. No new sources were read in this pass; the open items above
+(sample-specific index and cycle settings, native primer placement) are stated on the page
+as readout limits.

@@ -10,17 +10,23 @@ from protocol_model import role,closed_circle
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+import seqprimers as sp
 TITLE='Molecular Pixelation selected main-article route'
 AUTHORITY='PublishedPMC11166577 main85/183–239 and SI MOESM1 Steps1–4/Appendix1. Third original MOESM3 administrative header only; chemistry unused. Capped pass, not a complete source audit.'
-READOUT = ("The reported NextSeq 2000 run used 44 Read 1 cycles and 78 Read 2 cycles. "
-           "Figure 1 establishes the reporter field order. The mate assignments are inferred "
-           "using the later Pixelgen kit comparison. The paper's exact primer contacts and "
-           "index acquisition remain open. Its PCR primers contain eight-base sample indexes.")
-READ_REFERENCE = 'https://software.pixelgen.com/datasets/technote-mpx-v1-vs-v2/#sequencing'
+READOUT = ("The paper's matched unstimulated PBMC dataset confirms both mate layouts and "
+           "two eight-cycle index reads on NextSeq 2000. Sample01 is represented. "
+           "The reagent orders and observed read entry support the inferred sequencing "
+           "contacts. The deposited i5 header sequence is known but its orientation on "
+           "the ordered PCR oligo remains open.")
+READ_REFERENCE = 'https://software.pixelgen.com/datasets/1k-human-pbmcs-v1.0-immunology-I/#sequencing'
+RUN_INDEXES = {'Sample01': ('TACAGACT', 'CCTACTGA'),
+               'Sample02': ('AGATACGG', 'AGAACGAG')}
 REFERENCE_MATES = {
     'Read 1': 'UPI-B, then 19 bases of BS2',
-    'Read 2': 'Protein barcode, UMI, BS1, UPI-A, then 13 bases of BS2',
+    'Read 2': 'Protein barcode, UMI, BS1, UPI-A, then 13 bases from the opposite end of BS2',
+    'Index 1 (i7)': 'Sample index. Sample01 consistently reports TACAGACT.',
+    'Index 2 (i5)': 'Sample index. Sample01 reports CCTACTGA in its FASTQ header.',
 }
 SOURCE_DIFFERENCES = ('The main article specifies 30 min antibody staining, 15,000 cells and '
                       '30 min USER treatment. Supplementary Protocol Steps 2–3 specify 45 min, '
@@ -57,12 +63,17 @@ def protocol_graph():
         for i, name in enumerate(oligos):
             ordering = PCR_ORDERS.get(name)
             oligo = g.input(key+'_oligo_'+str(i), name, K.OLIGO,
+                            state=pcr_primers()[i] if ordering else None,
                             chemical_state={'source_ordering': ordering} if ordering else None)
             inputs.append((oligo, R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Source chemistry positive; precise combined substrate/product relation unassembled.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state if x.state is not None else unknown_state(),reason='The supplementary workbook gives both primer orders. Study index members, occupied contacts and whole amplicons remain unresolved.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(
+            x.state if x.state is not None else unknown_state(),
+            reason='The incoming reporter is single-stranded. The reverse primer can copy it; '
+                   'the forward primer then binds the resulting opposite strand. '
+                   'The library represents this successive-copy route.')
         out=g.product(key+'_product',product,K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(out,),**kw);x=out
     def wash(key,label):
@@ -131,8 +142,12 @@ def protocol_graph():
     aliquot('pixelation_input','Main15000stainedcells selectedfor50ulpixelation','Other stained cells/stock outside selected pixelation; exact count unassigned')
     for letter,pixel in zip(('a','b'),pixels):
         hyb=g.input(letter+'_hyb_buffer','Main50ul:1nMpixels/2uM'+letter.upper()+'-GFP/1ugulshearedsalmonDNA/300mMNaCl/15mMMgCl2/20mMTris8/.05percentTween20;55C15min',K.CONDITION)
-        primer=g.input(letter+'_gfp','Source'+letter.upper()+'-GFP oligo; exact modified ordering unassembled',K.OLIGO)
-        joined=g.product(letter+'_hyb_product','Sourcepixel/AOC neighborhoodhybridizationmixture; precise binding geometry unassembled',K.MOLECULAR)
+        head, contact, _ = gap_parts(letter.upper())
+        primer=g.input(letter+'_gfp',letter.upper()+'-GFP oligo from Table S5',K.OLIGO,
+                       state=Construct([*head, contact]),
+                       chemical_state={'source_ordering': GFP_ORDERS[letter.upper()+'_GFP']})
+        joined=g.product(letter+'_hyb_product','Reporter and gap-fill primer bound along one pixel repeat',
+                         K.MOLECULAR,state=gap_contact(letter.upper()),inferred=True)
         g.react(letter+'_hybridize','Sourcepixel'+letter.upper()+' hybridization',S.HYBRIDIZATION,((x,R.TEMPLATE),(pixel,R.STRUCTURAL),(primer,R.STRUCTURAL),(hyb,R.CONDITION)),(joined,));x=joined
         wash(letter+'_hyb_wash','Main two wash-buffer washes')
         key = letter + '_gap_fill_ligate'
@@ -146,18 +161,21 @@ def protocol_graph():
                 S.GENERIC, ((supply, R.TEMPLATE),), (polymerase, ligase, nts, nad, buffer),
                 changes_molecule=False)
         filled = g.product(letter + '_filled_reporter',
-                           'Selected gap-filled reporter class in the retained mixture', K.MOLECULAR)
+                           'Extended gap-fill primer and reporter flanking the nick',
+                           K.MOLECULAR,state=gap_contact(letter.upper(), filled=True),inferred=True)
         g.react(letter + '_gap_fill', 'Fill a selected reporter gap within the shared reaction',
                 S.EXTENSION, ((x, R.TEMPLATE), (polymerase, R.CATALYST),
                               (nts, R.STRUCTURAL), (buffer, R.CONDITION)), (filled,),
-                reason='The intermediate follows the polymerase role. Gap length and occupancy remain open.')
+                reason='The published orders establish the inferred copied interval for this productive contact. '
+                       'Occupancy across the mixture remains open.')
         sealed = g.product(key + '_product',
                            'Selected UPI-bearing reporters and incomplete or unmodified classes',
                            K.MOLECULAR, state=reporter_scene('a' if letter == 'a' else 'ab'))
         g.react(key, 'Seal a filled reporter nick in the same reaction',
                 S.NICK_SEALING, ((filled, R.TEMPLATE), (ligase, R.CATALYST),
                                  (nad, R.STRUCTURAL), (buffer, R.CONDITION)), (sealed,),
-                reason='Sources describe one co-incubation. Exact join register and yield remain open.')
+                reason='Sources describe one co-incubation. The inferred filled interval meets the '
+                       'reporter 5′ phosphate at a nick.')
         x = sealed
         wash(letter+'_gap_wash','Main one wash-buffer wash')
         if letter=='a':
@@ -173,7 +191,10 @@ def protocol_graph():
                               label='Cleavage products and other possible DNA remain in the transferred reaction')
     op('lambda','MainlambdaExo10U/100uMdNTP/1mMNAD+/1xrCutSmart37C30min→75C10min',S.DIGESTION,'Sourcelambdaexonuclease','Source exonuclease-treated reporter mixture including cleavage products; selection not perfectphysicalpurification',
        state=retained_reporters)
-    op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR','ILM_p7_PCR'),state=reporter_scene('library'))
+    op('pcr','Amplify the reporter and install the two Illumina index ends',S.PCR,
+       'SourceQ5HotStartHiFi master mix; actual PCR cycles unassigned in main selected scope',
+       'Indexed reporter amplicon containing both UPIs, the UMI and protein barcode',
+       ('ILM_p5_PCR','ILM_p7_PCR'),state=reporter_scene('library'))
     aliquot('cleanup_input','SI1Step4 uses30ul of40ulPCR;source-qualified cleanupallocation','SI1remaining10ulPCR may be stored−20C; stocknotimplicitlydiscarded')
     for key, volume in (('ampure1', 30), ('ampure2', 20)):
         beads = g.input(key + '_beads', 'Fresh AMPure XP bead mixture at 1.5×',
@@ -201,12 +222,15 @@ def protocol_graph():
     mixture=g.product('loading_mixture','SourcephysicalMPX+PhiXsequencingmixture; PhiXDNAretainedinloadedmaterial',
                       K.MOLECULAR,state=mixed_view)
     g.react('dilute','Mainphysical15percentPhiXspikeandloadingdilution',S.GENERIC,((x,R.TEMPLATE),(phix,R.SPIKE_IN),(diluent,R.CONDITION)),(mixture,),changes_molecule=False);x=mixture
-    lib=g.product('library','SourceMPXNGSlibrary; complete molecular and read-primer geometry unresolved',
+    lib=g.product('library','Loaded MPX library with separately mixed PhiX',
                   K.LIBRARY,state=x.state)
     g.react('interface','Source library interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-                                  read_lengths={"Read 1": 44, "Read 2": 78},
-                                  read_uses={"Read 1": "extract", "Read 2": "extract"},
+    g.sequence(lib, SequencingPlan(library=library_construct(),
+                                  primers=tuple(sp.TRUSEQ[key] for key in ('R1','R2','I1','I2')),
+                                  acquired_roles=tuple(REFERENCE_MATES),
+                                  read_lengths={"Read 1": 44, "Read 2": 78,
+                                                "Index 1 (i7)": 8, "Index 2 (i5)": 8},
+                                  read_uses={role: "extract" for role in REFERENCE_MATES},
                                   limitation=READOUT))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Sourcesreadwithin3originalcap; no complete source/absence review.'))
     g.add_source_item(SourceItem('differences',SOURCE_DIFFERENCES,'Publishedmain and SI differing instructions preserved explicitly.'))
@@ -219,6 +243,19 @@ def protocol_graph():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
+    plan = g.sequencing['library']
+    r1, r2, i1, i2 = [sp.locate(plan.library, primer, n=plan.read_lengths[primer.role])
+                       for primer in plan.primers]
+    c('Exact D21 Read 1 replica interval', r1.reads,
+      'N' * 25 + GFP_ORDERS['A_GFP'].removeprefix('/5Phos/')[:19])
+    c('Exact D21 Read 2 replica interval', r2.reads,
+      revcomp(GFP_ORDERS['A_GFP'].removeprefix('/5Phos/')[-13:]
+              + 'N' * 25 + ''.join(part.top for part in reporter_parts()[:3])))
+    c('Sample01 i7 matches FASTQ header', i1.reads, RUN_INDEXES['Sample01'][0])
+    c('i5 footprint preserves eight unknown bases in order orientation', i2.reads, 'N' * 8)
+    c('Cleaned reporter carries both sequenced boundaries',
+      ''.join(part.top for part in g.materials['ampure2_eluate'].state.strands['top'].segs),
+      plan.library.top())
     c('A-pixelUSERbeforephysicalwash',g.steps['user_wash'].inputs[0].material,'user_product')
     c('Bpixel followsactualAcleavageandwash',g.steps['b_hybridize'].inputs[0].material,'user_wash_kept')
     c('Exonuclease followsactualchosenaliquot',g.steps['lambda'].inputs[0].material,'ex_input_used')
@@ -343,22 +380,103 @@ def reporter_parts():
         Segment('CD274 BC1','TCCCTTGC','cbc',feature=feature('mpx.protein_bc1','feature_barcode','fixed',note='Published BC1 example, CD274')),
         Segment('AOC PCR end','AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC')]
 
+def gap_parts(letter):
+    """The printed gap-fill primer's pairing arm and the adjacent copied interval."""
+    first, upi, _ = pixel_parts(letter)
+    if letter == 'A':
+        primer = GFP_ORDERS['A_GFP'].removeprefix('/5Phos/')
+        if not primer.endswith(first.top):
+            raise ValueError('A_GFP must terminate in the A template arm')
+        head = (Segment('A_GFP 5′ extension', primer[:-len(first)]),)
+        return head, first, (upi,)
+    primer = GFP_ORDERS['B_GFP'].removeprefix('mU' * 5)
+    if not first.top.startswith(primer):
+        raise ValueError('B_GFP must bind the beginning of the B template arm')
+    head = (Segment('B_GFP 5′ mU tract','U' * 5, note='Five 2′-O-methyl uridines'),)
+    contact = Segment('B_GFP DNA contact', primer)
+    tail = Segment('Copied end of B primer-binding region', first.top[len(primer):])
+    return head, contact, (tail, upi)
+
+
+def a_reporter():
+    head, contact, copied = gap_parts('A')
+    bs2 = Segment('BS2', ''.join(part.top for part in (*head, contact)), inferred=True)
+    return (bs2, *copied, *reporter_parts())
+
+
+def gap_contact(letter, *, filled=False):
+    """Representative contact, with two distinct reporter strands until sealing."""
+    head, contact, copied = gap_parts(letter)
+    _, _, second = pixel_parts(letter)
+    if letter == 'A':
+        acceptor = tuple(reporter_parts())
+    else:
+        bs2, *rest = a_reporter()
+        if not bs2.top.startswith(second.top):
+            raise ValueError('The A_GFP-derived BS2 must start with the B binding arm')
+        acceptor = (Segment('A reporter B-pixel contact', second.top),
+                    Segment('Remaining BS2', bs2.top[len(second):]), *rest)
+    template = (second, *reversed(copied), contact)
+    scene = Scene()
+    scene.strand('pixel excerpt',
+                 [Segment('Complement of '+part.name, revcomp(part.top)) for part in template],
+                 label=letter+' pixel template in DNA alphabet')
+    scene.anneal('gap-fill primer',[*head, contact, *(copied if filled else ())],
+                 to='pixel excerpt', pair=(contact.name,'Complement of '+contact.name),
+                 label=letter+' gap-fill primer' + (' after extension' if filled else ''),
+                 mod5='phosphate' if letter == 'A' else '')
+    scene.anneal('reporter acceptor',acceptor,to='pixel excerpt',
+                 pair=(acceptor[0].name,'Complement of '+second.name),
+                 label='Reporter acceptor with its 5′ phosphate', mod5='phosphate')
+    return scene
+
+
+def pcr_primers():
+    i7, _ = RUN_INDEXES['Sample01']
+    return (
+        Construct([
+            Segment('P5',P5,'p5'),
+            Segment('i5 sample index','N' * 8,'cbc',
+                    feature=feature('mpx.i5','sample_index','unknown',
+                                    note='Sample01 header CCTACTGA; order orientation unassigned')),
+            Segment('P5 primer annealing region',TRUSEQ_READ1[:24],'r1'),
+        ],name='ILM_p5_PCR'),
+        Construct([
+            Segment('P7',P7,'p7'),
+            Segment('i7 sample index',revcomp(i7),'cbc',inferred=True,
+                    feature=feature('mpx.i7','sample_index','fixed',note='Sample01 i7')),
+            Segment('P7 primer annealing region', TRUSEQ_READ2[:20],'r2'),
+        ],name='ILM_p7_PCR'),
+    )
+
+
+def library_construct():
+    """Copy the retained reporter in the order required by the two PCR primers."""
+    from dataclasses import replace
+
+    forward, reverse = pcr_primers()
+    head, contact, copied = gap_parts('B')
+    original = Construct([*head, contact, *copied, *a_reporter()],
+                         name='A- and B-pixel reporter before PCR')
+    opposite = PrimerExtension(original, reverse, 20, 'Table S5 P7 primer pairs to the AOC end').product()
+    indexed = PrimerExtension(opposite, forward, 20, 'Table S5 P5 primer copies the first PCR strand').product()
+    clean = [replace(part,name=part.name.rsplit(' / ',1)[-1].rstrip("'")) for part in indexed]
+    return Construct(clean, name='Sample01 CD274 MPX paired-end library')
+
+
 def reporter_scene(stage):
- sc=Scene();parts=reporter_parts()
- if stage=='aoc':
-  sc.strand('aoc',parts,label='Source BC1 reporter')
- else:
-  # Ordered intact products require a full gap-fill / ligation model, not role concatenation.
-  sc.strand('aoc',parts,label='BC1 component reference')
-  for letter in ('A','B'):
-   if letter=='B' and stage in {'a','released'}:continue
-   sc.strand('gained_'+letter,[role(letter+' neighborhood UPI incorporated into reporter',length_bp=25,
-        molecular_feature=feature('mpx.pixel_'+letter.lower(),'molecular_complex_barcode','random'),inferred=True)],
-        label='INFERRED '+letter+'-UPI inventory')
- if stage=='library':
-  sc.strand('ends',[role('indexed Illumina PCR ends; whole amplicon unassembled',inferred=True)],
-            label='INFERRED library ends')
- return sc
+    if stage == 'library':
+        return Scene.duplex(list(library_construct()),label='Inferred Sample01 indexed amplicon')
+    sc = Scene()
+    parts = reporter_parts()
+    if stage in {'a', 'released', 'ab'}:
+        parts = a_reporter()
+    if stage == 'ab':
+        head, contact, copied = gap_parts('B')
+        parts = [*head, contact, *copied, *parts]
+    sc.strand('reporter',parts,label='CD274 reporter' if stage == 'aoc' else 'Inferred retained CD274 reporter',
+              mod5='phosphate' if stage != 'ab' else '',mod3='Azido-PEG4 to antibody')
+    return sc
 
 
 def reporter_rows(stage):
@@ -378,33 +496,26 @@ def pixel_walkthroughs():
  return factories
 
 
-def reporter_layout():
-    """Figure 1 order in the forward-end sense of the intended reporter."""
-    bs1, umi, protein, _ = reporter_parts()
-    scene = Scene()
-    scene.strand("reporter", (
-        pixel_parts("B")[1],
-        role("BS2", inferred=True),
-        pixel_parts("A")[1],
-        bs1, umi, protein,
-    ), label="INFERRED Figure 1 reporter order", mod5="…", mod3="…")
-    return scene
-
-
 def retained_reporter_workflow(graph):
     workflow = Workflow(MolecularState(
         "Cell-bound antibody reporter", tuple(reporter_rows("aoc"))), track_graph=False)
     for endpoint, action, note in (
+        ("a_filled_reporter", "Copy an A-pixel UPI across the gap",
+         "A_GFP extends across the UPI to the phosphorylated AOC end."),
         ("a_gap_fill_ligate_product", "The A-pixel contact adds the first neighborhood identifier",
-         "A reporter can receive the identifier shared by its neighboring reporters."),
+         "The sealed reporter also carries the A_GFP-derived BS2."),
         ("user_wash_kept", "USER cleaves A-pixel scaffolds before the wash",
          "The copied A identifier stays on the reporter. The wash removes released material."),
+        ("b_filled_reporter", "Copy a B-pixel UPI across the second gap",
+         "BS2 anchors the extended A reporter at the B-pixel repeat."),
         ("b_gap_fill_ligate_product", "The B-pixel contact adds a second neighborhood identifier",
          "The A and B identifiers define the two ends of the edge in the analysis graph."),
         ("lambda_product", "Exonuclease treats material with exposed 5′ ends",
          "The source transfers the treated mixture to PCR. Recovery of incomplete molecules remains open."),
         ("pcr_product", "PCR adds sample indexes and amplifies the reporter pool",
-         "The inventory shows retained region identities. Exact reporter joins and primer contacts remain open."),
+         "The P7 primer copies the reporter. The P5 primer copies the opposite strand, completing both adapter ends."),
+        ("ampure2_eluate", "Recover the indexed duplex after two bead cleanups",
+         "The recovered library carries the same reporter and indexes into the sequencing mixture."),
     ):
         material = graph.materials[endpoint]
         workflow.react(action, material.state.rows(), name=material.label, note=note)
@@ -413,10 +524,9 @@ def retained_reporter_workflow(graph):
 
 PAGE_FILE = 'molecular_pixelation.html'
 def render_page():
-    import seqprimers as sp
-    from chemdraw import panel, protocol_graph_panels
+    from chemdraw import protocol_graph_panels
     from page import head, info, table
-    from protocol_views import assemble_page
+    from protocol_views import assemble_page, SequencingReadout, SourceRead
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing["library"]
@@ -424,25 +534,19 @@ def render_page():
     captions = ("A-pixel reagent preparation", "B-pixel reagent preparation")
     return assemble_page(graph, [
         head("Molecular pixelation"),
-        '<div class="wrap" data-protocol-complete="true"><h1>Molecular pixelation</h1>',
+        '<div class="wrap" data-protocol-complete="true" '
+        'data-check-reaction-output-sequence="true"><h1>Molecular pixelation</h1>',
         '<p class="research-notes"><a href="01_mpx.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/s41592-024-02268-9">Molecular pixelation: spatial proteomics of single cells by sequencing</a>. '
              'This page follows the main article’s fixed-cell assay.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>The two pixel barcodes link neighborhoods around a cell. The protein barcode identifies '
-        'the antibody and the UMI distinguishes individual reporters. Pixelator uses these '
-        'fields to reconstruct each cell’s neighborhood graph.</p>',
-        sp.read_spec_table(
-            [sp.read_spec(role, plan.read_lengths[role], REFERENCE_MATES[role], plan.read_uses[role])
-             for role in plan.acquired_roles],
-            plan.limitation,
-        ),
-        panel(reporter_layout().rows(), cls="long",
-              caption="INFERRED — internal reporter order from Figure 1. Read 1 is assigned to the "
-                      "UPI-B end and Read 2 to the protein-barcode end in the kit reference."),
-        f'<p><a href="{READ_REFERENCE}">Pixelgen v1.0 and v2.0 kit comparison</a></p>',
         '<h2>How the reporter acquires both neighborhood barcodes</h2>',
         retained_reporter_workflow(graph),
+        SequencingReadout(
+            "library", note=plan.limitation, caption="Inferred Sample01 CD274 duplex and read entries",
+            reads=tuple(SourceRead(role, plan.read_lengths[role], REFERENCE_MATES[role],
+                                   plan.read_uses[role]) for role in plan.acquired_roles),
+            after_html=f'<p><a href="{READ_REFERENCE}">Published unstimulated PBMC dataset</a></p>',
+        ).render(graph),
         '<p class="caveat">' + SOURCE_DIFFERENCES + '</p>',
         '<details><summary>Full preparation, cleanup fractions and sequencing input</summary>',
         protocol_graph_panels(graph, collapse_precursors=True),

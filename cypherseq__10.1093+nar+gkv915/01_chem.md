@@ -1,50 +1,32 @@
 # CypherSeq
 
-DefiningDOI[10.1093/nar/gkv915](https://doi.org/10.1093/nar/gkv915). This is a capped published-source pass and private incomplete model, not a finished schematic or accepted absence audit.
+Gregory MT, Bertout JA, Ericson NG, et al. Targeted single molecule mutation detection with massively parallel sequencing. Nucleic Acids Research 44:e22 (2016). DOI [10.1093/nar/gkv915](https://doi.org/10.1093/nar/gkv915).
 
-## Selected sources
+## Sources read
 
-PublishedPMC4756847 mainMethods57–100/Fig1; File012SIworkbookTablesSI1/4/6/8; File007captionDOCXFigS1–S2. Mandatory bundle oligo scraper run; selected source strings/modifications checked at original locations.
+- 🟢 Published article, PMC4756847 (JATS): Materials and Methods (library construct, p53 dilution libraries, droplet digital PCR, rolling circle amplification and affinity purification, yeast, MiSeq, computational analysis), Results and the Figure 1, 2 and 4 legends.
+- 🟢 Published supplement File012 (Tables SI1 to SI8) and File007 (Figures S1 to S4 legends). The mandatory `tools/scrape_primers.py` run found the printed oligos; each modelled oligo is checked against the Table text in the self-test.
+- 🟡 UCSC hg19 chr17:7,577,800-7,579,000 (retrieved 2026-12-21). It places the printed Table SI3 primers: the reverse primer is at 7,578,333 and the forward primer's complement ends at 7,578,577, a 245-base amplicon. This is a reference placement, not a study source.
+- Reference 24 (Quantisize ddPCR) is cited for the SI5 assay only; it measures an analytical aliquot and does not change the library. Reference 19 (Duplex Sequencing) is cited as the prior double-stranded barcoding method; it is attribution, not a procedure the Methods delegate.
+- Nextera v1.0 arms and primers are the oligos printed in Tables SI1 and SI8 (standard vendor chemistry, 2026-12-20 rule); no manual revision is needed.
 
-## Known preparation boundary
+## What the page draws (2026-12-21)
 
-CircularvectorcontainsN501/N701orN702sampleindexes andtwo7ntmoleculartags. SelectedRCAroutefrom150bpCaOV3gDNA→genomicblunt-endpreparationwithunassignedcloning/amplificationroute→p53spike→biotinprimer/Bst96hRCA→affinitycapture→1kbshear/ddPCRaliquots→limitedlibraryPCR/MiSeq.
+**Vector.** Table SI1 (🟢): two 195-base PAGE Ultramers carry GATACA, BamHI, the P5 arm, N501, the Nextera Read 1 site, a 7-base random tag, SmaI (CCCGGG), a second 7-base tag, the Index Read site, N701 (or N702), the P7 arm, EcoRI and GATACA. Two PCR cycles with the Table SI2 primers make it double-stranded, a SmaI digest checks it (QC aliquot), and BamHI-HF and EcoRI-HF cut it. 🟡 The cut leaves a 5′ GATC overhang at the BamHI end and a 5′ AATT overhang at the EcoRI end; they pair with the EcoRI/BamHI-cut pUC19 backbone (a placeholder: the pUC19 map is not given in the paper), T4 ligase seals it, and DH10B electroporation and miniprep give the empty library, whose barcode diversity is read out (Figure S1).
 
-## Source limits
+**Insertion.** The vector is cut with SmaI (CCC^GGG, blunt) and dephosphorylated with Antarctic phosphatase for the blunt route. 🟢 The Methods and Figure 1 legend also describe a T/A route (see discrepancy). The page draws the blunt route because the genomic fragments are blunted with the Quick Blunting kit. Insert and vector are ligated 1:6, electroporated, scraped and miniprepped. 🟡 For CaOV3 and yeast genomic fragments the Methods say only that the fragments were "cloned into the CypherSeq vector"; the page uses the bacterial route that the same Methods give for the p53 libraries.
 
-Fig1captionattributesalternativeA/TtailingtoTaq,whereas detailedMethods alternativeprocedure usesKlenow; The selected RCA route has genomic blunt-end preparation with an unassigned cloning/amplification route; these alternatives are not merged. Full molecular products, unreviewed linked originals and source-specific read geometry remain explicit; no perfect yield/affinity/purity or absence claim. Detailed model and verification record follow this source-first note.
+**p53 reconstruction (Figure 2).** SKOV-3 DNA is amplified with the Table SI3 primers, TOPO TA cloned, and a verified wild-type clone is mixed with four mutant clones (MUT1 to MUT4); AfeI and ScaI-HF release the exon 5 insert. 🟡 In the hg19 reference both sites lie inside the amplicon (AGT^ACT at amplicon base 22, AGC^GCT at base 187), so the released insert is the 165-base interval between them, which contains the RCA primer site. The SKOV-3 allele and the mutants are not drawn. The N701-p53 library is then amplified by five PCR cycles with the Table SI4 primers, gel purified and sequenced on the MiSeq.
 
-## Selected source route and molecular inheritance
+**Rolling circle enrichment (Figure 4).** The p53 library is diluted into the CaOV3 genomic library (one p53 copy per 10,000 targets). 🟡 The Methods name the "SKOV-3 p53 exon 5 library (WT)"; whether it was the pure wild-type library or the N701-p53 mixture with mutants is not stated, and the page draws the insert in either case. The mixture is denatured with the 5′-biotin p53 primer (Table SI6) and copied with Bst 2.0 WarmStart polymerase (63 °C, 96 h). 🟡 The primer is in the sense strand of the insert, so the new strand repeats the circle from the primer, and only the primer carries biotin. Streptavidin beads (kilobaseBINDER) capture it, 1 kb shearing separates the repeats, an aliquot is measured by ddPCR, and the library PCR with the Table SI4 primers gives the MiSeq library.
 
-Source195nt cassettes carry historical Nexterav1.0 arms, N501 plusN701/N702 sample indexes, and two7nt random barcodes flankingSmaI. The molecular family uses the paired14base identity; each tag segment has a source molecular-identifier feature. Sample indexes are separate concepts, with exact whole195nt/strand/backbone geometry unassembled. The model does not substitute current Nextera sequences for the historical source.
+**Yeast genome (Figure 3).** S288C DNA is sheared to 150 bp, blunted, cloned and finished by PCR as above. The Nextera XT run of the untreated strain is a separate reference sequencing and is not drawn.
 
-The graph includes two-cycle PfuUltra generation of ds cassette, a separate SmaI diagnostic aliquot, cleanup and EcoRI/BamHI digestion. Source digested pUC19 and cassette bands are separately gel-recovered beforeT4DNA ligase16°Covernight, ethanol precipitation, DH10B electroporation/carbenicillin growth, miniprep and independent measurement/diversity QC. Opening theSmaI insert site follows. The later source CaOV3 RCA paragraph says DNA was cloned into CypherSeq but does not assign the detailed bacterial/blunt versusT/A-PCR alternative; this actual allocation is explicit and unknown, not inferred from another experiment.
+**Reads.** 🟢 Nextera v1.0 Read 1, Index and Read 2 primers (Table SI8) are spiked into MiSeq cartridge positions 12 to 14. Read 1 begins with the first 7-base tag, then the CCC linker and the insert; Read 2 starts with the second tag. Analysis reads are 151 nt (7-nt tag + 3-nt linker + insert + up to 85 nt adapter). Cycle numbers and an index read are not reported. The N701 index is drawn as the Table SI1 member; the paper states N701 for the wild-type plus 1% mutant library and N702 for the 100% mutant library only.
 
-For the selectedRCA experiment, CaOV3gDNA is sheared to150bp, gel-isolated and QuickBlunting repaired before cloning into the prepared vector population. An independently prepared SKOV3WTp53 library is diluted into it at1per10000targets; its earlier TOPO/clone-calibration manufacture is outside this graph entry, not falsely attributed to rawgDNA. The source95°C4min p53-biotin primer anneal/cooling is followed by a real4µL transfer into16µLprewarmed Bst reaction, leaving other prepared material unresolved. Source Bst2.0WarmStart63°C96h synthesizes new concatemer strands from primer initiations; primer-borne biotin is not copied into every repeat and original circles are not automatically discarded.
+**Published discrepancy.** Figure 1 legend: A-tailed fragments and T-tailed vectors are made with Taq polymerase and dATP or dTTP. Methods: Klenow fragment with dTTP (vector) and dATP (fragments). Declared as a SourceDiscrepancy on the vector ligation; the blunt route drawn is unaffected.
 
-Actual kilobaseBINDER affinity workup precedes1kbCovaris fragmentation. This shear step physically separates concatemer copies; it is not computational deduplication. Source ddPCR quantification of p53 and total vector uses separate analytical aliquots, with production material retained. Limited PCR with exact SI4primers then supplies the source MiSeq handoff. Whole SI4 row-equality tests preserve20nt/21ntprimer lengths rather than accepting a matching prefix of a longer source oligo. The SI6p53 primer has5′biotin on the actual rendered strand, independently checked against its full source string.
+## Open items
 
-The source spikes historical Nexterav1Read1/Index/Read2 primers into MiSeq cartridges. Exact RCA acquisition cycles, complete read landing, actual postPCR cleanup and source kit revisions remain unreviewed. The300cycleNexteraXTreference-genome run is separate and not silently assigned to this experiment. SourceFig1 describes a Taq A/Ttailing alternative while detailed Methods namesKlenow; both are recorded on the private preview and not merged into the selected cloning boundary. Duplex Sequencing is discussed as prior molecular-barcode/error-correction work; that comparison alone does not establish full recipe inheritance.
-
-## Conditional cassette readout and production PCR
-
-The limited PCR receives the retained sheared material after ddPCR
-allocation. The SI1 N701 cassette and SI4 primer endpoints define
-the conditional product below. The insert stays symbolic and the
-two seven-base molecular tags remain separate. The SI8 primers
-land individually on the conditional duplex. Each insert read starts
-at its adjacent molecular tag, and the index primer starts at the
-N701-side window. A defined cassette
-example supplies a checked SI4 reverse-primer contact on one inferred
-cassette-spanning fragment. Native fragmentation boundaries, the
-opposite first-copy contact and the actual human RCA sample index
-remain open. The analytical view starts with the prepared human
-circles, follows the biotin-bearing copy through affinity recovery and
-keeps the original templates and ddPCR aliquots separate. The article
-provides analysis code and leaves the matching human run accession
-unassigned. No reads were sampled.
-[Published article and oligo workbook](https://pmc.ncbi.nlm.nih.gov/articles/PMC4756847/)
-
-```
-{{duplex: chem.cassette_readout_reference()}}
-```
+- The pUC19 sequence, the SKOV-3 allele, the mutant clone sequences and the pCR4-TOPO sequence are not drawn.
+- Which index each library carried, the MiSeq cycle counts and whether a PCR cleanup other than the gel purification was used are not reported. No raw reads were sampled; no run accession for the human RCA run is given in the article.

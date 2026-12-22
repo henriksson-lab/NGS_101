@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
+import nanopore_library as ont
 from chemdraw import Row, Scene, Segment, complement_segments, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
@@ -87,22 +88,31 @@ def _amii_reference():
     tether_core = Segment("paired seqTether", SEQ_TETHER[:len(CAPTURE_TETHER_ARM)])
     tether_tip = Segment("seqTether 3′ extension", SEQ_TETHER[len(CAPTURE_TETHER_ARM):])
     motor_tip = Segment("candidate AMII 3′ tip", revcomp(tether_tip.top), inferred=True)
-    stem = Segment("AMII duplex window", "XXXXXX", placeholder=True)
-    paired_stem, = complement_segments((stem,))
+    # INFERRED AMII stem (ref/concepts/ont_adapter_disclosure.md): the 17 nt before ATTGCT
+    # in every ONT adapter top strand (Dorado LSK109/LSK110, class b; CHTD NA, class a), and
+    # its partner by analogy with the printed Native Adapter bottom strand (class d).  The
+    # AMII start, leader, motor and partner continuation are not published (class e).
+    stem = Segment("inferred AMII duplex stem", ont.NA_STEM, inferred=True,
+                   note="ONT adapter top-strand stem; ref/concepts/ont_adapter_disclosure.md")
+    paired_stem = Segment("inferred AMII partner stem", revcomp(ont.NA_STEM), inferred=True,
+                          note="By analogy with the printed Native Adapter bottom strand")
+    if motor_tip.top != ont.NA_COHESIVE_END:
+        raise AssertionError("candidate AMII tip no longer matches the ONT ATTGCT cohesive end")
 
     ready = Scene()
     ready.strand("capture", (guide_arm,), mod5="P", label="Local capture arm")
     ready.anneal("seqTether", (tether_core, tether_tip), to="capture",
                  pair=(tether_core.name, guide_arm.name), mod3="OH")
     ready.anneal("AMII ligating strand", (stem, motor_tip), to="seqTether",
-                 pair=(motor_tip.name, tether_tip.name), above=True, mod3="OH")
+                 pair=(motor_tip.name, tether_tip.name), above=True, mod3="OH",
+                 mod5=ont.MOTOR_NOT_PUBLISHED)
     ready.anneal("AMII opposing strand", (paired_stem,), to="AMII ligating strand",
                  pair=(paired_stem.name, stem.name), mod5="P")
     ready.ligation_end("seqTether", tether_tip.name, kind="cohesive", polarity="3-prime", owner="substrate")
     ready.ligation_end("AMII ligating strand", motor_tip.name, kind="cohesive", polarity="3-prime")
 
     joined = Scene()
-    joined.strand("capture with AMII", (stem, motor_tip, guide_arm))
+    joined.strand("capture with AMII", (stem, motor_tip, guide_arm), mod5=ont.MOTOR_NOT_PUBLISHED)
     joined.anneal("seqTether with AMII", (tether_core, tether_tip, paired_stem),
                   to="capture with AMII", pair=(tether_core.name, guide_arm.name))
     joined.junction("capture with AMII", motor_tip.name, guide_arm.name,
@@ -125,10 +135,13 @@ def panels():
          "The sample-specific tract, native end modification and covalent closure remain unresolved."),
         ("INFERRED — candidate R9 AMII contact", amii_ready,
          "The printed seqTether extension matches the S1 cohesive end drawn with AMII "
-         "in the independent Telo-seq Figure 1a. The candidate AMII tip is its reverse complement."),
+         "in the independent Telo-seq Figure 1a. The candidate AMII tip is its reverse complement, "
+         "the ATTGCT cohesive end of ONT native-barcoding adapters. The 17-base stem before it is the "
+         "stretch shared by ONT's Dorado adapter templates and the printed Native Adapter strands, "
+         "inferred for AMII; ONT does not publish the AMII start, leader or motor."),
         ("INFERRED — locally sealed R9 AMII reference", amii_joined,
          "The reference preserves both local junctions. The native chromosome–capture junction, "
-         "historical AMII stock and R10 NA architecture remain unresolved."),
+         "AMII start, leader and motor, and the R10 NA used with this kit, remain unresolved."),
     ]
 
 TITLE = "Digital Telomere Measurement (DTM)"

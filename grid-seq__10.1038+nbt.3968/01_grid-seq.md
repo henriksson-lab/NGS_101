@@ -43,3 +43,12 @@ GRID-seq records a chromatin-associated RNA and a nearby genomic DNA end in one 
 ## First copy from the sealed Y-adapter precursor
 
 The 2017 library construction Methods print the phosphorylated Y-adapter strand and PCR Primer #2. The primer's terminal region is complementary to that adapter arm. The graph now tracks a representative continuous strand after nick sealing and gel selection, computes the first Primer #2 copy, and then extends Primer #1 on the copied Y long arm. The resulting strand matches the modeled full library strand. A later Primer #2 extension copies the new P5 tail to complete the duplex. Both inward-facing primer contacts are checked on that duplex. The view follows the RNA-tag-first orientation and retains symbolic biological tags. The opposite orientation is also possible. The chosen five-base index member remains open.
+
+## Unresolved-primer round, 2026-12-20
+
+The Y-ligation statement "actual substrate sequence and occupied Y-adapter member remain
+unassigned" described molecule-specific bases, not a missing oligo. The printed Y adapter
+(2017 Methods; 2019 Table 1) ends in a random 3′-NN overhang that pairs with whichever two
+bases MmeI leaves on each tag; the text now says this. The PCR statement now says that neither
+the 2017 Methods nor the 2019 Nature Protocols procedure lists the five-base BBBBB members used
+per sample (PMC7721247 text line 122 says only that different index sequences can be used).

@@ -53,8 +53,7 @@ until the cleanup. The method is PCR-free.
 5. 🟢 Ligate adapters from **SQK-LSK109**, using its ligation buffer and adapter
    mix plus Quick T4 ligase E6057, for ten minutes at room temperature.
 6. 🟢 Recover with 0.3× AMPure XP beads and two **Short Fragment Buffer** washes,
-   then elute. Do not silently substitute nCATS's Long Fragment Buffer. The paper
-   compares SFB and LFB in S1 Figure, which remains a separate uninspected original.
+   then elute. Do not silently substitute nCATS's Long Fragment Buffer. The recovered S1 Figure compares SFB and LFB.
 7. 🟢 Sequence on MinION **R9.4.1**, with the LSK109 sequencing-buffer, loading-bead
    and sequencing-tether mixture, for 48 hours. Reads are native-DNA pore reads,
    without an Illumina sequencing-primer or sample-index recipe in this branch.
@@ -86,7 +85,6 @@ must be identified and read before curating a more precise relationship.
 
 ## Deferred source targets
 
-- Published S1 Figure (`pone.0241253.s001.tif`): paired SFB/LFB comparison.
 - The cited Negative Enrichment original and the specific historical LSK109
   protocol/vendor guide, with their own identities and revisions.
 - FFPE Repair Mix M6630S protocol cited in Methods; no substitute current revision
@@ -181,3 +179,68 @@ reason to substitute a synthetic sequence for this nativeC9 reference. No newly
 confirmed source absence or complete chemistry validation is asserted.
 
 The fallback audit checked the published Methods sections “Adapter ligation” and “Nanopore sequencing” (JATS text lines 220–226) and the adapter depiction in Figure 1. The model now treats loading as physical mixing of the retained eluate and loading supplies. Historical SQK-LSK109 adapter composition and the exact molecular tether association remain open.
+
+
+## Recovered wash figure and MinION library handoff
+
+The publisher’s S1 Figure compares same-sample SFB and LFB runs of a
+4,044-base target, with 9,000 reads plotted per condition. The panels
+report read length and mapping quality. The selected diagram follows the
+published Methods’ SFB wash. The figure leaves the physical AMX boundaries
+and the archive identity of the wash comparison open.
+[Published S1 Figure](https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0241253.s001&type=supplementary)
+
+The cited author protocol names AMX and distinguishes mixing the selected
+eluate with the loading supplies from loading the primed R9.4.1 flow cell.
+The author README identifies MinKNOW v19.05.0 with Guppy flip-flop
+basecalling. ENA identifies SRR13294979 and SRR13294978 as the two
+C9orf72 single-read MinION replicates within the four-run healthy-donor
+project. Figure 3 shows alignments from both genomic strands. Adapter
+retention before deposition, the ordered AMX strands and the original
+ligation junctions remain open.
+[Pinned protocol and README](https://github.com/adw222/CaBagE-manuscript/tree/daea5339e6c0291461c683c8ca9ca616865a5022)
+· [ENA study PRJNA687491](https://www.ebi.ac.uk/ena/browser/view/PRJNA687491)
+· [Published Figure 3](https://doi.org/10.1371/journal.pone.0241253.g003)
+
+## Repair and bead recovery
+
+The [September 2020 archive of the cited NEB M6630 procedure](https://web.archive.org/web/20200927015409id_/https://international.neb.com/protocols/2015/01/16/protocol-for-use-with-nebnext-ffpe-dna-repair-mix-m6630-and-other-user-supplied-library-construction-reagents)
+places an AMPure XP cleanup after nick repair. The authors' pinned CaBagE
+protocol gives a different bead ratio and ethanol concentration for that
+cleanup. The model carries the recovered repair eluate into target
+protection. The chemistry of individual repaired bases remains open.
+
+The pinned CaBagE protocol also dilutes the completed ligation mixture with
+IDTE before the post-ligation bead recovery. The open workflow carries the
+same adapter-bearing material through that dilution and the published
+Short Fragment Buffer washes. [Pinned author protocol](https://github.com/adw222/CaBagE-manuscript/blob/daea5339e6c0291461c683c8ca9ca616865a5022/CaBagE-Protocol.md)
+
+The cited nCATS paper describes an SQK-LSK109 library with Long Fragment
+Buffer washes, a different ligase and a different eluate volume. CaBagE
+specifies its own corresponding operations. The precise historical AMX stock
+and occupied adapter junctions in the healthy-donor library remain open.
+[Gilpatrick et al., Cas9 Cleavage and Library Prep](https://pmc.ncbi.nlm.nih.gov/articles/PMC7145730/)
+
+## Representative retained ends (sequencing-ends repair, 2026-12-20)
+
+🟡 The final library now shows three bases at each target end instead of an end-less placeholder. The S1 Table prints the C9 forward spacer (`TAACGTAGAATAGAACCCGA`, + strand, chr9:27572027) and the reverse spacer (`GTTCCCTGGGTGTGAGTCAA`, − strand, chr9:27576071). The study places them in PAM-in geometry. SpCas9 cleaves 3 bp from an NGG PAM, so the retained region begins with `CGA` + `NGG` on the left and ends with `CCN` + `TTG` on the right. The PAM N is a genomic base the source does not print, and a blunt cut is assumed. The dT seam and the 3′ dA tail flank these bases because the study dA-tails before ligation. 🔴 The LSK109 AMX strands are not published in any inspected document, and no current Chemistry Technical Document adapter is assigned to this older kit. They remain in the 5′ label of each drawn strand and are not drawn as bases.
+
+## AMX arm drawn from ONT LSK109 read motifs, 2026-12-20
+
+🟡 The SQK-LSK109 adapter is now drawn as the inferred AMX duplex arm
+`{{= cabage.AMX_ARM }}` with a 3′ dT that pairs with the target's dA tail. The
+adapter ligation now uses a known cohesive geometry. ONT's
+[Dorado 2.1.0 SQK-LSK109 custom-primer example](https://software-docs.nanoporetech.com/dorado/2.1.0/barcoding/custom_primers/)
+searches for the front motif `AATGTACTTCGTTCAGTTACGTATTGCT` at read starts and
+the rear motif `AGCAATACGTAACTGAACGAAGT` at read ends. The arm is the interval
+between the adapter dT and the insert dA (same inference as the Pore-C page).
+In a bounded sample of the study's run SRR13294979 (first 10,000 reads, kept
+outside the repository), 95 reads start with the arm, then `TTGCT`, then genomic
+DNA. Most archived reads appear adapter-trimmed. ONT does not disclose the
+motor protein or leader, which stay as the labelled 5′ continuation.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The AATGT bases are drawn unpaired because the partner strand beyond the arm is not published.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

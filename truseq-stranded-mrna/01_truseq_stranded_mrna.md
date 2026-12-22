@@ -19,7 +19,7 @@ The schematic selects the standard **HS handling branch**, **SuperScript II** fr
 3. Random-hexamer reverse transcription with FSA/Actinomycin D makes antisense first-strand cDNA (Synthesize 1st Strand program 25 °C 10 min, 42 °C 15 min, 70 °C 15 min; lines 944–948).
 4. SMM removes the RNA template and uses RNase H/DNA polymerase I with dUTP to make the marked second strand (16 °C for 1 h; line 1147). The source states that the resulting cDNA is blunt-ended. **There is no additional standalone end-repair reaction between this step and A-tailing.** The inline-control table assigns end repair and 5′ phosphorylation to SMM.
 5. AMPure purification retains cDNA, discards nonretained supernatant/washes and elutes the recovered material.
-6. ATL adds one 3′ dA to the blunt ends (37 °C 30 min, then 70 °C 5 min; ATAIL70, lines 1284–1300). The source describes complementary single 3′-T adapter ends; the model shows that known polarity/base without assigning an exact historical adapter-core sequence.
+6. ATL adds one 3′ dA to the blunt ends (37 °C 30 min, then 70 °C 5 min; ATAIL70, lines 1284–1300). The source describes complementary single 3′-T adapter ends; 🟡 the adapter reagent is drawn as the complete v22 TruSeq CD forked adapter (P5–i5–Read 1 strand ending in the 3′ T, paired over 12 bases with the Read 2-side–i7–P7-complement strand), inferred standard Illumina chemistry under the 2026-12-20 rule.
 7. LIG ligates the separately purchased **indexed adapters**. Ligation runs at 30 °C for 10 min (LIG program, lines 1486–1488); STL stops it. Two sequential AMPure cleanup rounds precede PCR.
 8. PPC anneals to adapter ends and PMM selectively enriches adapter-bearing fragments using the source's PCR program: 98 °C 30 s; 15 cycles of 98 °C 10 s, 60 °C 30 s, 72 °C 30 s; 72 °C 5 min (lines 1781–1786). Polymerase does not copy past dUTP. Indexes were installed by ligation; this is not an additional generic index-PCR recipe.
 9. A final AMPure purification recovers the library. Quantification, normalization and pooling follow outside the construct-changing schematic.
@@ -39,7 +39,7 @@ The preceding insert-derived dA is shown separately in the source's parenthesize
 
 🟢 The workflow guide states that Read 1 maps antisense to the original RNA and Read 2 maps sense. It delegates cluster generation/sequencing to the chosen platform. The model has not selected acquired read lengths, single- versus paired-end acquisition, index masks or a physical index-2 priming mechanism. It therefore does not turn adapter compatibility into an acquisition claim or assign one universal index-2 primer.
 
-The exact ordered PPC strands and their historical binding sites remain unassigned model data. This is not an accepted claim that no source prints them.
+🟡 The v00 guide names PCR Primer Cocktail (PPC) without bases. Under the 2026-12-20 standard-vendor-chemistry rule the graph draws the standard P5 (`AATGATACGGCGACCACCGA`) and P7 (`CAAGCAGAAGACGGCATACGA`) amplification primers, inferred. The P7 contact is checked on the 3′ P7 complement of the ligated antisense strand; the P5 primer binds the copied P5 fork.
 
 ## Linked-source obligations
 
@@ -58,8 +58,9 @@ The source checklist preserves earlier independent readings and records fresh bo
 The v22 RNA CD reference oligos pair through a 12-base stem and leave one
 3′ T. Joining this reference at both insert ends produces two forked strands.
 The example marks both dA junctions, retains both index regions, and keeps
-the dUTP-marked strand in the ligated material before selective PCR. Exact
-PPC footprints and the historical index group remain open.
+the dUTP-marked strand in the ligated material before selective PCR. The
+inferred PPC P7 primer contact is placed on the antisense strand; each library's
+D5xx/D7xx index pair is a per-sample choice.
 
 ## Ligation stop and transfer to PCR
 
@@ -74,8 +75,8 @@ any untransferred eluate unassigned.
 
 The guide carries random-hexamer priming from the FPF fragmentation
 mixture into first-strand synthesis. Library enrichment uses the one
-named PPC cocktail. Its two priming roles share that stock, with the
-ordered strands and occupied sites unresolved.
+named PPC cocktail. Its two priming roles share that stock and are drawn as
+the inferred P5/P7 amplification primers.
 
 ### Analytical aliquots and normalization
 

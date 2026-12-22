@@ -190,3 +190,15 @@ estimate. Reads with an in-phase 3′ anchor can represent a complete tail.
 The main paper describes partial tail coverage for other reads in the
 100-base experiment.
 [Published Data processing and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+## Re-enable check — 2026-12-20
+
+The Protocol Exchange 1889 page linked from Supplementary Methods Step 6 is still
+unavailable. The nature.com legacy URL redirects to Research Square (`nprot-1889`),
+which in turn redirects to the protocols.io home page, and web search found no migrated
+record or DOI. Its relevance cannot be judged without reading it, so the
+`page_reagent_delegate` hold stays and the protocol remains disabled. When the page is
+recovered, `indexed_pcr_occupancy` can be discharged under the 2026-12-20
+standard-vendor rule: draw the standard ScriptSeq index family with the study member
+as a placeholder. `splint_rt_identity` can be recorded as a scoped residue-chemistry
+uncertainty that leaves the drawn geometry unchanged.

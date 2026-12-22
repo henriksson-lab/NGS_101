@@ -3,9 +3,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+import illumina as il
+import seqprimers as sp
 from restriction import DPNII
-from single_cell_hic import ContactWorkflow, unresolved_illumina_library
+from single_cell_hic import ContactWorkflow
 from protocol_graph import (DepositedReadLayout, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -13,24 +15,82 @@ WORKFLOW = ContactWorkflow("snHi-C", DPNII, "before fixation", "none", "MDA")
 TITLE = "snHi-C — DpnII contact ligation followed by MDA"
 NOTES = "01_snhi-c.html"
 CITATION = 'Defining source: <a href="https://doi.org/10.1038/nature21711">Flyamer et al., <i>Nature</i> (2017)</a>.'
-SUMMARY = "This view follows the isolated-zygote-pronucleus branch: pronuclei are extracted before fixation; DpnII contacts are ligated without biotin enrichment and whole molecules are amplified by phi29 MDA."
-STEPS = (("Isolate and fix nuclei", "Prepare intact single nuclei before the restriction reaction."),
-         ("Digest and ligate", "DpnII cuts GATC; compatible chromatin ends are proximity-ligated without biotin fill-in."),
-         ("Decrosslink and amplify", "The GenomiPhi V2 workflow includes overnight decrosslinking. The supplement leaves its placement within the workflow unspecified."),
-         ("MDA then library prep", "Amplify with phi29 multiple-displacement amplification and convert amplified DNA to an indexed sequencing library."))
-READOUT = "Paired reads identify restriction fragments; computational filtering distinguishes contact ligations from other MDA products."
+SUPPLEMENT = "Flyamer et al. published Supplementary Methods, Single-nucleus Hi-C on mouse oocytes and zygotes"
+SERVICE_RECORD = "Flyamer et al. author-submitted GSM2110049 extraction protocol, GSE80006"
 PRONUCLEUS_DEPOSIT = DepositedReadLayout(
-    'SRR3344116', (('Read 1', 125), ('Read 2', 125)),
-    'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3344116&rettype=full&retmode=xml',
+    "SRR3344116", (("Read 1", 125), ("Read 2", 125)),
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR3344116&rettype=full&retmode=xml",
 )
-JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. The labels mark the two sealed bonds."
-LIBRARY_CAPTION = "The contact product passes through MDA, AMPure cleanup, sonication and a second AMPure or QIAquick cleanup before VBCF library preparation with 300–1300 bp size selection. Exact adapter assignment remains unresolved."
-LIBRARY_CAVEAT = "INFERRED — the GSM2110049 pronucleus record identifies the VBCF standard Solexa DNA preparation with NEB reagents. The kit, adapter and PCR details remain unresolved. The selected mouse route shows the GenomiPhi V2 option. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
-SEQUENCING_UNAVAILABLE = "The source specifies 2 × 125-bp HiSeq 2500 sequencing ; the exact preparation and primer assignment have not been established in this bounded pass."
+ARCHIVE_SAMPLE_INDEX_LABEL = "GTGAAA"
+LANE_PEER_SAMPLE_INDEX_LABEL = "GATCAG"
+LANE_PEER_ARCHIVE_URL = (
+    "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=2415776&retmode=xml"
+)
+SEQUENCING_UNAVAILABLE = (
+    "The pronucleus record identifies a VBCF Solexa DNA preparation with NEB reagents. "
+    "The TruSeq Read 1, Index 1 and Read 2 contacts are inferred from the facility default "
+    "TruSeq adapters. The index recipe and executed index cycles remain unassigned."
+)
+FACILITY_ADAPTERS = (
+    "VBCF Forskalle request guide (2014): “Default: TrueSeq (our adaptors)” with 48 TruSeq "
+    "barcodes; archived VBCF sample-preparation guide: end repair, dA tailing, adapter "
+    "ligation and PCR enrichment. Arms drawn from Illumina Adapter Sequences (TruSeq LT) "
+    "as standard vendor chemistry."
+)
+I7 = feature("snhic_i7", "sample_index", "unknown",
+             note="Archive filename label GTGAAA equals the six-base TruSeq LT Index 19 word; "
+                  "the executed index, its full adapter interval and acquisition are unassigned")
+INDEX_PLACEHOLDER_NT = 6
+P5_OUTER = il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)]
+SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 READ_LENGTHS = {"Read 1": 125, "Read 2": 125}
-REQUIRED_ROLES = ("Read 1", "Read 2")
-def contact_product(): return WORKFLOW.junction()
-def final_library(): return unresolved_illumina_library(contact_product(), "snHi-C MDA-derived library", indexed=None)
+
+
+def contact_product():
+    return WORKFLOW.junction()
+
+
+def final_library(retained_contact=None):
+    if retained_contact is None:
+        retained_contact = contact_product()
+    library = Construct([
+        Segment("P5 adapter end", P5_OUTER, "p5", inferred=True),
+        Segment("Read 1 site", il.TRUSEQ_READ1, "r1", inferred=True),
+        *retained_contact,
+        Segment("insert-derived dA", "A", inferred=True),
+        Segment("Index 1 / Read 2 arm", il.CANONICAL_ARM_READ2, "r2", inferred=True),
+        Segment("i7 sample index", "I" * INDEX_PLACEHOLDER_NT, "cbc", placeholder=True,
+                inferred=True, feature=I7),
+        Segment("P7 adapter end", il.P7_RC, "p7", inferred=True),
+    ], name="Representative pronucleus library carrying a DpnII contact (inferred TruSeq arms)")
+    errors = sp.verify(library, SEQ_PRIMERS, required_roles=("Read 1", "Index 1 (i7)", "Read 2"))
+    if errors:
+        raise ValueError("invalid snHi-C library: " + "; ".join(errors))
+    return library
+
+
+def facility_adapter_scene():
+    """Standard TruSeq single-index Y adapter, the inferred VBCF default (both strands 5′→3′)."""
+    universal = (
+        Segment("P5 adapter end", P5_OUTER, "p5", inferred=True),
+        Segment("Read 1 fork", il.TRUSEQ_READ1[:-len(il.STEM) - 1], "r1", inferred=True),
+        Segment("Read 1 stem", il.STEM_COMPLEMENT, "r1", inferred=True),
+        Segment("adapter 3′ dT", "T", "r1", inferred=True),
+    )
+    indexed = (
+        Segment("indexed-arm stem", il.STEM, "r2", inferred=True),
+        Segment("Read 2 / index-primer fork", il.CANONICAL_ARM_READ2[len(il.STEM):], "r2", inferred=True),
+        Segment("i7 sample index", "I" * INDEX_PLACEHOLDER_NT, "cbc", placeholder=True,
+                inferred=True, feature=I7),
+        Segment("P7 adapter end", il.P7_RC, "p7", inferred=True),
+    )
+    sc = Scene()
+    sc.strand("universal strand", universal, label="INFERRED — TruSeq universal adapter strand")
+    sc.anneal("indexed strand", indexed, to="universal strand",
+              pair=("indexed-arm stem", "Read 1 stem"), mod5="P",
+              unpaired=("Read 2 / index-primer fork", "i7 sample index", "P7 adapter end"),
+              label="INFERRED — TruSeq indexed adapter strand")
+    return sc
 
 
 def cut_contact_ends(digest):
@@ -63,15 +123,11 @@ def sealed_contact():
 
 
 def amplified_material(*, fragmented=False):
+    if fragmented:
+        return Scene.duplex(list(contact_product()), label="Representative sheared contact duplex")
     sc = Scene()
-    sc.strand("contact-bearing member", list(contact_product()), label=(
-        "Representative daughter fragment retaining a contact junction"
-        if fragmented else "Representative contact-bearing MDA daughter strand"
-    ))
-    sc.strand("other amplified material", [
-        role("other amplified fragments and uncertain native products"
-             if fragmented else "other displacement products and original template material"),
-    ], label="Separate molecular classes")
+    sc.strand("contact-bearing member", list(contact_product()),
+              label="Representative strand from the MDA mixture carrying a copied contact")
     return sc
 
 
@@ -90,13 +146,43 @@ def protocol_graph() -> ProtocolGraph:
             ((nuclei, InputRole.TEMPLATE), (isolation, InputRole.CONDITION)),
             (single, excluded), changes_molecule=False)
     g.discard(excluded, "outside the retained single-nucleus reaction")
+    fixative = g.input("formaldehyde", "Formaldehyde", MaterialKind.CONDITION, source=SUPPLEMENT)
+    fixed = g.product("fixed_nucleus", "isolated pronucleus after fixation",
+                      MaterialKind.MOLECULAR, state=nuclei.state)
+    g.react("fix", "Fix the isolated pronucleus", StepKind.GENERIC,
+            ((single, InputRole.TEMPLATE), (fixative, InputRole.CONDITION)), (fixed,),
+            changes_molecule=False, source=SUPPLEMENT)
+    m2 = g.input("m2_fixation_wash", "Complete M2 medium", MaterialKind.CONDITION,
+                 source=SUPPLEMENT)
+    stopped = g.product("washed_fixed_nucleus", "Fixed pronucleus washed out of formaldehyde",
+                        MaterialKind.MOLECULAR, state=fixed.state)
+    g.react("stop_fixation", "Wash the fixed pronucleus through complete M2",
+            StepKind.QUENCHING, ((fixed, InputRole.TEMPLATE), (m2, InputRole.CONDITION)),
+            (stopped,), changes_molecule=False, source=SUPPLEMENT)
+    lysis = g.input("lysis_and_sds", "Lysis buffer, PBS wash and SDS incubation",
+                   MaterialKind.CONDITION, source=SUPPLEMENT)
+    permeabilized = g.product("permeabilized_nucleus", "permeabilized pronucleus",
+                               MaterialKind.MOLECULAR, state=stopped.state)
+    g.react("permeabilize", "Permeabilize the fixed pronucleus", StepKind.GENERIC,
+            ((stopped, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)), (permeabilized,),
+            changes_molecule=False, source=SUPPLEMENT)
+    restriction_wash = g.input("dpnii_buffer_wash", "DpnII restriction buffer with BSA before enzyme addition",
+                               MaterialKind.CONDITION, source=SUPPLEMENT)
+    prepared = g.product("dpnii_ready_nucleus", "Individual nucleus transferred into DpnII buffer",
+                         MaterialKind.MOLECULAR, state=permeabilized.state, source=SUPPLEMENT)
+    wash_liquid = g.product("dpnii_wash_left_behind", "DpnII buffer wash liquid left in the previous well",
+                            MaterialKind.WASTE, source=SUPPLEMENT)
+    g.react("wash_before_dpnii", "Wash the permeabilized nucleus in DpnII buffer before digestion",
+            StepKind.CLEANUP, ((permeabilized, InputRole.TEMPLATE), (restriction_wash, InputRole.CONDITION)),
+            (prepared, wash_liquid), changes_molecule=False, source=SUPPLEMENT)
+    g.discard(wash_liquid, "Remains in the wash well when the nucleus moves into the digest.")
     dpnii = g.input("dpnii", "DpnII", MaterialKind.CATALYST)
     digest = WORKFLOW.digest()
     digested = g.product("digested", "DpnII-cut chromatin", MaterialKind.MOLECULAR,
                          state=cut_contact_ends(digest), chemical_state=digest)
     g.react("digest", "Digest single-nucleus chromatin with DpnII",
             StepKind.DIGESTION,
-            ((single, InputRole.TEMPLATE), (dpnii, InputRole.CATALYST)), (digested,))
+            ((prepared, InputRole.TEMPLATE), (dpnii, InputRole.CATALYST)), (digested,))
     washed = digested
     for key, label in (("pbs", "PBS"), ("ligation_buffer", "ligation buffer")):
         buffer = g.input(f"{key}_wash_condition", label, MaterialKind.CONDITION)
@@ -125,7 +211,7 @@ def protocol_graph() -> ProtocolGraph:
                           Segment("random hexamer", "N" * 6, placeholder=True),
                       )))
     mda_incubation = g.input("mda_incubation", "Cited GenomiPhi V2 amplification: 30°C for 4 h, then 65°C for 10 min for enzyme inactivation", MaterialKind.CONDITION)
-    decrosslinking = g.input("decrosslinking", "Study modification: 65°C for 14–16 h for decrosslinking; placement within the cited workflow unresolved", MaterialKind.CONDITION)
+    decrosslinking = g.input("decrosslinking", "Study modification: 65°C for 14–16 h for decrosslinking; the oocyte/zygote Methods do not state at which point of the GenomiPhi workflow it is inserted (the separate MEL-cell branch incubates nuclei in sample buffer before amplification)", MaterialKind.CONDITION)
     amplified = g.product("amplified", "whole-genome MDA contact mixture",
                           MaterialKind.MOLECULAR, state=amplified_material(), inferred=True)
     g.react("mda", "Amplify the entire single-nucleus ligation mixture",
@@ -179,67 +265,62 @@ def protocol_graph() -> ProtocolGraph:
     g.react("fragment_cleanup", "Clean sonicated DNA", StepKind.CLEANUP,
             ((fragmented, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, fragment_waste), changes_molecule=False)
     g.discard(fragment_waste, "removed during cleanup")
-    core_source = 'Flyamer et al. published Supplementary Methods, Single-nucleus Hi-C on mouse oocytes and zygotes'
-    core_submission = g.product("vbcf_submission", "Purified sonicated DNA submitted to the VBCF NGS Unit",
-                                 MaterialKind.MOLECULAR,state=cleaned.state)
-    rest = g.product("vbcf_submission_remainder", "Any sonicated stock retained outside the submission",
-                     MaterialKind.MOLECULAR,state=cleaned.state)
-    g.react("submit_library_input","Allocate the cleaned DNA for VBCF library preparation",StepKind.SPLIT,
-            ((cleaned,InputRole.TEMPLATE),),(core_submission,rest),changes_molecule=False,source=core_source)
-    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Amount or existence of a retained stock is unassigned."))
-    facility = g.input("vbcf_ngs_unit", "VBCF NGS Unit", MaterialKind.CONDITION,
-                       source=core_source)
-    received = g.product("vbcf_received_dna", "Purified sonicated DNA received at the sequencing facility",
-                         MaterialKind.MOLECULAR, state=core_submission.state)
-    g.react("transfer_to_vbcf", "Transfer purified sonicated DNA to the VBCF NGS Unit",
-            StepKind.GENERIC, ((core_submission, InputRole.TEMPLATE),
-                               (facility, InputRole.CONDITION)), (received,),
-            changes_molecule=False, source=core_source)
-    final = final_library()
-    library = g.product("library", "VBCF library retained by the reported size selection",
-                        MaterialKind.LIBRARY, state=final, inferred=True, source=LIBRARY_CAVEAT)
-    window = g.input("library_size_window", "Reported VBCF 300–1300 bp library selection interval",
-                     MaterialKind.SELECTION, source=core_source)
-    outside_window = g.product("vbcf_outside_size_window", "Material excluded from the reported size selection",
-                               MaterialKind.MOLECULAR, source=core_source)
-    service_source = "Flyamer et al. author-submitted GSM2110049 extraction protocol, GSE80006"
-    service_stock = g.input("vbcf_neb_reagents", "NEB reagents for VBCF standard Solexa DNA preparation",
-                            MaterialKind.MOLECULAR, source=service_source)
-    service_library = g.product("vbcf_library_material", "Library material within the VBCF workup",
-                                MaterialKind.MOLECULAR, state=final, inferred=True)
-    g.react("library_prep", "Account for the unresolved molecular preparation within VBCF",
-            StepKind.MAGIC, ((received, InputRole.TEMPLATE),
-                             (service_stock, InputRole.STRUCTURAL)), (service_library,),
-            source=core_source + "; " + service_source,
-            reason="The pronucleus record identifies the NEB reagent family. This boundary does "
-                   "not assign the native kit, adapter orders or the chronology of size selection "
-                   "relative to end conversion.")
-    g.react("vbcf_size_select", "Account for the reported VBCF library size selection",
-            StepKind.SELECTION, ((service_library, InputRole.TEMPLATE), (window, InputRole.SELECTION)),
-            (library, outside_window), changes_molecule=False, source=core_source)
-    g.mark_terminal(Terminal(
-        outside_window.id, Disposition.UNRESOLVED,
-        "Excluded from the submitted sequencing library. The source leaves its final handling unassigned.",
-    ))
-    g.declare_reviewed_scope(("submit_library_input", facility.id, "transfer_to_vbcf", received.id,
-                              window.id, "vbcf_size_select", "read_nanodrop"),core_source)
-    g.declare_reviewed_scope((service_stock.id,), service_source)
+    facility = g.input("vbcf_ngs_unit", "Vienna BioCenter Core Facilities NGS Unit",
+                       MaterialKind.CONDITION, source=SUPPLEMENT)
+    core_submission = g.product("vbcf_submission", "Purified sonicated DNA received at VBCF",
+                                MaterialKind.MOLECULAR, state=cleaned.state)
+    g.react("transfer_to_vbcf", "Submit purified sonicated DNA to the VBCF NGS Unit",
+            StepKind.GENERIC, ((cleaned, InputRole.TEMPLATE), (facility, InputRole.CONDITION)),
+            (core_submission,), changes_molecule=False, source=SUPPLEMENT)
+    final = final_library(core_submission.state.strands["top"].segs)
+    library = g.product("library", "VBCF library with the reported 300–1300 bp selection",
+                        MaterialKind.LIBRARY, state=final, inferred=True, source=SUPPLEMENT)
+    window = g.input("library_size_window", "Reported VBCF 300–1300 bp selection interval",
+                     MaterialKind.SELECTION, source=SUPPLEMENT)
+    service_stock = g.input("vbcf_neb_reagents", "VBCF standard Solexa preparation uses NEB reagents",
+                            MaterialKind.CONDITION, source=SERVICE_RECORD)
+    facility_adapters = g.input("vbcf_truseq_adapters",
+                                "VBCF default TruSeq adapters (inferred single-index TruSeq arms)",
+                                MaterialKind.ADAPTER, state=facility_adapter_scene(),
+                                inferred=True, source=FACILITY_ADAPTERS)
+    g.react("library_prep", "Prepare the Illumina library at VBCF using the reported size window",
+            StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE), (facility_adapters, InputRole.STRUCTURAL),
+                             (service_stock, InputRole.CONDITION), (window, InputRole.SELECTION)), (library,),
+            source=f"{SUPPLEMENT} and {SERVICE_RECORD}",
+            reason="The sources report the resulting library and the 300–1300 bp selection. The facility "
+                   "default TruSeq arms are drawn as inferred; the archive label matches a TruSeq LT index. "
+                   "The individual facility reactions, adapter lot, and stage and medium of selection remain unresolved.")
+    g.declare_reviewed_scope((fixative.id, "fix", m2.id, "stop_fixation", lysis.id, "permeabilize",
+                              restriction_wash.id, "wash_before_dpnii",
+                              facility.id, "transfer_to_vbcf", core_submission.id, window.id,
+                              "read_nanodrop"), SUPPLEMENT)
+    g.declare_reviewed_scope((service_stock.id,), SERVICE_RECORD)
+    g.declare_reviewed_scope((facility_adapters.id,), FACILITY_ADAPTERS)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
-                    MaterialKind.MOLECULAR, source=CITATION)
+                    MaterialKind.MOLECULAR, source=SUPPLEMENT)
     lane_pool = g.product("lane_pool", "Multiplexed HiSeq lane pool (10–24 nuclei)",
-                          MaterialKind.LIBRARY, state=final, inferred=True)
+                          MaterialKind.LIBRARY, state=library.state, inferred=True, source=SUPPLEMENT)
     g.react("pool_for_lane", "Pool independent single-nucleus libraries for the HiSeq lane",
             StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
-            (lane_pool,), source=CITATION)
-    g.sequence(lane_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-                                       read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE,
-                                       deposited_reads=(PRONUCLEUS_DEPOSIT,)))
+            (lane_pool,), changes_molecule=False, source=SUPPLEMENT)
+    hi_seq = g.input("hi_seq", "Illumina HiSeq 2500 v4", MaterialKind.CONDITION, source=SUPPLEMENT)
+    loaded = g.product("sequenced_lane_library", "Pronucleus library in the sequenced lane pool",
+                       MaterialKind.LIBRARY, state=lane_pool.state, inferred=True, source=SUPPLEMENT)
+    g.react("sequence_lane", "The lane pool goes to the HiSeq 2500 v4", StepKind.GENERIC,
+            ((lane_pool, InputRole.TEMPLATE), (hi_seq, InputRole.CONDITION)), (loaded,),
+            changes_molecule=False, source=SUPPLEMENT)
+    g.sequence(loaded, SequencingPlan(library=final, primers=SEQ_PRIMERS,
+                                     acquired_roles=("Read 1", "Read 2"),
+                                     unassigned_roles=("Index 1 (i7)",),
+                                     read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE,
+                                     deposited_reads=(PRONUCLEUS_DEPOSIT,)))
+    g.declare_reviewed_scope(("peer_cell_libraries", "pool_for_lane", "lane_pool", "hi_seq",
+                              "sequence_lane", "sequenced_lane_library"), SUPPLEMENT)
     g.declare_reviewed_scope((
         "nuclei", "isolation", "isolate", "dpnii", "digest", "pbs_wash_condition", "wash_in_pbs",
         "ligation_buffer_wash_condition", "wash_in_ligation_buffer", "contact_ligase", "contact_ligation",
         "phi29", "mda_hexamers", "mda_incubation", "decrosslinking", "mda", "ampure", "mda_cleanup",
         "measure", "sonication_allocation", "select_sonication_input", "sonication_buffer", "dilute_for_sonication", "sonication",
         "sonicate", "cleanup", "fragment_cleanup", "library_prep", "library",
-        "peer_cell_libraries", "pool_for_lane", "lane_pool",
     ), CITATION)
     return g.require_publishable()

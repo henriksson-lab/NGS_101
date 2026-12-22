@@ -4,7 +4,7 @@ The native graph follows E7760/E7765 manual **v7.0_4/25**, Section4, starting fr
 
 🟢 Source order is random-primed fragmentation at94°C, first-strand synthesis with Strand Specificity Reagent (25°C10min,42°C15min,70°C15min), dUTP-Mix second-strand synthesis16°C60min,1.8X bead cleanup, EndPrep20°C30min/65°C30min, native nonindexed-adapter ligation20°C15min, USER directly in the ligation tube37°C15min,0.9X cleanup, Q5 enrichment6–13cycles depending on input, and0.9X postPCR cleanup. The selected route is Section4; enrichment/depletion/FFPE alternatives remain outside this pass.
 
-🟢 RandomPrimers are a kit component; their native length and sequence are unassigned. The second-strand reaction names a dUTP-containing buffer and enzyme mixture; it does not establish a separate primer species or prove that a named buffer contains a primer pool. Strand Specificity Reagent is a first-strand reagent with unassigned composition.
+🟢 Random Primers (E7422) are a kit component. 🔴 The E7760/E7765 manual (component table and §4.1) prints neither their length nor their sequence; a random primer has no fixed sequence, so the only open fact is length/composition. NEB's web FAQ "What is the composition of the random primers" (search summary: random hexamers) returned HTTP 403 on 2026-12-20 and was not read, so no hexamer length is drawn. The second-strand reaction names a dUTP-containing buffer and enzyme mixture; it does not establish a separate primer species or prove that a named buffer contains a primer pool. Strand Specificity Reagent (E7766) is a first-strand reagent whose composition NEB does not disclose in the manual.
 
 🟡 USER processing of the native dU-bearing second strand and adapter is inferred. The inspected manual names USER and its placement but does not establish exact cuts, complete second-strand destruction, or physical depletion of every cleaved species. The graph preserves first-strand DNA, the physical dU-bearing original/possible fragments, independent RNA-derived material and unassigned cleavage products. The actual USER-treated population enters PCR; a normal daughter-library reference is a separate product. Original/co-carried populations have unresolved recovery through the later source beads.
 
@@ -44,5 +44,5 @@ repeat is unnecessary.
 Section 4.1 adds the kit Random Primers before RNA fragmentation and
 priming. Section 4.2 adds the enzyme and strand-specificity reagents
 to the resulting mixture, which carries the same primer stock into
-first-strand cDNA synthesis. The primer sequences and positions
-remain unassigned.
+first-strand cDNA synthesis. NEB does not print the primer length;
+priming positions on the RNA are random by design.

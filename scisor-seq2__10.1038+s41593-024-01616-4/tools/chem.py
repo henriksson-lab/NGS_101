@@ -35,6 +35,26 @@ def pcr(g,key,x,label,state,f,v,enzyme,*,geometry=None):
          geometry=geometry)
  return out
 from endprep import EndPreparedDuplex,dA_tailed_scene
+import pacbio
+import nanopore_library as ont_lib
+# INFERRED SMRTbell v3 overhang cap (lib/pacbio, 2026-12-20 standard-chemistry rule; kit
+# named by the study: SMRTbell Express Template Prep Kit 2.0).
+SMRTBELL_CAP=(Segment('INFERRED SMRTbell overhang-adapter body',pacbio.SMRTBELL_OVERHANG_BODY,inferred=True),
+              Segment('adapter 3′ dT','T',inferred=True))
+# INFERRED SQK-LSK110 Adapter Mix F DNA strands (ref/concepts/ont_adapter_disclosure.md):
+# CCTGT start + 22-nt arm + dT from ONT's Dorado LSK110 template (class b); the 27-nt partner
+# is the Kit 14 LA bottom strand printed in CHTD_500 rev AV section 15 (class a), assumed
+# unchanged since LSK110.  ONT does not publish the AMX-F leader, spacers, motor protein, the
+# "fuel fix" change or any tether-binding tail (class e).
+ONT_AMXF=ont_lib.ligation_adapter('SQK-LSK110')
+ONT_ARM=ont_lib.ADAPTER_ARM
+def ont_adapter_strand():
+ return tuple(ont_lib.adapter_top_segments(ONT_AMXF,prefix='AMX-F'))
+def add_ont_adapter(sc,name,label):
+ sc.strand(name,ont_adapter_strand(),label=label,mod5=ont_lib.MOTOR_NOT_PUBLISHED)
+ sc.anneal(name+' partner',ont_lib.adapter_bottom_segments(ONT_AMXF,prefix='AMX-F'),to=name,
+           pair=ont_lib.adapter_pair_names('AMX-F'),label='INFERRED AMX-F partner strand (Kit 14 LA bottom strand)')
+ return sc
 TITLE='ScISOr-seq2 — native LAP-CAP cDNA and separate long-read preparations'
 NOTES='01_scisor-seq2.html'
 SOURCE='Joglekar et al. NatureNeuroscience2024 doi:10.1038/s41593-024-01616-4; publishedPMC11156538 Methods LAP/CAP/PacBio/ONT and originalMOESM1TablesS1–3/MOESM2reportingsummary.'
@@ -44,7 +64,7 @@ PARTIAL_READ1='CTACACGACGCTCTTCCGATCT'
 PARTIAL_TSO='AAGCAGTGGTATCAACGCAGAGTACAT'
 CELL=feature('scisor_cell_barcode','cell_barcode','whitelist',whitelist='source10x3primev3; native members/width unassigned')
 UMI=feature('scisor_umi','umi','random',note='native width unassigned in inspected originals')
-LIMIT='The Kit 2.0 reference identifies the adapter dT contact. Native hairpin bodies and the polymerase circuit remain unresolved. ONTuses nativeSQK-LSK110/ACDE_9110_v110_revC_10Nov2020, not laterLSK114. Longread molecule length is not a fixed acquisitionwidth.'
+LIMIT='The Kit 2.0 reference identifies the adapter dT contact. The hairpin body is the standard SMRTbell hairpin (inferred); the polymerase circuit is not drawn. ONTuses nativeSQK-LSK110/ACDE_9110_v110_revC_10Nov2020, not laterLSK114. Longread molecule length is not a fixed acquisitionwidth.'
 SEQUENCING_ENDING=LIMIT
 def cdna(stage='native input',captured=False,probe_present=True,*,on_beads=False):
  sc=population(('sourceA',(role('original native10xDNA strandA; '+stage),role('cellbarcode lineage; width/location unassigned',molecular_feature=CELL),role('UMIlineage; width/location unassigned',molecular_feature=UMI)),'native originalDNA/copy classA'),('sourceB',(role('opposite nativeDNA or carried original templates; '+stage),),'independent original/copy populationB'))
@@ -164,17 +184,18 @@ def protocol_graph():
  state=dA_tailed_scene(prepared,label='native3primeA;5primeidentityunassigned')
  state.strand('identifiers',(role('retained cellbarcode',molecular_feature=CELL),role('retained UMI',molecular_feature=UMI)),label='unplacedidentifierfeatures of thisDNA, notfreeoligos')
  pac=op(g,'end_prep',pac,'Sourceendrepair/A-tailing',K.END_REPAIR,state,endprep)
- adapter=g.input('hairpins','SMRTbell Express 2.0 Overhang Adapter v3; full order unresolved',M.ADAPTER)
+ hairpin_state=Scene();hairpin_state.strand('hairpin',SMRTBELL_CAP,label='INFERRED — SMRTbell overhang hairpin (stem self-pairs)')
+ adapter=g.input('hairpins','SMRTbell Express 2.0 Overhang Adapter v3 (standard SMRTbell hairpin, inferred)',M.ADAPTER,state=hairpin_state,inferred=True)
  ligase=g.input('pb_ligase','nativeadapterligation20C60min',M.CATALYST)
  closed=cdna('amplified; originalKit2.0SMRTbell closed-template context')
- closed.strand('hairpin_context',(role('two nativehairpin components close oppositeinsertstrands; bodies and exact orientation unresolved; 3′ dT donor end known'),),label='components ofoneclosedSMRTbell; no invented18nt/A-Tshell')
+ closed.strand('hairpin_context',SMRTBELL_CAP,label='INFERRED — one of the two identical hairpin caps closing the insert strands')
  library=g.product('pb_ligated','sourceSMRTbell ligationproduct',M.MOLECULAR,state=closed)
  off=g.product('pb_ligation_residual','unligated/partially ligated nativeDNA/offproducts',M.MOLECULAR,state=pac.state)
  g.react('pb_ligate','Ligate nativeKit2.0hairpinadapters',K.LIGATION,((pac,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(library,off),geometry=reported_adapter_end(
      'SMRTbell Express 2.0 Overhang Adapter v3', kind='cohesive', polarity='3-prime',
      terminal_sequence='T', substrate_scenes=(pac.state,),
      statement='The named kit original PN 101-742-500 v01 identifies the v3 adapter T overhang '
-               'for single-dA-ended substrates. Full hairpin arms and sequencing primer sites remain unresolved.'))
+               'for single-dA-ended substrates. The cap body is the standard SMRTbell hairpin (inferred).'))
  spri=g.input('pb_final_spri_selection','0.6× SPRIselect beads',M.SELECTION)
  retained=g.product('pb_final_spri_retained','Post-ligation bead eluate containing closed SMRTbell templates',
                     M.MOLECULAR,state=closed)
@@ -206,12 +227,13 @@ def protocol_graph():
                 'MinION/GridION. Its shared kit and date leave the Rev C pretreatment, recovery '
                 'and cDNA ends unverified.',
          source=ont_source)
- adapter=g.input('ont_adapter','Native SQK-LSK110 sequencing adapter',M.ADAPTER,source=ont_source)
+ ont_adapter_state=add_ont_adapter(Scene(),'top','INFERRED — SQK-LSK110 adapter top strand')
+ adapter=g.input('ont_adapter','SQK-LSK110 Adapter Mix F (DNA strands inferred)',M.ADAPTER,source=ont_source,state=ont_adapter_state,inferred=True)
  ligation_supply=g.input('ont_ligation_supply','Native kit ligation reagent, exact formulation unresolved',
                          M.CATALYST,source=ont_source)
  ont_state=deepcopy(ready.state)
- ont_state.strand("ont_adapter_context",(role("source ligation-kit adapter and motor context; native junction and occupancy unassigned"),),
-                  label="unplaced library components")
+ add_ont_adapter(ont_state,"ont_adapter_context",
+                 "INFERRED — SQK-LSK110 adapter top strand; the cDNA end it joins is not modelled")
  ontlib=g.product('ont_library','Prepared SQK-LSK110 sequencing library',M.LIBRARY,state=ont_state,inferred=True)
  g.react('ont_ligate','Ligate the native SQK-LSK110 adapter',K.LIGATION,
          ((ready,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligation_supply,I.CATALYST)),(ontlib,),

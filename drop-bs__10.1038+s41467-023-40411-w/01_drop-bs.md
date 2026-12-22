@@ -51,3 +51,17 @@ workup liquids separately.
 ### Post-conversion recovery
 
 The published droplet bisulfite Methods transfer the aqueous phase to a fresh tube before using the MethylEdge N1301 column workup. Promega protocol card FB0141 shows binding and washing before on-column desulphonation, followed by washing and elution. The study adds a separate 1.1× SPRIselect recovery and elutes into 11 µl low-EDTA TE for random priming. The exact study manual revision remains open. [MethylEdge protocol card](https://www.promega.com/-/media/files/resources/protcards/methyledge-bisulfite-conversion-system-quick-protocol.pdf)
+
+## 2026-12-20: Index primer windows
+
+🟢 Supplementary Fig. 1 prints the indexing primers as
+`5′-AATGATACGGCGACCACCGAGATCTACAC-[i5 index]-TCGTCGGCAGCGTC-3′` (N5XX) and
+`5′-CAAGCAGAAGACGGCATACGAGAT-[i7 index]-GTCTCGTGGGCTCGGAGATGT-3′` (Ad2.XX,
+drawn 3′→5′ in the figure); Methods (PMC10400590 line 219) say both were
+ordered from IDT with those sequences. 🟡 The names and constant arms match the
+Illumina Nextera N5xx i5 primers and the Buenrostro et al. (2013) Ad2.x i7
+primers, both with 8-base indexes, so the index windows are drawn as inferred
+8-base placeholders. 🔴 The article does not report which index members or
+index-read cycles were used. EvaGreen and the cycling programme are now a
+condition input of the indexing PCR rather than part of the polymerase name.
+

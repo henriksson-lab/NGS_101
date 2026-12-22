@@ -11,6 +11,7 @@ from chemdraw import Construct, Row, Scene, Segment, complement_segments, featur
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from tagmentation import compact_gapped_duplex
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import role
 CELL=feature("tea_cell","cell_barcode","whitelist",whitelist="10x Multiome bead barcode")
@@ -44,6 +45,30 @@ def cell_contents(*components):
     for component in components:
         scene.strand(component, [role(component)])
     return scene
+
+
+def tagmented_contents():
+    # Nextera-type transposase ends (INFERRED): 10x names ATAC Enzyme B (PN-2000265) without
+    # printing its loaded oligos; the Multiome ATAC library carries the standard Nextera
+    # Read 1 / Read 2 arms, so one tagmented fragment is drawn with s5-ME and s7-ME ends
+    # and the canonical nine-base gaps (Tn5 geometry, scm-t-seq model).
+    gap = nx.TAGMENTATION_GAP
+    core = Segment("accessible genomic DNA", "X" * 24, placeholder=True)
+    s5, s7 = Segment("s5", nx.S5, "s5", inferred=True), Segment("s7", nx.S7, "s7", inferred=True)
+    me = Segment("Mosaic end", nx.ME, "me", inferred=True)
+    sc = Scene()
+    sc.strand("top", [s5, me, Segment("left stagger", "X" * gap, placeholder=True), core],
+              label="INFERRED tagmented accessible DNA with Nextera-type ends")
+    sc.anneal("bottom", [s7, me, Segment("right stagger", "X" * gap, placeholder=True),
+                         *complement_segments([core])], to="top", pair=(core.name + "'", core.name))
+    for name, partner in (("left short adapter", "top"), ("right short adapter", "bottom")):
+        sc.anneal(name, complement_segments([me], suffix=""), to=partner,
+                  pair=(me.name, me.name), above=partner == "bottom")
+    sc = compact_gapped_duplex(sc, top="top", bottom="bottom", left_short="left short adapter",
+                               right_short="right short adapter", gap_nt=gap)
+    for component in ("poly(A) RNA", "cell-associated antibody tags"):
+        sc.strand(component, [role(component)])
+    return sc
 
 
 def rna_library():
@@ -249,9 +274,11 @@ def _index_library(g,prefix,template,final,primers,reviewed,*,geometry,
     polymerase=g.input(prefix+"_polymerase",prefix+" indexing polymerase",MaterialKind.CATALYST)
     amplified = g.product(prefix + "_indexed_products", "Indexed " + prefix + " PCR products",
                           MaterialKind.MOLECULAR, state=final)
-    g.react(prefix+"_pcr","Index and amplify the "+prefix+" library"+(" ("+conditions+")" if conditions else ""),StepKind.PCR,
+    program=g.input(prefix+"_pcr_program",conditions,MaterialKind.CONDITION,
+                    source="Swanson et al., published TEA-seq library preparation and sequencing Methods") if conditions else None
+    g.react(prefix+"_pcr","Index and amplify the "+prefix+" library",StepKind.PCR,
         ((template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-         (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),geometry=geometry,relations=relations)
+         (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST))+(((program,InputRole.CONDITION),) if program else ()),(amplified,),geometry=geometry,relations=relations)
     cleanup_source = "Swanson et al., published TEA-seq library preparation and sequencing Methods"
     beads = g.input(prefix + "_final_spri", cleanup, MaterialKind.SELECTION, source=cleanup_source)
     purified = g.product(prefix + "_purified_library", "Cleaned indexed " + prefix + " library",
@@ -277,7 +304,7 @@ def _index_library(g,prefix,template,final,primers,reviewed,*,geometry,
     g.sequence(final_material,SequencingPlan(library=final,primers=tuple(primers),
         acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,
         read_uses=RUN_USES[prefix],limitation=limitation))
-    reviewed.extend((forward.id,reverse.id,polymerase.id,prefix+"_pcr",final_material.id))
+    reviewed.extend((forward.id,reverse.id,polymerase.id,prefix+"_pcr",final_material.id)+((program.id,) if program else ()))
 
 
 def protocol_graph():
@@ -290,8 +317,7 @@ def protocol_graph():
  transposome=g.input("transposome","ATAC Enzyme B PN-2000265 loaded transposome",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (source names the Multiome reagent; its loaded-end molecular state is undeclared in this model)")
  tn5=g.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
  tagged=g.product("tagged","stained cells retaining tagmented chromatin and RNA",MaterialKind.MOLECULAR,
-                  state=cell_contents("poly(A) RNA","transposed accessible DNA; adapter ends unassigned",
-                                      "cell-associated antibody tags"))
+                  state=tagmented_contents())
  other_atac=g.product("tn5_waste","Other tagmentation product classes",MaterialKind.MOLECULAR)
  g.react("tagment","Tagment accessible chromatin",StepKind.TAGMENTATION,((stained,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,other_atac))
  g.mark_terminal(Terminal(other_atac.id, Disposition.UNRESOLVED,
@@ -488,6 +514,10 @@ def protocol_graph():
      limitation=_run_note("ATAC library"),
      conditions="SI-PCR Primer B + Sample Index Plate N Set A, 9 cycles", cleanup="0.6×/1.6× SPRIselect",
      forward_state=atac_forward,
+     reverse_state=Construct([Segment("P7",il.P7,"p7",inferred=True),
+                              Segment("i7 index","N"*8,"cbc",placeholder=True,feature=ATAC_I7),
+                              Segment("Nextera Read 2 arm",nx.READ2_PRIMER,"r2",inferred=True)],
+                             name="INFERRED Sample Index Plate N Set A i7 primer family"),
      geometry=StrandPCRGeometry(
          atac.state,
          (PCRStrandContact("ATAC P5-side copy", "atac_forward", atac_forward, len(atac_forward)),),

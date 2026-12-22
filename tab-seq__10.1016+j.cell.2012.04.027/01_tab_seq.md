@@ -10,7 +10,7 @@
 - 🟢 Sonicated genomic DNA receives C, 5mC and 5hmC conversion controls.
 - 🟢 T4 β-glucosyltransferase protects 5hmC as 5gmC. Excess recombinant mTet1 then oxidizes 5mC to 5caC while 5gmC remains protected.
 - 🟢 Bisulfite converts unmodified C and 5caC to U. After amplification, original C and 5mC read as T, whereas original 5hmC reads as C.
-- 🟢 The companion protocol delegates whole-genome library construction to historical Illumina guide 15021861_A; its native adapter architecture is unassigned in this model. The protocol requires measuring protection and oxidation efficiencies from spike-ins.
+- 🟢 The published Extended Experimental Procedures ligate methylated (5mC) Illumina TruSeq Genomic DNA adapters before bisulfite conversion (see the 2026-12-21 section below). The companion protocol cites Illumina guide 15021861_A for the same standard chemistry and requires measuring protection and oxidation efficiencies from spike-ins.
 
 ## Final readout
 
@@ -160,3 +160,31 @@ the sequence files.
 
 The recovered Cell Extended Experimental Procedures place the H1 control contribution before fragmentation and specify methylated adapters, MethylCode conversion and separate qPCR assessment. The study method reports 2 × 101 sequencing. Both exact H1 archive runs store 50 bases per mate. The reference cartoon uses hg18 chr6:31,244,091–31,244,097 in the Fig. 2A POU5F1 range and shows possible CpG states. No observed modification is assigned.
 [published cell extended procedures](https://ars.els-cdn.com/content/image/1-s2.0-S009286741200534X-mmc1.pdf) · [pou5f1 h1 native reference window](https://api.genome.ucsc.edu/getData/sequence?genome=hg18;chrom=chr6;start=31244000;end=31244100)
+
+
+## Methylated TruSeq library and publication review (2026-12-21)
+
+Sources read: the published Cell PDF served as `1-s2.0-S009286741200534X-mmc1.pdf`. It contains the
+article as published and its complete Supplemental Information (Extended Experimental Procedures
+and Figures S1–S7), as its Supplemental Information statement says. The PMC author-manuscript
+supplement copies (NIHMS375032 supplements 01 and 02) are therefore not used.
+
+🟢 Library Generation (p. S3): 500 ng–1 µg treated DNA is end-repaired, adenylated and ligated to
+methylated (5mC) adapters ("Illumina TruSeq Genomic DNA adapters") by standard Illumina protocols.
+Fragments with 200–600 bp inserts are gel-purified, converted with MethylCode and amplified with
+PfuTurbo Cx Hotstart. Library qPCR chooses the cycle number. TAB-Seq Library Sequencing: HiSeq 2000,
+TruSeq PE cluster kit v3, 2 × 101 bp.
+
+🟡 Under the 2026-12-20 standard-vendor-chemistry rule, the schematic draws the vendor-printed TruSeq
+universal and single-index adapter strands (Illumina Adapter Sequences #1000000002694, via
+`lib/illumina.py`) as inferred. Every adapter C is 5mC, so the adapter arms keep their sequence through
+bisulfite while insert C and 5caC become U. Illumina does not print the PCR Primer Cocktail orders,
+so the outer P5/P7 primer contacts are inferred. Read 1 and Read 2 use the TruSeq sequencing primers.
+The guide revision cited by the companion protocol (15021861 Rev A) is not needed for this standard
+chemistry.
+
+🔴 Not reported: the H1 index member and whether the index was read. The deposited H1 runs store 50 +
+50 bases against the published 2 × 101 setting; they may have been trimmed.
+
+The scraper hits in mmc1 are locus-specific primers for the Ion Torrent, cerebellum and spike-in
+assays. They are not genome-wide library oligos.

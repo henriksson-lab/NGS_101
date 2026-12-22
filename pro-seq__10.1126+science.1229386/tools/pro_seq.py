@@ -20,7 +20,7 @@ SOURCE = 'Defining paper: <a href="https://doi.org/10.1126/science.1229386">Kwak
 SUMMARY = "Engaged polymerases extend nascent RNA by one or a few biotin-NTPs. Biotin purification and sequential RNA-adapter ligations preserve the nucleotide-resolution 3′ end for sequencing."
 CAVEAT = ('The original 2013 SOM describes GX2/GX1 and TruSeq RP1/RPI alternatives. This page represents the explicitly named RP1/TruSeq option, not every original experiment. '
           'The original 2013 supplement covers both PRO-seq and PRO-cap; only the PRO-seq branch is represented. RNA U is written T in computational pairing views. '
-          'INFERRED — the endpoint uses the later 2016 Table 1 RPI-n ordering family as a same-name comparator; its identity to a particular2013 ordered RPI oligo is unassigned. '
+          'INFERRED — the endpoint uses the later 2016 Table 1 RPI-n ordering family as a same-name comparator; the 2013 SOM names RPI-index primers but does not print the members ordered. '
           'Exact loaded run primers are not assigned from the PCR sites. PRO-cap omits fragmentation, substitutes standard adapters, and uses AP/TAP without PNK; that branch is not imported here.')
 
 # Original 2013 SOM prints VRA3, TruSeq VRA5 option and RP1. Later2016 Table 1 supplies the explicit RPI-n comparator; RNA U uses T for pairing arithmetic.
@@ -29,6 +29,11 @@ VRA5 = "CCTTGGCACCCGAGAATTCCA"
 RP1 = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
 RPI_BIND = "GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"
 RPI = il.P7 + "N" * 6 + RPI_BIND
+# Mahat et al. 2016 Table 1 prints the RPI-1 barcode (CGTGAT) and step 94 uses
+# RP1 + RPI-1 for the test amplification. The 2013 SOM does not name the trial
+# primers; this later same-lab detailed protocol supplies the inferred trial pair.
+RPI1_BARCODE = "CGTGAT"
+RPI1 = il.P7 + RPI1_BARCODE + RPI_BIND
 SOURCE_OLIGO_EXCEPTIONS = {
     "rpi": "Mahat et al. 2016 Table 1 prints the RPI-n family with spaces "
            "around NNNNNN and splits its fixed binding arm across two text lines. "
@@ -48,18 +53,18 @@ FINAL_LIBRARY = Construct([
 ], name="INFERRED — RP1/RPI comparator PRO-seq endpoint")
 # Derived binding sites are not evidence of physically loaded sequencing oligos.
 SEQ_PRIMERS = ()
-FINAL_CAPTION = 'INFERRED — original 2013 RP1/TruSeq adapter option with later 2016 RPI-n sequence comparator; selected historical index/loaded run primers unassigned. Read 1 starts at the reverse-complement nascent RNA 3-prime boundary.'
+FINAL_CAPTION = 'INFERRED — original 2013 RP1/TruSeq adapter option with the RPI-n sequence printed in Mahat et al. 2016 Table 1. Kwak et al. 2013 print neither the RPI members used nor the loaded Illumina sequencing primers. Read 1 starts at the reverse-complement nascent RNA 3-prime boundary.'
 SEQUENCING_ENDING = (
     "The 2013 supplement reports Genome Analyzer 2 or HiSeq 2000. Processing clips adapters, "
     "describes a 26-base trimming step and discards reads shorter than 16 bases. "
     "Reads are reverse-complemented before alignment in nascent-RNA sense orientation. "
     "The mapped 3′ ends report polymerase active-site positions. "
-    "Acquired cycles and loaded run primers remain unassigned."
+    "The 2013 supplement does not report read cycles or the loaded Illumina sequencing primers."
 )
 SEQUENCING_UNAVAILABLE = 'No complete source-specific loaded run-primer set is declared; later comparator PCR-site architecture does not establish the actual2013 loaded oligos.'
 READ_SPECS = (
-    sp.read_spec('Read 1', 'unassigned', 'reverse complement of nascent RNA, starting from its informative 3-prime end', 'include'),
-    sp.read_spec('Index 1 (i7)', 'unassigned', 'Six-base RPI-n in the later comparator; historical acquisition unassigned', 'undetermined'),
+    sp.read_spec('Read 1', 'not reported in the 2013 SOM', 'reverse complement of nascent RNA, starting from its informative 3-prime end', 'include'),
+    sp.read_spec('Index 1 (i7)', 'not reported in the 2013 SOM', 'Six-base RPI-n in the later comparator; the 2013 SOM does not report an index read', 'undetermined'),
 )
 
 def oligos():
@@ -345,10 +350,10 @@ def protocol_graph():
                 feature=FINAL_LIBRARY.segments[-2].feature),
         Segment("Common RPI 3′ arm", il.TRUSEQ_SMALL_RNA_PCR_ARM),
     ), name="TruSeq Small RNA RPI family")
-    rpi=graph.input("rpi", "12.5 pmol TruSeq Small RNA RPI primer (index member unassigned)",
+    rpi=graph.input("rpi", "TruSeq Small RNA RPI-n index primer",
                     MaterialKind.OLIGO, state=rpi_reference,
-                    source="Kwak et al. 2013 Supplementary Methods; Illumina "
-                           "Document 1000000002694 v22, TruSeq Small RNA RPI family")
+                    source="Kwak et al. 2013 Supplementary Methods (12.5 pmol per PCR; RPI "
+                           "members not printed); Mahat et al. 2016 Table 1 RPI-n family")
     pcr_polymerase=graph.input("pcr_polymerase","Phusion polymerase (original 2013 SOM)",
                                MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
@@ -364,10 +369,19 @@ def protocol_graph():
     graph.react("split_trial", "Withdraw a portion of the RT product for trial amplification",
                 StepKind.SPLIT, ((cdna, InputRole.TEMPLATE), (excess_rp1, InputRole.TEMPLATE)),
                 (trial, trial_forward, production, carried_rp1), changes_molecule=False)
-    trial_reverse = graph.input("trial_reverse", "Trial PCR second primer; exact order unassigned",
-                                MaterialKind.OLIGO)
-    trial_mix = graph.input("trial_mix", "Trial amplification mix; recipe unassigned",
-                            MaterialKind.CATALYST)
+    trial_rpi1 = Construct((Segment("RPI-1 P7 arm", il.P7, inferred=True),
+                            Segment("RPI-1 barcode", RPI1_BARCODE, inferred=True),
+                            Segment("Common RPI 3′ arm", RPI_BIND, inferred=True)),
+                           name="RPI-1")
+    trial_reverse = graph.input("trial_reverse", "RPI-1 trial PCR primer (INFERRED from Mahat et al. 2016)",
+                                MaterialKind.OLIGO, state=trial_rpi1, inferred=True,
+                                source="Mahat et al. 2016 step 94 test PCR mix (RP1 + RPI-1) and "
+                                       "Table 1 RPI-1 barcode CGTGAT; the 2013 SOM does not name "
+                                       "the trial primers")
+    trial_mix = graph.input("trial_mix", "Phusion trial PCR mix (INFERRED from Mahat et al. 2016)",
+                            MaterialKind.CATALYST, inferred=True,
+                            source="Mahat et al. 2016 step 94: HF buffer, 1 M betaine, 250 µM "
+                                   "dNTPs, Phusion; the 2013 SOM gives no trial recipe")
     products = graph.product("trial_products", "Trial amplification products", MaterialKind.MOLECULAR)
     assay = graph.product("trial_product", "Analytical trial amplification assessment", MaterialKind.QC)
     cycles = graph.product("cycle_decision", "The trial amplification selects 12–18 production PCR cycles",
@@ -376,11 +390,11 @@ def protocol_graph():
                 StepKind.PCR,
                 ((trial, InputRole.TEMPLATE), (trial_forward, InputRole.STRUCTURAL),
                  (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
-                (products,), geometry=PCRGeometry.unavailable(
-                    trial.state, reason="The 2013 supplement specifies a withdrawn RT aliquot for "
-                                        "trial amplification and gives GX1 or RPI-index only in its "
-                                        "description of the final PCR. Trial primer order and occupied "
-                                        "contacts remain open."))
+                (products,), geometry=StrandPCRGeometry(
+                    trial.state, (PCRStrandContact("cDNA", trial_reverse.id, trial_rpi1, len(VRA5)),),
+                    "INFERRED — Mahat et al. 2016 pairs RP1 with RPI-1 in the test PCR. The "
+                    "RPI-1 common 3′ arm matches the copied VRA5 interval on the retained first "
+                    "strand; carried RP1 binds the reciprocal copy."))
     graph.react("assess_trial", "Use the trial amplification to set production cycles",
                 StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
                 changes_molecule=False)
@@ -401,14 +415,14 @@ def protocol_graph():
                     production.state, (PCRStrandContact("cDNA", rpi.id, rpi.state, len(VRA5)),),
                     "The original Methods identify the TruSeq RPI family. Its common 3′ end "
                     "matches the copied VRA5 interval on the retained first strand. The carried "
-                    "RP1 contact follows a reciprocal copy. Index identity and complete founder "
-                    "geometry remain unassigned."))
+                    "RP1 contact follows a reciprocal copy. The 2013 SOM does not print the RPI "
+                    "member used for each library."))
     graph.annotate(DetailView(
         "library_pcr", "Later mammalian PRO-seq PCR reference",
         "Mahat et al. 2016, step 105, uses 95 °C for 2 min, five cycles with 56 °C "
         "annealing, then the remaining trial-selected cycles at 65 °C. Both blocks use "
         "30 s denaturation, annealing and extension steps, followed by 10 min at 72 °C. "
-        "The original 2013 SOM leaves its temperature schedule unassigned.",
+        "The original 2013 SOM gives no temperature schedule (\"standard PCR condition\").",
         state=production.state,
     ))
     graph.annotate(DetailView("library_pcr", "INFERRED — first copy from the common RPI arm",

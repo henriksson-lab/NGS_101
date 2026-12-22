@@ -1,7 +1,7 @@
 """Original 22-nt-UMI CELLO-seq chemistry from the defining paper."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
-                      duplex_rows, feature, revcomp)
+                      complement_segments, duplex_rows, feature, revcomp)
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -20,7 +20,7 @@ SUMMARY = ("A phosphorylated oligo(dT) and amino-blocked TSO make full-length fi
            "and Oxford Nanopore sequencing.")
 CAVEAT = ("This page represents the defining 2022 CELLO-seq protocol and its 22-nt UMI. "
           "The 2025 protocol publishes a revised 50-nt-UMI bottom splint and should not be "
-          "silently mixed into the original chemistry. The historical ONT adapter ends remain open. The representative ONT end preparation is inferred from kit-family guides. "
+          "silently mixed into the original chemistry. INFERRED: the ONT AMX duplex arm and 3′ dT are drawn from ONT's Dorado LSK109 read-start and read-end motifs; ONT does not publish the motor protein, leader or spacers 5′ of the AATGT read-start bases. The representative ONT end preparation is inferred from kit-family guides. "
           "INFERRED: the Methods state only that the annealed splint is ligated to first-strand "
           "cDNA (Fig. 1A draws it at the 5′-phosphorylated oligo(dT) end); which bases template "
           "the nick between the bottom-splint 3′ T15 and the cDNA 5′ phosphate is not described, "
@@ -81,15 +81,51 @@ FAMILY_PCR = PCRGeometry.exact(
 AMP = PrimerExtension(
     PCR_DUPLEX, R2_PRIMER, len(NEXTERA_R2), "INFERRED reciprocal NexteR2 copy",
 ).product("Representative CELLO-seq PCR amplicon")
+# Inferred SQK-LSK109 AMX ends. ONT Dorado 2.1.0 custom-primer documentation
+# (bundle custom_primers.html.txt, lines 1390-1455) prints the LSK109 read-start
+# motif AATGTACTTCGTTCAGTTACGTATTGCT and read-end motif AGCAATACGTAACTGAACGAAGT.
+# The rear motif is the insert dA followed by the reverse complement of the
+# front motif's ACTTCGTTCAGTTACGTATTGC, so that interval is the AMX duplex arm
+# and the front motif's last T is the adapter 3' dT. These are vendor software
+# recognition templates, not oligo orders. ONT does not publish the
+# motor-protein-bearing leader beyond these bases.
+AMX_FRONT = "AATGTACTTCGTTCAGTTACGTATTGCT"
+AMX_REAR = "AGCAATACGTAACTGAACGAAGT"
+AMX_LEADER_END = AMX_FRONT[:5]
+AMX_ARM = AMX_FRONT[5:-1]
+AMX_DT = AMX_FRONT[-1]
+if AMX_REAR != "A" + revcomp(AMX_ARM):
+    raise ValueError("Dorado LSK109 front and rear motifs must describe one AMX arm")
+AMX_SOURCE = ("ONT Dorado 2.1.0 custom-primer documentation, SQK-LSK109 front/rear adapter "
+              "motifs (software recognition templates)")
+
+
+MOTOR_LEADER_LABEL = "[motor protein + leader and spacers; ONT does not publish them]"
+
+
+def amx_leader():
+    return Segment("ONT motor leader", "[motor protein + leader and spacers; ONT does not publish them]",
+                   "r2", placeholder=True, inferred=True)
+
+
+def amx_motor_strand():
+    return [amx_leader(),
+            Segment("AMX read-start bases", AMX_LEADER_END, "r2", inferred=True),
+            Segment("AMX duplex arm", AMX_ARM, "r2", inferred=True),
+            Segment("AMX 3′ dT", AMX_DT, "r2", inferred=True)]
+
+
 FINAL_LIBRARY = Construct([
-    Segment("proprietary motor-loaded ONT adapter", "[motor adapter]", "r2",
-            placeholder=True, inferred=True),
+    *amx_motor_strand(),
     *AMP,
+    Segment("insert 3′ dA", "A", inferred=True),
+    Segment("AMX short strand", revcomp(AMX_ARM), "r2", inferred=True),
 ], name="ONT-adapted original CELLO-seq cDNA")
 
 FINAL_CAPTION = ("INFERRED representative amplicon with the printed idx1 barcode and "
                  "22-nt NRY UMI. The modeled NexteR1 and NexteR2 products retain both "
-                 "identifiers. The ONT motor adapter is symbolic.")
+                 "identifiers. INFERRED AMX bases come from ONT's LSK109 read motifs; "
+                 "ONT does not publish the motor protein or leader.")
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 SEQUENCING_ENDING = ("There is no synthesis sequencing primer. The ONT motor meters the "
@@ -189,31 +225,46 @@ def _end_prepared_amplicon_view(amplicon: Scene) -> Scene:
 
 def _ont_stock_view() -> Scene:
     scene = Scene()
-    scene.strand("motor adapter stock", [
-        Segment("stock strand ends open", "[adapter strands and ends unassigned]", placeholder=True),
-    ], label="Kit-guide reference: LSK109 AMX")
+    scene.strand("AMX motor strand", amx_motor_strand(),
+                 label="INFERRED — LSK109 AMX from ONT's LSK109 read motifs")
+    scene.anneal("AMX short strand", [Segment("AMX short strand", revcomp(AMX_ARM), "r2", inferred=True)],
+                 to="AMX motor strand", pair=("AMX short strand", "AMX duplex arm"),
+                 label="INFERRED — AMX short strand")
+    scene.ligation_end("AMX motor strand", "AMX 3′ dT", kind="cohesive", polarity="3-prime",
+                       owner="adapter", text="inferred 3′ dT")
     return scene
 
 
 def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeometry:
-    return AdapterLigationGeometry.unavailable(
-        "The selected mouse two-cell blastomere branch uses SQK-LSK109. Its amplicon guide "
-        "names E7546, which produces 5′-phosphorylated duplexes with 3′ dA tails in the kit "
-        "reference. The study's optional end-prep cleanup, native AMX termini, occupied end "
-        "and sealed junction remain open.",
-        amplicon, stock,
+    return AdapterLigationGeometry.known(
+        "cohesive", amplicon, stock,
+        statement="The selected mouse two-cell blastomere branch uses SQK-LSK109. Its amplicon "
+                  "guide names E7546, which leaves 5′-phosphorylated duplexes with 3′ dA tails. "
+                  "INFERRED AMX end: ONT's Dorado LSK109 front and rear read motifs give a "
+                  "22-bp duplex arm with a 3′ dT on the motor strand. ONT does not publish "
+                  "the motor protein, leader, spacers or the AMX 5′ terminal groups.",
     )
 
 
 def _ont_library_view(precursor: Scene, stock: Scene) -> Scene:
-    # Preserve the duplex interior. The ligated product leaves the isolated
-    # precursor tail marks and unknown AMX backbone unresolved.
+    """Both dA-tailed ends carry an inferred AMX arm; ONT does not publish the motor leader."""
     *amplicon, _ = precursor.strands["top"].segs
-    view = Scene.duplex(amplicon, label="INFERRED retained ONT library duplex interior")
-    view.strand("ligated motor adapter", stock.strands["motor adapter stock"].segs,
-                label="Ligated AMX region; physical connection unassigned")
-    view.note("ligated motor adapter", "AMX is reported through the kit preparation. "
-              "The binding strand, sealed junction and post-ligation tail geometry remain open.")
+    left_dt = Segment("left AMX dT:insert dA", AMX_DT, bottom="A", inferred=True)
+    right_da = Segment("right insert dA:AMX dT", "A", bottom=AMX_DT, inferred=True)
+    left_arm = Segment("left AMX duplex arm", AMX_ARM, "r2", inferred=True)
+    right_arm = Segment("right AMX duplex arm", revcomp(AMX_ARM), "r2", inferred=True)
+    # Dorado's front template adds AATGT 5' of each arm (class b).  ONT does not publish the
+    # partner strand beyond the 22-nt arm, so the AATGT bases are drawn unpaired.
+    left_lead = Segment("left AMX read-start bases", AMX_LEADER_END, "r2", inferred=True)
+    right_lead = Segment("right AMX read-start bases", AMX_LEADER_END, "r2", inferred=True)
+    top = [left_lead, left_arm, left_dt, *amplicon, right_da, right_arm]
+    label = "INFERRED — AMX ligated at both dA-tailed ends"
+    view = Scene()
+    view.strand("top", top, label=label, mod5=MOTOR_LEADER_LABEL)
+    view.anneal("bottom", [right_lead, *complement_segments(top)[:-1]], to="top",
+                pair=(left_arm.name + "'", left_arm.name), label=label, mod5=MOTOR_LEADER_LABEL)
+    view.junction("top", left_dt.name, amplicon[0].name, "inferred AMX ligation")
+    view.junction("top", amplicon[-1].name, right_da.name, "inferred AMX ligation")
     return view
 
 
@@ -242,7 +293,7 @@ def workflow() -> Workflow:
                       graph.steps["ont_ligation"].geometry,
                       graph.materials["ont_adapted_families"].state.rows(),
                       name="ONT-adapted CELLO-seq library",
-                      note="Table S5 supplies the oligos. Primer assignment, the splint junction and ONT adapter geometry remain inferred or open.")
+                      note="Table S5 supplies the oligos. Primer assignment, the splint junction and the AMX arm are inferred; ONT does not publish the motor leader.")
     wf.react("INFERRED — bind adapter-ligated DNA and wash the retained beads",
              graph.materials["ont_washed_bead_stock"].state.rows(),
              name="Washed bead fraction",
@@ -419,7 +470,7 @@ def protocol_graph() -> ProtocolGraph:
     motor_ligation_buffer = graph.input("motor_ligation_buffer", "ONT Ligation Buffer (LNB) in the amplicon guide",
                                          MaterialKind.CONDITION, source=ont_source, inferred=True)
     graph.declare_reviewed_scope(("motor_ligation_buffer",), ont_source)
-    ont = graph.input("ont_adapter", "LSK109 Adapter Mix (AMX); ordered strands unassigned",
+    ont = graph.input("ont_adapter", "LSK109 Adapter Mix (AMX); inferred DNA strands, motor and leader not published",
                       MaterialKind.ADAPTER, state=_ont_stock_view(), source=ont_source, inferred=True)
     adapted_families = graph.product("ont_adapted_families", "Motor-adapted cDNA preparation",
                                      MaterialKind.MOLECULAR, state=_ont_library_view(prepared_families.state, ont.state),
@@ -484,7 +535,7 @@ def protocol_graph() -> ProtocolGraph:
         limitation="This graph follows the mouse two-cell blastomere SQK-LSK109 library "
                    "sequenced on a MinION R9.4.1 flow cell. SQK-LSK110 applies to the "
                    "separate mESC route. The source extracts sample barcodes and UMIs before using the "
-                   "transcript-derived sequence. Exact adapter bases and optional workups are unassigned.",
+                   "transcript-derived sequence. The AMX strands are inferred from ONT Dorado LSK109 templates; ONT does not publish the motor leader and optional workups are unassigned.",
         acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "extract_then_include"}))
     graph.declare_reviewed_scope((

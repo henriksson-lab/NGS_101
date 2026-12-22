@@ -31,26 +31,19 @@ class B:
 
 
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
-from illumina import NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1,TRUSEQ_READ2
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
+from seqprimers import TRUSEQ, locate
 AUTHORITY='PublishedPMC10864177 Strategy/Methods186–246/ExtendedData1selectedRTaseandbiotinNTcontext pluspublishedSI1MOESM1actualTables1–3p3. Standard40kHepG2PTBP1branch; noTn5/CLIP/lowinput/tissue/controlrecipeinheritance. Twooriginals; partialnotabsenceaudit.'
 RT_ARM=TRUSEQ_READ2[-21:];ADAPTER_FIXED=revcomp(TRUSEQ_READ1[-18:])+'GT'
-def vendor_pcr_extensions(native_precursor):
-    """Check the named E7335S example on the carried library substrate."""
-    strand = native_precursor.strands["cDNA"]
-    precursor = Construct(strand.segs, name="Recovered adapter-ligated ARTR cDNA")
-    forward = Construct([Segment('Universal PCR Primer', NEBNEXT_UNIVERSAL_PRIMER)],
-                        name='E7335S universal forward primer')
-    width = max(n for n in range(1, len(ADAPTER_FIXED) + 1)
-                if revcomp(NEBNEXT_UNIVERSAL_PRIMER[-n:]) in ADAPTER_FIXED)
-    first = PrimerExtension(precursor, forward, width,
-                            'The universal primer pairs with the written cDNA adapter.',
-                            template_mod3=strand.mod3)
-    reverse = Construct([Segment('i7 PCR primer contact arm', TRUSEQ_READ2)],
-                        name='E7335S reverse-primer arm')
-    second = PrimerExtension(first.product(), reverse, len(RT_ARM),
-                             'A first copy through the RT primer exposes the i7 primer contact.')
-    return first, second
+E7335S_FORWARD = Construct([Segment("Universal PCR primer", NEBNEXT_UNIVERSAL_PRIMER,
+                                      inferred=True)], name="E7335S universal forward primer")
+E7335S_REVERSE = Construct([
+    Segment("P7", P7, "p7", inferred=True),
+    Segment("E7335S index family", "N" * 6, "cbc", placeholder=True, inferred=True,
+            feature=feature("artr_i7", "sample_index", "unknown")),
+    Segment("i7 PCR primer contact arm", TRUSEQ_READ2, "r2", inferred=True),
+], name="E7335S indexed reverse primer family")
 
 
 SOURCE_ORDERS={'rt':'AGACGTGTGCTCTTCCGATCTNNNNNNNNNN','adapter':'5′Phos-NNNNNNNNAGATCGGAAGAGCGTCGTGT-3′SpC3'}
@@ -177,35 +170,33 @@ def protocol_graph():
     b.x = free
     b.clean('cdna_precip', 'Source ethanol precipitation and dissolution in water', state=free.state)
     pcrmaster=g.input('pcr_master','ActualNEBNextUltraIIQ5MasterMixcontribution, final1xin40ul; stockvolumeunassigned',K.MOLECULAR);enz=g.product('pcr_enzyme','SameactualQ5masterDNApolymerasecomponent',K.CATALYST);pn=g.product('pcr_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);pb=g.product('pcr_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('pcr_components','Namedactualmastercomponents, nofreshseparateenzyme/NTadditions',S.GENERIC,((pcrmaster,R.TEMPLATE),),(enz,pn,pb),changes_molecule=False)
-    primer_inventory=g.input('pcr_primer_inventory','Actual.5uMIlluminasequencingprimeraggregate supplies; sourceE7335Sisexample, stockcount/packaging/wholeorders/indexvaluesunassembled',K.MOLECULAR)
-    pf=g.product('pcr_forward','ActualPCRforward-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);pr=g.product('pcr_reverse','ActualPCRreverse-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);g.react('pcr_primer_components','Aggregateactualprimersuppliesdecomposedintoforward/reversefunctionalclasses; noprovenpremixornewextraaddition',S.GENERIC,((primer_inventory,R.TEMPLATE),),(pf,pr),changes_molecule=False)
-    contacts = vendor_pcr_extensions(b.x.state)
-    copied = contacts[-1].product().segments
-    reference_duplex = Scene.duplex(copied,
-                                   unpaired=tuple(part.name + "'" for part in copied if part.is_role_token()),
-                                   label='INFERRED — selected E7335S reference duplex')
-    retained_umi = next(segment for segment in b.x.state.strands['cDNA'].segs
-                        if segment.feature is not None and segment.feature.role == 'umi')
-    native_duplex = Scene.duplex(
-        [Segment('Amplified native cDNA window', 'XXXXXXXX', placeholder=True),
-         retained_umi,
-         Segment('Unassigned amplified adapter-side sequence', 'XXXXXXXX', placeholder=True)],
-        label='INFERRED — representative native indexed cDNA class',
-    )
-    native_duplex.note('top', 'The ligation-adapter UMI is retained in the source library readout. '
-                       'The illustrated insert and adapter-side widths are symbolic.')
-    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),state=native_duplex,product='Amplified native library; study primer occupancy unassigned')
-    for title, extension in zip(('Universal primer on the ligated cDNA',
-                                 'i7 arm on its complementary copy'), contacts):
-        g.annotate(DetailView('pcr', 'INFERRED — ' + title,
-                              extension.statement + ' E7335S is a published example; the study primer pair is open.',
-                              state=extension.rows()))
-    g.annotate(DetailView(
-        b.x.id, 'INFERRED — library example using E7335S',
-        'The vendor-derived example copies the carried cDNA if the reported example primers '
-        'were used. The study does not identify the selected primer pair.',
-        state=reference_duplex,
-    ))
+    primer_inventory = g.input(
+        'pcr_primer_inventory', 'Source Illumina PCR primer supply, 0.5 µM; E7335S is the named example',
+        K.MOLECULAR)
+    pf = g.product('pcr_forward', 'Inferred example E7335S universal forward primer',
+                   K.OLIGO, state=E7335S_FORWARD, inferred=True)
+    pr = g.product('pcr_reverse', 'Inferred example E7335S index primer family',
+                   K.OLIGO, state=E7335S_REVERSE, inferred=True)
+    g.react('pcr_primer_components', 'Identify the two primer roles in the source PCR',
+            S.GENERIC, ((primer_inventory, R.TEMPLATE),), (pf, pr), changes_molecule=False)
+    width = max(n for n in range(1, len(ADAPTER_FIXED) + 1)
+                if revcomp(NEBNEXT_UNIVERSAL_PRIMER[-n:]) in ADAPTER_FIXED)
+    geometry = StrandPCRGeometry(
+        b.x.state, (PCRStrandContact("cDNA", pf.id, E7335S_FORWARD, width),),
+        "The named example universal primer pairs with the written cDNA adapter.")
+    first, = geometry.bindings()
+    reciprocal = PrimerExtension(first.product(), E7335S_REVERSE, len(RT_ARM),
+                                 "A first copy through the RT primer exposes the i7 primer contact.")
+    final_library = reciprocal.product("INFERRED ARTR indexed cDNA using the named E7335S example")
+    b.op('pcr', 'Amplify the ligated cDNA with both primer classes', S.PCR,
+         inputs=((pf, R.STRUCTURAL), (pr, R.STRUCTURAL), (enz, R.CATALYST),
+                 (pn, R.STRUCTURAL), (pb, R.CONDITION),
+                 b.cond('pcr_conditions', 'Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),
+         geometry=geometry, state=final_library,
+         product='Amplified library represented using the source-named E7335S example')
+    g.annotate(DetailView('pcr', 'INFERRED — i7 primer on the complementary copy',
+                          reciprocal.statement + ' The selected historical primer pair remains open.',
+                          state=reciprocal.rows()))
     gel = g.input('gel_conditions', 'Source 6% Novex TBE gel, 180–400 bp collection window',
                   K.SELECTION)
     band = g.product('library_selected_band', 'Excised 180–400 bp DNA band',
@@ -228,8 +219,9 @@ def protocol_graph():
     g.discard(spent_gel, 'Outside the recovered sequencing DNA fraction.')
     b.x = recovered
     b.aliquot('loading','Actualsequencingloadingallocation; amountunassigned')
-    lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=b.x.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
-        acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
+    lib=g.product('library','Source ARTR sequencing library shown with inferred E7335S ends',K.LIBRARY,state=b.x.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
+        library=lib.state, primers=(TRUSEQ['R1'],), acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'extract_then_include'},
         deposited_reads=(DepositedReadLayout(
             'SRR23628465', (('Read 1', 86),), 'https://www.ncbi.nlm.nih.gov/sra/SRR23628465',
         ),),
@@ -241,7 +233,7 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('identifier_scope','modelled','adapter_ligate'))
     g.declare_reviewed_scope(REVIEWED_PREPARATION, 'Published PMC10864177 standard ARTR Methods: fixation through washed antibody-localized RTase; prepared fusion stock boundary.')
     g.declare_reviewed_scope(REVIEWED_COPY_CAPTURE, 'Published PMC10864177 standard ARTR Methods: six nucleotide classes, retained RTase, imaging, digestion and preblocked C1 capture; no claim of quantitative yield.')
-    g.declare_reviewed_scope(REVIEWED_LIBRARY, 'Published PMC10864177 standard ARTR Methods: source adapter/ATP/Rnl1, release, all10ul cDNA PCR, gel and actual sequencing contribution. Whole PCR oligos/run layout remain unresolved.')
+    g.declare_reviewed_scope(REVIEWED_LIBRARY, 'Published PMC10864177 standard ARTR Methods: source adapter/ATP/Rnl1, release, all10ul cDNA PCR, gel and actual sequencing contribution. The named E7335S example supports a candidate indexed finish. Study primer pair and acquisition remain unresolved.')
     return g
 
 def selftest():
@@ -261,7 +253,14 @@ def selftest():
     c('PKprecedesRNAdigestion',g.steps['pk'].kind,S.DEPROTEINIZATION)
     c('Releasehasactualresidualbeadfraction','released_bead_residual'in g.terminals,True)
     c('PCRconsumesbothproducedfunctionalprimerclasses',tuple(x.material for x in g.steps['pcr'].inputs[1:3]),('pcr_forward','pcr_reverse'))
-    c('PCRtypedwithunassembledlandinggeometry',g.steps['pcr'].kind,S.PCR)
+    c('The source adapter is the template for the inferred PCR contact',
+      g.steps['pcr'].geometry.template is g.materials['cdna_precip_kept'].state, True)
+    c('The E7335S indexed amplicon is retained to sequencing',
+      g.sequencing['library'].library is g.materials['pcr_product'].state, True)
+    sequencing = g.sequencing['library']
+    read1 = locate(sequencing.library, sequencing.primers[0])
+    c('Candidate Read 1 starts in the adapter UMI',
+      read1 is not None and 'adapter_UMI' in read1.reads_from, True)
     c('PCRuseswhole10ulrecoveredsourcecDNA',g.steps['pcr'].inputs[0].material,'cdna_precip_kept')
     c('Loadingusesselectedaliquotonly',g.steps['load'].inputs[0].material,'loading_selected')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41592-023-02146-w_PMC10864177.xml.txt'
@@ -277,15 +276,16 @@ def selftest():
 
 PAGE_FILE = 'artr_seq.html'
 def render_page():
-    import seqprimers as sp
-    from chemdraw import MolecularState, Workflow, panel, workflow_panel
+    from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_panel
     from page import head
-    from protocol_views import WorkflowSection, assemble_page, deposited_read_layouts
+    from protocol_views import SequencingReadout, SourceRead, WorkflowSection, assemble_page
     from protocol_graph import AnnotationSlot
 
     graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
-    loaded_rows = graph.materials['library'].state.rows()
+    loaded_rows = duplex_rows(
+        plan.library, unpaired=tuple(part.name + "'" for part in plan.library if part.is_role_token())
+    )
     captured = graph.materials['c1_bound']
     workflow = Workflow(MolecularState('Captured biotin-bearing cDNA',
                                        tuple(captured.state.rows())), track_graph=False)
@@ -300,27 +300,13 @@ def render_page():
                    note='This moves the ligated cDNA into the fraction used for amplification.')
     workflow.react('Amplify and recover the selected library band', loaded_rows,
                    name='Indexed cDNA class in the sequenced preparation',
-                   note='The 180–400 bp gel fraction supplies the library. Study primer occupancy remains open.')
+                   note='The two checked candidate primer contacts add P5 and P7. The 180–400 bp gel fraction supplies the library.')
     return assemble_page(graph, [
         head('ARTR-seq'),
         '<main class="wrap" data-protocol-complete="true"><h1>ARTR-seq</h1>',
         '<p>Profile RNA near PTBP1 in fixed HepG2 cells. Antibody-localized reverse '
         'transcription can also copy indirectly associated transcripts. '
         '<a href="https://doi.org/10.1038/s41592-023-02146-w">Published ARTR-seq</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec(
-            'Read 1', 'unassigned', 'RNA-derived cDNA and adapter-borne 8-nt UMI',
-            plan.read_uses['Read 1'],
-        ),), 'The HepG2/PTBP1 replicate was deposited as a single NextSeq 550 read. The run mask, '
-             'primer landing and exact UMI position remain unassigned.'),
-        panel(loaded_rows, caption='INFERRED — the loaded class preserves the adapter UMI. '
-                                   'The surrounding widths and full strand order remain open.'),
-        '<p>The RT primer’s ten random bases serve priming. Processing moves the adapter-borne '
-        'eight-base UMI to the read name and trims four further bases from the adapter-free 3′ end.</p>',
-        AnnotationSlot.SEQUENCING,
-        '<details><summary>Stored read length for the standard HepG2 replicate</summary>',
-        deposited_read_layouts(plan),
-        '</details>',
         '<h2>Retained molecular route</h2>',
         '<p>The opening cDNA is copied near PTBP1 using biotin-bearing nucleotides and '
         'recovered through affinity capture.</p>',
@@ -336,6 +322,16 @@ def render_page():
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
+        SequencingReadout(
+            "library", caption="INFERRED ARTR-seq library using the source-named E7335S example",
+            note="The standard HepG2/PTBP1 replicate is deposited as a single NextSeq 550 read. The "
+                 "candidate Read 1 contact enters the adapter-borne 8-nt UMI and RNA-derived cDNA. "
+                 "The RT primer's ten random bases serve priming. Processing moves the UMI to the "
+                 "read name and trims four further bases from the adapter-free 3′ end.",
+            reads=(SourceRead("Read 1", "unassigned", "Adapter-borne UMI and RNA-derived cDNA",
+                              plan.read_uses["Read 1"]),),
+        ),
+        AnnotationSlot.SEQUENCING,
         '<p class="research-notes"><a href="01_artr-seq.html">Research notes</a></p></main>',
     ], collapse_detail_views=True)
 

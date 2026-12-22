@@ -17,8 +17,10 @@ CAVEAT=("Provenance: reaction conditions and oligos follow the published Science
         "fig. S1A, NB50 with its six phase splints). Only NB50 splints are printed; the model derives the splint "
         "families of the other TeloTags from their printed strands so that each duplex pairs, and draws NB50. "
         "Published discrepancies: " + "; ".join(M.PUBLISHED_DISCREPANCIES) + ". "
-        "INFERRED — the ONT reference illustrates a compatible dA/dT contact. "
-        "The actual historical SQK-LSK110 motor tip and full assembly remain open. "
+        "INFERRED — the sequencing-adapter DNA is drawn from the adapter strands that ONT prints in its "
+        "Chemistry Technical Document (CHTD_500 rev AV, section 15) for current kits; the study used SQK-LSK110 "
+        "AMX-F, whose strands ONT does not print separately. Its 3′ dT pairs the end-prep 3′ dA. ONT does not "
+        "disclose the motor protein or how it is loaded on the adapter. "
         "Model correction: earlier versions took conditions and splint rows from the superseded bioRxiv v2 preprint "
         "(internal enzymes ClaI/AsiSI/PmeI/BamHI, release by PvuI/PacI/EcoRI, kit SQK-LSK114); the published "
         "Methods specify ClaI, PvuI and SQK-LSK110. Fig. S5 additionally compares AsiSI/PvuI and BamHI/EcoRI "
@@ -39,8 +41,8 @@ def retained_route(graph):
                 note="The PvuI cut leaves the biotin-bearing remnant on the beads.")
     route.react("Prepare the released ends and attach the sequencing adapter",
                 states["loaded_library"].state.rows(), name="Recovered telomere sequencing library",
-                note="The reference supports a conditional local dA/dT contact. "
-                     "The exact occupied motor-bearing end remains unassigned.")
+                note="INFERRED — ONT adapter strands from the ONT Chemistry Technical Document; "
+                     "its 3′ dT pairs the added 3′ dA.")
     return workflow_panel(route, cls="long")
 
 
@@ -58,9 +60,9 @@ def render():
                          "Variable-length DNA read for telomere repeat length and terminal TeloTag",
                          "extract_then_include"),
         ], "The published SQK-LSK110 run uses MinION R9.4.1. Demultiplexing looks "
-           "for the 24-base TeloTag barcode near a read end. The occupied motor-bearing "
-           "strand and first translocated bases remain open."),
-        panel(library.state.rows(), caption="Representative released NB50-tagged human telomere with unresolved motor entry"),
+           "for the 24-base TeloTag barcode near a read end. ONT does not disclose the motor "
+           "protein, so which adapter strand enters the pore first is not published."),
+        panel(library.state.rows(), caption="INFERRED — representative NB50-tagged human telomere with the ONT adapter DNA (CHTD section 15); motor protein not shown"),
         '<p>Length is measured between the subtelomere boundary and the TeloTag. A terminal '
         '24-base tag match identifies the sample. Adjacent subtelomeric sequence supports '
         'chromosome-end assignment when the alignment is informative.</p>',
@@ -72,7 +74,7 @@ def render():
         retained_route(graph),
         '<details><summary>Full restriction, TeloTag capture, released fractions and flow-cell loading</summary>',
         WorkflowSection("Complete molecular preparation"), '</details>',
-        '<details><summary>Oligo orders, published discrepancies and conditional motor contacts</summary>',
+        '<details><summary>Oligo orders, published discrepancies and ONT adapter contact</summary>',
         info(M.SOURCE),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
         f'<div class="caveat">{CAVEAT}</div><seq>',

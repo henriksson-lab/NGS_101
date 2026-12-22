@@ -43,29 +43,32 @@ The model follows this inherited capture chemistry without assigning its 2008 re
 volumes to the 2016 experiment.
 
 🟢 Captured RNA is DNase-treated (2 units Turbo DNase) and passed to the strand-specific
-NuGEN kit. The reaction graph carries this as its own digestion step between DTT release
-and the kit's reverse transcription; no separate cleanup is printed before the kit.
+NuGEN kit. The Science supplement does not detail the handoff. Coauthor Michel’s
+2016 dissertation supplies this step in its K562 and Jurkat TT-seq method.
+After inactivating DNase, the method pellets the inactivation reagent and
+passes the clarified RNA to library preparation. It concentrates the RNA only
+when the input volume exceeds the kit requirement. The volume adjustment
+for the selected library is unassigned.
+[Michel dissertation, pp. 38–39, §2.2.3.6](https://edoc.ub.uni-muenchen.de/19932/13/Michel_Margaux.pdf#page=38)
 
-🟡 The supplement does not print the NuGEN adapter oligos. The public page therefore marks its
-standard Illumina-compatible final construct and primer landing sites as inferred. The six-base
-single-index and paired-end run structure itself is directly reported.
+🟡 The kit-family model carries the retained cDNA and both adapter regions into the
+sequencing view. Their exact sequences and primer contacts remain open. The
+paired-end reads and separate six-base barcode read are directly reported.
 
 ## 4. Read layout
 
 - Read 1: 50 bases of strand-specific cDNA.
-- Index 1: six barcode bases.
+- Sample barcode: a separate six-base read, with physical index register open.
 - Read 2: 50 bases from the opposite cDNA end.
-- No Index 2 read is reported for the defining experiment.
 
 ## 5. Open evidence boundary
 
-The exact discontinued Ovation Human Blood RNA-seq adapter and index-primer sequences
-remain unresolved because its relevant original kit guide was unavailable in this audit.
-The inferred Illumina geometry is not an assertion about those historical kit oligos;
-in particular its single dA junction base is a TruSeq-style placeholder needed for the
-standard TruSeq Read 2 / Index 1 landing, not an A-tailing step printed by any inspected
-source. The strand read by Read 1 and which index read (i7) carries the six-base barcode
-are likewise not stated in the supplement's processing section.
+The exact discontinued Ovation Human Blood RNA-seq adapter and PCR primer orders
+remain open. The historical instructions for the 0337-32 and 0338-32 kit
+variants did not surface through the publisher, manufacturer and distributor
+routes checked here. The original paper gives the library-kit family and the
+read lengths. The strand read by Read 1 and the physical register carrying
+the six-base barcode remain open.
 
 The 2026-10-17 capped pass (round 21) re-read supplement Materials and Methods lines
 21–49 and the original article p.1 lines 88–103, and checked Dölken 2008 Methods for
@@ -85,9 +88,8 @@ processing (printed pp2–3; text lines21–49). Ran the full bundle primer scra
 its reporter-assay/termination-primer hits do not identify the commercial sequencing
 adapters. Existing source-scoped chemistry agrees with this supplied original.
 The typed sequencing plan now carries the source50/6/50 run lengths as structured
-data, instead of leaving those values only in prose. The inferred NuGEN-compatible
-adapter shell is still explicitly inferred; the supplied documents do not establish
-its exact historical kit sequences. This is a bounded check, not an accepted absence audit.
+data. The supplied documents support the run layout and leave the historical
+kit sequences open. This was a bounded source check.
 
 
 ## NuGEN PCR substrate follow-up, 2026-12-03
@@ -103,7 +105,7 @@ strand carrying both adapter regions.
 The commercial strand-selection step and its single-stranded PCR substrate
 are inferred for TT-seq from those kit-family sources. The specific historical
 manual, stock primer sequences, exact termini and first-cycle landing remain
-unresolved. The final Illumina-compatible panel represents inferred run geometry.
+unresolved. The native readout shows the retained cDNA and the reported reads.
 
 The published supplementary RNA-seq Methods add the labelled and
 unlabelled ERCC controls during TRIzol extraction. Purified total RNA is
@@ -140,16 +142,31 @@ The cited Dölken method denatures and cools the RNA before incubating it with
 and room-temperature washes. Dölken collects the first two washes for a
 separate unbound-RNA preparation. The TT-seq source identifies its total-RNA
 comparator as a separate portion. Its use of the column wash fraction remains
-open. Two DTT elutions release the labelled RNA by reducing the
-biotin–RNA disulfide linkage. The eluates proceed to MinElute cleanup, and the
-fate of the beads and any material still bound to them remains open.
+open. The first DTT elution releases labelled RNA by reducing the
+biotin–RNA disulfide linkage. The remaining column material goes through
+a second elution five minutes later. Both eluates feed MinElute cleanup in the
+cited Dölken procedure. Michel’s shared K562 and Jurkat TT-seq method
+describes an AMPure XP cleanup of the eluates. The displayed route follows
+the published citation.
+The source leaves any pooling before cleanup and the fate of material still
+on the beads open.
 [Dölken et al., Biotinylation and purification of 4sU-labeled RNA](https://doi.org/10.1261/rna.1136108)
 
-🟡 The NuGEN kit-family patent Example 4 quantifies the amplified library before flow-cell application, so the schematic shows a conditional separate QC allocation. The published TT-seq supplement names HiSeq 1500. Historical quantification method and aliquot volume remain unresolved.
+Michel’s TT-seq method checks concentration with Qubit dsDNA BR from PCR
+cycle 13 onward. Concentrations are measured after each late cycle and PCR
+is stopped after the stated doubling criterion is met across the samples.
+The schematic keeps the measured aliquot separate from the retained PCR
+product that supplies HiSeq 1500. The final cycle number and aliquot
+volume for the selected library remain unresolved.
+[Michel dissertation, pp. 38–39, §2.2.3.6](https://edoc.ub.uni-muenchen.de/19932/13/Michel_Margaux.pdf#page=38)
 
 ### Checkpoint 3920 source follow-up
 
-The two selected K562 TT-seq replicates, GSM1967863 and GSM1967864, each have three paired HiSeq 1500 runs. SRR2981115–SRR2981118 average 50 deposited bases per spot and SRR5243202–SRR5243203 average 100. The nominal 50/6/50 run mask follows the published supplement. The archive fields leave the exact per-arm lengths and any processing difference open. [Official NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE75792)
+The original SRA experiment packages for K562 replicates GSM1967863 and GSM1967864 identify two original paired FASTQ submissions, SRR5243202 and SRR5243203. Each has two fixed 50-base stored mates. The filenames carry `AAGCCT` and `GTCGTA`, respectively. The 50/6/50 recipe comes from the paper. The matching size and distinct six-base labels support interpreting these words as the sample barcodes. Their physical adapter registers, orientation and the exact installed adaptor and primer sequences remain open. [Replicate 1 original metadata](https://www.ncbi.nlm.nih.gov/sra/SRR5243202) · [Replicate 2 original metadata](https://www.ncbi.nlm.nih.gov/sra/SRR5243203)
+
+The four earlier entries SRR2981115–SRR2981118 report 50 bases per spot and share the spot count of their respective paired submissions. SRR2981116 explicitly records no bases in its first field and 50 bases in the second. The other three earlier entries leave per-mate statistics open. Their inventory contains no separately named original mate files. This is an archive distinction between entries for the same two experiments.
+
+The separate NuGEN Ovation RRBS Methyl-Seq manual, M01394 v6, also uses those words for barcodes 7 and 8. The RRBS table verifies reuse of the labels and leaves the TT-seq stock and molecular structure open. The historical Human Blood RNA-Seq guide M01345 v5 remains request 210. [NuGEN RRBS manual, Table 11](https://www.syntezza.com/wp-content/uploads/2020/02/M01394_v6_User_Guide__Ovation_RRBS_Methyl-Seq_System_1285.pdf#page=38)
 
 The Encore Whole Blood reference fills in the ligated adaptor regions before
 degrading the marked second strand. The TT-seq model shows this as a separate
@@ -159,9 +176,8 @@ and exact ligation contacts remain open.
 
 After the kit-family depletion steps, the eligible PCR class retains
 the previously modeled adaptor-bearing cDNA. That material continues
-through quantification and acquisition. The full Illumina layout is
-an independent reference, with native primer contacts and the precise
-copied sequence still unassigned.
+through quantification and acquisition. Native primer contacts and the precise
+copied sequence still remain open.
 
 The extraction shows a 21-base internal RNA window from the unlabelled
 ERCC-00145 spike-in. The provider ERCC92 FASTA record DQ875386 and the
@@ -169,3 +185,49 @@ reverse primer for Spike 5 in Michel's Table 6 agree on this interval.
 The displayed control is a physically added RNA population. Its ends
 and recovery remain unassigned.
 [ERCC92 FASTA mirror](https://github.com/DeplanckeLab/SmartSeq2/blob/master/ERCC92.fa) · [Michel thesis](https://edoc.ub.uni-muenchen.de/19932/13/Michel_Margaux.pdf)
+
+
+## Original TT-seq library boundaries
+
+The Science supplementary Methods (pp. 2–3) define the K562 route and HiSeq
+1500 acquisition. They give 50 bases from each cDNA end and a separate
+six-base barcode read. The open readout follows the capture and commercial
+library workflow and draws the same eligible cDNA duplex followed through
+PCR and loading. It leaves the adapter bases and physical register of
+the barcode open.
+
+NuGEN's Example 4 uses the Encore Whole Blood family for strand marking,
+adaptor fill-in, probe-dependent adaptor cleavage and enrichment PCR.
+The exact sequences elsewhere in the patent belong to its other worked
+examples with custom oligos or different kits. They do not assign
+the original TT-seq ends.
+[NuGEN patent application, Example 4](https://patents.google.com/patent/US20150299767A1/en)
+
+Frühauf's separate Drosophila DTA experiment names kit numbers 0337 and
+0338 and gives cDNA shearing before the downstream library chemistry. It
+also specifies a Drosophila-specific replacement for SS5 and a HiSeq 2500.
+This supports the kit-family step order in the diagram. TT-seq's earlier
+RNA shearing before capture is directly stated for the K562 samples.
+The cDNA shearing instrument, conditions and depletion-probe set for
+those samples remain open.
+[Frühauf dissertation, Table 9 and §6.5.3](https://edoc.ub.uni-muenchen.de/19272/1/Fruehauf_Katja.pdf#page=37)
+
+NuGEN’s March 2016 product catalogue and December 2016 manuals index link
+the M01345 v5 guide for 0337-32 and 0338-32 under two filenames. The
+exact PDF remains unavailable. The study does not report the particular
+kit variant or guide revision. Both physical library ends and the
+six-base barcode’s position remain open. No public reads were sampled
+while the cited kit instructions remain open.
+[Archived March product catalogue](https://web.archive.org/web/20160326234046id_/http://www.nugen.com:80/products/ngs/ovation-human-blood-rna-seq-library-systems) · [Archived December manuals index](https://web.archive.org/web/20161207223719id_/http://www.nugen.com:80/support/user-manuals)
+
+## Generic P5/P7 ends (2026-12-20)
+
+Under the 2026-12-20 standard-chemistry rule, the amplified library is drawn with the generic
+Illumina flow-cell ends that every Illumina library carries: P5 (`{{= illumina.P5[:25] }}`)
+and the P7 complement (`{{= illumina.P7_RC }}`), with the NuGEN Ovation Human Blood kit named. 🟡 The
+NuGEN adaptor interiors, the PCR primer orders, the sequencing-primer sites and which insert
+end faces P5 remain open; old NuGEN product URLs return 404. Request #210 was withdrawn.
+
+## 2026-12-20 unresolved-primer pass
+
+No new bases. The study cites only the NuGEN Ovation Human Blood RNA-Seq kit (0337/0338); the NuGEN adaptor, InDA-C probe/adaptor-site, PCR-primer and barcode-read sequences are not printed in the supplement, the NuGEN 2016 catalogue page, the RRBS M01394 comparator or patent US20150299767A1 Example 4 as recorded here. The kit guide M01345 v5 remains unretrieved (manual request 210), so no standard-chemistry inference is made for the adaptor interiors beyond the generic P5/P7 ends. Page labels now name the missing disclosure instead of 'unresolved/open'.

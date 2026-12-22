@@ -3,11 +3,13 @@ from dataclasses import replace
 
 from chemdraw import Construct,Scene,Segment,complement_segments,oligo,revcomp,feature
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule,role
 import seqprimers as sp
+import illumina as il
+import re
 from endprep import repair_and_dA_tail,dA_tailed_scene
 seg=Segment
 GAT27 = "GTGAGTGATGGTTGAGGATGTGTGGAG"
@@ -42,20 +44,80 @@ CAVEAT = (
     "The 3NGAT24 view checks the common 24-base footprint for both roles of one primer pool. "
     "The degenerate 5′ bases and the native TruSeq adapter/index species remain unassigned."
 )
-FINAL_LIBRARY=Construct([role("TruSeq-family left end; physical species unassigned",inferred=True),role("sheared MATQ amplified cDNA"),role("TruSeq-family opposite end/index architecture unassigned",inferred=True,molecular_feature=feature("matq_sample_index","sample_index","unknown"))],name="MATQ source-limited TruSeq endpoint")
-SEQ_PRIMERS=()
-FINAL_CAPTION="INFERRED library ends — historical TruSeq endpoint roles; native primer/adapter geometry and index widths remain unassigned."
-SEQUENCING_INTRO="Prior defining OnlineMethods review records NextSeq5002×75; published SupplementaryFig21 says85×2. The graph selects2×75 without merging the alternatives."
-SEQUENCING_ENDING=SEQUENCING_INTRO
-SEQUENCING_UNAVAILABLE="Physical sequencing primers and acquired index reads remain unassigned."
-READ_LENGTHS={"Read 1":75,"Read 2":75}
-READ_SPECS=(
-    sp.read_spec("Read 1",75,"MATQ cDNA; physical primer site and exact entry unassigned","include"),
-    sp.read_spec("Read 2",75,"Opposite cDNA end; physical primer site unassigned","include"),
-    sp.read_spec("Index 1 (i7)","unassigned","Index acquisition and cycles unassigned","undetermined"),
-    sp.read_spec("Index 2 (i5)","unassigned","Index acquisition and cycles unassigned","undetermined"),
+TRUSEQ_SOURCE = (
+    "Sheng et al., Online Methods, Library preparation and sequencing; "
+    "Illumina Adapter Sequences #1000000002694 v00 pp. 15–17, shared TruSeq LT/HT intervals."
 )
-READ_SPECS_NOTE="Selected prior defining2×75 run; SupplementaryFig21 85×2 remains a separate claim. Unknown index acquisition is not a negative acquisition finding."
+TRUSEQ_GUIDE_URL = ("https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/"
+                    "illumina-adapter-sequences_1000000002694-00.pdf")
+# LT shares the terminal ACAC of P5 with Read 1. HT inserts the i5
+# interval before the complete Read 1 arm. The first 25 P5 bases are shared.
+SHARED_P5 = il.TRUSEQ_P5_FULL.removesuffix(il.TRUSEQ_READ1)
+P5_CONTACT = Construct((seg("Common P5 contact window", SHARED_P5, "p5", inferred=True),),
+                       name="Inferred P5 common annealing window")
+P7_CONTACT = Construct((seg("Common P7 contact window", il.P7, "p7", inferred=True),),
+                       name="Inferred P7 common annealing window")
+SEQ_PRIMERS = (
+    sp.custom("Read 1", "Inferred common TruSeq Read 1 contact", il.TRUSEQ_READ1, TRUSEQ_SOURCE),
+    sp.custom("Read 2", "Inferred common TruSeq Read 2 contact", il.TRUSEQ_READ2, TRUSEQ_SOURCE),
+)
+READ_LENGTHS = {"Read 1": 75, "Read 2": 75}
+SEQUENCING_UNAVAILABLE = (
+    "The pictured contacts and fixed terminal bases are inferred from the shared HT/LT arms. "
+    "Adapter variant, index sizes and sequences, index reads and study-loaded primer orders "
+    "remain unassigned. The UMI originates during second-strand synthesis. Its placement in "
+    "acquired reads after conversion and shearing remains unassigned."
+)
+
+
+def truseq_arms():
+    r1_fork, r1_stem, tail = il.TRUSEQ_READ1[:-13], il.TRUSEQ_READ1[-13:-1], il.TRUSEQ_READ1[-1]
+    r2_stem, r2_fork = il.INDEX1_PRIMER[:12], il.INDEX1_PRIMER[12:]
+    if tail != "T" or revcomp(r1_stem) != r2_stem:
+        raise ValueError("The reference TruSeq adapter arms must form the shared 12-bp stem and dT tail")
+    return (
+        [
+            *P5_CONTACT.segments,
+            role("HT ACAC and i5 interval; absent in LT", inferred=True),
+            seg("Read 1 fork", r1_fork, "r1", inferred=True),
+            seg("Read 1 stem", r1_stem, "r1", inferred=True),
+            seg("Adapter dT", tail, inferred=True),
+        ],
+        [
+            seg("Indexed-side stem", r2_stem, "r2", inferred=True),
+            seg("Indexed-side fork", r2_fork, "r2", inferred=True),
+            role("Variable i7 region", inferred=True,
+                 molecular_feature=feature("matq_sample_index", "sample_index", "unknown")),
+            seg("P7 complement", il.P7_RC, "p7", inferred=True),
+        ],
+    )
+
+
+def forked_adapter_scene():
+    left, right = truseq_arms()
+    scene = Scene()
+    scene.strand("Universal arm", left, label="Shared TruSeq dT arm")
+    scene.anneal("Indexed arm", right, to="Universal arm", pair=(right[0].name, left[-2].name),
+                 unpaired=tuple(part.name for part in right[1:]), label="Shared indexed arm")
+    scene.overhang("Universal arm", left[-1].name, polarity="3-prime", owner="adapter")
+    return scene
+
+
+def ligated_truseq_scene(tailed: Scene) -> Scene:
+    left, right = truseq_arms()
+    top = [*left, *tailed.strands["top"].segs, *right]
+    bottom = [*left, *tailed.strands["bottom"].segs, *right]
+    scene = Scene()
+    scene.strand("selected ligated strand", top, label="Inferred TruSeq-ligated cDNA")
+    scene.anneal("opposite ligated strand", bottom, to="selected ligated strand",
+                 pair=(tailed.strands["bottom"].segs[0].name, tailed.strands["top"].segs[0].name),
+                 unpaired=tuple(part.name for part in (*left[:-2], *right[1:])))
+    for strand, parts in (("selected ligated strand", tailed.strands["top"].segs),
+                          ("opposite ligated strand", tailed.strands["bottom"].segs)):
+        scene.junction(strand, left[-1].name, parts[0].name, text="Adapter dT-to-cDNA seal")
+        scene.junction(strand, parts[-1].name, right[0].name, text="cDNA dA-to-adapter seal")
+    return scene
+
 
 def oligos():
     yield oligo("GAT27dT", [seg("GAT27", GAT27, "tso"),
@@ -248,9 +310,23 @@ def protocol_graph():
     amplified=g.product("amplified","purified converted MATQ cDNA",MaterialKind.MOLECULAR,state=converted.state)
     cwater=g.product("conversion_waste","AMPure supernatant/washes",MaterialKind.WASTE)
     g.react("conversion_cleanup","Purify converted cDNA",StepKind.CLEANUP,((converted,InputRole.TEMPLATE),(cb,InputRole.SELECTION)),(amplified,cwater),changes_molecule=False);g.discard(cwater,"source1.2×bead cleanup")
-    shear=g.input("shear_condition","CovarisS220~200bp;prior defining OnlineMethods scope retained",MaterialKind.CONDITION)
-    fragments=g.product("fragments","sheared cDNA fragments",MaterialKind.MOLECULAR,state=molecule("fragment target population",(role("sheared MATQ cDNA; inherited handle classes not retained whole"),)))
-    g.react("shear","Shear converted amplicons",StepKind.FRAGMENTATION,((amplified,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragments,))
+    finishing_source = "Sheng et al., Nature Methods 2017, Online Methods: Library preparation and sequencing"
+    shear_input = g.product("shear_input", "Selected 500 ng converted cDNA",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    shear_reserve = g.product("shear_reserve", "Remaining converted cDNA from the 500 ng allocation",
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    g.react("select_shear_input", "Allocate 500 ng converted cDNA to library preparation",
+            StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (shear_input, shear_reserve),
+            changes_molecule=False, source=finishing_source)
+    g.mark_terminal(Terminal(shear_reserve.id, Disposition.UNRESOLVED,
+                             "The Methods do not assign an onward route for any remainder."))
+    shear = g.input("shear_condition", "Covaris S220 shearing to about 200 bp", MaterialKind.CONDITION)
+    fragments = g.product("fragments", "sheared cDNA fragments", MaterialKind.MOLECULAR,
+                          state=molecule("fragment target population",
+                                         (role("sheared MATQ cDNA; inherited handles may be fragmented"),)))
+    g.react("shear", "Shear converted amplicons", StepKind.FRAGMENTATION,
+            ((shear_input, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
+            (fragments,), source=finishing_source)
     er = g.input("end_repair_mix", "NEBNext End Repair Module", MaterialKind.CATALYST)
     insert = Segment("sheared MATQ cDNA", "XXXX", placeholder=True)
     repaired = g.product("repaired", "blunt, end-repaired fragments",
@@ -283,29 +359,11 @@ def protocol_graph():
                         state=dA_tailed_scene(repair_and_dA_tail(Construct((insert,)))))
     g.react("da_tail", "dA-tail the size-selected fragments", StepKind.TAILING,
             ((selected, InputRole.TEMPLATE), (k, InputRole.CATALYST)), (tailed2,))
-    core = Segment("TruSeq adapter duplex window", "XXXX", placeholder=True)
-    opposite_core = complement_segments([core])[0]
-    dt = Segment("TruSeq 3′ dT", "T")
-    adapter_view = Scene()
-    adapter_view.strand("adapter strand", (core, dt), label="TruSeq ligating end")
-    adapter_view.anneal("opposite adapter strand", (opposite_core,), to="adapter strand",
-                        pair=(opposite_core.name, core.name))
-    adapter_view.overhang("adapter strand", dt.name, polarity="3-prime", owner="adapter")
-    adapter = g.input("illumina_adapter", "historical TruSeq adapter; selected species unassigned",
-                      MaterialKind.ADAPTER, state=adapter_view)
+    adapter = g.input("illumina_adapter", "historical TruSeq adapters (shared LT/HT view)",
+                      MaterialKind.ADAPTER, state=forked_adapter_scene(), inferred=True,
+                      source=TRUSEQ_SOURCE)
     ligase = g.input("adapter_ligase", "T4 DNA Quick Ligase", MaterialKind.CATALYST)
-
-    joined = Scene()
-    joined.strand("selected ligated strand", (core, dt, insert),
-                  label="INFERRED — selected adapter-to-cDNA seal")
-    joined.anneal("opposite adapter strand", (opposite_core,), to="selected ligated strand",
-                  pair=(opposite_core.name, core.name))
-    opposite_insert = complement_segments([insert])[0]
-    da = Segment("cDNA 3′ dA", "A")
-    joined.anneal("opposite cDNA strand", (opposite_insert, da), to="selected ligated strand",
-                  pair=(da.name, dt.name))
-    joined.junction("selected ligated strand", dt.name, insert.name,
-                    text="Selected adapter dT-to-cDNA junction")
+    joined = ligated_truseq_scene(tailed2.state)
     ligated = g.product("ligated", "adapter-ligated fragments", MaterialKind.MOLECULAR,
                         state=joined, inferred=True, source=SOURCE)
     g.react("ligate_adapter", "Ligate source-named TruSeq adapters", StepKind.LIGATION,
@@ -314,7 +372,8 @@ def protocol_graph():
                 "cohesive", tailed2.state, adapter.state,
                 statement="The published Methods specify dA-tailing and TruSeq adapters. "
                           "The period TruSeq guide documents the complementary adapter 3′ dT. "
-                          "The selected seal is inferred; the opposite backbone and full oligos remain open."))
+                          "The inferred duplex and seals use sequences shared by the period "
+                          "LT and HT adapter families. Index-bearing intervals remain unresolved."))
     cleanup_beads = g.input("ligation_beads", "1× AMPure beads", MaterialKind.SELECTION)
     cleanup_source = "Sheng et al., Online Methods, Library preparation and sequencing"
     bead_bound = g.product("ligation_bead_bound", "Adapter-ligated DNA retained on AMPure beads",
@@ -332,8 +391,10 @@ def protocol_graph():
             (cleaned_ligation,), changes_molecule=False, source=cleanup_source)
     g.declare_reviewed_scope((elution_water.id, "elute_cleaned_ligation"), cleanup_source)
     primer_mix = g.input("library_primer_mix", "Source TruSeq PCR primer mix", MaterialKind.MOLECULAR)
-    f = g.product("library_forward", "First binding role in the supplied primer mix", MaterialKind.OLIGO)
-    r = g.product("library_reverse", "Opposite binding role in the same supplied primer mix", MaterialKind.OLIGO)
+    f = g.product("library_forward", "Shared P5 contact window of the supplied mix",
+                  MaterialKind.OLIGO, state=P5_CONTACT, inferred=True, source=TRUSEQ_SOURCE)
+    r = g.product("library_reverse", "Shared P7 contact window of the supplied mix",
+                  MaterialKind.OLIGO, state=P7_CONTACT, inferred=True, source=TRUSEQ_SOURCE)
     g.react("library_primer_inventory", "Represent the two primer roles in the same TruSeq stock",
             StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (f, r), changes_molecule=False)
     g.declare_reviewed_scope(("library_primer_mix", "library_primer_inventory"),
@@ -350,20 +411,32 @@ def protocol_graph():
                              "The source does not assign a downstream use."))
     pol = g.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
     water = g.input("library_pcr_water", "PCR-grade water added to the library PCR", MaterialKind.CONDITION)
-    retained = Construct(pcr_input.state.strands["selected ligated strand"].segs)
-    retained_insert = retained.slice(insert.name, insert.name)
-    copied_library = Construct((FINAL_LIBRARY.segments[0], *retained_insert,
-                                FINAL_LIBRARY.segments[-1]), name=FINAL_LIBRARY.name)
+    contacts = StrandPCRGeometry(
+        pcr_input.state,
+        (PCRStrandContact("selected ligated strand", r.id, P7_CONTACT, len(P7_CONTACT)),),
+        "The common P7 window supports extension on the indexed arm of a ligated strand. "
+        "Only shared contact sequence is assigned.",
+    )
+    first_copy, = contacts.bindings()
+    reciprocal = PrimerExtension(
+        first_copy.product("Inferred P7-side PCR daughter"), P5_CONTACT, len(P5_CONTACT),
+        "The subsequent P5 window can pair to the copied shared outer arm of that daughter.",
+    )
+    copied = reciprocal.product()
+    copied_library = Construct(
+        tuple(replace(part, name=re.sub(r"^(?:(?:5′|site) / )+", "", part.name).rstrip("'"),
+                      top=part.top.upper() if part.placeholder else part.top)
+              for part in copied), name="MATQ library with shared TruSeq ends",
+    )
     amplified = g.product("amplified_library", "Library PCR products before bead cleanup",
                           MaterialKind.MOLECULAR, state=copied_library, inferred=True)
     g.react("library_pcr", "INFERRED ends — amplify the sequencing library for five cycles", StepKind.PCR,
             ((pcr_input, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST), (water, InputRole.CONDITION)), (amplified,),
-            source=pcr_source, geometry=PCRGeometry.unavailable(
-                pcr_input.state, reason="The recovered adapter-ligated fragment enters PCR, and "
-                                        "the Online Methods name the TruSeq family. The HT or LT "
-                                        "assignment and retained primer-facing strands remain open."))
-    lib = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=amplified.state)
+            source=TRUSEQ_SOURCE, geometry=contacts)
+    g.annotate(DetailView("library_pcr", "Reciprocal P5-side contact on the inferred PCR daughter",
+                          reciprocal.statement, state=reciprocal))
+    lib = g.product("library", copied_library.name, MaterialKind.LIBRARY, state=amplified.state)
     pcr_beads = g.input("library_pcr_cleanup_beads", "1× AMPure beads", MaterialKind.SELECTION)
     pcr_waste = g.product("library_pcr_cleanup_waste", "Material removed by final AMPure cleanup",
                           MaterialKind.WASTE)
@@ -373,7 +446,34 @@ def protocol_graph():
     g.discard(pcr_waste, "Removed physically during the final cleanup.")
     g.declare_reviewed_scope(("allocate_library_pcr", water.id, pcr_beads.id, "library_pcr_cleanup"),
                              pcr_source)
-    g.sequence(lib,SequencingPlan(library=lib.state,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
+    qc_aliquot = g.product("quantification_aliquot", "Small analytical library aliquot", MaterialKind.QC)
+    library_for_pool = g.product("library_for_pool", "Purified library retained for pooling",
+                                MaterialKind.LIBRARY, state=lib.state)
+    g.react("allocate_quantification", "Reserve an aliquot for library quantification",
+            StepKind.SPLIT, ((lib, InputRole.TEMPLATE),), (qc_aliquot, library_for_pool),
+            changes_molecule=False, source=finishing_source)
+    quantification = g.input("kapa_library_quantification", "KAPA Library Quantification Kit",
+                             MaterialKind.MOLECULAR, source=finishing_source)
+    assay = g.product("quantification_readout", "Analyzed KAPA quantification sample", MaterialKind.QC)
+    concentration = g.product("library_concentration", "Measured library concentration",
+                              MaterialKind.CONDITION)
+    g.react("quantify_library", "Determine library concentration before pooling",
+            StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (quantification, InputRole.STRUCTURAL)),
+            (assay, concentration), changes_molecule=False, source=finishing_source)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, "Independent library quantification reaction."))
+    other_libraries = g.input("other_indexed_libraries", "Other libraries in the reported pool",
+                              MaterialKind.LIBRARY, source=finishing_source)
+    sequencing_pool = g.product("sequencing_pool", "Pooled library, represented by one MATQ fragment",
+                                MaterialKind.LIBRARY, state=lib.state)
+    g.react("pool_libraries", "Pool the quantified indexing libraries",
+            StepKind.POOL, ((library_for_pool, InputRole.TEMPLATE),
+                            (other_libraries, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+            (sequencing_pool,), changes_molecule=False, source=finishing_source)
+    g.declare_reviewed_scope(("select_shear_input", quantification.id, "allocate_quantification",
+                              "quantify_library", other_libraries.id, "pool_libraries", sequencing_pool.id), finishing_source)
+    g.sequence(sequencing_pool, SequencingPlan(library=sequencing_pool.state, primers=SEQ_PRIMERS,
+                                   acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
+                                   limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy("library","Source run alternatives remain unresolved",(SourceClaim("Prior defining OnlineMethods cost paragraph","NextSeq5002×75 midoutput kit"),SourceClaim("Published SupplementaryFig21","paired85×2 bases")),"Select2×75; keep85×2 as separate source claim.","Existing article/facet source review retained; Supplementary figure source inspected in this round.","Exact relation between those statements remains unassigned."))
     g.annotate(SourceDiscrepancy(
         "wta", "Published GAT27 amplification programs differ",

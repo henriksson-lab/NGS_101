@@ -11,6 +11,7 @@ from page import head, info
 from protocol_graph import (
     AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
     StepKind as S, SourceItem, Terminal, Disposition, SequencingPlan,
+    SourceClaim, SourceCoverage, SourceDiscrepancy,
 )
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -171,24 +172,24 @@ def protocol_graph():
   g.react(key,label,kind,ins+list(extra),(y,),**kw);x=y
  def c(key,text):return(key,text,K.CONDITION,R.CONDITION)
  def e(key,text):return(key,text,K.CATALYST,R.CATALYST)
- def clean(key,label):
+ def clean(key,label,cond=None):
   nonlocal x
-  b=g.input(key+'_condition',label,K.CONDITION);kept=g.product(key+'_kept','Sourcephysicallyretainedpreparation;actualrecovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physicalprecipitation/cleanupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(kept,w));g.discard(w,'Physicalworkup,notcomputationalfilterorperfectselection.');x=kept
- def size_select(key,label):
+  b=g.input(key+'_condition',cond or label,K.CONDITION);kept=g.product(key+'_kept','Sourcephysicallyretainedpreparation;actualrecovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physicalprecipitation/cleanupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(kept,w));g.discard(w,'Physicalworkup,notcomputationalfilterorperfectselection.');x=kept
+ def size_select(key,label,cond=None):
   nonlocal x
-  gel=g.input(key+'_gel',label,K.SELECTION);kept=g.product(key+'_kept','Sourcegel-selectedmaterial; exactrecoveryandallcompanionstatesunassembled',K.MOLECULAR,state=x.state);w=g.product(key+'_outside','Physicalothergelregions/workupfractions',K.WASTE);g.react(key,label,S.SELECTION,((x,R.TEMPLATE),(gel,R.SELECTION)),(kept,w));g.discard(w,'Sourcephysicalsizefractionation; notsequencereadfiltering.');x=kept
- op('fragment','Source10mMZnCl2,94C1min',S.FRAGMENTATION,(c('zinc_condition','Sourcezincfragmentationconditions;initialendsunassembled'),),'SourcefragmentedRNAandchemicalcompanions;exactenddistributionunassembled');clean('fragment_precip','Sourceprecipitationafterzincfragmentation')
- op('reduce','Source18ulRNAwater+2ul10mgmlNaBH4in500mMTrispH7.5stock,0C1h',S.CHEMICAL_CONVERSION,(c('bh4','Sourceborohydride/Trisstock;500mMnotfinal20ulbufferconcentration'),),'SourceD→tetrahydrouridine-treatedRNA,unconvertedDandotherreactivebases/sideproducts; noabsoluteDselectivityorcompleteconversion')
- op('quench','Source4ul6Naceticacid',S.QUENCHING,(c('acid','SourceCH3COOHquench'),),'SourcequenchedRNAreaction; degradationproductsnotphysicallygone');clean('reduce_precip','Sourceprecipitationafterborohydridequench')
+  gel=g.input(key+'_gel',cond or label,K.SELECTION);kept=g.product(key+'_kept','Sourcegel-selectedmaterial; exactrecoveryandallcompanionstatesunassembled',K.MOLECULAR,state=x.state);w=g.product(key+'_outside','Physicalothergelregions/workupfractions',K.WASTE);g.react(key,label,S.SELECTION,((x,R.TEMPLATE),(gel,R.SELECTION)),(kept,w));g.discard(w,'Sourcephysicalsizefractionation; notsequencereadfiltering.');x=kept
+ op('fragment','Fragment the poly(A) RNA with zinc',S.FRAGMENTATION,(c('zinc_condition','10 mM ZnCl2, 94 °C, 1 min; initial ends unassigned'),),'SourcefragmentedRNAandchemicalcompanions;exactenddistributionunassembled');clean('fragment_precip','Precipitate the fragmented RNA')
+ op('reduce','Reduce dihydrouridine with sodium borohydride',S.CHEMICAL_CONVERSION,(c('bh4','18 µL RNA in water plus 2 µL of 10 mg/mL NaBH4 in 500 mM Tris pH 7.5 stock, 0 °C, 1 h'),),'SourceD→tetrahydrouridine-treatedRNA,unconvertedDandotherreactivebases/sideproducts; noabsoluteDselectivityorcompleteconversion')
+ op('quench','Quench the borohydride with acetic acid',S.QUENCHING,(c('acid','4 µL of 6 N acetic acid'),),'SourcequenchedRNAreaction; degradationproductsnotphysicallygone');clean('reduce_precip','Precipitate the quenched RNA')
  op('end_process', 'Dephosphorylate and repair RNA ends with CIP and PNK', S.END_REPAIR,
     (e('cip', 'Source CIP'), e('pnk', 'Source PNK')),
     'Processed and residual RNA end classes. Enzyme order, ATP and exact end distributions unassigned.',
     state=selected_rna_acceptor())
- size_select('rna_select', 'Excise the Methods 70–80 nt RNA interval on 8% urea–TBE PAGE. '
-             'Figure 1D depicts a different interval of 100–120 nt.')
- clean('rna_gel_elute', 'Elute RNA from the selected gel slices overnight at 4 °C in '
+ size_select('rna_select', 'Retain the 70–80 nt RNA fraction by gel selection',
+             'Methods 70–80 nt RNA interval on 8% urea–TBE PAGE; Figure 1D labels 100–120 nt')
+ clean('rna_gel_elute', 'Elute RNA from the selected gel slices', 'Overnight at 4 °C in '
        '400 µL of 300 mM sodium acetate pH 5.5, 1 mM EDTA and 100 U/mL RNasin')
- clean('rna_precip','SourceprecipitationafterRNAgelelution')
+ clean('rna_precip','Precipitate the gel-eluted RNA')
  a=g.input('three_adapter', 'Source preadenylated IDT adapter for the RNA 3′ end', K.ADAPTER,
            state=source_rna_adapter(), chemical_state={
                'source_activation':'preadenylated', 'terminal_blocking':'unassigned'})
@@ -204,11 +205,11 @@ def protocol_graph():
      statement='Both methods attach a preadenylated IDT adapter to the RNA 3′ end. '
                'The later 20-base body plus terminal ddC is a candidate. '
                'The original stock and its terminal block remain unassigned.')
- op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','First T4 RNA ligase; BY4741 rep1 GEO record identifies ligase I'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),),state=adapted)
+ op('rna_ligate','Ligate the preadenylated adapter to the RNA 3′ end',S.LIGATION,(e('rna_ligase','First T4 RNA ligase; BY4741 rep1 GEO record identifies ligase I'),c('rna_lig_buffer','ATP-free buffer: 50 mM Tris-HCl pH 7.8, 10 mM MgCl2, 10 mM DTT; 22 °C, 2.5 h')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),),state=adapted)
  g.declare_reviewed_scope(
      ('rna_ligase', 'rna_ligate'),
      'Published D-seq library Methods line 160 and GEO GSM5341468 extraction protocol.')
- clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
+ clean('rna_ligate_precip','Precipitate the adapter-ligated RNA')
  primer_region = Segment('RT primer region', RT_PRIMER_REFERENCE, inferred=True)
  primer_view = Scene()
  primer_view.strand('RT primer', [primer_region], mod3='OH')
@@ -243,15 +244,15 @@ def protocol_graph():
       'rt_primer', 'rt_anneal_condition', 'rt_anneal', 'ssiii', 'rt_dntps', 'rt_conditions', 'rt'),
      'Published D-seq Methods, PMC9129914 lines 159–161, plus Figure 1D.')
  x = y
- size_select('cdna_select', 'Excise the 50–80 nt truncated cDNA fraction from 8% urea–TBE PAGE')
- clean('cdna_gel_elute', 'Elute the selected cDNA overnight at room temperature in '
+ size_select('cdna_select', 'Retain the 50–80 nt truncated cDNA fraction by gel selection', '50–80 nt window on 8% urea–TBE PAGE')
+ clean('cdna_gel_elute', 'Elute the selected cDNA from the gel slices', 'Overnight at room temperature in '
        '400 µL of 300 mM NaCl and 10 mM Tris pH 8.0')
  clean('cdna_precipitate', 'Recover the selected cDNA by precipitation before linker ligation')
  g.declare_reviewed_scope(
      ('cdna_select_gel', 'cdna_select', 'cdna_gel_elute_condition', 'cdna_gel_elute',
       'cdna_precipitate_condition', 'cdna_precipitate'),
      'Published D-seq library preparation, PMC9129914 Methods line 160.')
- used=g.product('cdna_5ul','Source5ulelutedcDNAselectedforlinkerligation',K.MOLECULAR,state=x.state);rest=g.product('cdna_remainder','UntransferredDNAeluate;actualrecoveredvolumeunassigned',K.MOLECULAR);g.react('cdna_aliquot','Source5ulactualtransferfromgel-elutedstock',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No400ulperfectrecovery/395ulremainderassumed.'));x=used
+ used=g.product('cdna_5ul','Source5ulelutedcDNAselectedforlinkerligation',K.MOLECULAR,state=x.state);rest=g.product('cdna_remainder','UntransferredDNAeluate;actualrecoveredvolumeunassigned',K.MOLECULAR);g.react('cdna_aliquot','Transfer part of the eluted cDNA to linker ligation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No400ulperfectrecovery/395ulremainderassumed.'));x=used
  linker_view = Scene()
  linker_span = Segment('linker at RT stop', '[linker start]', placeholder=True, inferred=True,
                        note='Start of the linker. The original UMI location and span remain unassigned.')
@@ -340,9 +341,9 @@ def protocol_graph():
                          'INFERRED copied RT-stop boundary from Figure 1D')
  amplified_view.note('top', 'The library copies the represented RT-stop boundary. '
                      'Exact PCR-defined termini and placement of the UMI remain unassigned.')
- p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR,state=amplified_view);g.react('pcr','SourcePhusionPCRfrombothlinkers;cycles/unassignedsampleindexesnotinvented',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='PCR receives recovered linker-ligated cDNA. Figure 1D places the added linker at the RT-stop end and supports a two-linker substrate, but the ordered primers and exact contacts remain open.'),source=SOURCE);x=y
- size_select('pcr_gel','SourcePCRproductgelpurification;exactproductionwindowunassigned');clean('pcr_precip','SourceprecipitationafterPCRgelpurification')
- other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR,state=x.state);g.react('pooling','SourcephysicalPCRlibrarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+ p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR,state=amplified_view);g.react('pcr','Amplify the two-linker cDNA with Phusion polymerase',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='PCR receives recovered linker-ligated cDNA. Figure 1D places the added linker at the RT-stop end and supports a two-linker substrate, but the ordered primers and exact contacts remain open.'),source=SOURCE);x=y
+ size_select('pcr_gel','Gel-purify the PCR product','PCR product gel purification; exact size window unassigned');clean('pcr_precip','Precipitate the gel-purified PCR product')
+ other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR,state=x.state);g.react('pooling','Pool the PCR libraries',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  acquisition_source = 'Published PLOS Biology D-seq Methods PMC9129914 lines 160 and 168'
  sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=acquisition_source)
  lib = g.product('library', 'The retained wild-type D-seq library pool on the instrument', K.LIBRARY,
@@ -381,9 +382,38 @@ def protocol_graph():
                               'Reference 38 accounts for poly(A) capture. Original adapter orders/contacts '
                               'and matched run layout remain open. The later authors’ method uses '
                               'a different RT program and cannot identify the original stocks.'))
- return g
+ g.cover_source_item(SourceCoverage(
+     'pending', 'modelled', 'pcr',
+     'Reviewed 2026-12-20: the 2022 article Methods and all SI originals (S1–S3 Fig, S1–S3 '
+     'Tables, S1 Raw images) print no library adapter, linker or PCR orders; the library '
+     'Methods cite no procedural predecessor; Carlile 2015 (poly(A)), the MyOne Silane guide '
+     'and GEO GSE175549/GSM5341468 are read; SRA/BioSample return no raw runs. The route is '
+     'modelled with the authors’ 2023 intervals as labelled inferences and the undisclosed '
+     'study-specific orders, PCR contacts and acquisition layout kept as open placeholders.'))
+ g.annotate(SourceDiscrepancy(
+     'rna_select', 'RNA size-selection window',
+     (SourceClaim('Draycott et al. 2022, Methods, D-seq library preparation', 'RNA fragments of 70 to 80 nt are size-selected on 8% urea–TBE PAGE.'),
+      SourceClaim('Draycott et al. 2022, Figure 1D', 'The schematic labels the RNA size selection 100–120 nt.')),
+     'The diagram uses the 70–80 nt window from the Methods.',
+     'The Methods give the explicit bench window. The figure is a schematic.',
+     'Whether the figure uses another counting convention or depicts a different window is not stated.'))
+ g.annotate(SourceDiscrepancy(
+     'reduce', 'Order of fragmentation and borohydride treatment',
+     (SourceClaim('Draycott et al. 2022, Methods, D-seq library preparation', 'RNA is fragmented with ZnCl2 and then treated with NaBH4.'),
+      SourceClaim('GEO GSM5341468 (BY4741 rep1 D-seq), extraction protocol', 'Borohydride treatment is described before fragmentation, and the first adapter ligation uses T4 RNA ligase I.')),
+     'The workflow follows the article order: fragmentation, then reduction.',
+     'The article is the version of record. The GEO record is author-deposited metadata for one sample.',
+     'The order actually used for the deposited sample remains unresolved.'))
+ return g.require_publishable()
 
 PAGE_FILE = 'd-seq.html'
+
+PCR_PRIMER_EXCEPTIONS = {
+    'pcr': 'Draycott et al. 2022 Methods amplify the 5′- and 3′-linker-ligated cDNA with Phusion '
+           'without printing primer orders; the article supplements (S1–S3 Fig, S1–S3 Tables, '
+           'S1 Raw images) contain none, and the Methods cite no procedural source for them. '
+           'The authors’ 2023 chapter uses a changed protocol and cannot assign the 2022 stocks.',
+}
 
 
 def render_page():
@@ -404,37 +434,39 @@ def render_page():
     ):
         workflow.react(title, graph.materials[material].state.rows(), name=title, note=caption)
     return '\n'.join((
-        head('D-seq (Draycott 2022)'), '<main class="wrap"><h1>D-seq (Draycott 2022)</h1>',
+        head('D-seq (Draycott 2022)'),
+        '<main class="wrap" data-protocol-complete="true"><h1>D-seq (Draycott 2022)</h1>',
         '<p><a href="01_d-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The strand-specific mapped read end reports the RT stop. In the published '
-        'assay, reduced dihydrouridine can cause a stop one nucleotide to its 3′ side. '
-        'The BY4741 replicate 1 deposit describes '
-        'a ten-base UMI trimmed from the start of the already adapter-trimmed reads '
-        'after duplicate collapse. The deposit supplies processed tracks. The official '
-        'archive lookups supplied no matching run to assign mate layout or raw cycle positions.</p>',
-        info(NOTICE),
+        '<p>D-seq reduces dihydrouridine in fragmented yeast mRNA so that reverse '
+        'transcription stops next to it. The truncated cDNA is selected, marked at its '
+        'stop end with a second linker and amplified. <a href="#sequencing-readout">Jump '
+        'to the sequencing readout</a>.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         info('INFERRED — the authors’ 2023 chapter supplies candidate RNA adapter, RT '
              'primer and stop-side linker intervals. The original and later methods '
              'use different RT programs and describe different stop-side ligases. '
-             'Those comparisons leave the actual primer stocks and index layout open.'),
+             'The 2022 article and its supplements print no library oligo orders, so '
+             'the actual primer stocks, PCR contacts and index layout remain open.'),
         '<h2>From the selected RNA to the library pool</h2>',
         workflow_panel(workflow),
-        '<details><summary>Read processing and acquisition limits</summary>',
-        read_spec_table((read_spec('Sequencing output', 'Unassigned',
-                                   'RT-stop cDNA and UMI', 'extract_then_include'),),
-                        graph.sequencing[terminal].limitation),
-        '</details>',
-        info('The published Methods place fragmentation before borohydride treatment. '
-             'GEO GSM5341468 describes treatment before fragmentation and identifies T4 RNA '
-             'ligase I for the first adapter ligation. The workflow follows the article order. '
-             'The order used for that deposited sample remains unresolved.'),
         '<details><summary>Full preparation and instrument handoff</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         '</details>',
         '<details><summary>Authors’ later linker order</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>The strand-specific mapped read end reports the RT stop. In the published '
+        'assay, reduced dihydrouridine can cause a stop one nucleotide to its 3′ side. '
+        'The BY4741 replicate 1 deposit describes '
+        'a ten-base UMI trimmed from the start of the already adapter-trimmed reads '
+        'after duplicate collapse. The deposit supplies processed tracks. The official '
+        'archive lookups supplied no matching run to assign mate layout or raw cycle positions.</p>',
+        read_spec_table((read_spec('Sequencing output', 'Unassigned',
+                                   'RT-stop cDNA and UMI', 'extract_then_include'),),
+                        graph.sequencing[terminal].limitation),
+        '</section>',
         '</main>',
     ))
 
@@ -458,5 +490,5 @@ def selftest():
  src=Source(sources_root()/'d-seq-draycott2022__10.1371+journal.pbio.3001622'/'journal.pbio.3001622_PMC9129914.xml.txt','PublishedmainMethods159/Fig1Doriginalp3')
  if have(c,src,label='Publishedmain'):
   t=''.join(src.path.read_text().split());c('SourceRNAselectionMethods70to80','RNAfragments(70to80nt)'in t,True);c('SourcecDNAtruncationwindow50to80','TruncatedcDNAsweresizeselected(50to80nt)'in t,True)
- c('Privatepartialgraph',bool(g.publication_problems()),True);c.report()
+ c('Graph is publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

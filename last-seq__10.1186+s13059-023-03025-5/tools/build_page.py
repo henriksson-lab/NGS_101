@@ -9,9 +9,9 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import last_seq as M
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "last-seq.html"
 
@@ -27,15 +27,6 @@ def render() -> str:
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>',
         info(M.SOURCE), info(M.SUMMARY),
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Read 1 uses 50 cycles and enters the transcript-derived insert. Read 2 carries the '
-        'eight-base UMI, six-base cell barcode and 11-base closing arm in its 25 cycles. '
-        'The separate technical sample-index acquisition remains open.</p>',
-        sp.read_spec_table(M.READ_SPECS, M.SEQUENCING_INTRO + " " + M.READ_SPECS_NOTE),
-        panel(M.final_rows(), cls="long", caption=M.FINAL_CAPTION),
-        '<p>The Methods and final-library figure show different PCR primer families. '
-        'The figure supplies the endpoint reference. Table S3 also prints the same '
-        'sequence for cell barcodes BC5 and BC7, while the view uses BC2.</p>',
         '<h2>Retained molecular route</h2>',
         '<p>The joined capture primer carries a T7 promoter, UMI and well barcode. '
         'The view starts with the promoter-bearing native RNA. IVT copies the tagged '
@@ -49,6 +40,16 @@ def render() -> str:
         sp.section(M.FINAL_LIBRARY, M.SEQ_PRIMERS, required_roles=(),
                    acquisition_unspecified=True, show_read_content=False, intro=M.FINAL_CAPTION),
         '</details>',
+        SequencingReadout(
+            "submitted_library", caption=M.FINAL_CAPTION,
+            note="Figure S8a shows both ends of the completed library. The source leaves "
+                 "the exact PCR stage that installs them open. The NextSeq 550 used the High Output "
+                 "v2.5 kit. Index acquisition is unassigned. Table S3 gives the same sequence for "
+                 "BC5 and BC7. This view uses BC2.",
+            reads=(SourceRead("Read 1", 50, "Transcript-derived insert", "include"),
+                   SourceRead("Read 2", 25, "UMI (8 bases), cell barcode (6 bases) "
+                              "and closing arm (11 bases)", "extract")),
+        ),
         f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p></div>',
     ))
 

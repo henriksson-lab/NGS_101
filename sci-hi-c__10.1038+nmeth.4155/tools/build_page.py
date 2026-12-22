@@ -9,7 +9,8 @@ import scihic as M
 import seqprimers as sp
 from chemdraw import panel, duplex_rows, protocol_graph_panels, workflow_panel
 from page import head, info
-from protocol_views import sequencing_limitation
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations, sequencing_limitation
 
 OUT = HERE.parent / "sci-hi-c.html"
 
@@ -30,7 +31,7 @@ def render() -> str:
         'first well. The analysis checks agreement within each barcode pair, '
         'combines BC1 and BC2 to group reads by candidate nucleus and maps the '
         'trimmed genomic arms separately to call the contact. The separate '
-        'PCR index has no assigned acquisition recipe.</p>',
+        'ten-base PCR barcode has no index read reported by the source.</p>',
         panel(duplex_rows(plan.library, label="sequencing library"), cls="long",
               caption=M.LIBRARY_CAPTION),
         info(M.LIBRARY_CAVEAT),
@@ -41,6 +42,7 @@ def render() -> str:
         'contact-bearing DNA before BC2 Y-adapter ligation. Streptavidin '
         'retains bridge-bearing junctions for library PCR. The PCR products '
         'are pooled and recovered as the sequencing stock.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("bridged", "round1_a1"),
             ("contacts", "pooled_round1"),

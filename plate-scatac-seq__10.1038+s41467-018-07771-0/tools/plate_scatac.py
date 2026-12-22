@@ -78,9 +78,10 @@ def protocol_graph():
     tagged=graph.product("tagmented_nuclei","intact nuclei containing tagmented chromatin",
                          MaterialKind.MOLECULAR,state=tagmented_scene())
     waste=graph.product("tagmentation_waste","candidate non-library tagmentation products",MaterialKind.MOLECULAR)
-    graph.react("tagment","Tagment native nuclei in bulk: 37°C for30min",StepKind.TAGMENTATION,
+    tag_program=graph.input("tagmentation_program","37 °C for 30 min",MaterialKind.CONDITION)
+    graph.react("tagment","Tagment native nuclei in bulk",StepKind.TAGMENTATION,
                 ((nuclei,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST),(buffer,InputRole.CONDITION)),(tagged,waste))
+                 (tn5,InputRole.CATALYST),(buffer,InputRole.CONDITION),(tag_program,InputRole.CONDITION)),(tagged,waste))
     graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Amplification eligibility is not evidence of physical removal of candidate insertion products."))
     stop_buffer=graph.input("tagmentation_stop_buffer","Tris–EDTA tagmentation stop buffer",MaterialKind.CONDITION)
     stopped=graph.product("stopped_tagmentation","Stopped reaction containing tagmented nuclei",
@@ -103,29 +104,26 @@ def protocol_graph():
     reference = gap_filled_reference()
     filled=graph.product("gap_filled_fragments","gap-filled tagmented fragments",
                          MaterialKind.MOLECULAR, state=reference)
-    graph.react("gap_fill","Fill the transposition gaps at 72 degrees C",StepKind.EXTENSION,
-                ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
+    gap_program=graph.input("gap_fill_program","72 °C for 10 min (Supplementary Methods)",MaterialKind.CONDITION)
+    graph.react("gap_fill","Fill the transposition gaps",StepKind.EXTENSION,
+                ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST),(gap_program,InputRole.CONDITION)),(filled,))
     s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=Construct(s502()))
     n7=graph.input("n7_index_primer","well-specific N7xx primer",MaterialKind.OLIGO,state=Construct(n701()))
     assay_source = ("Chen et al. Methods, qPCR for library amplification; the linked plot "
                     "is labeled Supplementary Figure 2b in the supplement (Methods cite 1b)")
-    assay_template = graph.input("optimization_well", "Separate well preparation for cycle optimization",
+    # Methods: the qPCR well is the same 20 µl indexing PCR assembly (Supplementary Methods
+    # step 1 pre-loads each sorted-nucleus well with S5xx/N7xx Nextera index primer mix).
+    assay_template = graph.input("optimization_well", "INFERRED — gap-filled S5/S7 fragments in a separate sorted-nucleus optimization well",
                                  MaterialKind.MOLECULAR, primary=True, source=assay_source,
-                                 state=Construct([seg("Unassigned incoming optimization well fragments",
-                                                      "[optimization fragments]", placeholder=True)]))
-    assay_forward = graph.input("optimization_forward", "Optimization forward primer from the well reaction",
-                                MaterialKind.OLIGO, source=assay_source)
-    assay_reverse = graph.input("optimization_reverse", "Optimization reverse primer from the well reaction",
-                                MaterialKind.OLIGO, source=assay_source)
+                                 state=gap_filled_reference(), inferred=True)
+    assay_forward = graph.input("optimization_forward", "S5xx Nextera index primer pre-loaded in the optimization well (S502 shown)",
+                                MaterialKind.OLIGO, source=assay_source, state=Construct(s502()))
+    assay_reverse = graph.input("optimization_reverse", "N7xx Nextera index primer pre-loaded in the same well (N701 shown)",
+                                MaterialKind.OLIGO, source=assay_source, state=Construct(n701()))
     assay_mix = graph.input("optimization_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix in the optimization well",
                             MaterialKind.CATALYST, source=assay_source)
-    assay_population = Scene()
-    assay_population.strand("optimization copies", [
-        seg("Library copies from the optimization well", "[optimization amplicons]", placeholder=True),
-    ])
-    assay_population.strand("possible retained input", assay_template.state.segments,
-                            label="Possible co-present original optimization templates")
-    assay_preamplified = graph.product("optimization_preamplified", "Pre-amplified optimization well",
+    assay_population = final_library()
+    assay_preamplified = graph.product("optimization_preamplified", "INFERRED — pre-amplified indexed copies in the optimization well",
                                        MaterialKind.MOLECULAR, state=assay_population, inferred=True)
     initial_program = graph.input("optimization_initial_program",
                                   "72 °C for 5 min then 98 °C for 5 min", MaterialKind.CONDITION)
@@ -133,9 +131,11 @@ def protocol_graph():
                                  "Optimization PCR preparation after the initial extension and denaturation",
                                  MaterialKind.MOLECULAR, state=assay_template.state, inferred=True)
     initial_forward = graph.product("optimization_initial_forward",
-                                    "Forward primer carried in the same well", MaterialKind.OLIGO)
+                                    "S5xx primer carried in the same well", MaterialKind.OLIGO,
+                                    state=assay_forward.state)
     initial_reverse = graph.product("optimization_initial_reverse",
-                                    "Reverse primer carried in the same well", MaterialKind.OLIGO)
+                                    "N7xx primer carried in the same well", MaterialKind.OLIGO,
+                                    state=assay_reverse.state)
     initial_enzyme = graph.product("optimization_initial_enzyme",
                                    "Polymerase carried in the same well", MaterialKind.CATALYST)
     graph.react("optimization_initial_hold", "INFERRED — initial extension and denaturation in the optimization well",
@@ -151,9 +151,7 @@ def protocol_graph():
                                (initial_forward, InputRole.STRUCTURAL),
                                (initial_reverse, InputRole.STRUCTURAL), (initial_enzyme, InputRole.CATALYST)),
                 (assay_preamplified,), source=assay_source,
-                geometry=PCRGeometry.unavailable(prepared_well.state,
-                    reason="Cycling uses the same well and reagent stocks after the initial holds. "
-                           "Selected well identity, founding copies and occupied sites remain open."))
+                geometry=index_geometry(prepared_well.state))
     assay_aliquot = graph.product("optimization_aliquot", "19 µL transferred to the qPCR plate",
                                   MaterialKind.MOLECULAR, state=assay_preamplified.state, inferred=True)
     assay_rest = graph.product("optimization_remainder", "Other optimization reaction material",
@@ -163,10 +161,11 @@ def protocol_graph():
                 changes_molecule=False, source=assay_source)
     graph.mark_terminal(Terminal(assay_rest.id, Disposition.UNRESOLVED, "Remainder of the optimization preparation."))
     carried_forward = graph.product("optimization_carried_forward",
-                                    "Forward primer carried in the transferred pre-PCR aliquot",
-                                    MaterialKind.OLIGO)
+                                    "S5xx primer carried in the transferred pre-PCR aliquot",
+                                    MaterialKind.OLIGO, state=assay_forward.state)
     carried_reverse = graph.product("optimization_carried_reverse",
-                                    "Reverse primer carried in the same aliquot", MaterialKind.OLIGO)
+                                    "N7xx primer carried in the same aliquot", MaterialKind.OLIGO,
+                                    state=assay_reverse.state)
     carried_enzyme = graph.product("optimization_carried_enzyme",
                                    "Active polymerase carried with the pre-PCR mix",
                                    MaterialKind.CATALYST)
@@ -185,14 +184,16 @@ def protocol_graph():
                 StepKind.PCR, ((assay_aliquot, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
                                (carried_reverse, InputRole.STRUCTURAL), (carried_enzyme, InputRole.CATALYST),
                                (dye, InputRole.STRUCTURAL)), (assay_result, production_cycles),
-                geometry=PCRGeometry.unavailable(assay_aliquot.state, reason="The assay continues the optimization well reaction; its retained amplicon and original-template classes have unassigned primer sites."),
+                geometry=PCRGeometry.exact(assay_aliquot.state, PCRPrimer("S502", S502, len(nx.S5)),
+                                           PCRPrimer("N701", N701, len(nx.S7)),
+                                           statement="The carried S5xx/N7xx primers continue on the indexed copies made during pre-amplification; S502/N701 represent the well-specific pair."),
                 source=assay_source)
     graph.mark_terminal(Terminal(assay_result.id, Disposition.QC, "Separate analytical well material."))
     graph.declare_reviewed_scope(("optimization_well", "optimization_forward", "optimization_reverse",
                                   "optimization_polymerase", "optimization_preamplify",
                                   "allocate_optimization", "optimization_carried_reagents", "evagreen", "optimization_qpcr"), assay_source)
     library=graph.product("library",final_library().name,MaterialKind.LIBRARY,state=final_library())
-    graph.react("indexed_pcr","Amplify with well-specific S5xx/N7xx: 18 total cycles in this study",StepKind.PCR,
+    graph.react("indexed_pcr","Amplify with well-specific S5xx/N7xx index primers",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(s5,InputRole.STRUCTURAL),
                  (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
                  (production_cycles,InputRole.CONDITION)),(library,),
@@ -256,7 +257,7 @@ def protocol_graph():
         read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((
-        "nuclei","transposome","transposome_roles","tn5","tagmentation_mix","tagment",
+        "nuclei","transposome","transposome_roles","tn5","tagmentation_mix","tagmentation_program","tagment","gap_fill_program",
         "tagmentation_stop_buffer","stop_tagmentation","single_nucleus_sort","sort",
         "release_mix","release","gap_fill_polymerase","gap_fill","s5_index_primer",
         "n7_index_primer","indexed_pcr","library","other_indexed_wells","pool_plate",

@@ -59,3 +59,10 @@ The repaired ligation product enters PCR as a single strand carrying A3F's
 index while copying that strand. RP1 copies the resulting A5F complement and
 adds P5. Copying that new strand with RPIn produces the fully paired library
 reference. These are parts of the published PCR program.
+
+## Unreported values (2026-12-20)
+
+Hu et al. print RP1, the RPIn family and both adapters, but not which RPIn
+index each library used, the index-read cycles, or the loaded sequencing
+primers. The page states these omissions explicitly. The GEO sample records
+(GSE67941) are the next place to look for per-library index members.

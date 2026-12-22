@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from chemdraw import feature
+from chemdraw import Segment, feature
+import nanopore_library as ont
 from isothermal import lamp_product, lamp_topology
 from nanopore_library import (motor_library, motor_sequencing_plan, no_primer_ending,
                               role as nanopore_role)
@@ -20,10 +21,19 @@ LAMPORE_FIP_FEATURE = feature(
 LAMPORE_RAPID_FEATURE = feature(
     "lampore_rapid_barcode", "sample_index", "whitelist",
     whitelist="twelve Oxford Nanopore rapid barcode variants")
+# Rapid barcode flank printed by ONT for SQK-RBK004 (CHTD_500 rev AV section 14, with ONT's
+# note that these are not the full sequences): 5'-GCTTGGGTGTTTAACC-barcode-MuA end-3'.
+# The 3' 50 nt are the native MuA transposon end (identification inferred,
+# ref/concepts/ont_adapter_disclosure.md).  Drawn inferred for the study's RBK004 barcodes.
+RB_FLANK_NOTE = ont.CHTD_RB_LOCATOR + "; inferred for the LamPORE rapid barcodes"
+RB_LEADER = Segment("rapid barcode 5′ flank", ont.RB_LEADER, "me", inferred=True, note=RB_FLANK_NOTE)
+RB_MUA = Segment("rapid barcode 3′ flank (MuA transposon end)", ont.MUA_END, "me", inferred=True,
+                 note=RB_FLANK_NOTE)
 LAMPORE_LIBRARY = motor_library([
+    RB_LEADER,
     nanopore_role("rapid barcode", "[rapid barcode]", "cbc",
                   feature=LAMPORE_RAPID_FEATURE),
-    nanopore_role("transposase attachment tag", "[transposase attachment tag]", "me"),
+    RB_MUA,
     nanopore_role("barcoded LAMP concatemer", "[repeated target + FIP barcode]", "cbc",
                   feature=LAMPORE_FIP_FEATURE),
 ], adapter="rapid sequencing adapter", name="LamPORE sequenceable strand")
@@ -75,10 +85,11 @@ def _lampore_graph(source: str) -> ProtocolGraph:
                               MaterialKind.CONDITION, source=PREPRINT)
     tagged = g.product("tagged", "rapid-barcoded LAMP fragments", MaterialKind.MOLECULAR,
                        state=molecule("rapid-barcoded LAMP fragment", (
+                           RB_LEADER,
                            role("rapid barcode", tag="cbc", molecular_feature=LAMPORE_RAPID_FEATURE),
-                           role("transposase attachment tag"),
+                           RB_MUA,
                            role("target and repeated FIP barcode"))), inferred=True,
-                       source=source + " (commercial tag bases not disclosed)")
+                       source=source + "; rapid-barcode flanks INFERRED from " + ont.CHTD_RB_LOCATOR)
     off_products = g.product("off_products",
                              "LAMP fragments without a rapid-barcode attachment end",
                              MaterialKind.MOLECULAR, inferred=True,
@@ -130,8 +141,8 @@ def _lampore_graph(source: str) -> ProtocolGraph:
                     "chemistry and adapter bases are commercial and not disclosed."))
     g.sequence(library, motor_sequencing_plan(
         LAMPORE_LIBRARY,
-        limitation=("Commercial rapid barcode, attachment tag and motor-adapter bases are "
-                    "unpublished. Preprint Methods: one MinION flow cell, 1 h (JCM: on a "
+        limitation=("ONT does not publish the rapid barcode members, the full tag or the "
+                    "motor adapter; the printed rapid-barcode flanks are drawn inferred. Preprint Methods: one MinION flow cell, 1 h (JCM: on a "
                     "GridION, 60 min). Calls: invalid <50 classified reads; negative <20, "
                     "inconclusive 20–49, positive >=50 SARS-CoV-2 reads. Every read carries an ONT "
                     "barcode at one end; selecting reads that also contain a LAMP barcode "
@@ -162,7 +173,7 @@ spec = SimpleNamespace(
              "pooling; one of twelve rapid barcodes labels each pooled column "
              "before motor-driven Nanopore sequencing."),
     CAVEAT=("The defining source publishes the targets and barcode logic but not "
-            "the commercial FIP-barcode or rapid-adapter bases. LAMP products are "
+            "the commercial FIP-barcode or rapid-adapter bases (the printed rapid-barcode flanks are drawn, inferred). LAMP products are "
             "heterogeneous branched concatemers, so the drawing preserves roles "
             "and repeated content rather than inventing one linear sequence."),
     TOPOLOGY_PANELS=lamp_topology(
@@ -170,12 +181,13 @@ spec = SimpleNamespace(
         "repeated FIP sample barcode").panels(),
     oligos=lambda: (), FINAL_LIBRARY=LAMPORE_LIBRARY,
     FINAL_CAPTION=("One productive pore-entry strand after rapid transposase "
-                   "barcoding and motor-adapter attachment. Bracketed elements are "
-                   "source-established roles whose bases are not disclosed."),
+                   "barcoding and motor-adapter attachment. INFERRED rapid-barcode flanks from ONT's "
+                   "Chemistry Technical Document; bracketed elements are roles whose bases ONT does not publish."),
     SEQ_PRIMERS=(), SEQUENCING_ENDING=no_primer_ending("rapid adapter"),
     SEQUENCING_UNAVAILABLE=("Nanopore sequencing is motor-driven; the commercial "
-                            "rapid barcode, attachment tag and motor-adapter bases "
-                            "are not published."),
+                            "rapid barcode members and motor-adapter bases are not "
+                            "published; the printed rapid-barcode flanks (GCTTGGGTGTTTAACC, "
+                            "MuA end) are drawn inferred and the attachment chemistry stays open."),
     READ_SPECS=(sp.read_spec(
         "Sequencing output", None,
         "rapid barcode + repeated FIP sample barcode + ORF1a, E, N or ACTB target-derived sequence",

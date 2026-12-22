@@ -92,3 +92,7 @@ The published PDF repeats the custom vs2 oligo with eight and six
 split-pool positions. Its synthesis section specifies eight and seven
 cycles. The Chemgenes oligo used in this diagram has eight and seven
 positions in both records. [Published Methods](https://doi.org/10.1038/s41587-020-0739-1)
+
+## 2026-12-20 unresolved-primer pass
+
+Re-read Online Methods 'PCR cleanup and Nextera tagmentation' (Version of Record text lines 1318–1330). The Methods name only "TruSeq5 and N700 series barcoded index primers" and Nextera XT FC-131-1096; they print no N7xx members and do not name the PCR polymerase mix. 🟡 The N7xx input is now drawn as the standard Nextera XT architecture P7–[i7]–S7 (inferred, standard vendor chemistry, 2026-12-20 rule), and the tagmented bead-end fragment carries the transferred Nextera XT B (S7) adapter plus mosaic end (inferred) instead of an unresolved placeholder. The N7xx contact is on the gap-filled complement, which the tagmented view does not draw, so the PCR keeps a single checked TruSeq5 contact. PCR program, tagmentation input amount and final elution volume moved from visible labels into CONDITION inputs.

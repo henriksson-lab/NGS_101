@@ -3,28 +3,32 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import nextera as nx
 import seqprimers as sp
 TITLE='sciPlex-ATAC-seq — native two-level route'
 NOTES='01_sciplex_atac_seq.html'
 SOURCE='Booth et al., <a href="https://doi.org/10.1186/s12864-023-09832-1">BMCGenomics2023 Methods169–197/247–271 and published SupplementaryTable4</a>; linked author two-level protocol, printedID87966, modified4Oct2023.'
 SUMMARY='Sample hashes are independent DNA oligos retained in nuclei; extended capture molecules and tagmented genomic DNA receive independent first-well components before common PCR-well indexing and separate gel recovery.'
-CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. The published windows and separate Nucleospin eluates (50 µL ATAC, 25 µL hash) are modeled. Linked protocol step 8 uses Zymoclean and states 50 µL EB. Its post-extraction Qubit measurement is shown as inferred on each published gel eluate. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Separate reference views show local Nextera handle contacts on copied hash and ATAC molecules. The ordered hash copy reference starts from the conditional extended capture strand; traversal of the physical LNA and VN junction remains unverified. Complete PCR-primer strands and first-cycle ATAC gap geometry remain unassigned.')
-FINAL_LIBRARY=None
-SEQ_PRIMERS=()
-SEQUENCING_UNAVAILABLE=''
-SEQUENCING_ENDING='Separate native ATAC and hash libraries: ATACcustomR1/R2=51, I1=8+27dark+10, I2=10+21dark+8 (18 acquired bases each); hashstandardR1=18,R2≥16,I1/I2=10. Physical barcode identity and acquired-cycle assignment remain separate; the published hashR1/I2 assignment is disputed as described above.'
+CAVEAT = (
+    "Published Methods print nine LNA residues in the capture poly(T) tract. The linked "
+    "two-level procedure prints an unmodified T30VN. The published gel workup uses "
+    "Nucleospin, 199 bp for hash and approximately 200–3000 bp for ATAC. The linked "
+    "procedure gives Zymoclean, approximately 200 bp for hash and 300–1200 bp for ATAC. "
+    "The linked NextSeq recipe lists 75 cycles per ATAC mate and 52 cycles for hash Read 2. "
+    "The open readout gives the published cycles. Exact well-specific PCR primer stocks "
+    "and individual index members remain unassigned."
+)
 HASH=feature('sample_hash','sample_index','whitelist',whitelist='Booth2023 publishedTable3 sample-hash identities',note='independent hashDNA, not a genomic insert segment')
 UMI=feature('hash_umi','umi','random')
 CAPTURE_WELL=feature('capture_well','cell_barcode','whitelist',group='first_well',part='capture',whitelist='source96firstwell capture oligos; exactmemberunassigned')
 N5=feature('tn5_n5','cell_barcode','whitelist',group='first_well',part='n5',whitelist='sourceTable4 N5 plate8members')
 N7=feature('tn5_n7','cell_barcode','whitelist',group='first_well',part='n7',whitelist='sourceTable4 N7 plate12members')
-P5=feature('pcr_p5','cell_barcode','unknown',group='pcr_well',part='p5',note='sourcePCR-well coordinate; full orderedprimerunassigned')
-P7=feature('pcr_p7','cell_barcode','unknown',group='pcr_well',part='p7',note='sourcePCR-well coordinate; full orderedprimerunassigned')
+P5=feature('pcr_p5','cell_barcode','unknown',group='pcr_well',part='p5',note='Ten-base PCR-well coordinate; study stock and member unassigned')
+P7=feature('pcr_p7','cell_barcode','unknown',group='pcr_well',part='p7',note='Ten-base PCR-well coordinate; study stock and member unassigned')
 HASH_PREFIX=nx.ADAPTOR_S7
 CAPTURE_PREFIX=nx.ADAPTOR_S5
 CAPTURE_T30_WRITTEN='+'.join(['TTT']*10)
@@ -35,44 +39,104 @@ CUSTOM_R1='GCGATCGAGGACGGCAGATGTGTATAAGAGACAG'
 CUSTOM_R2='CACCGTCTCCGCCTCAGATGTGTATAAGAGACAG'
 CUSTOM_I1='CTGTCTCTTATACACATCTGAGGCGGAGACGGTG'
 CUSTOM_I2='CTGTCTCTTATACACATCTGCCGTCCTCGATCGC'
-CUSTOM_SEQ_PRIMERS=tuple(sp.custom(role_,name,seq,SOURCE) for role_,name,seq in [('Read 1','sourcecustomR1',CUSTOM_R1),('Read 2','sourcecustomR2',CUSTOM_R2),('Index 1 (i7)','sourcecustomI1',CUSTOM_I1),('Index 2 (i5)','sourcecustomI2',CUSTOM_I2)])
-# Declared as a source oligo inventory: no exact native final molecule is claimed
-# on which to assign these sequencing-primer landing sites.
+CUSTOM_SEQ_PRIMERS = (
+    sp.custom("Read 1", "Custom extended mosaic end A", CUSTOM_R1, SOURCE),
+    sp.custom("Read 2", "Custom extended mosaic end B", CUSTOM_R2, SOURCE),
+    sp.custom("Index 1 (i7)", "Custom Index 1", CUSTOM_I1, SOURCE),
+    sp.custom("Index 2 (i5)", "Custom Index 2 local contact", CUSTOM_I2, SOURCE,
+              "The oligo points outward toward T5, then P5. The source lists P5, then T5."),
+)
+HASH_SEQ_PRIMERS = tuple(sp.NEXTERA[key] for key in ("R1", "R2", "I1", "I2"))
+PCR_SOURCE = (
+    "Published Methods name indexed Nextera P5/P7 primers; linked two-level protocol "
+    "ID 87966 step 7 names the two terminal S5/S7 handles. The sequencing recipes "
+    "constrain ten-base PCR-well windows. This family infers fixed ends and leaves members open."
+)
+INDEX_FWD = Construct((
+    Segment("P5", nx.P5, "p5", inferred=True),
+    Segment("PCR P5 index", "N" * 10, "cbc", placeholder=True, feature=P5),
+    Segment("S5 annealing arm", nx.S5, "r1", inferred=True),
+), name="Inferred two-level indexed Nextera P5 primer")
+INDEX_REV = Construct((
+    Segment("P7", nx.P7, "p7", inferred=True),
+    Segment("PCR P7 index", "N" * 10, "cbc", placeholder=True, feature=P7),
+    Segment("S7 annealing arm", nx.S7, "r2", inferred=True),
+), name="Inferred two-level indexed Nextera P7 primer")
 
-def hash_parts():return [Segment('hash prefix',HASH_PREFIX),Segment('sample hash','N'*10,placeholder=True,feature=HASH),Segment('sourceBanchor','B',placeholder=True),Segment('hash polyA30','A'*30)]
-def capture_parts():return [Segment('capture prefix',CAPTURE_PREFIX),Segment('hash UMI','N'*8,placeholder=True,feature=UMI),Segment('capture-well index','N'*10,placeholder=True,feature=CAPTURE_WELL),Segment('capture T30','T'*30,note='publishedphysicalLNA atT4,7,10,13,16,19,22,25,28'),Segment('capture VNanchor','VN',placeholder=True)]
-def extended_capture_parts():
-    """Representative full copy of the documented hash ID and upstream handle."""
-    handle, barcode, *_ = hash_parts()
+
+def hash_parts():
     return [
-        *capture_parts(),
-        role("capture-anchor junction unresolved"),
-        Segment("copied sample hash", barcode.top, placeholder=True, inferred=True, feature=barcode.feature),
-        Segment("copied S7 hash handle", revcomp(handle.top), inferred=True),
+        Segment("Hash S7 handle", HASH_PREFIX),
+        Segment("Sample hash", "N" * 10, placeholder=True, feature=HASH),
+        Segment("Hash B anchor", "B", placeholder=True),
+        Segment("Hash poly(A)", "A" * 30),
     ]
 
 
+def capture_parts():
+    return [
+        Segment("Capture S5 handle", CAPTURE_PREFIX),
+        Segment("Hash UMI", "N" * 8, "umi", placeholder=True, feature=UMI),
+        Segment("Capture-well index", "N" * 10, "cbc", placeholder=True, feature=CAPTURE_WELL),
+        Segment("Capture T30", "T" * 30, note="Published LNA at T4, 7, 10, 13, 16, 19, 22, 25 and 28"),
+        Segment("Capture VN anchor", "VN", placeholder=True),
+    ]
 
-def hash_capture_copy_reference():
-    """Track the known terminal region of a conditional S7-initiated copy."""
-    template = Construct(
-        extended_capture_parts()[-2:],
-        name="Conditional hash-capture strand, terminal window")
-    primer = Construct([Segment("S7 annealing arm", nx.S7, inferred=True)],
-                       name="S7 arm of the indexed Nextera P7 primer")
-    return PrimerExtension(
-        template, primer, len(nx.S7),
-        "The S7 arm can pair to the copied S7 handle on a full capture extension. "
-        "The ordinary DNA copy shown here stops at the edge of the modeled window, "
-        "before the unresolved VN junction and LNA tract. The complete indexed primer "
-        "and the actual first-cycle product remain unverified.")
 
-def nextera_handle_contacts(template, statement):
-    return PCRGeometry.exact(
-        template, PCRPrimer('Reference S5 annealing arm', nx.S5, len(nx.S5)),
-        PCRPrimer('Reference S7 annealing arm', nx.S7, len(nx.S7)),
-        statement=statement)
+def extended_capture_parts():
+    """Represent a full copy with VN pairing over the B and terminal hash bases."""
+    return [
+        *capture_parts()[:-1],
+        Segment("V anchor", "V", placeholder=True, inferred=True),
+        Segment("Sample hash", "N" * 10, "cbc", placeholder=True, inferred=True, feature=HASH,
+                note="The N anchor supplies one base and extension copies the nine remaining bases."),
+        Segment("Copied S7 hash handle", revcomp(HASH_PREFIX), inferred=True),
+    ]
 
+
+def inferred_atac_end(seq, offset, identifier, label):
+    end = len(seq) - len(nx.ME)
+    return (
+        Segment(f"{label} handle and spacer", seq[:offset], inferred=True),
+        Segment(f"{label} Tn5 index", "N" * 8, "cbc", placeholder=True, feature=identifier),
+        Segment(f"{label} connector", seq[offset + 8:end], inferred=True),
+        Segment(f"{label} mosaic end", nx.ME, "me", inferred=True),
+    )
+
+
+N5_END = inferred_atac_end(P5_I5_1_TRANSFERRED, 21, N5, "T5")
+N7_END = inferred_atac_end(P7_I7_1_TRANSFERRED, 27, N7, "T7")
+GENOMIC = role("Genomic insert")
+ATAC_CORE = Construct((*N5_END, GENOMIC, *complement_segments(N7_END)), name="Inferred gap-filled ATAC duplex")
+HASH_CORE = Construct([replace(part, note="" if part.name == "Capture T30" else part.note)
+                       for part in extended_capture_parts()], name="Inferred full hash-capture copy")
+
+
+def indexed_library(template, name):
+    """Check that the two reciprocal copies add the PCR tails to the incoming ends."""
+    reverse = PrimerExtension(template, INDEX_REV, len(nx.S7),
+                              "The indexed P7 primer adds P7 and the second-well barcode.")
+    forward = PrimerExtension(reverse.product(), INDEX_FWD, len(nx.S5),
+                              "The indexed P5 primer copies the opposite arm and adds P5 and its barcode.")
+    library = Construct((
+        *INDEX_FWD.segments[:-1], *template, *complement_segments(INDEX_REV.segments[:-1]),
+    ), name=name)
+    if not PrimerExtension.matches_reference(forward.product(), library):
+        raise ValueError(f"{name} must preserve the reciprocal PCR sequence transfers")
+    return library
+
+
+ATAC_LIBRARY = indexed_library(ATAC_CORE, "Inferred two-level ATAC library")
+HASH_LIBRARY = indexed_library(HASH_CORE, "Inferred two-level sample-hash library")
+
+
+def add_duplex(sc, construct, strand):
+    parts = construct.segments
+    bottom = complement_segments(parts)
+    sc.strand(strand, parts, label=construct.name)
+    sc.anneal(strand + " complement", bottom, to=strand,
+              pair=(bottom[-1].name, parts[0].name),
+              unpaired=tuple(part.name for part in bottom if part.is_role_token()))
 
 
 def oligo_state(label,parts):
@@ -86,33 +150,40 @@ def loading_scene():
   sc.anneal(key+'nontransfer',[Segment(key+'MErev',TN5ME_REV)],to=key,pair=(key+'MErev',key+'ME'),label='5Pnontransfer',mod5='p')
  return sc
 
-def state(*,hashed=False,captured=False,extended=False,tagged=False,copied=False,atac_only=False,hash_only=False,carried_originals=True):
- sc=Scene()
- if copied:
-  if not hash_only:
-   sc.strand('ATAC daughterclass',[role('indexed ATAC daughterDNA; native complete primer ends/gap completion unassigned')],label='independent genomic daughterDNA')
-   sc.strand('ATAC identifiers',[role('N5 barcode inventory',molecular_feature=N5,length_bp=8),role('N7 barcode inventory',molecular_feature=N7,length_bp=8)],label='unplaced ATAC firstwell identifiers; not a joined free molecule')
-  if not atac_only:
-   sc.strand('hash daughterclass',[role('hash-derived ordinary DNA daughters; native ends/anchor junction unassigned')],label='independent hash-derived daughterDNA')
-   sc.strand('hash identifiers',[role('samplehash inventory',molecular_feature=HASH,length_bp=10),role('UMI inventory',molecular_feature=UMI,length_bp=8),role('capture-well barcode inventory',molecular_feature=CAPTURE_WELL,length_bp=10)],label='unplaced hash-class features; not an extra freeDNA chain')
-   sc.note('hash daughterclass','Physical LNA residues belong to original capture molecules; DNA copying does not reproduce LNA chemistry. Native full primer-end placement is unassigned.')
-  sc.strand('PCRwell indexinventory',[role('PCRP5 coordinate',molecular_feature=P5,length_bp=10),role('PCRP7 coordinate',molecular_feature=P7,length_bp=10)],label='unplaced PCRwell coordinates of daughterDNA; sample-specific members unassigned')
-  if carried_originals:sc.strand('carried originals',[role('possible freeRNA/originalhash/capture/genomicDNA/primers and non-targetclasses; physical recovery unassigned')],label='independent possible co-carried molecular populations')
-  return sc
- if not hash_only:
-  sc.strand('genome',[role('native gapped indexed genomicDNA' if tagged else 'native genomic DNA')],label='independent genomic DNA population')
-  if tagged:
-   sc.strand('N5 inventory',[role('transferredN5 end; nativegap/strand placement unassigned',molecular_feature=N5,length_bp=8)],label='N5 feature inventory, not free genomic hash')
-   sc.strand('N7 inventory',[role('transferredN7 end; nativegap/strand placement unassigned',molecular_feature=N7,length_bp=8)],label='N7 feature inventory')
- if hashed and not atac_only:sc.strand('hash',hash_parts(),label='independent samplehash DNA originals')
- if captured and not atac_only:
-  sc.strand('capture',extended_capture_parts() if extended else capture_parts(),label='extendedcapture DNA' if extended else 'physical capture primer')
- sc.strand('possible carriedclasses',[role('possible originalRNA/protein/primers/nonproductiveDNA; source-specificphysical recovery unassigned')],label='independent possible co-carried molecules')
- return sc
+def state(*, hashed=False, captured=False, extended=False, tagged=False,
+          filled=False, copied=False, atac_only=False, hash_only=False, carried_originals=True):
+    sc = Scene()
+    if copied:
+        if not hash_only:
+            add_duplex(sc, ATAC_LIBRARY, "ATAC product")
+        if not atac_only:
+            add_duplex(sc, HASH_LIBRARY, "Hash product")
+        if carried_originals:
+            sc.strand("Carried populations", [role("Possible original strands and non-target products")])
+        return sc
+    if filled:
+        add_duplex(sc, ATAC_CORE, "Gap-filled ATAC")
+    elif tagged:
+        sc.strand("T5-tagged strand", (*N5_END, GENOMIC),
+                  label="Inferred partial T5-tagged genomic strand")
+        sc.strand("T7-tagged strand", (*N7_END, GENOMIC),
+                  label="Inferred reciprocal T7-tagged genomic strand")
+    else:
+        sc.strand("Genomic DNA", [role("Native genomic DNA")])
+    if hashed:
+        sc.strand("Hash", hash_parts(), label="Independent original sample-hash DNA")
+    if captured:
+        sc.anneal("capture", extended_capture_parts() if extended else capture_parts(), to="Hash",
+                  pair=("Capture T30", "Hash poly(A)"),
+                  label="Representative extended capture DNA" if extended else "Capture primer")
+    sc.strand("Other populations", [role("Possible nonproductive DNA and other co-carried material")])
+    return sc
+
 
 def oligos():
  yield 'Sample hash:5′-'+HASH_PREFIX+'[10ntsamplehash]B'+'A'*30+'-3′'
  yield 'Published capture:5′-'+CAPTURE_PREFIX+'NNNNNNNN[10ntfirstwellindex]'+CAPTURE_T30_WRITTEN+'VN-3′; + denotes followingLNA-T.'
+ yield 'Inferred two-level PCR family: ' + INDEX_FWD.top() + ' / ' + INDEX_REV.top()
  for label,seq in [('N5-1 transferred',P5_I5_1_TRANSFERRED),('N7-1 transferred',P7_I7_1_TRANSFERRED),('5Pnontransfer','/5Phos/'+TN5ME_REV),('customR1',CUSTOM_R1),('customR2',CUSTOM_R2),('customI1',CUSTOM_I1),('customI2',CUSTOM_I2)]:yield label+':5′-'+seq+'-3′'
 
 def protocol_graph():
@@ -154,7 +225,8 @@ def protocol_graph():
  tag_buffer=inp('tag_buffer','Tagmentation buffer and CLB. 55 °C for 15 min.',M.CONDITION)
  g.declare_reviewed_scope((stock.id,'loaded_tn5_roles',tag_buffer.id),SOURCE)
  tagged=g.product('tagged','tagmentedgenome plus independent capturedhashes',M.MOLECULAR,state=state(hashed=True,captured=True,extended=True,tagged=True));other=g.product('tag_other','other/unconverted genomicDNA',M.MOLECULAR,state=x.state)
- g.react('tagment','Add first-round indexes to genomic fragments by tagmentation',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),(tagged,other))
+ g.react('tagment','Add first-round indexes to genomic fragments by tagmentation',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),(tagged,other),
+         reason='Partial views retain the two transferred arms and omit the short strands and recessed 3′ gaps.')
  stop=inp('stop_mix','EDTA/spermidine;37C15min')
  x=op('stop','Stop transposition in the entire first-well reaction',K.QUENCHING,
       tagged,tagged.state,((other,I.TEMPLATE),(stop,I.CONDITION)))
@@ -184,75 +256,50 @@ def protocol_graph():
  unresolved(unused,'Outside the selected well; collection and disposal remain unassigned.')
  x=op('reverse_crosslinks','Reverse crosslinks in the sorted nuclei',
       K.DEPROTEINIZATION,selected,selected.state,((proteinase,I.CATALYST),(well_buffer,I.CONDITION)))
- f = inp('pcr_p5', 'Indexed P5 primer for this well', M.OLIGO)
- hash_copy = hash_capture_copy_reference()
- r = inp('pcr_p7', 'Indexed P7 primer for this well; S7 arm shown', M.OLIGO,
-         hash_copy.primer)
+ f = g.input('pcr_p5', INDEX_FWD.name, M.OLIGO, state=INDEX_FWD,
+             source=PCR_SOURCE, inferred=True)
+ r = g.input('pcr_p7', INDEX_REV.name, M.OLIGO, state=INDEX_REV,
+             source=PCR_SOURCE, inferred=True)
  pcrmix = inp('pcr_mix', 'NEBNext High-Fidelity 2× PCR Master Mix', M.MOLECULAR)
  initial_enzyme = g.product('pcr_initial_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
  initial_components = g.product('pcr_initial_components', 'Other components of the same Master Mix', M.MOLECULAR)
  g.react('pcr_mix_inventory', 'Identify co-present PCR Master Mix contributions', K.GENERIC,
          ((pcrmix, I.TEMPLATE),), (initial_enzyme, initial_components),
          changes_molecule=False, source=SOURCE)
- water = inp('pcr_water', 'Water added to the PCR mix', M.MOLECULAR)
- bsa = inp('pcr_bsa', 'BSA added to the PCR mix', M.MOLECULAR)
+ tween = inp('pcr_tween', 'Tween-20 added to the published two-level PCR mix', M.MOLECULAR)
  initial = inp('initial_hold', '72 °C for 5 minutes before cycling')
  initial_input = x
  x = g.product('initial_extension_out', 'Post-extension preparation in the same PCR well',
-               M.MOLECULAR, state=initial_input.state)
- f_in_well = g.product('p5_in_well', 'Indexed P5 primer available in the well', M.OLIGO)
- r_in_well = g.product('p7_in_well', 'Indexed P7 primer available in the well; S7 arm shown',
-                       M.OLIGO, state=r.state)
+               M.MOLECULAR, state=state(hashed=True, captured=True, extended=True, filled=True),
+               inferred=True)
+ f_in_well = g.product('p5_in_well', 'Indexed P5 primer available in the well', M.OLIGO,
+                       state=f.state, inferred=True)
+ r_in_well = g.product('p7_in_well', 'Indexed P7 primer available in the well',
+                       M.OLIGO, state=r.state, inferred=True)
  enzyme = g.product('pcr_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
  other_components = g.product('pcr_components', 'Other PCR mix components in the well', M.MOLECULAR)
- g.react('initial_extension', 'Prepare the templates for index PCR', K.EXTENSION,
+ g.react('initial_extension', 'Fill the recessed genomic ends before index PCR', K.EXTENSION,
          ((initial_input, I.TEMPLATE), (f, I.STRUCTURAL), (r, I.STRUCTURAL),
           (initial_enzyme, I.CATALYST), (initial_components, I.STRUCTURAL),
-          (water, I.STRUCTURAL), (bsa, I.STRUCTURAL),
+          (tween, I.STRUCTURAL),
           (initial, I.CONDITION)), (x, f_in_well, r_in_well, enzyme, other_components),
          source=SOURCE)
- g.declare_reviewed_scope((water.id, bsa.id, "pcr_mix_inventory"), SOURCE)
- copy_view = oligo_state('Conditional ordinary DNA copy, terminal window only',
-                         [replace(part, inferred=True) for part in hash_copy.product()])
- g.annotate(DetailView(initial_input.id, 'INFERRED — S7-initiated copy of the hash-capture terminal window',
-                       hash_copy.statement, state=hash_copy.rows()))
- g.annotate(DetailView(x.id, 'INFERRED — conditional daughter of the initial hash copy',
-                       'This copied DNA strand is shown independently from the primed template. '
-                       'Full copying and native product populations remain unresolved.',
-                       state=copy_view))
- # Step 7 of the linked two-level protocol names the shared Nextera handle classes.
- # The exact indexed oligos and the capture or gap-fill intermediates remain open.
- hash_contacts = nextera_handle_contacts(
-     Construct([replace(part, inferred=True, note='') for part in extended_capture_parts()],
-               name='Conditional ordinary DNA duplex copied from a full hash extension'),
-     'The printed capture and hash oligos supply the two local handles after copying. '
-     'The physical LNA capture strand and the unresolved VN junction remain outside this duplex contact check.')
- atac_contacts = nextera_handle_contacts(
-     Construct([
-         Segment('Transferred N5 terminal window', P5_I5_1_TRANSFERRED[:len(nx.S5)], inferred=True),
-         role('Remaining tagged genomic fragment and adapter intervals', inferred=True),
-         Segment('Copied N7 terminal window', revcomp(P7_I7_1_TRANSFERRED[:len(nx.S7)]), inferred=True),
-     ], name='Conditional opposite-end ATAC duplex'),
-     'Table 4 supplies the terminal windows of the N5 and N7 transferred oligos. '
-     'The checked contacts require a copied duplex carrying both windows. The native gap '
-     'and exact gap-filling products remain unresolved.')
- g.annotate(DetailView(x.id, 'INFERRED — Nextera arm contacts on a copied hash',
-                       hash_contacts.statement, state=hash_contacts.rows()))
- g.annotate(DetailView(x.id, 'INFERRED — Nextera arm contacts on a copied ATAC fragment',
-                       atac_contacts.statement, state=atac_contacts.rows()))
+ g.declare_reviewed_scope((tween.id, "pcr_mix_inventory"), SOURCE)
  product = g.product('amplified', 'Co-amplified ATAC and hash daughter classes', M.MOLECULAR,
-                     state=state(copied=True, carried_originals=False))
+                     state=state(copied=True, carried_originals=False), inferred=True, source=PCR_SOURCE)
  original = g.product('pcr_originals', 'Original capture, hash and genomic DNA classes',
                       M.MOLECULAR, state=x.state)
  pcr_program = inp('pcr_program', '22 amplification cycles followed by final extension')
  g.react('pcr', 'Add second-round indexes to both library classes by PCR', K.PCR,
          ((x, I.TEMPLATE), (f_in_well, I.STRUCTURAL), (r_in_well, I.STRUCTURAL),
           (enzyme, I.CATALYST), (other_components, I.STRUCTURAL), (pcr_program, I.CONDITION)),
-         (product, original), geometry=StrandPCRGeometry(
-             x.state, (PCRStrandContact('capture', r_in_well.id, hash_copy.primer, len(nx.S7)),),
-             'The linked two-level protocol names the shared Nextera handle classes. The '
-             'localized S7 footprint is supported on the representative carried capture strand. '
-             'Full indexed primer orders, LNA traversal and native genomic gap filling remain open.'))
+         (product, original), source=PCR_SOURCE, geometry=StrandPCRGeometry(
+             x.state,
+             (PCRStrandContact('capture', r_in_well.id, INDEX_REV, len(nx.S7)),
+              PCRStrandContact('Gap-filled ATAC', r_in_well.id, INDEX_REV, len(nx.S7)),
+              PCRStrandContact('Gap-filled ATAC complement', f_in_well.id, INDEX_FWD, len(nx.S5))),
+             'The inferred Nextera orders add P5/P7 to reciprocal ATAC copies and to the fully '
+             'extended hash-capture molecule. PCR copies the hash as ordinary DNA.'))
  pooled_state = state(copied=True)
  peer_pcr = Scene()
  peer_pcr.strand('other wells', [role('Independent ATAC and hash libraries; barcode combinations unassigned')],
@@ -323,7 +370,22 @@ def protocol_graph():
  atac=quantify_library('atac',extract_slice('atac',atac_slice,'50'))
  hashes=quantify_library('hash',extract_slice('hash',hash_slice,'25'))
  g.declare_reviewed_scope(('gel_eluate_qubit',),quant_source)
- g.sequence(atac,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':51,'Read 2':51,'Index 1 (i7)':18,'Index 2 (i5)':18},read_uses={'Read 1':'include','Read 2':'include','Index 1 (i7)':'extract','Index 2 (i5)':'extract'},limitation='Sourcecustomsequencingprimerinventory shownabove. I1=8+27dark+10 andI2=10+21dark+8;18acquiredbases each. Complete nativeprimerlanding/endstructureunassigned; no samplehash isagenomicinsertsegment.'))
- g.sequence(hashes,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':18,'Index 1 (i7)':10,'Index 2 (i5)':10},read_uses={'Read 1':'extract','Read 2':'extract','Index 1 (i7)':'extract','Index 2 (i5)':'extract'},limitation='SourcehashRead2≥16,Read1=18,index1/index2=10. PublishedUMI/P5-versuscapture-well assignmentconflictswithorderedcapturegeometry; cycles arenotassignedtobarcodeuntilresolved. Complete nativeprimerlandingunassigned.'))
+ g.sequence(atac, SequencingPlan(
+     library=ATAC_LIBRARY, primers=CUSTOM_SEQ_PRIMERS, acquired_roles=sp.ROLES,
+     read_lengths={'Read 1': 51, 'Read 2': 51, 'Index 1 (i7)': 18, 'Index 2 (i5)': 18},
+     read_uses={'Read 1': 'include', 'Read 2': 'include', 'Index 1 (i7)': 'extract', 'Index 2 (i5)': 'extract'},
+     limitation=('The illustrated custom Index 2 contact extends toward T5 and then P5. The '
+                 'published recipe reports P5 before T5. The library positions are shown '
+                 'with the reported recipe; the physical i5 acquisition direction remains open.'),
+ ))
+ g.sequence(hashes, SequencingPlan(
+     library=HASH_LIBRARY, primers=HASH_SEQ_PRIMERS, acquired_roles=sp.ROLES,
+     read_lengths={'Read 1': 18, 'Index 1 (i7)': 10, 'Index 2 (i5)': 10},
+     read_uses={role_: 'extract' for role_ in sp.ROLES},
+     limitation=('The printed capture order puts the capture-well barcode after the UMI '
+                 'in Read 1 and the PCR P5 barcode at Index 2. The published read description '
+                 'assigns those two barcodes in the opposite order. The illustrated 199-bp '
+                 'model uses the printed oligos and standard Nextera sites.'),
+ ))
  g.declare_reviewed_scope((*REVIEWED, pcr_program.id),SOURCE);return g.require_publishable()
 REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_dapi','stain_for_sort','sort_rule','second_well_buffer','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_bind_selection','column_bind','column_selection','column','gel_run_conditions','gel_run','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')

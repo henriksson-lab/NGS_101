@@ -63,3 +63,13 @@ mate lengths of 75.98/75.83 and 75.99/75.89 bases. Both records have
 nonzero mate length variation. The archive statistics and published
 acquisition description are distinct. No raw reads were inspected.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE102990)
+
+## Detailed original, reference manual, repository and GEO record — 2026-12-21
+
+- 🟢 The detailed [Single-cell ScarTrace Protocol Exchange original](https://doi.org/10.1038/protex.2018.017) (v1, 12 June 2018; protocols.io ID 121998) is now on disk. It fixes the order and reagents: CEL-seq2 primer, spike-ins, dNTPs and SUPERase-In in 5 µl oil; lysis 65 °C; SuperScript II RT 42 °C for 1 h then 70 °C; second strand with E. coli ligase, DNA polymerase I and RNase H at 16 °C for 2 h; proteinase K 55 °C then 80 °C; **PCR I with eGFP-F1 and eGFP-R1** (NEBNext, 8 to 10 cycles, 58 °C); **PCR II with eGFP-F2_BC_5 and eGFP-R2_3** (8 to 10 cycles, 64 °C); pooling and a 1x AMPure cleanup; an 80/20 transcriptome/scar split; EXO-SAP, AMPure, library PCR with RP1 and a uniquely indexed RPIX (10 to 14 cycles, NEBNext) and two AMPure cleanups for the scar library; SORT-seq plus TURBO DNase for the transcriptome.
+- 🟢 It names the four nested-PCR primers but **prints no sequence for eGFP-F1, eGFP-R1 or eGFP-R2_3**. Supplementary Table 2 prints only the eGFP-F2_BC family (T7 promoter and RA5, six N, an 8-nt barcode column and the GFP arm `AGGACGACGGCAACTACAAG`).
+- 🟢 The reference manual (MOESM4 section 3.2) and MOESM5 section 1 give the 21-nt R2 arm: scar Read 2 starts with `GTCGGGCAGCAGCACGGGGCC` (the manual's `GGCCCCGTGCTGCTGCCCGAC` at the end of reverse-mapped reads is its reverse complement). The GFP reference marks the 3′ ends of F1 (after GACTT), F2 (after TACAAG), R2 and R1 (after GACAA) with arrows, without primer lengths or 5′ tails.
+- 🟢 The repository (anna-alemany/scScarTrace) holds only analysis scripts.
+- Discrepancy to record: the GEO scar record says the first 8 bases of Read 1 are the cell barcode, and its transcriptome record gives a 6-nt UMI then the barcode at bases 7 to 14. Supplementary Table 1 prints eight N before the 8-nt barcode, and Table 2 lists six N before the barcode column. Which sequence precedes the barcode in the scar amplicon is therefore not settled, and the six-versus-eight UMI length differs between the two sources.
+
+**Disposition.** The hold stays. A schematic would need the PCR I primers and the complete eGFP-R2_3 oligo and the barcode order in eGFP-F2_BC; none is printed in any reviewed source, and placeholders for exact primers are not acceptable on a finished page. The protocol remains disabled until the authors' primer list (or a source that prints it) is obtained. No code was changed.

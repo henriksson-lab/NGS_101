@@ -90,3 +90,13 @@ prove those source preparations were produced by the modeled lineage.
 The model and private page remain unchanged. This is a source-qualified
 preparation/model hold, not an accepted absence claim or a completed review of
 the remaining published supplement, vector originals or whole library.
+
+## Published version of record read, 22 December 2026
+
+The user supplied the version-of-record PDF (`user_larman_nbt.1856.pdf`) and the published supplement MOESM57. I read the Online Methods sections *Cloning of T7-Pep* and *Detailed PhIP-Seq protocol*, and ran the scraper on the source folder.
+
+🟢 The published protocol prints the same eight HsORF-FL-mmBC-F barcode primers, P7-T7Down and mmBC-FL_seq_prim as the author supplement. It gives the same IP procedure, the same PCR (whole 30 µl heat-released IP in a 50 µl TaKaRa HS Ex reaction, 40 cycles, optionally 45), the same individual gel purification, the 500 ng-per-sample pool, and the same first-seven-call parsing rule. The author-supplement transcription is therefore confirmed by the published version. The earlier "applicability unverified" qualifiers are withdrawn. No published error was found.
+
+🟢 The Online Methods state that replicas were independent from the IP set-up onward: two IP reactions per sample. The model now carries two independent IP reactions, each with its own PCR and gel-purified barcoded library, into the pool.
+
+🟡 Upstream library. *Cloning of T7-Pep* describes 23 independent oligo-pool PCRs cloned into the EcoRI/SalI sites of T7FNS2 (T7Select 10-3b with a NotI/XhoI FLAG insert). The vector and pool sequences are not printed. By user decision on 22 December 2026 ("fair enough for now"), the prebuilt T7-Pep library is a declared starting input of the drawn assay, not a hold. The phage DNA flanking the insert therefore stays undrawn. The PCR product ends are derived from the printed primers and marked inferred.

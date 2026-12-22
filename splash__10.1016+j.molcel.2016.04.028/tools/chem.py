@@ -1,15 +1,16 @@
 """SPLASH source-specific page specification and psoralen choices."""
 from copy import deepcopy
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
-from illumina import P7, TRUSEQ_READ2
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
+from illumina import P7, TRUSEQ_READ1, TRUSEQ_READ2
 from circular import CircularizationGeometry, circularize_ssdna
 from interaction_capture import ReversibleDuplexCrosslink
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Highlight, Disposition, Terminal)
 from protocol_specs import Definition
 from protocol_model import molecule, role
+import seqprimers as sp
 from splash_oligos import (INDEX1_PCR_PRIMER, REFERENCE_INDEX, REFERENCE_INDEX_FEATURE, RNA_LINKER,
                            UNIVERSAL_PCR_PRIMER, RT_LEFT, RT_MIDDLE, RT_RIGHT, oligos)
 
@@ -18,9 +19,9 @@ DEFINITION = Definition(
     "10.1016/j.molcel.2016.04.028", "Aw et al., Molecular Cell (2016)",
     "Biotinylated psoralen photocrosslinks RNA duplexes for streptavidin selection, proximity ligation and sequencing.",
     "custom", ("RNA A-derived cDNA", "RNA B-derived cDNA"),
-    "Aw et al. 2016 Experimental Procedures sequence the libraries on a NextSeq 500 after 9–12 PCR cycles with NEB Primers Set 1; Figure S2G specifies 2×150-base paired-end reads, as does the 2017 JoVE protocol. The official JoVE Materials table names NEB E7335L for library PCR. Exact circle-to-amplicon and read-primer geometry remain unresolved.",
+    "Aw et al. 2016 Experimental Procedures sequence the libraries on a NextSeq 500 after 9–12 PCR cycles with NEB Primers Set 1; Figure S2G specifies 2×150-base paired-end reads, as does the 2017 JoVE protocol. The official JoVE Materials table names NEB E7335L for library PCR. The period primer family and Figure S2F support the inferred two-ended amplicon.",
     "RNA",
-    "The official 2017 JoVE Materials table prints the custom adapter and RT primer, including 5rApp, 3ddC and two internal iSp18 modifications, and names the NEB E7335L PCR primer kit. NEB E7335S/L manual version 3.1 (April 2016) supplies the universal and indexed primer references. The study's selected primer member and lot remain unresolved. Full circle-derived read geometry is unresolved. The recovered 2016 Molecular Cell supplement (Figure S2F and Supplemental Experimental Procedures) independently prints the same adapter and two-spacer RT primer, labels the cDNA 5′-phosphate, and shows circularization/PCR. Its 3′ adapter string does not annotate the activation/blocking groups supplied by the later author protocol. The defining 2016 main article (Experimental Procedures, read 2026-10-17) gives the reaction order and conditions the graph now uses where it differs from the 2017 protocol (Q5 PCR, 200–220 nt cDNA band); those differences are shown as source notices. Base-resolved circle-to-amplicon/read geometry is still a model gap.",
+    "The official 2017 JoVE Materials table prints the custom adapter and RT primer, including 5rApp, 3ddC and two internal iSp18 modifications, and names the NEB E7335L PCR primer kit. NEB E7335S/L manual version 3.1 (April 2016) supplies the universal and indexed primer references. The study's selected primer member and lot remain unresolved. The recovered 2016 Molecular Cell supplement (Figure S2F and Supplemental Experimental Procedures) independently prints the same adapter and two-spacer RT primer, labels the cDNA 5′-phosphate, and shows circularization/PCR. Its 3′ adapter string does not annotate the activation/blocking groups supplied by the later author protocol. The defining 2016 main article (Experimental Procedures, read 2026-10-17) gives the reaction order and conditions the graph now uses where it differs from the 2017 protocol (Q5 PCR, 200–220 nt cDNA band); those differences are shown as source notices. The inferred read sites assume the matched legacy multiplex architecture.",
 )
 
 # Workflow reagent, workflow selection, graph reagent and graph selection.
@@ -38,16 +39,54 @@ SUMMARY = ("Paired-end 150-base cDNA reads report RNA region pairs joined during
            "also describes PE150. Native index acquisition and sequencing-primer positions "
            "remain unassigned.")
 CAVEAT = DEFINITION.caveat + " The 2016 E7335 guide supplies the primer-family reference. " \
-    "The study's selected index and occupied fragment geometries remain unresolved."
+    "The study's selected index and loaded sequencing oligos remain unresolved."
 INDEX=feature('splash_sample_index','sample_index','unknown',note='Native selected member/physical width unassigned')
-FINAL_LIBRARY=Construct([role('native forward PCR end; full copied primer architecture unassigned',inferred=True),role('RNA-A/RNA-B-derived chimera cDNA'),role('native indexed opposite PCR end; member/width unassigned',inferred=True,molecular_feature=INDEX)],name='SPLASH native endpoint boundary')
-SEQ_PRIMERS=()
-FINAL_CAPTION='INFERRED native endpoint — no default completed library shell or selected later index is substituted.'
-SEQUENCING_UNAVAILABLE='Source custom RNA linker and two-spacer RT primer are explicit; complete native circle junction/first-copy/PCR geometry and acquired indexes remain unassigned.'
-SEQUENCING_ENDING = ("The 2016 Experimental Procedures report NextSeq 500 after 9–12 PCR cycles. "
-                     "Figure S2G supports paired 150-base reads. The later JoVE procedure "
-                     "does not establish the original run's index recipe.")
-READ_SPECS=(__import__('seqprimers').read_spec('Read 1',150,'chimera-derived cDNA; native primer landing unassigned','include'),__import__('seqprimers').read_spec('Read 2',150,'opposite chimera-derived cDNA end','include'),__import__('seqprimers').read_spec('Index 1 (i7)','unassigned','Native index identity/acquisition unassigned','undetermined'))
+SEQUENCING_ENDING = (
+    "Figure S2G and the Experimental Procedures describe paired 150-base reads on NextSeq 500. "
+    "The reference uses the documented NEB Set 1 universal sequence and Index 1 as an example. "
+    "The selected index, index acquisition and loaded sequencing oligos remain open."
+)
+UNIVERSAL = Construct([
+    Segment("P5 extension", UNIVERSAL_PCR_PRIMER[:-len(TRUSEQ_READ1)], "p5", inferred=True),
+    Segment("Read 1 priming arm", TRUSEQ_READ1, "r1", inferred=True),
+], name="NEB E7335 universal PCR primer")
+INDEXED = Construct([
+    Segment("P7 extension", P7, "p7", inferred=True),
+    Segment("Example E7335 Index 1", REFERENCE_INDEX, "cbc", inferred=True, feature=REFERENCE_INDEX_FEATURE),
+    Segment("Read 2 priming arm", TRUSEQ_READ2, "r2", inferred=True),
+], name="NEB E7335 Index 1 PCR primer")
+
+
+def library_copies(circle, forward, reverse):
+    head, _, _, _, right_flank, linker_site, *copied_insert = circle.linear.segments
+    if head.top != revcomp(forward.top()[-len(head):]):
+        raise ValueError("The E7335 universal primer must contact the source 5′ RT arm")
+    right_arm = right_flank.top + linker_site.top
+    if right_arm != RT_RIGHT:
+        raise ValueError("The circle must retain the original split 3′ RT arm")
+    anneal_nt = next(
+        length for length in range(len(right_arm), 0, -1)
+        if right_arm.startswith(reverse.top()[-length:])
+    )
+    remaining_linker = Segment("Copied RNA linker", revcomp(right_arm[anneal_nt:]),
+                               "r2", inferred=True)
+    first = Construct([
+        *forward, *complement_segments(copied_insert),
+        remaining_linker,
+        Segment("Copied indexed-primer footprint", revcomp(right_arm[:anneal_nt]), inferred=True),
+    ], name="Universal-primer copy across the circle closure")
+    indexed = PrimerExtension(
+        first, reverse, anneal_nt,
+        "The indexed primer binds the copied RT arm and supplies its 5′ P7 and index. "
+        "Only DNA from the arc between the two non-nucleotide spacers is required.")
+    library = Construct([
+        *first.segments[:-1], *complement_segments(reverse.segments, suffix=" complement"),
+    ], name="Inferred NEB Set 1 SPLASH sequencing duplex")
+    if not PrimerExtension.matches_reference(
+            Construct(complement_segments(indexed.product().segments)), library):
+        raise ValueError("The copied circular arc and indexed primer must supply both library ends")
+    return library, indexed
+
 
 def rt_segments():
     return [Segment('RT primer left arm',RT_LEFT),role('internal iSp18 spacer1'),Segment('central tract',RT_MIDDLE),role('internal iSp18 spacer2'),Segment('RT primer right arm',RT_RIGHT)]
@@ -67,11 +106,11 @@ def rt_product_state(template):
     parts = rt_segments()
     tail = Segment('RT primer right arm upstream of the linker contact', RT_RIGHT[:-len(contact)])
     site = Segment('RT primer 3′ linker-contact interval', contact)
-    extension = role('Antisense copy of linked RNA; native extent unassigned')
+    extension = role('Antisense copy of linked RNA (length varies per molecule)')
     view.anneal('cDNA', [*parts[:-1], tail, site, extension], to='linked RNA',
                 pair=(site.name, '3-prime RNA linker'),
                 unpaired=tuple(part.name for part in [*parts[:-1], tail, extension]),
-                label='First cDNA with source linker footprint; upstream pairing unassigned',
+                label='First cDNA primed on the RNA linker; RNA–cDNA pairing beyond the linker not drawn',
                 mod5='p', mod3='OH')
     return view
 
@@ -372,12 +411,13 @@ def protocol_graph():
                 "linker_ligase", "ligate_rna_linker", "library_rt_primer",
                 "library_rt_enzyme", "library_rt", "rna_hydrolysis", "hydrolyse_rna",
                 "cdna_gel", "select_cdna", "circle_ligase", "circularize_cdna"]
-    forward = graph.input("library_forward", "Native PrimersSet1 universal primer; historical strand/lot unassigned",
-                          MaterialKind.OLIGO, state=None,
-                          source=NEB_SET1_SOURCE)
-    reverse = graph.input("library_reverse", "Native PrimersSet1 index primer; selected member/width unassigned",
-                          MaterialKind.OLIGO, state=None,
-                          source=NEB_SET1_SOURCE)
+    forward = graph.input("library_forward", UNIVERSAL.name, MaterialKind.OLIGO,
+                          state=UNIVERSAL, inferred=True, source=NEB_SET1_SOURCE)
+    reverse = graph.input("library_reverse", INDEXED.name + " (example)", MaterialKind.OLIGO,
+                          state=INDEXED, inferred=True, source=NEB_SET1_SOURCE)
+    reference, indexed_copy = library_copies(circle.state, forward.state, reverse.state)
+    unmapped = tuple(seg.name + "'" for seg in reference if seg.is_role_token())
+    reference_state = Scene.duplex(reference.segments, label=reference.name, unpaired=unmapped)
     polymerase = graph.input("library_polymerase",
                              "Q5 DNA polymerase (2016 Experimental Procedures)",
                              MaterialKind.CATALYST)
@@ -385,7 +425,7 @@ def protocol_graph():
                               MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((pcr_program.id,), SOURCE)
     library = graph.product("library_library", "SPLASH sequencing library",
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                            MaterialKind.LIBRARY, state=reference_state, inferred=True)
     pcr_residual=graph.product('pcr_residual','native circular template strands and other PCR species; recovery unassigned',MaterialKind.MOLECULAR,state=circle.state)
     graph.react("library_pcr", "Amplify and index the SPLASH cDNA circle",
                 StepKind.PCR,
@@ -393,13 +433,14 @@ def protocol_graph():
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST), (pcr_program, InputRole.CONDITION)),
-                (library,pcr_residual), geometry=PCRGeometry.unavailable(
+                (library,pcr_residual), geometry=StrandPCRGeometry(
                     circle.state,
-                    reason="Actual modified circular ss-cDNA is the input. The references show "
-                           "conditional universal-primer pairing on the circle and indexed-primer "
-                           "pairing on its copy. Fig. S2F supports the post-PCR paired intervals. "
-                           "Those product intervals do not establish an initial circle contact. "
-                           "First-copy extent, occupied sites and selected index remain unresolved."))
+                    (PCRStrandContact("circle", forward.id, forward.state, len(RT_LEFT)),),
+                    "The universal primer pairs with the 49-base RT arm in the modeled circle. "
+                    "Copying across the closure reaches the opposing RT arm through the chimera.",
+                    template_id=circle.id))
+    graph.annotate(DetailView("library_pcr", "Index primer on the copied circular DNA arc",
+                              indexed_copy.statement, state=indexed_copy))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR does not establish destruction/removal of the modified originalcircle or off-target products. Native class recovery at final gel selection remains unassigned.'))
     graph.annotate(SourceDiscrepancy(
         "photoreverse", "Photoreversal wavelength in the 2017 author protocol",
@@ -455,7 +496,11 @@ def protocol_graph():
         "non-biotin psoralen controls separately. Their size-selected RNA bypasses "
         "streptavidin enrichment before ligation and library preparation. They are "
         "comparators distinct from the captured production eluate and its Qubit aliquot."))
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
+    graph.sequence(loaded, SequencingPlan(
+        library=reference, primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["R2"], sp.TRUSEQ["I1"]),
+        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":150, "Read 2":150},
+        read_uses={"Read 1":"include", "Read 2":"include"}, unassigned_roles=("Index 1 (i7)",),
+        limitation=SEQUENCING_ENDING))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase",
                      "library_pcr", "library_library"))
     graph.declare_reviewed_scope(REVIEWED_TARGETS, source)

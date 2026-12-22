@@ -102,3 +102,11 @@ the tag 5′ phosphate at each end. The opposing tag-to-adapter
 joins are drawn open in that reference. The source does not establish
 their native occupancy or complete molecular continuity after PreCR
 and amplification. [Published article and Supplementary Figure 2](https://www.nature.com/articles/s41588-018-0111-2)
+
+## Published article check, 21 December 2026
+
+Europe PMC lists no PMC full text for this article (PMID 29700467). The
+cached publisher page is a subscription preview. The published
+Supplementary Information does not replace the defining Methods. The
+protocol stays disabled until the main article has been obtained and read.
+[Published article](https://doi.org/10.1038/s41588-018-0111-2)

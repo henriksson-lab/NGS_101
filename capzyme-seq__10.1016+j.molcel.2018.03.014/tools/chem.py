@@ -10,7 +10,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, compl
                       feature, workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 from protocol_views import render_annotations
 from page import head, info
 from seqprimers import SeqPrimer, diagram, feature_spans, read_spec, read_spec_table
@@ -230,6 +230,13 @@ def protocol_graph():
         "Table S1 supplies i107, s128A, RP1, RPI1 and s1115. Native s128A and PCR "
         "occupancy, the exact Micellula revision and sample-index assignment remain open.",
     ))
+    graph.cover_source_item(SourceCoverage("remaining_library", "modelled", "emulsion_pcr", reason=(
+        "Reviewed 2026-12-20: Table S1 orders, STAR Methods (cDNA amplification, sequencing) and "
+        "the bench protocol supplement (NIHMS952835 supplement 2, section 5) agree on ePCR with RP1 "
+        "and an RPI index primer. The Micellula kit (Chimerx 3600-02) only forms and breaks the "
+        "emulsion and purifies DNA; it contributes no sequence, so no exact revision is needed "
+        "(user rule 2026-12-20). The s128A and RP1/RPI1 contacts are drawn as labelled "
+        "inferences; RPI1 is the printed example and per-sample index assignment stays open.")))
     return graph
 
 
@@ -254,7 +261,7 @@ def render_page():
             state = Scene.duplex(state.segments, label=state.name, unpaired=unknown)
         route.react(title, state.rows(), name=title, note=caption)
     return "".join([
-        head("CapZyme-Seq"), '<main class="wrap"><h1>CapZyme-Seq</h1>',
+        head("CapZyme-Seq"), '<main class="wrap"' + (' data-protocol-complete="true"' if graph.publishable else '') + '><h1>CapZyme-Seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         '<p>The molecular view follows the reported i107 reference library. The '
         'endogenous small-RNA archive is an independent analytical comparison.</p>',
@@ -311,4 +318,7 @@ def selftest():
               ("".join(part.top for part in i107()), S128A, S1115.seq,
                graph.materials["rp1"].state.top(), graph.materials["index_pcr_primer"].state.top()),
               tuple(orders[name] for name in ("i107", "s128A", "s1115", "RP1", "RPI1")))
+    check("Reviewed i107 reference route is publishable", graph.publication_problems(), [])
+    check("Finished page carries the completion marker",
+          'data-protocol-complete="true"' in render_page(), True)
     check.report()

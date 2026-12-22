@@ -1,7 +1,7 @@
-"""Provisional PhIP-Seq assay branch from the inspected author supplement.
+"""PhIP-Seq assay branch from the published Online Methods.
 
-The final-published detailed procedure has not been reconciled. This module is
-private at notes status and does not reconstruct the upstream T7 library cloning.
+The published Detailed PhIP-Seq protocol agrees with the author supplement. The module
+does not reconstruct the upstream T7 library cloning (held pending a user decision).
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,11 +15,12 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from page import head
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K,
-                            StepKind as S, SequencingPlan, SourceItem)
+                            StepKind as S, SequencingPlan, SourceCoverage, SourceItem)
 from protocol_model import role
 
 PAGE_FILE = 'phip-seq.html'
-SOURCE = 'Larman2011 DOI10.1038/nbt.1856; associated accepted manuscript and NIHMS284271 author supplement pp14–15; final procedural applicability unverified'
+SOURCE = ('Larman et al., Nat. Biotechnol. 29:535–541 (2011), DOI 10.1038/nbt.1856, published Online Methods '
+          '(Detailed PhIP-Seq protocol); agrees with NIHMS284271 author supplement pp. 14–15')
 READ_PRIMER = 'AGGTGTGATGCTCGGGGATCCAGGAATTCC'
 BARCODES = ('ACT', 'GCC', 'CCT', 'TCT', 'GAT', 'GGT', 'GTT', 'GCG')
 FIXED_AFTER_BARCODE = 'GCGC'
@@ -75,79 +76,118 @@ def library():
 PRIMERS = (sp.custom('Read 1', 'mmBC-FL_seq_prim', READ_PRIMER, SOURCE),)
 
 
-def protocol_graph():
-    g = ProtocolGraph('PhIP-Seq — provisional author-supplement assay branch', authority=SOURCE)
-    particles = g.input('particles', 'Prebuilt T7-Pep display library', K.BIOLOGICAL,
-                        state=DisplayParticle('input pool').scene(), primary=True)
-    antibodies = g.input('antibodies', 'Patient antibodies; SAPK4 antibody positive control', K.BIOLOGICAL)
-    incubation = g.input('incubation', 'BSA-blocked tubes; 24 h at4C in M9LB', K.CONDITION)
-    incubated = g.product('incubated', 'Phage/antibody incubation mixture; binding is not assumed universal', K.MOLECULAR,
-                         state=DisplayParticle('antibody incubation').scene())
-    g.react('incubate', 'Incubate display library with antibody sample', S.BINDING,
+def replicate_ip(g, n, particles, antibodies, forward, reverse, polymerase, cycling):
+    """One of the two independent IP reactions per sample (published Online Methods note)."""
+    sfx = '' if n == 1 else '_rep2'
+    incubation = g.input('incubation' + sfx, 'BSA-blocked tube; M9LB to 1 ml; 24 h at 4 °C', K.CONDITION)
+    incubated = g.product('incubated' + sfx, f'IP reaction {n}: phage/antibody mixture; binding is not assumed universal',
+                          K.MOLECULAR, state=DisplayParticle('antibody incubation').scene())
+    g.react('incubate' + sfx, f'Set up independent IP reaction {n} with the antibody sample', S.BINDING,
             ((particles, R.TEMPLATE), (antibodies, R.ANALYTE), (incubation, R.CONDITION)), (incubated,))
-    beads = g.input('beads', '1:1 Protein A/Protein G magnetic bead slurry;4 h at4C; six IP-buffer washes', K.SELECTION)
-    retained = g.product('retained', 'Bead-selected phage population, including possible nonspecific background', K.MOLECULAR,
-                         state=DisplayParticle('bead-selected pool').scene())
-    washes = g.product('washes', 'Unretained particles and soluble material in actual IP washes', K.WASTE)
-    g.react('capture', 'Capture antibody-associated material and wash beads six times', S.AFFINITY_CAPTURE,
+    beads = g.input('beads' + sfx, '1:1 Protein A/Protein G magnetic beads; 4 h at 4 °C; six IP-buffer washes',
+                    K.SELECTION)
+    retained = g.product('retained' + sfx, f'IP reaction {n}: bead-selected phage, including possible nonspecific background',
+                         K.MOLECULAR, state=DisplayParticle('bead-selected pool').scene())
+    washes = g.product('washes' + sfx, 'Unretained particles and soluble material in the IP washes', K.WASTE)
+    g.react('capture' + sfx, f'Capture antibody-associated phage from IP reaction {n}', S.AFFINITY_CAPTURE,
             ((incubated, R.TEMPLATE), (beads, R.SELECTION)), (retained, washes))
     g.discard(washes, 'Physically removed supernatants/washes; no perfect specificity or yield asserted')
-    heat = g.input('heat', 'Resuspend beads in30uL water;90C10min; transfer aqueous template for PCR', K.CONDITION)
-    released = g.product('released', 'Released phage DNA in transferred aqueous material; copurified material unassigned', K.MOLECULAR,
-                         state=genome_scene())
-    g.react('release', 'Heat-disrupt phage and recover aqueous DNA template', S.DEPROTEINIZATION,
+    heat = g.input('heat' + sfx, 'Beads in 30 µl water; 90 °C 10 min; entire 30 µl used as PCR template', K.CONDITION)
+    released = g.product('released' + sfx, f'IP reaction {n}: released phage DNA in the aqueous template',
+                         K.MOLECULAR, state=genome_scene())
+    g.react('release' + sfx, 'Heat-disrupt phage and release DNA', S.DEPROTEINIZATION,
             ((retained, R.TEMPLATE), (heat, R.CONDITION)), (released,))
-    forward = g.input('forward', 'One selected member of HsORF-FL-mmBC1–8-F; sample assignment unassigned', K.OLIGO,
+    amplified = g.product('amplified' + sfx, 'INFERRED — inline-barcoded primer-derived PCR product', K.MOLECULAR,
+                          state=library(), inferred=True)
+    g.react('pcr' + sfx, 'INFERRED — PCR with inline sample barcode', S.PCR,
+            ((released, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST), (cycling, R.CONDITION)), (amplified,),
+            geometry=PCRGeometry.unavailable(GENOME, reason='Exact phage template flanks and mismatch-introducing primer geometry are not reconstructed; the primer-derived endpoint is conditional.'))
+    gel = g.input('gel' + sfx, 'Individual gel purification of PCR products', K.SELECTION)
+    purified = g.product('purified' + sfx, f'Purified barcoded library from IP reaction {n}', K.LIBRARY,
+                         state=library(), inferred=True)
+    rejected = g.product('gel_rejected' + sfx, 'Unselected gel bands and unrecovered material', K.WASTE)
+    g.react('gel_cleanup' + sfx, 'Gel-purify the PCR product individually', S.CLEANUP,
+            ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (purified, rejected))
+    g.discard(rejected, 'Removed during gel purification; exact band limits unassigned')
+    g.declare_reviewed_scope(tuple(x + sfx for x in (
+        'incubation', 'incubated', 'incubate', 'beads', 'retained', 'washes', 'capture', 'heat', 'released',
+        'release', 'amplified', 'pcr', 'gel', 'purified', 'gel_rejected', 'gel_cleanup')), SOURCE)
+    return purified
+
+
+def protocol_graph():
+    g = ProtocolGraph('PhIP-Seq — published assay branch', authority=SOURCE)
+    particles = g.input('particles', 'Prebuilt T7-Pep display library', K.BIOLOGICAL,
+                        state=DisplayParticle('input pool').scene(), primary=True)
+    antibodies = g.input('antibodies', 'Patient antibodies with SAPK4 C-19 positive-control antibody', K.BIOLOGICAL)
+    forward = g.input('forward', 'One HsORF-FL-mmBC1–8-F barcode primer per IP library; assignment unreported', K.OLIGO,
                       state=Construct((Segment('P5 prefix', P5_PREFIX), Segment('read site', READ_PRIMER),
                                        Segment('sample bases', 'N'*3, placeholder=True, feature=INDEX),
                                        Segment('fixed tail', FIXED_AFTER_BARCODE))))
     reverse = g.input('reverse', 'P7-T7Down exactly as printed', K.OLIGO,
                       state=Construct((Segment('P7-T7Down', REVERSE_PRIMER),)))
-    polymerase = g.input('polymerase', 'TaKaRa HS Ex RR006A', K.CATALYST)
-    cycling = g.input('cycling', 'Author PDFp15 table:98C10s/56C15s/72C25s;40cycles, optional45; final72C7min', K.CONDITION)
-    amplified = g.product('amplified', 'INFERRED — inline-barcoded primer-derived PCR product', K.MOLECULAR,
-                          state=library(), inferred=True)
-    g.react('pcr', 'INFERRED — PCR with inline sample barcode', S.PCR,
-            ((released, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (cycling, R.CONDITION)), (amplified,),
-            geometry=PCRGeometry.unavailable(GENOME, reason='Exact phage template flanks and mismatch-introducing primer geometry are not reconstructed. Primer-derived endpoint is conditional; final-published procedure applicability also remains unverified.'))
-    gel = g.input('gel', 'Individual gel purification of PCR products', K.SELECTION)
-    purified = g.product('purified', 'Purified individual sample library', K.LIBRARY, state=library(), inferred=True)
-    rejected = g.product('gel_rejected', 'Unselected gel bands and unrecovered material', K.WASTE)
-    g.react('gel_cleanup', 'Gel-purify each sample before multiplex pooling', S.CLEANUP,
-            ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (purified, rejected))
-    g.discard(rejected, 'Removed during gel purification; exact band limits unassigned')
-    other = g.input('other_libraries', 'Other individually gel-purified barcoded PhIP samples', K.LIBRARY)
-    pool_condition = g.input('pool_mass', '500ng of each barcoded sample; author supplementp15', K.CONDITION)
+    polymerase = g.input('polymerase', 'TaKaRa HS Ex polymerase', K.CATALYST)
+    cycling = g.input('cycling', '98 °C 10 s, 56 °C 15 s, 72 °C 25 s × 40 (optionally 45); 72 °C 7 min', K.CONDITION)
+    libraries = [replicate_ip(g, n, particles, antibodies, forward, reverse, polymerase, cycling) for n in (1, 2)]
+    other = g.input('other_libraries', 'Barcoded libraries from other samples, prepared the same way', K.LIBRARY)
+    pool_condition = g.input('pool_mass', '500 ng of each barcoded sample', K.CONDITION)
     pooled = g.product('pooled', 'Multiplexed PhIP libraries', K.LIBRARY, state=library(), inferred=True)
-    g.react('pool', 'Pool individually purified sample libraries by mass', S.POOL,
-            ((purified, R.TEMPLATE), (other, R.TEMPLATE), (pool_condition, R.CONDITION)), (pooled,))
+    g.react('pool', 'Pool individually purified barcoded libraries by mass', S.POOL,
+            (*((lib, R.TEMPLATE) for lib in libraries), (other, R.TEMPLATE), (pool_condition, R.CONDITION)),
+            (pooled,))
     g.sequence(pooled, SequencingPlan(library=library(), primers=PRIMERS, acquired_roles=('Read 1',),
-        limitation='Author supplement names custom forward sequencing primer and seven leading sample-parsing cycles, not the total acquired read length or an index-read mask. Three variable bases plus four fixed GCGC bases are represented; final publication applicability and exact PCR product remain unverified.'))
-    g.declare_reviewed_scope(('particles','antibodies','incubation','incubated','incubate','beads','retained','washes','capture','heat','released','release','forward','reverse','polymerase','cycling','amplified','pcr','gel','purified','gel_rejected','gel_cleanup','other_libraries','pool_mass','pooled','pool'), SOURCE)
+        limitation='The published Online Methods name the custom forward sequencing primer and use the first seven calls to parse samples; they report no total read length or index read. Three variable bases plus four fixed GCGC bases are represented.'))
+    g.declare_reviewed_scope(('particles', 'antibodies', 'forward', 'reverse', 'polymerase', 'cycling',
+                              'other_libraries', 'pool_mass', 'pooled', 'pool'), SOURCE)
     g.add_source_item(SourceItem('upstream_display_library', 'Synthetic oligo pools, T7FNS2 cloning, packaging and propagation',
-                                'Associated manuscript Figure1 and author supplementp13; exact vector/oligo assemblies not modelled by this assay branch'))
+                                'Published Online Methods, Cloning of T7-Pep: 23 independent oligo-pool PCRs cloned into '
+                                'EcoRI/SalI of T7FNS2 (T7Select 10-3b with a NotI/XhoI FLAG insert). Vector and pool '
+                                'sequences are not printed.'))
+    g.cover_source_item(SourceCoverage('upstream_display_library', 'excluded', reason=(
+        'User decision 2026-12-22 ("fair enough for now"): the prebuilt T7-Pep phage display library is a '
+        'declared upstream starting input of this assay. Its cloning, packaging and propagation are '
+        'described in the published Online Methods but the T7FNS2 vector and oligo-pool sequences are not '
+        'printed; they stay outside the drawn route and are stated on the page.')))
     return g
 
 
 def render_page():
-    return '\n'.join((
-        head('PhIP-Seq'), '<main class="wrap"><h1>PhIP-Seq</h1>',
-        '<p><a href="01_phip-seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((sp.read_spec('Read 1', 'unassigned',
-                                        'The first seven calls identify the sample. '
-                                        'The following sequence is aligned to the peptide '
-                                        'library reference to identify the represented peptide.',
-                                        'extract_then_include'),),
-                           'Provisional readout from the NIHMS284271 author supplement, pp. 14–15. '
-                           'The seven-call window combines a three-base sample identifier and '
-                           'four fixed bases. The published procedural correspondence, total '
-                           'acquired cycles and any separate index read remain unverified.'),
-        '<p>The multiplexed output distinguishes sample identity from the library reference '
-        'match. Read counts are interpreted by sample.</p>',
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import info
+    from protocol_views import SequencingReadout, SourceRead, assemble_page
+
+    g = protocol_graph().require_publishable()
+    terminal = 'pooled'
+    return assemble_page(g, [
+        head('PhIP-Seq'), '<main class="wrap" data-protocol-complete="true"><h1>PhIP-Seq</h1>',
+        '<p>Each T7 phage in the T7-Pep library displays a 36-residue human peptide and carries the DNA '
+        'that encodes it. Patient antibodies pull down the phage that bind them. PCR then copies the '
+        'encoding DNA into a barcoded Illumina library, and read counts show which peptides were enriched. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1038/nbt.1856">Larman et al., Nat. Biotechnol. (2011)</a> · '
+        '<a href="01_phip-seq.html">Research notes</a></p>',
+        info('The prebuilt T7-Pep library is the declared starting material. Its cloning into T7FNS2 is '
+             'described in the Online Methods, but the vector and oligo-pool sequences are not printed, so '
+             'the phage DNA flanking the peptide insert is not drawn. The barcode primers, reverse primer and '
+             'sequencing primer are printed in the Online Methods. The library ends are derived from those '
+             'primers, so the PCR product is marked inferred. Each sample is processed in two independent IP '
+             'reactions, and each reaction receives its own barcode.'),
+        '<h2>From the displayed peptide to the barcoded library</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps={'gel_cleanup_rep2'}),
+                       caption='Representative IP reaction 1 through pooling'),
+        '<details><summary>Second independent IP reaction of the same sample</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'purified_rep2'),
+                       caption='IP reaction 2 follows the same route and joins the pool above'),
+        '</details>',
+        SequencingReadout(
+            terminal,
+            caption='INFERRED — primer-derived PhIP library with the custom Read 1 site',
+            reads=(SourceRead('Read 1', 'not reported',
+                              'The first seven calls (three barcode bases and fixed GCGC) identify the sample; '
+                              'the rest is aligned to the peptide library reference', 'extract_then_include'),)),
         '</main>',
-    ))
+    ])
 
 
 def selftest():
@@ -155,12 +195,16 @@ def selftest():
     from checks import Check, Source, have
     from storage import sources_root
     c = Check()
-    source = Source(sources_root()/HERE.parent.name/'nbt.1856_supp_NIHMS284271-supplement-1.pdf.txt', 'author supplement pp14–15; provisional applicability')
-    if have(c,source,label='PhIP author-supplement transcription'):
+    source = Source(sources_root()/HERE.parent.name/'user_larman_nbt.1856.pdf.txt', 'published Online Methods, Detailed PhIP-Seq protocol')
+    if have(c,source,label='PhIP published Online Methods transcription'):
         text = re.sub(r'\s+', '', source.path.read_text())
         for i,bc in enumerate(BARCODES):c('printed forward barcode '+str(i+1), forward_primer(bc) in text, True)
         c('printed reverse primer', REVERSE_PRIMER in text, True)
         c('printed custom sequencing primer', READ_PRIMER in text, True)
     c('custom sequencing primer lands on conditional endpoint', sp.verify(library(), PRIMERS, required_roles=('Read 1',)), [])
-    c('upstream construction remains a real source/model obligation', bool(protocol_graph().publication_problems()), True)
+    g = protocol_graph()
+    c('Two independent IP reactions each reach their own gel-purified library',
+      tuple(g.steps['pool'].inputs[i].material for i in range(2)), ('purified', 'purified_rep2'))
+    c('Every authoritative source item is accounted for', g.publication_problems(), [])
+    c('Publishable page carries the graph-complete marker', 'data-protocol-complete="true"' in render_page(), True)
     c.report()

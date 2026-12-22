@@ -326,3 +326,18 @@ represented run layout. Original acquisition cycles and index reads
 remain unassigned. The readout and compact workflow trace recovered DNA
 through the second gel selection. No raw reads were sampled in this pass.
 [ENA run record](https://www.ebi.ac.uk/ena/browser/view/SRR2057611)
+
+## Primer assignment — 2026-12-20
+
+🟡 INFERRED. The Methods (PMC4697938, DNase I digestion and Pico-Seq library
+preparation) prepare the library "using Illumina kits as described". They then run
+a first 6-cycle PCR "with index primers" and a second 22-cycle PCR "with the P5 and
+P7 primers". The kit 1005709 guide uses PCR Primer InPE 1.0, InPE 2.0 and the
+six-base PCR Primer Index together in one reaction. The first PCR is now drawn with
+all three. InPE 2.0 pairs over the 3′ dA and the whole 5′-phosphorylated adapter arm
+at the 3′ end of each ligated strand. The index primer's 13-base GTGACTGGAGTTC end
+binds the InPE 2.0 extension. The second PCR is now exact geometry with the
+standard Illumina P5 (`{{= illumina.P5 }}`) and P7 (`{{= illumina.P7 }}`)
+sequences, both marked inferred. 🔴 The study prints neither the per-cell index
+sequences, the polymerase, the second-round oligo lengths nor the sequencing cycle
+counts.

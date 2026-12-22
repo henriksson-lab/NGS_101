@@ -143,3 +143,16 @@ contacts and index acquisition remain open. No reads were sampled.
 [GEO study](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116853)
 [Saved-input replicate 1](https://www.ncbi.nlm.nih.gov/sra/SRX4373865)
 [Saved-input replicate 2](https://www.ncbi.nlm.nih.gov/sra/SRX4373866)
+
+## Published version check, 21 December 2026
+
+The published Molecular Cell supplement was retrieved from the Cell CDN
+and read. It contains Figures S1–S5 and their legends, with no library
+or adapter chemistry. The published article itself returned HTTP 403 from
+cell.com and ScienceDirect. These notes still rest on the PMC author
+manuscript, which cannot stand in for the version of record. The
+protocol stays disabled until the published Methods have been read.
+The TruSeq adapter and KAPA library steps count as standard vendor
+chemistry and can then be drawn as inferred.
+[Published article](https://doi.org/10.1016/j.molcel.2018.10.046) ·
+[Published supplement](https://ars.els-cdn.com/content/image/1-s2.0-S1097276518309407-mmc1.pdf)

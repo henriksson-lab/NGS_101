@@ -6,7 +6,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -30,7 +30,7 @@ def cleanup(g, ident, source, x, state, *, library=False):
 def render_page():
     from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import SequencingReadout, assemble_page
     import html
     g = protocol_graph()
     terminal = next(iter(g.sequencing))
@@ -51,28 +51,25 @@ def render_page():
     ):
         material = g.materials[endpoint]
         workflow.react(label, material.state.rows(), name=material.label, note=caption)
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
+    complete = ' data-protocol-complete="true"' if g.publishable else ''
+    return assemble_page(g, (
+        head(TITLE), '<main class="wrap"' + complete + '><h1>' + html.escape(TITLE) + '</h1>',
         '<p>The selected human CD4+ Solexa library records where DNase cleaved accessible chromatin. '
-        + SOURCE + '</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The printed sequencing primer reads into the genomic tag adjacent to the DNase cut. '
-        'The alignment uses 20 genomic bases per tag. The original acquisition cycles remain open.</p>',
-        sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
+        + SOURCE + ' <a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
         '<h2>From the DNase end to the sequenced tag</h2>',
         info('The linker seals and PCR products are inferred from the printed oligos and the '
              'representative trimmed and MmeI-cut ends. The initiating strand in the original '
              'PCR remains open.'), workflow_panel(workflow),
-        '<details><summary>Read assignments and archive record</summary>',
-        sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
-                              unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
-        '<p>' + html.escape(plan.limitation) + '</p>', '</details>',
         '<details><summary>Full DNase tag preparation and original oligos</summary>',
         workflow_panel(workflow_from_protocol_graph(g, terminal)),
         '<h2>Source oligos</h2>', *oligos(),
         *(item for title, content in TOPOLOGY_PANELS for item in
           ('<h2>' + html.escape(title) + '</h2>', content)),
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        SequencingReadout(
+            terminal, caption=FINAL_CAPTION,
+            note='The printed sequencing primer reads into the genomic tag adjacent to the DNase cut. '
+                 'The alignment uses 20 genomic bases per tag. The original acquisition cycles remain open.'),
         '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>', '</main>',
     ))
 
@@ -481,14 +478,27 @@ def protocol_graph():
         'native_linker_geometry', 'Native linker junctions and workup',
         'The recovered published Supplemental Figure S11 confirms T4 trimming and the '
         'representative blunt precursor; the three-base stagger is an average. '
-        'The exact native junctions, terminal chemistry and workups remain open. The '
-        'cited MPSS, DNase-chip and plasmid-cloning methods have distinct endpoints.'))
+        'Reviewed 2026-12-20: GEO GSM252783 delegates nuclei preparation, DNase digestion and '
+        'DNase-seq preparation to Crawford et al. 2006a, 2004 and 2006b. Crawford 2006b '
+        '(Genome Res 16:123, PMC1356136 Methods) was read: DNase ends are blunted in agarose '
+        'with T4 DNA polymerase, a blunt biotinylated MmeI linker is ligated, MmeI leaves a '
+        '2-base overhang that receives an NN linker, followed by streptavidin capture, PCR and '
+        'PAGE. Crawford 2004 (PNAS, PMC327130; nuclei and DNase digestion) and Crawford 2006a '
+        '(Nat Methods, PMC2698431; DNase-chip) remain unread: neither is in the PMC open-access '
+        'bucket and the PMC host is in fetcher cool-down. The DNase digestion step stays open '
+        'until they are inspected.'))
     g.add_source_item(SourceItem(
         'solexa_run_assignment', 'Selected Solexa acquisition cycles',
         'The original Methods and GSM252783 identify the Solexa run class. The sample has no '
         'SRA relation or per-sample supplementary file in its GEO text record. The series '
         'bundle lists GFF and PAIR files. The reported 20-base alignment tags leave actual '
         'Solexa cycles and other mate and index acquisition unassigned.'))
+    g.cover_source_item(SourceCoverage('solexa_run_assignment', 'not applicable', reason=(
+        'Reviewed 2026-12-20: the Cell Experimental Procedures, GEO GSM252783 (platform '
+        'GPL6314, no supplementary file, no SRA relation) and its data table were checked. The '
+        'table reports counts of 20-base tag sequences, matching the 20-base alignment tags. '
+        'No reviewed record states the instrument cycle count, so Read 1 is declared with its '
+        'printed primer and the cycle count stays a stated read limitation, not a source claim.')))
     return g
 
 def selftest():

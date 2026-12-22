@@ -11,14 +11,15 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import replace
 
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, feature
 from types import SimpleNamespace
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_ARM_READ1, NEBNEXT_UNIVERSAL_PRIMER
-from pcr import PCRGeometry
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from dumbbell import Dumbbell, OpenedDumbbell
+import illumina as il
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
 from protocol_graph import Disposition, Terminal
@@ -33,35 +34,53 @@ DEFINITION = SimpleNamespace(
 
 KIT = "NEBNext Ultra II Directional RNA Library Prep Kit for Illumina"
 LOW_INPUT_KIT = "NEBNext Single Cell/Low Input RNA Library Prep Kit"
-READ_LENGTHS = {"Read 1": 50}
-
 TITLE=DEFINITION.title
 NOTES="01_dart_seq.html"
 SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>.'
 SUMMARY=DEFINITION.summary
-CAVEAT=("The 1 µg total RNA route uses NEBNext Ultra II Directional and NEBNext Multiplex Oligos. "
-        "The strand-synthesis and end-preparation stages follow a later guide for the named kit; actual 2019 input processing remains open. Inferred adapter intervals come from the vendor's hairpin family. The 2019 adapter revision, "
-        "PCR primer stocks and sample index remain open. Low-input and long-read routes are separate.")
-FINAL_LIBRARY = Construct([
-    role("outer adapter arm"),
-    Segment("Adapter-derived Read 1 arm", NEBNEXT_ARM_READ1, inferred=True),
-    role("directional cDNA and junctions"), role("opposite arm and sample index"),
-], name="DART-seq directional library")
-SEQ_PRIMERS=()
-FINAL_CAPTION="INFERRED — adapter-derived Read 1 interval. RNA U is read as a reference-oriented T substitution after strand-aware processing."
-SEQUENCING_INTRO=DEFINITION.sequencing
-SEQUENCING_ENDING = (
-    "The selected run is the reported typical 50-base single-end HiSeq 4000 setup. "
-    "The supplementary protocol also permits paired-end acquisition."
+CAVEAT = (
+    "The 1 µg endogenous RNA route uses NEBNext Ultra II Directional and NEBNext "
+    "Multiplex Oligos. The period guide lists the E7730 set. The selected GEO sample's "
+    "CGGAAT barcode matches the reverse complement of the printed Set 4 Index 37 "
+    "word, ATTCCG. The historical stock revision and cycle mask remain open."
 )
-SEQUENCING_UNAVAILABLE = "The loaded primer, sample index and index cycles remain unassigned."
-READ_SPECS = (sp.read_spec(
-    "Read 1", 50,
-    "Directional cDNA sequence. The analysis reverse-complements reads before calling RNA C-to-U sites.",
-    "include"),)
+PERIOD_GUIDE = "NEB E7760/E7765 Version 1.0 April 2017, §§ 1.3–1.10 (period copy preserved by ENCODE)"
+INDEX_SOURCE = "NEBNext Multiplex Oligos v8.0 6/24 p. 8, period E7760 manual §1.9, GEO GSM4024125"
+READ_LENGTHS = {"Read 1": 50}
+INDEX_WORD = "ATTCCG"
+SAMPLE_INDEX = "CGGAAT"
+INDEX_FORWARD = Construct((
+    Segment("P5-side end", il.P5[:-4], "p5", inferred=True),
+    Segment("Read 1 arm", il.TRUSEQ_READ1, "r1", inferred=True,
+            note="Phosphorothioate bond immediately 5′ of the terminal T"),
+), name="Compatible NEBNext universal PCR primer")
+INDEX_REVERSE = Construct((
+    Segment("P7 end", il.P7, "p7", inferred=True),
+    Segment("i7 • Index 37", INDEX_WORD, "idx", inferred=True,
+            feature=feature("dart.i7", "sample_index", "fixed")),
+    Segment("Read 2 arm", il.TRUSEQ_READ2, "r2", inferred=True,
+            note="Phosphorothioate bond immediately 5′ of the terminal T"),
+), name="Compatible NEBNext Set 4 Index 37 reverse primer")
+SEQ_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "I1"))
+FINAL_CAPTION = "Inferred NEBNext directional library for GSM4024125 with the reported i7 barcode."
+SEQUENCING_ENDING = (
+    "Supplementary Protocol C gives a typical 50-base single-end HiSeq 4000 run. "
+    "The selected archive run SRR9940470 averages 51 bases per submitted read."
+)
+SEQUENCING_UNAVAILABLE = (
+    "The Read 1 and i7 primer contacts are inferred from the matched NEBNext oligo "
+    "family. GEO reports CGGAAT for the selected sample. The instrument index-cycle "
+    "mask and historical oligo lot remain open."
+)
 
 def oligos():
-    return ()
+    hairpin = il.NEBNEXT_HAIRPIN
+    modified = hairpin[:il.NEBNEXT_HAIRPIN_DU_POS] + "[dU]" + hairpin[il.NEBNEXT_HAIRPIN_DU_POS + 1:]
+    return (
+        "NEBNext hairpin — 5′-/5Phos/" + modified[:-1] + "*T-3′",
+        "Compatible universal PCR primer — 5′-" + INDEX_FORWARD.top()[:-1] + "*T-3′",
+        "Compatible Set 4 Index 37 reverse primer — 5′-" + INDEX_REVERSE.top()[:-1] + "*T-3′",
+    )
 
 def extraction_mixture():
     sc=Scene()
@@ -123,8 +142,8 @@ def protocol_graph():
             source=source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "The amount and fate of any remaining stock are unreported."))
-    vendor = "NEB E7760/E7765 §§ 1A.5–1A.9; E7335 Multiplex Oligos manual, adapter table"
-    synthesis_reference = "NEB E7760/E7765 guide v7.0_4/25, §§ 1A.1 and 1A.3–1A.6"
+    vendor = PERIOD_GUIDE + "; E7335 Multiplex Oligos manual, adapter table"
+    synthesis_reference = PERIOD_GUIDE + "; first-strand synthesis through end preparation"
     primer = g.input("kit_rt_primer", "Guide random RT primer role; occupied sites open",
                      MaterialKind.OLIGO, inferred=True)
     rt_enzyme = g.input("kit_rt_enzyme", "Guide first-strand synthesis enzyme mix",
@@ -142,7 +161,7 @@ def protocol_graph():
                             MaterialKind.CATALYST, inferred=True)
     dutp_buffer = g.input("kit_dutp_buffer", "Guide second-strand buffer with dUTP",
                           MaterialKind.MOLECULAR, inferred=True)
-    insert = Segment("cDNA interior", "X" * 24, placeholder=True)
+    insert = Segment("Transcript-derived insert", "X" * 71, placeholder=True)
     duplex = Scene.duplex([insert], label="INFERRED — directional cDNA duplex interval")
     second_strand = g.product("directional_cdna", "Reference paired cDNA with a dUTP-marked second strand",
                               MaterialKind.MOLECULAR, state=duplex, inferred=True)
@@ -172,7 +191,7 @@ def protocol_graph():
         "kit_dutp_buffer", "kit_second_strand", "kit_cdna_beads", "kit_purify_cdna",
         "kit_end_prep_mix", "kit_prep",
     ), synthesis_reference)
-    hairpin = NEBNEXT_HAIRPIN_MODEL
+    hairpin = il.NEBNEXT_HAIRPIN_MODEL
     adapter_window = (
         Segment("hairpin stem interval", hairpin.right_stem, inferred=True),
         Segment("dT", hairpin.overhang_3, inferred=True),
@@ -193,29 +212,29 @@ def protocol_graph():
                                              polarity="3-prime", owner="adapter")
         contacts.append((donor, recipient))
     ligase = g.input("kit_ligase", "NEBNext ligation mix", MaterialKind.CATALYST, source=vendor)
-    joined = Construct([
-        Segment("left hairpin stem", hairpin.right_stem, inferred=True),
-        Segment("left adapter dT", hairpin.overhang_3, inferred=True),
-        insert, replace(tailed.state.strands["top"].segs[-1], name="right substrate dA"),
-        Segment("right hairpin stem", hairpin.left_stem, inferred=True),
-    ])
-    ligated = g.product("ligated_cdna", "Hairpin-ligated directional cDNA", MaterialKind.MOLECULAR,
-                        state=ligation_product_scene(joined, insert.name, "right substrate dA",
-                                                     label="Regional ligated product; distal loops omitted"))
+    closed = Dumbbell(
+        Construct((insert,)), hairpin.sequence, hairpin.sequence,
+        name="Inferred full hairpins on the dA-tailed directional cDNA",
+        left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len,
+    )
+    ligated = g.product("ligated_cdna", "Hairpin-ligated directional cDNA",
+                        MaterialKind.MOLECULAR, state=closed, inferred=True)
     g.react("kit_ligate", "INFERRED — ligate NEBNext hairpin adapters", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (ligated,), source=vendor, geometry=AdapterLigationGeometry.known(
                 "cohesive", ready_to_ligate, contact_pairs=tuple(contacts),
                 statement="Both modeled dA:dT contacts are on opposite ends of the same "
-                          "retained cDNA in the kit reference. The full historical folded stock "
-                          "and occupied junctions remain unassigned."))
+                          "retained cDNA. E7335 prints the folded sequence used in this "
+                          "compatible reference. Actual kit stock remains open."))
     user = g.input("user_enzyme", "NEBNext USER enzyme", MaterialKind.CATALYST, source=vendor)
+    opened = OpenedDumbbell(closed, il.NEBNEXT_USER_OPENED, il.NEBNEXT_USER_OPENED,
+                             name="Inferred USER-opened cDNA bearing both adapter contacts")
     template = g.product("opened_cdna", "USER-opened directional cDNA", MaterialKind.MOLECULAR,
-                         state=ligated.state)
+                         state=opened, inferred=True)
     g.react("kit_user", "INFERRED adapter regions — open the distal loops with USER",
             StepKind.DIGESTION, ((ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
             (template,), source=vendor)
-    cleanup_reference = "NEB E7760/E7765 guide v7.0_4/25, §1A.8; reference kit workup"
+    cleanup_reference = PERIOD_GUIDE + "; § 1.8 adapter-ligated DNA cleanup"
     cleanup_beads = g.input("opened_cdna_beads", "Guide SPRIselect or NEBNext beads",
                             MaterialKind.SELECTION, inferred=True, source=cleanup_reference)
     bound = g.product("opened_cdna_bound", "Reference adapter-ligated DNA retained on beads",
@@ -254,27 +273,62 @@ def protocol_graph():
     ), cleanup_reference)
     polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix",
                          MaterialKind.CATALYST, source=vendor)
-    forward_reference = Scene()
-    forward_reference.strand("forward primer", [
-        Segment("NEBNext universal primer body", NEBNEXT_UNIVERSAL_PRIMER[:-1], inferred=True),
-        Segment("Terminal primer base", NEBNEXT_UNIVERSAL_PRIMER[-1], inferred=True),
-    ], label="INFERRED — E7335 family universal PCR forward primer")
-    forward_reference.mark("forward primer", "Terminal primer base", "Phosphorothioate bond immediately 5′ of terminal T")
-    forward = g.input("pcr_forward", "Reference NEBNext universal PCR primer; 2019 stock open",
-                      MaterialKind.OLIGO, state=forward_reference, source=vendor, inferred=True)
-    reverse = g.input("pcr_reverse", "NEBNext indexed reverse primer; member open", MaterialKind.OLIGO)
-    library = g.product("library", "DART-seq directional indexed library", MaterialKind.LIBRARY,
-                        state=FINAL_LIBRARY, inferred=True)
-    g.react("kit_pcr", "INFERRED adapter interval — amplify and index the library", StepKind.PCR,
-            ((eluate, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
-             (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)), (library,),
-            source=vendor, geometry=PCRGeometry.unavailable(
-                eluate.state, reason="The recovered USER-opened cDNA is the template; exact first-copy "
-                                       "landings and ordered index primers remain open."))
-    g.annotate(DetailView("kit_pcr", "INFERRED — NEBNext universal PCR primer reference",
-                          "NEB E7335 oligo table gives the primer body and terminal linkage. "
-                          "The study stock and first-copy landing remain open.",
-                          forward_reference))
+    forward = g.input("pcr_forward", INDEX_FORWARD.name, MaterialKind.OLIGO,
+                      state=INDEX_FORWARD, source=INDEX_SOURCE, inferred=True)
+    reverse = g.input("pcr_reverse", INDEX_REVERSE.name, MaterialKind.OLIGO,
+                      state=INDEX_REVERSE, source=INDEX_SOURCE, inferred=True)
+    single = Construct((
+        Segment("USER-opened Read 1 arm", opened.left.right_arm, "r1", inferred=True),
+        insert, Segment("Retained insert dA", closed.insert_overhang),
+        Segment("USER-opened Read 2 arm", opened.right.left_arm, "r2", inferred=True),
+    ), name="Representative unmarked strand after separation")
+    separated = g.product("pcr_strand", single.name, MaterialKind.MOLECULAR,
+                          state=single, chemical_state=single, inferred=True)
+    initial_heat = g.input("pcr_initial_heat", "Initial PCR denaturation",
+                           MaterialKind.CONDITION, source=PERIOD_GUIDE)
+    g.react("kit_separate_strand", "Separate the USER-opened strands in the PCR reaction",
+            StepKind.THERMAL_TREATMENT, ((eluate, InputRole.TEMPLATE),
+                                         (initial_heat, InputRole.CONDITION)), (separated,),
+            source=PERIOD_GUIDE, changes_molecule=False,
+            reason="This view follows the representative productive strand. The dUTP-marked "
+                   "second-strand population is not assigned a physical removal.")
+    i7_contact_len = len(opened.right.left_arm) + len(closed.insert_overhang)
+    first = PrimerExtension(single, INDEX_REVERSE, i7_contact_len,
+                            "The i7 primer can pair across the retained dA and opened adapter arm.")
+    daughter = first.product("First strand copied from the indexed i7 primer")
+    i7_copy = g.product("index_first_copy", daughter.name, MaterialKind.MOLECULAR,
+                        state=daughter, chemical_state=daughter, inferred=True)
+    g.react("kit_index_first_copy", "Extend the i7 primer to copy the opposite opened arm",
+            StepKind.EXTENSION, ((separated, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                                 (polymerase, InputRole.CATALYST)),
+            (i7_copy,), geometry=first, source=INDEX_SOURCE)
+    reciprocal = PrimerExtension(daughter, INDEX_FORWARD, len(il.TRUSEQ_READ1),
+                                 "The universal primer pairs with the new complementary Read 1 arm.")
+    completed = reciprocal.product("Compatible full NEBNext directional library strand")
+    library_pcr = g.product("kit_indexed", "Indexed directional library before final cleanup",
+                            MaterialKind.MOLECULAR, state=completed, inferred=True)
+    g.react("kit_pcr", "Amplify and complete the P5-side end from the universal primer",
+            StepKind.PCR, ((i7_copy, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+                           (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)),
+            (library_pcr,), source=INDEX_SOURCE,
+            geometry=PCRGeometry.exact(
+                daughter, PCRPrimer(reverse.label, INDEX_REVERSE.top(), i7_contact_len),
+                PCRPrimer(forward.label, INDEX_FORWARD.top(), len(il.TRUSEQ_READ1)),
+                statement="Both source-supported candidate primers pair on the inferred "
+                          "daughter. The forward primer adds the P5-side outer sequence.",
+            ))
+    indexed_beads = g.input("indexed_cdna_beads", "Post-PCR library cleanup beads",
+                            MaterialKind.SELECTION, source=PERIOD_GUIDE)
+    wasted = g.product("indexed_cleanup_waste", "Removed PCR cleanup fractions", MaterialKind.WASTE)
+    library = g.product("library", "Recovered DART-seq directional indexed library",
+                        MaterialKind.LIBRARY, state=completed, inferred=True)
+    g.react("kit_cleanup_indexed", "Recover the indexed directional library",
+            StepKind.CLEANUP, ((library_pcr, InputRole.TEMPLATE),
+                               (indexed_beads, InputRole.SELECTION)), (library, wasted),
+            source=PERIOD_GUIDE, changes_molecule=False)
+    g.discard(wasted, "Removed during the guide's final PCR cleanup.")
+    g.declare_reviewed_scope((initial_heat.id, "kit_separate_strand", "kit_index_first_copy",
+                             indexed_beads.id, "kit_cleanup_indexed"), PERIOD_GUIDE)
     acquisition_source = "Meyer 2019, Next-generation sequencing, PMC6884681 JATS line 197"
     platform = g.input("hiseq_4000", "Illumina HiSeq 4000",
                        MaterialKind.CONDITION, source=acquisition_source)
@@ -284,8 +338,11 @@ def protocol_graph():
             StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
             (loaded,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((platform.id,"load_library",loaded.id), acquisition_source)
-    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
-        limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))
+    g.sequence(loaded, SequencingPlan(
+        library=completed, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Index 1 (i7)"),
+        read_lengths=READ_LENGTHS,
+        limitation=SEQUENCING_UNAVAILABLE + " " + SEQUENCING_ENDING,
+    ))
     reviewed = ["cells", "fusion_plasmid", "fugene", "transfect", "growth", "deaminate",
                 "trizol", "extract", "dnase", "dnase_step", "allocate_rna",
                 "multiplex_oligos", "kit_ligase", "kit_ligate", "user_enzyme", "kit_user",

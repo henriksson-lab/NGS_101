@@ -72,3 +72,28 @@ The published processing clips 13 bases from the 3′ end of the first
 mate to remove possible readthrough. The exact instrument cycles that
 first report each tag role remain unassigned for the paired 75-base
 SRR7657635 deposit.
+
+## Production primers and publication review — 2026-12-21
+
+Sources read: the article Methods lines 96 and 126, Supplementary Table S1 and the
+[XF2 v1 recipe](https://dx.doi.org/10.17504/protocols.io.zv9f696) steps 1, 18, 19 and 21.
+The recipe PDF is now cached with the source bundle.
+
+🟢 The article PCR uses a universal P5 primer and a barcoded P3 primer without printing
+their sequences. XF2 v1 step 19 names NEBNext E7600 and NEBNext Index Primers Set 1 as
+compatible primer sets. The s-oligo DNA arms are the standard Illumina Read 1 and Read 2
+ends.
+
+🟡 Under the standard vendor chemistry rule (2026-12-20), the schematic draws the
+production primers as inferred NEBNext bodies: the Universal PCR Primer for P5 and a
+P7–barcode–Read 2 primer for P3. The study barcode stays a placeholder. The P5 primer
+3′ end pairs with the first s-oligo DNA arm of the circle. Polymerase cannot cross iSp18,
+so the product runs P7–barcode–Read 2 arm–tags–insert–Read 1 arm–P5. Read 2 therefore
+starts with the tags, which agrees with v1 step 21.
+
+🟢 Both the article (0.15 mJ/cm²) and v1 step 1 (0.15–0.2 mJ/cm²) print the UV-C dose in
+mJ/cm². The literal value is kept and is not treated as a published error. The article and
+v1 PCR formulations differ (20 µL Q5 and 8 µL water versus 10 µL and 19 µL); these are
+revision differences, and the article formulation is drawn.
+
+Open: the study P3 barcode member, whether an index read was acquired and the RNA insert.

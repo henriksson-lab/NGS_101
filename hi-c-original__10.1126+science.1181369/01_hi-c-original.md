@@ -152,3 +152,26 @@ Section II aligns the 76-base paired reads separately. The official
 SRR027956 archive records two fixed 76-base reads for GSM455133. Its sample
 and experiment labels identify the HindIII GM06990 preparation. The
 checked record does not assign that run to either specific physical lane.
+
+## 2026-12-20 hold review: paired-end assembly and acquisition
+
+The two remaining graph holds (`native_paired_end_assembly`, `native_paired_end_acquisition`)
+were reviewed against the published Supporting Online Material (Section I, “Biotin pull-down
+and Paired End sequencing”, and Section II alignment), Illumina Adapter Sequences v16 (obsolete
+Paired End DNA oligos) and the SRR027956 run record.
+
+- 🟢 The SOM names unmodified Illumina Paired End adapters, Illumina PE1.0 and PE2.0 PCR primers
+  and standard Illumina paired-end sequencing. It reports no study modification of these oligos.
+- 🟡 Under the 2026-12-20 standard-vendor-chemistry rule, the PE adapter, PE1.0/PE2.0 and the PE
+  Read 1/Read 2 sequencing primers are drawn from Illumina v16, marked inferred, with the kit named.
+  One sealed adapter end represents the ligated population; this is a representative view, not
+  a missing study disclosure.
+- 🟢 SRR027956: Illumina Genome Analyzer, two fixed 76-base reads, matching the SOM's paired 76-base
+  alignment.
+- The PMC author-manuscript supplement copies (download-gated) are superseded by the published
+  SOM, which was read in full.
+
+Both holds are covered as modelled; the graph is publishable and the page carries the
+graph-complete marker. Lane-to-run mapping is not recorded in the archive and does not change
+the drawn chemistry. Earlier statements in this file that these contacts “remain open” are
+historical.

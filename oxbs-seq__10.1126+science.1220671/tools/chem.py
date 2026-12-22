@@ -1,8 +1,9 @@
 """Protocol-owned oxBS declarations; historical and later implementations stay distinct."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, revcomp
-from pcr import PCRGeometry
-from adapter_ligation import reported_adapter_end
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer
+from adapter_ligation import AdapterLigationGeometry
+import illumina as il
 from base_conversion import BasePath
 from protocol_model import role, molecule
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -67,11 +68,52 @@ def _add_q38_control(scene):
 REFERENCE_DA = Segment('Reference insert terminal dA', 'A', inferred=True)
 REFERENCE_DT = Segment('Reference adapter terminal dT', 'T', inferred=True)
 
+# INFERRED standard vendor chemistry (2026-12-20 rule): the 2013 protocol names
+# TruSeq DNA LT Set A FC-121-2001. Illumina Adapter Sequences #1000000002694
+# prints the TruSeq universal adapter and the single-index adapter body; the
+# study's selected index member is not reported, so the i7 window stays a
+# whitelist feature. Illumina's TruSeq kit datasheet 770-2009-039 describes the
+# adapters as methylated, so adapter cytosines are drawn unchanged through
+# bisulfite conversion.
+TRUSEQ_OLIGOS = ("Illumina Adapter Sequences #1000000002694, TruSeq Single Indexes: "
+                 "TruSeq Universal Adapter and TruSeq Adapter, Index 1–12 (LT Set A)")
+TRUSEQ_DATASHEET = ("Illumina TruSeq DNA and RNA Library Preparation Kits v2 datasheet "
+                    "770-2009-039: universal, methylated adaptor design")
+P5_ARM = Segment('P5 extension', il.TRUSEQ_P5_FULL[:-len(il.TRUSEQ_READ1)], 'p5', inferred=True)
+R1_ARM = Segment('TruSeq Read 1 arm', il.TRUSEQ_READ1[:-1], 'r1', inferred=True)
+R2_ARM = Segment('TruSeq Read 2 arm', revcomp(il.TRUSEQ_READ2)[1:], 'r2', inferred=True)
+I7 = Segment('i7 sample index', 'N' * 6, 'cbc', inferred=True, feature=feature(
+    'oxbs.truseq.i7', 'sample_index', 'whitelist', whitelist=TRUSEQ_OLIGOS))
+P7_ARM = Segment('P7 complement', revcomp(il.P7), 'p7', inferred=True)
+# PCR Primer Cocktail 15031748: Illumina does not print its oligo orders. A
+# cocktail that enriches full-length TruSeq LT ligation products must prime
+# the outer P5 and P7 ends; the drawn outer primers use the same P5/P7 windows
+# as the printed KAPA library-quantification primers (lib/illumina.py).
+PPC_P5 = PCRPrimer('Inferred PPC P5 primer', il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS[0], inferred=True)
+PPC_P7 = PCRPrimer('Inferred PPC P7 primer', il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS[1], inferred=True)
+
 
 def _adapted_region(insert):
-    return (role('TruSeq adapter body unassigned', inferred=True), REFERENCE_DT,
-            role(insert), REFERENCE_DA,
-            role('Opposite TruSeq adapter and index architecture unassigned', inferred=True))
+    return (P5_ARM, R1_ARM, REFERENCE_DT, role(insert), REFERENCE_DA, R2_ARM, I7, P7_ARM)
+
+
+def truseq_lt_adapter():
+    """INFERRED TruSeq LT Y adapter: universal and indexed strands paired over 12 bases."""
+    tail = il.TRUSEQ_READ1[-13:-1]
+    core = Segment('Paired adapter core', tail, inferred=True)
+    universal = Segment('Universal fork arm', il.TRUSEQ_P5_FULL[:-13], 'r1', inferred=True)
+    indexed_core = Segment('Indexed paired core', R2_ARM.top[:len(tail)], inferred=True)
+    indexed_fork = Segment('Indexed fork arm', R2_ARM.top[len(tail):], 'r2', inferred=True)
+    scene = Scene()
+    scene.strand('universal', [universal, core, REFERENCE_DT],
+                 label='INFERRED TruSeq Universal Adapter strand')
+    scene.anneal('indexed', [indexed_core, indexed_fork, I7, P7_ARM], to='universal',
+                 pair=(indexed_core.name, core.name),
+                 label='INFERRED TruSeq indexed adapter strand',
+                 unpaired=(indexed_fork.name, I7.name, P7_ARM.name))
+    scene.ligation_end('universal', REFERENCE_DT.name, kind='cohesive',
+                       polarity='3-prime', owner='adapter')
+    return scene
 
 
 def _state(name, *, controls=False, digestion=False, show_q38=False, adapter_ends=False):
@@ -79,7 +121,7 @@ def _state(name, *, controls=False, digestion=False, show_q38=False, adapter_end
     sc = molecule(name, parts)
     if controls:
         sc.strand('sequencing_controls', [role('separate sequencing-control DNA molecules')],
-                  label='spiked sequencing controls; strand-specific chemistry unassigned')
+                  label='spiked sequencing controls (separate molecules; strand-specific modifications not modelled)')
     if show_q38:
         _add_q38_control(sc)
     if digestion:
@@ -97,7 +139,7 @@ FINAL_LIBRARY = OX_LIBRARY
 SEQ_PRIMERS = ()
 
 
-def protocol_graph():
+def reference_graph():
     g = ProtocolGraph('oxBS: separately labelled detailed 2013 reference', authority=DETAIL)
     dna = g.input('genomic_dna', '2013 reference: 100 ng–1 µg genomic DNA', MaterialKind.BIOLOGICAL,
                   state=_state('genomic DNA with coexisting C, 5mC and 5hmC sites'), primary=True)
@@ -136,15 +178,14 @@ def protocol_graph():
     g.react('truseq_tail', 'INFERRED — add reciprocal 3′ dA overhangs',
             StepKind.TAILING, ((repaired, InputRole.TEMPLATE), (adenylation, InputRole.CATALYST)),
             (tailed,), source=guide)
-    adapter_geometry = reported_adapter_end(
-        'TruSeq DNA LT adaptor', kind='cohesive', polarity='3-prime',
-        terminal_sequence='T', substrate_scenes=(tailed.state,), inferred=True,
+    kit = g.input('truseq_kit', 'TruSeq DNA LT Set A indexed adapter (FC-121-2001)',
+                  MaterialKind.ADAPTER, state=truseq_lt_adapter(),
+                  inferred=True, source=guide + '; ' + TRUSEQ_OLIGOS)
+    adapter_geometry = AdapterLigationGeometry.known(
+        'cohesive', tailed.state, kit.state,
         statement='Rev. C, p. 67 specifies a single 3′ dT that pairs with the insert 3′ dA. '
-                  'The 2013 oxBS procedure names the kit; the ordered adapter and sealed '
-                  'study junctions remain open.')
-    kit = g.input('truseq_kit', 'FC-121-2001 TruSeq DNA LT indexed adapter class',
-                  MaterialKind.ADAPTER, state=adapter_geometry.scenes[-1],
-                  inferred=True, source=guide)
+                  'Adapter strands are the vendor-printed TruSeq LT universal and indexed '
+                  'adapters; the study does not report which Set A index it used.')
     ligase = g.input('truseq_ligase', 'TruSeq adapter ligation mix', MaterialKind.CATALYST, source=guide)
     adapted = g.product('adapted_dna', 'Adapted DNA before the Step 9 bead cleanup', MaterialKind.MOLECULAR,
                         state=_state('TruSeq-adapted genomic DNA', controls=True, adapter_ends=True))
@@ -201,7 +242,7 @@ def protocol_graph():
     g.discard(ow, 'column-retained components separated from recovered DNA eluate')
     bisulfite = g.input('bisulfite', 'EpiTect FFPE kit with modified conversion program (Steps 20–22)', MaterialKind.CONDITION)
     epitect = (DETAIL + '; Step 22 delegates purification to QIAGEN EpiTect Bisulfite Handbook '
-               '09/2009, FFPE protocol, printed pp. 23–24; period reference')
+               '09/2009, FFPE protocol, printed pp. 28–30')
     column = g.input('epitect_column', 'EpiTect membrane column and binding mixture',
                      MaterialKind.SELECTION, source=epitect)
     bd = g.input('epitect_desulfonation', 'EpiTect Buffer BD',
@@ -259,10 +300,14 @@ def protocol_graph():
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  'The per-PCR allocation does not establish total eluate use or its division into QC assays.'))
         g.declare_reviewed_scope((branch + '_allocate_pcr',), pcr_source)
-        forward = g.product(branch + '_pcr_forward', 'Forward contribution in this TruSeq cocktail',
-                            MaterialKind.OLIGO, inferred=True)
-        reverse = g.product(branch + '_pcr_reverse', 'Reverse contribution in this TruSeq cocktail',
-                            MaterialKind.OLIGO, inferred=True)
+        forward = g.product(branch + '_pcr_forward', 'INFERRED P5-end primer in this TruSeq cocktail',
+                            MaterialKind.OLIGO, inferred=True,
+                            state=Construct([Segment(PPC_P5.name, PPC_P5.sequence, 'p5', inferred=True)],
+                                            name=PPC_P5.name))
+        reverse = g.product(branch + '_pcr_reverse', 'INFERRED P7-end primer in this TruSeq cocktail',
+                            MaterialKind.OLIGO, inferred=True,
+                            state=Construct([Segment(PPC_P7.name, PPC_P7.sequence, 'p7', inferred=True)],
+                                            name=PPC_P7.name))
         primer_mix = g.input(branch + '_pcr_primer_mix', '1.5 µl of TruSeq PCR primer cocktail',
                             MaterialKind.MOLECULAR, source=pcr_source)
         polymerase = g.input(branch + '_pfuturbo_cx', 'Agilent PfuTurbo Cx polymerase for this reaction',
@@ -287,13 +332,17 @@ def protocol_graph():
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
                  (water, InputRole.CONDITION), (cycles, InputRole.CONDITION)), (amplified,),
-                geometry=PCRGeometry.unavailable(pcr_input.state,
-                    reason='The retained converted DNA includes genomic and control classes. '
-                           'Selected primer orders, occupied DNA ends and index remain unassigned.'))
+                geometry=PCRGeometry.exact(
+                    Construct(_adapted_region('converted insert: ' + signal),
+                              name=branch + ' converted TruSeq library strand pair'),
+                    PPC_P5, PPC_P7,
+                    statement='INFERRED — outer P5/P7 primers on the vendor TruSeq LT adapter ends. '
+                              'Illumina does not print the PCR Primer Cocktail 15031748 orders; '
+                              'control-derived DNA in the same tube is not modelled here.'))
         g.annotate(Highlight(branch + '_pcr', 'One recovered PCR preparation',
                              'Genomic amplicons and possible control-derived DNA enter the same bead cleanup. '
                              'The displayed construct is a representative genomic product. '
-                             'Control-specific conversion and amplification remain unassigned.'))
+                             'Control-specific conversion and amplification are not modelled here.'))
         library = g.product(branch + '_library', branch + ' purified reference library', MaterialKind.LIBRARY, state=final)
         w = g.product(branch + '_post_pcr_waste', branch + ' bead supernatant/washes', MaterialKind.WASTE)
         g.react(branch + '_cleanup', 'AMPure-purify PCR products (Step 34)', StepKind.CLEANUP,
@@ -344,13 +393,16 @@ def protocol_graph():
 SPEC = SimpleNamespace(
     TITLE='oxBS-seq — oxidative bisulfite sequencing', NOTES='01_oxbs_seq.html', SOURCE=SOURCE,
     SUMMARY='Oxidation converts 5hmC to 5fC before bisulfite. PCR reports original C and 5hmC as T, and 5mC as C. Matched ordinary BS reports 5mC plus 5hmC as C.',
-    CAVEAT='INFERRED native adapter end roles — historical TruSeq strands, index architecture and primer sites remain unassigned. The graph is the 2013 reference implementation. The original 2012 oxRRBS library construction remains outside this graph pending its original SOM. No default index length, ligation geometry or acquired read is inferred from kit compatibility.',
+    CAVEAT='INFERRED TruSeq LT adapter arms and outer PCR primers — drawn from the vendor-printed TruSeq universal and single-index adapters for kit FC-121-2001; the study does not report its Set A index, and Illumina does not print the PCR Primer Cocktail orders. The graph is the 2013 reference implementation. The original 2012 oxRRBS library construction remains outside this graph pending its original SOM. No acquired read layout is inferred from kit compatibility.',
     oligos=lambda: (), FINAL_LIBRARY=OX_LIBRARY, SEQ_PRIMERS=(),
-    FINAL_CAPTION='INFERRED native end roles — 2013 oxBS PCR endpoint; cytosine outcomes are population interpretations, not separated base-class molecules.',
+    FINAL_CAPTION='INFERRED TruSeq LT arms — 2013 oxBS PCR endpoint; cytosine outcomes are population interpretations, not separated base-class molecules.',
     EXTRA_MOLECULAR_STATES=(('Matched ordinary BS reference endpoint', BS_LIBRARY,
-        'INFERRED native end roles — original 5mC and 5hmC both report C after PCR.'),),
-    SEQUENCING_ENDING='2013 Step 35 names MiSeq or HiSeq. Native library primer sites, read/index acquisition and cycles remain unassigned within the inspected scope; the original 2012 read layout is separately unresolved.',
-    READ_SPECS=(sp.read_spec('Sequencing output', 'unassigned',
-                            'Reference use on MiSeq or HiSeq; acquired read roles and cycles unassigned',
+        'INFERRED TruSeq LT arms — original 5mC and 5hmC both report C after PCR.'),),
+    SEQUENCING_ENDING='2013 Step 35 names MiSeq or HiSeq but prints no read lengths, read count or index-read setting for the reference libraries.',
+    READ_SPECS=(sp.read_spec('Sequencing output', 'not printed',
+                            'Reference use on MiSeq or HiSeq; Step 35 prints no read roles or cycles',
                             'undetermined'),),
-    protocol_graph=protocol_graph)
+    protocol_graph=reference_graph)
+
+
+PCR_PRIMER_EXCEPTIONS = {}

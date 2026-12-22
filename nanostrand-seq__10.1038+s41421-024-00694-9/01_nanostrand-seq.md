@@ -93,3 +93,37 @@ handling and the measured aliquot are supporting details.
 
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC11231365/)
 · [SRA acquisition example](https://www.ncbi.nlm.nih.gov/sra/SRR27447640)
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). Applied to the adapter stock state (disabled page).
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.
+
+## Hold review and standard ONT finishing (2026-12-21)
+
+The earlier capped pass deferred the Vazyme guide, the SQK-LSK109
+finishing chemistry and the Table S1 barcode entries. This pass reread
+the published Methods (lines 172–198), the Supplementary Figure S1–S2
+captions, Table S1 and the author demultiplexing files (commit d71ae2b).
+
+- 🟢 Tn5 loading: the Methods cite Vazyme S111-01 and then print the full
+  loading recipe (10 µl Tagment Enzyme at 2 µg/µl, 7 µl of 50 µM adapter
+  and 33 µl Coupling Buffer at 55 °C for 10 min). The proprietary coupling
+  buffer adds no molecular geometry. The guide was not located online
+  and is not needed for the drawing.
+- 🟡 SQK-LSK109: standard ONT vendor chemistry (2026-12-20 rule). End
+  preparation adds a 3′ dA, and motor-loaded AMX adapters with a 3′ dT
+  join both ends. The AMX DNA strands follow the Dorado LSK109 template.
+  The motor and leader are unpublished.
+- 🟢/🔴 Published discrepancies, now declared on the page: (1) the Methods
+  print ME with a 3′ amine, while Table S1 lists only the 5′ phosphate;
+  (2) every Table S1 barcode row prints the same 25-base sequence
+  `AATGATACGGCGACCACCGAGATCT`, which conflicts with the distinct 24-base
+  author FASTA codes and the 24-N primer window; (3) Table S1 numbers the
+  second barcodes Bar49–64, while the author workbook uses Bar1–29 for
+  second barcodes.
+- The representative molecule now carries cell 20220708_GM12878.sc001's
+  Bar19 (first) and Bar9 (second) codes through PCR, end preparation and
+  adapter ligation. The correspondence of this cell to SRR27447640 remains
+  open.

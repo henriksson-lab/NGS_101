@@ -8,17 +8,15 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
-from seqprimers import read_spec, read_spec_table
+from protocol_views import SequencingReadout
 
 OUT = HERE.parent / "target-seq.html"
 
 
 def render() -> str:
     graph = chem.protocol_graph()
-    transcriptome = graph.sequencing["transcriptome_library"]
-    genotype = graph.sequencing["genotype_library"]
     return "\n".join((
         head(chem.TITLE),
         '<div class="wrap" data-protocol-complete="true">',
@@ -27,29 +25,6 @@ def render() -> str:
         info('Selected full-length 96-well HSPC route from '
              '<a href="https://doi.org/10.1016/j.molcel.2019.01.009">'
              'Rodriguez-Meira et al., <i>Molecular Cell</i> (2019)</a>.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>Each cell contributes two libraries from separate aliquots of the same preamplification.</p>',
-        '<h3>Transcriptome · NextSeq</h3>',
-        read_spec_table((
-            read_spec("Read 1", transcriptome.read_lengths["Read 1"],
-                      "Transcript-derived sequence", "include"),
-        ), note=transcriptome.limitation),
-        '<p>Key Resources names Nextera XT v2 index sets A and C (FC-131-2001/2003). '
-        'Supplement step 25 names FC-131-1001. The executed index set remains open.</p>',
-        '<h3>Targeted genotype · MiSeq</h3>',
-        '<p>CS1 and CS2 prime reads into the target from opposite sides. The published run '
-        'uses a mixture of CS1rc and CS2rc for the cell-index read. Placement of the index '
-        'on the CS2 side is inferred from the same Access Array kit (100-4876) in a '
-        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10641301/pdf/#page=37">'
-        'later related protocol</a>.</p>',
-        panel(graph.materials["genotype_library"].state.rows(omit=("residual",)),
-              cls="long", caption="INFERRED — CS2-side cell index on one genotype amplicon"),
-        read_spec_table((
-            read_spec("Read 1", genotype.read_lengths["Read 1"], "Target sequence from CS1", "include"),
-            read_spec("Index 1 (i7)", genotype.read_lengths["Index 1 (i7)"],
-                      "Well-specific cell barcode", "demultiplex"),
-            read_spec("Read 2", genotype.read_lengths["Read 2"], "Target sequence from CS2", "include"),
-        ), note=genotype.limitation),
         '<h2>How the libraries are built</h2>',
         '<p>Oligo(dT)-primed and template-switched cDNA is preamplified alongside '
         'independently primed genomic and cDNA targets. One aliquot is tagmented to make '
@@ -59,9 +34,25 @@ def render() -> str:
         'supplement step 19 gives 14 µL, which this schematic follows.</p>',
         protocol_graph_panels(
             graph, cls="long",
-            first_view=(("tx_final_cleanup_retained", "tx_cleanup_retained"),
-                        ("geno_cleanup_retained", "geno_aliquot")),
+            first_view=(("transcriptome_library", "heated_lysate"),
+                        ("genotype_library", "geno_aliquot")),
         ),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<h3>Transcriptome · NextSeq</h3>',
+        '<p>Read 1 measures transcript-derived sequence. Key Resources names Nextera XT v2 index sets A and C '
+        '(FC-131-2001/2003). Supplement step 25 names FC-131-1001.</p>',
+        SequencingReadout('transcriptome_library',
+                          caption='Inferred common Nextera XT arms on a retained cDNA fragment').render_library(graph),
+        '<h3>Targeted genotype · MiSeq</h3>',
+        '<p>CS1 and CS2 prime reads into the representative genomic JAK2 target from opposite sides. The published run '
+        'uses a mixture of CS1rc and CS2rc for the cell-index read. Placement of the index '
+        'on the CS2 side is inferred from the same Access Array kit (100-4876) in a '
+        '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10641301/pdf/#page=37">'
+        'later related protocol</a>.</p>',
+        SequencingReadout('genotype_library',
+                          caption='Inferred CS2-side index on a retained genotype amplicon').render_library(graph),
+        '</section>',
         '<details><summary>Oligo orders</summary><seq>',
         *oligo_rows(chem.oligos()),
         '</seq></details>',

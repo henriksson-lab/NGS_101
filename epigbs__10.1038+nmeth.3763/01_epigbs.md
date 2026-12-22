@@ -161,3 +161,40 @@ The official study RunInfo lists the raw and split paired deposits with
 combined-pool names under a single Daphnia sample label. This confirms
 the filing of the pool. It leaves the analytical plant sample's direct
 instrument-cycle and index assignments open. [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA287755)
+
+## Re-enable attempt (2026-12-20)
+
+The full text and Online Methods of the defining Nature Methods article are still unavailable. The article is not in PMC or Europe PMC, and the publisher route is paywalled from this network. The pending hold therefore stays and the protocol stays disabled.
+
+## Published Online Methods review (2026-12-20)
+
+The user supplied the published article (`user_epigbs_nmeth.3763.pdf`) and the SI
+(`user_epigbs_41592_2016_BFnmeth3763_MOESM158_ESM.pdf`, byte-identical to the copy already
+reviewed). `tools/scrape_primers.py` was run on the source directory.
+
+- 🟢 Restriction digestion: 400 ng gDNA, 40 µL 1× NEBuffer 3.1 with BSA, 40 U PstI (R0140S),
+  37 °C for 17 h.
+- 🟢 Adaptor ligation: barcodes differ by ≥3 steps, A barcodes 4–6 bp, B barcodes 4 bp;
+  1,200 pg of each adaptor (Supplementary Fig. 1) with 40 µL digest, 1× T4 DNA ligase buffer,
+  4,000 U T4 DNA ligase, 60 µL, 3 h at 22 °C then overnight at 4 °C, no inactivation.
+- 🟢 Per-species pooling, QIAquick cleanup to 60 µL, 0.8× AMPure XP (>200 bp), 24 µL eluate.
+- 🟢 Nick translation (Supplementary Fig. 9): 18 µL library, 2.5 µL 10 mM 5mC dNTP mix
+  (Zymo D1030), 1× NEBuffer 2, 7.5 U DNA polymerase I, 25 µL, 15 °C for 1 h.
+- 🟢 Optional GBS PCR for QC; bisulfite on 20 µL with EZ DNA Methylation-Lightning
+  (98 °C 8 min, 54 °C 1 h, ≤20 h at 4 °C, otherwise per manufacturer).
+- 🟢 EpiGBS PCR: four 10-µL reactions per species, 1 µL ssDNA, 5 µL KAPA HiFi HotStart Uracil+
+  ReadyMix, 3 pmol of each Illumina PE PCR primer (Supplementary Fig. 1b); 95 °C 3 min,
+  18 × (98 °C 10 s, 65 °C 15 s, 72 °C 15 s), 72 °C 5 min; pooling, Qubit, Bioanalyzer
+  (150–400 bp, no adaptor dimers); MiSeq nano run for balancing; rapid run-mode paired-end
+  HiSeq 2500 with HiSeq v4 reagents (HCS v2.2.38).
+- 🔴/🟡 The published Methods repeat the companion protocol's "rapid run-mode … HiSeq v4
+  reagents" wording; the published-article claim is added to the existing
+  `SourceDiscrepancy('submit_pool')`.
+- 🟡 Sequencing primers are the standard PE Read 1 (= TruSeq Read 1) and PE Read 2 primers
+  whose sites the printed PE PCR primers install; read cycles are not reported (deposit
+  stores 125 bases).
+
+The held item `pending` is discharged; the page uses the shared graph workflow and
+readout and carries the completion marker. References 6 (Elshire 2011, inspected earlier)
+and 7 (Rigby 1977, nick-translation background) supply no further procedural detail; no
+further paper is needed.

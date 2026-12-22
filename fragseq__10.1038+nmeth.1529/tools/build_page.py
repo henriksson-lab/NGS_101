@@ -26,7 +26,7 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(M.READ_SPECS, M.READ_SPECS_NOTE),
         panel(duplex_rows(library, label="P1-treated FragSeq library"),
-              caption="INFERRED — representative native mouse P1-treated insert with kit-reference primer ends"),
+              caption="INFERRED — P1-treated undifferentiated-ES-cell library (kit barcode 2) with kit primer ends"),
         info("A SOLiD3 read identifies the sampled RNA 5′ end. Reads that reach the "
              "3′ adapter identify both fragment ends. The analysis uses untreated RNA "
              "to account for endogenous 5′ phosphates and the PNK control to detect "
@@ -36,8 +36,9 @@ def render() -> str:
              "ligation retain compatible RNA fragments for reverse transcription. "
              "The treated and two control libraries are barcoded separately in PCR "
              "before pooling for SOLiD bead amplification."),
-        info("The diagram’s physical primer ends use the cited kit reference. "
-             "The study’s computational P1 and P2 sequence filters differ from those primer orders."),
+        info("The physical primer ends are the cited kit primers. Supplementary Table 1 "
+             "assigns kit barcode 2 to this P1-treated undifferentiated sample."),
+        AnnotationSlot.INTRO,
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
             ("p1_fragments", "treated_branch"),
             ("treated_anode_collection", "p1_extracted"),

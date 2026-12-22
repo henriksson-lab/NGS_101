@@ -4,18 +4,26 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
-from illumina import INDEX1_PRIMER, STEM, STEM_COMPLEMENT, TRUSEQ_READ1
+from illumina import INDEX1_PRIMER, P7_RC, STEM, STEM_COMPLEMENT, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import DepositedReadLayout, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 import seqprimers as sp
 
 PAGE_FILE = "mpe-seq.html"
 TITLE = "MPE-seq — library preparation from recovered chromatin DNA"
 SOURCE = "Ishii et al., PNAS 2015, Preparation of Sequencing Libraries; correction 10.1073/pnas.1916397116"
 MPE_DEPOSIT = "https://www.ncbi.nlm.nih.gov/sra/SRR2034489"
+PCR_PRIMER_EXCEPTIONS = {
+    "estimate_concentration": "The SI states only that library concentration was estimated by "
+                              "quantitative PCR. It names no qPCR kit or primers; this analytical "
+                              "measurement does not supply material to the library.",
+    "pcr": "The SI names 1.25 µL TruSeq primer mix (the TruSeq DNA PCR Primer Cocktail). Illumina "
+           "documents that the cocktail anneals to the ligated adapter ends but does not print its "
+           "ordered oligos (Adapter Sequences #1000000002694 v01 lists none).",
+}
 
 
 def fragment(previous=None):
@@ -45,7 +53,8 @@ TRUSEQ_REFERENCE = ('Illumina Adapter Sequences #1000000002694 v01, February 201
 
 def truseq_arms():
     universal = [
-        Segment("Unassigned distal universal arm", "X" * 8, placeholder=True),
+        Segment("P5 arm of the universal adapter",
+                TRUSEQ_P5_FULL[:-len(TRUSEQ_READ1)], inferred=True),
         Segment("Shared universal fork", TRUSEQ_READ1[:-(len(STEM_COMPLEMENT) + 1)], inferred=True),
         Segment("Universal stem", STEM_COMPLEMENT, inferred=True),
         Segment("Adapter 3′ dT", TRUSEQ_READ1[-1], inferred=True),
@@ -53,7 +62,9 @@ def truseq_arms():
     indexed = [
         Segment("Indexed stem", INDEX1_PRIMER[:len(STEM)], inferred=True),
         Segment("Shared indexed fork", INDEX1_PRIMER[len(STEM):], inferred=True),
-        Segment("Unassigned indexed distal arm", "X" * 8, placeholder=True),
+        Segment("Study sample index (unassigned)", "N" * 6, placeholder=True, inferred=True,
+                feature=feature("mpe_seq.i7", "sample_index", "unknown")),
+        Segment("P7 arm of the indexed adapter", P7_RC, inferred=True),
     ]
     return universal, indexed
 
@@ -163,9 +174,10 @@ def protocol_graph():
                 ((adapter_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.known(
                      "cohesive", adapter_input.state, adapter.state,
-                     statement="A later vendor table for TruSeq HT and LT/v1/v2 DNA shows the same "
-                               "insert-proximal arms. The shared stem places the inferred dT opposite "
-                               "each retained dA. Study kit, distal arms and selected index remain open."))
+                     statement="The SI names TruSeq adapters. The vendor table for TruSeq DNA "
+                               "LT/HT adapters gives the forked universal and indexed orders. The "
+                               "paired stem places the adapter dT opposite each retained dA. The "
+                               "study's index member is unassigned."))
     purified = cleanup(graph, "post_ligation", ligated, "Two 20 µL Buffer EB elutions")
     concentrated = graph.product("concentrated_ligated_dna", "Concentrated adapter-ligated DNA",
                                  MaterialKind.MOLECULAR, state=purified.state)
@@ -261,12 +273,13 @@ def protocol_graph():
                 (library,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope(("hiseq",), run_source)
     graph.sequence(library, SequencingPlan(
-        acquired_roles=("Read 1", "Read 2"),
+        library=Construct(library.state.strands["top"].segs, name="TruSeq-family MPE-seq library"),
+        primers=tuple(sp.TRUSEQ[key] for key in ("R1", "I1", "R2")),
+        acquired_roles=("Read 1", "Read 2"), unassigned_roles=("Index 1 (i7)",),
         read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",
         deposited_reads=(DepositedReadLayout("SRR2034489", (("Read 1", 100), ("Read 2", 100)),
                                               MPE_DEPOSIT),),
-        read_uses={"Read 1": "Map the first 50 bases to locate one genomic fragment end.",
-                   "Read 2": "Map the first 50 bases to locate the opposite end of the same fragment."},
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Ishii et al. report paired-end HiSeq 2000/2500 reads with at least "
                    "50 bases per end. GEO GSM1692816 links a matching J1 mouse MPE-seq "
                    "replicate to HiSeq 2000 run SRR2034489, which retains two fixed 100-base mates. The study "
@@ -306,66 +319,67 @@ def protocol_graph():
         "the historical kit, well, complete orders and indexes unassigned. The analytical qPCR "
         "inputs, full occupied PCR and sequencing contacts, and run cycle masks remain open.",
     ))
+    graph.cover_source_item(SourceCoverage(
+        "remaining_library", "modelled", "library",
+        reason="Reviewed 2026-12-21: published SI Preparation of Sequencing Libraries (PMC4500276 and "
+               "the journal-paginated eScholarship copy) names TruSeq adapters, Quick ligation, qPCR "
+               "quantification, 2x KAPA master mix with 1.25 uL TruSeq primer mix and paired-end HiSeq. "
+               "Under the 2026-12-20 vendor-chemistry rule the standard TruSeq DNA LT/HT adapter "
+               "orders (Illumina Adapter Sequences #1000000002694 v01, pp. 17 and 19) are drawn as "
+               "inferred. The index member, the unprinted primer-cocktail orders and the analytical "
+               "qPCR reagents remain unassigned and are labelled on the page."))
     return graph
 
 
 def render_page():
-    from protocol_views import deposited_read_layouts
+    from protocol_views import SequencingReadout, assemble_page, deposited_read_layouts
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
     plan = graph.sequencing['library']
-    readout = sp.read_spec_table(
-        (sp.read_spec(read, "≥50 (reported minimum)", plan.read_uses[read], "include")
-         for read in plan.acquired_roles),
-        plan.limitation,
-    )
-    output_duplex = graph.materials["library"].state
-    candidate = Construct(output_duplex.strands["top"].segs, name="Selected TruSeq-compatible library duplex")
-    candidate_read1 = sp.custom("Read 1", "Historical PE Read 1 primer", TRUSEQ_READ1, TRUSEQ_REFERENCE)
-    read1_contact = sp.locate(candidate, candidate_read1, min_anneal=len(TRUSEQ_READ1))
-    if read1_contact is None or read1_contact.reads_from != "genomic insert":
-        raise ValueError("The vendor Read 1 primer must pair across the arm and begin at the genomic insert")
-    start = graph.materials["post_repair_eluate"]
-    retained = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    start = graph.materials["post_tail_eluate"]
+    retained = Workflow(MolecularState("dA-tailed DNA recovered from MPE-cleaved chromatin",
+                                       tuple(start.state.rows())), track_graph=False)
     for key, title, caption in (
-        ("post_tail_eluate", "Add opposing 3′ dA overhangs",
-         "The selected genomic DNA duplex retains the same insert through tailing."),
-        ("ligated", "INFERRED — attach the shared TruSeq adapter forks",
-         "An adapter dT pairs opposite each dA. The historical adapter variant and distal index remain open."),
-        ("initial_gel_eluate", "Recover the selected library size interval",
-         "The first gel selection supplies the production stock. The separate analytical qPCR estimates its concentration."),
-        ("amplified", "Amplify the selected genomic library",
-         "The inferred duplex retains the shared adapter arms. Exact amplification contacts remain open."),
-        ("library", "Recover the final library by gel selection",
-         "The mapped paired intervals locate opposite ends of native chromatin-derived DNA."),
+        ("ligated", "INFERRED — attach the TruSeq adapter forks",
+         "An adapter dT pairs opposite each dA. Each fork brings the P5/Read 1 arm to one end "
+         "and the Read 2/index/P7 arm to the other. The study index member is unassigned."),
+        ("initial_gel_eluate", "Keep the 200–600 bp adapter-ligated fragments",
+         "Gel selection supplies the production stock. A separate qPCR aliquot sets the PCR input."),
+        ("amplified", "Amplify the selected library",
+         "Fully double-stranded copies span the adapter ends. The primer-cocktail orders are not published."),
+        ("library", "Recover the final library by a second gel selection",
+         "The two reads locate opposite ends of one chromatin-derived DNA fragment."),
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=caption)
-    return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-                    info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
-                    '<h2 id="sequencing-readout">Sequencing readout</h2>', readout,
-                    deposited_read_layouts(plan, "J1 MPE-seq 20 min replicate 2"),
-                    info("INFERRED — the shared TruSeq arms shown here occur in the historical LT and HT "
-                         "families. The actual distal orders and index remain open."),
-                    '<h2>From prepared chromatin DNA to the sequencing library</h2>',
-                    workflow_panel(retained),
-                    '<details><summary>Full adapter preparation, selection and amplification</summary>',
-                    workflow_panel(workflow_from_protocol_graph(graph, "library",
-                                                                stop_steps={"post_repair"})),
-                    '</details>',
-                    '<details><summary>Allocation and repair of recovered chromatin DNA</summary>',
-                    workflow_panel(workflow_from_protocol_graph(graph, "post_repair_eluate")),
-                    '</details>',
-                    '<details><summary>Independent library concentration measurement</summary>',
-                    workflow_panel(workflow_from_protocol_graph(
-                        graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
-                        caption="Analytical concentration measurement", reference=True),
-                    '</details><details><summary>Conditional TruSeq Read 1 contact</summary>',
-                    sp.section(candidate, (candidate_read1,), heading="Historical read-primer contact",
-                               intro="The reference primer pairs on this selected duplex and begins at the genomic insert. "
-                                     "The study-loaded primer and index read remain open.",
-                               required_roles=("Read 1",), show_read_content=False),
-                    '</details>', "</main>"))
+    return assemble_page(graph, (
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
+        '<p>MPE-seq cleaves chromatin with methidiumpropyl-EDTA–Fe(II) and sequences both ends of the '
+        'released DNA fragments to map nucleosome positions and linker DNA. '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        info(SOURCE),
+        info("INFERRED — the study names TruSeq adapters and the TruSeq primer mix. The adapter "
+             "arms are drawn from Illumina's published TruSeq DNA adapter orders. The sample index "
+             "member and the cocktail primer orders are unassigned."),
+        '<h2>From recovered chromatin DNA to the sequencing library</h2>',
+        workflow_panel(retained),
+        SequencingReadout(
+            "library", caption="INFERRED — TruSeq-family MPE-seq library with standard primer contacts.",
+            note="Read 1 and Read 2 each start at one end of the same chromatin-derived fragment. "
+                 "The study aligned the first 50 bases of each mate to locate both ends."),
+        deposited_read_layouts(plan, "J1 MPE-seq 20 min replicate 2"),
+        '<details><summary>Full adapter preparation, selection and amplification</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "library", stop_steps={"post_repair"})),
+        '</details>',
+        '<details><summary>Allocation, end repair and dA tailing of recovered chromatin DNA</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, "post_tail_eluate")),
+        '</details>',
+        '<details><summary>Independent library concentration measurement</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
+            caption="Analytical concentration measurement", reference=True),
+        '</details>',
+        '<p class="research-notes"><a href="01_mpe_seq.html">Research notes</a></p></main>'))
 
 
 def selftest():

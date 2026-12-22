@@ -7,8 +7,15 @@ from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, featur
 from circular import CircularizationGeometry
 from endprep import ThreePrimeOverhangAdapter, dA_tailed_scene, ligation_product_scene, react_dA_tail_then_ligate, repair_and_dA_tail
 from protocol_model import closed_circle, molecule, role
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+
+PCR_PRIMER_EXCEPTIONS = {
+    "wgs_pcr": "PNAS SI Appendix, Whole-genome sequencing, names the TruSeq PCR Primer "
+               "Cocktail for the matched-WGS aliquot. Illumina does not print the component "
+               "oligo sequences of that cocktail; the BotSeqS TS-PCR primers are specified "
+               "only for the bottlenecked library PCR.",
+}
 
 BOTSEQS_TYPICAL_DILUTION_FOLD = 100_000
 
@@ -33,22 +40,14 @@ PCR_CYCLES = (18, 20)
 TRUSEQ_Y_END = ThreePrimeOverhangAdapter(
     "TruSeq Y adapter", il.STEM + "T", il.STEM_COMPLEMENT)
 
-def inferred_y_ligation(*substrate):
-    """Check only the representative A:T end used by the compatibility model."""
-    scene = Scene()
-    scene.strand("fragment", [role("genomic insert"), Segment("3′ dA", "A", inferred=True)])
-    scene.anneal("Y adapter", [role("Y adapter body"), Segment("3′ dT", "T", inferred=True)],
-                 to="fragment", pair=("3′ dT", "3′ dA"),
-                 label="INFERRED complementary Y-adapter end")
-    recipient_end = scene.ligation_end("fragment", "3′ dA", kind="cohesive",
-                                       polarity="3-prime", owner="substrate")
-    donor_end = scene.ligation_end("Y adapter", "3′ dT", kind="cohesive",
-                                   polarity="3-prime")
+def inferred_y_ligation(tailed: Scene, adapter: Scene):
+    """The TruSeq universal adapter's 3′ dT pairs with each fragment 3′ dA."""
     return AdapterLigationGeometry.known(
-        "cohesive", *substrate, scene, contact_pairs=((donor_end, recipient_end),),
-        statement="One representative dT/dA contact follows the October 2017 "
-                  "TruSeq DNA PCR-Free guide. The study's exact 2016 adapter and "
-                  "index-set revision, native reagent ends and junctions remain unassigned.",
+        "cohesive", tailed, adapter,
+        statement="The PNAS Methods name the TruSeq DNA PCR-Free kit. Its standard "
+                  "single-index Y adapter (Illumina adapter sequences) carries a 3′ dT that "
+                  "pairs with each fragment's 3′ dA. The paper does not report the index "
+                  "member carried by each library.",
     )
 
 
@@ -92,20 +91,61 @@ def _botseqs_final_rows(library: Construct):
     return sc.rows()
 
 
-# Local canonical compatibility model for the source-named TruSeq PCR-Free kit.
-# Source proves the terminal22-base TS-PCR primers; the rest of the adapter and
-# single-index arrangement is a hypothesis until the study kit revision is assigned.
-# No synthetic UMI is installed. Native endpoint coordinates are an analysis key.
-def final_library():
-    con = Construct([
-        Segment("P5 terminal TS-PCR1 region", TS_PCR_OLIGO1, "p5"),
-        Segment("remaining P5/Read1 arm", il.TRUSEQ_P5_FULL[len(TS_PCR_OLIGO1):], "r1", inferred=True),
-        role("genomic insert"), Segment("dA junction", "A", inferred=True),
-        Segment("Read2 adapter arm", il.INDEX1_PRIMER, "r2", inferred=True),
-        role("i7 index: member/length unassigned", molecular_feature=feature("sample_index_i7", "sample_index", "unknown"), inferred=True),
+# Standard TruSeq single-index adapter strands (Illumina Adapter Sequences, TruSeq
+# Universal Adapter and TruSeq Adapter, Index N), drawn as inferred vendor chemistry for
+# the source-named TruSeq DNA PCR-Free kit (2026-12-20 rule: no exact kit revision is
+# needed for standard TruSeq parts). The PNAS paper names the kit but not its index set,
+# so only the i7 index bases stay open. No synthetic UMI is installed; native endpoint
+# coordinates are the analysis key. The SI TS-PCR primers are 22-base prefixes of the
+# P5 and P7 termini these strands carry.
+TRUSEQ_ADAPTER_SOURCE = ("Illumina Adapter Sequences (document 1000000002694), TruSeq "
+                         "Universal Adapter and TruSeq single-index adapter; standard vendor "
+                         "chemistry for the TruSeq DNA PCR-Free kit named in the PNAS Methods")
+SAMPLE_INDEX = feature("sample_index_i7", "sample_index", "whitelist",
+                       whitelist="TruSeq DNA PCR-Free single-index adapters; the paper "
+                                 "does not report which index each library carried")
+
+
+def truseq_adapter_parts():
+    """Universal (P5/Read 1) and single-index (Read 2/i7/P7) adapter strands, 5'->3'."""
+    universal = (
+        Segment("P5 terminal TS-PCR1 region", TS_PCR_OLIGO1, "p5", inferred=True),
+        Segment("remaining P5/Read 1 arm", il.TRUSEQ_P5_FULL[len(TS_PCR_OLIGO1):-13], "r1",
+                inferred=True),
+        Segment("universal paired core", il.TRUSEQ_P5_FULL[-13:-1], inferred=True),
+        Segment("adapter 3′ dT", il.TRUSEQ_P5_FULL[-1], inferred=True),
+    )
+    indexed = (
+        Segment("indexed paired core", il.INDEX1_PRIMER[:12], inferred=True),
+        Segment("Read 2 adapter arm", il.INDEX1_PRIMER[12:], "r2", inferred=True),
+        Segment("i7 index (member not reported)", "N" * 6, "i7", placeholder=True,
+                inferred=True, feature=SAMPLE_INDEX),
         Segment("P7 internal region", il.P7_RC[:-len(TS_PCR_OLIGO2)], "p7", inferred=True),
-        Segment("terminal TS-PCR2 complement", revcomp(TS_PCR_OLIGO2), "p7"),
-    ], name="BotSeqS canonical TruSeq compatibility model (inferred adapter arrangement)")
+        Segment("terminal TS-PCR2 complement", revcomp(TS_PCR_OLIGO2), "p7", inferred=True),
+    )
+    if universal[2].top != revcomp(indexed[0].top):
+        raise ValueError("TruSeq adapter cores must pair")
+    return universal, indexed
+
+
+def truseq_adapter_scene():
+    universal, indexed = truseq_adapter_parts()
+    adapter = Scene()
+    adapter.strand("universal", universal, label="INFERRED TruSeq universal adapter")
+    adapter.anneal("indexed", indexed, to="universal",
+                   pair=(indexed[0].name, universal[2].name), mod5="p",
+                   unpaired=tuple(part.name for part in indexed[1:]),
+                   label="INFERRED TruSeq single-index adapter")
+    adapter.overhang("universal", universal[-1].name, polarity="3-prime", owner="adapter",
+                     text="3′ dT")
+    return adapter
+
+
+def final_library():
+    universal, indexed = truseq_adapter_parts()
+    con = Construct([*universal, role("genomic insert"),
+                     Segment("dA junction", "A", inferred=True), *indexed],
+                    name="BotSeqS TruSeq PCR-Free library (inferred vendor adapters)")
     primers=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
     problems=sp.verify(con,primers,required_roles=tuple(p.role for p in primers))
     if problems:raise ValueError("BotSeqS candidate readout: "+"; ".join(problems))
@@ -118,7 +158,7 @@ SOURCE = '<a href="https://doi.org/10.1073/pnas.1607794113">Hoang et al., <i>PNA
 SUMMARY = ('The two reads locate the genomic endpoints used to group Watson and Crick read families. '
            'The opening pool already carries Y adapters from ligation to end-prepared fragments. '
            'BotSeqS dilutes this pool before PCR, and the optional matched WGS aliquot is kept separately.')
-CAVEAT = ('INFERRED — the canonical single-index adapter arrangement is a compatibility model; the source-named2016 kit/index-set revision and physical ends remain unassigned. The post-dilution PCR primers (TS-PCR Oligo1/Oligo2, one 3-prime phosphorothioate), '
+CAVEAT = ('INFERRED — the adapter strands are the standard TruSeq universal and single-index adapters of the TruSeq DNA PCR-Free kit named in the Methods (Illumina adapter sequences); the paper does not report the index set or member, so the six i7 bases are drawn as N. A dual-index HT adapter would add an i5 index without changing either terminus. The post-dilution PCR primers (TS-PCR Oligo1/Oligo2, one 3-prime phosphorothioate), '
           'Q5 Hot Start polymerase, cycling, 1.0x AMPure cleanup and the pBlueScript-carrier serial '
           'dilution are from the PNAS SI Appendix; per-library dilution (10-, 10^5- or 10^7-fold) '
           'and cycle number (18 or 20) are from Dataset S1 Table S1. The TruSeq PCR-Free adapter '
@@ -126,7 +166,7 @@ CAVEAT = ('INFERRED — the canonical single-index adapter arrangement is a comp
           'INFERRED: the 350-bp size selection is placed after end repair following the 2017 '
           'TruSeq DNA PCR-Free guide; the 2016 kit revision used was not inspected.')
 READ_LENGTHS = {'Read 1': 100, 'Read 2': 100}
-FINAL_CAPTION = 'INFERRED — canonical TruSeq single-index compatibility model; error correction comes from the post-ligation bottleneck and shared genomic endpoints, not an added barcode.'
+FINAL_CAPTION = 'INFERRED — standard TruSeq single-index adapters of the named PCR-Free kit; error correction comes from the post-ligation bottleneck and shared genomic endpoints, not an added barcode.'
 SEQUENCING_INTRO = (
     "Read 1 and Read 2 identify both mapped fragment endpoints. Their coordinate pair is the "
     "endogenous family identifier. Opposite read-to-end assignments separate Watson and Crick "
@@ -142,19 +182,21 @@ def workflow():
     return _botseqs_workflow(FINAL_LIBRARY)
 
 def adapter_ligated_precursor(tailed: Scene) -> Scene:
-    """Keep the paired insert within the inferred Y-adapter ligation product."""
-    left = role("unassigned left Y-adapter arm", inferred=True)
-    right = role("unassigned right Y-adapter arm", inferred=True)
-    top = [left, Segment("adapter junction dT on top", "T", inferred=True),
-           *tailed.strands["top"].segs, right]
-    bottom = [Segment(right.name + "'", right.top, placeholder=True, inferred=True),
-              Segment("adapter junction dT on bottom", "T", inferred=True),
-              *tailed.strands["bottom"].segs,
-              Segment(left.name + "'", left.top, placeholder=True, inferred=True)]
-    return Scene.duplex(
-        top, bottom=bottom, on="genomic insert", unpaired=(left.name + "'", right.name + "'", "genomic insert'"),
-        label="INFERRED — retained ligated insert; exact Y-adapter arms unresolved",
-    )
+    """Both strands of the Y-adapter product carry P5 at one end and P7 at the other."""
+    universal, indexed = truseq_adapter_parts()
+    insert, top_a = tailed.strands["top"].segs
+    opposite, bottom_a = tailed.strands["bottom"].segs
+    wings = tuple(part.name for part in indexed[1:])
+    joined = Scene()
+    joined.strand("ligated top", (*universal, insert, top_a, *indexed),
+                  label="INFERRED TruSeq adapter-ligated strand")
+    joined.anneal("ligated bottom", (*universal, opposite, bottom_a, *indexed), to="ligated top",
+                  pair=(indexed[0].name, universal[2].name),
+                  unpaired=(universal[0].name, universal[1].name, opposite.name, *wings),
+                  label="INFERRED opposite adapter-ligated strand")
+    joined.junction("ligated top", universal[-1].name, insert.name, "adapter-to-insert bond")
+    joined.junction("ligated top", top_a.name, indexed[0].name, "insert-to-adapter bond")
+    return joined
 
 
 def protocol_graph():
@@ -208,17 +250,20 @@ def protocol_graph():
     graph.react("a_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((selected, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
                 (tailed,))
+    adapter_state = truseq_adapter_scene()
     adapters = graph.input("truseq_y_adapters",
-                           "TruSeq DNA PCR-Free Y adapters (kit/index revision unassigned)",
-                           MaterialKind.ADAPTER)
+                           "INFERRED TruSeq DNA PCR-Free single-index Y adapter",
+                           MaterialKind.ADAPTER, state=adapter_state, inferred=True,
+                           source=TRUSEQ_ADAPTER_SOURCE)
     ligase = graph.input("adapter_ligase", "TruSeq DNA PCR-Free ligation reagents",
                          MaterialKind.CATALYST)
-    adapted = graph.product("adapted_pool", "adapter-ligated pool (local junctions inferred)",
+    adapted = graph.product("adapted_pool", "INFERRED TruSeq adapter-ligated fragments",
                             MaterialKind.MOLECULAR, state=adapter_ligated_precursor(tailed.state),
-                            inferred=True, source=source+" source-named kit; exact2016 adapter architecture not assigned")
-    graph.react("adapter_ligation", "INFERRED architecture — ligate source-named kit Y adapters", StepKind.LIGATION,
+                            inferred=True, source=source+"; adapter strands: "+TRUSEQ_ADAPTER_SOURCE)
+    graph.react("adapter_ligation", "INFERRED — ligate TruSeq Y adapters to both dA-tailed ends", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (adapted,), geometry=inferred_y_ligation(tailed.state))
+                 (ligase, InputRole.CATALYST)), (adapted,),
+                geometry=inferred_y_ligation(tailed.state, adapter_state))
 
     split_condition=graph.input("reference_split_condition",
         "SI WGS route:10 µL of the20 µL adapter pool for matched WGS when prepared from this pool; "
@@ -243,8 +288,9 @@ def protocol_graph():
         ((reference,InputRole.TEMPLATE),(wgs_forward,InputRole.STRUCTURAL),(wgs_reverse,InputRole.STRUCTURAL),
          (wgs_mix,InputRole.CATALYST)),(wgs_amp,),geometry=PCRGeometry.unavailable(reference.state,
             reason="This aliquot is taken from the adapter-ligated stock before dilution. "
-                   "The cocktail is source-named; selected vendor primer members and native "
-                   "adapter geometry are unassigned."), source=wgs_primer_source)
+                   "Illumina does not print the component sequences of the TruSeq PCR "
+                   "Primer Cocktail, so its two contacts on the P5 and P7 adapter ends "
+                   "are not drawn."), source=wgs_primer_source)
     wgs_beads=graph.input("wgs_beads","1.0× AMPure XP for WGS PCR cleanup",MaterialKind.SELECTION)
     wgs_library=graph.product("wgs_library","matched-WGS reference library (where prepared)",MaterialKind.LIBRARY,state=library)
     wgs_waste=graph.product("wgs_waste","WGS cleanup supernatant",MaterialKind.WASTE)
@@ -255,7 +301,7 @@ def protocol_graph():
         read_lengths={"Read 1":100,"Read 2":100},
         limitation="The SI specifies paired 100-base reads on HiSeq 2500 for the matched WGS branch. "
         "Thirty-two of 34 individuals had matched WGS, and two used Sanger sequencing. "
-        "Exact primer and index geometry remain unassigned."))
+        "The SI does not state whether an index read was acquired for this branch."))
 
     dilution = graph.input(
         "dilution_bottleneck",
@@ -280,10 +326,10 @@ def protocol_graph():
 
     forward = graph.input("pcr_forward",
                           f"TS-PCR Oligo1 5′-{TS_PCR_OLIGO1_WRITTEN}-3′, HPLC-purified, 0.5 µM",
-                          MaterialKind.OLIGO, state=molecule("TS-PCR Oligo1",(Segment("primer",TS_PCR_OLIGO1,note="one terminal3′ phosphorothioate"),)), source=SI_PCR)
+                          MaterialKind.OLIGO, state=Construct([Segment("primer",TS_PCR_OLIGO1,note="one terminal 3′ phosphorothioate")],name="TS-PCR Oligo1"), source=SI_PCR)
     reverse = graph.input("pcr_reverse",
                           f"TS-PCR Oligo2 5′-{TS_PCR_OLIGO2_WRITTEN}-3′, HPLC-purified, 0.5 µM",
-                          MaterialKind.OLIGO, state=molecule("TS-PCR Oligo2",(Segment("primer",TS_PCR_OLIGO2,note="one terminal3′ phosphorothioate"),)), source=SI_PCR)
+                          MaterialKind.OLIGO, state=Construct([Segment("primer",TS_PCR_OLIGO2,note="one terminal 3′ phosphorothioate")],name="TS-PCR Oligo2"), source=SI_PCR)
     mix = graph.input("pcr_master_mix", "NEB Q5 Hot Start High-Fidelity 2× Master Mix, "
                       "1× final in the 50 µL PCR", MaterialKind.MOLECULAR, source=SI_PCR)
     polymerase = graph.product("pcr_polymerase", "Polymerase from that master mix", MaterialKind.CATALYST)
@@ -301,12 +347,14 @@ def protocol_graph():
                 ((bottleneck, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (mix_components, InputRole.STRUCTURAL), (program, InputRole.CONDITION)),
-                (amplified,), source=SI_PCR, geometry=PCRGeometry.unavailable(
+                (amplified,), source=SI_PCR, geometry=StrandPCRGeometry(
                     bottleneck.state,
-                    reason="The incoming PCR-free Y-adapter population is the PCR substrate. "
-                    "SI specifies both modified primers and program; exact native2016 adapter "
-                    "ends and first-cycle geometry are unassigned. The inferred canonical final "
-                    "library is a compatibility model, not a substitute duplex template."))
+                    tuple(PCRStrandContact(strand, reverse.id, reverse.state, len(TS_PCR_OLIGO2))
+                          for strand in ("ligated top", "ligated bottom")),
+                    "The SI primers are 22-base prefixes of P5 and P7. On the ligated Y-adapter "
+                    "strands only TS-PCR Oligo2 has a site, at each strand's 3′ P7 end; "
+                    "Oligo1 anneals to the complement of P5 on the resulting copies. The "
+                    "adapter strands are the inferred standard TruSeq adapters."))
     beads = graph.input("ampure", "AMPure XP beads, 1.0x bead-to-sample ratio",
                         MaterialKind.CONDITION, source=SI_PCR)
     final = graph.product("sequencing_library", "purified BotSeqS library",
@@ -337,7 +385,7 @@ def protocol_graph():
                    "Template-molecule identifiers come from the aligned paired endpoints. "
                    "The study-level EGA archive lists both HiSeq 2000 and 2500. That aggregate inventory "
                    "does not assign a different instrument or fixed deposited read layout to this library. "
-                   "Sample-index acquisition is unassigned."))
+                   "The paper does not state whether the adapter's i7 index was read."))
     graph.declare_reviewed_scope((
         "genomic_dna", "shearing_condition", "shear", "end_repair_mix", "end_repair",
         "size_selection", "select_size", "a_tailing_enzyme", "a_tail", "truseq_y_adapters", "adapter_ligase",

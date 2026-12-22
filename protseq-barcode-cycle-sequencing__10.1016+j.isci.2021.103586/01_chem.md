@@ -1,58 +1,29 @@
-# ProtSeq: Toward high-throughput, single-molecule protein sequencing via amino acid conversion into DNA barcodes
+# ProtSeq: barcode-cycle sequencing on a flow cell
 
-Defining DOI: 10.1016/j.isci.2021.103586. Bounded source pass;no accepted absence or finished public schematic.
+Defining original: **ProtSeq: toward high-throughput, single-molecule protein sequencing via amino acid conversion into DNA barcodes**, iScience 25:103586 (2022), DOI [10.1016/j.isci.2021.103586](https://doi.org/10.1016/j.isci.2021.103586). Rebuilt 2026-12-21 from PMC8717419 (published iScience original, not an author manuscript) and Supplementary Tables S1 to S4.
 
-Sources and exact selected scopes:
+## Scope
 
-- https://pmc-oa-opendata.s3.amazonaws.com/PMC8717419.1/PMC8717419.1.xml — `j.isci.2021.103586_PMC8717419.xml.txt`: Published VOR Results262–278,STARMethods588–609/643–657/669–673;general DNA1/6cycle route,bridge modification,NGS finish
-- https://pmc-oa-opendata.s3.amazonaws.com/PMC8717419.1/mmc1.pdf — `j.isci.2021.103586_supp_mmc1.pdf.txt`: Published SI TableS2 foundation/bridge and TableS4 selected binder identifiers;FigS3 sixDNA-DNAcycle caption;other tables deferred
+🟢 The page draws the **demonstrated DNA-DNA barcode-cycle sequencing** chain, not protein sequencing. Peptide-nanobody capture, thrombin capture and Target-Switch SELEX are separate demonstrations and are not drawn. Reads report observed binding events and can skip cycles.
 
-🟢 Published identity: PMC8717419 manifest author-manuscriptFalse (published iScience original),Epub11December2021/issue21January2022. This is a different method from bulk ProteinSeq2011.
+## The on-chip chain
 
-🟢 Scope is **experimentally demonstrated DNA-DNA barcode-cycle sequencing**:sourceResults reports six sequential barcode incorporation cycles on chip with imperfect incorporation/misassignment. Peptide–nanobody and thrombin capture are separately described demonstrations;complete amino-acid/protein sequencing is an intended future platform. The graph contains no peptide degradation step and no deterministic inference of six successful ligations per molecule.
+🟢 Forward and reverse cololinkers (Table S2, 100 nt each; FC 16-nt foundation arm, 20-nt P7 complement, 44 T, 20-nt RC arm; RC 20-nt target arm, 20-nt P7 complement, 40 T, 20-nt FC arm) hybridize a 5′-phosphorylated foundation and a 5′-phosphorylated target in solution (staged 95 to 25 °C). The unit docks on two neighbouring flow-cell P7 oligos through the P7 arms, and T4 ligase joins the foundation and the target to the 3′ ends of the P7 oligos. Formamide removes the cololinkers.
 
-🟢 Source1/6cycle operational order:hybridize FC/RC/barcoded foundation/barcoded target in staged95→25°C →source foundationmix/T4BluntTA ligation toMiSeqchip28°C15min →100%formamidewash40°C90s →surface/DNAblocking37°C15min →eachround binder/bridge incubation,unbound-binder wash,T4ligation,EcoRI+complementarybridge cleavage,andphysical release wash →adapter bridge-ligation →two500µLwater washes →direct modifiedMiSeq acquisition. Full endpoint/junction geometry andsource assignments remain unassembled;no perfect hybridization/specificity/yield predicted.
+🟢 Foundations are 31 nt: 16-nt base, 8-nt barcode, 7-nt consensus `GATAACG`. Fd7 is drawn as an example. Which foundation and binder pairs were in the measured six-cycle run (Tables S6, S7) was not read.
 
-🟢 EcoRI cuts the source DNA binder body from retained barcode/consensus DNA. Released fragments remain in the reaction until actual washes. It does not delete nucleotides magically or remove an amino acid. Foundation/original binder DNA persists through ligation;NGS reads report a chain of recorded binding events and cycles,not a directly measured protein sequence.
+🟢 Each cycle: a barcoded binder hybridized to the universal bridge (24-nt restriction-spacer complement with one G:G mismatch next to the EcoRI site, twelve 5-nitroindole residues, 9-nt ligation-spacer complement, 7-nt overhang that pairs the foundation consensus) binds the target by its arm, is ligated to the foundation chain, and is cut with EcoRI in the presence of the fully complementary restriction bridge `CTGCGCCTATACGAATTCGTTATC`. EcoRI cuts G^AATTC inside the binder spacer, so the chain keeps the 8-nt barcode and the 7-nt consensus `GATAACG`, which the next cycle's bridge binds. Binder 10 (Table S4) and DNA Target 10 are the drawn example.
 
-Verbatim selected oligos/modifications:
+🟢 After six cycles, the universal NGS adapter (`/5Phos/AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT`) is ligated to the chain 3′ end through the 9/5 bridge `TTCCGATCTCGTTA` (9 bases pair the adapter, 5 pair the chain `TAACG`). The adapter carries the Read 1 site complement and the P5 complement, so the chain runs from the P7 oligo to the P5 complement.
 
-- TableS2 Fd7: `/5Phos/CGACTGCGAGCTGATGGCCTTGATGATAACG`
-- Universal bridge: `CTGCGCCTATAGGAATTCGTTATC/i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd//i5NitInd/GGACACGGCCGTTATC`
-- Universal NGS adapter: `/5Phos/AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT`
-- NGS adapter bridge9/5: `TTCCGATCTCGTTA`
-- Restriction bridge: `CTGCGCCTATACGAATTCGTTATC`
+🟡 INFERRED: the standard Illumina Read 1 primer is drawn on the Read 1 site complement of the adapter. The Methods describe a modified MiSeq v2 run of 45 to 600 cycles depending on the experiment and name no primer. The setting of the six-cycle run is not stated and is left unassigned.
 
-🟢 Each5NitInd is an actual5-nitroindole universal-base analogue. The local typed bridge retains an ordered12residue inventory and fixed flanks;it is not N12 or12inosines. Its complete drawn molecular/pairing state remains unassembled and is honestly reported as unrepresented by the generic DNA-strand sourceguard. A local whole-modified-notation transcription test independently checks it against the published original. Other exact DNA inputs are sourceguard-checked. Source-foundation identifier is a structured feature barcode,not a cell barcode or UMI.
+## Published discrepancies (declared on the page and in the central register)
 
-🟢 Source adapter completion uses 2:1 universalNGSadapter:bridge,BluntTAligase,two30µLloads40°C2min45s;waterwash90s apart. PublishedMiSeqV2 uses a45–600cycle read depending on experiment;the graph leaves the specific choice and primer sites unassigned. PhiX loaded to cartridge is a separate control,not ligated into every chain. The distinct TargetSwitchSELEX177bpPippinPCR library is not merged into this on-chip BCS route.
+- Table S4 DNA Binders 10 to 13 print the 8-base barcode directly after the 5′ phosphate, while the Results describe a 9-nt ligation spacer at the 5′ end of every binder and the thrombin binder prints `GCCGTGTCC` there. On the printed bridge the binder 5′ end would sit 13 bases from the foundation 3′ end. The page draws only the contacts that pair in the printed sequences and shows the bridge window unpaired.
+- The NGS ligation bridge is 16 nt (7 + 9) in the Results and 14 nt (9/5, `TTCCGATCTCGTTA`) in the Methods. The 14-base bridge is drawn.
+- Table S2 prints identical sequences for Fd21 and Fd22.
 
-🟡 CanonicalP5 reverse complement imported only as a sequence component,whole adapter checked verbatim. Chain observations may skip cycles;code records observed binding events rather than filling missing incorporation. No importable predecessor recipe inheritance established in these selected sections.
+## Open
 
-Deferred targets:
-
-- Whole FC/RC,source target–foundation/binder pair assignments and full per-cycle barcode/ligation/EcoRI geometry;TablesS2–S8 full original scope
-- Peptide–nanobody and thrombin physical conjugation branches,POC/modifier manufacturing,independent TargetSwitchSELEX branch and its original oligos
-- Specific run45–600cycle choice,full primer landing/read geometry and actual measured six-cycle sequences
-- Other source-linked chemistry originals/buffer/manufacturing details deferred;no complete version/source audit
-
-Mandatory standard source retrieval and primer scraper completed. Original pointers/modifications checked only in scopes above;uninspected originals and source hits are not evidence. No two-pass absence audit performed.
-
-
-## Bounded publication follow-up (2026-10-30)
-
-Bounded correction of the demonstrated DNA–DNA barcode-cycling route, not complete amino-acid sequencing. The source per-target hybridization array feeds its100ul FoundationMix and two actual30ul chip loads, retaining untransferred stock; actual loaded T4 function is copresent rather than another fresh addition. The actual six-cycle foundation/member assignments remain unassembled; Fd7 stays a source-inventory reference helper, not an asserted measured six-cycle target. Six rounds use independent portions of the source12residue5-nitroindole bridge stock with retained remainder; BSA is added after binder/bridge annealing and before chip incubation. Ligation is a real molecular transformation with source T4 functions, and EcoRI digestion has an actual catalyst and exact known restriction-bridge DNA contributor. Cleavage companions remain until source washing; no peptide/amino-acid degradation is inserted. Known NGS adapter/bridge are copresent components of their actual preparation;100ul finishing mixture supplies two30ul loads with remainder, then source ligation/washes. Actual20ul20pMPhiX+580ulHT1 is a separate cartridge-control preparation, not ligated into every barcode chain. Runtime graph enumeration is replaced by fixed genuinely reviewed target groups. The broad required whole-assignment/junction/source scope remains uncovered; no opaque endpoint or coverage waiver, no public promotion.
-
-## Adapter bridge contact review, 3 December 2026
-
-The first nine bases of the bridge pair with the phosphorylated adapter’s first nine bases. The other five bridge bases extend beyond the adapter-facing contact. The model shows this partial geometry in the loaded preparation. The retained barcode-chain member and sealed chip junction remain open.
-
-## Restriction bridge contact
-
-Figure 2C and the digestion Methods describe the duplex that enables
-EcoRI cleavage. The supplementary Table S2 Binder 10 restriction
-spacer pairs along the complete restriction bridge printed in the
-Methods. The private page shows this local example. Its assignment to
-an occupied chip position or particular round of the six-cycle run
-remains open, along with the full chain and sequencing-primer geometry.
-[Published article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC8717419/)
+Per-cycle binder barcodes and the foundation, target and binder assignments of the six-cycle run (Tables S5 to S8), the six-cycle run's cycle count, and the Mendeley base-call files (not downloaded; no read analysis).

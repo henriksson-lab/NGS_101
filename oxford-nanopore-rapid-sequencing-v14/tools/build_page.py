@@ -19,10 +19,11 @@ def retained_route(graph):
     start = states["dna_for_tag"]
     route = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
     route.react("Fragment genomic DNA and install transposase tags",
-                [strand_row(states["tagged"].state)], name="Tagged genomic DNA fragments")
+                states["tagged"].state.rows(), name="Tagged genomic DNA fragments",
+                note="INFERRED tag bases: ONT Dorado RAD114 template; the 3′ 50 nt are the MuA transposon end.")
     route.react("Attach the motor-loaded Rapid Adapter",
                 states["loaded_library"].state.rows(), name="Adapted genomic DNA",
-                note="The regional view shows the later documented adapter strand. The junction stays open.")
+                note="The printed Rapid Adapter strand and the tagged strand are drawn apart: ONT does not publish the attachment joint.")
     return workflow_panel(route, cls="long")
 
 
@@ -44,7 +45,10 @@ def render():
         'Flow Cell Tether is supplied separately during priming.</p>',
         '<p>The displayed adapter strand comes from the separately dated '
         '<a href="https://nanoporetech.com/document/chemistry-technical-document#adapter-sequences">ONT technical document CHTD_500 v1 rev AV, July 2026</a>. '
-        'The complete motor-bearing assembly, adapter–tag junction and first genomic base remain open.</p>',
+        'INFERRED — the tag bases are the sequence ONT\'s Dorado (v0.7.0) looks for directly after the adapter in '
+        'RAD114 reads. Its 3′ 50 bases are, base for base, the native MuA transposon end, whose 3′-CA joins the '
+        'genomic DNA. ONT does not publish the motor protein, the adapter–tag attachment chemistry, which bases '
+        'meet at that joint or the tag\'s complementary strand. The first genomic base read remains open.</p>',
         AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
         retained_route(graph),

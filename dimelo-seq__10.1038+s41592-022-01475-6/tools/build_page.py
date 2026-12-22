@@ -29,8 +29,8 @@ def render() -> str:
             handling=plan.read_uses["Read 1"]),
         panel(library.rows(), cls="long",
               caption="Motor-adapted native DNA on the SQK-LSK110 route. "
-                      "The illustrated AMX-F interval is inferred. Exact attachment "
-                      "and motor linkage remain open."),
+                      "The AMX-F strands are inferred (Dorado LSK110 template, Kit 14 LA bottom strand). The attachment register "
+                      "is open; ONT does not publish the motor or leader."),
         '<p>Shown here is the unbarcoded SQK-LSK110 route used for CTCF and H3K9me3 '
         'profiling and their corresponding controls.</p>',
         '<h2>How the reads are built</h2>',

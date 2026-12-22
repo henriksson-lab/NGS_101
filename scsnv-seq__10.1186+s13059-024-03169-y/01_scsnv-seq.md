@@ -106,6 +106,9 @@ of its 3′ arm, with P5 and the ten-base index on the unpaired 5′ tail.
 The view derives the local matching sequence from the printed primer.
 The site's position on a native first-enrichment strand and the reverse
 primer site remain unassigned.
+(Superseded 2026-12-20: the separate first-enrichment stage and its
+conditional view were removed. The nested PCR now has both contacts; see
+"Primer and adapter sequences filled in" below.)
 
 ### Endogenous transcriptome library preparation
 
@@ -120,3 +123,57 @@ PN-3000431 well. The schematic shows these guide-qualified primer
 contributions on the endogenous cDNA product. The exact study well,
 ligation-ready adapter order, and occupied precursor contacts remain open.
 [10x Genomics CG000513 Rev C, p. 134](https://cdn.10xgenomics.com/image/upload/v1673041249/support-documents/CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf#page=134)
+
+## Primer and adapter sequences filled in (2026-12-20)
+
+🟡 10x kit oligos. The Methods say the 5′ HT kit was used "according to the
+manufacturer's instructions". The named guide, 10x CG000513 Rev C, prints the
+kit oligos in its Appendix. Pages 130–131 are image-only and were read from
+the rendered pages; page 133 is also in the OCR text. The model now draws them,
+marked inferred:
+
+- Gel Bead primer `CTACACGACGCTCTTCCGATCT-N16-N10-TTTCTTATArGrGrG`. Cell-barcode
+  and UMI widths are now 16 and 10 nt.
+- cDNA Primers PN-2000089: forward `CTACACGACGCTCTTCCGATCT` and reverse
+  `AAGCAGTGGTATCAACGCAGAG`. The reverse primer is the non-poly(dT) handle, which
+  both Table S2 spike-in RT primers carry. The cDNA PCR is now exact.
+- Adaptor PN-220026 and the TT Set A i5/i7 primer families
+  (`AATGATACGGCGACCACCGAGATCTACAC-N10-ACACTCTTTCCCTACACGACGCTC`,
+  `CAAGCAGAAGACGGCATACGAGAT-N10-GTGACTGGAGTTCAGACGTGT`). The transcriptome
+  index PCR is now exact on the drawn library.
+
+CG000513 p. 130 also prints the 10x CRISPR Poly-dT RT Primer Mix (PN-2000593)
+member `AAGCAGTGGTATCAACGCAGAGTACCAAGTTGATAACGGACTAGCC`. This is identical to
+the study's oJR160 spike-in.
+
+🟡 Nested PCR reverse primers. Table S2 does not print them. A bounded read
+check used the first 20,000 read pairs of ENA ERP133355 runs ERR11449257
+(Guide_Dox_1) and ERR11449264 (Puro_P05_A_CF), sampled from the ENA FASTQ
+files. The reads are kept under
+`$CHEM_DATA/reads/scsnv-seq__10.1186+s13059-024-03169-y/`.
+
+- Read layout: Read 1 is 28 nt and Read 2 is 90 nt.
+- Guide library: Read 2 begins `CGGACTAGCCTTATTTAAACTTGCTATGC` in 6,208 of
+  about 6,950 signal-bearing reads. The other ~13,000 are poly-G no-signal
+  reads. 248 reads diverge immediately after these 29 nt, which bounds the
+  primer's 3′ end. 5,931 reads continue through the iBAR, the spacer and the
+  10x TSO complement `CCCATATAAGAAA`. This confirms the TSO junction at the
+  guide's transcription-start G.
+- PuroR library: Read 2 begins `GGTCATGGTAAGCTTCAGCTG` in 19,385 of 20,000
+  reads. 69 reads diverge after 21 nt.
+
+Both contacts start 11 nt inside the respective spike-in RT primer site, as
+expected for a primer nested inside the cDNA-amplification product. The same
+lane carried the 10x GEX libraries, which require the TruSeq Read 2 primer. The
+model therefore draws each reverse primer as an unprinted P7/i7 tail, then
+TruSeq Read 2, then the read-derived gene-specific part, all inferred.
+
+The model's earlier "first enrichment PCR" stage had no printed primers. It was
+removed, because the Methods describe a single nested PCR from the small SPRI
+fraction after cDNA amplification.
+
+Still open:
+- the reverse primers' 5′ tails (P7 and whether an i7 index is present);
+- the TT Set A wells used;
+- the index-read cycles;
+- the Tapestri native assembly.

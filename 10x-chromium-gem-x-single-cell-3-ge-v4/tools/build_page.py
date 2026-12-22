@@ -34,9 +34,11 @@ def render():
         '<h2>From GEM capture to a dual-indexed transcript library</h2>',
         info("The gel bead supplies the documented cell barcode and UMI. The exact current-kit "
              "TSO B order remains open."),
-        info("Fragmentation, end repair and A-tailing are in one mix. The source final library "
-             "fixes the assembled ends. The supplied ligation-mix strands and occupied termini "
-             "remain unresolved."),
+        info("Fragmentation, end repair and A-tailing are in one mix. INFERRED — CG000731 does "
+             "not print the oligos in Ligation Mix PN-2001109. The drawn Read 2 half adaptor is "
+             "the predecessor Adaptor Oligos PN-2000094 printed in CG000315 Rev F; its long "
+             "strand matches the bases after the dA junction in the CG000731 final library. "
+             "Its identity with the current mix and its 5′ terminal groups are not stated."),
         workflow_panel(workflow_from_protocol_graph(
             graph, "indexed",
             omit_unchanged={"recover", "dynabeads_cleanup", "cdna_cleanup", "allocate_cdna",
@@ -57,6 +59,12 @@ def render():
               caption="INFERRED — both catalog-linked primers face inward on the derived duplex."),
         panel([*Scene.duplex(list(cdna), label="amplified cDNA").rows(), *annotation_rows(cdna)],
               cls="small", caption="INFERRED — amplified cDNA retains the gel-bead end and the conditional TSO-derived end."),
+        '<h3>Read 2 half adaptor (inferred)</h3>',
+        info('CG000731 names Ligation Mix PN-2001109 without printing its oligos. The earlier '
+             'CG000315 Rev F guide (Appendix, Protocol Step 3.3) prints Adaptor Oligos PN-2000094; '
+             'its use here is inferred. 5′ phosphorylation is not stated.'),
+        '<seq>', oligo("PN-2000094 long strand (inferred)", V.adaptor_long()),
+        oligo("PN-2000094 short strand (inferred)", V.adaptor_short()), '</seq>',
         '<h3>TT Set A indexing primers</h3>',
         info(f'The current guide calls for plate PN-3000431. The <a href="{V.TT_GUIDE}">'
              'CG000399 Rev B appendix</a> prints both primer families for that plate. '

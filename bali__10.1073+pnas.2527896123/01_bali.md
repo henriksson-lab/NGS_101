@@ -19,7 +19,7 @@ BL601: GGTTATT CG GGACTCGT GC
 BL624: /5deSBioTEG/AGACGTGTGCTCTTCCGATCT NNNNNN GC ACGAGTCC CG
 ```
 
-BL621 has30T and terminalVN; its8Nwindow remains a source variable window with unassigned functional identity in this scope, distinct from the terminal-index6NUMI. `/iSpPC/` occurs aftertheinitialTAA; no PC modification is replaced with an ordinary base. `/5deSBioTEG/` is desthiobiotinTEG, not an ordinary biotin annotation. The TSO includes the literal leadingT before the canonical TruSeqRead1body and three terminal RNA guanosines; no SMART-seq2 TSO is substituted.
+BL621 has30T and terminalVN; its 8N window is printed without a stated role (the read processing extracts only the terminal-index 6N UMI with `umi_tools --bc-pattern=NNNNNN`, SI p. 16), so it is drawn as a variable window distinct from that UMI. `/iSpPC/` occurs aftertheinitialTAA; no PC modification is replaced with an ordinary base. `/5deSBioTEG/` is desthiobiotinTEG, not an ordinary biotin annotation. The TSO includes the literal leadingT before the canonical TruSeqRead1body and three terminal RNA guanosines; no SMART-seq2 TSO is substituted.
 
 🟢 PBSwash/2×SSCtwice5min; Draq5 1:1000in2×SSC10min thenwash twice5min. Index pairsBL599/BL623(SVZ) andBL601/BL624(cortex) are annealed45µMin2×SSC at95°C5min→65°C5min→4°C, ramps.1°C/sec. Each region receives405nmSP5confocal30mWmaximum-power5min illumination in200µl2×SSC. Washquick+5min2×SSC, equilibrate1×ligasebuffer5min. Ligate50µl with3µMannealedindex/T4ligase **printed100U/µl** in50mMTris7.4/10mMMgCl2/10mMDTT/1mMATP,25°C30min. Each ligation is followed by2×SSC+Draq510min,2×SSC+10%EC5min,2×SSC5min. These are sequential region exposures in the same section, not physical removal of all other regions. The full paired index strands are assembled as a checkedScene: the8ntcode and two flankingGC/CG segments form a12bpstem, with a source7nt5′GGTTATT cohesive overhang. The bottom5′desthiobiotin/PCRarm/6NUMItail remains on its source strand. Actual preannealed index stocks contribute selected ligation aliquots; untransferred stocks remain unresolved. Adapter-end geometry is declared known; full RNA/cDNA substrate and sealed product remain unassembled. The generic6ntroot description does not override these source RNA7ntinterfaces, which fall within the published6/7ntdesigns.
 
@@ -31,7 +31,7 @@ A012: CAAGCAGAAGACGGCATACGAGATTACAAGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC
 A0XX: CAAGCAGAAGACGGCATACGAGAT[6nt index]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC
 ```
 
-The right primer body is one base shorter than full TruSeqRead2. SourcePCR98°C3min then98°C15s/68°C20s/72°C20s; actualcycles fromqPCR. .8×AMPure/elute20µlEB; separateTapestationD5000/KAPAlibraryQC; pool andNovaSeq. Main141 specifies100bpR1/200bpR2 in300cyclereagents; exact index mask/primer landings remain unassembled.
+The right primer body is one base shorter than full TruSeqRead2. SourcePCR98°C3min then98°C15s/68°C20s/72°C20s; actualcycles fromqPCR. .8×AMPure/elute20µlEB; separateTapestationD5000/KAPAlibraryQC; pool andNovaSeq. Main141 specifies100bpR1/200bpR2 in300cyclereagents; the index-read length is not printed.
 
 🟢 Alternative joint preparation, **not graphed**: adult brain .5%PFA/permeabilization→Tn5transposition35min37°C→EDTAwashes→phosphorylatedBL730RT/TSovernight. Three bulk index ligations followed by final region-specific modules use365nmbulkuncaging and405nmROIuncaging; firstligation45min, others30min. From200µllysate only150µl is PMSF-treated before streptavidin capture. Beads contain biotin-Tn5-enrichedDNA, supernatant cDNA-enrichedRNA; each has separate library finishing. RNA additionally undergoesRNaseH, preamplification andsingle-adapterTn5; DNA useson-beadgap-fill/PCR. No whole joint-library constructor is inherited from SHARE-seq or DBiT merely by conceptual similarity.
 
@@ -88,6 +88,10 @@ The two inferred region-tagged cDNA classes survive lysis and cleanup into the s
 
 The defining paper assigns 100 bases of Read 1 to mapping and 200 bases
 of Read 2 to decoding the spatial barcode. Both roles now appear in the
-structured RNA sequencing plan. Exact occupied primer sites and index
-cycles remain open.
+structured RNA sequencing plan. 🟡 2026-12-20: standard TruSeq Read 1,
+Index 1 and Read 2 primers are declared as inferred standard-primer
+contacts (NovaSeq; the source names no sequencing primers). They land on
+the library assembled from the printed universal primer and A0XX primer
+(computed by `seqprimers.verify`): Read 2 starts in the six-base UMI.
+The index-read length is not printed.
 [Published article and SI Fig. S1A](https://doi.org/10.1073/pnas.2527896123)

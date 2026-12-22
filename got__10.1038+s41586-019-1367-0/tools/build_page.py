@@ -6,61 +6,64 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import chem as M
-import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import panel, protocol_graph_panels
+from chemdraw import protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import HandoffSection, assemble_page
+from protocol_views import HandoffSection, SequencingReadout, assemble_page
 
 OUT = HERE.parent / "got.html"
 
 
 def render() -> str:
     graph = M.protocol_graph()
-    genotype = graph.materials["genotype_library"]
-    expression = graph.materials["expression_index_cleanup_retained"]
-    expression_reads = (
-        sp.read_spec("Read 1", "unassigned", "Cell barcode and UMI in the v2 reference", "extract"),
-        sp.read_spec("Index 1 (i7)", "unassigned", "Sample index in the v2 reference", "demultiplex"),
-        sp.read_spec("Read 2", "unassigned", "Transcript sequence in the v2 reference", "include"),
+    genotype = SequencingReadout(
+        "genotype_library",
+        caption="INFERRED — indexed linear CALR library, zero-stagger example",
+        after_html="<p>The genotype library was sequenced with expression on HiSeq 2500 "
+                   "or separately on MiSeq. The source does not assign a particular instrument "
+                   "run to the zero-stagger illustration.</p>",
+    )
+    expression = SequencingReadout(
+        "expression_index_cleanup_retained",
+        caption="INFERRED — Chromium 3′ v2 expression library, barcode-bearing class",
     )
     return assemble_page(graph, (
         head(M.TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{M.TITLE}</h1>',
-        info('Defining source: <a href="https://doi.org/10.1038/s41586-019-1367-0">'
+        info('Defining source <a href="https://doi.org/10.1038/s41586-019-1367-0">'
              'Nam et al., <i>Nature</i> (2019)</a>.'),
         '<p>The native linear 3′ v2 route links a transcribed CALR variant to the cell '
-        'barcode in a matched expression library.</p>',
-        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<h3>Targeted genotype library</h3>',
-        sp.read_spec_table(M.READ_SPECS, "The author manuscript reports 26 cycles on Read 1, "
-                           "98 or 130 on Read 2 and 8 on the sample index. The genotype "
-                           "library could be sequenced with expression on HiSeq 2500 or separately on MiSeq."),
-        panel(genotype.state.rows(),
-              caption="Conditional indexed CALR product. The complete native primer-entry geometry remains open."),
-        '<h3>Matched expression library</h3>',
-        sp.read_spec_table(expression_reads, "CG00052 Rev D gives the independent Chromium 3′ v2 "
-                           "expression read assignments. The study does not assign a separate executed "
-                           "cycle mask to this branch."),
-        panel(expression.state.rows(omit=("residual",)),
-              caption="Regional v2 expression library. The barcode and UMI derive from the same upstream cDNA preparation."),
+        'barcode in a matched expression library. <a href="#sequencing-readout">'
+        'Sequencing readout</a></p>',
+        AnnotationSlot.INTRO,
         '<h2>How the transcript variant stays linked to its cell barcode</h2>',
-        '<p>The amplified Chromium cDNA is split into genotype and expression aliquots. '
-        'The targeted PCR selects the CALR transcript interval while retaining the bead-derived '
-        'identifiers. The second PCR adds the sample index. The separate expression aliquot '
-        'continues through standard v2 library finishing.</p>',
+        '<p>The two libraries share a cDNA preparation. Target PCR preserves the bead-derived '
+        'identifiers while enriching the CALR transcript interval. The expression aliquot '
+        'retains the barcode-bearing fragments through Chromium 3′ v2 library finishing.</p>',
         protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("native_amplified", "first_cdna"),
+            ("genotype_aliquot", "native_cleanup_retained"),
+            ("reamplified", "genotype_aliquot"),
             ("target_pcr_product", "reamp_cleanup_retained"),
             ("index_pcr_product", "target_cleanup_retained"),
-            ("expression_ligated", "expression_fragment_selection_retained"),
+            ("expression_prepared_ends", "expression_remainder"),
+            ("expression_ligated", "expression_prepared_ends"),
             ("expression_index_product", "expression_ligation_cleanup_retained"),
         )),
-        '<details><summary>Chromium input, supporting evidence and separate GoT variants</summary>',
-        HandoffSection(), AnnotationSlot.INTRO,
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<h3>Targeted genotype library</h3>',
+        genotype.render_library(graph),
+        '<h3>Matched expression library</h3>',
+        expression.render_library(graph),
+        '</section>',
+        '<details><summary>Chromium input, ordered PCR primers and separate GoT variants</summary>',
+        HandoffSection(),
         f'<div class="caveat">{M.CAVEAT}</div><seq>', *oligo_rows(M.oligos()), '</seq>',
-        '</details></div>',
+        '</details>',
+        f'<p class="research-notes"><a href="{M.NOTES}">Research notes</a></p>',
+        '</div>',
     ), collapse_detail_views=True)
 
 

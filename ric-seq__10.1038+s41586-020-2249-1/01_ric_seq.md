@@ -119,3 +119,23 @@ The representative RNA join uses the two separate inputs in the
 phosphorylated neighbourhood. It carries the upstream pCp–biotin
 cytidine through fragmentation and affinity selection. The cDNA and
 its second strand derive their junction base from that retained interval.
+
+## Y adapter and index-primer contact (2026-12-20)
+
+🟡 The 2020 Y adapter is now drawn as a standard TruSeq-style Illumina Y adapter
+(inferred under the 2026-12-20 standard-chemistry rule). One strand is the TruSeq
+Read 1 sequence ending in the ligating 3′ dT; the other is the 5′-phosphorylated
+Read 2-side strand `GATCGGAAGAGCACACGTCTGAACTCCAGTCAC`. The two pair over the shared
+12-base stem. The printed 2020 PCR primers support these arms: PE1.0 ends in the full
+TruSeq Read 1 sequence and the Table 9 index primers end in the full TruSeq Read 2
+arm. A PE-type adapter would share only 13 bases with that arm. The authors' 2021
+protocol prints a homemade PEI adapter. Its strand B is the same Read 1 strand, and
+its strand A is a 20-nt truncation of the same Read 2-side strand. That protocol is
+later and not cited by the 2020 article, so it serves only as supporting evidence.
+Either adapter gives the same PCR product, because the index primer supplies the
+full Read 2 arm.
+
+🟡 The PCR now checks one local contact: the 34-nt index-primer arm anneals over the
+inferred Read 2 arm and dA of the surviving first strand after USER. The primer family
+is drawn with an 8-N index window (five members have 6-nt windows). The adapter amount
+and ligation temperature/time moved from input labels into condition inputs.

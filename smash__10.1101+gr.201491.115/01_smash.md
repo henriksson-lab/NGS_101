@@ -2,7 +2,7 @@
 
 Wang et al., [SMASH, a fragmentation and sequencing method for genomic copy number analysis](https://doi.org/10.1101/gr.201491.115), Genome Research (2016).
 
-Inspected one published defining originalPMC4889966: Results36–50/Methods112–120; actualFig1PDFp2 and originalMethodsPDFp7. Bundle scraper10hits/1file is not an absence finding. The generic source archive contains main-figure images, not an inspected chemistry supplement. The earlier standard fetcher could not resolve the JATS-linked supplement landing. The published supplement was recovered from the publisher’s direct PDF link for the follow-up below.
+Inspected one published defining originalPMC4889966: Results36–50/Methods112–120; actualFig1PDFp2 and originalMethodsPDFp7. Bundle scraper10hits/1file is not an absence finding. The generic source archive contains main-figure images, not an inspected chemistry supplement. The earlier standard fetcher could not resolve the JATS-linked supplement landing. The published supplement was recovered from the publisher’s direct PDF link for the follow-up below, and the full DC1 file set was recovered by browser download on 2026-12-20 (see the recovered-supplement section).
 
 🟢 Selected initial SSC-family preparation uses1µg genomic DNA in75µl, CovarisE210 shearing toabout100bp, thenCviKI-1/NlaIII in90µlCutSmart37°C1h andSpeedVac concentration toabout30µl. The2.5xAMPure size-rejection step **retains the supernatant**; QIAquick nucleotide removal yields30µl short40–50bp fragments. Bioanalyzer measurement is an analytical allocation.
 
@@ -78,3 +78,34 @@ digest fragments. The nominal size discrepancy, exact native junctions
 and matching archive length limitation remain visible. No reads were
 sampled.
 [Published SMASH Methods and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4889966/)
+
+### Recovered DC1 supplement (first pass, 2026-12-20)
+
+Read from `$CHEM_DATA/sources/smash__10.1101+gr.201491.115/` (MANIFEST rows
+with md5): `Supp_Material.pdf` (Tables S1–S4 and S6, SMASH2 Protocol, code/bins
+paragraph), `Supplemental_Figure_S1–S4.pdf`, `SuppTableS5.xlsx`
+and `Supplemental_Material_code.zip`. The DC1 landing HTML itself is still a
+manual row, which does not matter now that its files are present.
+
+- 🟢 **No oligo is disclosed.** No adapter, barcode, index or PCR primer
+  sequence, no adapter amount and no ligation stoichiometry appear in any
+  supplement file. The scraper hits in the bundle are all genomic segments in
+  the main-article read example. The code package (mapping, binning, CBS) has
+  no library oligo; it only expects paired FASTQ.
+- 🟢 Figure S2: Bioanalyzer profiles after fragmentation, after random
+  ligation (wide range of chimeric molecules) and for final libraries
+  (250–700 bp; failed libraries show mainly adapter dimers).
+- 🟢 Figure S3 is a schematic of the SMASH2 route only: fragmentase to about
+  35 bp, partial end repair and random joining into molecules of 50 bp–7 kb,
+  ligation of adaptors with sample barcodes, 250–700 bp selection, PCR. It
+  agrees with the Figure 1 caption range and does not decide the
+  250–700 versus 300–700 bp wording for the original SSC route.
+- 🟢 Table S5 (segmentation means) and Tables S1–S4/S6 (read clipping,
+  mapping mode, bin sensitivity, cost) are analysis results. Table S1/S2
+  mention 101 bp paired-end reads clipped to shorter run types; this is
+  analysis clipping, not an acquired layout for the sequencing readout.
+- Disposition: the graph and page for the original SSC preparation are
+  unchanged. The adapter, PCR primer and read-contact gap is still open
+  because the delegated source is the Iossifov 2012 Supplemental Experimental
+  Procedures, which are not in the source directory. Next check: retrieve and
+  read that supplement and any matching SRP069815 reads.

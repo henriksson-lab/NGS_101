@@ -145,3 +145,21 @@ Follow-up targets:
 - Validate declared molecular relations separately from source transcription and
   experimental abundance. No representation or editing-efficiency guarantee follows
   from a correctly assembled example sequence.
+
+## Genomic PCR contacts and the [s] token (2026-12-20)
+
+🟡 The prototype genomic PCR now has exact geometry. Both Supplementary Data 10 prototype
+genomic primers are printed in full; their 3′ ends (`{{= in4mer.GENOMIC_F_SITE }}` on the U6 3′
+end and `{{= in4mer.PROTOTYPE_R_SITE }}` on the post-array vector) land on an INFERRED
+integrated cassette assembled from those primer ends, the custom Read 1 primer's pre-guide
+context and the array. The paper does not print the vector interval between the array and the
+reverse site; it stays a placeholder. The screen itself (transduction, selection, growth) remains
+outside the model.
+
+🔴 The pRDA-550 and pRDA-052 forward primers in Supplementary Data 10 print a literal `[s]`
+between the TruSeq Read 1 arm and the U6 site. The paper (Methods, Inzolia genomic DNA
+preparation) does not define it or give its length, so those primers are not written as bases
+and their PCRs keep unavailable geometry. Open lead, not yet checked: Broad GPP primer sets for
+pRDA vectors may use a variable-length stagger at this position; the GPP sequencing protocol or
+DeWeirdt et al. 2021 (doi:10.1038/s41587-020-0600-6, PMC7854777; web fetch blocked 2026-12-20)
+would have to be read before treating `[s]` as a stagger.

@@ -75,10 +75,9 @@ In vivo click selective 2′-hydroxyl acylation and profiling experiment (icSHAP
 
 - 🟢 Standard single-end Illumina conditions are used; 75 bases suffice, and the normal external 6/8-base index read is omitted because the experimental barcode is inline.
 - 🟢 The first 13 read bases are the 4-base experimental barcode plus 9 random bases. After trimming, the first mapped transcript base marks the RT stop; analysis shifts one nucleotide to identify the modified base.
-- 🟡 Exact Solexa primer binding geometry is left role-labelled on the public
-  page because the final top-strand library has not yet been assembled from
-  the source-printed PCR oligos. The uncertainty is in the current model,
-  not in availability of the reagent-list bases.
+- 🟡 The fully drawn P5/P3 library is one read-supported product under
+  the C18-stop model. The ordered reaction mixture can also contain
+  products outside that model.
 
 ## Bounded curation checkpoint, 2026-10-16
 
@@ -90,14 +89,58 @@ The defining original, including reagent lines140–164/202–206 and procedure 
 
 Flynn et al. Procedure steps 4–9 specify TRIzol LS extraction, aqueous-phase transfer, and RNeasy midi cleanup. The graph shows these as consecutive operations on the treated RNA. The referenced RNeasy midi RNA Cleanup instructions and the study’s separate quality checks are outside this diagram segment.
 
-### Barcode coordinate conventions
+### Published readout and barcode coordinates
 
-The printed primer defines five degenerate bases, four sample-barcode
-bases, then four random bases. In a one-based view of this prefix the
-sample barcode occupies bases 6–9. Step 70's example describes positions
-5–8 and passes an offset of 5 and a length of 4. A zero-based offset
-would agree with the physical prefix. The released wrapper forwards
-that offset to a compiled splitter, and the default pipeline strips
-all 13 bases before alignment. The example's raw primer contact and the
-binary's offset convention remain open.
-[Author demultiplexing wrapper](https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/scripts/splitFastq.pl) · [Author configuration](https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/configure)
+The [publisher-formatted protocol](https://www.encodeproject.org/documents/8d2af6e5-2104-44c8-abd3-9ffc1894b621/%40%40download/attachment/nprot.2016.011.pdf)
+prints the complete P5 and P3 primers and both non-nucleotide spacers
+in the RT primer. The ordered `DDDNN–AACC–NNNN` stock is written in
+the RT-primer direction. Its predicted Read 1 prefix, in the opposite
+direction, is `NNNN–GGTT–NNHHH` (H = A/C/T).
+
+The original protocol links a [Nanog demonstration FASTQ](https://raw.githubusercontent.com/qczhang/icSHAPE/175bd97170287d8a34901c85e4e85eaf38754271/data/test/hiseq.nanog.fastq).
+I inspected the first 4,096 complete records from its first 1 MiB.
+All 4,096 records have 100 bases and `GGTT` at one-based bases 5–8.
+At bases 11–13, 4,052 reads match `HHH`. The 37-base legacy Illumina
+opposite arm occurs in 2,470 reads. In 18 reads, the entire arm is
+immediately followed by the full 24-base P7 complement. These are
+counts in the inspected prefix of the example file.
+
+The observed `GGTT` makes the example consistent with the DMSO barcode
+listed in Step 70. This page instead shows the in-vivo NAI-N3 example
+that Step 70 associates with read barcode `ACCT`. Its sample
+barcode is inferred to be `AGGT` in the same RT-primer orientation.
+The example read evidence establishes the prefix order and barcode
+positions. The selected NAI-N3 stock order was not independently
+listed. The author wrapper passes `5:4` to a compiled demultiplexer.
+The observed FASTQ positions agree with the reported read location
+without establishing the binary’s coordinate convention.
+[Author demultiplexing wrapper](https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/scripts/splitFastq.pl) ·
+[Author trim configuration](https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/configure)
+
+### Circular template and final DNA
+
+The model computes the longest matching 3′ RT-primer suffix on the
+RNA adapter and the adapter-derived bases copied into cDNA. It
+keeps both C18 chemical spacers in the real circular template.
+The inferred founding P5 extension pairs through 19 bases of the RT
+handle, copies across closure and stops before the second C18 linker.
+The resulting continuous DNA provides the P3 contact across the
+copied adapter and RT tail. Reciprocal extensions then recover the
+full P5 and P3 termini in the candidate library. The source does
+not measure spacer traversal or exclude competing products.
+
+The standard Read 1 footprint on the modeled P5 arm reaches four
+random bases, `ACCT`, five further identifier bases and then the RNA
+sequence at the RT stop. The protocol recommends 75-base single-end
+sequencing and omits the standard index read. The separate 100-base
+Nanog demonstration is direct evidence of read orientation and
+adapter sequence.
+
+## Unresolved-primer round, 2026-12-20
+
+The queue flagged the input label "P3 primer aliquot in the source elution mix; concentration
+discrepancy unresolved". The P3-Solexa sequence was already modelled from the printed primer;
+the label now names the primer only. The Step 49 concentration conflict stays declared as a
+source discrepancy on the page. Reaction temperatures and times were moved out of the catalyst
+labels (end repair, RNA ligation, RT, streptavidin capture, RNase release, CircLigase, click)
+into separate condition inputs.

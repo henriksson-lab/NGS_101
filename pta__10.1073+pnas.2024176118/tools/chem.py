@@ -7,7 +7,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from chemdraw import Construct, Scene, Segment, revcomp, feature
-from illumina import P5, P7
+from illumina import P5, P7, P7_RC, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
 from protocol_graph import (DetailView, InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition)
@@ -20,8 +20,9 @@ AUTHORITY = "https://doi.org/10.1073/pnas.2024176118; PMC8214697 JATS Results 83
 SUMMARY = ("Random-primed phi29 synthesis incorporates exonuclease-resistant alpha-thio-ddNTPs. "
            "The entire purified PTA reaction enters KAPA HyperPlus without fragmentation, "
            "followed by IDT unique-dual-index adapter ligation, 15 PCR cycles and gel recovery.")
-CAVEAT = ("Native random-primer chemistry, PTA product end allocation and IDT UDI strands remain "
-          "unassigned in this bounded source scope. Terminated PTA daughters retain their no-3′-OH chemistry; "
+CAVEAT = ("The random-primer length and modification pattern, and the allocation of PTA product ends, "
+          "are not printed. The IDT UDI adapter arms are inferred standard TruSeq-style sequence; the "
+          "UDI wells used are not reported. Terminated PTA daughters retain their no-3′-OH chemistry; "
           "ordinary PCR copies do not inherit a template phosphorothioate modification. "
           "P5 and P7 terminal intervals are inferred for the amplified library. Component recovery, "
           "kit processing of blocked ends, index widths and the read mask remain open. The ligation-ready "
@@ -29,13 +30,19 @@ CAVEAT = ("Native random-primer chemistry, PTA product end allocation and IDT UD
 END_PREP_SOURCE = "PTA Methods, Library Preparation; KAPA HyperPlus KR1145 v5.19, Workflow and Fig. 1"
 LIBRARY_SOURCE = ("KAPA HyperPlus KR1145 v5.19, Library Amplification; Illumina Adapter "
                   "Sequences 1000000002694 v11, IDT UDI sections")
-P5_INTERVAL = Segment("P5 outer interval", P5[:20], inferred=True)
-P7_INTERVAL = Segment("P7 outer interval", revcomp(P7[:20]), inferred=True)
+# Standard vendor chemistry (AGENTS.md 2026-12-20): the Methods name IDT unique dual index
+# adapters ligated in KAPA HyperPlus and followed by P5/P7 library PCR.  IDT's full-length
+# UDI adapters for Illumina carry the TruSeq P5-i5-Read 1 and Read 2-i7-P7 arms (Illumina
+# Adapter Sequences 1000000002694, IDT for Illumina TruSeq UD Indexes).  Bases inferred.
+P5_INTERVAL = Segment("P5 flow-cell arm", P5, "p5", inferred=True)
+P7_INTERVAL = Segment("P7 flow-cell arm'", P7_RC, "p7", inferred=True)
+READ1_ARM = Segment("TruSeq Read 1 site (UDI adapter)", TRUSEQ_READ1, "r1", inferred=True)
+READ2_ARM = Segment("TruSeq Read 2 site' (UDI adapter)", revcomp(TRUSEQ_READ2), "r2", inferred=True)
 I5_INDEX = feature("pta.udi.i5", "sample_index", "unknown", group="pta.udi")
 I7_INDEX = feature("pta.udi.i7", "sample_index", "unknown", group="pta.udi")
-I5_REGION = Segment("i5 index region", "[i5 index body unassigned]",
+I5_REGION = Segment("i5 index region", "[i5 index; IDT UDI well not reported]",
                     placeholder=True, inferred=True, feature=I5_INDEX)
-I7_REGION = Segment("i7 index region", "[i7 index body unassigned]",
+I7_REGION = Segment("i7 index region", "[i7 index; IDT UDI well not reported]",
                     placeholder=True, inferred=True, feature=I7_INDEX)
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
@@ -50,7 +57,7 @@ def role(name):
 def amplification_product():
     """One product class; not a claim that every recovered molecule is terminated."""
     return Construct([
-        role("random-primer-derived end; native modification pattern unassigned"),
+        role("random-primer 5′ end: random bases; primer length and exonuclease-resistant linkages not printed"),
         role("primary-template-derived DNA"),
         Segment("irreversible terminator", "[alpha-thio-ddN]", placeholder=True,
                 note="alpha-thio-ddN: no 3′-OH; exonuclease-resistant phosphorothioate bond"),
@@ -76,14 +83,14 @@ def populations(stage, *, prepared_insert=None):
                        "can yield this product remains unassigned.")
         sc.strand("carried", [role("possible carried genomic DNA, terminated products and primers; class allocation unassigned")], label="independent possible carried originals")
     elif stage == "ligated":
-        sc.strand("ligated", [I5_REGION, role("i5-side adapter and junction"), prepared_insert,
-                             role("i7-side adapter and junction"), I7_REGION],
+        sc.strand("ligated", [P5_INTERVAL, I5_REGION, READ1_ARM, prepared_insert,
+                             READ2_ARM, I7_REGION, P7_INTERVAL],
                   label="Conditional dual-index-bearing strand with retained PTA interval")
         sc.strand("carried", [role("possible unligated/terminated originals and free adapters; physical recovery unassigned")], label="independent possible carried populations")
     elif stage in {"pcr", "selected"}:
         sc.strand("copies", [
-            P5_INTERVAL, I5_REGION, role("i5-side adapter and junction"), prepared_insert,
-            role("i7-side adapter and junction"), I7_REGION, P7_INTERVAL,
+            P5_INTERVAL, I5_REGION, READ1_ARM, prepared_insert,
+            READ2_ARM, I7_REGION, P7_INTERVAL,
         ], label="Representative amplified strand with inferred outer intervals")
         sc.strand("carried", [role("possible carried original DNA, alpha-thio-ddN products, adapters and primers; recovery unassigned")], label="independent possible original populations")
         sc.note("copies", "DNA copying does not recreate a template phosphorothioate bond. Gel selection does not establish component-specific removal within the retained window.")
@@ -94,13 +101,14 @@ def populations(stage, *, prepared_insert=None):
 
 def protocol_graph():
     g = ProtocolGraph("PTA", authority=AUTHORITY)
-    genome = g.input("genome", "single-cell genomic DNA after lysis, Buffer D2/primer denaturation (65 °C, 15 min) and Stop solution", M.BIOLOGICAL, state=populations("genome"), primary=True)
+    genome = g.input("genome", "single-cell genomic DNA after lysis, alkaline denaturation with the primer, and neutralization", M.BIOLOGICAL, state=populations("genome"), primary=True)
     primer = g.input("random_primer", "exonuclease-resistant random primer, 1 µL of 500 µM added with Buffer D2 before denaturation; native bases/length/modification pattern unassigned", M.OLIGO)
     phi29 = g.input("phi29", "REPLI-g amplification mix / phi29", M.CATALYST)
     terminators = g.input("terminators", "alpha-thio-ddNTPs at equal ratios in the 56-µL amplification mix; stated 1,200 µM (per-ddNTP vs total and reference volume not specified)", M.MOLECULAR)
     amplified = g.product("pta_product", "PTA reaction: genomic originals and daughter populations", M.MOLECULAR, state=populations("amplified"))
-    g.react("pta_amplification", "Random-prime and displace DNA at 30 °C for 8 h; heat-stop 65 °C for 3 min", K.EXTENSION,
-            ((genome,I.TEMPLATE),(primer,I.STRUCTURAL),(phi29,I.CATALYST),(terminators,I.STRUCTURAL)),(amplified,))
+    pta_program = g.input("pta_program", "30 °C for 8 h, then 65 °C for 3 min; lysis denaturation 65 °C for 15 min", M.CONDITION)
+    g.react("pta_amplification", "Random-prime and displace the genomic DNA", K.EXTENSION,
+            ((genome,I.TEMPLATE),(primer,I.STRUCTURAL),(phi29,I.CATALYST),(terminators,I.STRUCTURAL),(pta_program,I.CONDITION)),(amplified,))
     beads = g.input("beads", "AMPure XP, 2:1 beads:reaction", M.SELECTION)
     purified = g.product("purified", "purified entire PTA reaction; class recovery unassigned", M.MOLECULAR, state=populations("purified"))
     bead_waste = g.product("bead_waste", "physically removed bead-cleanup fraction; composition unassigned", M.WASTE)
@@ -111,13 +119,28 @@ def protocol_graph():
     erat_buffer = g.input("erat_buffer", "Guide End Repair & A-Tailing Buffer",
                          M.CONDITION, source=END_PREP_SOURCE, inferred=True)
     g.declare_reviewed_scope((erat_buffer.id,), END_PREP_SOURCE)
+    g.declare_reviewed_scope((pta_program.id,), AUTHORITY)
     prepared = g.product("prepared", "Native KAPA-prepared population with a compatible duplex reference",
                          M.MOLECULAR, state=populations("prepared"), inferred=True)
     g.react("native_preparation", "INFERRED compatible duplex — prepare PTA DNA ends without fragmentation",
             K.END_REPAIR, ((purified,I.TEMPLATE),(kit,I.CATALYST),(erat_buffer,I.CONDITION)),(prepared,),
             source=END_PREP_SOURCE)
     stock = Scene()
-    stock.strand("IDT UDI adapter stock", [role("ordered strands, termini and selected index pair unassigned")])
+    i5_strand = [Segment("P5 arm", P5, "p5", inferred=True),
+                 Segment("i5 index", "[i5; well not reported]", placeholder=True, inferred=True,
+                         feature=I5_INDEX),
+                 Segment("Read 1 arm", TRUSEQ_READ1[:-13], "r1", inferred=True),
+                 Segment("Read 1 stem", TRUSEQ_READ1[-13:-1], "r1", inferred=True),
+                 Segment("3′ T overhang", TRUSEQ_READ1[-1], inferred=True)]
+    stem = Segment("Read 2 arm stem", revcomp(TRUSEQ_READ1[-13:-1]), "r2", inferred=True)
+    i7_strand = [stem,
+                 Segment("Read 2 arm", revcomp(TRUSEQ_READ2)[len(stem.top) + 1:], "r2", inferred=True),
+                 Segment("i7 index", "[i7; well not reported]", placeholder=True, inferred=True,
+                         feature=I7_INDEX),
+                 Segment("P7 arm'", P7_RC, "p7", inferred=True)]
+    stock.strand("i5 strand", i5_strand, label="INFERRED IDT UDI adapter, TruSeq-style (vendor reference)")
+    stock.anneal("i7 strand", i7_strand, to="i5 strand", pair=(stem.name, "Read 1 stem"),
+                 unpaired=tuple(x.name for x in i7_strand[1:]), mod5="p")
     adapters = g.input("udi_adapters", "IDT UDI adapters, 2.5 µM; native strands/member unassigned",
                        M.ADAPTER, state=stock)
     ligase = g.input("ligase", "ligation reagents assumed from the KAPA HyperPlus kit; not itemized in Methods177", M.CATALYST)
@@ -156,10 +179,12 @@ def protocol_graph():
     g.discard(removed, "Guide workup fractions. The study leaves the bead formulation, "
                        "actual cleanup settings and molecular recovery unassigned.")
     g.declare_reviewed_scope((ligation_beads.id, "clean_ligation"), cleanup_source)
-    forward = g.input("pcr_forward", "native library PCR forward primer; ordered strand unassigned", M.OLIGO)
-    reverse = g.input("pcr_reverse", "native library PCR reverse primer; ordered strand unassigned", M.OLIGO)
+    forward = g.input("pcr_forward", "INFERRED — P5 library amplification primer (standard KAPA/Illumina P5 end; Methods do not print it)", M.OLIGO,
+                      state=Construct([Segment("P5 primer", P5, "p5", inferred=True)]), inferred=True, source=LIBRARY_SOURCE)
+    reverse = g.input("pcr_reverse", "INFERRED — P7 library amplification primer (standard KAPA/Illumina P7 end; Methods do not print it)", M.OLIGO,
+                      state=Construct([Segment("P7 primer", P7, "p7", inferred=True)]), inferred=True, source=LIBRARY_SOURCE)
     polymerase = g.input("pcr_polymerase", "native library PCR mix", M.CATALYST)
-    _, _, ligated_insert, _, _ = ligated.state.strands["ligated"].segs
+    ligated_insert = ligated.state.strands["ligated"].segs[3]
     amplified_library = g.product("library", "15-cycle library PCR population", M.MOLECULAR,
                                   state=populations("pcr", prepared_insert=ligated_insert))
     g.react("library_pcr", "INFERRED P5/P7 intervals — amplify the recovered library for 15 cycles", K.PCR,

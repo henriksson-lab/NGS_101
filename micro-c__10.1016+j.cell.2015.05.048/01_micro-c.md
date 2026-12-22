@@ -28,9 +28,10 @@ protein–protein crosslinker and is a separate 2016 variant.
   §§3B, 6C, 6E and 7 identify T4 PNK, the 3-base inline barcode, PE1.0/PE2.0
   for PCR and the PE-50 recipe.
 - 🟡 [Illumina Adapter Sequences v22](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
-  p. 100 supplies the orders for the named obsolete PE primers. The
-  source-qualified model uses their inferred PCR contributions. The native
-  adapter strands and positions of the barcode and primer contacts remain unassigned.
+  p. 100 supplies the orders for the named obsolete PE primers and the PE
+  Adapters `5′ P-GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG` and
+  `5′ ACACTCTTTCCCTACACGACGCTCTTCCGATCT`. The model uses them for the
+  inferred barcoded adapter and PCR contributions (section 5).
 
 ## 3. Workflow
 
@@ -68,12 +69,28 @@ protein–protein crosslinker and is a separate 2016 variant.
 
 ## 5. Final library and sequencing
 
-The inline barcode length is known. Its selected bases, position and mate
-assignment remain open. The schematic shows primer-derived outer sequence
-for the named PE stocks, with the original adapter junctions unassigned:
+🟡 Barcoded adapter (2026-12-20). Supplement §6C ligates a “3bp In-Line
+barcoded adapter” and §6E amplifies with PE1.0/PE2.0. The model draws a
+barcoded Illumina PE Y adapter, marked inferred. Adapter A is the full PE
+adapter A, the barcode and a 3′ dT. Adapter B is 5′-P, the barcode
+complement, one A, then the full PE adapter B. Placing the barcode between
+the complete arms and the insert lets both PE primers pair over their full
+arms, whose 3′ ends are …CCGATCT. Any position inside the arms would put
+mismatches under those primers. A bounded read check supports the placement.
+The check sampled the first 100,000 spots of SRR1980064 (GSE68016, BY4741_rep11,
+ENA fastq), a PE-50 run deposited as 47-nt mates. Both mates begin with T in
+95% of reads (position 2 W-rich), consistent with a removed 3-nt barcode
+followed by the adapter dT. The first 20,000 spots of SRR1980064's sibling
+run SRR1980054 (BY4741_rep3-1, 2×100) show neither a fixed first T nor a
+barcode before the read-through adapter. That run shows insert–A–GATCGGAAGAGCGG
+in Read 1 and insert–A–GATCGGAAGAGCGTCG in Read 2, i.e. plain PE adapter
+arms. It therefore appears to come from an unbarcoded or differently
+processed library and does not contradict the arms. The barcode sequences
+themselves are not printed (placeholder NNN). Reads are kept under
+`$CHEM_DATA/reads/micro-c__10.1016+j.cell.2015.05.048/`.
 
 ```
-PE1.0-derived end · [adapter junction] · nucleosome A DNA · variable ligation junction · nucleosome B DNA · [adapter junction] · PE2.0-derived end
+PE1.0-derived end · NNN · T · nucleosome A DNA · variable ligation junction · nucleosome B DNA · A · nnn · PE2.0-derived end
 ```
 
 Read 1 and Read 2 begin at opposite genomic ends. They are mapped separately to recover
@@ -90,8 +107,8 @@ Deferred: Original NIHMS694804 supplement1 DOCX and remaining supplements; exact
 
 The workflow now draws the opposed dA tails and representative sealed
 A/T junctions before bead capture. The dT donor end is inferred from the
-source dA-tail route. The historical adapter kit, its complete arms and the
-amplification primer sites remain unresolved.
+source dA-tail route. Since 2026-12-20 the arms and primer sites are drawn
+from the inferred barcoded PE adapter (section 5).
 
 The original yeast “Chromatin digestion and end repair” Methods
 describe T4 DNA polymerase treatment with ATP before supplementation

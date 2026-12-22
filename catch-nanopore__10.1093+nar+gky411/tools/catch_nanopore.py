@@ -7,13 +7,13 @@ from assembly_geometry import DuplexPartition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph,Disposition,Terminal,SequencingPlan,MaterialKind as K,InputRole as R,StepKind as S,MolecularRelation as M
 from protocol_model import Drawing
-from protocol_views import PlanLimitationSection,assemble_page
-import seqprimers as sp
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 from page import head,info
 PAGE_FILE='catch_nanopore.html'
 TITLE='CATCH nanopore — illustrative native-DNA branch (2018)'
 SOURCE='Gabrieli et al.2018 doi10.1093/nar/gky411; Methods Cas9 digestion, Separation by PFGE and Nanopore sequencing; Figure1. Source unamplified branch only; the neutral example does not model the human library.'
 EXAMPLE='Invented short neutral reference window; not a complete source chromosome, published genomic target, guide design, functional construct or validated library. Flank intervals account for reference bases without predicting detached chromosome topology.'
+NATIVE_MEDIAN_BP = 7_424  # Published Results, native E. coli region, across repeated experiments.
 
 def dna(name,bases):return Construct((Segment(name,bases,inferred=True),),name)
 def duplex(con):return Scene.duplex(tuple(con),label=con.name)
@@ -77,8 +77,8 @@ def finish_graph(g,native):
                              'The source does not assign an amount or fate to any remainder.'))
     g.declare_reviewed_scope(('allocate_kit_input',), loading_source)
     kit=g.input('kit','source low input expansion pack plus SQK-MAP007 R9',K.ADAPTER)
-    unknown=AdapterLigationGeometry.unavailable('The article identifies SQK-MAP007 R9 plus a low input expansion pack. The applicable historical kit protocol and adapter-end geometry have not been reviewed; modern ONT chemistry is not substituted.')
-    library=g.product('kit_library','historical-kit library boundary',K.LIBRARY,state=limitation(unknown.statement + ' Final molecule classes remain unassigned. The neutral DNA above is a substrate reference.'),inferred=True,source=SOURCE)
+    unknown=AdapterLigationGeometry.unavailable('The article identifies SQK-MAP007 R9 plus a low input expansion pack. The applicable historical kit instructions and adapter-end geometry remain unresolved.')
+    library=g.product('kit_library','historical-kit library boundary',K.LIBRARY,state=limitation('Recovered native DNA → SQK-MAP007 R9 library, both physical ends unassigned.'),inferred=True,source=SOURCE)
     other=g.product('kit_other','unresolved kit products and residual substrates',K.MOLECULAR,state=limitation('Adapter excess, losses and alternative products are unexpanded.'))
     g.react('prepare','Historical kit preparation boundary; source branch is unamplified',S.MAGIC,[(selected,R.TEMPLATE),(kit,R.STRUCTURAL)],[library,other],geometry=unknown,reason='Kit identity and sequencing endpoint are source-established. Historical kit chemistry remains unresolved; no end-prep, ligase, motor or hairpin geometry is inferred.')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Historical-kit byproducts and complete conversion remain unassigned.'))
@@ -89,27 +89,35 @@ def finish_graph(g,native):
             S.GENERIC, ((library, R.TEMPLATE), (flow_cell, R.CONDITION)),
             (loaded,), changes_molecule=False, source=loading_source)
     g.declare_reviewed_scope((flow_cell.id, 'load_native_library', loaded.id), loading_source)
-    g.sequence(loaded,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells for 48 h. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. The study reports MinKNOW basecalling and read exclusion for its separate human R9.5 workflow. Basecaller and filtering settings for this native R9.4 route remain unresolved.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
+    g.sequence(loaded,SequencingPlan(
+        limitation='The published branch used R9.4 flow cells for 48 h. Both physical library ends, '
+                   'the occupied pore-entry contact, and the published native basecalling and '
+                   'filtering settings remain unresolved.',
+        acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
     g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','agarase','agarose_conditions','digest_agarose','recovery','ethanol_wash','resuspension_water','recover','kit','prepare','kit_library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
     return g.require_publishable()
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing["library"]
-    readout = tuple(sp.read_spec(role, None, "Native target DNA", plan.read_uses[role])
-                    for role in plan.acquired_roles)
     return assemble_page(graph, (
         head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
-        '<p class="research-notes"><a href="01_catch_nanopore.html">Research notes</a></p>',
+        '<p class="research-notes"><a href="01_catch_nanopore.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
         info('<a href="https://doi.org/10.1093/nar/gky411">Gabrieli et al. (2018)</a>. '
              'The illustrated library follows the unamplified native-DNA branch.'),
-        '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(readout, "The native-DNA branch uses R9.4 nanopore sequencing."),
-        PlanLimitationSection("library"),
         '<h2>From the selected DNA to the native library</h2>',
-        info("INFERRED — the drawing uses neutral reference DNA. Strand acquisition and the "
-             "historical kit’s physical adapter geometry remain unresolved."),
-        protocol_graph_panels(graph, first_view=(("kit_library", "band"),)),
+        info("INFERRED — the upstream drawing uses neutral reference DNA. The selected native DNA "
+             "enters the historical library kit and its product is loaded on an R9.4 flow cell."),
+        protocol_graph_panels(graph, first_view=(("kit_library", "band"), ("library", "kit_library"))),
+        SequencingReadout(
+            "library",
+            caption="Final R9.4 library with both physical ends unresolved",
+            reads=(SourceRead("Sequencing output", "Variable",
+                              "Nanopore reads of native DNA used for mapped coverage", "include"),),
+            after_html=f"<p>The native reads had a reported median length of {NATIVE_MEDIAN_BP:,} bp "
+                       "across repeated experiments. Figure 2 shows the mapped nanopore coverage in "
+                       "the outer ring and independent optical mapping in the inner ring.</p>",
+        ),
         '</div>',
     ))
 

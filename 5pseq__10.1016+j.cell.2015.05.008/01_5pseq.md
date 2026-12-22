@@ -135,6 +135,11 @@ Occupancy across the native population remains open.
 
 The open diagram follows the tagged end of the RNA into the biotin-bearing cDNA and the recovered indexed library. The bead-bound PCR product is inferred for the selected strand class and its two amplification-primer contacts are checked. The eight random RNA bases beside the captured 5′ end support molecule deduplication. The PE2_MPX primer supplies a separate six-base sample index. For GSM1541704 the archive establishes paired reads and fixed 43- and 44-base mates. The exact cycle mask, selected index and occupied sequencing contacts remain open. The capped and composite preparations are shown separately from the native 5′ phosphate route.
 
+The open route follows the same tagged material through enrichment, second-strand
+extension, bead capture, end processing, PCR, size selection and the HiSeq handoff.
+The deposited protocol supplies the retained 300–500 bp fraction. The readout shows
+the indexed duplex from that fraction. [Selected yeast sample GSM1541704](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704) · [Published 5PSeq supplement](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf)
+
 [Published Supplemental Experimental Procedures and Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf) · [Selected run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml)
 
 ## Conditional fill at the bead-bound P5 end

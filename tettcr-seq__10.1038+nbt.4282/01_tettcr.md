@@ -53,3 +53,11 @@ analytical outputs. The official dbGaP study for the publication lists
 MiSeq at study level and requires authorized access. This record supplies
 no matched benign example with library-specific read or index lengths
 for the preview. [Study metadata](https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001678.v1.p1)
+
+## Wave-3 publication check (2026-12-21)
+
+🔴 Open: the graph needs a rebuild from the published article (lab mirror) and Supplementary Table 10. Generic molecule-changing steps, gel fractions used as sequencing outputs, missing source records and the absence of drawn library ends were not fixed in this capped pass. The `unassembled` hold stays.
+
+## Rebuild stop (2026-12-21)
+
+🔴 The DNA-barcode route (linker, IVTT template PCR, P1/P2 first PCR, V1F/V1R well-tag PCR, ILLU_f/ILLU_r) is specified by the published Methods and Supplementary Table 10. The paired TCR route (RT in the lysis well, the TCR primer mix into which P1/P2 are spiked, nested PCRs, indexing and MiSeq layout) is delegated to ref 7, Zhang et al., Sci Transl Med 8:341ra77 (2016), [10.1126/scitranslmed.aaf1278](https://doi.org/10.1126/scitranslmed.aaf1278). Only its PMC author manuscript could be fetched, and the Supplemental Data hit a verification challenge. The published version and its supplement are needed before the TCR library can be drawn; the protocol stays disabled.

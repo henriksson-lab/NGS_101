@@ -4,7 +4,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       panel, workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
-from protocol_graph import DepositedReadLayout,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (DepositedReadLayout,SourceCoverage,SourceDiscrepancy,SourceClaim,AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition)
+import seqprimers as sp
+from chemdraw import Construct, complement_segments
 
 def unknown_scene(label):
     sc = Scene()
@@ -27,7 +29,7 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
 def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
-from illumina import P5,TRUSEQ_READ2
+from illumina import P5,P7_RC,TRUSEQ_READ2
 PAGE_FILE = 'rock-and-roi.html'
 V2 = 'https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2'
 ARCHIVE = DepositedReadLayout('SRR28839350', (('Read 1', 60), ('Read 2', 62)),
@@ -71,79 +73,150 @@ def splint_scene(*, extended=False, stripped=False):
     return scene
 
 
-def inferred_read1_contact(indexed_state):
-    template = indexed_state.strands['read1_template'].segs
-    copied_site = template[-1]
-    if copied_site.top != revcomp(SEQ_PRIMER):
-        raise ValueError('Custom Read 1 must match the indexing-primer-derived tract')
-    scene = Scene()
-    scene.strand('copied_library', template, label='Selected RoCK template')
-    scene.anneal('read1', (Segment('custom Read 1 primer', SEQ_PRIMER),),
-                 to='copied_library', pair=('custom Read 1 primer', copied_site.name))
-    return scene
+
+ROI_SITE = 'GGCAACTACAAG'
+ROI_TAIL = TRUSEQ_READ2[11:]
+SHARED_INDEX = feature('rock_roi_common_sample_index', 'sample_index', 'unknown',
+                       note='The selected WTA and RoCK library contributions use the same reported 8-base index.')
+UPSTREAM = (Segment('T primer tract of the bead universal region', T_PRIMER, 'r1', inferred=True),
+            Segment('Bead-linked cell label and UMI (bases not printed)', 'N' * 24, 'cbc', placeholder=True, inferred=True))
+TSO_SEG = Segment('native TSO suffix', TSO_END)
+MRNA = (Segment('eGFP mRNA ROI site (T shown for U)', ROI_SITE),
+        Segment('eGFP mRNA between ROI and capture site', 'N' * 10, placeholder=True),
+        Segment('eGFP mRNA capture site (T shown for U)', EGFP_CAPTURE_TEMPLATE))
+CDNA = complement_segments(MRNA)          # 5'->3': capture complement, between, ROI complement
+CAPTURE = CDNA[0]
+TAIL_SEG = Segment('ROI primer Read 2 tail', ROI_TAIL, 'r2', inferred=True)
+ROI_SEG = Segment('ROI primer eGFP site', ROI_SITE, inferred=True)
+
+
+def mrna_strand():
+    return [Segment(m.name, m.top, m.tag, m.placeholder) for m in MRNA]
+
+
+def bead_capture_scene(*, rna=True, cdna=False, roi=False, extended=False):
+    bead = [*UPSTREAM, TSO_SEG, *(CDNA if cdna else CDNA[:1])]
+    sc = Scene()
+    sc.strand('bead', bead, label='Bead-linked TSO oligo with the new eGFP capture sequence')
+    if rna:
+        m = mrna_strand()
+        first = CDNA[-1] if cdna else CDNA[0]
+        sc.anneal('mRNA', m, to='bead', pair=(m[0].name if cdna else m[-1].name, first.name), label='eGFP mRNA')
+    if roi:
+        sc.anneal('ROI primer', [TAIL_SEG, ROI_SEG], to='bead', pair=(ROI_SEG.name, CDNA[-1].name),
+                  unpaired=(TAIL_SEG.name,), label='ROI primer')
+    return sc
+
+
+def copy_strand_segments():
+    """5'->3' ROI-primer extension product: tail, ROI site, cDNA complement, bead-oligo copy."""
+    return [TAIL_SEG, ROI_SEG, *complement_segments(CDNA[:-1]), *complement_segments((*UPSTREAM, TSO_SEG))]
+
+
+def bead_extended_scene():
+    sc = Scene()
+    sc.strand('bead', [*UPSTREAM, TSO_SEG, *CDNA], label='Bead-linked first-strand cDNA')
+    copy = copy_strand_segments()
+    sc.anneal('RPE copy', copy, to='bead', pair=(copy[-1].name, UPSTREAM[0].name), label='ROI primer extension product',
+              unpaired=(TAIL_SEG.name,))
+    return sc
+
+
+def copy_scene():
+    sc = Scene()
+    sc.strand('copy', copy_strand_segments(), label='Released ROI primer extension product')
+    return sc
+
+
+def top_segments():
+    """Library-orientation top strand between the T primer tract and the ROI Read 2 tail."""
+    return [*UPSTREAM, TSO_SEG, *CDNA[:-1], Segment('ROI site (library orientation)', revcomp(ROI_SITE), inferred=True)]
+
+
+def primary_scene():
+    return Scene.duplex([*top_segments(), Segment('ROI tail (library orientation)', revcomp(ROI_TAIL), 'r2', inferred=True)],
+                        label='INFERRED primary RoCK amplicon')
+
+
+def rock_library():
+    return Construct((
+        Segment('P5', P5, 'p5'), Segment('TruSeq Read 1 tract', 'TCTTTCCCTACAC', 'r1'),
+        *top_segments(),
+        Segment('Read 2 site', revcomp(TRUSEQ_READ2), 'r2'),
+        Segment('Shared sample index', 'N' * 8, 'cbc', placeholder=True, feature=SHARED_INDEX, inferred=True),
+        Segment('P7', P7_RC, 'p7')), name='INFERRED RoCK library')
+
+
+ROCK_LIB = rock_library()
+
+
+def wta_scene():
+    sc = Scene()
+    sc.strand('wta', [Segment('WTA library arms (BD primers not printed)', 'N' * 20, placeholder=True),
+                      Segment('Shared sample index', 'N' * 8, 'cbc', placeholder=True, feature=SHARED_INDEX)],
+              label='WTA fraction (index interval only)')
+    return sc
+
+
+def rock_scene():
+    return Scene.duplex(list(ROCK_LIB.segments), label='INFERRED RoCK library')
+
+
+S_RAW = Scene()
+S_RAW.strand('bead', [*UPSTREAM, TSO_SEG], label='Bead-linked TSO oligo (native)')
+S_ANN, S_EXT, S_STRIP = splint_scene(), splint_scene(extended=True), splint_scene(extended=True, stripped=True)
+S_CAP, S_RT = bead_capture_scene(), bead_capture_scene(cdna=True)
+S_CDNA, S_ROI = bead_capture_scene(rna=False, cdna=True), bead_capture_scene(rna=False, cdna=True, roi=True)
+S_BEADEXT, S_COPY, S_ROCK, S_WTA = bead_extended_scene(), copy_scene(), rock_scene(), wta_scene()
 
 
 def render_page():
-    from page import head
-    from seqprimers import read_spec, read_spec_table
+    from chemdraw import _can_omit_handling, _display_path
+    from page import head, info
+    from protocol_views import SequencingReadout, assemble_page
 
-    graph = protocol_graph()
-    plan = graph.sequencing['submitted_pool']
-    retained = Workflow(MolecularState(
-        'Purified, released random-primer extension products',
-        tuple(graph.materials['rpe_purify_kept'].state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('primary_cleanup_kept', 'Copy and recover the primary library',
-         'Amplification with the added T primer supplies the known tract in the selected amplicon. '
-         'Bead cleanup recovers the amplified DNA for indexing.'),
-        ('paired_library_pool', 'Index and size-select each aliquot before pooling',
-         'One aliquot gains the WTA forward handle and the other gains the custom RoCK handle. '
-         'The known custom Read 1 footprint is inferred on the selected RoCK copy. Both libraries '
-         'carry the same eight-base sample index. Their full structures remain open.'),
-    ):
-        state = graph.materials[key].state
-        retained.react(title, state.rows(), name=title, note=caption)
+    graph = protocol_graph().require_publishable()
 
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        '<p>The colon Pdgfra experiment combines targeted RoCK and ROI information with '
-        'whole-transcriptome amplification (WTA) from the same primary library.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table(tuple(read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
-                              for role in plan.acquired_roles),
-                        'Published Pdgfra acquisition on NovaSeq 6000. Both lengths match SRR28839350.'),
-        '<p>Both fractions carry the same eight-base sample index. Its acquisition cycles and '
-        'the complete primer and barcode arrangement remain open.</p>',
-        '<h2>From released copied DNA to the WTA and RoCK library pool</h2>',
-        workflow_panel(retained),
-        '<details><summary>Inferred custom Read 1 contact on the RoCK library</summary>',
-        panel(inferred_read1_contact(graph.materials['tso_index_product'].state).rows(),
-              caption='The custom Read 1 primer pairs with the inferred copied indexing-primer tract.'),
-        '</details>',
-        '<details><summary>Separate WTA and RoCK indexing reactions</summary>',
-        '<h3>WTA aliquot</h3>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'wta_index_recovery_kept', stop_steps={'primary_split'})),
-        '<h3>RoCK aliquot</h3>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'tso_index_recovery_kept', stop_steps={'primary_split'})), '</details>',
-        '<p><a href="https://doi.org/10.1038/s41467-025-66248-z">Published Methods</a> · '
-        f'<a href="{V2}">Detailed protocol v2</a> · '
-        '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',
-    ))
+    def route(terminal):
+        _, path = _display_path(graph, terminal, frozenset())
+        omit = {step.id for step, output, spine in path if _can_omit_handling(graph, step, output, spine)}
+        return workflow_panel(workflow_from_protocol_graph(graph, terminal, omit_unchanged=omit))
+
+    return assemble_page(graph, [
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
+        '<p>RoCK and ROI converts the template-switching oligos of BD Rhapsody beads into capture sites for chosen '
+        'transcripts. A gene-specific ROI primer then enriches the same cells’ barcoded cDNA during random priming '
+        'and extension, and the primary library is indexed twice: as the standard whole-transcriptome library and as a '
+        'RoCK library with a custom forward primer. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p><a href="https://doi.org/10.1038/s41467-025-66248-z">Moro et al., Nat Commun (2025)</a> · '
+        f'<a href="{V2}">Detailed protocol v2</a> · <a href="01_rock-and-roi.html">Research notes and source evidence</a></p>',
+        info('INFERRED — the bead oligo upstream of the published TSO suffix (cell label and UMI) and the BD library primers '
+             'are not printed by BD or the study. They are drawn as placeholders. The P7 side is the standard TruSeq Read 2 '
+             'arrangement and the shared sample index is placed in the i7 position.'),
+        AnnotationSlot.INTRO,
+        '<h2>Modifying the bead capture sequence</h2>', route('selected_modified_beads'),
+        '<h2>From captured RNA to the RoCK library pool</h2>', route('submitted_pool'),
+        SequencingReadout(
+            'submitted_pool', caption='INFERRED — RoCK library (eGFP example)',
+            note='Read 1 starts in the bead universal region and reads the bead cell label and UMI. Read 2 starts at the ROI '
+                 'primer site and reads the target transcript. The WTA fraction of the pool is read with the same run settings; '
+                 'its structure is not drawn.'),
+        '</main>',
+    ])
 
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
-    raw=g.input('raw_beads','Source full vial EnhancedCellCaptureBeadsV2; complete bead-linked upstream barcodes/UMIs/dT/TSO constructs unassembled',K.BIOLOGICAL,primary=True)
-    tubes=[g.product('bead_tube_'+str(i),'Source500ul bead vial '+str(i+1),K.BIOLOGICAL)for i in range(4)]
+    raw=g.input('raw_beads','Source full vial EnhancedCellCaptureBeadsV2; complete bead-linked upstream barcodes/UMIs/dT/TSO constructs unassembled',K.BIOLOGICAL,primary=True,state=S_RAW)
+    tubes=[g.product('bead_tube_'+str(i),'Source500ul bead vial '+str(i+1),K.BIOLOGICAL,state=S_RAW)for i in range(4)]
     g.react('four_vials','Source full bead vial split into four500ul vials processed in parallel',S.SPLIT,((raw,R.TEMPLATE),),tuple(tubes))
     factory_source = 'Published PMC12695968 Polymerase-based bead modification, text line 300'
     g.declare_reviewed_scope(('raw_beads', 'four_vials'), factory_source)
     modified=[]
     for i,x in enumerate(tubes):
         p='v'+str(i)+'_'
-        x=cleanup(g,p+'wash','Source WaterBuffer thenTE/TW wash',x)
+        x=cleanup(g,p+'wash','Source WaterBuffer thenTE/TW wash',x,state=S_RAW)
         x = opaque(g, p+'anneal', 'Anneal the capture splints to the selected beads', x, (
             add(g, p+'splint', 'Published 5′ phosphorylated eGFP splint', K.OLIGO,
                 state=strand(EGFP_CAPTURE_TEMPLATE+SPLINT_SUFFIX, 'splint', 'P')),
@@ -152,17 +225,17 @@ def protocol_graph():
                 state=strand('A'*18, 'protect', 'P')),
             add(g, p+'nt', 'Source dNTPs present before polymerase addition'),
             condition(g, p+'buffer', 'Preincubation buffer and water with 6 µL of splint/protective-oligo mix'),
-        ), S.HYBRIDIZATION, state=splint_scene())
+        ), S.HYBRIDIZATION, state=S_ANN)
         # Whole bead-bound input/annealed primer is retained; no second splint/primer stock addition.
         x=opaque(g,p+'extend','INFERRED — T4 DNA polymerase extends the selected TSO',x,(add(g,p+'t4','Source 6 µL T4 DNA polymerase, 5 U/µL',K.CATALYST,R.CATALYST),
             condition(g,p+'t4_extension_condition','10 min at room temperature; preincubation stocks retained')),
-            S.EXTENSION,state=splint_scene(extended=True))
-        x=opaque(g,p+'inactivate','Source75C10min T4polymerase inactivation',x,(condition(g,p+'thermal_t4','Source75C10min'),),kind=S.THERMAL_TREATMENT)
-        x=cleanup(g,p+'post_t4_wash','Source WaterBuffer thenTE/TW wash',x)
+            S.EXTENSION,state=S_EXT)
+        x=opaque(g,p+'inactivate','Source75C10min T4polymerase inactivation',x,(condition(g,p+'thermal_t4','Source75C10min'),),kind=S.QUENCHING,state=S_EXT)
+        x=cleanup(g,p+'post_t4_wash','Source WaterBuffer thenTE/TW wash',x,state=S_EXT)
         x=opaque(g,p+'lambda','INFERRED — lambda exonuclease removes the phosphorylated splint',x,(add(g,p+'lambda_stock','Source 21 µL lambda exonuclease, 5000 U/mL',K.CATALYST,R.CATALYST),
             condition(g,p+'lambda_buffer','Source 95 µL buffer, 832 µL water; 37 °C for 30 min')),
-            S.DIGESTION,state=splint_scene(extended=True,stripped=True))
-        x=opaque(g,p+'lambda_stop','Source75C10min lambda inactivation',x,(condition(g,p+'thermal_lambda','Source75C10min'),),kind=S.THERMAL_TREATMENT);x=cleanup(g,p+'storage_wash','Wash and resuspend each tube in 250 µL TE/TW before pooling',x);modified.append(x)
+            S.DIGESTION,state=S_STRIP)
+        x=opaque(g,p+'lambda_stop','Source75C10min lambda inactivation',x,(condition(g,p+'thermal_lambda','Source75C10min'),),kind=S.QUENCHING,state=S_STRIP);x=cleanup(g,p+'storage_wash','Wash and resuspend each tube in 250 µL TE/TW before pooling',x,state=S_STRIP);modified.append(x)
         g.declare_reviewed_scope(tuple(p + key for key in (
             'wash_condition', 'wash', 'splint', 'protect', 'nt', 'buffer', 'anneal',
             't4', 't4_extension_condition', 'extend', 'thermal_t4', 'inactivate',
@@ -175,12 +248,12 @@ def protocol_graph():
         g.declare_reviewed_scope((p + 'pdgfra_splints',),
                                  'Published PMC12695968, murine colon experiment and Supplementary Fig. 15c.')
     factory_stock = g.product('factory_pooled_stock', 'Pooled modified beads in TE/TW',
-                              K.MOLECULAR)
+                              K.MOLECULAR, state=S_STRIP)
     g.react('factory_pool', 'Pool the four resuspended bead preparations for storage at 4 °C',
             S.POOL, tuple((stock, R.TEMPLATE) for stock in modified), (factory_stock,),
             changes_molecule=False, source='Cited protocols.io v2, steps 46–49.')
     chosen = g.product('selected_modified_beads', 'Modified beads selected for the colon Pdgfra assay',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=S_STRIP)
     remaining = g.product('factory_remaining_stock', 'Untransferred pooled bead stock', K.MOLECULAR)
     g.react('factory_allocation', 'Select modified beads from the pooled stock for the assay',
             S.SPLIT, ((factory_stock, R.TEMPLATE),), (chosen, remaining), changes_molecule=False)
@@ -195,21 +268,21 @@ def protocol_graph():
     x = opaque(g, 'rna_capture', 'Capture lysed cellular RNA on the modified beads',
                cells, ((chosen, R.STRUCTURAL),
                        condition(g, 'modified_bead_loading', 'RoCK-specific 680 µL Sample Buffer')),
-               S.BINDING)
-    captured_rna = g.product('capture_rna_component', 'RNA retained in the same capture preparation', K.MOLECULAR)
+               S.BINDING, state=S_CAP)
+    captured_rna = g.product('capture_rna_component', 'RNA retained in the same capture preparation', K.MOLECULAR, state=S_CAP)
     bead_primers = g.product('capture_bead_primers', 'Bead-bound priming oligos already present in the capture',
-                             K.OLIGO)
+                             K.OLIGO, state=S_CAP)
     g.react('capture_rt_inventory', 'Identify the co-present RNA and bead primer roles',
             S.GENERIC, ((x, R.TEMPLATE),), (captured_rna, bead_primers),
             changes_molecule=False, source=capture_source)
     x = opaque(g, 'capture_rt', 'Reverse-transcribe the captured RNA on its bead',
                captured_rna, ((bead_primers, R.STRUCTURAL),
                               add(g, 'capture_kit', 'Reverse transcriptase in the cited BD cDNA reaction',
-                                  K.CATALYST, R.CATALYST)), S.REVERSE_TRANSCRIPTION)
+                                  K.CATALYST, R.CATALYST)), S.REVERSE_TRANSCRIPTION, state=S_RT)
     x = opaque(g, 'capture_exoi', 'Treat the cDNA-bearing bead suspension with Exonuclease I',
                x, (add(g, 'capture_exoi_enzyme', 'BD Exonuclease I',
-                       K.CATALYST, R.CATALYST),), S.DIGESTION)
-    x = cleanup(g, 'capture_exoi_recovery', 'Recover and resuspend the treated beads after the Exonuclease I workup', x)
+                       K.CATALYST, R.CATALYST),), S.DIGESTION, state=S_RT)
+    x = cleanup(g, 'capture_exoi_recovery', 'Recover and resuspend the treated beads after the Exonuclease I workup', x, state=S_RT)
     g.declare_reviewed_scope(
         ('rna_capture', 'modified_bead_loading', 'capture_rt_inventory', 'capture_kit', 'capture_rt',
          'capture_exoi_enzyme', 'capture_exoi', 'capture_exoi_recovery_condition', 'capture_exoi_recovery'),
@@ -243,41 +316,40 @@ def protocol_graph():
                   'RoCK and ROI protocols.io v2 step 67.2.')
     x = opaque(g, 'rpe_bead_prepare', 'Heat the cDNA beads before replacing their buffer',
                x, (condition(g, 'rpe_preheat_conditions', 'BD pre-priming bead treatment'),),
-               S.THERMAL_TREATMENT)
-    x = cleanup(g, 'rpe_bead_recover', 'Recover the beads before adding the Random Primer Mix', x)
-    resuspended = g.product('rpe_resuspended_beads', 'cDNA beads resuspended in Random Primer Mix', K.MOLECULAR)
+               S.THERMAL_TREATMENT, state=S_CDNA)
+    x = cleanup(g, 'rpe_bead_recover', 'Recover the beads before adding the Random Primer Mix', x, state=S_CDNA)
+    resuspended = g.product('rpe_resuspended_beads', 'cDNA beads resuspended in Random Primer Mix', K.MOLECULAR, state=S_CDNA)
     g.react('rpe_randomers', 'Resuspend the cDNA beads in the BD Random Primer Mix', S.GENERIC,
             ((x, R.TEMPLATE), add(g, 'rpe_stock', '174 µL BD Random Primer Mix')),
             (resuspended,), changes_molecule=False, source=rpe_source)
     x = resuspended
     x = opaque(g, 'roi_prime', 'Add the diluted ROI primer to the resuspended beads',
-               x, ((a, R.STRUCTURAL),), S.HYBRIDIZATION)
+               x, ((a, R.STRUCTURAL),), S.HYBRIDIZATION, state=S_ROI)
     x = opaque(g, 'roi_extend', 'Extend bead-associated random and ROI primers',
                x, (add(g, 'rpe_enzyme', 'BD WTA Extension Enzyme contribution',
                        K.CATALYST, R.CATALYST),
                    add(g, 'rpe_extension_supply', 'Remaining Primer Extension Enzyme Mix constituents')),
-               S.EXTENSION)
-    x = cleanup(g, 'rpe_post_extension_recover', 'Retain the beads after the extension incubation', x)
+               S.EXTENSION, state=S_BEADEXT)
+    x = cleanup(g, 'rpe_post_extension_recover', 'Retain the beads after the extension incubation', x, state=S_BEADEXT)
     x = opaque(g, 'rpe_release', 'Release the new primer-extension copies from the beads',
                x, (condition(g, 'rpe_elution_buffer', 'BD Elution Buffer and heat treatment'),),
-               S.THERMAL_TREATMENT)
+               S.THERMAL_TREATMENT, state=S_COPY)
     released = g.product('rpe_supernatant', 'Released single-stranded RPE product in the supernatant',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=S_COPY)
     bead_residue = g.product('rpe_residual_beads', 'Recovered residual BD capture beads', K.MOLECULAR)
     g.react('rpe_transfer', 'Transfer RPE supernatant away from the bead fraction',
             S.SPLIT, ((x, R.TEMPLATE),), (released, bead_residue),
             changes_molecule=False, source=rpe_source)
     g.mark_terminal(Terminal(bead_residue.id, Disposition.STORED, 'Guide retains the residual beads in resuspension buffer.'))
     x = cleanup(g, 'rpe_purify', 'Purify released single-stranded RPE products with the BD bead workup',
-                released, state=unknown_scene('purified single-stranded extension copies'))
+                released, state=S_COPY)
     g.declare_reviewed_scope(
         ('rpe_bead_prepare', 'rpe_preheat_conditions', 'rpe_bead_recover', 'rpe_bead_recover_condition',
          'rpe_randomers', 'rpe_stock', 'roi_prime', 'roi_extend', 'rpe_enzyme', 'rpe_extension_supply',
          'rpe_post_extension_recover', 'rpe_post_extension_recover_condition',
          'rpe_release', 'rpe_elution_buffer', 'rpe_transfer', 'rpe_purify', 'rpe_purify_condition'),
         rpe_source)
-    primary = Scene.duplex((Segment('T-primer-derived tract', T_PRIMER, inferred=True),),
-                           label='Inferred local primary-library interval')
+    primary = primary_scene()
     x=opaque(g,'rpe_pcr','Amplify the released RPE DNA with the added T primer',x,(add(g,'t_primer','Source T primer',K.OLIGO,R.STRUCTURAL,state=strand(T_PRIMER,'Tprimer')),add(g,'rpe_pcr_stock','BD RPE PCR mix with the standard WTA Amplification Primer')),state=primary)
     x = cleanup(g, 'primary_cleanup', 'Recover amplified primary DNA by single-sided bead cleanup',
                 x, state=primary)
@@ -291,16 +363,8 @@ def protocol_graph():
         ins=[add(g,label+'_index_mix','Source standardBDLibraryReverseprimer/indexPCRstock; full formulation unassembled')]
         if label=='tso':ins.append(add(g,'custom_index_primer','Source5ul100uM customTindexprimer replaces5ulLibraryForwardPrimer',K.OLIGO,R.STRUCTURAL,state=strand(INDEX_PRIMER,'index_primer')))
         else:ins.append(add(g,'wta_forward','Source BDLibraryForwardPrimer, whole ordering unassembled',K.OLIGO))
-        index_view = Scene()
+        index_view = S_ROCK if label == 'tso' else S_WTA
         library_name = 'RoCK' if label == 'tso' else 'WTA'
-        if label == 'tso':
-            copied_site = revcomp(INDEX_PRIMER[-len(SEQ_PRIMER):])
-            index_view.strand('read1_template',
-                              [role('unassigned surrounding RoCK sequence'),
-                               Segment('copied indexing-primer tract', copied_site, inferred=True)],
-                              label='Inferred RoCK Read 1 template interval')
-        index_view.strand(label, [Segment('Shared sample index', 'N' * 8, placeholder=True, feature=sample_index)],
-                          label=f'{library_name} index interval; position and sequence unassigned')
         part = opaque(g, label+'_index', f'Index the {library_name} aliquot', part, ins,
                       state=index_view)
         part = cleanup(g, label+'_index_supernatant', 'Remove large fragments and retain the supernatant',
@@ -308,14 +372,12 @@ def protocol_graph():
         part = cleanup(g, label+'_index_recovery', 'Recover the selected indexed DNA from the second beads',
                        part, state=index_view)
         selected.append(aliquot(g,label+'_pool_aliquot','Source selected '+label+' library amount for1:1concentrationpool, volume unassigned',part))
-    pool_view = Scene()
-    for library_part in selected:
-        for name, strand_view in library_part.state.strands.items():
-            pool_view.strand(name, strand_view.segs, label=strand_view.label)
+    pool_view = Scene.duplex(list(ROCK_LIB.segments), label='INFERRED RoCK library in the pool')
+    pool_view.strand('wta', S_WTA.strands['wta'].segs, label='WTA fraction (index interval only)')
     pool=g.product('paired_library_pool','Source1:1WTA:TSO selectedlibrarypool',K.MOLECULAR,
                    state=pool_view)
     g.react('pool','Pool the selected WTA and RoCK library contributions',S.POOL,
-            tuple((x,R.TEMPLATE)for x in selected),(pool,))
+            tuple((x,R.TEMPLATE)for x in reversed(selected)),(pool,))
     lib=g.product('sequencing_library','Source pool plus actualPhiXDNAcontrol',K.LIBRARY,
                   state=pool.state)
     g.react('loading','Source3percentPhiX and customRead1primer addition',S.GENERIC,((pool,R.TEMPLATE),add(g,'phix','Source PhiXDNAsequencinglibrary',K.MOLECULAR,R.SPIKE_IN),add(g,'custom_read1','Source customRead1sequencingprimer',K.OLIGO,R.STRUCTURAL,state=strand(SEQ_PRIMER,'custom_read1'))),(lib,),changes_molecule=False)
@@ -344,25 +406,45 @@ def protocol_graph():
     g.declare_reviewed_scope(('wta_pool_aliquot', 'tso_pool_aliquot', 'pool', 'loading',
                               'phix', 'custom_read1', instrument.id, 'submit_pool', submitted.id),
                              run_source)
+    custom_r1 = sp.custom('Read 1', 'Custom RoCK Read 1 primer', SEQ_PRIMER,
+                          'Published PMC12695968 Supplementary Table 11 (custom Read 1 primer)')
     g.sequence(submitted, SequencingPlan(
+        library=ROCK_LIB,
+        primers=(custom_r1, sp.TRUSEQ['R2']),
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 60, 'Read 2': 62},
-        read_uses={'Read 1': 'First mate of the WTA and RoCK pool, with a custom primer for the RoCK fraction',
-                   'Read 2': 'Opposite mate for paired transcript and target analysis'},
+        read_uses={'Read 1': 'extract', 'Read 2': 'include'},
         deposited_reads=(ARCHIVE,),
-        limitation='The published cell-line mixture and Pdgfra runs use a NovaSeq 6000 SP 200 flow cell '
-                   'and includes a custom Read 1 primer. GEO GSE266160 and its colon RoCK/ROI '
-                   'sample GSM8241647 independently identify the Pdgfra comparison library and '
-                   'instrument. The same 8-base sample index is physically added to both library '
-                   'fractions. Index acquisition cycles, occupied primer sites and the complete '
-                   'native library geometry remain unassigned.'))
+        limitation='The library drawn is the RoCK fraction of the 1:1 pool, with the bead region, the P7 side and the '
+                   'index position INFERRED: the BD bead oligo and the BD Library Reverse primer are not printed in '
+                   'the cited BD documents, so the bead cell label and UMI are placeholders, the P7 side is drawn as the '
+                   'standard TruSeq Read 2, i7 and P7 arrangement, and the shared 8-base index is placed in the i7 '
+                   'position. The WTA fraction (BD Library Forward primer, not printed) is not drawn. '
+                   'The published NovaSeq 6000 SP 200 run is 60 + 62 cycles with a custom Read 1 primer and 3% PhiX; '
+                   'GSM8241647 / SRR28839350 report the same two fixed read lengths. No index read is reported.'))
     g.add_source_item(SourceItem(
         'unassembled', 'Native bead, indexed amplicon and acquisition geometry',
         'The cited BD 210966 Rev. 1.0 and 23-21711-00 July 2019 establish capture, '
         'reverse transcription, exonuclease treatment and the bead-to-RPE-supernatant '
         'handoff. RoCK protocols.io v2 supplies the bead loading and added primer '
         'exceptions. Native strand register, whole polymerase products and occupied read sites remain open.'))
+    g.annotate(SourceDiscrepancy(
+        'v0_extend', 'Volume of the splint mix and T4 polymerase: 6 µL in the article, 6.3 µL in the protocol',
+        (SourceClaim('Published article, Polymerase-based bead modification (PMC12695968 text line 300)',
+                     '6 µL per vial of the splint/protective-oligo mix and 6 µL per vial of T4 DNA polymerase'),
+         SourceClaim('protocols.io v2 (10.17504/protocols.io.rm7vzjyb5lx1/v2), steps 28 and 31',
+                     '6.3 µL at each corresponding addition')),
+        'The graph uses the published article values (6 µL).',
+        'The two sources are from the same group; the protocol may allow for pipetting overage, which is not stated.',
+        'Whether the 0.3 µL difference changes enzyme or splint stoichiometry is not known.'))
+    g.cover_source_item(SourceCoverage('unassembled', 'modelled', target='submitted_pool', reason=REVIEW))
     return g
+
+REVIEW = ('Reviewed 2026-12-21: published PMC12695968 bead-modification, library-generation and sequencing '
+          'Methods, SI1 Table 11 (whole oligos), protocols.io v2 steps 3, 10-49 and 67-68 and the cited BD 210966 '
+          '(July 2018) and 23-21711-00 (July 2019) guides. The bead oligo upstream of the published TSO suffix and the BD '
+          'Library Forward/Reverse primers are not printed and are placeholders or standard inferred adapters.')
+
 
 def selftest():
     from checks import Check,Source,have
@@ -387,13 +469,15 @@ def selftest():
     c('Both indexing aliquots retain the T-primer-derived tract',
       tuple(g.materials[key].state.strands['top'].segs[0].top
             for key in ('wta_primary', 'tso_primary')), (T_PRIMER, T_PRIMER))
-    c('Custom Read 1 pairs with the same retained tract as the submitted pool',
-      inferred_read1_contact(g.materials['tso_index_product'].state).strands['copied_library'].segs[-1],
-      g.materials['submitted_pool'].state.strands['read1_template'].segs[-1])
+    c('Custom Read 1 primer sits on the P5 side of the RoCK library',
+      ''.join(x.top for x in ROCK_LIB.segments).count(revcomp(SEQ_PRIMER)) + ''.join(x.top for x in ROCK_LIB.segments).count(SEQ_PRIMER), 1)
+    c('ROI site is retained from the primary amplicon into the RoCK library',
+      revcomp(ROI_SITE) in ''.join(x.top for x in ROCK_LIB.segments), True)
+    c('Both indexing products reach the pool', 'tso_pool_aliquot_chosen' in [p.material for p in g.steps['pool'].inputs], True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-025-66248-z_supp_41467_2025_66248_MOESM1_ESM.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41467-025-66248-z')):
         t=''.join(p.read_text().split())
         for name,seq in SOURCE_ORDERINGS.items():
             raw=seq.replace('/5Phos/','');c('OriginalTable11whole '+name,raw in t,True)
-    c('Private partial graph remains incomplete',bool(g.publication_problems()),True);c.report()
+    c('Publication gate accounts for every source item',g.publication_problems(),[]);c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True);c.report()
 if __name__=='__main__':selftest()

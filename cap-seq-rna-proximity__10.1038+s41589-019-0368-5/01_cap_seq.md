@@ -1,106 +1,51 @@
 # CAP-seq (RNA proximity)
 
-Wang et al.(2019), *Mapping spatial transcriptome with light-activated proximity-dependent RNA labeling*. DOI https://doi.org/10.1038/s41589-019-0368-5 . This RNA assay differs from the unrelated CXXC-affinity DNA CAP-seq and capsule CapSeq entries.
+Wang et al. (2019), *Mapping spatial transcriptome with light-activated proximity-dependent RNA labeling*. Nat Chem Biol. DOI https://doi.org/10.1038/s41589-019-0368-5 . This RNA assay differs from the unrelated CXXC-affinity DNA CAP-seq and capsule CapSeq entries.
 
-🟢 Published SI MOESM15 identity/title, reagent/construct inventory, Fig1–7 chemistry and Fig13–18 RNA-label/workflow captions inspected. Published MOESM17 synthetic-note opening and probe-synthesis sections inspected; these are biotin-amine chemistry validations, not the NGS library recipe. Full main Methods remain outside acquired open text at this source scope. Mandatory bundle scraper run; validation/qPCR/FISH oligos are not inferred sequencing adapters. One capped pass, no absence claim.
+## Sources read
 
-## Positive chemistry and ordered source workflow
+- 🟢 Published article PDF (version of record, obtained 2026-12-21 through institutional access; `s41589-019-0368-5.pdf`): Methods sections "Labeling and purification of cellular RNA for RT–qPCR and next-generation sequencing analysis", "Enrichment of labeled cellular RNA", "RT–qPCR analysis of enriched RNA", "Library construction for next-generation sequencing" and "Next-generation sequencing and data analysis"; main text on the mitochondrial-matrix experiment.
+- 🟢 Published Supplementary Information (MOESM15): reagent table, Supplementary Figs. 1–7, 13–20 and Table 3 (qPCR primers).
+- 🟢 Published Reporting Summary (MOESM16), Source Data workbooks (MOESM18–22) and the synthetic note (MOESM17).
+- Mandatory scraper run on the whole bundle: the only oligos printed are the qPCR primers of Supplementary Table 3. No library adapter or index sequence is printed in the article or its supplements.
+- The library is built with a commercial kit (NEBNext Ultra II RNA, E7770); no other procedural paper is cited for library construction. No public read deposit exists: the Methods state that all analysed sequencing data are in the Source Data (gene-level FPKM tables).
 
-miniSOG-driven light-dependent guanosine oxidation is supported by source LC-MS studies; source Fig1 identifies Sp and Iz oxidation products in the in-vitro mononucleoside experiments. Those structures are not automatically assigned to every modified RNA nucleotide or presumed to be the sole productive RNA-tag intermediates. Source Fig5 shows extracted alkyne-labeled RNA from miniSOG/PA/blue-light cells clicked with biotin-azide. Exact productive polymeric adduct linkage/regioisomer and copying signatures remain unassembled.
+## What is new
 
-🟢 Published SI Fig16 explicitly orders photo-oxidative labeling, RNA extraction, RNA fragmentation BEFORE biotin-azide conjugation, streptavidin enrichment,95%formamide elution, RT and qPCR or NGS. This differs from Halo-seq's documented extraction/click route and Trizol release. No Halo/APEX library recipe is imported. Fig13/17 DNase/dot-blot controls and in-vitro RNA–cDNA enrichment Fig9 are separate validation assays, not silently inserted into the Fig16 NGS route. Illumination/probe optimization windows are not taken as one universal sequencing-sample setting.
+miniSOG, targeted to a compartment, generates singlet oxygen under blue light. Nearby guanosines are oxidized and react with the amine probe propargylamine (PA), which leaves an alkyne on the RNA. After extraction, click chemistry adds biotin, streptavidin enriches labelled RNA, and sequencing counts the enriched transcripts.
 
-The local selected-state relation conserves full RNA sequence while distinguishing selected oxidation, PA-adduct and clicked-biotin classes. Site choices/conversion are supplied, not predicted from G richness, proximity distance or protein targeting. Click consumes the current alkynyl-adduct class; it does not add RNA bases or convert RNA directly to a sequencing call. Other oxidation products, unmodified material and reaction remnants remain possible until source-established separations.
+## Step by step (mitochondrial-matrix experiment)
 
-Full main preparative conditions, original sequencing oligos/modifications, actual historical RT/library enzymes/cleanup/end geometry, acquired platform/read roles/cycles and productive RNA-adduct structure remain unreviewed. The graph carries all source-known Fig16 operations through an explicit unresolved cDNA-library boundary and unspecified NGS acquisition; it asserts no kit mechanism or discarded fraction without evidence. No finished schematic or confirmed missing-information claim.
+1. 🟢 Cells stably expressing mito-miniSOG are incubated with 10 mM PA in HBSS and illuminated with a blue LED (24 mW cm⁻², 20 min).
+2. 🟢 TRIzol lysis, chloroform extraction and isopropanol precipitation give total RNA (RQN > 7 required).
+3. 🟢 Mitochondrial-matrix total RNA is fragmented directly (ERM and OMM samples first go through oligo(dT)25 cellulose mRNA isolation) with the NEBNext Magnesium RNA Fragmentation Module, 94 °C 5 min; RNA Clean & Concentrator cleanup.
+4. 🟢 DNase I digestion; in the same mixture click with 0.1 mM biotin-azide, THPTA, CuSO4 and sodium ascorbate (10 min); column cleanup.
+5. 🟢 2 µg total RNA is set aside as INPUT; the rest is captured on blocked MyOne Streptavidin C1 beads and washed (including 4 M NaCl washes at 50 °C).
+6. 🟢 Elution in 95% formamide, 10 mM EDTA, 1.5 mM biotin (65 °C then 90 °C), then TRIzol purification with glycogen gives ENRICH RNA.
+7. 🟢 2 µl ENRICH RNA goes to RT–qPCR (random primers, ProtoScript II; Supplementary Table 3 primers). 13 µl ENRICH RNA (or 100 ng INPUT RNA) goes into the NEBNext Ultra II RNA Library Prep Kit for Illumina (E7770): random-primed first strand, second-strand synthesis, 1.8× VAHTS bead cleanup, End Prep, ligation of "Adaptor (linearized)" with Ligation Enhancer and Ligation Master Mix, 0.9× cleanup, PCR with Q5 Master Mix and a "primer mix" (11 cycles INPUT, 15 cycles ENRICH), 0.9× cleanup, optional 0.8×/0.2× size selection.
+8. 🟢 Eight libraries are pooled equally (2 ng µl⁻¹) and sequenced 150-base paired-end on the HiSeq X Ten. Reads are mapped with HISAT2 to GRCh38 and counted unstranded with HTSeq.
 
+## Oligos and their interlock
 
-## Bounded publication follow-up (2026-10-30)
+- 🟢 MTND1 qPCR primers (Supplementary Table 3): {{= chem.MTND1_ORDERS[0][1] }} and {{= chem.MTND1_ORDERS[1][1] }}; the model checks that both bind NC_012920.1 4141–4250.
+- 🟡 Adaptor: the Methods name only "Adaptor (linearized)" and give no USER step. The schematic draws a linear forked adaptor whose arms equal the NEBNext adaptor after USER opening (Read 1 arm ending in the 3′ T; 5′-phosphorylated truncated Read 2 arm). A hairpin NEBNext adaptor opened by an unreported USER step yields the same PCR product. Standard vendor chemistry, drawn as inferred (2026-12-20 rule).
+- 🟡 PCR "primer mix": not named. Drawn as the NEBNext universal (P5 + Read 1) primer and an i7 index primer (P7 + i7 + Read 2) with the index member open. The Reporting Summary states that library indexes were alternated between biological replicates. Whether a dual-index pair was used is not stated.
+- 🟡 Final library: P5 – Read 1 site – T – cDNA insert – A – Read 2 site – i7 – P7, non-directional (E7770 has no dUTP marking), so either cDNA strand can face Read 1.
 
-Bounded private correction: the PA reactive probe and biotin-azide/click supplies contribute physical molecular material, with miniSOG already expressed in cells. RNA extraction and fragmentation precede click. The downstream library supplies remain opaque. Their formulation, packaging and occupied structures remain unassembled. The source-positive RT/qPCR-or-NGS overview does not discharge required defining main/full library/readout scope. No public promotion or absence finding.
+## Representative molecule
 
+🟡 The schematic follows MT-ND1, which Source Data Fig. 2 reports as enriched in the mitochondrial matrix. The RNA fragment is NC_012920.1 4175–4199; G4175 stands in for a labelled guanosine and the copied window is 4180–4199. Both the label position and the fragment ends are illustrative. NEB describes 5′ hydroxyl and 3′ phosphate ends for magnesium fragmentation.
 
-🟡 The graph uses the Figure 16 order to trace the recovered cellular RNA
-into fragmentation and the formamide eluate into reverse transcription.
-It models 95% formamide as the physical elution condition. Residual
-bead-associated material follows a separate unresolved path. The figure
-leaves extraction reagents, fraction composition, and the adduct state
-during elution open.
+## Read layout
 
-## Selected RNA through the RT handoff
+Read 1 and Read 2, 150 cycles each, both read cDNA; analysis is unstranded. Index read cycles are not reported.
 
-The private preview now follows a representative guanosine-origin site
-on a selected RNA fragment through click labeling, streptavidin recovery
-and formamide elution. The guanosine label records the residue's origin.
-Its modified structure, exact fragment boundaries, and cDNA coverage
-are open. The RT view shows the original RNA and a separate cDNA class
-with symbolic ends.
+## Open questions
 
-Supplementary Figure 20 reports a comparison of ProtoScript II, ReverTra
-Ace, SuperScript III and SuperScript IV on enriched mitochondrial RNA
-for qPCR. That comparison leaves the sequencing-library enzyme and
-priming geometry unassigned. The published Methods could not be opened
-through the article or PDF route in this pass. The library-specific
-reagent list, any delegated preparation sources, and the acquired read
-layout remain open. No public sequencing reads were sampled.
-## Conditional RNA fragment termini
+- Adaptor identity and whether it was a pre-opened adaptor or a hairpin with an unreported USER step (no effect on the final library structure).
+- Index primer kit, member assignments and single versus dual indexing.
+- The structure of the PA adduct in cellular RNA and whether reverse transcriptase reads through it.
 
-The published reagent list in Supplementary Table 1 names NEB's RNA
-Fragmentation Module E6150S. Its Supplementary Figure 16 places
-fragmentation before biotin-azide conjugation. NEB identifies E6150
-as its magnesium fragmentation module and describes 5′ hydroxyl
-and 3′ phosphate termini for the resulting fragment class. The
-private detail view shows these termini for a conditional internal
-fragment. The exact reagent assignment to the sequencing samples
-and any subsequent end treatment remain open pending the main Methods.
-[Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf)
-[NEB fragmentation product description](https://www.neb.com/en/faqs/what-are-the-differences-between-the-reaction-products-of-fragmentation-with-the-nebnext-reg-magn)
+## History
 
-The published Reporting Summary's Data section directs the reader to
-figure-level Source Data for Figures 2–4, 6a and 6d. That section supplies
-no sequencing accession or library instructions.
-[Reporting Summary](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM16_ESM.pdf)
-
-Supplementary Figure 16 places reverse transcription after recovery of the formamide eluate. The schematic now shows the selected cDNA product and carries its symbolic RNA-derived interval into the reported sequencing library. Supplementary Table 3 gives both MTND1 qPCR primer orders used in the validation scope of Figure 20. The preview prints these orders beside the validation description. The primary sequence-library primer, historical RT and adapter chemistry, and occupied sites remain unresolved. [Published supplementary information, Table 3 and Figures 16 and 20](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf).
-
-The original Supplementary Figure 16 drawing shows the sequencing library
-as a duplex with terminal blocks at both ends. The model now preserves that
-duplex geometry around the RNA-derived interval. The illustration supplies
-neither terminal length nor sequence, and the main Methods remain necessary
-to assign the adapters and the route into the duplex.
-
-Supplementary Figure 16 establishes a duplex-library endpoint after reverse transcription. The publisher page and ResearchGate record did not expose the defining library Methods. The Reporting Summary confirms index alternation across biological replicates and supplies no physical oligo or read-cycle assignments.
-
-## Source follow-up
-
-The publisher’s A-Mito and A-ERM workbooks (MOESM18 and MOESM19) report RNA enrichment and supporting expression data. They do not establish adapter stocks or reaction order for the selected workflow. The defining publisher’s abstract is reachable, and its Methods remain open. [Published article](https://www.nature.com/articles/s41589-019-0368-5).
-
-## Source follow-up
-
-The original A-OMM basal and FCCP workbooks (MOESM20 and MOESM22) contain RNA enrichment, expression and drug sensitivity results. The defining article Methods remain unavailable through the attempted publisher and public author-copy routes, and the workbooks do not settle the kit identity or sequenced-library geometry.
-
-Published MOESM21 contains A-OMM cycloheximide response analyses. The five workbook tabs cover enrichment, regulation, unfiltered values, FPKM and field definitions. The original library procedure remains open.
-
-## MTND1 analytical material
-
-Supplementary Figure 16 separates RT-qPCR from the sequencing route.
-Supplementary Figure 20 and Table 3 identify MTND1 and its primer orders.
-The private preparation now carries these orders into the analytical arm.
-The physical allocation and occupied cDNA remain open.
-
-### Internal reference interval in the recovered library
-
-The original Source Data for Figure 2 contains MT-ND1 in the mitochondrial
-sequencing analysis. The schematic uses a representative internal
-MT-ND1 interval at positions 4180–4199 of the human mitochondrial reference
-and follows its DNA complement from the retained RNA into the duplex
-library. Its native fragment endpoints, location relative to the RNA
-adduct, and exact polymerase copying outcome remain open. The
-independent MT-ND1 qPCR primer orders do not establish library primer
-identities or contacts. The Reporting Summary describes the processed
-source tables. No matched raw-read accession was identified in the
-reviewed originals for this preparation.
-[Published article and Figure 2 source data](https://www.nature.com/articles/s41589-019-0368-5) ·
-[Human mitochondrial reference NC_012920.1](https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1)
-
-The selected MT-ND1 reference window appears first on RNA recovered from the affinity beads, then in a conditional RNA–cDNA hybrid and the sequenced cDNA duplex. The label site and library primer/adapter orders remain open. The two published analytical qPCR primers independently map to reference coordinates 4141–4250. They are shown in the qPCR disclosure. [Published Supplementary Figure 16 and Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf) [Human mitochondrial reference NC_012920.1](https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1)
+Earlier capped passes (2026-10-30 onward) had only the supplements and modelled an opaque library boundary. The published Methods were read on 2026-12-21. That pass replaced the boundary with the E7770 steps above. It also corrected the RT–qPCR arm to a separate ENRICH RNA aliquot, rather than a split of library cDNA.

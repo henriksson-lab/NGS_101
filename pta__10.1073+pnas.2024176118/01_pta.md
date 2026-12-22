@@ -74,3 +74,8 @@ unassigned recovery. The source does not identify which blocked PTA ends
 the kit can process or which IDT adapter strands formed the sealed junction.
 [Defining PTA study, Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8214697/)
 [KAPA HyperPlus KR1145 v5.19, Workflow](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-HyperPlus-Kit_KR1145-%E2%80%93-v5.19.pdf#page=2)
+
+
+## Primer and adapter placeholders (2026-12-20)
+
+🟡 The IDT UDI adapter arms are drawn as TruSeq-style P5/i5/Read 1 and Read 2/i7/P7 (inferred vendor chemistry); library PCR primers are the standard P5/P7 ends (inferred). 🔴 Not printed: UDI wells, random-primer length and exonuclease-resistant linkage pattern.

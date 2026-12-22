@@ -2,6 +2,16 @@
 
 Defining DOI: https://doi.org/10.1038/s41587-025-02613-z
 
+## 2026-12-21 rebuild
+
+🟢 Re-read the published Methods end to end (embryo preparation, in situ RT, tagmentation, crosslinking, 3′ adaptor ligation and circDNA annealing, nanoball formation, UEI formation, IVT, IVT RNA isolation and cDNA synthesis, library preparation, optimization summary). Every graph input and step from embryo preparation through IVT now has a source-inventory item that names its Methods section. Conditions (temperatures, times, buffers, amounts) are condition inputs, not step labels. The Methods also describe dehydration and rehydration, fixation, a PBST wash after RT and a PBST wash before the post-RT exonuclease I step; these are now explicit steps. The page is assembled from the graph, carries the completion marker, and shows two source conflicts:
+
+- **Aminoallyl-dUTP.** Methods, In situ RT: 32 µM; Methods, Summary of protocol optimization: 32 nM. The summary refers to the initial cultured-cell optimization, so this may not be an error. The graph uses 32 µM.
+- **Circle precursor names.** Supplementary Information 1 (splint6/splint7 captions and oligo lists): 24.006G1 and 24.007G1; Supplementary Table 3: 21.006G1 and 21.007G1. The graph uses the Table 3 orders and does not assert that the two names denote one oligo.
+
+The sample barcode of 21.046G1-BC is printed as XXXXXX; its value is not reported, so the four cDNA PCRs carry an explicit primer-audit exception.
+
+
 PUBLISHED CC-BY-NC-ND PMC12339006.2 (not associatedAM); publishedSI1 andactualSupplementaryTable3MOESM5XLSX. Three originals. Superseded2023preprint and later companionprotocol are not recipe authorities. Modality is RNA through DNA/RNA intermediates.
 
 🟢 This method sequences RNA-derived cDNA and proximity-event records. It differs from original DNA microscopy by cDNA anchoring, pre-circularized identifier templates and localized RCA before IVT/unanchoreddiffusion. Source main40–76 andSI1S1–S4 distinguish molecule UMIs, UEIs marking joiningevents, and6ntsamplebarcodes(XXXXXX inS3caption). RandomN8RTpriming andN6adapterbinding windows are not automatically UMIs.

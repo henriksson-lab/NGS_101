@@ -216,3 +216,23 @@ PCR2 product shows the independent eight-base assay index. The
 matched H3K27me3 archive sample already has demultiplexed, trimmed
 mates. Its deposited lengths and label do not assign the barcode
 sequences or physical cycle masks for the selected preparation.
+
+## Identifier scope review — 2026-12-20
+
+🟢 Published Supplemental Information Table S2 (footnotes a and b) prints the
+12 T7-adapter sample barcodes and 16 PCR assay barcodes used in the study.
+The Figure S4 legend places the T7 barcode at the start of Read 1 and the PCR
+barcode in the standard Illumina index read.
+
+🟡 The ENA descriptor for SRR2817285 labels the matched H3K27me3 library
+`Ad_BC05`. The reviewed sources do not say which listed member that label
+denotes. A bounded sample of the first 20,000 records of each SRR2817285 mate
+(32 and 40 bases) shows no dominant Table S2 barcode at the start of Read 1,
+so the deposit has the inline barcode removed and cannot assign it. The
+schematic therefore draws both identifiers as placeholders from their printed
+families. Which member each library used is an open study-specific value, not
+a claim that the information is absent. The index read uses standard Illumina
+chemistry, drawn from the vendor reference as inferred. Untrimmed reads or an
+author sample sheet would resolve the members.
+[Published Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf) ·
+[SRR2817285](https://www.ebi.ac.uk/ena/browser/view/SRR2817285)

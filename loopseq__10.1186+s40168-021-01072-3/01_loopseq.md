@@ -99,3 +99,12 @@ the parent-molecule UMI. The cited BAsE-Seq and Stapleton papers
 appear in the Introduction as ancestry. The Methods delegate the
 16S preparation to the historical vendor manual.
 [Historical kit manual](https://github.com/benjjneb/LoopManuscript/blob/master/Docs/LoopSeq_16S_16S18S_Microbiome_SSC_Manual_v1p7.pdf)
+
+## Publication review (2026-12-20)
+
+The v1.7 manual names the kit components and lists the P1–P4 index primers as the
+Illumina D701–D704 i7 sequences, and its Sequencing section says the final library
+carries P5/P7 and Read 1/Read 2 sequences. The barcoding adapters, UMI widths,
+distribution/activation/neutralization chemistry and ligation adapter are proprietary
+Loop Genomics components. The 2026-12-20 rule covers standard vendor chemistry only,
+so these remain unmodelled and the schematic stays unpublished.

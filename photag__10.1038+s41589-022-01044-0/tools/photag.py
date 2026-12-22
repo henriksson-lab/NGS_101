@@ -1,288 +1,625 @@
-"""Private reference for the deposited PhoTag transcript library."""
+"""PhoTag single-cell multiomics: photolabelling, streptavidin-oligo staining, 10x 5' v2 with Feature Barcode.
+
+The defining Methods (Oslund et al. 2022, Nature Chemical Biology) label cells with biotin
+tyramide, enrich CD3 T cells, stain with 204 TotalSeq-C antibodies plus TotalSeq-C streptavidin PE
+(BioLegend 405261) and run the 10x Chromium 5' assay. Amplified cDNA is size-separated into a gene
+expression library and a cell surface protein feature library. The 10x chemistry comes from
+CG000330 Rev A (Chromium Next GEM Single Cell 5' v2 Dual Index with Feature Barcode technology).
+"""
+from dataclasses import replace
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
-                      feature, revcomp, workflow_from_protocol_graph, workflow_panel)
-from illumina import P5, P7, TRUSEQ_READ1
+import illumina as il
+import nextera as nx
+import seqprimers as sp
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
-from protocol_graph import DepositedReadLayout, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
-from protocol_model import role
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, Disposition, InputRole as R,
+                            MaterialKind as K, ProtocolGraph, SequencingPlan, SourceClaim,
+                            SourceCoverage, SourceDiscrepancy, SourceItem, StepKind as S, Terminal)
+from protocol_model import molecule, role
 
 PAGE_FILE = "photag.html"
-GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244176"
-GUIDE = "10x CG000331 Rev E, steps 1.5, 2.2, 5 and Oligonucleotide Sequences appendix"
+TITLE = "PhoTag single-cell protein and transcript libraries"
+NOTES = "01_chem.html"
+ARTICLE = "https://doi.org/10.1038/s41589-022-01044-0"
+GEO_RNA = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244176"
+GEO_PROTEIN = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244191"
+GUIDE = "10x CG000330 Rev A (5' v2 Dual Index with Feature Barcode, Cell Surface Protein)"
+GUIDE_LOC = GUIDE + ", Appendix, Oligonucleotide Sequences"
+FLEX_DOC = "10x CG000529 Rev C, p. 4 (TotalSeq-C antibody-oligonucleotide structure)"
+METHODS = ("Published Methods, Nature Chemical Biology 18:850-858: PhoTag on Raji PD-L1-PBMC "
+           "cocultures; Single-cell multiomics sequencing")
+
 READ1_PARTIAL = "CTACACGACGCTCTTCCGATCT"
-TSO_COPY = "TTTCTTATATGGG"
+TSO_SPACER = "TTTCTTATAT"
 RT_HANDLE = "AAGCAGTGGTATCAACGCAGAGTAC"
-READ2_ARM = "AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
-TRANSCRIPT_MASK = {'Read 1': 26, 'Index 1 (i7)': 10, 'Index 2 (i5)': 10, 'Read 2': 90}
+CDNA_REVERSE = "AAGCAGTGGTATCAACGCAGAG"
+FEATURE_REVERSE = "CTCGTGGGCTCGGAGATGTG"
+R2N_OLIGO = "CGGAGATGTGTATAAGAGACAG"      # Nextera partial Read 2 (TotalSeq-C 5' arm)
+CAPTURE = "CCCATATAAGAAA"                 # capture sequence at the TotalSeq-C 3' end
+R2N_COPY = revcomp(R2N_OLIGO)             # CTGTCTCTTATACACATCTCCG
+ADAPTOR_LONG = il.INDEX1_PRIMER
+ADAPTOR_SHORT = il.STEM_COMPLEMENT + "T"
+
+CELL_BARCODE = feature("photag.cell_barcode", "cell_barcode", "whitelist",
+                       whitelist="10x-5prime-v2-gel-bead")
+UMI = feature("photag.umi", "umi", "random")
+FEATURE_BARCODE = feature("photag.feature_barcode", "feature_barcode", "unknown")
+I5 = feature("photag.i5", "sample_index", "unknown")
+I7 = feature("photag.i7", "sample_index", "unknown")
+
 TRANSCRIPT_ARCHIVE = DepositedReadLayout(
-    'SRR19660914', tuple(zip(('Stored field 1', 'Stored field 2', 'Stored field 3', 'Stored field 4'),
-                            (10, 10, 26, 90))), 'https://www.ncbi.nlm.nih.gov/sra/SRR19660914')
+    "SRR19660914", tuple(zip(("Stored field 1", "Stored field 2", "Stored field 3", "Stored field 4"),
+                            (10, 10, 26, 90))), "https://www.ncbi.nlm.nih.gov/sra/SRR19660914")
+PROTEIN_ARCHIVE = DepositedReadLayout(
+    "SRR19660884", tuple(zip(("Stored field 1", "Stored field 2", "Stored field 3", "Stored field 4"),
+                            (10, 10, 26, 25))), "https://www.ncbi.nlm.nih.gov/sra/SRR19660884")
+
+GEX_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["I2"], sp.TRUSEQ["R2"])
+PROTEIN_PRIMERS = (sp.TRUSEQ["R1"], sp.NEXTERA["I1"], sp.TRUSEQ["I2"], sp.NEXTERA["R2"])
+READ_LENGTHS = {"Read 1": 26, "Index 1 (i7)": 10, "Index 2 (i5)": 10, "Read 2": 90}
+READ_USES = {"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex",
+             "Read 2": "include"}
 
 
-def identifier_regions():
-    return (
-        Segment("Cell barcode", "N" * 16, placeholder=True,
-                feature=feature("photag.cell_barcode", "cell_barcode", "unknown")),
-        Segment("UMI", "N" * 10, placeholder=True,
-                feature=feature("photag.umi", "umi", "random")),
-    )
+def seg(name, top, tag=None, **kw):
+    return Segment(name, top, tag, **kw)
+
+
+def inf(name, top, tag=None, **kw):
+    return Segment(name, top, tag, inferred=True, **kw)
+
+
+def bead_oligo():
+    """Gel bead primer, 5' to 3' (CG000330 Rev A p. 78); the final G of the TSO is a ribo-G."""
+    return [seg("Partial Read 1", READ1_PARTIAL, "r1"),
+            seg("cell barcode", "B" * 16, "cbc", placeholder=True, feature=CELL_BARCODE),
+            seg("UMI", "U" * 10, "umi", placeholder=True, feature=UMI),
+            seg("switch spacer", TSO_SPACER, "tso"), seg("rGrGrG", "GGG", "tso")]
+
+
+def feature_oligo():
+    """TotalSeq-C oligo, 5' to 3' (CG000529 Rev C p. 4): Nextera partial Read 2, N10, 15-nt barcode, N9, capture."""
+    return [seg("Nextera partial Read 2", R2N_OLIGO, "r2"),
+            seg("barcode flank N10", "N" * 10, placeholder=True),
+            seg("streptavidin barcode", "F" * 15, "cbc", placeholder=True, feature=FEATURE_BARCODE),
+            seg("barcode flank N9", "N" * 9, placeholder=True),
+            seg("capture sequence", CAPTURE, "tso")]
+
+
+def copied(part):
+    """First-strand copy of one bead-oligo part; placeholders are never complemented."""
+    if part.name == "rGrGrG":
+        return seg("CCC", "CCC", "tso")
+    return replace(part, name=part.name + " reverse complement",
+                   top=part.top if part.placeholder else revcomp(part.top))
+
+
+def rt_primer():
+    return [seg("RT handle", RT_HANDLE, "tso"), seg("poly(dT)", "T" * 30),
+            seg("V anchor", "V", placeholder=True), seg("N anchor", "N", placeholder=True)]
+
+
+def dna_bead_end():
+    return [replace(part, name="GGG") if part.name == "rGrGrG" else part for part in bead_oligo()]
+
+
+def feature_top(end=R2N_COPY):
+    """Feature-barcode DNA top strand: bead end, copied capture sequence region, Nextera Read 2N end."""
+    return [*dna_bead_end(),
+            seg("barcode flank N9 copy", "N" * 9, placeholder=True),
+            seg("streptavidin barcode copy", "F" * 15, "cbc", placeholder=True, feature=FEATURE_BARCODE),
+            seg("barcode flank N10 copy", "N" * 10, placeholder=True),
+            seg("Read 2N end", end, "r2")]
+
+
+def cdna_top():
+    return [*dna_bead_end(), seg("5-prime cDNA insert", "X" * 40, placeholder=True),
+            *[replace(p, name=p.name + " (3-prime end)",
+                      top=p.top if p.placeholder else revcomp(p.top))
+              for p in reversed(rt_primer())]]
+
+
+def add_duplex(sc, key, top, label):
+    sc.strand(key + " top", top, label=label)
+    bottom = complement_segments(top)
+    sc.anneal(key + " bottom", bottom, to=key + " top", pair=(bottom[-1].name, top[0].name),
+              label=label)
+
+
+def first_strand_view():
+    first = [*rt_primer(), seg("antisense cDNA", "X" * 40, placeholder=True),
+             *[copied(p) for p in reversed(bead_oligo())]]
+    return first
+
+
+def pooled_rt_scene():
+    """GEM-RT products. Poly(dT) first strand and the TotalSeq-C oligo extended on the bead primer."""
+    sc = Scene()
+    sc.strand("cDNA first strand", first_strand_view(),
+              label="Template-switched first-strand cDNA (mRNA route)")
+    add_duplex(sc, "feature", feature_top(), "Feature-barcode DNA (streptavidin and antibody oligos)")
+    return sc
+
+
+def pooled_amplified_scene():
+    sc = Scene()
+    add_duplex(sc, "cdna", cdna_top(), "Amplified cDNA (mRNA route)")
+    add_duplex(sc, "feature", feature_top(R2N_COPY + "AGCCCACGAG"),
+               "Amplified feature-barcode DNA (streptavidin and antibody oligos)")
+    return sc
+
+
+def gex_cdna_scene(label="Amplified cDNA pellet (mRNA route)"):
+    sc = Scene()
+    add_duplex(sc, "cdna", cdna_top(), label)
+    return sc
+
+
+def feature_scene(label="Amplified feature-barcode DNA from the supernatant"):
+    sc = Scene()
+    add_duplex(sc, "feature", feature_top(R2N_COPY + "AGCCCACGAG"), label)
+    return sc
+
+
+def i5_primer():
+    return Construct([seg("P5", il.P5, "p5"),
+                      seg("TT/TN i5", "N" * 10, "cbc", placeholder=True, feature=I5),
+                      seg("Partial Read 1", "ACACTCTTTCCCTACACGACGCTC", "r1")], name="i5 primer")
+
+
+def i7_primer(family):
+    arm = {"TT": "GTGACTGGAGTTCAGACGTGT", "TN": "GTCTCGTGGGCTCGG"}[family]
+    return Construct([seg("P7", il.P7, "p7"),
+                      seg(family + " i7", "N" * 10, "cbc", placeholder=True, feature=I7),
+                      seg("Partial Read 2" + ("N" if family == "TN" else ""), arm, "r2")],
+                     name="i7 primer")
+
+
+def gex_library():
+    return Construct([
+        seg("P5", il.P5, "p5"), seg("i5", "J" * 10, "cbc", placeholder=True, feature=I5),
+        seg("Read 1 arm", il.TRUSEQ_READ1, "r1"),
+        seg("cell barcode", "B" * 16, "cbc", placeholder=True, feature=CELL_BARCODE),
+        seg("UMI", "U" * 10, "umi", placeholder=True, feature=UMI),
+        seg("switch spacer", TSO_SPACER, "tso"), seg("GGG", "GGG", "tso"),
+        seg("5-prime cDNA insert", "X" * 38, placeholder=True), seg("dA junction", "A"),
+        seg("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
+        seg("i7 reverse complement", "I" * 10, "cbc", placeholder=True, feature=I7),
+        seg("P7 reverse complement", il.P7_RC, "p7")], name="PhoTag GEX library")
+
+
+def protein_library():
+    return Construct([
+        seg("P5", il.P5, "p5"), seg("i5", "J" * 10, "cbc", placeholder=True, feature=I5),
+        seg("Read 1 arm", il.TRUSEQ_READ1, "r1"),
+        seg("cell barcode", "B" * 16, "cbc", placeholder=True, feature=CELL_BARCODE),
+        seg("UMI", "U" * 10, "umi", placeholder=True, feature=UMI),
+        seg("switch spacer", TSO_SPACER, "tso"), seg("GGG", "GGG", "tso"),
+        seg("barcode flank N9 copy", "N" * 9, placeholder=True),
+        seg("streptavidin barcode copy", "F" * 15, "cbc", placeholder=True, feature=FEATURE_BARCODE),
+        seg("barcode flank N10 copy", "N" * 10, placeholder=True),
+        seg("Nextera Read 2N / Index 1 arm", nx.INDEX1_PRIMER, "r2"),
+        seg("i7 reverse complement", "I" * 10, "cbc", placeholder=True, feature=I7),
+        seg("P7 reverse complement", il.P7_RC, "p7")], name="PhoTag protein feature library")
+
+
+def stained_scene():
+    sc = Scene()
+    sc.strand("biotinylated protein", [role("biotin-labelled PBMC surface protein bound by streptavidin")],
+              label="Labelled cell surface")
+    sc.strand("streptavidin oligo", feature_oligo(), label="TotalSeq-C oligo carried by the streptavidin",
+              mod5="5′ amine linker")
+    return sc
+
+
+def adaptor_scene():
+    sc = Scene()
+    sc.strand("long oligo", [seg("Partial Read 2 adaptor strand", ADAPTOR_LONG, "r2")],
+              label="Read 2 adaptor strand")
+    sc.anneal("short oligo", [seg("adaptor stem complement", ADAPTOR_SHORT[:-1], "r2"),
+                              seg("adaptor 3' T", ADAPTOR_SHORT[-1], "r2")], to="long oligo",
+              pair=("adaptor stem complement", "Partial Read 2 adaptor strand"),
+              label="Short adaptor strand")
+    sc.ligation_end("short oligo", "adaptor 3' T", kind="cohesive", polarity="3-prime",
+                    owner="adapter", text="3′-T overhang")
+    return sc
+
+
+def ligated_scene(tailed):
+    top = list(tailed.strands["top"].segs)
+    bottom = list(tailed.strands["bottom"].segs)
+    sc = Scene()
+    sc.strand("top", [*top, seg("Partial Read 2 adaptor strand", ADAPTOR_LONG, "r2")],
+              label="Read 2 adaptor on the barcode-distal end")
+    role_tokens = tuple(s.name for s in bottom if s.is_role_token())
+    sc.anneal("bottom", [seg("adaptor stem complement", ADAPTOR_SHORT[:-1], "r2"),
+                         seg("adaptor 3' T", ADAPTOR_SHORT[-1], "r2"), *bottom], to="top",
+              pair=(bottom[-2].name, top[0].name), unpaired=role_tokens)
+    sc.junction("top", top[-1].name, "Partial Read 2 adaptor strand", "ligation")
+    sc.junction("bottom", "adaptor 3' T", bottom[0].name, "ligation")
+    return sc, Construct([*top, seg("Partial Read 2 adaptor strand", ADAPTOR_LONG, "r2")],
+                         name="adaptor-ligated cDNA fragment")
+
+
+def cleanup(graph, substrate, step_id, label, kept_id, kept_label, waste_label, *, state=None):
+    beads = graph.input(step_id + "_beads", label, K.SELECTION)
+    kept = graph.product(kept_id, kept_label, K.MOLECULAR,
+                         state=substrate.state if state is None else state)
+    waste = graph.product(step_id + "_waste", waste_label, K.WASTE)
+    graph.react(step_id, label, S.CLEANUP, ((substrate, R.TEMPLATE), (beads, R.SELECTION)),
+                (kept, waste))
+    graph.discard(waste, "removed with the supernatant and ethanol washes")
+    return kept
+
+
+def double_sided(graph, substrate, step_id, label, kept_id, kept_label, *, kind=K.MOLECULAR, state=None):
+    first = graph.input(step_id + "_first_beads", "SPRIselect, first cut", K.SELECTION)
+    transferred = graph.product(step_id + "_supernatant", "Transferred first-cut supernatant",
+                                K.MOLECULAR, state=substrate.state)
+    large = graph.product(step_id + "_large", "First-cut beads left behind", K.WASTE)
+    graph.react(step_id + "_first", "Transfer the first-cut supernatant", S.SELECTION,
+                ((substrate, R.TEMPLATE), (first, R.SELECTION)), (transferred, large),
+                changes_molecule=False)
+    graph.discard(large, "Left behind during the first supernatant transfer.")
+    second = graph.input(step_id + "_beads", "SPRIselect, second cut", K.SELECTION)
+    kept = graph.product(kept_id, kept_label, kind, state=substrate.state if state is None else state)
+    small = graph.product(step_id + "_small", "Second-cut supernatant and washes", K.WASTE)
+    graph.react(step_id, label, S.SELECTION, ((transferred, R.TEMPLATE), (second, R.SELECTION)),
+                (kept, small), changes_molecule=False)
+    graph.discard(small, "Removed while the retained beads are washed and the DNA is eluted.")
+    return kept
 
 
 def protocol_graph():
-    graph = ProtocolGraph("PhoTag — deposited transcript library reference",
-                          authority=GEO + "; " + GUIDE)
-    cells = graph.input("sample", "Prepared donor 1 isotype cell sample", K.BIOLOGICAL, primary=True)
-    gel_bead = graph.input("gel_beads", "Barcoded 5′ v2 gel beads", K.OLIGO)
-    partition = graph.product("gems", "Cell and gel bead partitions", K.MOLECULAR)
-    other = graph.product("other_gems", "Other partitions, material outcome unassigned", K.MOLECULAR)
-    graph.react("partition", "Partition the prepared cell sample with the barcoded gel beads",
-                S.PARTITION, ((cells, R.TEMPLATE), (gel_bead, R.STRUCTURAL)), (partition, other))
-    from protocol_graph import Disposition, Terminal
-    graph.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, "Other partition fates remain open."))
-    poly_dt = graph.input("rt_primer", "Guide-reference poly(dT) RT primer", K.OLIGO,
-                          state=Construct([Segment("RT handle", RT_HANDLE),
-                                           Segment("Poly(dT)", "T" * 30),
-                                           Segment("VN anchor", "VN", placeholder=True)]), inferred=True)
-    enzyme = graph.input("rt_enzyme", "5′ v2 RT mix", K.CATALYST)
-    amplified_segments = (
-        Segment("Partial Read 1 handle", READ1_PARTIAL),
-        *identifier_regions(),
-        Segment("Template-switch-derived arm", TSO_COPY),
-        role("Selected transcript-derived interval"),
-        Segment("Opposite RT-primer handle", revcomp(RT_HANDLE)),
-    )
-    first = Scene()
-    first.strand("cDNA", [
-        *poly_dt.state.segments, *complement_segments(amplified_segments[:-1]),
-    ],
-                 label="Guide-reference first-strand cDNA, reverse orientation")
-    cdna = graph.product("first_cdna", "Template-switched cDNA preparation", K.MOLECULAR,
-                         state=first, inferred=True)
-    graph.react("rt", "INFERRED — reverse transcribe and template-switch onto the gel-bead oligo",
-                S.REVERSE_TRANSCRIPTION, ((partition, R.TEMPLATE), (gel_bead, R.STRUCTURAL),
-                                          (poly_dt, R.STRUCTURAL), (enzyme, R.CATALYST)), (cdna,))
-    silane = graph.input("silane", "Silane magnetic cleanup", K.SELECTION)
-    eluate = graph.product("cdna_eluate", "Recovered DNA for cDNA amplification", K.MOLECULAR,
-                           state=first, inferred=True)
-    waste = graph.product("silane_waste", "Removed emulsion and cleanup fractions", K.WASTE)
-    graph.react("recover_cdna", "Break the emulsion and recover cDNA with Silane",
-                S.CLEANUP, ((cdna, R.TEMPLATE), (silane, R.SELECTION)), (eluate, waste))
-    graph.discard(waste, "Source physical separation, with unresolved composition.")
-    primer_specs = (("forward", READ1_PARTIAL), ("reverse", RT_HANDLE[:21]))
-    primer_stock = graph.input("cdna_primer_stock", "Guide cDNA Primers stock (PN 2000089)",
-                               K.MOLECULAR, source=GUIDE, inferred=True)
-    primers = tuple(graph.product("cdna_" + key, "Guide cDNA " + key + " primer", K.OLIGO,
-                                  state=Construct([Segment(key, seq)]), inferred=True)
-                    for key, seq in primer_specs)
-    graph.react("cdna_primer_inventory", "INFERRED — identify primer roles in the guide stock",
-                S.GENERIC, ((primer_stock, R.TEMPLATE),), primers,
-                changes_molecule=False, source=GUIDE)
-    mix = graph.input("cdna_mix", "Guide Amp Mix stock", K.MOLECULAR, source=GUIDE, inferred=True)
-    polymerase = graph.product("cdna_mix_polymerase", "Polymerase from guide Amp Mix", K.CATALYST)
-    components = graph.product("cdna_mix_components", "Other constituents of guide Amp Mix", K.MOLECULAR)
-    graph.react("cdna_mix_inventory", "INFERRED — identify co-present guide Amp Mix contributions",
-                S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, components),
-                changes_molecule=False, source=GUIDE)
-    amplified_insert = Segment("Selected transcript-derived interval", "X" * 24,
-                               placeholder=True, inferred=True)
-    amplified_view = Scene()
-    amplified_view.strand("cDNA daughter", (*amplified_segments[:-2], amplified_insert,
-                                           amplified_segments[-1]),
-                          label="Guide-reference amplified cDNA")
-    opposite, = complement_segments((amplified_insert,))
-    amplified_view.anneal("cDNA complement", (opposite,), to="cDNA daughter",
-                          pair=(opposite.name, amplified_insert.name))
-    amplified = graph.product("amplified_cdna", "Amplified cDNA reference", K.MOLECULAR,
-                              state=amplified_view, inferred=True)
-    graph.react("amplify", "Amplify full-length cDNA", S.PCR,
-                ((eluate, R.TEMPLATE), (polymerase, R.CATALYST), (components, R.STRUCTURAL),
-                 *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
-                geometry=PCRGeometry.unavailable(eluate.state, reason="Actual native primer occupancy remains open."),
-                source=GUIDE + ", step 2.2")
-    cleanup_source = "10x CG000331 Rev E, §2.3, guide reference only"
-    beads = graph.input("cdna_cleanup_beads", "SPRIselect cleanup beads in the guide",
-                        K.SELECTION, source=cleanup_source, inferred=True)
-    recovered = graph.product("amplified_cdna_eluate", "Recovered amplified cDNA reference",
-                              K.MOLECULAR, state=amplified.state, inferred=True)
-    excluded = graph.product("cdna_cleanup_excluded", "Fractions excluded during guide cleanup",
-                             K.WASTE, inferred=True)
-    graph.react("cdna_cleanup", "INFERRED — recover amplified cDNA before GEX construction",
-                S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)),
-                (recovered, excluded), source=cleanup_source)
-    graph.discard(excluded, "Excluded by the guide's physical cleanup")
-    end_mix = graph.input("gex_reagents", "Rev E fragmentation, end repair and A-tailing mix",
-                          K.CATALYST)
-    fragment = Segment("Representative cDNA fragment interior", "X" * 24, placeholder=True,
-                       inferred=True)
-    retained_prefix = tuple(recovered.state.strands['cDNA daughter'].segs[:4])
-    conditional_core = (*retained_prefix, fragment)
-    tail_view = dA_tailed_scene(EndPreparedDuplex(conditional_core, five_prime_phosphates=(None, None),
-                                                  overhang_inferred=True))
-    tail_view.note('top', 'The selected cDNA fragment retains the existing cell barcode and UMI. '
-                          'The actual fragmentation and native endpoints remain open.')
-    processed = graph.product("gex_processed", "Fragmented and end-prepared cDNA reference",
-                              K.MOLECULAR, state=tail_view, inferred=True)
-    graph.react("gex_end_prep", "INFERRED — fragment and prepare cDNA ends in one reaction",
-                S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)),
-                (processed,), source=GUIDE + ", step 5.1")
+    g = ProtocolGraph(TITLE, authority=ARTICLE + "; " + GUIDE + "; " + FLEX_DOC)
+    paper, guide = [], []
 
-    def cleanup(key, label, material, source):
-        selection = graph.input(key + "_beads", "Guide SPRIselect beads", K.SELECTION)
-        kept = graph.product(key + "_kept", "Guide retained DNA fraction", K.MOLECULAR,
-                             state=material.state, inferred=True)
-        excluded = graph.product(key + "_excluded", "Guide nonretained fractions", K.WASTE,
-                                 inferred=True)
-        graph.react(key, label, S.CLEANUP,
-                    ((material, R.TEMPLATE), (selection, R.SELECTION)), (kept, excluded),
-                    source=source)
-        graph.discard(excluded, "Excluded by the guide's physical cleanup")
-        return kept
+    def mark(group, *ids):
+        group.extend(ids)
 
-    selected = cleanup("gex_size", "INFERRED — select end-prepared fragments by size",
-                       processed, GUIDE + ", step 5.2")
-    ligation_source = GUIDE + ", step 5.3"
-    adapter_view = Scene()
-    adapter_view.strand("GEX adapter stock", [role("Ordered adapter strands unassigned")])
-    adapter = graph.input("gex_adapter", "Guide Adaptor Oligos PN-2000094",
-                          K.ADAPTER, state=adapter_view, source=ligation_source)
-    ligase = graph.input("gex_ligase", "Guide DNA Ligase PN-220110/220131",
-                         K.CATALYST, source=ligation_source)
-    ligation_buffer = graph.input("gex_ligation_buffer", "Guide Ligation Buffer PN-2000092",
-                                  K.CONDITION, source=ligation_source)
-    ligated_view = Scene.duplex(conditional_core, label="INFERRED — adapter-ligated transcript DNA core")
-    ligated_view.note("top", "The guide identifies the adapter stock. Occupied junctions remain open.")
-    ligated = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
-                            K.MOLECULAR, state=ligated_view, inferred=True)
-    graph.react("gex_finish", "INFERRED — ligate the GEX adapters", S.LIGATION,
-                ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
-                 (ligation_buffer, R.CONDITION)), (ligated,), source=ligation_source,
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The guide-derived dA-tailed prep enters ligation. Study-specific adapter "
-                    "ends and occupied junctions remain open.", selected.state, adapter.state))
-    adapted = cleanup("gex_post_ligation", "INFERRED — clean up the adapter ligation",
-                      ligated, GUIDE + ", step 5.4")
-    graph.declare_reviewed_scope((
-        primer_stock.id, "cdna_primer_inventory", mix.id, "cdna_mix_inventory", "amplify",
-        beads.id, "cdna_cleanup", end_mix.id, "gex_end_prep", "gex_size_beads", "gex_size",
-        adapter.id, ligase.id, ligation_buffer.id, "gex_finish", "gex_post_ligation_beads",
-        "gex_post_ligation",
-    ), GUIDE + "; guide reference only, PhoTag study revision unverified")
-    index_primers = []
-    for arm, outer, footprint in (
-        ("i5", P5, "ACACTCTTTCCCTACACGACGCTC"),
-        ("i7", P7, "GTGACTGGAGTTCAGACGTGT"),
-    ):
-        index_primers.append(graph.input(
-            arm + "_primer", "Rev E dual-index " + arm + " primer reference", K.OLIGO,
-            state=Construct([Segment("Outer arm", outer),
-                             Segment("Sample index", "N" * 10, placeholder=True,
-                                     feature=feature("photag." + arm, "sample_index", "unknown")),
-                             Segment("Partial sequencing handle", footprint)]), inferred=True))
-    index_mix = graph.input("index_mix", "Guide sample index PCR mix", K.CATALYST)
-    library = graph.product("library", "Indexed transcript library reference", K.LIBRARY,
-                            state=Construct([
-                                Segment("P5", P5),
-                                Segment("i5", "N" * 10, placeholder=True,
-                                        feature=feature("photag.i5", "sample_index", "unknown")),
-                                Segment("Read 1 site", TRUSEQ_READ1), *retained_prefix[1:],
-                                fragment,
-                                Segment("Read 2-side adapter", READ2_ARM),
-                                Segment("i7", "N" * 10, placeholder=True,
-                                        feature=feature("photag.i7", "sample_index", "unknown")),
-                                Segment("Opposite outer arm", "ATCTCGTATGCCGTCTTCTGCTTG"),
-                            ]), inferred=True)
-    graph.react("index_pcr", "INFERRED — index the adapted transcript library", S.PCR,
-                ((adapted, R.TEMPLATE), (index_mix, R.CATALYST),
-                 *((primer, R.STRUCTURAL) for primer in index_primers)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    adapted.state, reason="The Rev E primer orders describe the kit reference. "
-                    "The actual PhoTag precursor and index members remain unassigned."))
-    graph.sequence(library, SequencingPlan(
-        acquired_roles=("Read 1", "Index 1", "Index 2", "Read 2"),
+    # ---- photolabelling, enrichment and oligo staining (published Methods)
+    cells = g.input("cells", "Raji PD-L1 cells carrying PD-L1 VHH-Fc-RFT, mixed with donor PBMCs",
+                    K.BIOLOGICAL, primary=True,
+                    state=molecule("co-culture", (role("PBMC surface protein near the RFT-bound Raji cell"),)))
+    tyramide = g.input("biotin_tyramide", "Biotin tyramide", K.MOLECULAR)
+    light = g.input("light", "Visible-light irradiation in a photoreactor", K.CONDITION, source=METHODS)
+    labelled = g.product("labelled", "Cells with biotin on proteins near the photocatalyst", K.BIOLOGICAL,
+                         state=molecule("labelled surface", (role("biotin-tyramide adduct on a PBMC surface protein"),)))
+    g.react("photolabel", "Photocatalytic biotin-tyramide labelling of cell-surface proteins",
+            S.CHEMICAL_CONVERSION, ((cells, R.TEMPLATE), (tyramide, R.STRUCTURAL), (light, R.CONDITION)),
+            (labelled,), source=METHODS)
+    cd3 = g.input("cd3_beads", "Anti-CD3 microbeads on an MS column", K.SELECTION, source=METHODS)
+    enriched = g.product("enriched", "CD3-enriched, labelled T cells", K.BIOLOGICAL, state=labelled.state)
+    flow = g.product("cd3_flowthrough", "Flow-through (CD3-negative cells)", K.WASTE)
+    g.react("cd3_enrich", "Enrich CD3 T cells on a magnetic column", S.AFFINITY_CAPTURE,
+            ((labelled, R.TEMPLATE), (cd3, R.SELECTION)), (enriched, flow), source=METHODS)
+    g.discard(flow, "CD3-negative cells pass through the column")
+    fc_block = g.input("fc_block", "Human TruStain FcX Fc receptor block", K.CONDITION, source=METHODS)
+    strep = g.input("streptavidin_oligo", "TotalSeq-C streptavidin PE (BioLegend 405261)", K.OLIGO,
+                    state=Construct(feature_oligo(), name="TotalSeq-C oligo"), inferred=True,
+                    source=FLEX_DOC + "; the streptavidin reagent's own 15-nt barcode is not printed")
+    antibodies = g.input("antibody_oligos", "204 TotalSeq-C antibodies (custom order)", K.OLIGO,
+                         state=Construct(feature_oligo(), name="TotalSeq-C oligo"), inferred=True,
+                         source=FLEX_DOC + "; individual antibody barcodes are not printed")
+    stained = g.product("stained", "Cells whose biotin is bound by oligo-tagged streptavidin", K.BIOLOGICAL,
+                        state=stained_scene())
+    unbound = g.product("stain_wash", "Unbound antibody-oligo and streptavidin-oligo in the washes", K.WASTE)
+    g.react("stain", "Bind oligo-tagged streptavidin to the biotin label and oligo-tagged antibodies to their targets",
+            S.BINDING, ((enriched, R.TEMPLATE), (strep, R.STRUCTURAL), (antibodies, R.STRUCTURAL),
+                        (fc_block, R.CONDITION)), (stained, unbound), source=METHODS)
+    g.discard(unbound, "removed in the three washes")
+    mark(paper, "cells", "biotin_tyramide", "light", "photolabel", "cd3_beads", "cd3_enrich",
+         "fc_block", "streptavidin_oligo", "antibody_oligos", "stain")
+
+    # ---- 10x GEM generation and RT (CG000330 Rev A step 1)
+    gel_bead = g.input("gel_beads", "Barcoded 5' v2 gel beads", K.OLIGO,
+                       state=Construct(bead_oligo(), name="gel bead primer"), source=GUIDE_LOC)
+    gems = g.product("gems", "Cell and gel bead partitions", K.MOLECULAR, state=stained.state)
+    other = g.product("other_gems", "Empty, multiplet or unresolved partitions", K.WASTE)
+    g.react("partition", "Partition single cells with barcoded gel beads", S.PARTITION,
+            ((stained, R.TEMPLATE), (gel_bead, R.STRUCTURAL)), (gems, other), changes_molecule=False,
+            source=GUIDE + ", step 1")
+    g.discard(other, "does not retain a resolvable single-cell barcode")
+    rt_oligo = g.input("rt_primer", "Poly-dT RT Primer PN-2000007", K.OLIGO,
+                       state=Construct(rt_primer(), name="RT primer"), source=GUIDE_LOC)
+    rt_enzyme = g.input("rt_enzyme", "5' v2 RT reagents", K.CATALYST, source=GUIDE + ", step 1.5")
+    pool = g.product("gem_rt_pool", "GEM-RT products: first-strand cDNA and feature-barcode DNA",
+                     K.MOLECULAR, state=pooled_rt_scene())
+    g.react("gem_rt", "Reverse-transcribe mRNA, template-switch, and extend bead and TotalSeq-C oligos "
+            "on each other through the capture sequence", S.REVERSE_TRANSCRIPTION,
+            ((gems, R.TEMPLATE), (rt_oligo, R.STRUCTURAL), (rt_enzyme, R.CATALYST)), (pool,),
+            source=GUIDE_LOC + ", Protocol Step 1.5")
+    mark(guide, "gel_beads", "partition", "rt_primer", "rt_enzyme", "gem_rt")
+
+    silane = g.input("silane", "Recovery Agent and Dynabeads MyOne SILANE", K.SELECTION, source=GUIDE + ", step 2.1")
+    eluate = g.product("rt_eluate", "Recovered post-GEM-RT DNA", K.MOLECULAR, state=pool.state)
+    oil = g.product("recovery_oil", "Partitioning oil and bead supernatant", K.WASTE)
+    g.react("recover", "Break the emulsion and recover DNA on Silane beads", S.CLEANUP,
+            ((pool, R.TEMPLATE), (silane, R.SELECTION)), (eluate, oil), source=GUIDE + ", step 2.1")
+    g.discard(oil, "aspirated oil phase and Silane supernatant")
+    mark(guide, "silane", "recover")
+
+    # ---- cDNA amplification with Feature cDNA Primers 4
+    stock = g.input("cdna_primer_stock", "Feature cDNA Primers 4 PN-2000277", K.MOLECULAR, source=GUIDE_LOC)
+    fwd = g.product("cdna_forward", "Partial Read 1 forward primer", K.OLIGO,
+                    state=Construct([seg("Partial Read 1 primer", READ1_PARTIAL, "r1")], name="forward"),
+                    source=GUIDE_LOC)
+    rev = g.product("cdna_reverse", "Non-poly(dT) reverse primer (mRNA route)", K.OLIGO,
+                    state=Construct([seg("Non-poly(dT) primer", CDNA_REVERSE, "tso")], name="reverse"),
+                    source=GUIDE_LOC)
+    frev = g.product("feature_reverse", "Read 2N reverse primer (feature route)", K.OLIGO,
+                     state=Construct([seg("Read 2N primer", FEATURE_REVERSE, "r2")], name="feature reverse"),
+                     source=GUIDE_LOC)
+    g.react("primer_inventory", "Identify the three primers in Feature cDNA Primers 4", S.GENERIC,
+            ((stock, R.TEMPLATE),), (fwd, rev, frev), changes_molecule=False, source=GUIDE_LOC)
+    amp_stock = g.input("amp_mix_stock", "Amp Mix PN-2000047/2000103", K.MOLECULAR, source=GUIDE + ", step 2.2")
+    pol = g.product("amp_polymerase", "Polymerase in the Amp Mix", K.CATALYST)
+    amp_other = g.product("amp_other", "Other constituents of the Amp Mix", K.MOLECULAR)
+    g.react("amp_inventory", "Identify co-present Amp Mix contributions", S.GENERIC,
+            ((amp_stock, R.TEMPLATE),), (pol, amp_other), changes_molecule=False, source=GUIDE + ", step 2.2")
+    cycles = g.input("amp_programme", "cDNA PCR programme, cycles by target cell recovery", K.CONDITION,
+                     source=GUIDE + ", step 2.2")
+    amplified = g.product("amplified_pool", "Amplified cDNA and feature-barcode DNA", K.MOLECULAR,
+                          state=pooled_amplified_scene())
+    contacts = StrandPCRGeometry(
+        eluate.state,
+        (PCRStrandContact("cDNA first strand", fwd.id, fwd.state, len(READ1_PARTIAL)),
+         PCRStrandContact("feature bottom", fwd.id, fwd.state, len(READ1_PARTIAL)),
+         PCRStrandContact("feature top", frev.id, frev.state, 10)),
+        "CG000330 Rev A Appendix, Protocol Step 2.2: the partial Read 1 primer pairs to the copied bead end of both products; "
+        "the Read 2N primer overlaps the last 10 bases of the Nextera Read 2N copy. The non-poly(dT) "
+        "reverse primer pairs to the RT-primer handle on the completed first copy of the mRNA route.",
+        template_id=eluate.id)
+    g.react("amplify", "Amplify cDNA and feature-barcode DNA together", S.PCR,
+            ((eluate, R.TEMPLATE), (fwd, R.STRUCTURAL), (rev, R.STRUCTURAL), (frev, R.STRUCTURAL),
+             (pol, R.CATALYST), (amp_other, R.STRUCTURAL), (cycles, R.CONDITION)), (amplified,),
+            geometry=contacts, source=GUIDE_LOC + ", Protocol Step 2.2")
+    mark(guide, "cdna_primer_stock", "primer_inventory", "amp_mix_stock", "amp_inventory", "amp_programme",
+         "amplify")
+
+    # ---- 0.6X SPRIselect size separation
+    spri1 = g.input("size_split_beads", "SPRIselect 0.6X", K.SELECTION, source=GUIDE + ", step 2.3")
+    pellet = g.product("gex_cdna", "Beads-bound amplified cDNA (pellet), eluted", K.MOLECULAR,
+                       state=gex_cdna_scene())
+    supernatant = g.product("feature_super", "Transferred supernatant with feature-barcode DNA",
+                            K.MOLECULAR, state=feature_scene())
+    g.react("size_split", "Separate large cDNA (pellet) from short feature-barcode DNA (supernatant)",
+            S.SELECTION, ((amplified, R.TEMPLATE), (spri1, R.SELECTION)), (pellet, supernatant),
+            source=GUIDE + ", step 2.3")
+    mark(guide, "size_split_beads", "size_split")
+
+    # ---- GEX library (steps 5.1-5.6)
+    gsrc = GUIDE + ", step 5"
+    fragmentation = g.input("fragmentase", "Fragmentation Mix", K.CATALYST, source=gsrc)
+    frag_condition = g.input("fragmentation_program", "Fragmentation, end repair and A-tailing temperature programme",
+                             K.CONDITION, source=gsrc)
+    fragments = g.product("fragments", "Fragmented cDNA", K.MOLECULAR, state=pellet.state)
+    g.react("fragment", "Fragment the cDNA", S.FRAGMENTATION,
+            ((pellet, R.TEMPLATE), (fragmentation, R.CATALYST), (frag_condition, R.CONDITION)),
+            (fragments,), source=gsrc + ".1")
+    fragment = seg("cDNA fragment", "XXXX", placeholder=True,
+                   note="Representative 5′ transcript region; sequence and length unassigned")
+    insert = Construct([*dna_bead_end(), fragment])
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(
+        insert, five_prime_phosphates=(None, None), three_prime_overhang="A", overhang_inferred=True),
+        label="Selected A-tailed GEX cDNA (barcode-bearing fragment)")
+    tailed_view.note("top", "The guide leaves both 5′ terminal groups unassigned.")
+    tailed = g.product("tailed", "End-repaired A-tailed cDNA", K.MOLECULAR, state=tailed_view)
+    g.react("end_prep", "End-repair and A-tail the fragments", S.END_REPAIR,
+            ((fragments, R.TEMPLATE), (fragmentation, R.CATALYST), (frag_condition, R.CONDITION)),
+            (tailed,), source=gsrc + ".1")
+    sized = double_sided(g, tailed, "fragment_size_selection", "Recover end-prepared cDNA from the second bead cut",
+                         "sized_fragments", "Size-selected A-tailed fragments")
+    adapter_in = g.input("adapter_oligos", "Adaptor Oligos PN-2000094", K.ADAPTER, state=adaptor_scene(),
+                         source=GUIDE_LOC + ", Protocol Step 5.3")
+    ligase = g.input("ligase", "DNA Ligase PN-220110/220131", K.CATALYST, source=gsrc + ".3")
+    lig_buffer = g.input("ligation_buffer", "Ligation Buffer PN-2000092", K.CONDITION, source=gsrc + ".3")
+    joined, linked = ligated_scene(sized.state)
+    adapted = g.product("adapted", "Adapter-ligated cDNA", K.MOLECULAR, state=joined)
+    g.react("ligate", "Ligate the Read 2 adaptor to the A-tailed fragments", S.LIGATION,
+            ((sized, R.TEMPLATE), (adapter_in, R.STRUCTURAL), (ligase, R.CATALYST), (lig_buffer, R.CONDITION)),
+            (adapted,), geometry=AdapterLigationGeometry.known(
+                "cohesive", sized.state, adapter_in.state,
+                statement="CG000330 Rev A Appendix, Protocol Step 5.3 prints the Adaptor (Read 2) strands 5'-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3' "
+                          "paired with 3'-TCTAGCCTTCTCG-5'; the fragments are A-tailed at step 5.1."),
+            source=GUIDE_LOC + ", Protocol Step 5.3")
+    ligated = cleanup(g, adapted, "ligation_cleanup", "SPRIselect post-ligation cleanup", "ligated",
+                      "Purified adapter-ligated cDNA", "Unligated adaptor and ligation reagents")
+    tt_i5, tt_i7 = i5_primer(), i7_primer("TT")
+    tt_stock = g.input("tt_stock", "One well of Dual Index Plate TT Set A (PN-3000431)", K.MOLECULAR,
+                       source=GUIDE + ", step 5.5")
+    tt_f = g.product("tt_forward", "TT Set A i5 primer", K.OLIGO, state=tt_i5, source=GUIDE_LOC + ", Protocol Step 5.5")
+    tt_r = g.product("tt_reverse", "TT Set A i7 primer", K.OLIGO, state=tt_i7, source=GUIDE_LOC + ", Protocol Step 5.5")
+    g.react("tt_inventory", "Identify the two primers in one TT Set A well", S.GENERIC,
+            ((tt_stock, R.TEMPLATE),), (tt_f, tt_r), changes_molecule=False, source=GUIDE + ", step 5.5")
+    gex_amp = g.input("gex_amp_mix", "Amp Mix PN-2000047/2000103 for GEX index PCR", K.CATALYST, source=gsrc + ".5")
+    gex_cycles = g.input("gex_index_programme", "GEX sample-index PCR programme, cycles by cDNA input",
+                         K.CONDITION, source=gsrc + ".5")
+    indexed = g.product("gex_indexed", "Sample-indexed GEX PCR product", K.LIBRARY, state=gex_library())
+    g.react("gex_index_pcr", "Select the barcode-bearing end and add sample indexes", S.PCR,
+            ((ligated, R.TEMPLATE), (tt_f, R.STRUCTURAL), (tt_r, R.STRUCTURAL), (gex_amp, R.CATALYST),
+             (gex_cycles, R.CONDITION)), (indexed,),
+            geometry=PCRGeometry.exact(
+                linked, PCRPrimer(tt_i5.name, tt_i5.top(), anneal_nt=13),
+                PCRPrimer(tt_i7.name, tt_i7.top(), anneal_nt=21),
+                statement="CG000330 Rev A Appendix, Protocol Step 5.5 and 6.1 print both TT Set A primer families; the selected well supplies "
+                          "the ten-base index values."), source=GUIDE_LOC + ", Protocol Step 5.5")
+    gex_lib = double_sided(g, indexed, "gex_library_selection", "Recover the indexed GEX library from the second bead cut",
+                           "gex_library", "Dual-index GEX library", kind=K.LIBRARY, state=gex_library())
+    mark(guide, "fragmentase", "fragmentation_program", "fragment", "end_prep", "adapter_oligos", "ligase",
+         "ligation_buffer", "ligate", "tt_stock", "tt_inventory", "gex_amp_mix", "gex_index_programme",
+         "gex_index_pcr")
+
+    # ---- cell surface protein / feature library (step 6)
+    psrc = GUIDE + ", step 6"
+    spri2 = g.input("feature_cleanup_beads", "SPRIselect 2.0X on the transferred supernatant", K.SELECTION,
+                    source=GUIDE + ", step 2.3B")
+    feature_clean = g.product("feature_cleaned", "Purified feature-barcode DNA", K.MOLECULAR, state=feature_scene())
+    feature_waste = g.product("feature_cleanup_waste", "Supernatant and ethanol washes", K.WASTE)
+    g.react("feature_cleanup", "Clean up the transferred supernatant", S.CLEANUP,
+            ((supernatant, R.TEMPLATE), (spri2, R.SELECTION)), (feature_clean, feature_waste),
+            source=GUIDE + ", step 2.3B")
+    g.discard(feature_waste, "removed with the supernatant and ethanol washes")
+    pcr_aliquot = g.product("feature_pcr_input", "Aliquot of purified feature-barcode DNA for index PCR",
+                            K.MOLECULAR, state=feature_clean.state)
+    feature_reserve = g.product("feature_reserve", "Remaining feature-barcode DNA", K.MOLECULAR,
+                                state=feature_clean.state)
+    g.react("feature_allocate", "Reserve part of the purified feature-barcode DNA for index PCR", S.SPLIT,
+            ((feature_clean, R.TEMPLATE),), (pcr_aliquot, feature_reserve), changes_molecule=False, source=psrc + ".1")
+    g.mark_terminal(Terminal(feature_reserve.id, Disposition.STORED,
+                             "The guide stores the rest for additional protein libraries."))
+    tn_i5, tn_i7 = i5_primer(), i7_primer("TN")
+    tn_stock = g.input("tn_stock", "One well of Dual Index Plate TN Set A (PN-3000510)", K.MOLECULAR, source=psrc + ".1")
+    tn_f = g.product("tn_forward", "TN Set A i5 primer", K.OLIGO, state=tn_i5, source=GUIDE_LOC + ", Protocol Step 6.1")
+    tn_r = g.product("tn_reverse", "TN Set A i7 primer", K.OLIGO, state=tn_i7, source=GUIDE_LOC + ", Protocol Step 6.1")
+    g.react("tn_inventory", "Identify the two primers in one TN Set A well", S.GENERIC,
+            ((tn_stock, R.TEMPLATE),), (tn_f, tn_r), changes_molecule=False, source=psrc + ".1")
+    p_amp = g.input("protein_amp_mix", "Amp Mix PN-2000047 for protein index PCR", K.CATALYST, source=psrc + ".1")
+    p_cycles = g.input("protein_index_programme", "Protein sample-index PCR programme", K.CONDITION, source=psrc + ".1")
+    feature_template = Construct(feature_top(R2N_COPY + "AGCCCACGAG"), name="feature-barcode DNA")
+    p_indexed = g.product("protein_indexed", "Sample-indexed protein feature PCR product", K.LIBRARY,
+                          state=protein_library())
+    g.react("protein_index_pcr", "Add P5, P7 and the Nextera Read 2N site with sample indexes in one PCR", S.PCR,
+            ((pcr_aliquot, R.TEMPLATE), (tn_f, R.STRUCTURAL), (tn_r, R.STRUCTURAL), (p_amp, R.CATALYST),
+             (p_cycles, R.CONDITION)), (p_indexed,),
+            geometry=PCRGeometry.exact(
+                feature_template, PCRPrimer(tn_i5.name, tn_i5.top(), anneal_nt=13),
+                PCRPrimer(tn_i7.name, tn_i7.top(), anneal_nt=13),
+                statement="CG000330 Rev A Appendix, Protocol Step 5.5 and 6.1 print both TN Set A primer families; the selected well supplies "
+                          "the ten-base index values."), source=GUIDE_LOC + ", Protocol Step 6.1")
+    spri3 = g.input("protein_size_beads", "SPRIselect 1.2X", K.SELECTION, source=psrc + ".2")
+    protein_lib = g.product("protein_library", "Dual-index cell surface protein feature library", K.LIBRARY,
+                            state=protein_library())
+    protein_waste = g.product("protein_size_waste", "Supernatant and ethanol washes", K.WASTE)
+    g.react("protein_size_selection", "Recover the library on 1.2X SPRIselect beads", S.CLEANUP,
+            ((p_indexed, R.TEMPLATE), (spri3, R.SELECTION)), (protein_lib, protein_waste), source=psrc + ".2")
+    g.discard(protein_waste, "removed with the supernatant and ethanol washes")
+    mark(guide, "feature_cleanup_beads", "feature_cleanup", "feature_allocate", "tn_stock", "tn_inventory",
+         "protein_amp_mix", "protein_index_programme", "protein_index_pcr", "protein_size_beads",
+         "protein_size_selection")
+
+    g.sequence(gex_lib, SequencingPlan(
+        library=gex_library(), primers=GEX_PRIMERS, acquired_roles=tuple(p.role for p in GEX_PRIMERS),
+        read_lengths=READ_LENGTHS, read_uses=READ_USES, read_length_basis="recommended",
         deposited_reads=(TRANSCRIPT_ARCHIVE,),
-        limitation="GSM6244176 names NovaSeq 6000 and gives the RNA processing mask "
-                   "26/10/10/90. Exact instrument settings and index members remain open."))
-    graph.add_source_item(SourceItem(
-        "defining_methods", "Original PhoTag library Methods and protein preparation",
-        "Exact historical guide revision, protein oligos, study exceptions and the complete "
-        "physical library route remain unverified."))
-    return graph
+        limitation="CG000330 Rev A step 7 recommends 26/10/10/90. The GEO record GSM6244176 reports the same "
+                   "processing mask on a NovaSeq 6000; the archive stores fixed fields without assigning roles."))
+    g.sequence(protein_lib, SequencingPlan(
+        library=protein_library(), primers=PROTEIN_PRIMERS, acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),
+        read_lengths=READ_LENGTHS, read_uses=READ_USES, read_length_basis="recommended",
+        deposited_reads=(PROTEIN_ARCHIVE,),
+        limitation="CG000330 Rev A step 7 uses TruSeq Read 1 and Nextera Read 2 for this library. "
+                   "GSM6244191 reports a 25-base Read 2 processing field; the archive stores fixed fields "
+                   "without assigning roles."))
+
+    # ---- scope declarations
+    g.declare_reviewed_scope(paper, METHODS + " (read 2026-12-21); TotalSeq-C structure from " + FLEX_DOC)
+    guide_ids = list(dict.fromkeys(guide + [
+        "fragment_size_selection_first_beads", "fragment_size_selection_first", "fragment_size_selection_beads",
+        "fragment_size_selection", "ligation_cleanup_beads", "ligation_cleanup",
+        "gex_library_selection_first_beads", "gex_library_selection_first", "gex_library_selection_beads",
+        "gex_library_selection", "gex_library"]))
+    g.declare_reviewed_scope(guide_ids, GUIDE + "; vendor chemistry, exact revision not required")
+
+    # ---- remaining source items
+    g.add_source_item(SourceItem(
+        "separate_experiments", "TCR and bulk RNA-seq experiments of the same article",
+        "The Methods describe single-cell TCR sequencing (10x V(D)J with TotalSeq-C, HiSeq 2500 150 x 150) of "
+        "MHC-multimer-sorted CD8 T cells and bulk RNA-seq (Q2 Solutions, TruSeq stranded mRNA, HiSeq 2500 PE50) "
+        "of sorted Jurkat cells. Neither discloses an oligo or a modification of the vendor kit."))
+    g.cover_source_item(SourceCoverage(
+        "separate_experiments", "excluded",
+        reason="Separate experiments in the same article, run with unmodified vendor kits and no printed oligos; "
+               "the PhoTag single-cell multiomics route modelled here is the labelling-to-library route."))
+    g.add_source_item(SourceItem(
+        "defining_methods", "PhoTag multiomics route from photocatalytic labeling to the streptavidin/protein feature library",
+        METHODS + "."))
+    g.cover_source_item(SourceCoverage("defining_methods", "modelled", "protein_library"))
+    g.add_source_item(SourceItem(
+        "streptavidin_barcode", "Barcode of the TotalSeq-C streptavidin reagent",
+        "BioLegend 405261 barcode sequence is not printed in the article, the 10x guides or an on-disk datasheet."))
+    g.cover_source_item(SourceCoverage("streptavidin_barcode", "modelled", "streptavidin_oligo"))
+    g.annotate(SourceDiscrepancy(
+        "protein_index_pcr", "The printed i5 primer lacks four bases that its printed PCR product contains",
+        (SourceClaim("CG000330 Rev A, Appendix Protocol Step 5.5 and 6.1 primer lines",
+                     "Forward primer 5'-AATGATACGGCGACCACCGAGATCT-N10-ACACTCTTTCCCTACACGACGCTC-3'."),
+         SourceClaim("CG000330 Rev A, same appendix steps, Sample Index PCR Product",
+                     "Product begins 5'-AATGATACGGCGACCACCGAGATCTACAC-N10-ACACTCTTTCCC...-3'.")),
+        "The model draws the primer with the 29-base P5 end, matching the printed product and the standard Illumina P5.",
+        "Both lines are 10x's own appendix; the printed primer line appears truncated.",
+        "The exact order of the plate oligos was not checked beyond these two lines.",
+        slot=AnnotationSlot.SEQUENCING))
+    g.annotate(SourceDiscrepancy(
+        "ligate", "Adaptor Oligos carry two part numbers in the same guide",
+        (SourceClaim("CG000330 Rev A, Step 5.0 Get Started table and Step 5.3 Adaptor Ligation Mix table", "Adaptor Oligos PN-2000094."),
+         SourceClaim("CG000330 Rev A, Appendix Protocol Step 5.3", "Adaptor (Read 2) PN-220026.")),
+        "The model names the step-table part, PN-2000094, and draws the strands printed in the appendix.",
+        "Both are in 10x's own guide.", "Which part number is correct for the study lot is not established.",
+        slot=AnnotationSlot.SEQUENCING))
+    return g
 
 
 def render_page():
-    from page import head
-    from protocol_views import deposited_read_layouts
-    from seqprimers import read_spec, read_spec_table
+    import html
+    from page import head, info
+    from protocol_views import SequencingReadout, deposited_read_layouts, render_annotations
 
-    graph = protocol_graph()
-    title = "PhoTag transcript library"
-    start = graph.materials['first_cdna']
-    retained = Workflow(MolecularState('Template-switched 5′ v2 cDNA', tuple(start.state.rows())),
-                        track_graph=False)
-    for key, action, caption in (
-        ('amplified_cdna', 'Amplify the recovered barcoded cDNA',
-         'The guide reference keeps the 16-base cell barcode and 10-base UMI together on the cDNA.'),
-        ('gex_processed', 'Prepare the ends of the selected transcript fragment',
-         'This inferred fragment keeps its original barcode and UMI after fragmentation and end preparation.'),
-        ('gex_adapted', 'Ligate the gene-expression adapters',
-         'The selected DNA core retains both identifiers. Exact adapter orders and occupied contacts remain open.'),
-        ('library', 'Add the two library indexes',
-         'The guide reference places separate i7 and i5 sample indexes on the selected transcript product. '
-         'The actual historical index members remain unassigned.'),
-    ):
-        state = graph.materials[key].state
-        if isinstance(state, Construct):
-            state = Scene.duplex(list(state), label='Conditional 5′ gene-expression library')
-        retained.react(action, state.rows(), name=action, note=caption)
-    return "\n".join((
-        head(title), '<main class="wrap"><h1>' + title + '</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<p>The donor 1 isotype transcript library ties RNA-derived sequence to single cells. '
-        'This preparation starts with the 5′ v2 guide-reference cDNA.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        read_spec_table((
-            read_spec('Read 1', TRANSCRIPT_MASK['Read 1'], '16-base cell barcode and 10-base molecular UMI', 'extract'),
-            read_spec('Read 2', TRANSCRIPT_MASK['Read 2'], 'Transcript-derived gene-expression sequence', 'include'),
-            read_spec('Index 1 (i7)', TRANSCRIPT_MASK['Index 1 (i7)'], 'Sample index', 'demultiplex'),
-            read_spec('Index 2 (i5)', TRANSCRIPT_MASK['Index 2 (i5)'], 'Second sample index', 'demultiplex'),
-        ), 'Reported processing mask for transcript sample GSM6244176. Instrument cycles and study-specific index orders remain open.'),
-        '<p>The matched protein library has its own antibody-oligo readout and a reported '
-        '25-base Read 2 processing field. Its preparation remains separate from the transcript cDNA shown here.</p>',
-        '<h2>From the barcoded cDNA to the transcript library</h2>',
-        workflow_panel(retained),
-        '<details><summary>Full retained 5′ v2 transcript-library reference</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, "library")), '</details>',
+    g = protocol_graph()
+    complete = ' data-protocol-complete="true"' if g.publishable else ""
+    gex = SequencingReadout("gex_library", caption="Gene expression library")
+    prot = SequencingReadout("protein_library", caption="Cell surface protein feature library (streptavidin and antibody oligos)")
+    parts = [
+        head(TITLE), '<main class="wrap"' + complete + '><h1>' + html.escape(TITLE) + '</h1>',
+        '<p><a href="' + NOTES + '">Research notes</a> · <a href="#sequencing-readout">Jump to the sequencing readout</a></p>',
+        info('<a href="' + ARTICLE + '">Defining article</a>; published Methods, PhoTag on Raji PD-L1-PBMC cocultures and '
+             'Single-cell multiomics sequencing. 10x chemistry from ' + html.escape(GUIDE) +
+             '; TotalSeq-C structure from ' + html.escape(FLEX_DOC) + '.'),
+        '<p>PhoTag marks cells that touch a photocatalyst-bearing cell by biotinylating nearby surface proteins. '
+        'In the single-cell readout the biotin is bound by oligo-tagged streptavidin, so each cell\'s biotin label '
+        'becomes a streptavidin-barcode count in the cell surface protein library, next to its transcript library.</p>',
+        info('INFERRED — the streptavidin reagent\'s own 15-base barcode is not printed in the article or in the 10x '
+             'guides and is drawn as a placeholder. The 5\' v2 chemistry is standard 10x chemistry from the guide that '
+             'names this assay.'),
+        '<h2>From photolabelled cells to the transcript library</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, "gex_library")),
+        '<h2>From the size-separated supernatant to the protein feature library</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, "protein_library", stop_steps={"size_split"})),
+        '<section id="sequencing-readout" class="sequencing-run">', '<h2>Sequencing readout</h2>',
+        '<h3>Gene expression library</h3>', gex.render_library(g),
+        '<h3>Cell surface protein feature library</h3>', prot.render_library(g),
+        render_annotations(g, AnnotationSlot.SEQUENCING), '</section>',
         '<details><summary>Matched donor 1 archive layouts</summary>',
-        deposited_read_layouts(graph.sequencing['library']),
-        '<p>The transcript runs SRR19660914 and SRR19660915 store the same four fixed fields. '
-        'The matched protein runs SRR19660884 and SRR19660885 store fields of 10, 10, 26 and 25 bases. '
-        'Both experiments name NovaSeq 6000. The archive orders these fields without assigning their '
-        'roles. The read and index labels in the open table come from the GEO processing record.</p>',
-        '</details>', '</main>',
-    ))
+        deposited_read_layouts(g.sequencing["gex_library"]), deposited_read_layouts(g.sequencing["protein_library"]),
+        '<p>Both experiments name NovaSeq 6000. The archive orders its stored fields without assigning their roles.</p>',
+        '</details>',
+        '<details><summary>Experiments of the article that are not drawn</summary>'
+        '<p>The same article reports single-cell TCR sequencing of MHC-multimer-sorted CD8 T cells (10x V(D)J with '
+        'TotalSeq-C, HiSeq 2500 150 x 150) and bulk RNA-seq of sorted Jurkat cells (Q2 Solutions, TruSeq stranded '
+        'mRNA kit, HiSeq 2500, 50 base paired-end). Both use unmodified vendor kits and print no oligo.</p></details>',
+        '</main>']
+    return "\n".join(parts)
 
 
 def selftest():
     from checks import Check
 
-    graph = protocol_graph()
-    check = Check()
-    check("Recovered first-strand DNA enters cDNA amplification",
-          graph.steps["amplify"].inputs[0].material, "cdna_eluate")
-    features = [(part.feature.role, len(part)) for part in graph.materials["library"].state.segments
-                if part.feature]
-    check("Selected transcript library retains the cell barcode and UMI",
-          features, [("sample_index", 10), ("cell_barcode", 16), ("umi", 10), ("sample_index", 10)])
-    selected_features = [part.feature.id for part in graph.materials['gex_adapted'].state.strands['top'].segs
-                         if part.feature]
-    check('The selected adapter-ligated cDNA keeps both capture identifiers',
-          selected_features, ['photag.cell_barcode', 'photag.umi'])
-    check("Transcript model remains private", graph.publishable, False)
-    check.report()
+    g = protocol_graph()
+    c = Check()
+    c("The graph is publishable", g.publishable, True)
+    c("TotalSeq-C capture sequence pairs with the bead TSO end", revcomp(CAPTURE), TSO_SPACER + "GGG")
+    c("Page carries the finished marker", 'data-protocol-complete="true"' in render_page(), True)
+    protein = g.materials["protein_library"].state
+    c("Protein library keeps the cell barcode, UMI and feature barcode",
+      [s.feature.role for s in protein if s.feature],
+      ["sample_index", "cell_barcode", "umi", "feature_barcode", "sample_index"])
+    c("Protein library Read 2N site equals the printed amplified end plus AC",
+      R2N_COPY + "AGCCCACGAG" + "AC", nx.INDEX1_PRIMER)
+    c.report()

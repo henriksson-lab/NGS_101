@@ -126,6 +126,15 @@ switch junction are inferred. The native input sequence and PCR aliquot
 volume remain open. The Results report the R10 library peak at
 171 bp by Bioanalyzer. Exact gel excision limits remain open.
 
+The open molecular route carries the representative PCR-derived ends
+through PureLink gel recovery, 5 nM dilution, alkaline strand separation
+and the final 11 pM dilution before MiSeq loading. The denatured strands
+retain the ends shown in the readout. The pooled control is a separate
+library. The Results report a 10% C39R contribution to R10 and leave the
+exact mixing stage open. The Bioanalyzer checks a separate aliquot;
+adapter and tail trimming occurs during read analysis.
+[Defining paper, Results, Deep Sequencing and Data Analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)
+
 The study's custom Read 1 primer is printed in Supplementary Figure S4,
 option 1. Its contact spans the copied switch interval of the candidate
 duplex assembled from the two printed PCR primers. The physical library

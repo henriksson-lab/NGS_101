@@ -65,7 +65,7 @@ Rev B's appendix (`CG000731_RevB.pdf.txt` lines 5060–5067) prints the same seq
   0.8X post-ligation cleanup with discarded fractions; fragmentation and end
   repair/A-tailing are one Fragmentation Mix; source temperatures and cycle ranges are
   in the step labels. The sequenced product is the size-selected library.
-- Still open: TSO B and Ligation Mix structures, physical TT index oligos and the
+- Still open: TSO B and the exact current Ligation Mix formulation (drawn as inferred PN-2000094), physical TT index oligos and the
   current-kit identity of PN-2000089 (catalog-linked only). Not inspected this pass:
   CG000396, CG000479, CG00053, CG000748, CG000791, Rev B body text.
 
@@ -73,16 +73,27 @@ CG000731 Rev A §3.1 carries 10 µl of the purified cDNA into one
 fragmentation, end-repair and A-tailing reaction. The remaining cDNA
 can be stored for additional libraries. The workflow now follows both
 physical fractions. Rev A and Rev B §§3.3–3.4 identify Ligation Mix
-PN-2001109 and the post-ligation cleanup. The pre-index-PCR view
-preserves the cDNA duplex interval while leaving adapter strands and
-sealed junction geometry unassigned.
+PN-2001109 and the post-ligation cleanup.
+
+🟡 Read 2 half adaptor (2026-12-20). CG000731 Rev A/B print no oligo for
+Ligation Mix PN-2001109. The predecessor CG000315 Rev F Appendix p. 62
+(Protocol Step 3.3) prints Adaptor Oligos PN-2000094 verbatim as
+5′-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC-3′ paired with 3′-TCTAGCCTTCTCG-5′
+(no modifications printed). The long strand is exactly the 33 bases that
+follow the dA junction in the CG000731 p. 80 final library, the short strand
+leaves a single 3′-T for the dA-tailed fragment of §3.1, and the same
+PN-2001109 mix is drawn with this adaptor on the GEM-X 5′ V(D)J v3 page. The
+model therefore draws this standard TruSeq-style half adaptor, marked
+inferred, in the ligation and the sealed product; identity with the current
+mix formulation and both 5′ terminal groups remain unstated. With the
+adaptor drawn, both TT Set A primer families now land on the ligated
+fragment (i5 13 nt on partial Read 1, i7 22 nt on the adaptor strand).
 
 The “Amplified cDNA Processing (dual index)” diagram in CG000731 Rev A
 p. 16 shows the barcode and UMI retained on the selected fragment. The
 diagram places the Read 2-side tract on the duplex before sample-index
 PCR. The workflow retains those identifiers during end preparation
-and adds an inferred TruSeq Read 2-side tract in the resulting duplex.
-The placeholder junction has unassigned length and chemistry.
+and adds the inferred half adaptor directly at the dA junction.
 
 CG000731 Rev A describes each TT Set A well as containing an i5 and
 an i7 oligo and specifies one selected well per sample in §3.5.
@@ -112,4 +123,4 @@ prints the P5–i5–partial Read 1 and P7–i7–partial Read 2 primer families
 same kit. The model uses those catalog-linked oligos with ten-base variable
 index windows. The [vendor well table](https://cdn.10xgenomics.com/raw/upload/v1655151897/support/in-line%20documents/Dual_Index_Kit_TT_Set_A.csv)
 assigns the sequences by well. No specific well is selected in this schematic.
-The native pre-PCR ligated substrate still leaves full landing geometry open.
+Both primer families land on the inferred adaptor-ligated fragment.

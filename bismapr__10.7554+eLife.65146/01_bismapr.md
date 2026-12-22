@@ -176,3 +176,27 @@ UDG in the indexed PCR mixture. This evidence leaves the native adapter
 revision, its opening mechanism and primer occupancy open.
 [Published BisMapR library Methods](https://elifesciences.org/articles/65146)
 [Enzymatics reagent-family product specification](https://www.qiagen.com/en-us/resources/download/protocols/uracil-cleavage-system-manual)
+
+## Standard NEBNext library and publication review (2026-12-20)
+
+The `pending_originals` hold covered the two cited MapR originals (2019 and
+2020, both already read; see above), the historical E7600 adapter and primer
+revision, and the UDG opening of the adapter. Under the 2026-12-20 rule, the
+NEBNext hairpin adapter and E7600 dual-index primers are standard vendor
+chemistry. They are now drawn from `lib/illumina.py` as 🟡 inferred:
+
+- 🟡 The hairpin adapter (`NEBNEXT_HAIRPIN`, its 3′ dT on the insert dA) seals
+  at both dA-tailed ends. The ligation, the >150 bp selection and the PCR
+  mixture now carry that closed molecule.
+- 🟡 UDG in the PCR mixture excises the loop dU and the dU second strand.
+  Opening the loop is necessary for PCR. The study names UDG alone rather than
+  USER, so the backbone break at the abasic site is drawn as an inference
+  (heat in the PCR). The opened arms equal the vendor's USER-opened arms.
+- 🟡 i7 (P7 + 8-nt window + Read 2 arm) spans the opened Read 2-side arm and
+  insert dA. i5 (P5 + 8-nt window + Read 1 arm) primes on the copy. The final
+  library is the standard NEBNext dual-indexed structure. Read 1 and Read 2 are
+  38 cycles each. The index cycles are not reported, so both index roles are
+  unassigned.
+
+The page now shows the workflow before the sequencing readout and carries the
+graph-completion marker.

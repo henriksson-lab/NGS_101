@@ -112,17 +112,24 @@ def rolony() -> Construct:
     return product
 
 
+FIBROBLAST_SPAN = 29
+FIBROBLAST_UNCALLED = (26, 27)
+
+
 SEQ_N = sp.custom("SOLiD sequencing", "FISSEQ primer N", ADAPTER,
                   "Lee et al., Nature Protocols 2015")
 
 
-def sequencing_scene(primers=SEQUENCING_PRIMERS) -> Scene:
+def sequencing_scene(primers=SEQUENCING_PRIMERS, *, fibroblast_boundaries=False) -> Scene:
     product = rolony()
+    sc = Scene()
+    sc.strand("rolony", list(product), label="RCA concatemer", repeat_template=True)
+    if not primers:
+        return sc
     hits = sp.locate_all(product, SEQ_N)
     if len(hits) != RCA.copies:
         raise ValueError("primer N must bind once per RCA repeat")
     target = hits[len(hits) // 2].covers[0]
-    sc = Scene(); sc.strand("rolony", list(product), label="RCA concatemer")
     for name, sequence in primers:
         strand = f"primer {name}"
         segment = f"sequencing primer {name}"
@@ -131,7 +138,12 @@ def sequencing_scene(primers=SEQUENCING_PRIMERS) -> Scene:
     # Lee et al. 2015 Fig. 1b/Box 1: probe cleavage leaves a 5'-phosphorylated ligation
     # complex, and the offsets are 5' truncations with a shared 3' end, so probes ligate
     # at each primer's 5'-phosphate end (toward the transcript copy), not by 3' extension.
-    sc.note("primer N", "probes ligate at the 5'-phosphate ends; the 3' ends coincide")
+    sc.note("primer N", "probes ligate at the 5′-phosphate ends; the 3′ ends coincide")
+    if fibroblast_boundaries:
+        sc.mark_repeat_read(
+            "rolony", "primer N", FIBROBLAST_SPAN, "Called positions 1–25, 28 and 29",
+            primer_end="5-prime", uncalled=FIBROBLAST_UNCALLED,
+        )
     return sc
 
 
@@ -261,7 +273,7 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.CATALYST)
     rolony_product = graph.product(
         "rolony_product", "aminoallyl-bearing rolling-circle concatemer",
-        MaterialKind.MOLECULAR, state=rolony(), chemical_state=RCA)
+        MaterialKind.MOLECULAR, state=sequencing_scene(()), chemical_state=RCA)
     retained_circle = graph.product("retained_rca_circle", "Original cDNA circle retained in the specimen",
                                     MaterialKind.MOLECULAR, state=washed_circle.state,
                                     chemical_state=rca_ready.chemical_state)
@@ -327,7 +339,7 @@ def protocol_graph() -> ProtocolGraph:
     optics = graph.input("confocal_imaging", "Confocal imaging and SOLiD cleavage and strip solutions",
                          MaterialKind.CONDITION, source=read_source)
     library = graph.product("sequencing_library", "Fixed rolony interrogated by the five sequential primers",
-                            MaterialKind.LIBRARY, state=quenched.state)
+                            MaterialKind.LIBRARY, state=quenched.state, chemical_state=quenched.chemical_state)
     graph.react("solid_cycles", "Image and cleave the ligated probes, then strip and repeat for each offset primer",
                 StepKind.GENERIC,
                 ((primed, InputRole.TEMPLATE),(probes, InputRole.STRUCTURAL),
@@ -342,10 +354,10 @@ def protocol_graph() -> ProtocolGraph:
         acquired_roles=("Sequencing output",),
         limitation=("FISSEQ uses five offset SOLiD sequencing-by-ligation primers on "
                     "every repeat of an in-situ rolony, rather than one unique linear "
-                    "R1/I1/I2/R2 primer landing site. Each primer gets seven T4 DNA ligase "
-                    "cycles with SOLiD ToP eight-base probes and fluorophore cleavage. The "
-                    "Science paper reports 27-base fibroblast reads; no acquired read "
-                    "length is modelled.")))
+                    "R1/I1/I2/R2 primer landing site. The 2015 detailed protocol illustrates "
+                    "seven cycles per offset with SOLiD ToP probes and fluorophore cleavage. The "
+                    "first Science fibroblast experiment reports 27 calls over 29 template "
+                    "positions. Positions 26 and 27 have no calls.")))
     graph.declare_reviewed_scope((
         "cellular_rna", "rt_primer", "reverse_transcriptase", "aminoallyl_dutp",
         "reverse_transcribe", "crosslinker", "immobilize_cdna", "ribonucleases",
@@ -364,20 +376,20 @@ def protocol_graph() -> ProtocolGraph:
         state=RCA_TOPOLOGY, slot=AnnotationSlot.BEFORE_WORKFLOW,
         style=DetailStyle.FOLDED))
     graph.annotate(SourceDiscrepancy(
-        "sequencing_library", "Ligation start positions listed in Box 1",
-        (SourceClaim("Lee et al. 2015 Nature Protocols, Fig. 1b legend and procedure overview",
-                     "each primer's seven ligation cycles interrogate every fifth "
-                     "dinucleotide pair"),
+        "sequencing_library", "Ligation positions in Box 1 and Figure 4a",
+        (SourceClaim("Lee et al. 2015 Nature Protocols, Figure 4a",
+                     "Figures label the positions for primer N as 2, 7, 12, 17, 22, 27 and 32. "
+                     "Primer N−4 labels are 3, 8, 13, 18, 23, 28 and 33. "
+                     "The initial cycles for N−2, N−3 and N−4 are marked as having no image."),
          SourceClaim("Lee et al. 2015 Nature Protocols, Box 1",
-                     "primer N positions 1-6-11-16-20-26-31 and primer N-4 positions "
-                     "2-7-12-16-22-27-32; primer N-1 is listed as 0-5-10-15-20-25-30")),
-        "The page shows the five primers at their binding site and does not draw a "
-        "per-position read map.",
-        "A five-base stride predicts 21 (not 20) for primer N and 17 (not 16) for "
-        "primer N-4; as printed, position 20 is assigned to two primers and 21 and 17 "
-        "to none.",
-        "Box 1 does not explain the two values, so whether they are typographical "
-        "errors is not established by the source.", AnnotationSlot.SEQUENCING))
+                     "Primer N is listed as 1, 6, 11, 16, 20, 26, 31. "
+                     "Primer N−4 is listed as 2, 7, 12, 16, 22, 27, 32.")),
+        "Use the Figure 4a pattern when explaining the detailed protocol's five-base stride.",
+        "Subtracting one from the Figure 4a position labels aligns the two coordinate origins. "
+        "Two entries still differ. The figure's fourth N−4 label corresponds to 17 in "
+        "Box 1 coordinates, and its fifth N label corresponds to 21.",
+        "The 2014 fibroblast experiment's retained cycles and read boundaries remain unverified.",
+        AnnotationSlot.SEQUENCING))
     graph.annotate(DetailView(
         "sequencing_library", "Sequencing primers on the finished rolony",
         "All five sliding primers are shown on the middle repeat. The three primer-N "
@@ -396,22 +408,6 @@ def render_page() -> str:
         '<h1>FISSEQ &mdash; transcriptome sequencing inside fixed cells</h1>',
         '<p class="research-notes"><a href="01_fisseq.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1126/science.1250212">Lee et al., <i>Science</i> (2014)</a>. Exact oligos and reaction order are from the authors\' open <a href="https://doi.org/10.1038/nprot.2014.191"><i>Nature Protocols</i> procedure</a>.'),
-        '<h2>Sequencing readout</h2>',
-        '<p>Fluorescent ligation cycles report dinucleotide colors from fixed rolonies, '
-        'preserving their position in the specimen. Five offset primers interleave '
-        'the positions read within each repeated copy. The fibroblast experiment reported '
-        '27-base sequence reads after processing.</p>',
-        sp.read_spec_table([
-            sp.read_spec("Sequencing output", None,
-                         "in-situ rolony cDNA interrogated by five offset SOLiD ligation primers",
-                         "include")],
-            "FISSEQ uses SOLiD sequencing-by-ligation rather than an R1/I1/I2/R2 run."),
-        panel(sequencing_scene(SEQUENCING_PRIMERS[:1]).rows(), cls="long",
-              caption="Final in-situ rolony. Primer N binds repeated adapter sites; "
-                      "fluorescent probes ligate at the primer’s 5′ end."),
-        '<p>Two entries in the protocol’s Box 1 disagree with the stated five-base '
-        'stride. The primer diagram shows the verified binding sites. A base-by-base '
-        'acquisition map remains unassigned.</p>',
         '<h2>How the reads are built</h2>',
         '<p>The RT primer supplies the adapter to each cDNA. Cross-linking preserves '
         'its position, and digestion removes the RNA. Closing and copying the cDNA '
@@ -422,19 +418,41 @@ def render_page() -> str:
                                           ("cdna_circle", "linear_cdna"),
                                           ("primed_cdna_circle", "washed_cdna_circle"),
                                           ("rolony_product", "rca_ready_circle"),
-                                          ("fixed_rolony", "washed_rolony"))),
+                                          ("sequencing_library", "washed_rolony"))),
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<p>Fluorescent ligation cycles report dinucleotide colors from fixed rolonies, '
+        'preserving their position in the specimen. Five offset primers interleave '
+        'the positions read within each repeated copy. The fibroblast experiment reported '
+        '27 calls at template positions 1–25, 28 and 29 after the sequencing primer. '
+        'Positions 26 and 27 lack base calls. '
+        '<a href="https://www.ebi.ac.uk/biostudies/files/S-EPMC4140943/'
+        'NIHMS574721-supplement-Supplementary_Material.docx">Original supplementary methods</a>.</p>',
+        sp.read_spec_table([
+            sp.read_spec("Sequencing output", "27 calls over 29 positions",
+                         "First fibroblast experiment. Offset ligation probes report rolony cDNA",
+                         "include")],
+            "FISSEQ uses SOLiD sequencing-by-ligation rather than an R1/I1/I2/R2 run."),
+        panel(sequencing_scene(SEQUENCING_PRIMERS[:1], fibroblast_boundaries=True).rows(),
+              cls="long", caption="First fibroblast experiment on a repeated template"),
+        '<p>Figure 4a of the detailed protocol shows a five-base stride and identifies '
+        'the first cycles without recorded images for primers N−2, N−3 and N−4. Its two '
+        'position labels that differ from Box 1 are explained below.</p>',
         '<details><summary>Offset-primer orders, ligation cycles and source discrepancy</summary>',
         table(("Primer", "Sequence", "Length"), primer_orders, scroll=False),
         AnnotationSlot.SEQUENCING,
         PlanLimitationSection("sequencing_library"),
         '</details>',
+        '</section>',
         AnnotationSlot.BEFORE_WORKFLOW,
         '</div>'])
 
 
 def selftest() -> None:
     """Check oligos and incubation against the Lee et al. procedure."""
-    from checks import Check, run_common
+    from checks import Check, Source, have, run_common
+    from presentation_audit import sequencing_end_problems
+    from storage import sources_root
     check = Check()
     check.section("Lee et al. protocol choices")
     check("RT primer as published", RT_PRIMER_WRITTEN,
@@ -442,6 +460,11 @@ def selftest() -> None:
     check("RCA primer as published", RCA_PRIMER_WRITTEN, "TCTTCAGCGTTCCCGA*G*A")
     check("CircLigase II incubation", (CIRCLIGASE_C, CIRCLIGASE_MIN), (60, 60))
     graph = protocol_graph()
+    product = graph.materials["rolony_product"].state
+    check("The open RCA product shows a single strand with tandem copies",
+          tuple((strand.repeat_template, "".join(segment.top for segment in strand.segs))
+                for strand in product.strands.values()),
+          ((True, RCA.sequence),))
     check("Primer N binds the quenched rolony first",
           tuple(port.material for port in graph.steps["bind_sequencing_primer_n"].inputs),
           ("quenched_rolony", "sequencing_primer_0"))
@@ -449,5 +472,20 @@ def selftest() -> None:
           tuple(port.material for port in graph.steps["solid_cycles"].inputs
                 if port.material.startswith("sequencing_primer_")),
           tuple(f"sequencing_primer_{pos}" for pos in range(1, 5)))
+    supplement = Source(
+        sources_root() / "fisseq__10.1126+science.1250212"
+        / "NIHMS574721-supplement-Supplementary_Material.docx.txt", "Original Science supplement")
+    if have(check, supplement):
+        import re
+
+        alignment = next((line for line in supplement.path.read_text().splitlines()
+                          if line.startswith("Bowtie read alignment.")), "")
+        positions = re.search(r"nucleotides 1-(\d+), plus nucleotides (\d+) and (\d+)", alignment)
+        called = ((*range(1, int(positions[1]) + 1), int(positions[2]), int(positions[3]))
+                  if positions else ())
+        check("The published fibroblast calls match the bracketed offsets",
+              tuple(i for i in range(1, FIBROBLAST_SPAN + 1) if i not in FIBROBLAST_UNCALLED), called)
+    check("The source-defined calls trace back to the visible fixed rolony",
+          sequencing_end_problems(render_page()), [])
     run_common(check)
     check.report()

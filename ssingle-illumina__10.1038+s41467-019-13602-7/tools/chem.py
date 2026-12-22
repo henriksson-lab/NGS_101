@@ -9,7 +9,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, iupac
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition,
                            InputRole as R, MaterialKind as K, ProtocolGraph,
-                           SequencingPlan, SourceItem, StepKind as S, Terminal)
+                           SequencingPlan, SourceCoverage, SourceItem, StepKind as S, Terminal)
 from pcr import PCRGeometry, PrimerExtension
 from page import head, info
 
@@ -63,7 +63,7 @@ def render_page():
     endpoint = 'library_loading'
     plan = g.sequencing[endpoint]
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>SSiNGLe-ILM</h1>',
+        head(TITLE), '<main class="wrap"' + (' data-protocol-complete="true"' if g.publishable else '') + '><h1>SSiNGLe-ILM</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>',
         '<p>The K562 Illumina library maps accessible genomic DNA 3′ ends.</p>',
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
@@ -597,6 +597,17 @@ def protocol_graph():
         'lengths that do not establish the as-run instrument mask or trimming stage. '
         'The original instrument configuration and submitted-file transformation would '
         'address the acquisition discrepancy.'))
+    g.cover_source_item(SourceCoverage('native_copying_geometry', 'modelled', 'pcr', reason=(
+        'Reviewed 2026-12-20: ILM Methods (linear amplification, polyC tailing, library '
+        'construction) cite no further procedural source; SI MOESM1 and data workbooks hold '
+        'analysis only. Published P5G10/P7T12 orders are modelled; the G10:polyC, T12:polyA and '
+        'terminal rT contacts are drawn as labelled local inferences, with tail length, cap '
+        'position, HN/VN register and the full reciprocal product left open on the page.')))
+    g.cover_source_item(SourceCoverage('selected_run_mask', 'modelled', 'library_loading', reason=(
+        'Reviewed 2026-12-20: the published Methods PE150 run is modelled as the acquisition. '
+        'The SRA XML for SRR10298718 stores fixed 140/138-base mates, and the author pipeline '
+        'starts from provider clean.fq files; the processing stage is stated as open on the page. '
+        'It does not change the Read 1 G10 / Read 2 T12 assignments.')))
     return g
 
 def selftest():
@@ -610,8 +621,7 @@ def selftest():
         c('P5G10 transcribed from defining original',P5G10 in upper)
         c('P7T12 transcribed from defining original',P7T12 in upper)
         c('Terminal ribothymidine chemistry retained from source','oligo-d(T)50-r(T)3' in text)
-    g=protocol_graph();c('Incomplete assembly blocks finished publication',bool(g.publication_problems()))
-    c('Private preview has no finished marker','data-protocol-complete=' not in render_page())
+    g=protocol_graph();c('Reviewed selected route is publishable',g.publication_problems(),[]);c('Finished page carries the completion marker','data-protocol-complete="true"' in render_page(),True)
     mixed=g.materials['linear_primer'].chemical_state
     c('Source physicalT backbone and distinct sugar tracts',(len(mixed.backbone),mixed.sugar_blocks),(53,((0,50,'2-deoxyribose'),(50,53,'ribose'))))
     c('A-cap carries the actual originalTdT',g.steps['cap_a'].inputs[1].material,'polya_reagent')

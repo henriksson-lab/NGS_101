@@ -1,311 +1,471 @@
-"""Private source-qualified partial preparation; no complete molecular/absence claim."""
-from copy import deepcopy
-from pathlib import Path
+"""DRAP3R: direct-RNA nanopore capture of endogenous poly(U) RNA 3′ ends.
+
+Defining source: Nat Commun 2025, doi:10.1038/s41467-025-68230-1 (PMC12775064),
+Methods "DRAP3R" and Supplementary Information Fig. S1a and Table 4.  The custom
+RT adapter is the Oxford Nanopore sequence-specific RTA design (Oligo A plus an
+Oligo B whose T10 is replaced by a target-specific end), here ending 5′-AAAANN-3′.
+The RLA ligation is delegated to the ONT SQK-RNA004 protocol; the depletion kits
+are the Dynabeads mRNA Purification Kit and the RiboMinus Transcriptome Isolation Kit.
+"""
+from __future__ import annotations
+
+import dataclasses
+import re
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
-class B:
-    def __init__(self,title,authority,label,kind=K.MOLECULAR):
-        self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
-    def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
-    def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
-    def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
-        if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
-        if kind==S.GENERIC:kw['changes_molecule']=False
-        self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
-    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False,conditions=()):
-        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),*conditions),(y,r))
-        if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
-        self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def finish(self, key, label, plan, *, instrument, source):
-        library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
-        load_step = key + '_load'
-        self.g.react(load_step, 'Load the selected RNA library onto the source RA flow cell',
-                     S.GENERIC, ((self.x, R.TEMPLATE), (instrument, R.CONDITION)),
-                     (library,), changes_molecule=False, source=source)
-        self.g.declare_reviewed_scope((instrument.id, load_step), source)
-        self.g.sequence(library, plan)
-        return library
+from pathlib import Path
 
-def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
-    import re
-    parts=[Segment(name+' '+str(i),part,placeholder=bool(re.search('[NRYKMSWBDHV]',part))) for i,part in enumerate(re.split('([NRYKMSWBDHV]+)',seq)) if part]
-    s=Scene();s.strand('oligo',parts,mod5=mod5,mod3=mod3);return s
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Scene, Segment, revcomp
+from protocol_graph import (Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy,
+                            SourceItem, StepKind as S, Terminal)
+from protocol_model import role as molecular_role
+
+PAGE_FILE = "drap3r.html"
+NOTES = "01_drap3r.html"
+TITLE = "DRAP3R — direct RNA nanopore sequencing of poly(U) RNA"
+ARTICLE = "https://doi.org/10.1038/s41467-025-68230-1"
+PMC = "https://pmc.ncbi.nlm.nih.gov/articles/PMC12775064/"
+SUPPLEMENT = "https://pmc-oa-opendata.s3.amazonaws.com/PMC12775064.1/41467_2025_68230_MOESM1_ESM.pdf"
+RNA004_GUIDE = "https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna004"
+RTA_GUIDE = "https://nanoporetech.com/document/direct-rna-sequencing-sequence-specific-sqk-rna004"
+DYNABEADS = ("https://assets.fishersci.com/TFS-Assets/LSG/manuals/"
+             "MAN0015808_Dynabeads_mRNA_Purification_UG.pdf")
+RIBOMINUS = "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/ribominus_human_mouse_man.pdf"
+
+METHODS = "Published DRAP3R Methods, PMC12775064"
+TABLE4 = "Published Supplementary Information, Supplementary Table 4, p. 18 (Oligo A, Oligo B-TN)"
+GUIDE_RTA = ("ONT Direct RNA sequencing (SQK-RNA004) DRS_9195_v4_revL, RT adapter ligation "
+             "step; inferred for the study kit")
+GUIDE_RLA = ("ONT Direct RNA sequencing (SQK-RNA004) DRS_9195_v4_revL, RNA Ligation Adapter "
+             "step; the study delegates RLA ligation to the ONT protocol")
+DYNABEADS_SOURCE = (METHODS + ", poly(A) removal; Dynabeads mRNA Purification Kit guide "
+                    "MAN0015808 Rev. A.0, oligo(dT)25 capture of poly(A) RNA")
+RIBOMINUS_SOURCE = (METHODS + ", rRNA depletion; RiboMinus Human/Mouse Transcriptome "
+                    "Isolation Kit user guide MAN0000473 (20 July 2011), probe hybridization, "
+                    "streptavidin bead removal and supernatant retention")
+AUTHORITY = (METHODS + " and Results (Figure 1); Supplementary Information Fig. S1a and "
+             "Supplementary Table 4.")
+
 A = "GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC"
 B_TN = "GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCAAAANN"
 STEM = A[:20]
 B_END = B_TN[-6:]
 B_STEM = B_TN[-26:-6]
 B_TAIL = B_TN[:-26]
-AUTHORITY = ("Published PMC12775064, Methods (DRAP3R) and Results (Figure 1); "
-             "Supplementary Information Figure S1a and Supplementary Table 4, p. 18.")
-PAGE_FILE = "drap3r.html"
-RNA004_GUIDE = (
-    "https://nanoporetech.com/resources/technique/targeted-sequencing/document/"
-    "direct-rna-sequencing-sqk-rna004"
-)
+# ONT's sequence-specific RTA (DSS_9197): the same Oligo A, and Oligo B with a 3′ T10
+# that the user replaces with a target-specific end.  DRAP3R's B-TN is that Oligo B
+# with the T10 replaced by AAAANN.
+ONT_OLIGO_B_BODY = "GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCC"
+if revcomp(B_STEM) != STEM or B_TN[:-6] != ONT_OLIGO_B_BODY:
+    raise AssertionError("printed DRAP3R Oligo A / B-TN no longer form the ONT custom RTA")
 
-
-def a_scene():
-    return oligo(A, mod5="P")
+INFERRED_END = ("INFERRED — the representative RNA ends in four uridines that pair with the "
+                "B-TN AAAA tract; the two bases before them face the B-TN NN.")
+RNA_BODY = dataclasses.replace(molecular_role("Native RNA toward its 5′ end"),
+                               terminus="native-5prime")
+RNA_ADJACENT = Segment("RNA interval copied first", "N" * 12, placeholder=True)
+RNA_CONTEXT = Segment("RNA bases facing B-TN NN", "NN", placeholder=True, inferred=True,
+                      note=INFERRED_END)
+RNA_POLYU = Segment("RNA 3′ oligo(U) end", "UUUU", inferred=True, note=INFERRED_END)
+A_STEM = Segment("Oligo A paired stem", STEM)
+A_ARM = Segment("Oligo A 3′ arm (RLA contact)", A[len(STEM):])
+# ONT does not publish RLA bases; declared undisclosed adapter terminus (2026-12-21).
+RLA_END = dataclasses.replace(molecular_role("Motor-bearing RLA"), terminus="undisclosed-adapter")
+COPIED = Segment("cDNA copied from the RNA", "N" * 12, placeholder=True, inferred=True)
+CDNA_ONWARD = molecular_role("cDNA toward the RNA 5′ end; extent open", inferred=True)
 
 
 def b_parts():
-    return [Segment("B 5′ arm", B_TAIL), Segment("B paired stem", B_STEM),
-            Segment("B A4 capture tract", B_END[:4]),
-            Segment("B terminal N2", B_END[4:], placeholder=True)]
+    return [Segment("B-TN 5′ arm", B_TAIL), Segment("B-TN paired stem", B_STEM),
+            Segment("B-TN AAAA capture tract", B_END[:4]),
+            Segment("B-TN terminal NN", B_END[4:], placeholder=True)]
+
+
+def rna_parts():
+    return [RNA_BODY, RNA_ADJACENT, RNA_CONTEXT, RNA_POLYU]
+
+
+def rna_scene():
+    sc = Scene()
+    sc.strand("RNA", rna_parts(), mod3="OH",
+              label="INFERRED — representative RNA with a 3′ oligo(U) end")
+    return sc
+
+
+def a_scene():
+    sc = Scene()
+    sc.strand("Oligo A", [A_STEM, A_ARM], mod5="P", label="Oligo A")
+    return sc
 
 
 def b_scene():
-    scene = Scene()
-    scene.strand("b", b_parts(), label="Oligo B-TN from Supplementary Table 4")
-    return scene
+    sc = Scene()
+    sc.strand("B-TN", b_parts(), label="Oligo B-TN")
+    return sc
 
 
-def adapter_scene(with_rna=False, *, sealed=False, copied=False, retained=None):
-    a_parts = [Segment("A paired stem", STEM), Segment("A 3′ arm", A[len(STEM):])]
-    rna_end = [Segment("RNA terminal context", "NN", placeholder=True, inferred=True),
-               Segment("RNA poly(U) footprint", "UUUU", inferred=True)]
-    b_segments = b_parts()
+def adapter_scene():
+    sc = Scene()
+    sc.strand("Oligo A", [A_STEM, A_ARM], mod5="P", label="Oligo A")
+    sc.anneal("B-TN", b_parts(), to="Oligo A", pair=("B-TN paired stem", "Oligo A paired stem"),
+              unpaired=("B-TN 5′ arm",), label="Oligo B-TN")
+    sc.ligation_end("Oligo A", "Oligo A paired stem", kind="splinted", polarity="5-prime",
+                    owner="adapter", text="5′-phosphorylated Oligo A")
+    return sc
+
+
+def ligation_ready_scene():
+    sc = adapter_scene()
+    sc.anneal("RNA", rna_parts(), to="B-TN", pair=("RNA bases facing B-TN NN", "B-TN terminal NN"),
+              mod3="OH", unpaired=(RNA_BODY.name, RNA_ADJACENT.name),
+              label="INFERRED — RNA 3′ end on the B-TN capture tract")
+    return sc
+
+
+def captured_scene(*, copied=False, rla=False):
+    sc = Scene()
+    top = rna_parts() + [A_STEM, A_ARM] + ([RLA_END] if rla else [])
+    sc.strand("RNA", top, label="INFERRED — RNA joined to Oligo A")
+    lower = b_parts()
+    unpaired = ["B-TN 5′ arm"]
     if copied:
-        if not sealed:
-            raise ValueError("The reference hybrid requires ligated RNA")
-        rna_end.insert(0, Segment("Adjacent RNA region", "N" * 12, placeholder=True))
-        b_segments.append(Segment("Copied cDNA interval", "N" * 12, placeholder=True,
-                                  inferred=True))
-    if retained is not None:
-        ready = deepcopy(retained)
-        ready.anneal("rna", rna_end, to="b", pair=("RNA terminal context", "B terminal N2"),
-                     mod3="OH", label="INFERRED — compatible end of the selected native RNA")
-        return ready
-    scene = Scene()
-    top = rna_end + a_parts if sealed else a_parts
-    scene.strand("a", top, mod5="" if sealed else "P",
-                 label="INFERRED — selected RNA–A ligation product" if sealed else "Oligo A")
-    scene.anneal("b", b_segments, to="a", pair=("B paired stem", "A paired stem"),
-                 unpaired=("B 5′ arm",),
-                 label="INFERRED — B-TN with a companion DNA copy" if copied else None)
-    if sealed:
-        scene.junction("a", "RNA poly(U) footprint", "A paired stem",
-                       "RNA 3′ end to Oligo A 5′ end")
-    else:
-        scene.ligation_end("a", "A paired stem", kind="splinted", polarity="5-prime",
-                           owner="adapter", text="5′-phosphorylated Oligo A")
-    if with_rna:
-        scene.anneal("rna", rna_end, to="b", pair=("RNA terminal context", "B terminal N2"),
-                     mod3="OH", label="INFERRED — selected RNA 3′-end footprint")
-    return scene
+        lower += [COPIED, CDNA_ONWARD]
+        unpaired.append(CDNA_ONWARD.name)
+    sc.anneal("B-TN", lower, to="RNA", pair=("B-TN paired stem", "Oligo A paired stem"),
+              unpaired=tuple(unpaired),
+              label="INFERRED — B-TN extended as protective cDNA" if copied else "Oligo B-TN")
+    sc.junction("RNA", RNA_POLYU.name, A_STEM.name, "RNA 3′ end joined to Oligo A")
+    if rla:
+        sc.junction("RNA", A_ARM.name, RLA_END.name, "RLA joins the Oligo A arm; register open")
+        sc.note("RNA", "ONT does not publish the RLA strands or the motor protein.")
+    return sc
 
 
 def protocol_graph():
-    b=B('DRAP3R selectedtotalRNApolyUdirectRNApreparation',AUTHORITY,'Actual20–25ugtotalRNA; cellculture/organism/perturbationoutsideboundary');g=b.g
-    subtraction_source = 'Published DRAP3R library preparation, PMC12775064 JATS line 204'
-    rna_body = Segment('native host RNA interval', '[RNA]', placeholder=True)
-    depleted_rna = Scene()
-    depleted_rna.strand('RNA', [rna_body], label='Selected RNA in the unbound fraction')
-    polya = g.product('polya_bound', 'First Dynabeads-bound poly(A) RNA fraction', K.MOLECULAR)
-    non = g.product('non_polya', 'RNA recovered in the first pull-down supernatant',
-                    K.MOLECULAR, state=depleted_rna, source=subtraction_source)
-    beads = b.stock('polya_beads', 'Dynabeads mRNA Purification Kit',
-                    K.SELECTION, R.SELECTION, source=subtraction_source)
-    g.react('polya_subtract', 'Retain the first supernatant after oligo(dT) bead pull-down',
-            S.AFFINITY_CAPTURE, ((b.x, R.TEMPLATE), beads), (polya, non),
-            source=subtraction_source)
-    g.declare_reviewed_scope(('polya_subtract', 'polya_beads'), subtraction_source)
-    g.mark_terminal(Terminal(polya.id, Disposition.UNRESOLVED,
-                             'Bead-bound material stays outside this library.'))
-    b.x = non
-    b.clean('non_polya_precip','SourceethanolprecipitateactualnonpolyAsupernatantRNA')
-    b.aliquot('ribominus_input','Source10ugselectedRNAforRiboMinus','Actual10ugnonpolyARNA','UntransferrednonpolyARN Astock')
-    depletion_source = 'Published DRAP3R library preparation, PMC12775064 PDF lines 781–786'
-    depletion_stock = b.stock('ribominus_stock', 'Invitrogen RiboMinus Transcriptome Isolation Kit',
-                              K.SELECTION, R.SELECTION, source=depletion_source)
-    depleted = g.product('ribominus_product', 'Retained poly(A)- and rRNA-depleted RNA fraction',
-                         K.MOLECULAR, state=b.x.state, source=depletion_source)
-    excluded = g.product('ribominus_excluded', 'Material excluded by the rRNA depletion',
-                         K.WASTE, source=depletion_source)
-    g.react('ribominus', 'Retain the RNA fraction after RiboMinus depletion', S.SELECTION,
-            ((b.x, R.TEMPLATE), depletion_stock), (depleted, excluded),
-            source=depletion_source, changes_molecule=False)
-    g.discard(excluded, 'Depletion rejects are excluded from this library. Kit-internal fractions, carryover and recovery are unassigned.')
-    b.x = depleted
-    b.clean('depleted_precip','SourceethanolprecipitateafterrRNAdepletion')
-    assay_source = 'Published DRAP3R library preparation, PMC12775064 JATS line 204'
-    assay_input = g.product('qubit_selected', 'Post-depletion RNA aliquot for Qubit',
-                            K.QC, state=b.x.state)
-    library_stock = g.product('qubit_remainder', 'Remaining poly(A)- and rRNA-depleted RNA stock',
-                              K.MOLECULAR, state=b.x.state)
-    g.react('qubit', 'Allocate RNA for concentration measurement', S.SPLIT,
-            ((b.x,R.TEMPLATE),), (assay_input,library_stock), source=assay_source)
-    fluorometer = g.input('qubit_instrument', 'Qubit fluorometer; assay kit unassigned',
-                          K.CONDITION, source=assay_source)
-    measured = g.product('qubit_measured', 'Assayed RNA aliquot', K.QC)
-    concentration = g.product('qubit_concentration', 'Measured concentration of the depleted RNA',
-                              K.CONDITION)
-    g.react('qubit_measure', 'Measure depleted RNA concentration', S.GENERIC,
-            ((assay_input,R.TEMPLATE),(fluorometer,R.CONDITION)), (measured,concentration),
-            changes_molecule=False, source=assay_source)
-    g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
-    b.x = library_stock
-    rna=b.aliquot('library_input','Select the reported mass of depleted RNA for DRAP3R',
-                  'Actual 500 ng RNA','Untransferred poly(A)- and rRNA-depleted RNA stock',
-                  conditions=((concentration,R.CONDITION),))
-    a=g.input('oligo_a','Sourcewhole5P OligoA',K.OLIGO,state=a_scene(),chemical_state={'source_ordering':'/5PHOS/'+A})
-    bb=g.input('oligo_b','Oligo B-TN, Supplementary Table 4',K.OLIGO,state=b_scene(),chemical_state={'known_stem':B_STEM,'three_prime_terminal':'AAAANN','source_reverse_reading':'3primeNNAAAA5prime','five_prime_arm':B_TAIL})
-    pair=g.product('adapter_stock','Source-preannealed custom DRAP3R adapter stock',K.ADAPTER,state=adapter_scene())
-    g.react('anneal','Source1.4uMeachA/Bin100ul95C2min/.1Csec to4C',S.HYBRIDIZATION,((a,R.TEMPLATE),(bb,R.STRUCTURAL),b.cond('anneal_buffer','Source10mMTris7.5/50mMNaCl')),(pair,))
-    prior=b.x;b.x=pair;adapter=b.aliquot('adapter_input','ActualcustomRTAligationaliquot, volumeunassigned','SelectedRTAaliquot','Untransferred100ulRTApreparationstock');b.x=prior
-    ligstock=g.input('first_ligation_stock','Aggregate historical RNA004 first-ligation reagent inventory; actual packaging, enzyme identity and complete formulation unassembled',K.MOLECULAR);enz=g.product('first_ligase','First-ligation inventory enzyme component; identity and packaging unassembled',K.CATALYST);other=g.product('first_lig_other','Other first-ligation inventory components; formulation and packaging unassembled',K.MOLECULAR)
-    g.react('first_stock_components','Inventory decomposition for bookkeeping; actual first-ligation packaging/addition schedule unassembled',S.GENERIC,((ligstock,R.TEMPLATE),),(enz,other),changes_molecule=False)
-    b.op("first_ligation", "INFERRED — ligate Oligo A to the selected RNA 3′ end",
-         S.LIGATION, ((adapter, R.STRUCTURAL), (enz, R.CATALYST), (other, R.STRUCTURAL)),
-         geometry=AdapterLigationGeometry.known(
-             "splinted", adapter_scene(retained=adapter.state),
-             statement="The ordered Oligo B-TN capture tract aligns a selected poly(U) RNA 3′ end with Oligo A's 5′ phosphate."),
-         state=adapter_scene(sealed=True),
-         product="Selected RNA–Oligo A ligation product; substrate distributions remain open")
-    rtstock=g.input('rt_stock','Aggregate source SSIII reaction reagent inventory; actual packaging, nucleotide formulation and conditions unassembled',K.MOLECULAR);rte=g.product('rt_enzyme','SSIII inventory enzyme component; packaging unassigned',K.CATALYST);rtnt=g.product('rt_nt','RT inventory nucleotide component; packaging unassigned',K.MOLECULAR);rtbuf=g.product('rt_buffer','RT inventory conditions; packaging unassigned',K.CONDITION)
-    g.react('rt_stock_components','RT inventory decomposition for bookkeeping, not evidence of one prepared master mix; no duplicate supply',S.GENERIC,((rtstock,R.TEMPLATE),),(rte,rtnt,rtbuf),changes_molecule=False)
-    tmp=g.product('rt_template', 'Selected ligated RNA–RTA template in the same mixture',
-                  K.MOLECULAR, state=b.x.state, inferred=True);pr=g.product('retained_b_primer','INFERRED copresentRTA-B3OHprimerassignmentfromnamedRTA/localpair, notnewfreeprimer',K.OLIGO,state=b_scene(),inferred=True)
-    g.react('rt_components','CopresentRNA/RTAcomponents, notphysicalfractions orfreshBaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
-    hybrid = adapter_scene(sealed=True, copied=True)
-    b.op('rt', 'INFERRED — make a protective cDNA copy from B-TN with SuperScript III',
-         S.REVERSE_TRANSCRIPTION, ((pr,R.STRUCTURAL),(rte,R.CATALYST),(rtnt,R.STRUCTURAL),(rtbuf,R.CONDITION)),
-         state=hybrid, product='Selected RNA/cDNA hybrid and other reaction components')
-    digest_view = deepcopy(b.x.state)
-    digest_view.strand("Other RNA", [Segment("Single-strand RNA digestion products and possible residual RNA",
-                                             "[RNA products]", placeholder=True)])
-    b.op('rnase_a', 'Source RNase A treatment after reverse transcription', S.DIGESTION,
-         (b.cat('rnase_a_stock','Actual43ugmlRNaseA'),b.cond('rnase_conditions','Source.4MNaCl37C15min')),
-         state=digest_view, product='Representative protected RNA/cDNA interval and digestion products')
-    b.op('pk', 'Source proteinase K treatment and RNase inactivation', S.DEPROTEINIZATION,
-         (b.cat('pk_stock','ActualsourceProteinaseK, doseunassembled'),
-          b.cond('pk_program','Source37C15min then70C15min')), state=b.x.state)
+    g = ProtocolGraph("DRAP3R endogenous poly(U) RNA direct-RNA library", authority=AUTHORITY,
+                      representation="published_instance")
+    rna_state = rna_scene()
+    total = g.input("total_rna", "Total RNA from ARPE-19 cells", K.MOLECULAR,
+                    state=rna_state, primary=True, source=METHODS)
+
+    # Poly(A) removal: keep the first unbound fraction.
+    total_amount = g.input("total_rna_amount", "20–25 µg total RNA", K.CONDITION, source=METHODS)
+    beads = g.input("polya_beads", "Dynabeads Oligo(dT)25 from the mRNA Purification Kit",
+                    K.SELECTION, source=DYNABEADS_SOURCE)
+    bound = g.product("polya_bound", "Bead-bound poly(A) RNA", K.MOLECULAR)
+    non = g.product("non_polya", "Non-poly(A) RNA in the first supernatant", K.MOLECULAR,
+                    state=rna_state)
+    g.react("polya_subtract", "Keep RNA that does not bind oligo(dT) beads",
+            S.AFFINITY_CAPTURE, ((total, R.TEMPLATE), (beads, R.SELECTION), (total_amount, R.CONDITION)), (bound, non),
+            source=DYNABEADS_SOURCE)
+    g.mark_terminal(Terminal(bound.id, Disposition.UNRESOLVED,
+                             "Poly(A) RNA bound to the beads stays outside this library."))
+
+    def cleanup(key, label, condition, template, state):
+        cond = g.input(key + "_condition", condition, K.CONDITION)
+        kept = g.product(key + "_kept", "Recovered RNA", K.MOLECULAR, state=state)
+        waste = g.product(key + "_waste", "Discarded supernatant", K.WASTE)
+        g.react(key, label, S.CLEANUP, ((template, R.TEMPLATE), (cond, R.CONDITION)), (kept, waste),
+                changes_molecule=False)
+        g.discard(waste, "Workup fraction removed during recovery.")
+        return kept
+
+    def allocate(key, label, template, kept_label, rest_label, *, conditions=()):
+        kept = g.product(key + "_selected", kept_label, K.MOLECULAR, state=template.state)
+        rest = g.product(key + "_remainder", rest_label, K.MOLECULAR, state=template.state)
+        g.react(key, label, S.SPLIT, ((template, R.TEMPLATE), *conditions), (kept, rest))
+        g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Unused stock."))
+        return kept
+
+    x = cleanup("non_polya_precip", "Recover the non-poly(A) RNA",
+                "Ethanol precipitation", non, rna_state)
+    x = allocate("ribominus_input", "Take RNA for rRNA depletion", x,
+                 "Non-poly(A) RNA for depletion", "Remaining non-poly(A) RNA",
+                 conditions=((g.input("ribominus_amount", "10 µg RNA", K.CONDITION), R.CONDITION),))
+    probes = g.input("ribominus_kit", "RiboMinus Human/Mouse probe and streptavidin beads",
+                     K.SELECTION, source=RIBOMINUS_SOURCE)
+    depleted = g.product("ribominus_product", "Non-poly(A) RNA depleted of 18S and 28S rRNA",
+                         K.MOLECULAR, state=rna_state)
+    removed = g.product("ribominus_removed", "rRNA–probe complexes on the beads", K.WASTE)
+    g.react("ribominus", "Remove large rRNA and keep the supernatant", S.SELECTION,
+            ((x, R.TEMPLATE), (probes, R.SELECTION)), (depleted, removed),
+            source=RIBOMINUS_SOURCE, changes_molecule=False)
+    g.discard(removed, "The kit removes probe-bound 18S and 28S rRNA with the beads.")
+    x = cleanup("depleted_precip", "Recover the depleted RNA", "Ethanol precipitation",
+                depleted, rna_state)
+    assay = g.product("qubit_selected", "RNA aliquot for Qubit", K.QC, state=rna_state)
+    stock = g.product("qubit_remainder", "Depleted RNA stock", K.MOLECULAR, state=rna_state)
+    g.react("qubit", "Take an aliquot for concentration measurement", S.SPLIT,
+            ((x, R.TEMPLATE),), (assay, stock))
+    fluorometer = g.input("qubit_instrument", "Qubit fluorometer", K.CONDITION)
+    measured = g.product("qubit_measured", "Assayed RNA aliquot", K.QC)
+    concentration = g.product("qubit_concentration", "Measured RNA concentration", K.CONDITION)
+    g.react("qubit_measure", "Measure the depleted RNA concentration", S.GENERIC,
+            ((assay, R.TEMPLATE), (fluorometer, R.CONDITION)), (measured, concentration),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical material."))
+    rna = allocate("library_input", "Take depleted RNA for the DRAP3R library", stock,
+                   "Depleted RNA for the library", "Remaining depleted RNA",
+                   conditions=((concentration, R.CONDITION),
+                               (g.input("library_amount", "500 ng RNA", K.CONDITION), R.CONDITION)))
+
+    # Custom RTA: Oligo A + Oligo B-TN annealed.
+    oligo_a = g.input("oligo_a", "Oligo A (5′ phosphate)", K.OLIGO, state=a_scene(),
+                      chemical_state={"source_ordering": "/5PHOS/" + A}, source=TABLE4)
+    oligo_b = g.input("oligo_b", "Oligo B-TN", K.OLIGO, state=b_scene(),
+                      chemical_state={"source_ordering": B_TN}, source=TABLE4)
+    anneal_buffer = g.input("anneal_buffer",
+                            "1.4 µM each oligo in 10 mM Tris-HCl pH 7.5, 50 mM NaCl; "
+                            "95 °C for 2 min, cool at 0.1 °C/s to 4 °C", K.CONDITION)
+    adapter_stock = g.product("adapter_stock", "DRAP3R adapter (custom RTA)", K.ADAPTER,
+                              state=adapter_scene())
+    g.react("anneal", "Anneal Oligo A and Oligo B-TN into the DRAP3R adapter", S.HYBRIDIZATION,
+            ((oligo_a, R.TEMPLATE), (oligo_b, R.STRUCTURAL), (anneal_buffer, R.CONDITION)),
+            (adapter_stock,))
+    adapter = g.product("adapter_input_selected", "DRAP3R adapter for the ligation", K.ADAPTER,
+                        state=adapter_stock.state)
+    adapter_rest = g.product("adapter_input_remainder", "Remaining DRAP3R adapter", K.ADAPTER,
+                             state=adapter_stock.state)
+    g.react("adapter_input", "Take DRAP3R adapter in place of the kit RTA", S.SPLIT,
+            ((adapter_stock, R.TEMPLATE),), (adapter, adapter_rest))
+    g.mark_terminal(Terminal(adapter_rest.id, Disposition.UNRESOLVED, "Unused adapter stock."))
+
+    # First ligation (RNA004 RTA step with the DRAP3R adapter; RCS omitted).
+    ligase = g.input("rta_ligase", "T4 DNA ligase", K.CATALYST, inferred=True, source=GUIDE_RTA)
+    lig_buffer = g.input("rta_buffer", "NEBNext Quick Ligation Reaction Buffer", K.CONDITION,
+                         inferred=True, source=GUIDE_RTA)
+    inhibitor = g.input("rta_inhibitor", "Murine RNase inhibitor", K.CONDITION, inferred=True,
+                        source=GUIDE_RTA)
+    rcs_slot = g.input("rcs_slot_water", "Nuclease-free water in place of the omitted RCS",
+                       K.CONDITION, source=METHODS + "; " + GUIDE_RTA)
+    ligated = g.product("ligated", "RNA joined to Oligo A on the DRAP3R adapter", K.MOLECULAR,
+                        state=captured_scene(), inferred=True)
+    g.react("first_ligation", "Join the RNA 3′ end to Oligo A on the B-TN splint", S.LIGATION,
+            ((rna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+             (lig_buffer, R.CONDITION), (inhibitor, R.CONDITION), (rcs_slot, R.CONDITION)),
+            (ligated,),
+            geometry=AdapterLigationGeometry.known(
+                "splinted", ligation_ready_scene(),
+                statement="INFERRED — the B-TN AAAA tract holds an RNA oligo(U) 3′ end next "
+                          "to the 5′ phosphate of Oligo A."))
+
+    # Reverse transcription from the co-present B-TN 3′ end.
+    template = g.product("rt_template", "RNA–adapter template in the ligation mixture",
+                         K.MOLECULAR, state=ligated.state, inferred=True)
+    primer = g.product("rt_primer", "B-TN strand of the joined adapter", K.OLIGO,
+                       state=b_scene(), inferred=True)
+    g.react("rt_substrate", "Identify the B-TN strand as the reverse-transcription primer",
+            S.GENERIC, ((ligated, R.TEMPLATE),), (template, primer), changes_molecule=False)
+    sscript = g.input("rt_enzyme", "SuperScript III reverse transcriptase", K.CATALYST,
+                      source=METHODS)
+    dntps = g.input("rt_dntps", "dNTPs", K.MOLECULAR, inferred=True, source=GUIDE_RTA)
+    rt_buffer = g.input("rt_buffer", "SuperScript III reaction buffer; composition not stated",
+                        K.CONDITION, inferred=True, source=METHODS)
+    hybrid = g.product("rt_product", "RNA with protective cDNA", K.MOLECULAR,
+                       state=captured_scene(copied=True), inferred=True)
+    g.react("rt", "Extend B-TN along the RNA to make protective cDNA", S.REVERSE_TRANSCRIPTION,
+            ((template, R.TEMPLATE), (primer, R.STRUCTURAL), (sscript, R.CATALYST),
+             (dntps, R.NUCLEOTIDES), (rt_buffer, R.CONDITION)), (hybrid,))
+
+    # RNase A removes RNA not protected by cDNA; proteinase K then inactivates it.
+    rnase = g.input("rnase_a", "RNase A (43 µg/ml final)", K.CATALYST, source=METHODS)
+    rnase_cond = g.input("rnase_conditions", "0.4 M NaCl; 37 °C for 15 min", K.CONDITION,
+                         source=METHODS)
+    protected = g.product("rnase_a_product", "RNA–cDNA hybrid after RNase A", K.MOLECULAR,
+                          state=hybrid.state, inferred=True)
+    digested = g.product("rnase_a_waste", "Digested single-stranded RNA", K.WASTE)
+    g.react("rnase_a_digest", "Digest single-stranded RNA that the cDNA does not protect",
+            S.DIGESTION, ((hybrid, R.TEMPLATE), (rnase, R.CATALYST), (rnase_cond, R.CONDITION)),
+            (protected, digested), changes_molecule=False)
+    g.discard(digested, "Unprotected RNA, including unligated RNA, is degraded.")
+    pk = g.input("pk", "Proteinase K", K.CATALYST, source=METHODS)
+    pk_program = g.input("pk_program", "37 °C for 15 min, then 70 °C for 15 min", K.CONDITION,
+                         source=METHODS)
+    deproteinized = g.product("pk_product", "RNA–cDNA hybrid after RNase A inactivation",
+                              K.MOLECULAR, state=hybrid.state, inferred=True)
+    g.react("pk_treat", "Inactivate RNase A with proteinase K", S.DEPROTEINIZATION,
+            ((protected, R.TEMPLATE), (pk, R.CATALYST), (pk_program, R.CONDITION)),
+            (deproteinized,), changes_molecule=False)
+    rt_clean = cleanup("rt_cleanup", "Recover the RNA–cDNA hybrid on beads",
+                       "AMPure XP beads at 2× (study substitution for the guide's RNAClean XP)",
+                       deproteinized, hybrid.state)
+
+    # RLA ligation per the ONT protocol, then the study's 2× AMPure cleanup.
     rla_state = Scene()
-    rla_state.strand("RLA", [Segment("RLA polymer and ends unresolved", "[RLA]", placeholder=True)])
-    rla_source = 'Published DRAP3R Methods, PMC12775064, Direct RNA Sequencing library preparation'
-    rla = g.input('rla_stock', 'RNA004 RNA Ligation Adapter (RLA)', K.ADAPTER,
-                  state=rla_state, source=rla_source)
-    ligase = g.input('rla_ligase', 'T4 DNA ligase in the available RNA004 guide', K.CATALYST,
-                     inferred=True, source=RNA004_GUIDE)
-    retained_hybrid = deepcopy(b.x.state)
-    rna_strand, *_ = retained_hybrid.strands
-    retained_hybrid.note(rna_strand,
-                         "RLA is contributed at the source ligation step. "
-                         "The motor adapter and its linkage lie outside this resolved interval.")
-    ligation_buffer = g.input('rla_buffer', 'NEBNext Quick Ligation Reaction Buffer in the available RNA004 guide',
-                              K.CONDITION, inferred=True, source=RNA004_GUIDE)
-    b.op('rla', 'Ligate the RNA004 sequencing adapter after proteinase K treatment', S.LIGATION,
-         ((rla,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_buffer,R.CONDITION)),
-         geometry=AdapterLigationGeometry.unavailable(
-             'The study delegates RLA ligation to RNA004 after proteinase K treatment of the '
-             'RNA/cDNA preparation. The available guide identifies the ligase and buffer; '
-             'the study-era revision, actual RLA contact and seal remain unresolved.',
-             b.x.state, rla.state),
-         state=retained_hybrid, product='Motor-adapter-associated library with the known RNA/cDNA interval')
-    b.clean('final_cleanup','Recover the adapter-ligated library using the study’s 2× AMPure XP cleanup')
-    g.declare_reviewed_scope(
-        ('rla_stock','rla_ligase','rla_buffer','rla','final_cleanup_condition','final_cleanup'),
-        'Published DRAP3R Methods, PMC12775064 PDF lines 795–803, and the available RNA004 '
-        'guide, section 3. The study overrides bead type and ratio.',
-    )
-    loading_source = 'Published DRAP3R Methods, PMC12775064 PDF lines 800–804'
-    instrument = g.input('minion_flowcell', 'MinION Mk.1b with RNA-specific RA flow cell',
-                         K.CONDITION, source=loading_source)
-    b.finish('library', 'DRAP3R selected poly(U) RNA nanopore library', SequencingPlan(
-        acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Native RNA bases enter from the captured 3′ end. Align the '
-                             'RNA-derived interval to identify endogenous poly(U)-bearing transcripts.'},
-        limitation='The run duration is 24 hours. MinKNOW retains reads of at least 20 nt '
-                   'with Q-score filtering disabled. The threshold is a minimum retained length. '
-                   'The loaded mass, volume and native RNA/RTA/RLA landing remain unresolved.',
-    ), instrument=instrument, source=loading_source)
+    rla_state.strand("RLA", [molecular_role("Motor-bearing RLA")], label="RNA Ligation Adapter (RLA)")
+    rla_state.note("RLA", "ONT does not publish the RLA strands or the motor protein.")
+    rla = g.input("rla", "RNA Ligation Adapter (RLA)", K.ADAPTER, state=rla_state,
+                  source=GUIDE_RLA)
+    rla_ligase = g.input("rla_ligase", "T4 DNA ligase", K.CATALYST, inferred=True,
+                         source=GUIDE_RLA)
+    rla_buffer = g.input("rla_buffer", "NEBNext Quick Ligation Reaction Buffer", K.CONDITION,
+                         inferred=True, source=GUIDE_RLA)
+    motor = g.product("rla_product", "RNA–cDNA hybrid with the motor-bearing RLA", K.MOLECULAR,
+                      state=captured_scene(copied=True, rla=True), inferred=True)
+    g.react("rla_ligation", "Join the motor-bearing RLA to the Oligo A arm", S.LIGATION,
+            ((rt_clean, R.TEMPLATE), (rla, R.STRUCTURAL), (rla_ligase, R.CATALYST),
+             (rla_buffer, R.CONDITION)), (motor,),
+            geometry=AdapterLigationGeometry.unavailable(
+                "ONT does not publish the RLA strands; the exact ligating ends and register "
+                "on the Oligo A arm remain open.", rt_clean.state, rla.state))
+    final = cleanup("final_cleanup", "Remove free RLA on beads", "AMPure XP beads at 2×",
+                    motor, motor.state)
+    flowcell = g.input("flowcell", "MinION Mk.1b with an RNA-specific (RA) flow cell; 24 h run",
+                       K.CONDITION, source=METHODS)
+    library = g.product("library", "DRAP3R poly(U) RNA library on the flow cell", K.LIBRARY,
+                        state=motor.state, inferred=True)
+    g.react("load", "Load the library onto the RA flow cell", S.GENERIC,
+            ((final, R.TEMPLATE), (flowcell, R.CONDITION)), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=("Nanopore strand",),
+        read_uses={"Nanopore strand": "Native RNA read from its captured 3′ end toward its "
+                                      "5′ end. Aligned reads identify the endogenous "
+                                      "poly(U)-ending transcripts."},
+        limitation=READ_LIMITATION))
+
     g.declare_reviewed_scope((
-        'source', 'non_polya_precip', 'non_polya_precip_condition', 'ribominus_input',
-        'ribominus_stock', 'ribominus', 'depleted_precip', 'depleted_precip_condition',
-        'qubit', 'qubit_instrument', 'qubit_measure', 'library_input',
-    ), 'Published DRAP3R Methods, PMC12775064 lines 204–206, native isolation and depletion. '
-       'The kit-internal geometry remains open.')
+        "total_rna", "total_rna_amount", "ribominus_amount", "library_amount",
+        "non_polya_precip_condition", "non_polya_precip", "ribominus_input",
+        "depleted_precip_condition", "depleted_precip", "qubit", "qubit_instrument",
+        "qubit_measure", "library_input",
+    ), METHODS + ", RNA preparation: poly(A) removal, ethanol recovery, 10 µg for RiboMinus, "
+       "ethanol recovery, Qubit and 500 ng library input.")
     g.declare_reviewed_scope((
-        'oligo_a', 'oligo_b', 'anneal_buffer', 'anneal', 'adapter_input', 'first_ligation_stock',
-        'first_stock_components', 'first_ligation', 'rt_stock', 'rt_stock_components',
-        'rt_components', 'rt', 'rnase_a_stock', 'rnase_conditions', 'rnase_a',
-        'pk_stock', 'pk_program', 'pk', 'library',
-    ), 'Published DRAP3R library preparation Methods and rendered Supplementary Table 4. '
-       'The named reagents and transfers are documented. Exact historical kit supply '
-       'components and native junctions remain open.')
-    g.add_source_item(SourceItem(
-        'historical_rna004_and_depletion',
-        'Historical RNA004, Dynabeads and RiboMinus procedural scope',
-        'The defining Methods delegate these procedures. The current RNA004 comparison '
-        'supports reagent roles only. Exact applicable revisions and native RLA occupancy '
-        'remain open.'))
-    return g
+        "oligo_a", "oligo_b", "anneal_buffer", "anneal", "adapter_input", "rcs_slot_water",
+        "rt_substrate", "rt_enzyme", "rt_buffer", "rt", "rnase_a", "rnase_conditions",
+        "rnase_a_digest", "pk", "pk_program", "pk_treat", "final_cleanup_condition",
+        "final_cleanup", "flowcell", "load", "library",
+    ), METHODS + " (adapter annealing, RTA substitution, RCS omission, SuperScript III, "
+       "RNase A, proteinase K, 2× AMPure XP, RA flow cell) and " + TABLE4 + ".")
+    g.declare_reviewed_scope((
+        "rta_ligase", "rta_buffer", "rta_inhibitor", "rt_dntps", "first_ligation",
+        "rt_cleanup_condition", "rt_cleanup", "rla", "rla_ligase", "rla_buffer", "rla_ligation",
+    ), GUIDE_RTA + "; " + GUIDE_RLA + ". Standard vendor chemistry drawn from the current "
+       "guide (user rule 2026-12-20); the study substitutes SuperScript III and AMPure XP.")
+    g.declare_reviewed_scope(("polya_beads",), DYNABEADS_SOURCE)
+    g.declare_reviewed_scope(("ribominus_kit",), RIBOMINUS_SOURCE)
+    for item, target, title, source in (
+        ("dynabeads_polya_depletion", "polya_subtract",
+         "Dynabeads poly(A) removal", DYNABEADS_SOURCE),
+        ("ribominus_rrna_depletion", "ribominus",
+         "RiboMinus rRNA depletion", RIBOMINUS_SOURCE),
+        ("rna004_rla_ligation", "rla_ligation",
+         "RNA004 RLA ligation delegated to the ONT protocol", GUIDE_RLA),
+    ):
+        g.add_source_item(SourceItem(item, title, source))
+        g.cover_source_item(SourceCoverage(item, "modelled", target=target))
+
+    g.annotate(SourceDiscrepancy(
+        "first_ligation", "Captured RNA described as poly(T)",
+        (SourceClaim(METHODS + ", DRAP3R",
+                     "The adapter end 3′ NNAAAA 5′ is described as being for specific "
+                     "capture of “poly(T) RNAs”."),
+         SourceClaim("Supplementary Information, Fig. S1 title and legend (a)",
+                     "DRAP3R captures “poly(U) RNAs” with a poly(U) targeting adaptor.")),
+        "The model draws the captured RNA end as oligo(U).",
+        "RNA contains uridine, and the B-TN AAAA tract pairs with U in RNA.",
+        "None for the drawn chemistry; the Methods wording uses the DNA letter."))
+    g.annotate(SourceDiscrepancy(
+        "first_ligation", "Kit name printed as RNA-SQK004",
+        (SourceClaim(METHODS + ", DRAP3R",
+                     "Library preparation used “the RNA-SQK004 chemistry”."),
+         SourceClaim("ONT Direct RNA sequencing protocol DRS_9195",
+                     "The direct RNA kit is SQK-RNA004.")),
+        "The model follows the ONT SQK-RNA004 protocol.",
+        "No ONT kit is named RNA-SQK004; the same Methods call the comparator library "
+        "“the standard nanopore DRS RNA004 protocol”.",
+        "The study-era revision of the RNA004 protocol is not stated."))
+    return g.require_publishable()
+
+
+READ_LIMITATION = (
+    "MinKNOW kept reads of at least 20 nt with Q-score "
+    "filtering disabled; read length otherwise varies with the RNA. ONT does not publish "
+    "the RLA strands, so the first and last native nucleotides called for a molecule "
+    "remain open.")
+CAVEAT = (
+    "INFERRED — the drawn RNA is a representative molecule with a 3′ oligo(U) end. The RNA "
+    "bases opposite B-TN, the cDNA extent and the RLA are drawn as placeholders. The "
+    "first-ligation and RLA reagents and the bead step before RLA ligation follow the ONT "
+    "SQK-RNA004 guide; the study states only that RLA ligation followed the ONT protocol "
+    "with 2× AMPure XP for all purifications.")
 
 
 def render_page():
     from chemdraw import panel, protocol_graph_panels
-    from page import head, info
+    from page import caveat, head
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    plan = graph.sequencing['library']
+    plan = graph.sequencing["library"]
     return "\n".join((
-        head(graph.name), '<main class="wrap"><h1>DRAP3R</h1>',
-        '<p><a href="01_drap3r.html">Research notes</a></p>',
-        '<h2>Sequencing readout</h2>',
-        read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
-                        plan.limitation),
-        panel(graph.materials['library'].state.rows(),
-              caption='INFERRED — RNA/cDNA interval retained in the motor-adapter library. '
-                      'The RNA is sequenced. The cDNA protects the selected interval during treatment.'),
-        info("Private draft for endogenous poly(U) RNA. INFERRED — the selected RNA/cDNA "
-             "interval persists through RLA ligation. The study-era kit revision and exact "
-             "RLA junction remain open."),
-        '<h2>Capture the RNA end and retain the protected substrate</h2>',
-        protocol_graph_panels(graph, private_preview=True, first_view=(
-            ('rt_product', 'library_input_selected'),
-            ('rla_product', 'rnase_a_product'),
-        )),
-        '</main>',
+        head(TITLE),
+        '<main class="wrap" data-protocol-complete="true" '
+        f'data-check-reaction-output-sequence="true"><h1>{TITLE}</h1>',
+        f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
+        '<p>DRAP3R sequences native RNAs that end in uridines, such as RNA polymerase III '
+        'transcripts, instead of polyadenylated mRNA. A custom RT adapter replaces the '
+        'oligo(dT) of the Oxford Nanopore direct-RNA adapter with an AAAANN end that '
+        'captures an oligo(U) 3′ end. Before library preparation, the RNA left unbound by '
+        'oligo(dT) beads is depleted of 18S and 28S rRNA; the full preparation below shows '
+        'both selections. '
+        f'<a href="{ARTICLE}">Defining publication</a>.</p>',
+        caveat(CAVEAT),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>From depleted RNA to the motor-adapted library</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(("ligated", "library_input_selected"),
+                                          ("rnase_a_product", "rt_template"),
+                                          ("rla_product", "rt_cleanup_kept"),
+                                          ("library", "final_cleanup_kept"))),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        panel(graph.materials["library"].state.rows(),
+              caption="INFERRED — DRAP3R library: the motor-bearing RLA leads the RNA into the "
+                      "pore from its 3′ end; the cDNA is carried along"),
+        read_spec_table((read_spec("Sequencing output", None, plan.read_uses["Nanopore strand"],
+                                   "include"),), plan.limitation),
+        '</section></main>',
     ))
 
 
 def selftest():
-    from checks import Check,Source,have
+    from checks import Check, Source, have
     from storage import sources_root
-    c=Check();g=protocol_graph();adapter_scene(True)
-    c('SourcewholeA30fixture',A,'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC')
-    c('Source20bpstemwrittenbottom3to5',revcomp(B_STEM),STEM)
-    c('SourceB3endnotUMI',B_END,'AAAANN')
-    c('Firstsupernatantisproduction',g.steps['non_polya_precip'].inputs[0].material,'non_polya')
-    c('PolyAstockretainedseparately',g.terminals['polya_bound'].disposition,Disposition.UNRESOLVED)
-    c('RCSnotaddedback',all('rcs'not in x for x in g.materials),True)
-    c('No freshBprimeratRT',g.steps['rt'].inputs[1].material,'retained_b_primer')
-    c('Bprimerassignmentmarkedderived',g.materials['retained_b_primer'].inferred,True)
-    c('RNaseafteractualRTmixture',g.steps['rnase_a'].inputs[0].material,'rt_product')
-    c('Direct RNA route is PCR-free', [step.id for step in g.steps.values() if step.kind == S.PCR], [])
-    p=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-025-68230-1_PMC12775064.xml.txt'
-    if have(c,Source(p,'https://doi.org/10.1038/s41467-025-68230-1')):
-        t=''.join(p.read_text().split()).replace('µ','μ');c('Literalfirstsupernatant','retainedthesupernatantafterthefirstpulldown'in t,True);c('SourceRNaseproteinandsalt','43μg/mlfinalconcentration'in t and'0.4MNaCl'in t,True)
+    c = Check()
+    g = protocol_graph()
+    c("Oligo A and B-TN form a 20-bp stem", revcomp(B_STEM), STEM)
+    c("B-TN 3′ end is the AAAANN capture end", B_END, "AAAANN")
+    c("Production continues from the first unbound fraction",
+      g.steps["non_polya_precip"].inputs[0].material, "non_polya")
+    c("Bead-bound poly(A) RNA is kept out", g.terminals["polya_bound"].disposition,
+      Disposition.UNRESOLVED)
+    c("No RCS in the production route", all("rcs" not in m or m == "rcs_slot_water"
+                                            for m in g.materials), True)
+    c("RT primer is the co-present B-TN strand", g.steps["rt"].inputs[1].material, "rt_primer")
+    c("RNase A acts on the RT product", g.steps["rnase_a_digest"].inputs[0].material, "rt_product")
+    c("Direct RNA route is PCR-free", [s.id for s in g.steps.values() if s.kind is S.PCR], [])
+    rows = g.materials["library"].state
+    c("Library RNA strand declares native 5′ end and undisclosed RLA",
+      [k for _, k in rows.strands["RNA"].terminus_chunks()],
+      ["native-5prime", "undisclosed-adapter"])
+    p = sources_root() / Path(__file__).resolve().parents[1].name / "s41467-025-68230-1_PMC12775064.xml.txt"
+    if have(c, Source(p, ARTICLE)):
+        t = "".join(p.read_text().split()).replace("µ", "μ")
+        c("Methods keep the first supernatant", "retainedthesupernatantafterthefirstpulldown" in t, True)
+        c("Methods RNase A dose and salt", "43μg/mlfinalconcentration" in t and "0.4MNaCl" in t, True)
+        c("Methods delegate RLA ligation", "RLAadapterwasperformedaccordingtotheONTprotocol" in t, True)
     table = p.with_name("s41467-025-68230-1_supp_41467_2025_68230_MOESM1_ESM.pdf.txt")
-    if have(c, Source(table, "https://pmc-oa-opendata.s3.amazonaws.com/PMC12775064.1/41467_2025_68230_MOESM1_ESM.pdf")):
-        table_text = "".join(table.read_text().split())
-        a_rendered = "".join(part.top for part in adapter_scene().strands["a"].segs)
-        b_rendered = "".join(part.top for part in adapter_scene().strands["b"].segs)
-        c("Rendered phosphorylated Oligo A matches Table 4", "OligoA/5PHOS/" + a_rendered in table_text, True)
-        c("Rendered full Oligo B-TN, including its variable end, matches Table 4",
-          "OligoB-TN" + b_rendered in table_text, True)
-    c('Partialnotpublishedready',bool(g.publication_problems()),True);c.report()
-if __name__=='__main__':selftest()
+    if have(c, Source(table, SUPPLEMENT)):
+        text = "".join(table.read_text().split())
+        c("Oligo A matches Table 4", "OligoA/5PHOS/" + A in text, True)
+        c("Oligo B-TN matches Table 4", "OligoB-TN" + B_TN in text, True)
+    c.report()
+
+
+if __name__ == "__main__":
+    selftest()

@@ -56,6 +56,19 @@ D701_PRIMER = Construct([
     seg("D701 i7", D701_I7_OLIGO, "cbc", feature=I7_FEATURE),
     seg("D701 binding arm", PCR_R_D701[len(il.P7) + len(D701_I7_OLIGO):], "r2"),
 ], name="D701 PCR primer")
+# SOP Day 4 qPCR uses a "qPCR-grade D5x/D7x" mix. The printed D501/D502 and D701/D702
+# orders share their constant arms and differ only in the 8-base index window, so the
+# analytical stock is drawn as that family with the index left variable.
+QPCR_D5X_FAMILY = Construct([
+    seg("P5", il.P5, "p5"),
+    seg("D5x i5 (any listed index)", "N" * 8, "cbc", placeholder=True),
+    seg("Read 1 arm", il.TRUSEQ_READ1, "r1"),
+], name="qPCR-grade D5x primer family")
+QPCR_D7X_FAMILY = Construct([
+    seg("P7", il.P7, "p7"),
+    seg("D7x i7 (any listed index)", "N" * 8, "cbc", placeholder=True),
+    seg("D7x binding arm", PCR_R_D701[len(il.P7) + len(D701_I7_OLIGO):], "r2"),
+], name="qPCR-grade D7x primer family")
 _D701_COPY = PrimerExtension(
     NATIVE_CDNA, D701_PRIMER,
     len(RAND103TR3_FIXED) - 1, "D701 pairs to 21 bases of the fixed rand103Tr3 arm.",
@@ -263,7 +276,7 @@ def protocol_graph():
                 StepKind.CLEANUP, ((adapter_rna, InputRole.TEMPLATE), (free_adapter, InputRole.TEMPLATE),
                                    (wash_buffer, InputRole.CONDITION)), (washed_rna, adapter_waste),
                 changes_molecule=False, source=wash_source)
-    graph.discard(adapter_waste, "Removed with the source washes. Exact adapter recovery is unassigned.")
+    graph.discard(adapter_waste, "Unincorporated adapter is washed off the beads; the Methods ligate on-bead \u201cto allow washing away unincorporated adapter\u201d and report no residual amount.")
     graph.declare_reviewed_scope((wash_buffer.id, "wash_rna_adapter"), wash_source)
     membrane=graph.input("membrane","SDS-PAGE, nitrocellulose transfer and band-to-+75 kDa excision",
                          MaterialKind.SELECTION)
@@ -370,8 +383,10 @@ def protocol_graph():
                 StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (assay_water, InputRole.STRUCTURAL)),
                 (diluted_assay,), changes_molecule=False, source=day4_source)
     qpcr_mix = graph.input("qpcr_mix", "qPCR-grade D5x/D7x primer mix", MaterialKind.MOLECULAR)
-    qpcr_d5 = graph.product("qpcr_d5", "D5x contribution from the analytical mix", MaterialKind.OLIGO)
-    qpcr_d7 = graph.product("qpcr_d7", "D7x contribution from the analytical mix", MaterialKind.OLIGO)
+    qpcr_d5 = graph.product("qpcr_d5", "D5x contribution from the analytical mix", MaterialKind.OLIGO,
+                            state=QPCR_D5X_FAMILY)
+    qpcr_d7 = graph.product("qpcr_d7", "D7x contribution from the analytical mix", MaterialKind.OLIGO,
+                            state=QPCR_D7X_FAMILY)
     graph.react("qpcr_mix_components", "Identify the two primer contributions from one assay stock",
                 StepKind.GENERIC, ((qpcr_mix, InputRole.STRUCTURAL),), (qpcr_d5, qpcr_d7),
                 source=day4_source, changes_molecule=False)
@@ -391,9 +406,9 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     diluted_assay.state,
                     reason="The assay receives a diluted aliquot of the same single-stranded cDNA "
-                           "stock used for production. The SOP names analytical D5x/D7x stocks "
-                           "separately from production D50x/D70x. The model cannot assign the "
-                           "production reference contacts to the analytical primer mix."))
+                           "stock used for production. The SOP names the analytical D5x/D7x stock "
+                           "without its index pair, so the primers are drawn as the D5x/D7x family "
+                           "and the representative D501/D701 contacts are not placed on this well."))
     graph.react("estimate_production_cycles", "Use three fewer cycles than the analytical Cq",
                 StepKind.GENERIC, ((amplified_assay, InputRole.TEMPLATE),), (measured, cycle_plan),
                 changes_molecule=False, source=day4_source)
@@ -470,8 +485,8 @@ def protocol_graph():
                                                      "Both mapped mate starts contribute to duplicate removal. "
                                                      "Cluster calling uses Read 2. The SOP indexes do not establish acquired index roles. "
                                                      "The human RBFOX2 replicate archive GSM2055432/SRX1563178 has unequal, "
-                                                     "variable archived mate lengths; its precise adapter variant and processing "
-                                                     "history are unresolved."))
+                                                     "variable archived mate lengths; its GEO record lists both randomer lengths and does "
+                                                     "not identify this sample's adapter version or original cycle count."))
     graph.annotate(SourceDiscrepancy("membrane_select","Published RNA-size equivalent of the 75 kDa membrane window",
         (SourceClaim("Van Nostrand 2016 Online Methods (PMC4887338 JATS text line 123)","75 kDa (~150 nt of RNA) above the protein size"),
          SourceClaim("Van Nostrand 2016 Figure 1a legend (JATS text line 363)","75 kDa (~220 nt of RNA) above the protein size")),

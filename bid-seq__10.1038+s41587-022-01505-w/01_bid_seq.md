@@ -18,7 +18,7 @@ Dai et al., *Quantitative sequencing using BID-seq uncovers abundant pseudouridi
 
 ## Local scope and open work
 
-The graph now traces one shared RNA preparation through both adapter ligations and the actual input/treated split, then through both RT, DNA cleanup, production PCR and gel-purified library paths. RNaseH products remain molecular material until column separation. The RNA5 ligation view shows a representative adapter 3′ hydroxyl, the PNK-treated RNA 5′ phosphate and the exact boundary between the adapter’s N5 window and the RNA insert in the joined product. The adapter 3′ hydroxyl depicts the productive class. Both PCR entries carry the conditional first-strand reference derived from the two adapters and the printed RT primer, including the three identifiers. Exact historical NEBNext primer landings, occupied templates and acquired index cycles remain open. The public page is a source-qualified partial published instance; no confirmed missing-information claim is accepted.
+The graph now traces one shared RNA preparation through both adapter ligations and the actual input/treated split, then through both RT, DNA cleanup, production PCR and gel-purified library paths. RNaseH products remain molecular material until column separation. The RNA5 ligation view shows a representative adapter 3′ hydroxyl, the PNK-treated RNA 5′ phosphate and the exact boundary between the adapter’s N5 window and the RNA insert in the joined product. The adapter 3′ hydroxyl depicts the productive class. Both PCR entries carry the conditional first-strand reference derived from the two adapters and the printed RT primer, including the three identifiers. The period NEB primer orders support the candidate PCR landings below. Exact study index members, index acquisition and occupied templates remain open.
 
 Ancestry suggestion: Results87 explicitly derives the Ψ-BS-adduct/deletion principle from RBS-seq (refs15–16), while modifying conditions and removing the conventional cytosine-deamination tradeoff. This establishes component strategy, not inherited library adapters or quantitative equivalence. Detailed2024 procedure DOI10.1038/s41596-023-00917-5 is a deferred successor source, not a replacement for the defining2022 publication.
 
@@ -87,4 +87,39 @@ primer paired to the retained 3′ adapter before SuperScript IV addition.
 The selected cDNA scaffold survives RNase H, the heat step, and DNA
 column cleanup into the separate PCR allocations. The supplementary
 workbook primers in Tables 21 and 22 belong to separate perturbation
-and validation assays. The production PCR orders remain unresolved.
+and validation assays.
+
+## 2026-12-19 — PCR product and sequencing boundaries
+
+The published Methods (PMC10017504, lines 233–237 and 281) specify the NEB
+SR Primer for Illumina, an indexed NEBNext Multiplex Oligos primer, and
+NovaSeq 6000 single-end 100-base sequencing for the input and treated
+libraries. The [NEB E7300 Set 1 instruction manual, v5.0, May 2018](https://s3.amazonaws.com/pr-journal/77pfw26.pdf#page=19)
+prints these compatible period oligo families on p. 18. The study does
+not supply a kit catalogue number, purchase batch or selected members.
+The manual supplies a reference primer geometry; BID-seq retains its
+own RNA adapter orders and preparation.
+
+- SR primer, 5′→3′ `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A`.
+- NEBNext single-index primer family, 5′→3′
+  `CAAGCAGAAGACGGCATACGAGAT[6-nt index]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T`.
+  The asterisks mark terminal phosphorothioate linkages in the vendor primer
+  orders. The six-base index window represents the vendor family.
+
+The SR primer's 20-base 3′ arm pairs with the copied RNA5 body on the
+first-strand cDNA. It contributes P5, and extension preserves the RNA5
+suffix `CGATC`, both random windows, and the 3′ adapter's fixed `ATCACG`.
+The indexed primer's 21-base 3′ arm pairs with the new sense-strand copy
+of the 3′ adapter body. Its extension contributes P7 and the sample-index
+window. Further rounds produce the two complementary, gel-selected
+strands shown for both libraries.
+
+The RNA5-derived Read 1 footprint ends immediately before the 5′
+random window. The 3′ random window and then `ATCACG` can appear in
+read-through if the insert is short enough. The study's analysis
+describes deduplication and trimming of five-base end barcodes.
+The loaded sequencing-primer stock and index acquisition remain open.
+The 3′ inline `ATCACG` and the PCR sample index occupy distinct
+positions even though one example NEB index can report the same letters.
+The representative DNA uses the defining article's adapter instead of
+the later BID-seq procedure's version.

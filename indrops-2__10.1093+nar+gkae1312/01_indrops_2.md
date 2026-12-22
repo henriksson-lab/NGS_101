@@ -2,6 +2,46 @@
 
 **Defining source:** doi:10.1093/nar/gkae1312.
 
+## Indexed libraries and primer contacts
+
+**IVT.** The selected RNA fragment carries the bead-derived Read 1 handle, the
+two barcode blocks, the UMI and part of the transcript. PE2-N6 reverse-transcribes
+this fragment. Its fixed 34-base arm supplies the Read 2 site and its 3′ random
+hexamer remains beside the copied transcript. PE1 binds through a 14-base shared contact
+on the copied v1 handle and extends to make the full Read 1 arm. PE2-Ind binds
+through its 13-base tail to the copy of the PE2-N6 arm, adding P7 and the sample
+index. The inDrops-2 IVT Methods and Supplementary Protocol 1 use 90 seconds of
+RNA fragmentation, Maxima H minus for second RT and ten indexing PCR cycles.
+The HiSeq 2500 reference uses at least 58 Read 2 cycles and includes a separate
+PhiX control. The main Methods report some other acquisitions at 35 cycles or more.
+
+**Template switching.** The barcode-end fragment retains the 21-base v2 capture
+handle. Its 3′ dA ligates to the phosphorylated Ligation FWD strand. The dA and
+FWD sequence together encode the full Read 2 contact in the completed duplex.
+The PE2-ind primer copies this covalently joined strand using its 21-base
+contact, and the forward PCR primer uses the 21-base bead-derived site on that
+copy to add P5. The successful copying path uses the demonstrated dA-to-adapter
+bond. The reciprocal ligation on the companion strand remains open.
+
+The six index members in corrected Table S1 define the six-variable-base
+family shown for each branch. The selected sample member is open. The reported
+eight-cycle i7 acquisition extends two cycles past the physical index. The IVT
+full-length primer in the Methods and corrected Table S1 has a linker ending in
+`CCTT`. Supplementary Protocol 1 and the published STAR setting instead end it
+in `CCAA`. Protocol 1 also prints a shorter upstream PE1 handle. Both variants
+produce the same complete Read 1 arm from their shared 14-base contact. The
+diagram follows the shared Methods and workbook construction, with IVT first
+barcode and UMI widths open. The TS diagram follows
+the established 8 + 4 + 8 barcode/linker and eight-base UMI layout.
+
+The cited NEBNext Ultra II FS E7805 manual, version 4.0 (July 2023), documents
+fragmentation and end prep in one mixture, followed by addition of the ligation
+mix. The study's own blocked duplex, cleanup and indexing primers apply here.
+The performed manual revision and exact reciprocal fragment-end chemistry
+remain open.
+[Published article and corrected oligo workbook](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)
+[NEBNext Ultra II FS instruction manual, §§1.1–1.2](https://www.neb.com/en/-/media/nebus/files/manuals/manuale6177-e7805.pdf)
+
 ## Sources read (round 2026-10-17-breadth-first-11)
 
 Published article PMC11724362 (JATS `nar_gkae1312_PMC11724362.xml.txt`): Methods lines 105 (encapsulation, RT-lysis mixes, photo-release, RT), 113 (inDrops-2 IVT library), 117 (inDrops-2 TS library), 121–125 (V1/V2 bead synthesis and full-length primers). Corrected supplementary workbook, Table S1 (lines 16–55) and the heads of Tables S2–S5. Supplementary Protocols 1–4 were not re-read in this capped pass. The bioRxiv preprint is superseded and was not used.
@@ -37,7 +77,7 @@ Published article PMC11724362 (JATS `nar_gkae1312_PMC11724362.xml.txt`): Methods
 
 🟢 For the **template-switching** branch, Table S1 specifies a stub labelled "V4 DNA stub" `/5Acryd/CGATGACG/PC/CTACACGACGCTCTTCCGATCT`, template-switching oligo `AAGCAGTGGTATCAACGCAGAGTACATrGrGrG`, cDNA forward/reverse primers `CTACACGACGCTCTTCCGATCT` and `AAGCAGTGGTATCAACGCAGAGT`, and adapter-ligation oligos `/5Phos/GATCGGAAGAGCACACGTCTGAACTCCAGTCAC/3ddC` and `/5AmMC6/GCTCTTCCGATCT`. The table also gives the indexed PCR primers and marks the terminal `*` as a phosphorothioate linkage.
 
-🟡 The barcode windows shown as numbered positions in Table S1 vary by bead. Their exact members are in Tables S2–S5; one arbitrary member must not be substituted for the family. The source therefore resolves the invariant structural and amplification oligos, while exact read placement requires choosing either the v1 IVT or v2 template-switching branch and a barcode/index instance.
+🟡 The barcode windows shown as numbered positions in Table S1 vary by bead. Tables S2–S5 contain the barcode families. The invariant primer contacts can be placed on each branch without choosing an individual barcode or index.
 
 ## TS adapter end and local ligation product
 
@@ -54,8 +94,7 @@ FWD strand's reported 5′ phosphate. The FWD strand retains its distal
 3′ dideoxy-C block, and REV retains its 5′ amino modification. The local
 product follows the barcode-bearing fragment at one end. Reciprocal
 sealing requires a fragment 5′ phosphate, which remains unassigned in
-this source scope. Full fragment and index-primer landing geometry remain
-unresolved.
+this source scope. The indexed-library section shows the supported primer contacts on the selected fragment. Its fragmentation coordinate remains open.
 
 Both published library-preparation Methods put 0.6–0.8× SPRIselect
 after indexing PCR. The graph now follows each independent PCR

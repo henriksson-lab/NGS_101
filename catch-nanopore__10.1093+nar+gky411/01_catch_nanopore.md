@@ -16,7 +16,7 @@ Byproducts and unknown physical fates remain explicit. Exact strings do not esta
 
 ## Deferred questions
 
-Applicable historical MAP007/low input expansion protocol revision, adapter polymers/end geometry, acquired-strand geometry, rendered figures and full linked-source inventory. These are unassigned model questions or named reading obligations, not assertions of publication absence.
+The historical SQK-MAP007 R9 and low input expansion pack instructions remain to be identified. Both physical library ends, adapter order and pore-entry geometry remain unresolved. The 2017 preprint cited in the published Results describes 2D pass-read analysis for its native R9.4 experiment and refers to its own supplement for changes to the kit instructions. The [official preprint landing](https://www.biorxiv.org/content/10.1101/110163v3) returned HTTP 429 on 2026-12-20, and the supplemental attachment has yet to be verified. The published Methods is the authority for the depicted preparation.
 
 ## Human locus library boundary
 
@@ -50,4 +50,8 @@ native branch depicted in the schematic.
 The published “Separation by PFGE” Methods separates digestion of the dissolved agarose matrix from precipitation of the recovered DNA. The example now carries the agarase digest into precipitation and tracks the resuspended pellet separately from the discarded supernatant and ethanol wash. DNA recovery and purity remain open. The article delegates the next step to the low input expansion pack and SQK-MAP007 R9 instructions. The applicable historical instructions were not located in the cached originals or the bounded search by kit names, so the precise kit preparation and adapter geometry remain unresolved. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6101500/)
 
 
-The native, unamplified K-12 preparation includes an explicit transfer onto the R9.4 flow cell before acquisition (PMC6101500, Nanopore sequencing, JATS line 64). The SQK-MAP007 and low-input kit preparation remains a separate unresolved boundary.
+## Native sequencing readout
+
+The native, unamplified K-12 library was loaded onto an R9.4 flow cell and sequenced for 48 h. The published Results report a median read length of 7,424 bp across repeated experiments. Figure 2 shows nanopore coverage in the outer ring and independent optical mapping in the inner ring. The optical measurements and read-length statistic leave the physical template boundaries open. [Published Methods, Results and Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6101500/)
+
+The ENA run report for the cited accession SRP133472 lists three human MinION runs and one human MiniSeq run. None is the native K-12 library illustrated here. The selected preparation still lacks a matched archive run for inspecting acquisition or trimming. [ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP133472&result=read_run&fields=run_accession%2Cexperiment_title%2Cinstrument_model%2Csample_title%2Clibrary_layout&format=tsv)

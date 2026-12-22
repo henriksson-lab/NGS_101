@@ -54,3 +54,16 @@ Methods, so the host result establishes a computational subset of that data.
 A separately prepared host-only analytical input and physical readout are
 unverified.
 [Published host analysis and extraction Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6344846/)
+
+
+## Rebuilt model — 2026-12-21
+
+The graph and page were rebuilt (`tools/chem.py`, wrapper-free). The 2018 hold on historical PacBio
+kit identities is discharged under the 2026-12-20 vendor-chemistry rule: the standard SMRTbell
+hairpin is drawn from `lib/pacbio.py` as inferred, with the Barcoded Adapter Complete Prep Kit-96 and
+P6 binding kit 2.0 named. The random primer SO181 is described by the vendor product page as a
+mixture of random oligonucleotides with two 3′-terminal phosphorothioates (the article's Results call
+them random hexamers); it is drawn as an N6 placeholder plus a protected 3′ end. The 96-kit sample
+barcodes and each sample's assignment are not printed in the study and are not drawn. The
+exonuclease treatment is drawn as the standard closed-template enrichment; its debris is a waste
+fraction without quantified recovery.

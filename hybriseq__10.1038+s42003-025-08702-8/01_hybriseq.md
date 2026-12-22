@@ -64,3 +64,34 @@ with its three well barcode regions and the probe UMI before the
 molecular route. Supplementary Information p. 7, Figure 4a validates
 barcode extraction methods. The exact production P5/P7 primer
 sequences and their occupied contacts remain unresolved.
+
+## Standard Illumina adapter ends (review 2026-12-20)
+
+Rechecked the published Methods (PMC12365068 lines 125–190), Supplementary
+Data 1 and 6–10 and the Supplementary Information notes and figure legends
+(Supplementary Notes 1–2, Supplementary Figs. 3–4). None of these prints the
+round 3 forward primer or the P5/P7 adapter primers. Supplementary Note 2
+attributes the split-pool idea to a previous procedure “with modifications”.
+The Methods give the HybriSeq procedure in full, so that citation does not
+delegate a library step.
+
+🟡 The adapter PCR now uses standard Illumina primers, drawn as inferred under
+the 2026-12-20 rule for standard vendor chemistry. The published round 3
+primers begin with the 3′ 24 bases of the TruSeq Read 1 site
+(`CCCTACACGACGCTCTTCCGATCT`). The left probe handle `GACGTGTGCTCTTCCGATCT` is
+the 3′ 20 bases of the TruSeq Read 2 site. A P5 primer (P5 arm plus Read 1
+site) and a P7 primer (P7 arm plus Read 2 site) extend those partial sites.
+The model computes the amplicon from these primers. TruSeq Read 1 and Read 2
+then land so that Read 1 crosses the three well barcodes and Read 2 crosses
+both probe arms and the UMI. This matches the published read assignment
+and the Read 2 parsing in the Methods (first 30 bases left arm, next 30 right
+arm). The study does not report whether the native P7 primer carries an i7
+index. The model draws the shortest form with no index.
+
+The round 3 forward primer stays an explicit primer exception. Its sequence is
+not printed in the sources reviewed.
+
+Published discrepancy: Methods line 126 calls the left-probe handle “a partial
+Illumina Nextara read 2”. The printed Supplementary Data 1 sequence is the
+TruSeq Read 2 site, not the Nextera Read 2 site. The model follows the printed
+sequence. The discrepancy is declared on the page and in the central register.

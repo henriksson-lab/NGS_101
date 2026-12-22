@@ -10,10 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp, panel,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
-    StepKind as S, SequencingPlan, SourceItem, Terminal)
+    StepKind as S, SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, Terminal)
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
@@ -30,6 +30,15 @@ R1_PRIMER = revcomp(il.TRUSEQ_READ2)
 P5_INDEX_PRIMER = il.P5 + S517 + nx.READ1_PRIMER[:20]
 P7_AS_WRITTEN = il.P7_RC  # Supplementary Table 6; do not silently relabel as canonical forward P7.
 P5_AS_WRITTEN = il.P5
+P7_FUNCTIONAL = revcomp(P7_AS_WRITTEN)  # Table 8 prints this orientation at the RT-primer 5' end
+PCR_PRIMER_EXCEPTIONS = {
+    'rna_cdna_amplification': (
+        'Published Online Methods run the RNA branch by the 10x v1 manufacturer protocol. '
+        'CG00026 Rev B §3 names the cDNA Primer Mix but prints no oligo sequences.'),
+    'rna_reference_index_pcr': (
+        'CG00026 Rev B §4.7 names the SI-PCR Primer and a Single Cell 3′ Sample Index stock '
+        'without printed sequences; the study does not report its selected index.'),
+}
 
 # Source Fig. 2: 25 dA, reduced to 24 when the preceding antibody barcode ends in A.
 def antibody_tag(barcode):
@@ -57,19 +66,61 @@ def protein_library():
         s('P7 reverse complement', il.P7_RC, 'p7'),
     ], name='INFERRED — REAP protein strand coordinates from published Table 7')
 
-def protein_reporter():
-    """Regional short reporter before sample indexing (Supplementary Fig. 3)."""
-    core = list(protein_library())[2:-1]
-    if P5_INDEX_PRIMER[-20:] != core[0].top[:20]:
-        raise ValueError('Table 6 indexed P5 primer must match the reporter Read 1 arm')
-    arm = [
-        Segment('indexed P5 footprint', core[0].top[:20], 'r1', inferred=True),
-        Segment('rest of antibody arm', core[0].top[20:], 'r1', inferred=True),
-    ]
-    scene = Scene.duplex([*arm, *core[1:],
-                          Segment('opposite primer region', 'N' * 8, placeholder=True, note='Schematic width; exact arm length open')],
-                         label='INFERRED pre-index protein reporter')
+def reporter_oligo():
+    """Antibody DNA label as printed in published Supplementary Fig. 2 and Online Methods."""
+    core = list(protein_library())
+    return Construct(core[2:5], name='Antibody DNA label (65-66 nt, 5′ amine-linked to antibody)')
+
+
+def bead_oligo():
+    """v1 bead primer order implied by Table 7 and the study's Table 8 bulk analogue.
+
+    10x CG00026 Rev B names P7, the Read 2 site, a 14 bp barcode, a 10 bp randomer and
+    poly-dT; published Table 7 fixes their order in the final library. Bases are the
+    standard Illumina P7 and TruSeq Read 2 sequences and therefore inferred.
+    """
+    core = list(protein_library())
+    return Construct([
+        Segment('P7', il.P7, 'p7', inferred=True),
+        Segment('10x v1 cell barcode', 'N' * 14, 'cbc', placeholder=True, feature=core[7].feature),
+        Segment('TruSeq Read 2', il.TRUSEQ_READ2, 'r2', inferred=True),
+        Segment('UMI', 'N' * 10, 'umi', placeholder=True, feature=core[5].feature),
+        Segment('oligo-dT', 'T' * 25, inferred=True),
+    ], name='INFERRED — v1 gel-bead primer (oligo-dT drawn as the 25-base tract of Table 7)')
+
+
+def reporter_capture():
+    """Bead primer annealed to the reporter poly(dA) and extended through the label."""
+    from dataclasses import replace
+    label = list(reporter_oligo())
+    copied = [replace(seg, name=name) for seg, name in zip(
+        complement_segments(label[:2]), ('antibody barcode copy', 'Nextera Read 1 copy'))]
+    scene = Scene()
+    scene.strand('reporter', label, label='Antibody DNA label', mod5=AB_MOD5)
+    scene.anneal('bead', [*bead_oligo(), *copied], to='reporter', pair=('oligo-dT', 'poly(dA)'),
+                 label='INFERRED — bead primer extended through the label')
+    scene.note('reporter', 'The label 3′ end is drawn unextended. The source states the bead-primer '
+                           'extension through the antibody barcode and Nextera arm.')
     return scene
+
+
+def rna_library():
+    """Standard v1 library order (CG00026 Rev B Step 5) with inferred Illumina sites."""
+    core = list(protein_library())
+    return Construct([
+        core[0],
+        Segment('v1 sample index', 'N' * 8, 'i5', placeholder=True, inferred=True,
+                feature=feature('reap.rna_sample', 'sample_index', 'unknown')),
+        Segment('TruSeq Read 1', il.TRUSEQ_READ1, 'r1', inferred=True),
+        Segment('mRNA-derived cDNA', 'X' * 12, placeholder=True),
+        Segment('oligo-dT-derived tract', 'A' * 25, inferred=True),
+        *core[5:],
+    ], name='INFERRED — REAP mRNA library in the standard v1 order')
+
+
+def p7_primer():
+    return Construct([Segment('P7 (priming orientation)', P7_FUNCTIONAL, 'p7', inferred=True)],
+                     name='INFERRED — functional P7 primer')
 
 
 def indexed_protein_primer():
@@ -86,6 +137,8 @@ PRIMERS = (
     sp.custom('Read 2','Standard TruSeq Read 2',il.TRUSEQ_READ2,SOURCE,
               note='Table 7 calls this standard Read 2; identity derived from the represented opposite-strand site.'),
 )
+RNA_PRIMERS = tuple(sp.TRUSEQ[k] for k in ('R1', 'I1', 'I2', 'R2'))
+RNA_LENGTHS = {'Read 1': 98, 'Index 1 (i7)': 14, 'Index 2 (i5)': 8, 'Read 2': 10}
 I5 = sp.read_spec('Index 2 (i5)',8,'Sample index; standard primer and instrument orientation not resolved in this pass','demultiplex')
 LENGTHS = {'Read 1':26,'Index 1 (i7)':8,'Read 2':10}
 
@@ -96,15 +149,19 @@ def protocol_graph():
     cells = g.input('assay_cells', 'Human cells selected for antibody and RNA measurement',
                     K.BIOLOGICAL, primary=True)
     reporter_antibodies = g.input('reporter_antibodies', 'Study DNA-barcoded antibodies',
-                                  K.MOLECULAR, source=assay_source)
+                                  K.MOLECULAR, state=reporter_oligo(), source=assay_source)
+    label_view = Scene()
+    label_view.strand('reporter', list(reporter_oligo()), label='DNA label on a bound antibody',
+                      mod5=AB_MOD5)
     labeled = g.product('labeled_cells', 'Labeled cells and unbound antibody barcodes',
-                        K.BIOLOGICAL)
+                        K.BIOLOGICAL, state=label_view)
     g.react('label_assay_cells', 'Label cells with DNA-barcoded antibodies',
             S.BINDING, ((cells, R.TEMPLATE), (reporter_antibodies, R.STRUCTURAL)),
             (labeled,), changes_molecule=False, source=assay_source)
     wash = g.input('staining_wash_condition', 'Wash labeled cells to remove excess AbBs',
                    K.CONDITION, source=assay_source)
-    washed = g.product('washed_assay_cells', 'Washed antibody-labeled cells', K.BIOLOGICAL)
+    washed = g.product('washed_assay_cells', 'Washed antibody-labeled cells', K.BIOLOGICAL,
+                       state=label_view)
     unbound = g.product('unbound_antibody_barcodes', 'Wash fraction containing unbound AbBs', K.WASTE)
     g.react('wash_assay_cells', 'Remove excess unbound antibody barcodes',
             S.CLEANUP, ((labeled, R.TEMPLATE), (wash, R.CONDITION)),
@@ -112,29 +169,38 @@ def protocol_graph():
     g.discard(unbound, 'Physically removed during the study washes.')
     chromium = g.input('chromium_v1_partition', 'Chromium and 10x Single Cell 3′ v1 reagent kit',
                        K.CONDITION, source=assay_source)
-    gem = g.product('assay_gems', 'Partitioned cells and their bead-primer supply', K.MOLECULAR)
+    gem_view = Scene()
+    gem_view.strand('reporter', list(reporter_oligo()), label='DNA label on a bound antibody',
+                    mod5=AB_MOD5)
+    gem_view.strand('bead', list(bead_oligo()), label='INFERRED — released v1 bead primer')
+    gem = g.product('assay_gems', 'Partitioned cells and their bead-primer supply', K.MOLECULAR,
+                    state=gem_view, inferred=True)
     other_partitions = g.product('other_assay_partitions', 'Other partition contents', K.MOLECULAR)
     g.react('partition_assay_cells', 'Load the labeled cells on the Chromium controller',
             S.PARTITION, ((washed, R.TEMPLATE), (chromium, R.CONDITION)),
             (gem, other_partitions), changes_molecule=False, source=assay_source)
     g.mark_terminal(Terminal(other_partitions.id, Disposition.UNRESOLVED,
                              'Individual partition occupancy outside the selected assay material is unassigned.'))
-    bead_oligo = g.input('gem_bead_oligo', 'v1 bead oligo with cell barcode and UMI',
-                        K.OLIGO, source=assay_source)
+    bead_input = g.input('gem_bead_oligo', 'v1 bead oligo with cell barcode and UMI',
+                         K.OLIGO, state=bead_oligo(), inferred=True, source=assay_source)
     rt_reagents = g.input('gem_reverse_transcriptase', 'Source v1 GEM RT enzyme supply',
                            K.CATALYST, source=assay_source)
-    copied = g.product('gem_barcoded_products', 'RNA-derived cDNA and short cell-barcoded AbB products',
-                       K.MOLECULAR)
-    g.react('gem_reverse_transcription', 'Perform v1 GEM barcoding and reverse transcription',
-            S.REVERSE_TRANSCRIPTION, ((gem, R.TEMPLATE), (bead_oligo, R.STRUCTURAL),
+    copied = g.product('gem_barcoded_products',
+                       'Cell-barcoded antibody reporters (~155 bp), RNA-derived cDNA and unused '
+                       'single-stranded primers and labels', K.MOLECULAR, state=reporter_capture(),
+                       inferred=True)
+    g.react('gem_reverse_transcription', 'Extend the bead primer through the captured antibody label',
+            S.REVERSE_TRANSCRIPTION, ((gem, R.TEMPLATE), (bead_input, R.STRUCTURAL),
                                       (rt_reagents, R.CATALYST)), (copied,),
-            reason='The study delegates GEM processing to the v1 kit. The two native product classes '
-                   'are carried forward together and their complete initial strand geometry remains open.',
-            source=assay_source)
+            reason='Bead oligo-dT anneals to the label poly(dA). The reverse transcriptase copies '
+                   'the antibody barcode and Nextera arm while it reverse-transcribes mRNA in the '
+                   'same droplet. The drawn molecule is the antibody reporter; cDNA, unused bead '
+                   'primers (~114 nt) and free labels (65-66 nt) are co-present.',
+            source=assay_source + '; published Supplementary Discussion and Fig. 3')
     silane = g.input('gem_silane_selection', '10x v1 post-GEM silane cleanup',
                      K.SELECTION, source=assay_source)
     mixed = g.product('silane_eluate', 'Recovered DNA after silane cleanup of broken droplets',
-                      K.MOLECULAR)
+                      K.MOLECULAR, state=copied.state, inferred=True)
     removed = g.product('silane_rejected', 'Physical cleanup fractions outside the eluate', K.WASTE)
     g.react('gem_silane_cleanup', 'Recover barcoded DNA from the broken droplets',
             S.CLEANUP, ((copied, R.TEMPLATE), (silane, R.SELECTION)), (mixed, removed),
@@ -142,21 +208,22 @@ def protocol_graph():
     g.discard(removed, 'Physically removed during cleanup.')
     g.declare_reviewed_scope((
         cells.id, reporter_antibodies.id, 'label_assay_cells', wash.id, 'wash_assay_cells',
-        chromium.id, 'partition_assay_cells', bead_oligo.id, rt_reagents.id,
+        chromium.id, 'partition_assay_cells', bead_input.id, rt_reagents.id,
         'gem_reverse_transcription', silane.id, 'gem_silane_cleanup',
     ), assay_source)
     spri = g.input('spri_beads', 'SPRIselect for the initial 0.6× separation', K.SELECTION,
                    source=assay_source)
     protein = g.product('protein_fraction',
                         'Short antibody-derived dsDNA in supernatant (~155 bp), with free ssDNA',
-                        K.MOLECULAR, state=protein_reporter())
-    retained_cdna = Scene.duplex([
-        Segment('Retained longer cDNA interior', 'XXXXXXXX', placeholder=True),
-    ], label='Longer cDNA retained for RNA-library amplification')
-    retained_cdna.note('top', 'Exact source-derived primer-contact intervals and native ends remain open.')
+                        K.MOLECULAR, state=mixed.state, inferred=True)
+    retained_cdna = Scene()
+    retained_cdna.strand('cdna', [*bead_oligo(), Segment('first-strand cDNA', 'X' * 12, placeholder=True),
+                                  Segment('first-strand 3′ end', 'X' * 6, placeholder=True)],
+                         label='INFERRED — bead-primed first-strand cDNA')
+    retained_cdna.note('cdna', 'The kit chemistry at the first-strand 3′ end is not printed in the v1 guide.')
     cdna = g.product('rna_fraction', 'Bead-retained longer RNA-derived cDNA (typically >500 bp)',
                      K.MOLECULAR, state=retained_cdna)
-    g.react('spri_split', 'Separate the recovered DNA by 0.6× SPRI selection', S.SELECTION,
+    g.react('spri_split', 'Separate short reporters from longer cDNA by SPRI size selection', S.SELECTION,
             ((mixed, R.TEMPLATE), (spri, R.SELECTION)), (protein, cdna), source=assay_source)
     guide = '10x Genomics CG00026 Rev B, sections 3.3–3.4'
     primers = g.input('rna_cdna_primer_mix', '10x v1 cDNA Primer Mix',
@@ -167,8 +234,12 @@ def protocol_graph():
             S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
     master = g.input('rna_cdna_master', '10x v1 Amplification Master Mix', K.CATALYST, source=guide)
     additive = g.input('rna_cdna_additive', '10x v1 cDNA Additive', K.CONDITION, source=guide)
+    amplified_view = Scene.duplex([
+        Segment('amplification-primer end', 'X' * 6, placeholder=True), *list(rna_library())[3:]],
+        label='INFERRED — amplified full-length cDNA in the v1 order')
+    amplified_view.note('top', 'The cDNA Primer Mix ends are not printed in the v1 guide.')
     amplified = g.product('rna_cdna_amplified', 'Amplified cDNA from the longer SPRI fraction',
-                          K.MOLECULAR, state=cdna.state)
+                          K.MOLECULAR, state=amplified_view, inferred=True)
     g.react('rna_cdna_amplification', 'Amplify the retained RNA-derived cDNA',
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (master, R.CATALYST), (additive, R.CONDITION)), (amplified,),
@@ -187,9 +258,10 @@ def protocol_graph():
     selection_guide = SOURCE + '; Fig. 3; 10x Genomics CG00026 Rev B, sections 4.1–4.2'
     covaris = g.input('rna_shearing_conditions', 'Covaris acoustic shearing conditions',
                        K.CONDITION, source=selection_guide)
-    fragment = Segment('RNA-derived DNA interval', 'XXXXXXXX', placeholder=True)
-    sheared = g.product('rna_sheared', 'Sheared cDNA fragment distribution; exact fragment ends open',
-                       K.MOLECULAR, state=Scene.duplex([fragment]))
+    sheared = g.product('rna_sheared', 'Sheared cDNA; the bead-end fragment that reaches the library is drawn',
+                       K.MOLECULAR, inferred=True,
+                       state=Scene.duplex(list(rna_library())[3:],
+                                          label='INFERRED — 3′ bead-end cDNA fragment'))
 
     g.react('rna_shearing', 'Shear recovered cDNA before size selection', S.FRAGMENTATION,
             ((recovered, R.TEMPLATE), (covaris, R.CONDITION)), (sheared,), source=selection_guide)
@@ -298,9 +370,8 @@ def protocol_graph():
                         K.CATALYST, source=index_source, inferred=True)
     program = g.input('rna_index_program', 'Ten cycles in the manufacturer reference',
                       K.CONDITION, source=index_source)
-    insert = rna_retained.state.strands['top'].segs
-    indexed_view = Scene.duplex(insert, label='Reference amplified RNA-library interior')
-    indexed_view.note('top', 'The index-bearing ends and the selected sample index remain unresolved.')
+    indexed_view = Scene.duplex(list(rna_library()), label='INFERRED — v1 mRNA library')
+    indexed_view.note('top', 'Standard Illumina sites follow the v1 order. The study sample index is not reported.')
     indexed = g.product('rna_reference_indexed', 'Conditionally indexed v1 RNA-library DNA',
                         K.MOLECULAR, state=indexed_view, inferred=True)
     g.react('rna_reference_index_pcr', 'INFERRED — index the reference RNA-library DNA',
@@ -359,25 +430,28 @@ def protocol_graph():
                              'GSM2685238 mRNA_2_PBMCs and SRX2958327 / SRR5758365; '
                              '10x Genomics CG00026 Rev B §5.1–5.2 reference roles.')
     g.sequence(retained_rna, SequencingPlan(
-        acquisition='unspecified',
+        library=rna_library(), primers=RNA_PRIMERS,
+        acquired_roles=tuple(RNA_LENGTHS), read_lengths=RNA_LENGTHS, read_length_basis='recommended',
+        read_uses={'Read 1': 'include', 'Index 1 (i7)': 'extract', 'Index 2 (i5)': 'demultiplex',
+                   'Read 2': 'extract'},
         deposited_reads=(DepositedReadLayout(
             'SRR5758365', (('Stored block', 98),), 'https://www.ncbi.nlm.nih.gov/sra/SRR5758365',
         ),),
-        limitation='The matched mRNA sample stores one 98-base block. Its length is consistent '
-                   'with the Chromium v1 transcript read in the guide. The archive leaves the '
-                   'other fields, actual instrument mask and selected library index open.',
+        limitation='Cycle counts are the CG00026 Rev B §5.1 v1 requirements with standard Illumina '
+                   'primers. The matched mRNA sample SRR5758365 stores one 98-base block, matching '
+                   'the v1 Read 1. The study does not report its RNA run mask or selected sample index.',
     ))
     recovery_source = ('Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6')
     recoveries = (
-        ('protein_spri_recovery', 'Recover reporter DNA from the supernatant with 45 µL SPRI',
-         'Reporter DNA recovered in 34 µL water'),
-        ('protein_exo_cleanup', 'Recover reporter DNA after Exonuclease I with the 1.5× SPRI workup',
-         'Reporter DNA recovered in 33 µL Buffer EB'),
+        ('protein_spri_recovery', 'Recover reporter DNA from the supernatant',
+         'Reporter DNA recovered in water', '45 µL SPRI beads added to the ~80 µL supernatant'),
+        ('protein_exo_cleanup', 'Recover reporter DNA after Exonuclease I',
+         'Reporter DNA recovered in Buffer EB', '1.5× (60 µL) SPRI beads'),
     )
 
     def recover_reporter(template, spec):
-        step, label, retained_label = spec
-        beads = g.input(step+'_beads', 'Study SPRI selection reagent', K.SELECTION, source=recovery_source)
+        step, label, retained_label, bead_label = spec
+        beads = g.input(step+'_beads', bead_label, K.SELECTION, source=recovery_source)
         retained = g.product(step+'_retained', retained_label, K.MOLECULAR, state=template.state)
         excluded = g.product(step+'_excluded', 'Removed SPRI workup fractions', K.WASTE)
         g.react(step, label, S.CLEANUP, ((template,R.TEMPLATE), (beads,R.SELECTION)),
@@ -405,36 +479,44 @@ def protocol_graph():
             ((cleaned,R.TEMPLATE),(heat,R.CONDITION)),(stopped,), source=recovery_source)
     g.declare_reviewed_scope((exo_buffer.id,digest_hold.id,heat.id,'exo_inactivate'), recovery_source)
     pcr_precursor = recover_reporter(stopped, recoveries[1])
-    p5 = g.input('p5_index','Indexed P5 representative primer (Table 6)',K.OLIGO,
+    p5_index = g.input('p5_index','Indexed P5 representative primer (Table 6)',K.OLIGO,
                  state=indexed_protein_primer())
-    p7 = g.input('p7', 'P7 primer contribution; production orientation unresolved', K.OLIGO)
-    polymerase = g.input('polymerase','PCR polymerase; exact formulation/conditions outside inspected supplement scope',K.CATALYST)
+    p7 = g.input('p7', 'P7 primer in the orientation that can prime (Table 6 prints the reverse)',
+                 K.OLIGO, state=p7_primer(), inferred=True, source=recovery_source)
+    p5 = g.input('p5_outer', 'P5 outer primer (Table 6)', K.OLIGO,
+                 state=Construct([Segment('P5', P5_AS_WRITTEN, 'p5')], name='Table 6 P5'),
+                 source=recovery_source)
+    polymerase = g.input('polymerase', 'KAPA HiFi HotStart polymerase', K.CATALYST,
+                         source=recovery_source)
+    cycling = g.input('protein_pcr_program', '95 °C 3 min; 18 cycles of 98 °C 20 s, 62 °C 30 s, '
+                      '72 °C 30 s; 72 °C 4 min; each primer 0.3 µM', K.CONDITION,
+                      source=recovery_source)
     amplified = g.product('protein_amplified','Indexed REAP protein library; strand reconstruction inferred',K.LIBRARY,
                     state=Scene.duplex(list(protein_library())),inferred=True,
                     source=SOURCE+'; Table 7 arrangement reconstructed; Table 6 P7 orientation still to resolve')
     g.react('protein_pcr','Amplify protein reporters with sample index and flow-cell adapters',S.PCR,
-            ((pcr_precursor,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
+            ((pcr_precursor,R.TEMPLATE),(p5_index,R.STRUCTURAL),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
+             (polymerase,R.CATALYST),(cycling,R.CONDITION)),(amplified,),
             geometry=StrandPCRGeometry(
                 pcr_precursor.state,
-                (PCRStrandContact('bottom', p5.id, p5.state, 20),),
-                'Table 6 supplies the terminal indexed P5 contact on the retained inferred reporter. '
-                'Native P7 orientation and the division between amplification stages remain open.'))
-    carried_reporter = Construct(pcr_precursor.state.strands['bottom'].segs,
-                                 name='Retained short-reporter complementary strand')
+                (PCRStrandContact('bead', p5_index.id, p5_index.state, 20),),
+                'The indexed P5 primer anneals with its 20-base Nextera Read 1 part to the '
+                'copied Nextera arm on the extended bead strand. P7 and outer P5 prime the '
+                'copies made in later cycles.'))
+    carried_reporter = Construct(pcr_precursor.state.strands['bead'].segs,
+                                 name='Extended bead strand')
     first_copy = PrimerExtension(
-        carried_reporter, p5.state, 20,
-        'Table 6 indexed P5 initiates a conditional copy of the recovered short reporter. '
-        'The sample index is already in the primer overhang and its position in the '
-        'first copy follows from that supplied order.')
-    g.annotate(DetailView('protein_pcr', 'INFERRED — indexed P5 first-copy interval',
-                          first_copy.statement + ' The opposite P7 contact remains open.',
-                          state=first_copy))
-    printed_p7 = Scene()
-    printed_p7.strand('Table 6 P7', [Segment('Printed P7 order', P7_AS_WRITTEN, 'p7')])
-    g.annotate(DetailView('protein_pcr', 'P7 sequence printed in Supplementary Table 6',
-                          'The source ordering is shown in its printed orientation. '
-                          'The occupied site and production orientation remain open.',
-                          state=printed_p7))
+        carried_reporter, p5_index.state, 20,
+        'Table 6 indexed P5 copies the extended bead strand. The sample index is in the '
+        'primer overhang, so the copy carries P5, the index and the full Nextera arm.')
+    g.annotate(DetailView('protein_pcr', 'INFERRED — indexed P5 copies the extended bead strand',
+                          first_copy.statement, state=first_copy))
+    p7_contact = PrimerExtension(
+        first_copy.product('Indexed first copy'), p7.state, 20,
+        'P7 in the CAAG… orientation anneals to the 3′ end of the indexed copy. '
+        'The Table 6 orientation is identical to that end and could not prime there.')
+    g.annotate(DetailView('protein_pcr', 'INFERRED — P7 primes the indexed copy',
+                          p7_contact.statement, state=p7_contact))
     qc_source = "Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6"
     lib = g.product('protein_library', 'Protein library retained for paired-end sequencing',
                     K.LIBRARY, state=amplified.state)
@@ -478,59 +560,99 @@ def protocol_graph():
                    "This route follows the Online Methods branch that needs no BluePippin cleanup."))
     g.declare_reviewed_scope((
         'silane_eluate','spri_beads','spri_split','protein_fraction','rna_fraction',
-        'exonuclease','exo_treated','exo_digest','p5_index','p7',
+        'exonuclease','exo_treated','exo_digest','p5_index','p7','p5_outer','protein_pcr_program',
         'polymerase','protein_library','protein_pcr'), SOURCE)
     g.add_source_item(SourceItem(
         'gem_initial_copying', 'Native GEM early copying path',
         'Peterson et al. describe concurrent copying of barcoded antibody and RNA inputs '
         'in Chromium v1 emulsions. Exact initial priming, product population and strand '
         'geometry are still unresolved.'))
+    g.cover_source_item(SourceCoverage(
+        'gem_initial_copying', 'modelled', 'gem_reverse_transcription',
+        'Published nature.com version of record: main text, Online Methods (antibody conjugation, '
+        'REAP-seq assay); Supplementary Discussion, Figs. 2-3 and Tables 7-8; CG00026 Rev B Step 2.'))
     g.add_source_item(SourceItem(
         'rna_library_finish', 'Native RNA-library stock and acquisition',
         'Supplementary Figure 3 sends retained cDNA down the standard v1 route. The matched '
         'mRNA archive supplies its 98-base stored block. The exact v1 revision, selected index, '
         'occupied contacts and complete as-run acquisition configuration remain open.'))
+    g.cover_source_item(SourceCoverage(
+        'rna_library_finish', 'modelled', 'rna_post_index_retained',
+        'Online Methods: unmodified 10x v1 manufacturer protocol; CG00026 Rev B Steps 4-5 give '
+        'library order, standard primers and required cycles (standard vendor chemistry, '
+        'no exact revision required by the 2026-12-20 rule). Study sample index remains an '
+        'unreported value shown as a placeholder.'))
+    g.annotate(SourceDiscrepancy(
+        'protein_pcr', 'Printed P7 primer orientation',
+        (SourceClaim('Supplementary Table 6 (MOESM5 p. 35)', 'P7: ATCTCGTATGCCGTCTTCTGCTTG'),
+         SourceClaim('Supplementary Table 8 (MOESM5 p. 36)',
+                     'Bulk RT primer begins 5′-CAAGCAGAAGACGGCATACGAGAT (labelled P7 (rev comp))')),
+        'Model the protein PCR with CAAGCAGAAGACGGCATACGAGAT, the orientation that can anneal '
+        'to the indexed copy.',
+        'The Table 6 order is identical to the 3′ end of the indexed copy and complementary only '
+        'to the 5′ end of the bead strand, so it cannot prime extension on either strand.',
+        'The study may have printed the primer in library orientation. The ordered oligo is not '
+        'otherwise documented.'))
+    g.annotate(SourceDiscrepancy(
+        'gem_reverse_transcription', 'Oligo-dT tract length',
+        (SourceClaim('Supplementary Discussion, REAP-seq method overview', 'bead oligo with a 30 bp oligo-dT'),
+         SourceClaim('Supplementary Table 7 library diagram', 'Oligo dA (25 bp) between antibody barcode and UMI'),
+         SourceClaim('Online Methods, REAP-seq assay', 'protein library of ~185 bp')),
+        'Draw the 25-base tract of Table 7, which gives the reported ~185 bp library.',
+        'A copied 30-base oligo-dT would make the final library 190 bp.',
+        'The v1 guide gives no oligo-dT length. The actual tract length is unresolved.'))
     return g
 
 def render_page():
-    lib = protein_library()
+    from protocol_views import SequencingReadout, assemble_page
     graph = protocol_graph()
     plan = graph.sequencing['protein_library']
     rna_plan = graph.sequencing['rna_post_index_retained']
-    return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
-        '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout for the protein library</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', 26, '14-base cell barcode followed by 12 bases of '
-                         'P7 read-through removed during processing.', 'extract'),
-            sp.read_spec('Index 1 (i7)', 8, 'Antibody barcode from the custom sequencing primer.', 'extract'),
-            I5,
-            sp.read_spec('Read 2', 10, 'UMI for counting reporter molecules.', 'extract'),
-        ), 'Supplementary Table 7 gives the recipe. A matched PBMC archive preserves an '
-           'eight-base antibody barcode interval. The extension polarity and i5 placement remain open.'),
-        panel(Scene.duplex(list(lib)).rows(), cls='long',
-              caption='INFERRED — protein-library strand reconstruction from Table 7. PCR primer polarity remains open.'),
-        '<p>The companion mRNA library stores a single 98-base block, consistent with '
-        'the Chromium v1 transcript read. In that guide, i7 carries the cell barcode, '
-        'i5 the library index and Read 2 the UMI. The exact mRNA run mask remains open.</p>',
-        info('Published discrepancy: Online Methods, Antibody DNA barcode conjugations, prints a '
-             'poly(dT) reporter tail paired with bead poly(dT). Supplementary Methods, Overview and '
-             'Fig. 2, describe a poly(dA) reporter. The model uses the complementary '
-             'poly(dA) reporter and poly(dT) bead primer shown in the supplement.'),
-        '<h2>Protein library preparation after the molecular split</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library', stop_steps={'spri_split'})),
-        '<details><summary>Full protein preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')), '</details>',
-        '<details><summary>Separate RNA library preparation</summary>',
-        deposited_read_layouts(rna_plan),
+    protein_readout = SequencingReadout(
+        'protein_library', caption='INFERRED — protein library and sequencing primers (Table 7 order)')
+    rna_readout = SequencingReadout(
+        'rna_post_index_retained', caption='INFERRED — v1 mRNA library and standard primers')
+    return assemble_page(graph, [
+        head('REAP-seq — proteins and transcripts in single cells'),
+        '<main class="wrap" data-protocol-complete="true"><h1>REAP-seq</h1>',
+        '<p>REAP-seq labels cells with antibodies carrying a DNA label: a Nextera Read 1 arm, '
+        'an eight-base antibody barcode and a poly(dA) tail. In each 10x v1 droplet the '
+        'bead oligo-dT primes on both mRNA and the label poly(dA). Reverse transcriptase '
+        'copies the antibody barcode onto the bead primer, next to the cell barcode and UMI. '
+        'A size split separates the short antibody reporters from cDNA, and each fraction '
+        'becomes its own library. <a href="#sequencing-readout">Jump to the readout</a>.</p>',
+        info('<a href="https://doi.org/10.1038/nbt.3973">Peterson et al. (2017)</a>, PBMC '
+             'preparation. Label, index-primer and sequencing-primer sequences are printed in '
+             'the supplement. P7, the TruSeq Read 2 site of the bead primer and the RNA-library '
+             'sites are standard Illumina sequences and are inferred. The RNA library follows '
+             'the unmodified v1 kit; its study sample index is not reported.'),
+        AnnotationSlot.INTRO,
+        '<h2>Antibody reporter to protein library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
+        '<details><summary>mRNA library from the retained cDNA (unmodified v1 route)</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_post_index_retained')),
         '</details>',
-        '<details><summary>Primer placement and reconstruction details</summary>',
-        sequencing_limitation(plan), deposited_read_layouts(plan),
-        sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,), show_read_content=False),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<details><summary>Primer contacts in the protein PCR</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
         '</details>',
-        '</div>'])
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        '<h3>Protein library</h3>',
+        '<p>Read 1 uses a custom TruSeq Read 2 primer and reads the 14-base cell barcode; its '
+        'last 12 bases come from P7 and are trimmed. The i7 read uses a custom Nextera Read 1 '
+        'primer and reads the antibody barcode. The standard i5 read gives the sample index '
+        'and Read 2 gives the UMI. PhiX and a custom diversity oligo are co-loaded.</p>',
+        protein_readout.render_library(graph),
+        '<h3>mRNA library</h3>',
+        '<p>Standard v1 layout: Read 1 reads the transcript 3′ end, i7 the cell barcode, i5 '
+        'the sample index and Read 2 the UMI.</p>',
+        rna_readout.render_library(graph),
+        '</section>',
+        '<details><summary>Sequencing limitations by library</summary>',
+        sequencing_limitation(plan), sequencing_limitation(rna_plan),
+        '</details>',
+        '<p class="research-notes"><a href="01_reap_seq.html">Research notes and source scope</a></p>',
+        '</main>'], collapse_detail_views=True)
 
 def selftest():
     from checks import Check
@@ -546,12 +668,13 @@ def selftest():
     c('Table 7 identifier-cycle assignments',spans,[
         ('Read 1','cell_barcode',1,14),('Index 1 (i7)','feature_barcode',1,8),
         ('Read 2','umi',1,10)])
-    c('Partial graph cannot claim publication completeness',bool(protocol_graph().publication_problems()),True)
+    c('Graph accounts for its source items',protocol_graph().publication_problems(),[])
     graph = protocol_graph()
     ligated = graph.materials['rna_adapter_ligated'].state
     c('Adapter-bearing end intervals stay on the retained RNA-derived construct',
       ([part.name for part in ligated.strands['top'].segs], ligated.strands['bottom'].partner),
-      (['First adapter-bearing end interval', 'RNA-derived DNA interval',
+      (['First adapter-bearing end interval', 'mRNA-derived cDNA', 'oligo-dT-derived tract',
+        'UMI', 'TruSeq Read 2 reverse complement', '10x v1 cell barcode', 'P7 reverse complement',
         'Opposite adapter-bearing end interval'], 'top'))
     c('Archive lengths are separate from protein acquisition roles',
       graph.sequencing['protein_library'].deposited_reads[0].reads,
@@ -560,13 +683,27 @@ def selftest():
     c('Companion RNA archive remains distinct from the protein acquisition mask',
       (rna_plan.deposited_reads[0].accession, rna_plan.deposited_reads[0].reads,
        rna_plan.acquired_roles),
-      ('SRR5758365', (('Stored block', 98),), ()))
+      ('SRR5758365', (('Stored block', 98),), tuple(RNA_LENGTHS)))
+    c('v1 RNA identifier cycles', [(x.read, x.feature.role, x.cycle_start, x.cycle_end)
+        for x in sp.feature_spans(rna_library(), RNA_PRIMERS, RNA_LENGTHS)],
+      [('Index 1 (i7)', 'cell_barcode', 1, 14), ('Index 2 (i5)', 'sample_index', 1, 8),
+       ('Read 2', 'umi', 1, 10)])
     from storage import sources_root
     source = sources_root()/Path(__file__).resolve().parents[1].name/'nbt.3973_41587_2017_BFnbt3973_MOESM5_ESM.pdf.txt'
     if source.exists():
         text=source.read_text()
         for seq in (AB_PRIMER,R1_PRIMER,P7_AS_WRITTEN,S517):
             c('Published supplement transcription: '+seq,seq in text)
+        table8 = text.split('Supplementary Table 8', 1)[0].rsplit('Supplementary Table 7', 1)[1]
+        c('Table 8 bulk RT primer prints functional P7 then the TruSeq Read 2 site',
+          (P7_FUNCTIONAL + '-N70X-' + il.TRUSEQ_READ2) in table8, True)
     else:
         c.skip('Published supplement transcription','External supplement unavailable')
+    vor = source.with_name('nbt.3973_published.pdf.txt')
+    if vor.exists():
+        methods = ' '.join(vor.read_text().split('ONLINE METHODS', 1)[1].split())
+        c('Version of record pairs a poly(dA) label with the bead poly(dT)',
+          'poly (dA) sequence that binds to the poly(dT) primer on the bead' in methods, True)
+    else:
+        c.skip('Version-of-record label tail', 'External article unavailable')
     c.report()

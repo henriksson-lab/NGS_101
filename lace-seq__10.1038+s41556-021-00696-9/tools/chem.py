@@ -1,4 +1,4 @@
-"""Private low-input LACE-seq preview of the first-strand cDNA handoff."""
+"""Low-input LACE-seq model from first-strand cDNA to the indexed library."""
 from copy import deepcopy
 from pathlib import Path
 import sys
@@ -10,7 +10,8 @@ from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, comple
 from illumina import P5, P7, TRUSEQ_READ1
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
+import seqprimers as sp
 from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
@@ -379,14 +380,17 @@ def protocol_graph():
                 (acquired,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((platform.id, "submit_library", acquired.id), acquisition_source)
     graph.sequence(acquired, SequencingPlan(
+        library=sequenced_construct(acquired.state),
+        primers=(sp.TRUSEQ["R1"],),
         acquired_roles=("Read 1",),
         deposited_reads=(DDX4_DEPOSIT,),
-        read_uses={"Read 1": "Trim the adapter and 3′ poly(A), map the insert, and use the cDNA stop "
-                             "to identify the RNA interval just downstream of the crosslink."},
+        read_uses={"Read 1": "include"},
         limitation="The defining article reports single-end HiSeq 2500 at Novogene. "
                    "GSM4094532 / SRR10173387 stores one fixed 58-base read per spot. "
-                   "Protocol Exchange v1 also permits NextSeq 500. The selected index member, "
-                   "acquired cycle count and sequencing-primer landing remain open.",
+                   "Protocol Exchange v1 also permits NextSeq 500. The standard TruSeq Read 1 "
+                   "primer is inferred from the Read 1 site printed in the P5 index primer. "
+                   "The acquired cycle count, the index member and how the five-base index "
+                   "was read are not reported.",
     ))
     graph.declare_reviewed_scope(
         ("final_rt_p7", "final_rt_mix", "final_rt", "library_p5", "library_p7", "library_pfx",
@@ -419,11 +423,48 @@ def protocol_graph():
         "Published Methods identify single-end HiSeq 2500. GEO GSE137925 includes the "
         "Ddx4 single-oocyte sample GSM4094532 (SRX6895031). The study run mask and primer "
         "landing remain open."))
+    graph.cover_source_item(SourceCoverage(
+        "native_copy_occupancy", "modelled", "library_pcr",
+        "Reviewed 2026-12-20 against the published Methods (RT, PCR barcoding and deep "
+        "sequencing) and Protocol Exchange v1 steps 46–50. They name the P7 RT primer, "
+        "P7 and the P5 index primer and their order. The graph follows one representative "
+        "full-length copy through these primers, marked inferred. Which molecules in the "
+        "population carry complete contacts is a property of each preparation, not a "
+        "missing source value, and the page states it as open."))
+    graph.cover_source_item(SourceCoverage(
+        "selected_sample_index", "modelled", "library_p5",
+        "Protocol Exchange v1 reagent 6 prints the P5 index primer with a five-base NNNNN "
+        "window. The model keeps that window as a sample-index placeholder. Neither the "
+        "Methods, the Protocol Exchange procedure nor GSE137925 assigns index members to "
+        "samples. The SRR10173387 filename (AACCC) is reported on the page as a candidate only."))
+    graph.cover_source_item(SourceCoverage(
+        "sequencing_acquisition", "modelled", "submit_library",
+        "Published Methods: single-end HiSeq 2500 at Novogene; Protocol Exchange v1 step 55 "
+        "also allows NextSeq 500; SRX6895031 stores one 58-base read. The P5 index primer "
+        "contains the complete TruSeq Read 1 site, so the standard Read 1 primer is drawn "
+        "as inferred vendor chemistry (user decision of 2026-12-20). The cycle count and "
+        "index read are not reported and stay open on the page."))
     return graph
 
 
+def sequenced_construct(state):
+    """The P5-indexed strand of the representative final duplex."""
+    from dataclasses import replace
+    names = {"Source primer foot": "Read 1 site from the P5 index primer"}
+    segments = []
+    for segment in state.strands["indexed daughter"].segs:
+        if segment.is_role_token() or "RNA-derived insert" in segment.name:
+            segment = replace(segment, name="Linker, RNA-derived insert and poly(A) region")
+        elif "P7" in segment.name:
+            segment = replace(segment, name="P7 site")
+        else:
+            segment = replace(segment, name=names.get(segment.name, segment.name))
+        segments.append(segment)
+    return Construct(segments, name="INFERRED — representative LACE-seq library")
+
+
 def render_page():
-    from protocol_views import assemble_page, sequencing_limitation
+    from protocol_views import SequencingReadout, assemble_page, sequencing_limitation
     from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
@@ -447,23 +488,15 @@ def render_page():
         output = graph.materials[endpoint]
         retained.react(title, output.state.rows(), name=output.label, note=caption)
     return assemble_page(graph, [
-        head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
-        '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
-        "<h2>Sequencing readout</h2>",
-        read_spec_table((read_spec('Read 1', DDX4_DEPOSIT.reads[0][1], plan.read_uses['Read 1'], 'include'),),
-                        'Stored bases in the selected Ddx4 run. Exact acquired cycles remain open.'),
-        sequencing_limitation(plan),
-        panel(graph.materials['library_on_instrument'].state.rows(),
-              caption='INFERRED — representative final library. The modeled primer-derived '
-                      'ends border the captured RNA-derived interval.'),
-        info(f'The <a href="{DDX4_SAMPLE}">Ddx4 single-oocyte sample GSM4094532</a> has a '
-             'submitted FASTQ filename with AACCC. This supports a candidate five-base sample index. The '
-             'physical primer assignment and acquisition orientation remain open.'),
-        info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
+        head("LACE-seq"), '<main class="wrap" data-protocol-complete="true"><h1>LACE-seq</h1>',
+        '<p><a href="01_lace_seq.html">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>', info(SOURCE),
+        info("Low-input mouse RNA library. The inferred transcript represents a promoter-complete "
+             "product; its exact endpoints and which molecules carry complete primer contacts remain open."),
         "<h2>Capture the crosslink-proximal cDNA boundary</h2>",
         workflow_panel(retained),
         "<details><summary>Full low-input preparation and material outcomes</summary>",
-        protocol_graph_panels(graph, private_preview=True, annotations=False),
+        protocol_graph_panels(graph, private_preview=False, annotations=False),
         "</details>",
         "<details><summary>Separate RNA and DNA concentration assays</summary>",
         workflow_panel(workflow_from_protocol_graph(
@@ -472,6 +505,17 @@ def render_page():
             graph, "library_dna_measured", stop_steps={"sample_final_qc"}), reference=True),
         "</details>",
         AnnotationSlot.AFTER_WORKFLOW,
+        SequencingReadout(
+            "library_on_instrument",
+            caption="INFERRED — representative final library with the standard Read 1 primer",
+            after_html=(
+                sequencing_limitation(plan)
+                + info(f'The <a href="{DDX4_SAMPLE}">Ddx4 single-oocyte sample GSM4094532</a> has a '
+                       'submitted FASTQ filename with AACCC, a candidate for the five-base sample index. '
+                       'The paper does not assign index members to samples or say how the index was read.')
+                + '<p>Read 1 starts after the Read 1 site supplied by the T7-RT primer and copies the cDNA '
+                  'toward its stalled end. After the adapter and the 3′ poly(A) are trimmed, the end of the '
+                  'mapped insert marks the RNA position just downstream of the crosslink.</p>')),
         "</main>",
     ])
 
@@ -501,7 +545,7 @@ def selftest():
     check("Final RT consumes the retained RNA already carrying P7",
           (graph.steps['final_rt'].inputs[0].material, graph.materials['final_rt_primed'].state.strands['P7 primer'].partner),
           ('final_rt_primed', 'rna'))
-    check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
+    check("Graph is publishable and the page carries the marker", (graph.publication_problems(), "data-protocol-complete=\"true\"" in render_page()), ([], True))
     source = Source(sources_root() / HERE.parent.name / "source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
                     "https://doi.org/10.21203/rs.3.pex-1499/v1")
     if have(check, source):

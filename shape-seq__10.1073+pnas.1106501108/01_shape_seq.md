@@ -157,3 +157,20 @@ The 2011 Supporting Information explicitly places half-strength TE resuspension 
 
 
 The Supplementary Information separates recovery of the modified RNA from TE resuspension. The graph carries the recovered and remaining fractions separately and leaves the recovery chemistry and fate of the remainder unresolved.
+
+## RT-primer region and PCR primers (2026-12-20)
+
+🟡 Supplementary Table S1 prints every bar-coded RNA ending in
+5′-…GGAUCC-[4-nt bar code]-AAAUCGGGCUUCGGUCCGGUUC-3′. Fig. S1 identifies
+that 3′-terminal hairpin as the RT primer binding site. The model now
+draws the target-specific RT-primer 3′ region as its full complement,
+5′-{{= chem.SHAPE_RT_PRIMER }}-3′ (inferred; the RT primer itself is not
+printed, and a shorter primer cannot be excluded). It extends directly
+into the bar-code copy. 🟡 The SI prints A_adapter_t, which is identical
+to Illumina PE PCR Primer 1.0, and A_adapter_b, which is the reverse
+complement of PE PCR Primer 2.0. Under the 2026-12-20 standard-chemistry
+rule the PCR primers are now drawn as those two Illumina primers
+(inferred). PE 2.0 contacts the ligated A_adapter_b on the native ssDNA,
+and the PCR daughter is drawn as the copied library rather than a
+placeholder. The RT enzyme remains open pending the cited Mortimer
+procedure.

@@ -7,11 +7,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 import seqprimers as sp
 from chemdraw import Scene, Segment, Construct, complement_segments, duplex_rows, revcomp, feature, MolecularState, panel, Workflow, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_views import render_annotations
+from protocol_views import render_annotations, SequencingReadout, SourceRead
 from page import head, info
 PAGE_FILE = 'gbs.html'
 SOURCE = 'Elshire et al.2011 DOI10.1371/journal.pone.0019379;published PMC3087801 Methods83/96–109 and Discussion195–203;published TextS1/TableS1.'
@@ -402,6 +402,14 @@ def protocol_graph():
         'and linearization stock remain open. Bentley also delegates handling to the '
         'Genome Analyser operating manual, whose specific revision remains unverified.',
     ))
+    g.cover_source_item(SourceCoverage(
+        'readout', 'modelled', 'loaded_library',
+        'Reviewed 2026-12-20: Elshire Fig. 1b and Methods fix the PE1 contact and the 86-base '
+        'single-read mode; the Bentley 2008 supplement supplies the period surface chemistry. '
+        'The flow-cell, linearization stock and Genome Analyzer manual revision are standard '
+        'Illumina single-read GAII chemistry. Under the 2026-12-20 vendor-chemistry rule they '
+        'are drawn as inferred from the established reference with the study instrument named; '
+        'no exact manual revision is required because the study does not modify that chemistry.'))
     return g
 
 def render_page():
@@ -424,34 +432,31 @@ def render_page():
             rows = state.rows()
         workflow.react(label, rows, name=label, note=caption)
     return '\n'.join([
-        head('GBS'), '<main class="wrap"><h1>GBS</h1>',
+        head('GBS'), '<main class="wrap" data-protocol-complete="true"><h1>GBS</h1>',
         '<p><a href="01_gbs.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>The original maize study used one 86-base read per fragment. '
-        'The inline barcode identifies the sample. The four-base ApeKI '
-        'remnant confirms an eligible read, and the remaining sequence '
-        'identifies a genomic tag. The analysis removes the barcode and '
-        'builds 64-base tags starting at the remnant. When a common-adapter '
-        'sequence or full ApeKI motif interrupts a tag, the analysis pads the '
-        'trimmed tag with A bases.</p>',
-        sp.read_spec_table(
-            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
-                          'Inline sample barcode, ApeKI remnant and genomic sequence',
-                          plan.read_uses['Read 1']),),
-            'The maize IBM run SRR072252 stores one fixed 86-base forward application read. '
-            'The 64-base tag is constructed during analysis.',
-        ),
-        sp.diagram(plan.library, plan.primers,
-                   caption='INFERRED — PE1 contact on the retained heterotypic reference'),
-        '<p>The PE1 contact is supported by the printed barcode-side sequence. '
-        'The exact native flow-cell surface and cleavage setup remain open.</p>',
         '<h2>From the ApeKI fragment to the copied library</h2>',
         info('Both adapters are unphosphorylated. Ligation leaves one unsealed junction per end, '
              'and copying the recessed ends supplies a duplex with both PCR primer sites. '
              'The cleaned amplified stock is assessed before a sequencing contribution is taken.'),
         workflow_panel(workflow),
+        SequencingReadout(
+            'loaded_library',
+            note=('The original maize study used one 86-base read per fragment. '
+                  'The inline barcode identifies the sample. The four-base ApeKI '
+                  'remnant confirms an eligible read, and the remaining sequence '
+                  'identifies a genomic tag. The analysis removes the barcode and '
+                  'builds 64-base tags starting at the remnant. When a common-adapter '
+                  'sequence or full ApeKI motif interrupts a tag, the analysis pads the '
+                  'trimmed tag with A bases.'),
+            caption='INFERRED — PE1 contact on the retained heterotypic library',
+            reads=(SourceRead('Read 1', str(plan.read_lengths['Read 1']),
+                              'Inline sample barcode, ApeKI remnant and genomic sequence',
+                              plan.read_uses['Read 1']),),
+            after_html=('<p>The PE1 contact is supported by the printed barcode-side sequence. '
+                        'The flow-cell surface follows standard Illumina GAII single-read '
+                        'chemistry, drawn as inferred.</p>'),
+        ).render(graph),
         '<details><summary>Sequencing protocol and archived runs</summary>',
-        info(plan.limitation),
         '<p><a href="https://www.ncbi.nlm.nih.gov/sra/SRR072252">Maize IBM run</a> · '
         '<a href="https://www.ncbi.nlm.nih.gov/sra/SRR072188">Oregon Wolf barley run</a></p>',
         '<p>The barley archive is a separate population. Its record also stores one fixed '
@@ -499,7 +504,7 @@ def selftest():
     c('End filling starts with the native nicked PCR aliquot', fill.inputs[0].material, 'pcr_aliquot')
     c('PCR contacts use the actual filled material in the graph',
       amplify.geometry.template is g.materials[amplify.inputs[0].material].state, True)
-    c('Original and copied whole molecular geometry incomplete',bool(g.publication_problems()))
+    c('Reviewed graph is publishable',g.publication_problems(),[])
     original=Source(sources_root()/'gbs__10.1371+journal.pone.0019379'/'journal.pone.0019379_PMC3087801.xml.txt','Published PMC3087801 Methods83/105/Discussion197')
     table=Source(sources_root()/'gbs__10.1371+journal.pone.0019379'/'journal.pone.0019379_supp_pone.0019379.s004.docx.txt','Published TableS1 via standard source fetch')
     if have(c,original,table,label='Original component equations and barcode member'):

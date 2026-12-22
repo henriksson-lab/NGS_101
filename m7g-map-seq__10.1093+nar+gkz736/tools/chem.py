@@ -10,11 +10,10 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, protocol_graph_panels, revcomp
 from page import head, info
 from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import AnnotationSlot, DetailView, Highlight, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
 from protocol_model import role
 
-PERIOD_MANUAL = 'NEB E7300 Set 1 May 2018 v5.0, pp. 8 and 18, conditional kit comparator'
 ARTICLE = "https://doi.org/10.1093/nar/gkz736"
 MANUAL = "NEBNext Multiplex Small RNA Library Prep manual, E7300/E7580/E7560/E7330, revision 9.0, July 2025"
 READ_EVIDENCE = "Exact NEB 3′-adapter body in the first 50,000 reads of ENA SRR8130782"
@@ -23,6 +22,14 @@ DNASE_GUIDE = "Qiagen RNase-Free DNase Set 79254, HB-0456-004 June 2018, and RNe
 THREE = "AGATCGGAAGAGCACACGTCT"
 RT = "AGACGTGTGCTCTTCCGATCT"
 FIVE = "GUUCAGAGUUCUACAGUCCGACGAUC"
+# Index observed as Read 1 read-through after the 3′ adapter and index-primer arm
+# (AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC + ACTTGA + AT...) in SRR8130782.
+OBSERVED_INDEX = "ACTTGA"
+INDEX_EVIDENCE = ("ENA SRR8130782, first 100,000 reads (2026-12-20): 29,847 contain the 3′ adapter "
+                  "body; 20,379 continue AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC + ACTTGAAT")
+# NEBNext index primer 8 (= Enroth et al. Supplementary Table 1 PCR_reverse_index8;
+# NEB adds a terminal phosphorothioate) carries the reverse complement of the index read.
+INDEX8_BODY = "TCAAGT"
 
 
 def single(name, parts, **mods):
@@ -203,51 +210,51 @@ def protocol_graph():
     later_template = first_copy.product("Conditional first PCR copy")
     fw = g.input("forward", "NEBNext SR reference primer", K.OLIGO,
                  state=sr_primer, inferred=True, source=MANUAL)
-    rv = g.input("reverse", "NEBNext reverse-index primer family; member unassigned",
-                 K.OLIGO, source=MANUAL)
+    if revcomp(INDEX8_BODY) != OBSERVED_INDEX:
+        raise ValueError("index primer 8 must carry the reverse complement of the observed index")
+    index_primer = Construct((
+        Segment("P7", P7, inferred=True),
+        Segment("Index 8", INDEX8_BODY, inferred=True,
+                feature=feature("m7g_map_seq.neb_index", "sample_index", "fixed")),
+        Segment("Shared index-primer landing arm", TRUSEQ_READ2, inferred=True,
+                note="NEB prints a terminal phosphorothioate bond"),
+    ), name="NEBNext Index Primer 8 (read-supported)")
+    rv = g.input("reverse", "NEBNext Index Primer 8 (index read ACTTGA in the deposit)",
+                 K.OLIGO, state=index_primer, inferred=True, source=MANUAL + ". " + INDEX_EVIDENCE)
     mix = g.input("pcr_mix", "Kit PCR mix", K.CATALYST, source=MANUAL)
     first_product = g.product("first_pcr_copy", "Conditional first PCR copy in the same reaction",
                              K.MOLECULAR, state=later_template, inferred=True, source=MANUAL)
     g.react("pcr_first_copy", "INFERRED — first copy with the kit SR primer", S.EXTENSION,
             ((cdna, R.TEMPLATE), (fw, R.STRUCTURAL), (mix, R.CATALYST)),
             (first_product,), geometry=first_copy, source=MANUAL)
-    historical_index = Construct((
-        Segment("P7", P7, inferred=True),
-        Segment("Index 1 example", "CGTGAT", inferred=True,
-                feature=feature("neb_e7300_2018.index_1", "sample_index", "fixed")),
-        Segment("Shared index-primer landing arm", TRUSEQ_READ2, inferred=True,
-                note="Terminal phosphorothioate bond in the period vendor reference"),
-    ), name="May 2018 E7300 Index Primer 1 example")
-    historical_copy = PrimerExtension(
-        later_template, historical_index, len(RT),
-        "The period NEB E7300 example contacts the copied RT arm if the first PCR copy reaches it.")
+    index_copy = PrimerExtension(
+        later_template, index_primer, len(RT),
+        "Index Primer 8 pairs to the copied 3′ adapter (RT-primer) arm on the first PCR copy.")
     g.annotate(DetailView(
-        "first_pcr_copy", "INFERRED — period E7300 index-primer contact",
-        PERIOD_MANUAL + ". The example supplies the primer architecture. The study does not "
-        "identify this kit set, revision, or index member.", state=historical_copy.rows()))
-    index = historical_index.segments[1]
-    index_unknown = replace(
-        index, name="Unassigned index in the 2018 kit reference", top="N" * len(index),
-        placeholder=True, feature=feature("neb_e7300_2018.index", "sample_index", "unknown"),
-    )
-    index_family = Construct((historical_index.segments[0], index_unknown,
-                              historical_index.segments[2]), name="Conditional E7300 index-primer family")
-    copied = replace(historical_copy, primer=index_family).product()
+        "first_pcr_copy", "INFERRED — Index Primer 8 contact on the first PCR copy",
+        INDEX_EVIDENCE + ". The read-through identifies index ACTTGA, carried by NEBNext Index "
+        "Primer 8 and by the identical PCR_reverse_index8 in the study's Supplementary Table 1. "
+        "The study does not name the NEB index set.", state=index_copy.rows()))
+    copied = index_copy.product()
     duplex_parts = [
         replace(part, top="X" * 24, note="Schematic width for the variable insert")
         if part.is_role_token() else part
         for part in copied
     ]
     amplicon = Scene.duplex(duplex_parts, label="INFERRED — representative kit-amplified duplex")
-    amplicon.note("top", "The period kit gives the reference ends. The read-supported 3′ adapter "
-                         "body is carried from the first strand. The displayed index width describes "
-                         "the period reference and the study member remains unassigned.")
+    amplicon.note("top", "Kit SR and Index Primer 8 ends. The 3′ adapter body and index 8 are "
+                         "observed in the treated HeLa reads.")
     lib = g.product("amplified", "Kit-amplified small-RNA library", K.LIBRARY,
                     state=amplicon)
     g.react("pcr", "INFERRED — amplify library using the kit index primer family", S.PCR,
             ((first_product, R.TEMPLATE), (fw, R.STRUCTURAL), (rv, R.STRUCTURAL), (mix, R.CATALYST)),
-            (lib,), geometry=PCRGeometry.unavailable(
-                first_product.state, reason="Conditional first copy exposes the common index primer contact. Exact historical kit revision, index choice and complete PCR product remain open."))
+            (lib,), geometry=PCRGeometry.exact(
+                later_template,
+                PCRPrimer("NEBNext SR primer", P5 + sr_landing, len(sr_landing), inferred=True),
+                PCRPrimer("NEBNext Index Primer 8", P7 + INDEX8_BODY + TRUSEQ_READ2, len(RT), inferred=True),
+                statement="The SR primer pairs to the copied 5′ adapter and Index Primer 8 to the "
+                          "copied 3′ adapter arm. Index 8 is read-supported; both primer bodies are "
+                          "NEBNext kit references."))
     other_libraries = g.input("other_libraries", "Other independently prepared sample libraries",
                               K.LIBRARY, source=ARTICLE)
     pooled = g.product("pooled", "Pooled small-RNA libraries", K.LIBRARY, state=amplicon)
@@ -263,7 +270,7 @@ def protocol_graph():
         "gel_select", "Published pool size selection",
         "The small-RNA Methods give the E-Gel iBase program, targeted removal of 5.8S rRNA and the 250 bp upper exclusion. "
         "May 2018 NEB E7300 Set 1 manual sections 6A–6C cover PAGE, Pippin Prep "
-        "and bead workflows. The lower E-Gel collection cutoff remains unassigned.",
+        "and bead workflows. The study does not report the lower E-Gel collection cutoff.",
     ))
     g.discard(removed, "Physical band selection; class-specific exclusions not quantified")
     ethanol = g.input("ethanol", "Reported ethanol precipitation treatment", K.SELECTION, source=ARTICLE)
@@ -285,8 +292,8 @@ def protocol_graph():
          'adapter5', 'ligase5', 'ligate5', 'rt', 'reverse_transcribe',
          'forward', 'reverse', 'pcr_mix', 'pcr_first_copy', 'pcr'),
         MANUAL + ' rev. 9, pp. 7–12 and 31. Kit-family sequence and operation reference only. '
-        'The local PCR copy models one compatible template. The exact human study kit lot, '
-        'RT conditions, and index remain unassigned.',
+        'The local PCR copy models one compatible template. The index member is read-supported '
+        '(Index 8); the study does not report its kit lot or RT conditions.',
     )
     g.declare_reviewed_scope((treated.id, 'other_libraries', 'pool', 'gel', 'gel_select',
                               'ethanol', 'ethanol_recover',
@@ -296,17 +303,18 @@ def protocol_graph():
         acquired_roles=("Read 1",),
         limitation="GEO GSM3450081 links the treated HeLa small-RNA sample to SRX4951904. "
                    "ENA run SRR8130782 reports a single-end NextSeq 500 deposit averaging 76 bases "
-                   "per read. Original programmed cycles and index reads remain unassigned. "
+                   "per read. Short inserts read through the 3′ adapter into index ACTTGA "
+                   "(NEBNext Index Primer 8). The deposit holds Read 1 only; the study does not "
+                   "report programmed cycles or whether a separate index read was acquired. "
                    "The GEO record reports adapter removal and "
                    "NextSeq-specific quality trimming after sequencing. Regular RNA's "
-                   "7-base barcode removal and deduplication were excluded for small RNA. "
-                   "Actual kit indexes, acquisition cycles and raw read masks remain unassigned."))
+                   "7-base barcode removal and deduplication were excluded for small RNA."))
     observed = single("Read 1 interval", [Segment("Observed 3′ adaptor body", THREE)])
     g.annotate(DetailView(
         loaded.id, "3′ adaptor sequence observed in the treated HeLa reads",
         "The exact interval appears in 14,852 of the first 50,000 76-base single-end reads "
-        "from SRR8130782. The sampled reads leave the 5′ adaptor, primer orders and "
-        "sample index open. Those structures are shown at manufacturer-reference scope.",
+        "from SRR8130782. In the first 100,000 reads, 20,379 continue through the index-primer "
+        "arm into index ACTTGA. The 5′ adaptor and SR primer are shown at manufacturer-reference scope.",
         state=observed, slot=AnnotationSlot.SEQUENCING,
     ))
     return g.require_publishable()
@@ -330,15 +338,15 @@ def render_page():
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>Read 1 carries cDNA from treated small RNA. Reduction converts susceptible m7G '
         'sites to abasic sites, which can cause a cDNA mismatch on copying. Analysis compares '
-        'aligned mismatch frequencies in treated and mock libraries. The kit-reference index '
-        'belongs to the small-RNA library. The regular-RNA seven-base read barcode belongs '
+        'aligned mismatch frequencies in treated and mock libraries. Index 8 (ACTTGA), seen in '
+        'adapter read-through, identifies this small-RNA library in the pool. The regular-RNA seven-base read barcode belongs '
         'to a different branch.</p>',
         read_spec_table((read_spec("Read 1", "76 bases on average (deposited)",
                                    "Single-end sequence from the selected treated HeLa small-RNA library",
                                    "include"),), plan.limitation),
         panel(library.rows(), cls="long",
-              caption="Conditional regional library model. The observed 3′ adapter body and "
-                      "period kit-reference ends have distinct evidence."),
+              caption="INFERRED — treated HeLa small-RNA library with kit SR and Index Primer 8 ends; "
+                      "the 3′ adapter body and index are read-observed."),
         '<h2>Retained molecular route</h2>',
         '<p>The recovered treated RNA acquires two adapters, is copied into cDNA, and '
         'enters the gel-selected small-RNA pool. The resulting cDNA contains the mismatch '
@@ -347,9 +355,8 @@ def render_page():
                               first_view=(("gel_selected", "treated_rna"),)),
         '<details><summary>Historical kit scope and original sample adapter evidence</summary>',
         info('Manufacturer guides support the inferred extraction and library contacts. '
-             'Historical guide revisions, DNase format, exact index and complete native '
-             'primer occupancy remain open. The existing HeLa read evidence corroborates '
-             'the 3′ adapter interval.'),
+             'The HeLa reads corroborate the 3′ adapter interval and index 8. The study does '
+             'not report its kit guide revision or DNase format.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,

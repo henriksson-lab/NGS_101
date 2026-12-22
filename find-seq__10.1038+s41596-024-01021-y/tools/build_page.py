@@ -5,12 +5,11 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
-import seqprimers as sp
-from chemdraw import MolecularState, Workflow, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel
 from model_completeness import markup as completeness_markup
 from page import head
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "find-seq.html"
 
@@ -22,49 +21,62 @@ def retained_route(graph):
         ("wta_product", "Amplify the matrix-bound transcriptome cDNA",
          "The Smart-seq3 whole-transcriptome reaction makes free daughter DNA. "
          "Template-switched cDNA carries the eight-base UMI."),
-        ("xt_tagged", "Fragment and tag the transcriptome cDNA",
-         "The selected host cDNA enters Nextera XT library preparation."),
-        ("xt_indexed", "Add the sample indexes",
-         "Indexed library fragments retain the transcript sequence. The UMI can be "
-         "read from fragments carrying the template-switch end."),
+        ("wta_cleanup_retained", "Recover the amplified cDNA",
+         "Two AMPure XP recoveries carry the free cDNA into tagmentation. "
+         "A separate aliquot from a sampled well supplies a Bioanalyzer size trace."),
+        ("xt_tagged", "Tagment the astrocyte cDNA",
+         "The terminal fragment keeps the PCR-installed S5 arm and UMI. The internal "
+         "fragment has compatible S5 and S7 strands installed during tagmentation."),
+        ("xt_filled", "Copy across the transfer junctions",
+         "The first extension in the index PCR supplies complete opposing primer sites."),
+        ("xt_indexed", "Add indexed P5 and P7 ends",
+         "Indexing supplies both distal ends to each retained fragment class."),
+        ("library", "Recover the indexed cDNA",
+         "For the 2023 astrocyte study, pooled indexed wells were recovered with 0.9× "
+         "AMPure XP. The 2024 protocol refers to the kit instructions for cleanup."),
     ):
         material = graph.materials[endpoint]
         workflow.react(title, material.state.rows(), name=material.label, note=note)
     return workflow_panel(workflow, cls="long")
 
 
+def historical_reads(read1, use):
+    return (
+        SourceRead("Read 1", 150, read1, use),
+        SourceRead("Index 1 (i7)", "Unassigned", "10-base sample-index word", "demultiplex"),
+        SourceRead("Index 2 (i5)", "Unassigned", "10-base sample-index word", "demultiplex"),
+        SourceRead("Read 2", 150, "Opposite transcript-cDNA mate", "include"),
+    )
+
+
 def render_page():
     graph = chem.protocol_graph().require_publishable()
-    library = graph.materials["library"].state
     return assemble_page(graph, [
         head(chem.TITLE),
-        f'<div class="wrap" data-protocol-complete="true"><h1>{chem.TITLE}</h1>',
+        f'<div class="wrap" data-protocol-complete="true" '
+        f'data-check-reaction-output-sequence="true"><h1>{chem.TITLE}</h1>',
         '<p>Read the transcriptomes of individually selected mouse astrocytes with the '
         'single-cell Smart-seq3 branch of FIND-seq.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>Clark et al. report two paired-end NextSeq runs for the native astrocyte study. '
-        'The sample indexes identify libraries. The eight-base UMI in Read 1 identifies '
-        'individual captured molecules on reads carrying the template-switch end. '
-        '<a href="https://doi.org/10.1038/s41586-022-05613-0">Clark et al. (2023), '
-        'scFIND-seq and scFIND-seq analysis</a>.</p>',
-        sp.read_spec_table((
-            sp.read_spec("Read 1", 150, "Transcript sequence and eight-base UMI where present",
-                         "extract_then_include"),
-            sp.read_spec("Index 1 (i7)", "unassigned", "10-base sample-index sequence",
-                         "demultiplex"),
-            sp.read_spec("Index 2 (i5)", "unassigned", "10-base sample-index sequence",
-                         "demultiplex"),
-            sp.read_spec("Read 2", 150, "Opposite transcript-cDNA mate", "include"),
-        ), "2023 native single-cell astrocyte data. Index widths describe the libraries. "
-           "Exact index-cycle schedules and occupied primer sites remain open."),
-        panel(library.rows(), cls="long",
-              caption="Regional transcriptome library from the 2024 Smart-seq3 method. "
-                      "The 2023 astrocyte study supplies the run and index assignments above."),
-        AnnotationSlot.SEQUENCING,
         '<h2>Retained molecular route</h2>',
         '<p>The walkthrough starts with transcriptome cDNA from a sorted cell. '
         'The fluorescence signal used to select the cell is a separate measurement.</p>',
         retained_route(graph),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>Clark et al. report two paired 150-base NextSeq runs with 10-base dual indexes '
+        'for the single-cell mouse astrocyte libraries. Exact i5 and i7 cycle schedules '
+        'remain open.</p>',
+        SequencingReadout(
+            "tso_library",
+            caption="Inferred compatible 2023 astrocyte library fragment retaining the template-switch end",
+            reads=historical_reads("Template-switch tag, eight-base UMI and transcript sequence",
+                                   "extract_then_include"),
+        ).render_library(graph),
+        SequencingReadout(
+            "internal_library",
+            caption="Inferred compatible internal cDNA fragment from the same library",
+            reads=historical_reads("Transcript sequence", "include"),
+        ).render_library(graph),
+        '</section>', AnnotationSlot.SEQUENCING,
         '<details><summary>Post-selection transcriptome library workup</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "library", stop_steps={"recover_sorted"}), cls="long"),
@@ -73,7 +85,6 @@ def render_page():
         completeness_markup(graph),
         f'<p>{chem.SOURCE}</p>',
         f'<p>{chem.CAVEAT}</p>',
-        sp.read_spec_table(chem.READ_SPECS),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
         AnnotationSlot.AFTER_WORKFLOW,

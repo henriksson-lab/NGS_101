@@ -340,11 +340,36 @@ def protocol_graph():
                    'The distinct human rRNA modification analysis reports 100-base paired reads '
                    'and processing of both mates. Exact baseline cycles, sample-specific mate '
                    'assignment and primer landing remain open.'))
+    from protocol_graph import AnnotationSlot, SourceClaim, SourceDiscrepancy
+    g.annotate(SourceDiscrepancy(
+        'second_ligate', 'Second-ligation substrate wording versus the DNA-ended example',
+        (SourceClaim('Published PMC9072684 Results, CHO feature (vi), JATS line 57',
+                     'Only 2′,3′ hydroxyls allow for the ligation of the second adapter'),
+         SourceClaim('Published PMC9072684 Results, JATS line 61, and Figure 1d',
+                     'The cDNA-extended CHO ends in a deoxyribonucleotide and is the second-ligation '
+                     'substrate; Figure 1d measures ligation to oligonucleotides with 3′ dA, dC, dG and T')),
+        'The model ligates L2 to the DNA 3′ end of the extended cDNA and uses the ribose '
+        'cis-diol only to explain periodate inactivation of free CHO.',
+        'Both statements are printed in the published article; Figure 1d reports measured '
+        'ligation to DNA 3′ ends.',
+        'The wording in feature (vi) probably describes oxidation of the ribose diol rather than a '
+        'requirement for a 2′ hydroxyl, but the article does not say so.',
+        slot=AnnotationSlot.INTRO))
+    g.cover_source_item(SourceCoverage(
+        'selected_reference', 'modelled', 'pcr_r',
+        'Representative orders, checked 2026-12-20 against Supplementary Data 5 (MOESM8): '
+        'read2_bc1 (TTCC) in the Read 2 4 nt Barcode primers sheet and index 1 (CGTGAT) in '
+        'the Index PCR primers sheet, with the shared multiplex primer. The other Read 2 '
+        'four-base CHOs and custom indexes share the same route and differ only at those '
+        'positions. The Methods, the GSE198441 sample records and Supplementary Data 5 do not '
+        'assign CHO and index orders to samples, so the page shows one labelled example and '
+        'states that the pairing is unassigned.'))
     return g
 
 def render_page():
     from page import head, info
-    from protocol_views import deposited_read_layouts
+    from protocol_views import deposited_read_layouts, render_annotations
+    from protocol_graph import AnnotationSlot
 
     graph = protocol_graph()
     plan = graph.sequencing['library']
@@ -366,19 +391,29 @@ def render_page():
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>MSR-seq</h1>',
-        '<p><a href="01_msr-seq.html">Research notes</a></p>',
-        '<p>MSR-seq profiles small RNAs using a capture hairpin that supplies a sample barcode and primes cDNA synthesis.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
+    readout = '\n'.join((
+        '<section id="sequencing-readout" class="sequencing-run">',
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(conditional_library(), (sp.TRUSEQ['R2'], sp.TRUSEQ['I1']),
+                   caption='INFERRED — candidate Read 2 and index primer sites on the workbook product.'),
         sp.read_spec_table((
             sp.read_spec('Read 1', 100, 'Opposite mate in the modeled Read 2 barcode family', 'technical'),
             sp.read_spec('Read 2', 100, 'Four-base capture barcode followed by CHO sequence and the RNA-derived insert', 'extract_then_include'),
         ), 'The stored lengths are for the matched HEK293T no-treatment short-RT archive on HiSeq 4000. '
            'Other samples can use a different barcode-bearing mate.'),
-        '<p>The example has separate CHO and PCR index regions. Its exact sample and index acquisition remain open.</p>',
-        '<p>Figure 1d supports second ligation on a DNA-ended product. The Results also describe a 2′ hydroxyl '
-        'requirement. The selected route follows the DNA-ended example and uses the ribose diol distinction for oxidation.</p>',
+        '<p>The example uses one CHO barcode (read2_bc1) and one PCR index (index 1) from the '
+        'Supplementary Data 5 order sheets. The paper does not say which barcode and index '
+        'pair each sample used, and index acquisition remains open.</p>',
+        '<details><summary>Matched HEK293T short-RT archive</summary>',
+        deposited_read_layouts(plan), '</details>',
+        '</section>',
+    ))
+    return '\n'.join((
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>MSR-seq</h1>',
+        '<p><a href="01_msr-seq.html">Research notes</a></p>',
+        '<p>MSR-seq profiles small RNAs using a capture hairpin that supplies a sample barcode and primes cDNA synthesis. '
+        '<a href="#sequencing-readout">Sequencing readout</a>.</p>',
+        render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>From the barcoded capture hairpin to the sequenced cDNA</h2>',
         workflow_panel(retained),
         '<details><summary>Full retained preparation and product selection</summary>',
@@ -390,14 +425,12 @@ def render_page():
               caption='INFERRED — multiplex PCR primer on L2, including its terminal ddC'),
         panel(conditional_indexed_contact().rows(),
               caption='INFERRED — indexed primer contact on a complementary CHO copy'),
-        sp.diagram(conditional_library(), (sp.TRUSEQ['R2'], sp.TRUSEQ['I1']),
-                   caption='INFERRED — candidate Read 2 and index primer sites on the workbook product.'),
         info('The Read 2 site starts at the CHO barcode. The separate index primer site '
              'faces the I1 index in the opposite orientation. Index 1 acquisition remains open '
              'for the selected study run.'),
         '</details>',
-        '<details><summary>Matched HEK293T short-RT archive</summary>',
-        deposited_read_layouts(plan), '</details></main>',
+        readout,
+        '</main>',
     ))
 
 
@@ -430,5 +463,5 @@ def selftest():
         c('The standard short-RT sample stores 100 bases per mate',
           [(read.get('average'), read.get('stdev')) for read in reads],
           [(str(length), '0') for _, length in ARCHIVE.reads])
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Graph publishable',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

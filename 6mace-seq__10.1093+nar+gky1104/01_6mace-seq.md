@@ -40,9 +40,9 @@ DNA-specific protection branch. Antibody protection is incomplete/selective in p
 
 Source MiSeq/NextSeq single-end; read-start pileups report protected6mA positions computationally, not a chemical conversion of adenine.
 
-Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.
+The end-transition assembly and TruSeq PCR/run geometry were reviewed on 2026-12-20 (see the restoration section below). The native PG164 activation, reciprocal seal, study index and read mask remain unassigned study values. No sequence-absence claim.
 
-This capped pass is incomplete and makes no accepted missing-information claim. Local preview has no finished-publication marker.
+The finished schematic shows these limits at the affected ends; no accepted missing-information claim is made.
 
 ## Ordering oligos and post-exonuclease route
 
@@ -264,3 +264,13 @@ from the published oligo orders. Native copy extent, PG164 activation and
 both actual seals remain open. The readout shows the candidate genomic
 start coordinate before the library route.
 [Published 6mACE-seq Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+
+## Restoration review — 2026-12-20
+
+🟢 Re-read the published PMC6294517 Methods (6mACE-seq library preparation and data analysis, JATS lines 82–88; PDF text lines 142–215), every row of published Table S1, and the published Supplementary Methods and legends. The library Methods cite no protocol, kit manual or predecessor for the adapters, the PG162/Phi29 extension, the forward ligation or the PCR, so no delegated procedural original applies. The supplement describes DIP-qPCR and other assays only.
+
+🟡 The Methods name only "Truseq PCR primers" with Phusion master mix. Under the 2026-12-20 standard-chemistry rule the page draws the Illumina TruSeq Small RNA RP1/RPI family as an inferred reference (PG163 has the RA5 order, PG162 the RTP order), without an exact historical oligo-sheet revision.
+
+🔴 Not reported: a 5′ modification on PG164 (so the forward seal stays conditional), the reciprocal seal, the study index, the loaded primer stock and the instrument read mask. These are unassigned study values, not missing source documents.
+
+The graph's `pending_assembly` item is now covered as `excluded` with this review as its reason, and the page carries the finished-schematic marker. The readout follows the workflow; amplification cycles and the 0.8× cleanup are reaction conditions rather than step labels.

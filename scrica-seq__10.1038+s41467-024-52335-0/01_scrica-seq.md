@@ -60,6 +60,15 @@ low-throughput method cites Hu et al. 2016 (*Genome Biol.*, ref. 11) for
 nuclear/cytoplasmic separation. TTE native ends remain inferred, and the assembly of
 the low-throughput ATAC library from the separated nucleus remains unassigned.
 
+🟡 2026-12-20: the TTE Mix input is now drawn as a Nextera-type loaded adapter
+(S5–ME transferred strand with the 5′-phosphorylated ME bottom strand; S7–ME named
+alongside), marked inferred. Basis: the printed Tn5-i5 primer (`{{= nextera.S5 + nextera.ME[:6] }}`)
+and Tn5-i7 primer (`{{= nextera.S7 + nextera.ME[:5] }}`) prime from S5–ME and S7–ME, the
+Nextera XT N5/N7 index primers follow, and "TTE Mix" / "Tagment Buffer L" are the
+component names of the Nextera-compatible Vazyme TruePrep V2 kit. The paper itself
+does not print the adapter oligos. The far Tn5 end of each TSS/TES fragment lies beyond
+the internal tag1 or TSO priming site and is not copied into the library, so it is not drawn.
+
 🟡 The public page uses the low-throughput route as the sequence-explicit
 representative. The high-throughput route begins from 10x Multiome cDNA and has its own
 printed downstream primers, but the proprietary 10x bead oligo remains covered by the

@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chromatin_epigenetics import dimelo_mark_rows
+import nanopore_library as ont
 from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
@@ -15,9 +16,10 @@ SOURCE = 'Defining source: <a href="https://doi.org/10.1038/s41592-022-01475-6">
 SUMMARY = ("The view starts with unamplified long DNA. Earlier antibody-recruited Hia5 "
            "deposits m6A near the chromatin target. The sequencing library retains those "
            "marks and endogenous CpG methylation on the same molecules.")
-CAVEAT = ("The selected LSK110 library shows an inferred adapter interval supported by "
-          "independent LSK110 read analysis and the vendor ligation-adapter reference. The complete "
-          "AMX-F oligos, motor linkage and ligation junction remain open. The recipient for "
+CAVEAT = ("The selected LSK110 library shows the INFERRED AMX-F DNA strands: the CCTGT top strand "
+          "of ONT's Dorado LSK110 template, supported by independent LSK110 read analysis, and the "
+          "ONT-printed Kit 14 Ligation Adapter bottom strand. ONT does not publish the motor, leader "
+          "or spacers; the ligation junction remains open. The recipient for "
           "ligation is the 30 µL aliquot of the study's cleaned, end-prepared native DNA.")
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
@@ -33,8 +35,26 @@ END_PREP_SOURCE = "NEB E7546S/L manual v4.0 (September 2022), p. 1, Applications
 
 ADAPTER_SOURCE = ("ONT LSK110 guide, Adapter ligation; ONT Chemistry Technical Document "
                   "§§10 and 15; Bonenfant et al. 2022, Table 1 and Fig. 2")
+# INFERRED SQK-LSK110 AMX-F DNA strands (ref/concepts/ont_adapter_disclosure.md): CCTGT
+# start + 22-nt arm + dT from ONT's Dorado LSK110 template (class b; the read-start
+# interval GTACTTCGTTCAGTTACGTATTGCT of Bonenfant et al. 2022 lies inside it) and the 27-nt
+# partner printed as the Kit 14 LA bottom strand (CHTD rev AV section 15, class a), assumed
+# unchanged.  ONT does not publish the motor, leader, spacers or tether contact (class e).
+AMX_F = ont.ligation_adapter("SQK-LSK110")
 AMX_F_INTERVAL = Segment("LSK110 start-adapter interval", "GTACTTCGTTCAGTTACGTATTGCT",
                          inferred=True)
+if AMX_F_INTERVAL.top not in ont.LSK110_FRONT + "T":
+    raise AssertionError("read-supported LSK110 interval no longer lies in the Dorado template")
+
+
+def amx_f_scene(sc=None, name="AMX-F interval"):
+    sc = Scene() if sc is None else sc
+    sc.strand(name, ont.adapter_top_segments(AMX_F, prefix="AMX-F"), mod5=ont.MOTOR_NOT_PUBLISHED,
+              label="INFERRED — AMX-F top strand (Dorado LSK110 template)")
+    sc.anneal(name + " partner", ont.adapter_bottom_segments(AMX_F, prefix="AMX-F"), to=name,
+              pair=ont.adapter_pair_names("AMX-F"),
+              label="INFERRED AMX-F partner (Kit 14 LA bottom strand)")
+    return sc
 
 
 def adapted_library(recipient, adapter):
@@ -49,9 +69,8 @@ def adapted_library(recipient, adapter):
     scene.note("retained native strand", "The dA contributions are inherited from the actual "
                "recipient aliquot. Which ends retained free phosphates or formed covalent "
                "links to AMX-F remains unresolved.")
-    scene.strand("adapter", adapter.strands["AMX-F interval"].segs,
-                 label="Inferred internal AMX-F interval; attachment register unassigned")
-    scene.blank("adapter")
+    amx_f_scene(scene, "adapter")
+    scene.note("adapter", "Drawn as a separate group: the study does not show the attachment register.")
     return scene
 
 
@@ -145,9 +164,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(retained_stock.id, Disposition.UNRESOLVED,
                                  "Amount and fate of DNA remaining outside the selected aliquot are unassigned."))
     graph.declare_reviewed_scope(("allocate_ligation_dna",), METHODS+"; "+PROTOCOLSIO)
-    adapter_view = Scene()
-    adapter_view.strand("AMX-F interval", [AMX_F_INTERVAL],
-                        label="Inferred regional sequence; stock ends unresolved")
+    adapter_view = amx_f_scene()
     adapter=graph.input("ont_adapter","SQK-LSK110 motor-loaded Adapter Mix F",
                         MaterialKind.ADAPTER, state=adapter_view, inferred=True,
                         source=ADAPTER_SOURCE)

@@ -4,19 +4,22 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceCoverage, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 import seqprimers as sp
 from circular import CircularizationGeometry
+from protocol_model import closed_circle, role
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), catalyst_stock=None, state=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), catalyst_stock=None, state=None, condition=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION, S.CIRCULARIZATION}
     stock = catalyst_stock or g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
+    if condition is not None:
+        inputs.append((g.input(key + '_condition', condition, K.CONDITION), R.CONDITION))
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
@@ -72,7 +75,7 @@ def protocol_graph_for(gene='co1',replicate='a'):
     rev,fwd=primer_scenes(gene,replicate)
     g=ProtocolGraph('circTAIL-seq '+gene+' primer'+replicate+' — source-selected partial path',authority=SOURCE,representation='published_instance')
     x=g.input('rna','Source5ugDNase-treatedtotalTbruceiRNA;oneindependentbiologicalsample',K.MOLECULAR,primary=True)
-    x=op(g,'circle',x,'T4RNAligase200ulovernightRT;25uMATP',S.CIRCULARIZATION,reagent='T4RNAligase/RNaseinhibitor/Tris-acetate/ammonium-acetate/Mg/DTT/ATP',product='RNAcirclespluslinearRNA/intermolecularchimeras/reagents; no perfectintramolecularpuritypredicted')
+    x=op(g,'circle',x,'T4 RNA ligase joins each RNA 3′ end to its own 5′ end',S.CIRCULARIZATION,reagent='T4RNAligase/RNaseinhibitor/Tris-acetate/ammonium-acetate/Mg/DTT/ATP',condition='200 µL reaction, overnight at room temperature, 25 µM ATP',state=closed_circle('Representative RNA circle',(role('transcript 5′ region'),role('3′ end with non-templated tail')),closure_label='3′ end joined to the 5′ end'),product='RNAcirclespluslinearRNA/intermolecularchimeras/reagents; no perfectintramolecularpuritypredicted')
     rna_workup_source = 'Gazestani et al., Methods: Generation of circTAIL amplicon libraries'
     x = clean(g, 'rna_aqueous', x, 'Extract the ligation mixture with phenol:chloroform at pH 5.2',
               source=rna_workup_source)
@@ -136,10 +139,10 @@ def protocol_graph_for(gene='co1',replicate='a'):
         g.react(key + '_components', 'Identify the co-present aliquot components',
                 S.GENERIC, ((reaction, R.TEMPLATE),), (forward, reverse, enzyme),
                 changes_molecule=False,source=production_source)
-        products.append(op(g, key, reaction, f'INFERRED — primer-derived ends after {cycle_count} cycles in one aliquot',
+        products.append(op(g, key, reaction, 'INFERRED — PCR adds both primer-derived ends in one aliquot',
                            S.PCR, structural=(forward, reverse), catalyst_stock=enzyme,
-                           state=duplex))
-        g.declare_reviewed_scope((key + '_components',key), production_source)
+                           state=duplex, condition=f'{cycle_count} PCR cycles'))
+        g.declare_reviewed_scope((key + '_components', key, key + '_condition'), production_source)
     x = g.product('recombined', 'Recombined products from the five PCR aliquots',
                   K.MOLECULAR, state=duplex)
     g.react('recombine', 'Recombine the amplified aliquots', S.POOL,
@@ -204,15 +207,14 @@ def protocol_graph_for(gene='co1',replicate='a'):
             S.GENERIC, ((mixed, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((instrument.id, 'submit_mix', submitted.id), sequencing_source)
+    library = Construct(duplex.strands['top'].segs, name='INFERRED — circTAIL-seq amplicon')
     g.sequence(submitted, SequencingPlan(
+        library=library, primers=(sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
-        read_uses={
-            'Read 1': 'Diversity offset followed by the gene-specific primer region and amplicon',
-            'Read 2': 'Diversity offset followed by the opposite primer region and amplicon',
-        },
-        limitation='MiSeq v2 paired-end run. Barcodes sort samples; the 4–6 nt diversity offsets '
-                   'are clipped from both mates during processing. Exact index acquisition and native '
-                   'sequencing-primer coordinates remain unassigned.'))
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        limitation='MiSeq v2 paired-end 150-base run. Reads are sorted by the primer-borne sample '
+                   'barcode; the 4–6 nt diversity offsets are clipped from both mates. The index-read '
+                   'settings are not reported. TruSeq Read 1 and Read 2 land on the printed primer tails.'))
     g.declare_reviewed_scope(('bioanalyzer', 'measure_bioanalyzer', 'kapaqc', 'other_libraries', 'pool',
                               'phix', 'spike', 'with_phix'), sequencing_source)
     g.add_source_item(SourceItem(
@@ -220,33 +222,66 @@ def protocol_graph_for(gene='co1',replicate='a'):
                    'index acquisition, remaining run members and predecessor scope',
         'The private graph covers the selected paper route only. Source Tables and read processing '
         'do not establish full native junction or complete run assignments.'))
+    g.cover_source_item(SourceCoverage(
+        'pending', 'modelled', 'recombined',
+        'Reviewed 2026-12-21: the defining article, Supplementary Method steps 1–12 and Table S1 '
+        'specify the drawn route; Riley et al. 2014 and Slomovic and Schuster 2013 were read; the '
+        'Perrin et al. 2004 citations are introductory parallels with no procedural delegation. '
+        'The junction and tail bases are the measured variable and stay placeholders. Optimization '
+        'allocations, other run members and index-read settings are unreported study details, '
+        'kept as labelled open values.'))
+    g.declare_reviewed_scope((
+        'rna', 'circle', 'circle_reagent', 'circle_condition', 'rna_aqueous', 'rna_aqueous_condition',
+        'rna_precipitate', 'rna_precipitate_condition', 'rna_pellet_wash', 'rna_pellet_wash_condition',
+        'rna_resuspension_water', 'resuspend_rna', 'rt_input', 'rt_co1', 'rt_co3p', 'rt', 'rt_reagent',
+        'size_selection_gel', 'page', 'gel_eluent', 'elute_dna', 'gel_recovery', 'gel_recovery_condition',
+        'dna_precipitation', 'dna_precipitation_condition', 'dna_resuspension_water', 'resuspend_dna',
+    ), SOURCE)
     return g
 
 
 def protocol_graph():return protocol_graph_for()
 def render_page():
     from page import head, info
+    from protocol_views import assemble_page, SequencingReadout, WorkflowSection
 
-    title = 'circTAIL-seq'
     graph = protocol_graph()
-    duplex = graph.materials['recombined'].state
-    reference = Construct(duplex.strands['top'].segs, name='Selected primer-derived amplicon')
-    read_primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
-    return '\n'.join((
-        head(title),
-        '<main class="wrap"><h1>circTAIL-seq</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private preview of the source-selected library route. The diagram follows one '
-             'representative PCR aliquot. All five PCR aliquot products contribute to '
-             'the recombined material. The inferred amplicon illustrates incorporation '
-             'of both printed primers on a full-length copy. Native junction sequence, '
-             'occupied PCR primer sites and actual sequencing-primer assignments remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_mix')),
-        info('Standard TruSeq primers match the inferred full-length amplicon. '
-             'The first cycles cover the diversity offsets on the two ends.'),
-        sp.diagram(reference, read_primers, caption='INFERRED — read starts on the selected amplicon'),
-        '</main>',
+    return assemble_page(graph, (
+        head('circTAIL-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>circTAIL-seq</h1>'
+        '<p>Circularizing an RNA joins its 3′ tail to its own 5′ end. Gene-specific RT and PCR '
+        'across that junction read the 3′ end and its non-templated tail in one amplicon.</p>'
+        '<p><a href="https://doi.org/10.1261/rna.054494.115">Gazestani et al., RNA 2016</a></p>',
+        info('The route follows the co1 replicate-a primer pair from Supplementary Table 1. '
+             'All five PCR aliquots contribute to the recombined product. The junction interval is '
+             'the measured 3′ end, tail and 5′ end and is drawn as a placeholder.'),
+        '<h2>Circle-to-amplicon route</h2>',
+        workflow_panel(walkthrough(graph)),
+        SequencingReadout(
+            'submitted_mix',
+            caption='INFERRED — amplicon ends built by the printed primers; TruSeq Read 1 and Read 2 land on their tails.',
+            note='Each mate first reads its 4–6-nt diversity offset, then the gene-specific primer and the '
+                 'circle junction. Paired mates are merged to call the tail.'),
+        '<details><summary>Full preparation with workups, PCR aliquots and pooling</summary>',
+        WorkflowSection('Full circTAIL-seq preparation'), '</details>',
+        '<p class="research-notes"><a href="01_chem.html">Research notes</a></p></main>',
     ))
+
+
+def walkthrough(graph):
+    from chemdraw import MolecularState, Workflow
+    start = scene('Total RNA', '[transcript with 3′ tail]')
+    route = Workflow(MolecularState('DNase-treated total T. brucei RNA', tuple(start.rows())),
+                     track_graph=False)
+    for key, action, note in (
+        ('circle_product', 'T4 RNA ligase joins each RNA 3′ end to its own 5′ end',
+         'The tail now sits directly upstream of the transcript 5′ end.'),
+        ('rt_product', 'A gene-specific primer copies across the circle junction', ''),
+        ('recombined', 'INFERRED — PCR adds both primer-derived ends',
+         'The printed primers add P5/Read 1 and P7/index/Read 2 tails around the junction.'),
+    ):
+        route.react(action, graph.materials[key].state.rows(), name=action, note=note)
+    return route
 
 
 def selftest():
@@ -258,7 +293,9 @@ def selftest():
     c('ProductionpoolfollowsindependentQCfractions',g.steps['pool'].inputs[0].material,'kapaqc_kept')
     c('PhiXisindependentphysicalspike',g.steps['spike'].inputs[1].material,'phix')
     c('RNAremainderretained',g.terminals['rt_input_rest'].disposition,Disposition.UNRESOLVED)
-    c('Noexactampliconclaim',bool(g.publication_problems()),True)
+    c('Selected route is publishable',g.publication_problems(),[])
+    lib=g.sequencing['submitted_mix'].library
+    c('Amplicon carries both flow-cell ends',(lib.top()[:len(P5)],lib.top()[-len(P7):]),(P5,__import__('chemdraw').revcomp(P7)))
     src=Source(sources_root()/'circtail-seq__10.1261+rna.054494.115'/'rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf.txt','get_sources --slugs circtail-seq__10.1261+rna.054494.115')
     if have(c,src,label='publishedTableS1'):
         t=''.join(src.path.read_text().split()).upper()

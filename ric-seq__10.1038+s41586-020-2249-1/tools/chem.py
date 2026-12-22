@@ -4,7 +4,7 @@ from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_se
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph,
                             InputRole, MaterialKind, SourceClaim, SourceDiscrepancy,
                             StepKind, SequencingPlan, Terminal, Disposition)
@@ -25,6 +25,37 @@ def reverse_primer(index):
         Segment("source reverse annealing arm", REVERSE_ARM),
     ], name=f"2020 index primer {INDEXES.index(index) + 1}")
 
+# INFERRED standard Illumina TruSeq-style Y adapter (2026-12-20 standard-chemistry
+# rule). Cai 2020 names "Illumina Y-shaped adaptors" without bases. The printed
+# PCR primers end in the full TruSeq Read 1 (PE1.0) and Read 2 (index primer arm)
+# sequences, so the adapter arms are drawn as the TruSeq universal (Read 1) strand
+# ending in the ligating dT and the 5′-phosphorylated Read 2-side strand, paired
+# over the shared 12-base stem (Illumina Adapter Sequences #1000000002694).
+R1_FORK = Segment('TruSeq Read 1 fork arm', il.TRUSEQ_READ1[:-1 - len(il.STEM_COMPLEMENT)], 'r1', inferred=True)
+R1_STEM = Segment('TruSeq Read 1 stem', il.STEM_COMPLEMENT, 'r1', inferred=True)
+R2_STEM = Segment('TruSeq Read 2 stem', il.STEM, 'r2', inferred=True)
+R2_FORK = Segment('TruSeq Read 2 fork arm', il.CANONICAL_ARM_READ2[len(il.STEM):], 'r2', inferred=True)
+if il.TRUSEQ_READ1 != R1_FORK.top + R1_STEM.top + 'T' or revcomp(REVERSE_ARM) != 'A' + R2_STEM.top + R2_FORK.top:
+    raise ValueError('Y-adapter arms no longer match the printed RIC-seq PCR primer arms')
+
+
+def y_adapter(tip):
+    sc = Scene()
+    sc.strand('universal', [R1_FORK, R1_STEM, tip], label='INFERRED TruSeq universal (Read 1) strand')
+    sc.anneal('read2', [R2_STEM, R2_FORK], to='universal', pair=(R2_STEM.name, R1_STEM.name),
+              unpaired=(R2_FORK.name,), mod5='P', label='INFERRED 5′-phosphorylated Read 2-side strand')
+    mark = sc.ligation_end('universal', tip.name, kind='cohesive', polarity='3-prime', owner='adapter')
+    return sc, mark
+
+
+def index_primer_family():
+    return Construct([
+        Segment("P7", il.P7),
+        Segment("source index (6 or 8 nt)", "N" * 8, placeholder=True, feature=INDEX_FEATURE),
+        Segment("source reverse annealing arm", REVERSE_ARM),
+    ], name="2020 index primer family")
+
+
 FINAL_LIBRARY = Construct([
     Segment("PE1.0-derived PCR end", PE1, inferred=True),
     role("RNA-derived DNA; chimera or singleton"),
@@ -35,7 +66,7 @@ FINAL_LIBRARY = Construct([
 ], name="RIC-seq 2020 successful PCR product class")
 SEQUENCING_LIMITATION = (
     'The 2020 article gives paired-end HiSeq X Ten. Run SRR8632820 supplies the deposited HeLa mate lengths. '
-    'Study-wide cycle settings, index acquisition and exact sites on the original Y adapter remain unassigned.'
+    'The article prints no cycle settings or index-read length, and the deposited run reports only the two mates.'
 )
 READ_SPECS = (
     sp.read_spec('Read 1', None, 'RNA-derived sequence from one end of the insert', 'include'),
@@ -47,8 +78,8 @@ HELA_DEPOSIT = DepositedReadLayout(
     'SRR8632820', (('Read 1', 150), ('Read 2', 150)),
     'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8632820')
 FINAL_CAPTION=('INFERRED — a compatible PCR copy incorporates the PE1.0 and index-primer '
-               'ends around the retained chimera interval. Native insert orientation, '
-               'index member and initial Y-adapter contacts remain open.')
+               'ends around the retained chimera interval, through the inferred TruSeq-style '
+               'Y-adapter arms. Insert orientation and the index member used are not reported.')
 def oligos():return (oligo('2020Table9 PE1.0',[Segment('PE1.0',PE1)]),*(oligo(x.name,list(x)) for x in map(reverse_primer,INDEXES)))
 def rnp_scene(stage='native'):
  sc=Scene()
@@ -127,18 +158,21 @@ def adapted_targets(scenes, adapter_tip):
   *second_insert, second_tail = recipient.strands['bottom'].segs
   first_donor = replace(adapter_tip, name=name+' upstream adapter dT')
   second_donor = replace(adapter_tip, name=name+' opposite adapter dT')
-  first = [role(name+' upstream adapter arm'), first_donor, *first_insert, first_tail,
-           role(name+' downstream adapter arm')]
-  second = [role(name+' opposite upstream adapter arm'), second_donor, *second_insert, second_tail,
-            role(name+' opposite downstream adapter arm')]
+  arm1 = (replace(R1_FORK, name=name+' Read 1 fork arm'), replace(R1_STEM, name=name+' Read 1 stem'))
+  arm2 = (replace(R2_STEM, name=name+' Read 2 stem'), replace(R2_FORK, name=name+' Read 2 fork arm'))
+  opp1 = (replace(R1_FORK, name=name+' opposite Read 1 fork arm'), replace(R1_STEM, name=name+' opposite Read 1 stem'))
+  opp2 = (replace(R2_STEM, name=name+' opposite Read 2 stem'), replace(R2_FORK, name=name+' opposite Read 2 fork arm'))
+  first = [*arm1, first_donor, *first_insert, first_tail, *arm2]
+  second = [*opp1, second_donor, *second_insert, second_tail, *opp2]
   sc.strand(name, first, label='INFERRED '+name+' ligated first-strand class')
   sc.anneal(name+'_second', second, to=name, pair=(second_insert[-1].name, first_insert[0].name),
-            unpaired=tuple(part.name for part in second if part.is_role_token()),
+            unpaired=tuple(part.name for part in second if part.is_role_token())
+                     + (opp1[0].name, opp2[1].name),
             label='INFERRED accompanying dUTP-marked strand')
   sc.junction(name, first_donor.name, first_insert[0].name, 'inferred adapter–cDNA boundary')
-  sc.junction(name, first_tail.name, first[-1].name, 'inferred cDNA–adapter boundary')
+  sc.junction(name, first_tail.name, arm2[0].name, 'inferred cDNA–adapter boundary')
   sc.note(name+'_second', 'Only the carried insert and local terminal contributions are modeled. '
-                         'The precise dUTP distribution and the historical Y-adapter arms remain unassigned.')
+                         'The precise dUTP positions are not determined by the source.')
  return sc
 
 
@@ -333,29 +367,30 @@ def protocol_graph():
                            state=a_tailed_targets(ligation_substrates))
     graph.react("library_a_tail", "Add 3′ adenines", StepKind.TAILING,
                 ((repair_clean, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
-    donor_tip = Segment("Candidate donor 3′ dT", "T", inferred=True)
-    donor_view = Scene()
-    donor_view.strand("2020 Illumina Y adapter", (donor_tip,),
-                      label="INFERRED compatible donor end")
-    donor_mark = donor_view.ligation_end("2020 Illumina Y adapter", donor_tip.name,
-                                         kind="cohesive", polarity="3-prime", owner="adapter")
-    adaptors = graph.input("library_adapters", "Illumina Y-shaped adaptors, 2 pmol (Cai 2020 Methods; "
-                           "bases and ends not printed there)", MaterialKind.ADAPTER, state=donor_view,
-                           inferred=True)
-    ligase_dna = graph.input("library_adapter_ligase", "Quick T4 DNA ligase, 20 °C 15 min; AMPure ×2 "
-                             "(GEO extract protocol)", MaterialKind.CATALYST)
+    donor_tip = Segment("Adapter 3′ dT", "T", inferred=True)
+    donor_view, donor_mark = y_adapter(donor_tip)
+    adaptors = graph.input("library_adapters", "INFERRED TruSeq-style Illumina Y adapter",
+                           MaterialKind.ADAPTER, state=donor_view, inferred=True)
+    adapter_amount = graph.input("library_adapter_amount", "2 pmol Y adapter per ligation (Cai 2020 Methods)",
+                                 MaterialKind.CONDITION)
+    ligase_dna = graph.input("library_adapter_ligase", "Quick T4 DNA ligase (GEO extract protocol)",
+                             MaterialKind.CATALYST)
+    ligation_condition = graph.input("library_adapter_ligation_condition",
+                                     "20 °C for 15 min (GEO extract protocol)", MaterialKind.CONDITION)
     adapted = graph.product("library_adapted", "adapter-flanked chimera cDNA", MaterialKind.MOLECULAR,
                             state=adapted_targets(ligation_substrates, donor_tip), inferred=True)
     graph.react("library_adapter_install", "INFERRED — ligate compatible Y adapters to the A-tailed cDNA",
                 StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (adaptors, InputRole.STRUCTURAL),
-                                    (ligase_dna, InputRole.CATALYST)),
+                                    (ligase_dna, InputRole.CATALYST),
+                                    (adapter_amount, InputRole.CONDITION),
+                                    (ligation_condition, InputRole.CONDITION)),
                 (adapted,), geometry=AdapterLigationGeometry.known(
                     "cohesive", donor_view, ligation_substrates[0],
                     contact_pairs=tuple((donor_mark, end) for end in ligation_substrates[0].overhangs),
-                    statement="The 2020 preparation ligates named Illumina Y adapters "
-                              "after dA-tailing. The contacts refer to the two candidate ends "
-                              "of the drawn chimera cDNA class. The complete 2020 adapter "
-                              "orders and native junctions remain unresolved."))
+                    statement="The 2020 preparation ligates Illumina Y adapters after dA-tailing. "
+                              "Cai 2020 does not print the adapter bases; the TruSeq-style arms are "
+                              "inferred from the printed PE1.0 and index-primer arms, which match "
+                              "the TruSeq Read 1 and Read 2 adapter sequences in full."))
     graph.annotate(DetailView(
         "library_adapter_install", "INFERRED — independent singleton ligation substrate",
         "This dA-tailed singleton continues as a separate library class. Its ends are "
@@ -380,7 +415,7 @@ def protocol_graph():
     forward = graph.input("library_forward", "Illumina PE1.0 primer (Supplementary Table 9)",
                           MaterialKind.OLIGO,state=PE1)
     reverse = graph.input("library_reverse", "Index primer 1–12 (Supplementary Table 9)",
-                          MaterialKind.OLIGO,state=index_inventory())
+                          MaterialKind.OLIGO,state=index_inventory(),chemical_state=index_primer_family())
     pcr_source = "Cai et al. 2020, Methods: Paired-end library construction"
     polymerase = graph.input("library_polymerase", "Platinum Pfx DNA polymerase",
                              MaterialKind.CATALYST, source=pcr_source)
@@ -397,7 +432,8 @@ def protocol_graph():
     )
     carried = tuple(
         (graph.product(material.id + "_carried", material.label + " in the same PCR tube",
-                       material.kind, state=material.state), role)
+                       material.kind, state=material.state,
+                       chemical_state=material.chemical_state), role)
         for material, role in same_tube
     )
     surviving_view = Scene()
@@ -414,7 +450,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(user_debris.id, Disposition.UNRESOLVED,
         "Hydrolysed dU-strand products remain molecular; subsequent gel recovery is not mapped molecule by molecule."))
     chimera_insert = cdna.state.strands["chimera"].segs
-    if surviving.state.strands["chimera"].segs[2:-2] != chimera_insert:
+    if surviving.state.strands["chimera"].segs[3:-3] != chimera_insert:
         raise ValueError("The USER-treated chimera must retain the first-strand insert")
     final = Construct(
         (FINAL_LIBRARY.segments[0], *chimera_insert, *FINAL_LIBRARY.segments[2:]),
@@ -423,9 +459,13 @@ def protocol_graph():
                               MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react("library_pcr", "PCR copies the surviving first-strand targets with indexed ends",
                 StepKind.PCR, ((surviving, InputRole.TEMPLATE), *carried), (amplified,),
-                geometry=PCRGeometry.unavailable(surviving.state,
-                    reason="The original 2020 primer pair is specified. Native Y-end and first-copy "
-                           "geometry remain unassigned."), source=pcr_source)
+                geometry=StrandPCRGeometry(
+                    surviving.state,
+                    (PCRStrandContact("chimera", "library_reverse_carried", index_primer_family(),
+                                      len(REVERSE_ARM)),),
+                    "INFERRED — the index-primer arm anneals over the inferred TruSeq Read 2 "
+                    "adapter arm and dA of the surviving first strand. PE1.0 then anneals to "
+                    "the copied Read 1 arm on that daughter strand."), source=pcr_source)
     graph.declare_reviewed_scope((magnesium.id, buffer.id, nucleotides.id), pcr_source)
     gel = graph.input("gel", "agarose gel, 200–450 bp products, MinElute Gel Extraction (Qiagen 28606) "
                       "(Cai 2020 Methods; ED Fig. 1b,c)",
@@ -458,5 +498,5 @@ def protocol_graph():
                  "and contains two application reads with start coordinates.",
         uncertainty="The exact implementation for the deposited replicate remains open.",
         slot=AnnotationSlot.INTRO))
-    graph.declare_reviewed_scope(('cells','crosslinker','crosslink','permeabilization','permeabilize','mnase','fragment','fastap_1','dephosphorylate_3p','pcp_biotin','pcp_ligase','label_ends','fastap_2','dephosphorylate_pcp','pnk','phosphorylate_5p','proximity_ligase','ligate','reversal','reverse_crosslinks','dnase','dnase_digest','rrna_depletion','deplete_rrna','rna_fragmentation','fragment_rna','c1_beads','c1_pulldown','library_rt_primer','library_rt_enzyme','library_rt','library_second_strand','library_second_strand_synthesis','ds_clean_rule','ds_clean_step','library_end_repair','library_end_repair_step','repair_clean_rule','repair_clean_step','library_a_tailing','library_a_tail','library_adapters','library_adapter_ligase','library_adapter_install','library_user','user_digest','library_forward','library_reverse','library_polymerase','library_pcr','gel','gel_purify','library_library'),SOURCE)
+    graph.declare_reviewed_scope(('cells','crosslinker','crosslink','permeabilization','permeabilize','mnase','fragment','fastap_1','dephosphorylate_3p','pcp_biotin','pcp_ligase','label_ends','fastap_2','dephosphorylate_pcp','pnk','phosphorylate_5p','proximity_ligase','ligate','reversal','reverse_crosslinks','dnase','dnase_digest','rrna_depletion','deplete_rrna','rna_fragmentation','fragment_rna','c1_beads','c1_pulldown','library_rt_primer','library_rt_enzyme','library_rt','library_second_strand','library_second_strand_synthesis','ds_clean_rule','ds_clean_step','library_end_repair','library_end_repair_step','repair_clean_rule','repair_clean_step','library_a_tailing','library_a_tail','library_adapters','library_adapter_amount','library_adapter_ligase','library_adapter_ligation_condition','library_adapter_install','library_user','user_digest','library_forward','library_reverse','library_polymerase','library_pcr','gel','gel_purify','library_library'),SOURCE)
     return graph.require_publishable()

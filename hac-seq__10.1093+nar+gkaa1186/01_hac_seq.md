@@ -52,3 +52,27 @@ trimming happened before deposition or the number of cycles run.
 [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157682) ·
 [SRA HAC_1](https://www.ncbi.nlm.nih.gov/sra/SRR12611936) ·
 [SRA HAC_2](https://www.ncbi.nlm.nih.gov/sra/SRR12611937)
+
+## Representative tRNA and kit chemistry — 2026-12-21
+
+Sources read: Methods lines 77 and 85, Supplementary Table S1 and the GtRNAdb hg19 tRNA
+FASTA ([hg19-tRNAs.fa](http://gtrnadb.ucsc.edu/genomes/eukaryota/Hsapi19/hg19-tRNAs.fa)).
+
+🟢 Table S1 lists site tRA-ArgCCT1:32 on gene chr7.tRNA5-ArgCCT. GtRNAdb hg19 identifies
+tRNAscan-SE gene chr7.trna5 as tRNA-Arg-CCT-4-1, a 73-nt gene body:
+
+```
+GCCCCAGTGGCCTAATGGATAAGGCATTGGCCTCCTAAGCCAGGGATTGTGGGTTCGAGTCCCATCTGGGGTG
+```
+
+🟡 Position 32 is the C of the GGNCU motif (G29 G30 C31 C32 U33) that the paper reports for
+m3C sites. The schematic uses this tRNA as the representative RNA: cleavage at m3C32 leaves
+a 3′ fragment from position 33 with a 5′ phosphate and 3′ hydroxyl, and a 5′ fragment 1–31
+with a damaged 3′ end. Reads from the 3′ fragment start at i+1 = 33, which is what the
+cleavage-ratio analysis counts. The 3′ CCA and other tRNA modifications are not drawn.
+
+🟡 The Methods use the NEBNext Small RNA Library Prep Set following the manufacturer's
+protocol, changing only the RT incubation to 60 °C for 1 h. Under the standard vendor
+chemistry rule (2026-12-20), the adapters, RT primer, SR and index PCR primers and the
+cleanup and size-selection options are drawn from NEB E7300 v5.0 as inferred. The index
+member and the study's size-selection choice remain open.

@@ -78,3 +78,25 @@ The exact GATC kit, identity and location of any index,
 native junctions and occupied contacts remain open. Archived read
 sequences were left unsampled.
 [Period NEB E7335 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...) · [NEB E7335 v8.0 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf)
+
+## Publication review (2026-12-20)
+
+The `gatc_library_preparation` hold is discharged under the 2026-12-20
+rule for standard vendor chemistry. The Methods name NEBNext library
+preparation at GATC Biotech. The graph now models the standard NEBNext
+route explicitly, replacing the earlier boundary step: end repair and
+dA-tailing, ligation of the hairpin adapter with a 3′ dT, USER cleavage of
+the uracil loop, and PCR with the NEBNext Universal and index primers.
+These are drawn as 🟡 inferred from NEB E7335 v3.1 (already on disk), with
+the kit family named. The GATC service record is not needed. The kit
+generation and the sample-index member stay unassigned, and the Methods
+report no index read.
+
+The page declares one discrepancy (`SourceDiscrepancy`). The paper lyses
+for 10 min on ice (Methods, Single-cell WGA). The SYGNIS handbook version
+2.0, section B.3, uses 5 min at room temperature and then 1 min at 95 °C.
+The graph follows the paper.
+
+The WGA states carry no known bases, so the open route starts at the
+dA-tailed fragment. Primer synthesis and strand-displacement amplification
+sit in a closed disclosure above it.

@@ -4,17 +4,35 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Segment, Scene, feature, revcomp, panel, complement_segments,
-                      MolecularState, Workflow, workflow_from_protocol_graph, workflow_panel)
+                      MolecularState, Workflow, workflow_panel)
 from protocol_model import role
 import illumina as il
-from seqprimers import read_spec, read_spec_table
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRStrandContact, StrandPCRGeometry
-from protocol_views import assemble_page, WorkflowSection
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_views import assemble_page, SequencingReadout, SourceRead, WorkflowSection
 from page import head,info
 PAGE_FILE="m6ace.html"
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, Terminal, Disposition, SequencingPlan
+from protocol_graph import DetailView, AnnotationSlot, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, Terminal, Disposition, SequencingPlan
 SOURCE='Koh et al.2019 DOI10.1038/s41467-019-13561-z; VOR Results39, Methods170 and Supplementary Data1'
+
+TRUSEQ_SOURCE = 'Illumina Adapter Sequences #1000000002694 v00 (October 2015), TruSeq Small RNA, p. 18'
+TRUSEQ_URL = 'https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=18'
+RP1_FOOTPRINT = il.TRUSEQ_SMALL_RNA_RA5[:21]
+SAMPLE_INDEX = Segment('i7 sample-index family', 'N' * 6, 'cbc', placeholder=True,
+                       inferred=True, feature=feature('m6ace.sample_index', 'sample_index', 'fixed'))
+RP1 = Construct((Segment('P5', il.P5, 'p5', inferred=True),
+                 Segment('RP1 3′ footprint', RP1_FOOTPRINT, inferred=True)),
+                name='Inferred TruSeq Small RNA RP1')
+RPI = Construct((Segment('P7', il.P7, 'p7', inferred=True), SAMPLE_INDEX,
+                 Segment('RPI 3′ arm', il.TRUSEQ_SMALL_RNA_PCR_ARM, 'r2', inferred=True)),
+                name='Inferred TruSeq Small RNA RPI family')
+READ_PRIMERS = (
+    sp.custom('Read 1', 'Inferred RA5-derived Read 1 footprint', il.TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SOURCE,
+              'The compatible contact on the modeled RP1 daughter ends immediately before N7B.'),
+    sp.custom('Read 2', 'Inferred RPI-derived Read 2 footprint', il.TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SOURCE,
+              'This contact is compatible with the RPI-derived arm. The loaded primer order remains open.'),
+)
 
 @dataclass(frozen=True)
 class TerminalC:
@@ -77,8 +95,8 @@ def adapter5_scene():
     return scene
 
 
-def ligated_rna5_scene():
-    parts = list(source_template_reference())
+def ligated_rna5_scene(*, protected=False):
+    parts = list(source_template_reference(protected=protected))
     scene = Scene()
     scene.strand('rna', parts, label='INFERRED — selected RNA5-ligated reference',
                  mod3='ddC: no 3′OH')
@@ -112,21 +130,23 @@ def protected_reference(*,digested=False,washed=False,five=False,antibody=False)
     return sc
 
 
-def source_template_reference():
-    # A conditional productive-copy core, not a claim that every crosslinked
-    # molecule or spike traverses all steps successfully.
-    return Construct([*list(five_prime_adapter()),role('retained biological RNA',inferred=True),*list(Adapter().construct())])
+def source_template_reference(*, protected=False):
+    parts = list(five_prime_adapter())
+    if protected:
+        parts.append(Segment('Antibody-protected RNA start', 'A', inferred=True))
+    parts.extend((role('Retained biological RNA interval', inferred=True), *Adapter().construct()))
+    return Construct(parts, name='Selected double-adapted RNA')
 
 
-def whole_rt_binding():
-    con=source_template_reference();sc=Scene();sc.strand('template',list(con)[:-2]+[Segment('complete DNA3 adapter',Adapter().template)],mod3='ddC: no3′OH',label='INFERRED — adapter-bearing RNA/DNA reference')
+def whole_rt_binding(*, protected=False):
+    con=source_template_reference(protected=protected);sc=Scene();sc.strand('template',list(con)[:-2]+[Segment('complete DNA3 adapter',Adapter().template)],mod3='ddC: no3′OH',label='INFERRED — adapter-bearing RNA/DNA reference')
     sc.anneal('primer',[Segment('source RT primer',Adapter().rt_primer())],to='template',
               pair=('source RT primer','complete DNA3 adapter'),label='Source RT primer; includes terminal ddC position')
     return sc
 
 
-def cdna_reference():
-    parts=complement_segments(list(source_template_reference()))
+def cdna_reference(*, protected=False):
+    parts=complement_segments(list(source_template_reference(protected=protected)))
     if ''.join(x.top for x in parts[:2])!=Adapter().rt_primer():
         raise ValueError('m6ACE expected cDNA must begin with whole source RT primer including copied ddC base')
     if [x.feature.id for x in parts if x.feature]!=['m6ace_umi']:raise ValueError('m6ACE reference must preserve source constrained UMI identity')
@@ -135,9 +155,9 @@ def cdna_reference():
 
 
 
-def rt_product_view():
-    scene = cdna_reference()
-    scene.strand('original RNA template', list(source_template_reference()),
+def rt_product_view(*, protected=False):
+    scene = cdna_reference(protected=protected)
+    scene.strand('original RNA template', list(source_template_reference(protected=protected)),
                  label='INFERRED — original adapter-bearing template, association unassigned',
                  mod3='ddC: no 3′ OH')
     return scene
@@ -231,22 +251,26 @@ def protocol_graph():
                  state=protected_reference(digested=True, antibody=True))
             c.clean('xrn1_wash','ActualpostXRN1washbuffer1/2/3/TE/Tris',(c.material('xrn1_washes','Actual source washsalts/detergents/buffers'),),
                     state=protected_reference(digested=True, washed=True, antibody=True))
-        c.op('proteinase','Actual PK/SDS elution50°C1.5hshaking',S.DEPROTEINIZATION,(c.cat('pk','Actual 1 mg/ml ProteinaseK'),c.material('elution_sds','Actual 1% SDS molecularcontribution'),c.cond('elution_buffer','Actual200mMNaCl/25mMTris8/2mMEDTA')),chemical_state={'RNA':'SourceinputorenrichedRNAwithpossiblecrosslink/peptideremnants; perfectdeproteinationnotasserted'})
         acceptor = Scene()
-        acceptor.strand("RNA", [role("Recovered RNA chain with RNA3 adapter")],
+        acceptor_parts = list(source_template_reference(protected=prefix == 'enriched_'))[2:]
+        acceptor.strand("RNA", acceptor_parts,
                         mod5="P (reactive class)", mod3="ddC",
                         label="Selected RNA eligible for RNA5 ligation")
+        acceptor.ligation_end("RNA", acceptor_parts[0].name, kind="single-strand",
+                              polarity="5-prime", owner="substrate")
+        c.op('proteinase','Actual PK/SDS elution50°C1.5hshaking',S.DEPROTEINIZATION,(c.cat('pk','Actual 1 mg/ml ProteinaseK'),c.material('elution_sds','Actual 1% SDS molecularcontribution'),c.cond('elution_buffer','Actual200mMNaCl/25mMTris8/2mMEDTA')),chemical_state={'RNA':'SourceinputorenrichedRNAwithpossiblecrosslink/peptideremnants; perfectdeproteinationnotasserted'}, state=acceptor)
         c.clean('ethanol','Actual RNA ethanol precipitation',(c.material('ethanol_reagent','Actual source ethanolprecipitationmaterials'),), state=acceptor)
         five=g.input(prefix+'adapter5','Actual 5 pmol sourceRNA5adapterN7B',K.OLIGO,state=five_prime_adapter(),chemical_state={'polymer':'SourceRNAadapter','meaning':'ConstrainedeightntUMI NNNNNNNB, notN8','freeends':'Noextraadapterterminalmodificationsassigned'})
         c.op('ligate5','INFERRED — partialendview; sourceRNA5ligation16°C16h',S.LIGATION,((five,R.STRUCTURAL),c.cat('rnl1','Actual 10 U T4RNA ligase'),c.material('lig5_peg','Actual 12.5% PEG8000'),c.material('lig5_inhibitor','Actual 2 U/µl RNasin Plus')),geometry=AdapterLigationGeometry.known(
                  'single-strand', c.x.state, adapter5_scene(),
                  statement='Source RNA5 sequence; capped and spike end eligibility remain unassigned. '
                            'The 3′ OH and RNA 5′ phosphate depict the selected reactive class.'),
-             state=ligated_rna5_scene())
-        c.clean('lig5_cleanup','ActualOligoCleanConcentratorrecovery',(c.material('lig5_column','Actual source RNAcleanupmaterials',K.SELECTION),))
+             state=ligated_rna5_scene(protected=prefix == 'enriched_'))
+        c.clean('lig5_cleanup','ActualOligoCleanConcentratorrecovery',
+                (c.material('lig5_column','Actual source RNAcleanupmaterials',K.SELECTION),), state=c.x.state)
         primer=g.input(prefix+'rt_primer','Actual 5 pmol sourceRTprimer; anneal72°C2min/ice2min',K.OLIGO,state=Construct([Segment('computedsourceRTprimer',Adapter().rt_primer())]))
         primed = g.product(prefix + 'rt_anneal_product', 'Selected primer-bound RNA in the RT preparation',
-                           K.MOLECULAR, state=whole_rt_binding())
+                           K.MOLECULAR, state=whole_rt_binding(protected=prefix == 'enriched_'))
         carried_primer = g.product(prefix + 'carried_rt_primer', 'Source primer carried in the same tube',
                                    K.OLIGO, state=primer.state)
         g.react(prefix + 'rt_anneal', 'Anneal the supplied RT primer to the recovered RNA',
@@ -259,34 +283,45 @@ def protocol_graph():
         rt_buf=g.product(prefix+'rt_buffer','Copresent RT buffer class; exact source formulation unassembled',K.CONDITION)
         g.react(prefix+'rt_inventory','Actual RT supply components; bookkeeping, not physical separation or a claimed premix',S.GENERIC,((rt_supply,R.TEMPLATE),),(rt_nt,rt_buf),changes_molecule=False)
         c.op('rt','Actual SSIII50°C1h; RNAtemplateretainedunlesssourceworkupchangesit',S.REVERSE_TRANSCRIPTION,((carried_primer, R.STRUCTURAL), c.cat('ssiii','Actual 200 U SuperScriptIII'),
-              (rt_nt,R.STRUCTURAL),(rt_buf,R.CONDITION)),chemical_state={'DNA':'ActualcDNApopulation; fullcopies/endlandingunassembled','RNA':'RTsourceRNAtemplatestillcopresent; noseparatevalidationRNaseborrowed','ddC':'OriginaladaptertemplateblockedddCretained; no3blockerassignedtocopiedDNA'},state=rt_product_view())
+              (rt_nt,R.STRUCTURAL),(rt_buf,R.CONDITION)),chemical_state={'DNA':'ActualcDNApopulation; fullcopies/endlandingunassembled','RNA':'RTsourceRNAtemplatestillcopresent; noseparatevalidationRNaseborrowed','ddC':'OriginaladaptertemplateblockedddCretained; no3blockerassignedtocopiedDNA'},state=rt_product_view(protected=prefix == 'enriched_'))
         c.op('rt_stop','Actual70°C15minstop',S.THERMAL_TREATMENT,(c.cond('rt_stop_condition','Actual source 70°C15min'),),state=c.x.state)
         stock=g.input(prefix+'phusion','ActualPhusionHighFidelityPCRmastermixstockallocation',K.MOLECULAR);enzyme=g.product(prefix+'phusion_enzyme','CopresentPhusionpolymerasecomponent',K.CATALYST);nts=g.product(prefix+'phusion_nts','CopresentdNTPcomponentofsameactualmastermix',K.MOLECULAR);buffer=g.product(prefix+'phusion_buffer','CopresentPCRbuffercomponentofsameactualmastermix',K.CONDITION)
         g.react(prefix+'phusion_inventory','SamephysicalPhusionmastermixcomponents; noextraindependentdoses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
-        rp1_footprint = il.TRUSEQ_SMALL_RNA_RA5[:21]
-        rp1 = Construct([
-            role('historical RP1 5′ order unassigned'),
-            Segment('TruSeq Small RNA RP1 common 3′ interval', rp1_footprint),
-        ], name='TruSeq RP1 local primer arm')
-        forward=g.input(prefix+'pcr_forward', 'TruSeq RP1, shared 3′ interval', K.OLIGO, state=rp1,
-                        source='Koh et al. published Methods and Supplementary Data 1; Illumina document 1000000002694, TruSeq Small RNA RP1 order.')
-        reverse=g.input(prefix+'pcr_reverse','Actual historical TruSeq reverse primer functional class; whole order/index member unassembled',K.OLIGO)
-        umi = next(part for part in c.x.state.strands['cdna'].segs if part.feature is not None)
-        daughter = Scene.duplex(
-            [Segment('Unassigned amplified cDNA and primer arm', 'X' * 12, placeholder=True),
-             replace(umi, inferred=True),
-             Segment('Unassigned distal arm', 'X' * 8, placeholder=True)],
-            label='INFERRED — tracked UMI-bearing PCR subclass')
-        daughter.note('top', 'The represented class retains the copied RNA5 UMI. '
-                             'Primer-defined ends and original reaction companions are unassigned.')
-        c.op('pcr','INFERRED — track the copied RNA5 UMI through the reported 14-cycle PCR',
-             S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),
-                    (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),state=daughter,
-             geometry=StrandPCRGeometry(
-                 c.x.state, (PCRStrandContact('cdna', forward.id, forward.state, len(rp1_footprint)),),
-                 'The vendor RP1 3′ interval pairs to the copied source RNA5 body in the '
-                 'selected productive cDNA on each branch. The native stock order, opposite '
-                 'contact and whole founder geometry remain unassigned.'))
+        pcr_source = SOURCE + '; ' + TRUSEQ_SOURCE
+        forward = g.input(prefix+'pcr_forward', 'Inferred TruSeq Small RNA RP1', K.OLIGO,
+                          state=RP1, source=pcr_source, inferred=True)
+        reverse = g.input(prefix+'pcr_reverse', 'Inferred TruSeq Small RNA RPI family', K.OLIGO,
+                          state=RPI, source=pcr_source, inferred=True)
+        first_strand = Construct(c.x.state.strands['cdna'].segs, name='Selected pre-PCR cDNA')
+        forward_copy = PrimerExtension(
+            first_strand, RP1, len(RP1_FOOTPRINT),
+            'RP1 binds the copied RA5 body and introduces P5. Copying continues through N7B, '
+            'the RNA-derived insert and DNA3-derived sequence, including the terminal C copied from the original ddC.')
+        forward_daughter = forward_copy.product('RP1 daughter carrying the copied terminal C')
+        reverse_copy = PrimerExtension(
+            forward_daughter, RPI, len(Adapter().body),
+            'RPI binds the 20-base DNA3 body on the RP1 daughter and adds P7 and the sample index. '
+            'The terminal C copied from ddC lies beyond the RPI footprint and outside the bounded duplex.')
+        selected = source_template_reference(protected=prefix == 'enriched_')
+        inserts = list(selected)[1:-2]
+        final_library = Construct((
+            RP1.segments[0], Segment('RA5 copy', il.TRUSEQ_SMALL_RNA_RA5, 'r1', inferred=True),
+            *inserts, *complement_segments(RPI.segments),
+        ), name='Inferred paired-end TruSeq Small RNA library')
+        reciprocal = Construct(complement_segments(reverse_copy.product('RPI daughter').segments))
+        if final_library.top().upper() != reciprocal.top().upper():
+            raise ValueError('The reciprocal PCR products must account for the selected library')
+        daughter = Scene.duplex(final_library.segments, label=final_library.name,
+                               unpaired=tuple(part.name + "'" for part in inserts if part.is_role_token()))
+        c.op('pcr', 'INFERRED — amplify with RP1 and the indexed RPI family',
+                        S.PCR, ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),
+                                (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)), state=daughter,
+                        geometry=StrandPCRGeometry(
+                            c.x.state, (PCRStrandContact('cdna', forward.id, RP1, len(RP1_FOOTPRINT)),),
+                            'RP1 binds the first strand. Its daughter provides the separate RPI contact.'))
+        for title, extension in (('RP1 contact on first-strand cDNA', forward_copy),
+                                 ('RPI contact on the RP1 daughter', reverse_copy)):
+            g.annotate(DetailView(prefix + 'pcr', title, extension.statement, state=extension))
         c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',
                 (c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),),
                 state=c.x.state)
@@ -306,7 +341,12 @@ def protocol_graph():
                 S.GENERIC, ((aliquot, R.TEMPLATE), (platform, R.CONDITION)), (load,),
                 changes_molecule=False, source=loading_source)
         g.declare_reviewed_scope((platform.id, prefix + 'submit_library'), loading_source)
-        g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='NextSeq PE75. Register then trim the first eight bases of Read 1 as the N7B UMI. Trim a complementary UMI in Read 2 when present. The published reporting summary describes filtering PCR duplicates using both aligned coordinates and UMI. Full primer landing, index cycles and whole molecules remain unresolved.'))
+        g.sequence(load, SequencingPlan(
+            library=final_library, primers=READ_PRIMERS, acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 75, 'Read 2': 75},
+            read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include'},
+            limitation='The published NextSeq run reports paired 75-base reads. The full loaded sequencing '
+                       'oligos, sample index assignment and separate index acquisition remain open.'))
     g.declare_reviewed_scope(COMMON_SCOPE,SOURCE)
     for prefix in ('input_','enriched_'):g.declare_reviewed_scope(tuple(prefix+k for k in BRANCH_SCOPE),SOURCE)
     g.declare_reviewed_scope(tuple('enriched_'+k for k in ENRICHED_SCOPE),SOURCE)
@@ -316,73 +356,83 @@ COMMON_SCOPE=tuple("""rna initial_ethanol initial_ethanol_kept initial_ethanol_w
 BRANCH_SCOPE=tuple("""proteinase proteinase_product pk elution_sds elution_buffer ethanol ethanol_kept ethanol_waste ethanol_reagent adapter5 ligate5 ligate5_product rnl1 lig5_peg lig5_inhibitor lig5_cleanup lig5_cleanup_kept lig5_cleanup_waste lig5_column rt_primer rt_anneal_condition rt_anneal_product carried_rt_primer rt_anneal ssiii rt_supplies rt_inventory rt_nts rt_buffer rt rt_product rt_stop rt_stop_product rt_stop_condition phusion phusion_inventory phusion_enzyme phusion_nts phusion_buffer pcr_forward pcr_reverse pcr pcr_product ampure ampure_kept ampure_waste ampure_beads loading_allocate loading library_stock""".split())
 ENRICHED_SCOPE=tuple("""capture capture_kept capture_waste capture_washes denature denature_product denature_condition xrn1 xrn1_product xrn1_enzyme xrn1_inhibitor xrn1_buffer xrn1_wash xrn1_wash_kept xrn1_wash_waste xrn1_washes""".split())
 
-def enriched_walkthrough(graph):
-    states = graph.materials
-    initial = states['enriched_denature_product']
-    workflow = Workflow(MolecularState('INFERRED — captured antibody-bound RNA',
-                                       tuple(initial.state.rows())), track_graph=False)
-    for action, key in (
-        ('XRN1 degrades RNA upstream of the protected site', 'enriched_xrn1_product'),
-        ('Wash away digestion products', 'enriched_xrn1_wash_kept'),
-        ('Recover RNA and ligate the UMI-bearing 5′ adapter', 'enriched_ligate5_product'),
-        ('Anneal the RT primer to the 3′ adapter', 'enriched_rt_anneal_product'),
-        ('Copy the RNA into cDNA', 'enriched_rt_product'),
-        ('Amplify and recover the library', 'enriched_ampure_kept'),
+def library_walkthrough(graph, prefix):
+    is_enriched = prefix == 'enriched_'
+    initial = graph.materials['enriched_denature_product' if is_enriched else 'input_ethanol_kept']
+    start = 'Captured antibody-bound RNA' if is_enriched else 'RNA from the separate post-UV input aliquot'
+    workflow = Workflow(MolecularState(start, tuple(initial.state.rows())), track_graph=False)
+    if is_enriched:
+        workflow.react('XRN1 digests RNA upstream of the protected site',
+                       graph.materials['enriched_xrn1_product'].state.rows(), name='Retained protected RNA')
+        workflow.react('Wash away digestion products', graph.materials['enriched_xrn1_wash_kept'].state.rows(),
+                       name='Recovered antibody-bound fraction')
+    for suffix, action, note in (
+        ('ligate5_product', 'Ligate the UMI-bearing 5′ adapter',
+         'The ligation places N7B immediately before the retained RNA interval.'),
+        ('rt_anneal_product', 'Anneal the RT primer to the 3′ adapter',
+         'The first G in the primer pairs to the terminal ddC.'),
+        ('rt_product', 'Copy the RNA into cDNA',
+         'The cDNA retains the copied nucleotide at the ddC position. The original ddC block stays on the template.'),
+        ('pcr_product', 'Amplify with RP1 and the indexed RPI family',
+         'RP1 supplies P5. RPI adds the sample index and P7. The copied terminal C lies outside the RPI contact.'),
     ):
-        workflow.react(action, states[key].state.rows(), name=action)
+        state = graph.materials[prefix + suffix].state
+        workflow.react(action, state.rows(), name=action, note=note)
     return workflow
 
 
 def render_page():
-    g = protocol_graph()
-    plan = g.sequencing['enriched_loading']
-    library = g.materials['enriched_loading'].state
-    return assemble_page(g, (
+    graph = protocol_graph()
+    preparations = (
+        ('enriched_', 'RNA retained after XRN1 selection',
+         'The first eight bases are the N7B UMI. The remaining insert sequence locates the protected RNA start.'),
+        ('input_', 'Separate input library',
+         'The first eight bases are the N7B UMI. The insert comes from the post-UV input aliquot.'),
+    )
+    reads = []
+    for prefix, label, content in preparations:
+        readout = SequencingReadout(
+            prefix + 'loading', caption=label + ' in the inferred TruSeq Small RNA architecture',
+            reads=(
+                SourceRead('Read 1', 75, content, 'extract_then_include'),
+                SourceRead('Read 2', 75, 'Opposite-end insert sequence. Trim a complementary UMI if present.', 'include'),
+            ),
+        )
+        reads.extend((f'<h3>{label}</h3>', readout.render_library(graph)))
+    before_ligation = graph.materials['end_cleanup_kept']
+    shared = Workflow(MolecularState('Recovered bulk RNA after end repair', tuple(before_ligation.state.rows())),
+                      track_graph=False)
+    shared.react('Ligate the activated 3′ DNA adapter to bulk RNA', graph.materials['ligate3_product'].state.rows(),
+                 name='RNA with a blocked 3′ adapter',
+                 note='The repaired RNA 3′ hydroxyl accepts the activated donor. The methylated spike is added '
+                      'later with its 3′ adapter already ligated.')
+    return assemble_page(graph, (
         head('m6ACE-seq — protected RNA to read-start libraries'),
-        '<main class="wrap" data-protocol-complete="true"><h1>m6ACE-seq</h1>'
+        '<main class="wrap" data-protocol-complete="true" data-check-reaction-output-sequence="true"><h1>m6ACE-seq</h1>',
         '<p>Antibody protection and XRN1 enrich RNA fragments whose starts mark candidate modification sites. '
-        'The retained RNA nucleotide is copied into cDNA.</p>'
+        'The retained RNA nucleotide is copied into cDNA.</p>',
         '<p><a href="https://doi.org/10.1038/s41467-019-13561-z">Koh et al. (2019)</a> · '
-        '<a href="01_m6ace.html">Research note</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p><strong>Read 1</strong> starts with the eight-base UMI, then locates the protected RNA '
-        'start. <strong>Read 2</strong> supplies opposite-end sequence. Compare the enriched '
-        'library against the separately sequenced input. Native sequencing primer sites and '
-        'index acquisition are unassigned.</p>',
-        panel(library.rows(), caption='Inferred amplified region retaining the copied UMI. '
-              'Read 1 encounters the N7B UMI before the insert. The diagram leaves both outer '
-              'arms and the sequencing primer landings open.'),
-        '<h2>How the protected RNA start enters the library</h2>',
-        '<p>Only the enriched fraction undergoes XRN1 digestion. The selected RNA 5′ end '
-        'receives the UMI-bearing adapter; reverse transcription and amplification '
-        'carry that boundary and UMI into the library.</p>',
-        workflow_panel(enriched_walkthrough(g)),
-        '<details><summary>Matched input library without XRN1 selection</summary>',
-        workflow_panel(workflow_from_protocol_graph(
-            g, 'input_ampure_kept', stop_steps=frozenset({'input_split'})),
-            caption='From the input RNA aliquot to its independent comparison library'),
-        '</details>',
-        '<details><summary>Read settings and UMI processing</summary>',
-        read_spec_table((
-            read_spec('Read 1', plan.read_lengths['Read 1'],
-                      'First eight bases are the N7B UMI. The remaining insert sequence locates the protected RNA start.',
-                      'extract_then_include'),
-            read_spec('Read 2', plan.read_lengths['Read 2'],
-                      'Opposite-end sequence. Trim a complementary UMI if present.', 'include'),
-        ), 'Illumina NextSeq, paired-end. Analyze the input and enriched libraries separately. '
-           'Primer occupancy and acquired index roles remain unresolved.'),
-        '</details>',
-        '<details><summary>Known free adapters, RT primer contact and read processing</summary>',
-        info('The source registers the Read 1 UMI before trimming and uses it with '
-             'alignment coordinates to filter PCR duplicates. The walkthrough illustrates '
-             'one protected bulk-RNA fragment. The preligated spike has an unassigned starting 5′ end.'),
+        '<a href="01_m6ace.html">Research notes</a></p>',
+        '<h2>Prepare RNA for both libraries</h2>',
+        workflow_panel(shared),
+        '<p>The common 3′-adapted RNA preparation is crosslinked before it is split. Only the enriched '
+        'fraction undergoes XRN1 treatment. The compatible TruSeq Small RNA primer family is inferred '
+        'from the published adapters and named TruSeq PCR reagents.</p>',
+        *(part for prefix, label, _ in preparations for part in
+          (f'<h3>{label}</h3>', workflow_panel(library_walkthrough(graph, prefix)))),
+        '<details><summary>Adapter chemistry and PCR primer contacts</summary>',
         panel(adapter3_scene().rows(), caption='The activated DNA3 adapter has a terminal ddC nucleotide.'),
-        panel(primer_scene().rows(), caption='The RT primer pairs to the terminal ddC position. '
-              'The ddC block remains on the original donor.'),
-        '</details>',
-        '<details><summary>Full preparation, input control and separate material outcomes</summary>',
-        WorkflowSection('Source preparation and physical fates'), '</details></main>',
-    ))
+        panel(primer_scene().rows(), caption='The RT primer pairs to the terminal ddC position.'),
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        '<details><summary>Full preparation and separate material outcomes</summary>',
+        WorkflowSection('Source preparation and physical fates'), '</details>',
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>NextSeq reads both libraries from opposite ends. The analysis registers the Read 1 UMI '
+        'before trimming and uses the UMI and alignment coordinates to filter PCR duplicates. '
+        'Candidate protected starts are compared with the separately sequenced input.</p>',
+        *reads, '</section></main>',
+    ), collapse_detail_views=True)
+
 
 def selftest():
     from checks import Check,Source,have
@@ -411,6 +461,22 @@ def selftest():
     c('Input doesnot inherit XRN1','input_xrn1' in g.steps,False)
     c('Spike doesnot inherit prior bulk PNK','Unassigned' in g.materials['spike'].chemical_state['5end'],True)
     c('Two actual DNA-library outputs',len(g.sequencing),2)
+    for prefix in ('input_', 'enriched_'):
+        plan = g.sequencing[prefix + 'loading']
+        c(prefix + 'ligated RNAs retain both adapters through cleanup before annealing',
+          g.materials[prefix + 'ligate5_product'].state is g.materials[prefix + 'lig5_cleanup_kept'].state, True)
+        c(prefix + 'PCR and loading preserve both inferred outer arms',
+          (plan.library.top().startswith(il.P5), plan.library.top().endswith(revcomp(il.P7)),
+           g.materials[prefix + 'pcr_product'].state is g.materials[prefix + 'loading'].state), (True, True, True))
+        r1, r2 = (sp.locate(plan.library, primer) for primer in plan.primers)
+        c(prefix + 'paired contact footprints enter N7B and opposite-end insert',
+          (r1.free5, r1.reads_from, r2.free5, r2.reads_from),
+          (0, 'constrained eight-base UMI', 0, 'Retained biological RNA interval'))
+    c('the selected enriched insert copies the protected A immediately after the UMI',
+      [(part.name, part.top) for part in g.sequencing['enriched_loading'].library][2:4],
+      [('constrained eight-base UMI', 'NNNNNNNB'), ('Antibody-protected RNA start', 'A')])
+    c('the bounded library omits the terminal ddC copied outside the index primer footprint',
+      Adapter().body + 'C' in g.sequencing['enriched_loading'].library.top(), False)
     c('Normal publication gate',g.publication_problems(),[])
     c.report(exit_on_fail=True)
 if __name__=='__main__':selftest()

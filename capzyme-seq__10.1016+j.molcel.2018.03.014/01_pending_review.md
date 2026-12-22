@@ -9,10 +9,10 @@ the 11-base random molecular tag occupies bases 5–15, and the original
 RNA start follows at base 16. The molecular tag is distinct from other
 indexes used during sequencing library preparation.
 
-The cached 2018 original is the associated manuscript. It supports the
-i107 treatment assignment and read intervals. The exact published Methods
-and the native reverse-transcription and amplification geometry remain
-under review. The graph follows the selected RNA joining and library steps.
+The cached 2018 original is the PMC author manuscript (NIHMS952835) of the
+published article. It supports the i107 treatment assignment and read
+intervals. The native reverse-transcription and amplification geometry is
+drawn as a labelled inference (see the 2026-12-20 review below). The graph follows the selected RNA joining and library steps.
 
 ## Sequencing acquisition
 
@@ -72,3 +72,32 @@ record describes an independent analytical measurement and leaves the
 illustrated reference library's cycles and acquired index roles open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/),
 [Run metadata](https://www.ncbi.nlm.nih.gov/sra/SRR6410526)
+
+## Source review and publication readiness (2026-12-20)
+
+🟢 The two remaining author-manuscript supplements were fetched from the
+official EBI BioStudies archive (S-EPMC5935523; the PMC copies are behind a
+download gate). Supplement 1 holds Figures S1–S6 and their legends
+(promoter-sequence analyses and an RNA secondary-structure control); it adds
+no library reagent. Supplement 2 is the CapZyme-Seq bench protocol. Its
+sections 3–5 match the STAR Methods: the four barcoded 5′ adaptor ligations
+(i105–i108) are pooled before urea PAGE, first-strand synthesis uses the RT
+primer with SuperScript III followed by RNase H, and diluted cDNA (~10⁹
+molecules/µl, 2 µl) enters a 20-cycle Phusion emulsion PCR with "Primer 1"
+and "Primer 2". DNA is then isolated with the Micellula DNA Emulsion and
+Purification Kit.
+
+🟡 The Micellula kit (Chimerx 3600-02) forms and breaks the emulsion and
+purifies DNA. It contributes no sequence. Under the 2026-12-20 user decision
+on standard vendor chemistry, no exact historical revision is needed.
+
+🟡 The s128A landing on the RNA and the RP1/RPI1 contacts remain labelled
+inferences on the page. RPI1 (index CGTGAT) is the printed Table S1 example;
+the index assigned to each sample stays open, as do the NextSeq cycle
+count and index-read acquisition.
+
+The `remaining_library` source item is covered and the selected i107
+reference graph is publishable. Caveat: the Mol Cell version of record
+(https://linkinghub.elsevier.com/retrieve/pii/S109727651830217X) refused
+automated download (HTTP 403). The accepted author manuscript and its
+supplements were used. No reads were sampled.

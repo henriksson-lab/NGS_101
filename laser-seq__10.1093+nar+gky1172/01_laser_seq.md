@@ -20,16 +20,16 @@ Main76: ZnCl2 fragmentation10mM95°C5min, ice plus immediateEDTA20mM; ethanol re
 
 E.coli RNA is split to TGIRTIII60°C1h or SSII/Mn2+42°C1h; other samples use SSII only. NaOH hydrolysis1µl5M95°C3min generates RNA remnants, followed by cDNA precipitation/denaturation/ureaPAGE. MaP isolates full-length cDNA; stop libraries isolate~20nt above primer to~20nt below full-length, including untreated controls. CircLigaseI60°C2h then80°C20min precedes8–12cyclePCR, gel purification and HiSeq2500SE50.
 
-🟢 oBZ287 forward `AATGATACGGCGACCACCGAGATCTACAC`; source reverse primer family `CAAGCAGAAGACGGCATACGAGAT[index6]GTGACTGGAGTTCAGACGTGTGCTCTTCCG`, TableS1 rows6–29 specify actual sample-index candidates. A study member is not arbitrarily selected here. Source order/acquisition are retained through the endpoint, oBZ287 has a 20-base 3′ footprint on the first DNA block of the selected circle, ending immediately before the first spacer in the template’s 5′→3′ order. The PCR input carries the spacer-bearing circle through setup. The reverse primer’s matching interval sits in the same orientation as the original circular strand and could bind a complementary copy. The full copy path, index layout and spacer handling remain open. No finished-page marker.
+🟢 oBZ287 forward `AATGATACGGCGACCACCGAGATCTACAC`; source reverse primer family `CAAGCAGAAGACGGCATACGAGAT[index6]GTGACTGGAGTTCAGACGTGTGCTCTTCCG`, TableS1 rows6–29 specify actual sample-index candidates. A study member is not arbitrarily selected here. Source order/acquisition are retained through the endpoint, oBZ287 has a 20-base 3′ footprint on the first DNA block of the selected circle, ending immediately before the first spacer in the template’s 5′→3′ order. The PCR input carries the spacer-bearing circle through setup. The reverse primer’s matching interval sits in the same orientation as the original circular strand and could bind a complementary copy. The full copy path, index layout and spacer handling remain open and are labelled as such on the page.
 
 ## Lineage
 
-Methods76 explicitly adapts library preparation from references22,23,31, not a whole imported family recipe. These predecessors and NAz-synthesis reference8 remain directly linked pending originals. Similarities to other two-spacer RT primers alone establish no ancestry. Proposed mRNA rRNA-depletion/polyA-selection extension in Discussion is not inserted into actual ribosome/K562 source routes. No confirmed absence or two-reader absence audit.
+Methods76 explicitly adapts library preparation from references22,23,31, not a whole imported family recipe. These predecessors and NAz-synthesis reference 8 were reviewed for their delegated scope (see the 2026-12-20 review below). Similarities to other two-spacer RT primers alone establish no ancestry. Proposed mRNA rRNA-depletion/polyA-selection extension in Discussion is not inserted into actual ribosome/K562 source routes. No confirmed absence or two-reader absence audit.
 
 
 ## Bounded publication follow-up (2026-10-30)
 
-Bounded corrections declare NAz/ZnCl2/EDTA/NaOH molecular contributions separately from source UV/temperature conditions and retain source precipitation-carrier material. EcoliRNA has separate selected RTbranch and companion allocation. SSII RNA and actual oBZ192 primer pass through the source65/55/45/42C annealing sequence before fresh6ulextensionmix; the same produced retained primer entersRT. Actual source RT enzyme/nucleotide/protective/buffer components and CircLigaseI/ATP/Mn-buffer components derive from their actual source preparations, not extra fresh doses. PCR is represented through completed source preparation components with actual forward/reverse classes, catalytic/nucleotide functions and supply provenance unassembled; no source-unverified fresh polymerase identity or commercial premix is inferred. FinalDNA loading leaves an untransferredstock. Both18atom spacers, terminalphysicalddC, RNA/remnant companions, RTstop/MaP distinctions and actualSE50 endpoint remain. The existing required predecessors item remains uncovered; no circle-to-PCR spacer traversal recipe, kitdefault, source waiver or public promotion.
+Bounded corrections declare NAz/ZnCl2/EDTA/NaOH molecular contributions separately from source UV/temperature conditions and retain source precipitation-carrier material. EcoliRNA has separate selected RTbranch and companion allocation. SSII RNA and actual oBZ192 primer pass through the source65/55/45/42C annealing sequence before fresh6ulextensionmix; the same produced retained primer entersRT. Actual source RT enzyme/nucleotide/protective/buffer components and CircLigaseI/ATP/Mn-buffer components derive from their actual source preparations, not extra fresh doses. PCR is represented through completed source preparation components with actual forward/reverse classes, catalytic/nucleotide functions and supply provenance unassembled; no source-unverified fresh polymerase identity or commercial premix is inferred. FinalDNA loading leaves an untransferredstock. Both18atom spacers, terminalphysicalddC, RNA/remnant companions, RTstop/MaP distinctions and actualSE50 endpoint remain. At that time the predecessors item remained uncovered; it was discharged on 2026-12-20 (below). No circle-to-PCR spacer traversal recipe is asserted.
 
 The Table S1 oBZ192 primer pairs over the full 18-base oBZ191 linker,
 including its terminal dideoxycytidine. The display shows the local
@@ -115,3 +115,30 @@ The sequencing-primer position, index cycles and native finishing
 contacts remain open. No reads were sampled.
 
 [GEO GSM3108543](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3108543) · [NCBI RunInfo SRX3988466](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3988466)
+
+## Source review and publication readiness (2026-12-20)
+
+🟢 Reference 8 (Feng et al., *Nat Chem Biol* 2018, 14:276; PMC6203945 author
+manuscript, fetched through PMC Cloud) was read for the scope LASER-Seq
+delegates to it (Methods line 52, "NAz was synthesized as in (8)"). Online
+Methods direct the synthesis to Supplementary Note 1 (supplement 2), which
+makes nicotinoyl azide from nicotinic acid via the oxalyl chloride acid
+chloride and sodium azide. That fixes the reagent identity used by this
+graph and adds no nucleic-acid library chemistry. The paper's own RNA
+readout is radioactive primer extension, not the LASER-Seq library.
+
+🟡 The K562 Zymo Direct-zol column is a standard vendor RNA extraction kit
+used "following the manufacturer's directions ... omitting the DNase
+treatment". Under the 2026-12-20 user decision on standard vendor chemistry,
+the current manufacturer manual (v1.0.5) is used as an inferred description
+of column loading, washing and elution; no exact historical revision is
+required because the study does not modify the kit beyond the stated DNase
+omission and the kit contributes no sequence.
+
+🟡 The circle-to-PCR finishing geometry remains a labelled conditional
+inference on the page: the forward contact on the circle, a reverse-primer
+contact on a conditional copy and the resulting two-primer duplex. The study
+index member, copy endpoints, polymerase behaviour at the C18 spacers and
+the as-run sequencing-primer register stay open and are stated where they
+apply. With refs. 8, 22, 23 and 31 reviewed, the `predecessors` source item
+is covered and the selected K562 LASER-MaP graph is publishable.

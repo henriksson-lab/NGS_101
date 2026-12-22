@@ -38,8 +38,8 @@ SUMMARY = DEFINITION.summary
 CAVEAT = (
     "The diagram selects the named E7335L non-methylated adapter option, using the "
     "hairpin published in the corresponding NEB manual. The study also permits "
-    "equivalent adapters. Its precise kit revision and assigned sample indexes "
-    "remain open. Filler and spike-in controls are separate molecular populations."
+    "equivalent adapters and does not report the kit lot or each sample's Set 1 index; "
+    "Index 1 is shown as a representative member. Filler and spike-in controls are separate molecular populations."
 )
 CFDNA_INSERT = Construct([Segment("cfDNA insert", "XXX...XXX", placeholder=True)])
 TAILED = repair_and_dA_tail(CFDNA_INSERT)
@@ -60,26 +60,21 @@ FILLER_SHORT = Construct(
      Segment("20SCpG reverse-primer-derived end", revcomp(FILLER_SHORT_REVERSE))],
     name="Source-defined unmethylated 20SCpG filler",
 )
-SAMPLE_INDEX = feature("cfmedip_sample_index", "sample_index", "unknown")
-FINAL_LIBRARY = Construct([role("NEB universal-primer-derived end; physical sequence unassigned", inferred=True),
-    role("cfDNA insert from IP library"),
-    role("NEB unique index-primer-derived end; physical sequence unassigned", inferred=True,
-         molecular_feature=SAMPLE_INDEX)],
-    name="cfMeDIP NEBNext library endpoint roles")
-SEQ_PRIMERS = ()
-FINAL_CAPTION = "Source-named NEBNext universal/unique index-primer endpoint; physical strand geometry unassigned."
+SAMPLE_INDEX = feature("cfmedip_sample_index", "sample_index", "fixed")
+# NEB E7335 manual v8.0_6/24 p. 4: NEBNext Index 1 Primer for Illumina,
+# 5'-CAAGCAGAAGACGGCATACGAGAT CGTGAT GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-s-T-3',
+# expected index read ATCACG. Shown as the representative Set 1 member: the study
+# does not report which Set 1 index each sample received.
+INDEX1_PRIMER_INDEX = "CGTGAT"
+INDEX1_EXPECTED_READ = "ATCACG"
+SEQ_PRIMERS = tuple(sp.TRUSEQ[k] for k in ("R1", "I1", "R2"))
 SEQUENCING_INTRO = DEFINITION.sequencing
 READ_LENGTHS = {"Read 1":75,"Read 2":75}
-READ_SPECS = (
-    sp.read_spec("Read 1", f"{READ_LENGTHS['Read 1']} (recommended)",
-                 "Enriched cfDNA fragment", "include"),
-    sp.read_spec("Read 2", f"{READ_LENGTHS['Read 2']} (recommended)",
-                 "Opposite mate of the enriched cfDNA fragment", "include"),
-)
-READ_SPECS_NOTE = ("The paired-end recommendation is from Procedure step 158. "
-                   "Native primer placement and index acquisition remain unassigned.")
-SEQUENCING_UNAVAILABLE = "Source Step158 specifies paired75 reads; native sequencing-primer sites and index acquisition remain unassigned."
-SEQUENCING_ENDING = "The broader Sequencing section reports single- or paired-end50–125bp runs; this graph selects Step158 paired75."
+SEQUENCING_LIMITATION = ("Procedure Step 158 recommends paired 75-base reads. The standard TruSeq "
+                         "Read 1, Index 1 and Read 2 primer sites are inferred from the NEBNext E7335 "
+                         "primers; the study does not report the index read or which Set 1 index "
+                         "each sample received.")
+SEQUENCING_ENDING = "The broader Sequencing section reports single- or paired-end 50–125 bp runs; this graph selects Step 158 paired 75."
 
 def oligos():
     return ()
@@ -119,7 +114,7 @@ def library_mixture(label, *, controls=False, single=False, enriched=False):
             for polarity in ("one polarity","complementary polarity"):
                 sc.strand(key+polarity,[role(description+"; "+polarity)],label=label+": "+key+" strands")
         else:
-            sc.strand(key,[role(description+"; native duplex architecture unresolved")],label=label+": "+key)
+            sc.strand(key,[role(description+"; sequence and strand layout not printed (kit-supplied Diagenode spike-in)")],label=label+": "+key)
     return sc
 
 
@@ -154,8 +149,8 @@ def _local_graph(d):
                     substrate_scenes=(tailed.state,),
                     statement="The vendor v8.0 reference for the named kit specifies a "
                               "phosphorothioate-protected 3′ dT and 5′ phosphate. The "
-                              "terminal dT pairs with the cfDNA dA. The historical lot "
-                              "and allowed equivalent adaptors remain unassigned."))
+                              "terminal dT pairs with the cfDNA dA. The study permits "
+                              "equivalent adaptors and does not report the kit lot used."))
     lig_beads=graph.input("ligation_beads","0.8× AMPure XP (88 µL into 110 µL ligation), two 80% ethanol washes and 27 µL elution",MaterialKind.SELECTION)
     lig_clean=graph.product("ligation_clean","purified adapter-ligated cfDNA before USER",MaterialKind.MOLECULAR,state=adapted.state)
     lig_waste=graph.product("ligation_waste","post-ligation bead supernatant and ethanol washes",MaterialKind.WASTE)
@@ -180,7 +175,7 @@ def _local_graph(d):
     minelute_waste=graph.product("minelute_waste","MinElute flowthrough/washes",MaterialKind.WASTE)
     graph.react("user_cleanup","Purify USER-treated sample with MinElute",StepKind.CLEANUP,
         ((opened,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),(opened_clean,minelute_waste),changes_molecule=False)
-    graph.discard(minelute_waste,"excluded by source column purification; exact component recovery unassigned")
+    graph.discard(minelute_waste,"excluded by source column purification; recovery of each component is not reported")
     # Procedure Step 45 and 'Filler DNA generation': six lambda PCR amplicons (Table 1),
     # 1/5/10/15/20L-CpG M.SssI-methylated and 20S-CpG unmethylated, 50:50 w/w, topping the
     # DNA up to 100 ng. Filler is not adapter-ligated and yields no reads.
@@ -241,7 +236,7 @@ def _local_graph(d):
                            MaterialKind.SELECTION,
                            source=source + " (published Reporting Summary, 'Antibodies used'; Procedure Steps 56–71)")
     enriched = graph.product("enriched", "bead-bound 5mC-enriched adapter-ligated cfDNA strands",
-                             MaterialKind.MOLECULAR, state=library_mixture("IP-enriched mixture; recovery of each population unresolved",controls=True,single=True,enriched=True))
+                             MaterialKind.MOLECULAR, state=library_mixture("IP-enriched mixture; per-population recovery not reported",controls=True,single=True,enriched=True))
     depleted = graph.product("depleted", "unbound supernatant and MagWash buffer 1/2 washes",
                              MaterialKind.WASTE)
     ip_setting = graph.input(
@@ -282,14 +277,15 @@ def _local_graph(d):
     # Steps 124-131: PCR (inlined so the source post-PCR cleanups can follow it).
     primer_source = source + " (Procedure Steps 124–131)"
     forward = graph.input(
-        "library_forward", "NEBNext E6861AA universal PCR primer; terminal phosphorothioate bond",
+        "library_forward", "NEBNext E6861AA universal PCR primer",
         MaterialKind.OLIGO, state=Construct([Segment("Universal primer", il.NEBNEXT_UNIVERSAL_PRIMER)]),
         source=NEB_MANUAL)
     reverse = graph.input(
-        "library_reverse", "One E7335L Set 1 index primer per sample; selected index unassigned",
+        "library_reverse", "E7335L Set 1 index primer (Index 1 shown; per-sample index not reported)",
         MaterialKind.OLIGO, state=Construct([
             Segment("P7", il.P7),
-            Segment("Selected Set 1 index", "N" * 6, "cbc", placeholder=True, feature=SAMPLE_INDEX),
+            Segment("Index 1 (representative Set 1 member)", INDEX1_PRIMER_INDEX, "cbc",
+                    inferred=True, feature=SAMPLE_INDEX),
             Segment("Read 2 arm; terminal phosphorothioate bond", il.TRUSEQ_READ2),
         ]), source=NEB_MANUAL)
     polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
@@ -360,7 +356,7 @@ def _local_graph(d):
                         complete, PCRPrimer("NEBNext universal", forward.state.top(), len(il.NEBNEXT_ARM_READ1)),
                         PCRPrimer("Set 1 index primer", reverse.state.top(), len(il.TRUSEQ_READ2)),
                         statement="The depicted selected class has both sites after the two modelled copies. "
-                                  "Native sample index, kit revision and co-carried products remain unresolved."),
+                                  "Index 1 represents the Set 1 member; the study does not report per-sample indexes."),
                     relations=(MolecularRelation.PCR_PRODUCT,))
         graph.annotate(DetailView(tube.id, "Co-carried IP molecules",
                                   "The represented strand is one molecular lineage in the aliquot. "
@@ -430,9 +426,10 @@ def _local_graph(d):
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Source final library Bioanalyzer analysis."))
     graph.declare_reviewed_scope((bioanalyzer.id, "measure_final_library"), qc_source)
     plan = SequencingPlan(
-        library=sequencing_stock.state, acquired_roles=("Read 1", "Read 2"),
+        library=sequencing_stock.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)",),
         read_lengths=READ_LENGTHS, read_length_basis="recommended",
-        limitation=SEQUENCING_UNAVAILABLE + " " + SEQUENCING_ENDING)
+        limitation=SEQUENCING_LIMITATION + " " + SEQUENCING_ENDING)
     graph.sequence(sequencing_stock, plan)
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "amplified",
                      "mix_pcr", "pcr_water", pcr_mix_setting.id, "split_pcr", pcr_aliquot_setting.id,

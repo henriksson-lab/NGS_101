@@ -94,3 +94,81 @@ statistics. The batch-two DNA run SRR31361648 leaves per-mate statistics
 unreported. The manuscript's separate NovaSeq X description supplies no
 HeLa index program.
 [Associated manuscript and data availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC12182908/)
+
+## Published Methods, 2026-12-20 (user-supplied)
+
+The user supplied the Nature Methods PDF (`user_bai_s41592-025-02632-3.pdf`)
+and MOESM3, which is byte-identical to the workbook already read. 🟢 The
+published Methods were compared sentence by sentence with the associated
+manuscript PMC12182908. Apart from copy editing (units, "min" for "mins"),
+every procedural sentence of the modelled route is unchanged: barcode-plate
+and P5/P5H adapter annealing, transposome assembly, fixation and nucleosome
+depletion, Fpg/Endo IV labeling, targeted tagmentation, RT, R02/R03
+ligation, lysis, TdT tailing, anchor extension, preamplification, SbfI/FokI
+digestion, second adapter tagging, indexing and NovaSeq X 100 + 8 + 8 + 100.
+The Read 2 positions of BC1–BC3 (84–87, 47–50, 10–13) are restated. The
+"adopted from Paired-Tag" and "Paired-Tag and SIMPLE-seq" citations attribute
+steps whose complete recipes the Methods print, so they are not delegated
+procedures. The final-Methods hold is discharged (`final_vor`).
+
+The earlier modelling gap (placeholder library endpoints) is closed by the
+assembly below; the `pending` item is covered by the modelled RNA library.
+
+## Assembled library molecules, 2026-12-20
+
+🟡 The model now builds every library molecule from the printed oligos and
+computes each contact (`tools/chem.py`). Linker-R02 is the reverse complement of
+the R01 common arm plus the R02 3′ arm, and Linker-R03 that of the R02 5′ arm
+plus the R03 3′ arm, so each linker joins one 15-base arm of the retained strand
+to one 15-base arm of the plate member at a single nick (R01 and R02 members carry
+5′ phosphates). Both the DNA strand and the RT-primed cDNA receive the same
+contacts. Representative members are drawn: DNA_#01/RNA_#01 with BC1 as NNNN,
+an R02 member with BC2 as eight Ns, and the zero-phase R03 member (BC3 as eight
+Ns after the ten random bases). The cDNA is the oligo(dT)-primed, template-switched
+class; the N6 class replaces the dT/VN tract with six bases.
+
+🟡 After lysis, TdT adds poly(C). The printed Anchor (PA-R, `GAAGGATGT`, nine G,
+`*H`) pairs its G run with the tail and its H with the last genomic base, and
+copies the barcoded strand to the copied R03 end. PA-F pairs with that end, and
+the first PA-F copy creates the PA-R site. For the template-switched cDNA, the copy
+also contains the TSO sequence, which is itself the PA-R/TSO-primer sequence; the
+Anchor extension before it is drawn as a symbolic region, and is cut off later by
+Tn5. SbfI (RT primer) removes cDNA amplicons in the DNA tube; NotI (R01 DNA adapter)
+removes DNA amplicons in the RNA tube.
+
+🟡 FokI recognises `GGATG` in the Anchor handle and cuts 9 and 13 bases beyond
+it. On the drawn DNA amplicon this leaves the {{= chem.foki_cut()[1] - chem.foki_cut()[0] }}-base 5′ overhang
+anchor G, anchor H and two genomic bases. The printed 5′-phosphorylated NNDC end of
+P5c-NNDC-FokI pairs N:N, N:N, D:H and C:G with it, so both strands can be sealed;
+P5H adds one H:D pair before the junction (mix 1:3). The concrete DNA amplicon
+carries no second FokI site; barcode members are drawn as placeholders. On the RNA
+tube, Tn5-N5 (Adaptor A + pMENTs) inserts into the cDNA amplicon, leaving a 9-base
+gap that the 72 °C indexing hold fills.
+
+🟡 Open question, computed from Supplementary Table 1 sheets 3–6: 52 of the 192
+printed R02 members and 4 of the 192 R03 members contain a further FokI
+recognition site (`GGATG`/`CATCC`), most often a BC2 ending in C before the R02
+arm `ATCC…`. FokI would cut such DNA molecules between the genomic end and the
+PA-F site. The sources do not discuss this, and its effect on DNA reads per
+barcode is not modelled; the drawn barcodes are placeholders.
+
+🟡 P5XX pairs with the whole TruSeq Read 1 arm of the ligated adapter, N5XX with the
+copied S5 handle, and P7XX (P7, six Ns, TruSeq Read 2 minus its last T) with the
+PA-F site. Standard Illumina sequencing primers are inferred under the 2026-12-20
+vendor-chemistry rule: TruSeq Read 1 and Index 2 for DNA, Nextera Read 1 and Index 2
+for RNA, and TruSeq Read 2 and Index 1 for both. Read 2 starts with the ten random
+R03 bases. The HeLa index cycles remain unassigned.
+
+## Published Read 2 barcode windows
+
+🟢 The published Methods (Data analysis) state that BC1, BC2 and BC3 start within
+Read 2 positions 84–87, 47–50 and 10–13. 🟡 With the printed 8-base BC2 and BC3,
+ten random bases and the 0–3-base phase block after BC3 in Supplementary Table 1
+sheets 5–6, the model places them at cycles {{= chem.read2_barcode_starts(chem.library('DNA'))[0] }},
+{{= chem.read2_barcode_starts(chem.library('DNA'))[1] }}–{{= chem.read2_barcode_starts(chem.library('DNA'), 3)[1] }}
+and {{= chem.read2_barcode_starts(chem.library('DNA'))[2] }}–{{= chem.read2_barcode_starts(chem.library('DNA'), 3)[2] }}.
+BC3 agrees, BC2 overlaps in part and BC1 falls outside. The analysis locates the
+barcodes by matching linkers, so read assignment does not depend on the window.
+The model uses the oligo-derived positions. Whether the stated windows use another
+counting convention or come from an earlier design is not stated. The discrepancy
+is declared in the graph and appears on the page and in the central register.

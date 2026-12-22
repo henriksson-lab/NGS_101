@@ -61,3 +61,29 @@ nominates a modification candidate. The selected library contains 50–120 nt
 inserts, while each reported read spans 50 color-space positions. The kit-based
 primer and bead drawings are conditional reference structures.
 [Final journal article, pp. 5025–5026](https://doi.org/10.1093/nar/gks144)
+
+## 2026-12-20 hold review: kit adapters, revision and bead workflow
+
+The graph hold `open` (study adapter mix, study-era kit revision, occupied primer sites, bead
+preparation) was reviewed against the published article (p. 5025, Library preparation and SOLiD
+sequencing; Sequenced read mapping), SOLiD Whole Transcriptome Analysis Kit PN 4409491 Rev. F
+(pp. 4, 9, 25–27, Appendix A) and the SRR088928 run record. The scraper was rerun on the source
+directory; its only hits are the two Rev. F PCR primers.
+
+- 🟢 The study used the SOLiD Whole Transcriptome Analysis kit unmodified except that the kit
+  fragmentation step was omitted. The model already enters at adapter hybridization.
+- 🟡 Standard vendor chemistry rule (2026-12-20): the Rev. F kit guide and the PN 4407421 bead guide
+  are drawn as inferred with the kit named; an exact study-era revision is not required.
+- 🟡 Adaptor Mix A is inferred. The study prepared one library, Rev. F directs a single library to
+  Mix A, and the paper discards reads that map antisense to the transcript reference. Mix B would
+  give reverse-complement reads that this filter would discard.
+- 🟢 Rev. F Appendix A prints only the 5′ PCR primer (= ePCR P1) and the 3′ PCR primer. The adaptor
+  oligos are described only as degenerate-end mixes with a defined SOLiD end. Their bases, the
+  internal-adaptor interval and the first-copy PCR contacts therefore stay placeholders. This is
+  not an accepted missing-information claim.
+- 🟡 ePCR primer 2 is drawn as the SOLiD P2 21-mer that begins the Rev. F 3′ PCR primer, which the
+  SOLiD 4 Library Preparation Guide PN 4445673B also prints as Library PCR Primer 2.
+
+The hold is covered as modelled, so the graph is publishable. The page carries the graph-complete
+marker, and the readout now comes after the workflow. The archived taxon conflict remains declared
+and shown on the page. Earlier statements here that call these items open are historical.

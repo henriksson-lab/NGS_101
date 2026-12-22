@@ -1,25 +1,81 @@
-# BD Rhapsody WTA — microwell bead capture, random-primer second strand
+# BD Rhapsody WTA
 
-> **Evidence marking.** 🟢 verbatim from a primary source (the paper, or a BD vendor
-> document) · 🟡 derived or inferred · 🔴 not published / not available. Relationships
-> marked 🟡 *(computed)* were worked out with `lib/`; the model is `tools/rhapsody.py`.
->
-> **The scg_lib_structs drawn page is not a source here.** It is inspiration only: no
-> sequence, length or reaction in this note or in the model is taken from it, and
-> agreement with it is not verification. Its own author describes its Rhapsody bead and
-> primer sequences as an educational guess reconstructed from read data — not a vendor or
-> author statement, and therefore not evidence at all. An earlier revision of this note
-> reproduced that reconstruction (a `CCCCCCTCTCTCT` bead head, 9-nt cell-label blocks,
-> named 12/13-nt linkers, an 8-nt UMI, `(T)18`, two 16-nt "pre-amp" primers and full
-> TruSeq library primers). None of it has a source, so none of it is asserted any more.
->
-> **What is published.** The BD vendor documents mirrored in the scg_lib_structs
-> repository under `data/BD/` are ordinary vendor originals — a filename prefix is not
-> provenance, and the manifest records the mirrored and hand-fetched copies as
-> md5-identical. From them, 🟢: the **Randomer** sequence, the whole RPE/RPE-PCR/index-PCR
-> workflow with its conditions, and the capture-oligo **cartoon order** `Univ | CL | UMI |
-> poly(T)`. Not from them, 🔴: every bead base, the cell-label and UMI **lengths**, the
-> Universal Oligo, the BD AbSeq Primer and both library primers.
+## Study-era human cortical spheroid library
+
+The open diagram follows Yoon et al.’s endogenous day-105 hCS-FF single cells, represented by donor line C-6.1 (GSM2878890). The Methods load dissociated cells into microwells by limited dilution, add the labelled capture beads, then lyse the cells and capture polyadenylated RNA. Reverse transcription occurs after collecting the beads into one tube. Beads representing about 67% of captured cells proceed to second-strand synthesis, adapter ligation, 22 cycles of universal amplification and a final random-priming PCR that enriches the labelled transcript 3′ regions. The other beads were archived. The Methods report paired 101-base reads on HiSeq 2500. [Yoon et al. version of record, pp. 5–6](https://huguenardlab.stanford.edu/reprints/184_Yoon_organoid_reliability.pdf)
+
+The directly cited Birey 2017 original also performs double-stranded cDNA synthesis, adapter ligation, universal amplification and a second random-priming library PCR. Birey uses 18 universal cycles and paired 75-base reads on NextSeq. The main diagram retains Yoon’s own values. The separately published December 2018 BD Alpha kit uses a different RPE-first route and appears as a reference below. [Birey et al. version of record, p. 8](https://huguenardlab.stanford.edu/reprints/180_Fickri_Jimena_Chris_Nature.pdf)
+
+The retained library from Yoon’s random-priming PCR goes to the HiSeq
+2500. The source leaves any intervening library cleanup and the loaded
+amount unassigned for this preparation.
+[Yoon et al., Single-cell gene expression](https://huguenardlab.stanford.edu/reprints/184_Yoon_organoid_reliability.pdf)
+
+## Readout and source discrepancy
+
+The matched sample assigns the cell label and eight-base molecular index to Read 1 and transcript alignment to Read 2. Its extraction text reports a total 27-base cell label. The processing section names three decoder sections and supplies 8-mer whitelists. It gives cell-label read positions 1–8, 22–30 and 43–51 and molecular index positions 49–56, which overlap. The model preserves three sections and the eight-base molecular index. The section widths and exact locations remain open. The guide’s printed Alpha Randomer belongs to the separate reference. [Exact study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2878890&targ=self&form=text&view=brief)
+
+The native adapter and primer orders are still open, including the final physical 5′ and 3′ boundaries. SRX3451528 maps C-6.1 and BioSample SAMN08139248 to paired HiSeq 2500 runs SRR6354915 and SRR6354916. The ratio of archived bases to paired records is 202 in both runs, consistent with the reported 101 × 2 acquisition. ENA lists mate FASTQs and gives no submitted-file link or clipping settings. [ENA experiment SRX3451528](https://www.ebi.ac.uk/ena/browser/view/SRX3451528)
+
+The indexed official digital pages of Fan et al. support the predecessor comparison below. Direct inspection of all eight issue pages was unavailable during this pass. The stand-alone paper PDF remains inaccessible at the recorded publisher route; the Fan-SM supplement was recovered on 2026-12-20 (next section). Fan-SM contains the referenced bead/library geometry figure and primer table. The pertinent supplement still needs review before candidate read pairs can be examined. [Fan et al. paper PDF](https://www.science.org/doi/pdf/10.1126/science.1258367) · [Fan-SM supplement](https://www.science.org/doi/suppl/10.1126/science.1258367/suppl_file/Fan-SM.pdf)
+
+## (2026-12-20) recovered source: Fan et al. 2015 Supplementary Materials
+
+**Source.** Fan HC, Fu GK, Fodor SPA, *Science* 347, 1258367 (2015), Supplementary
+Materials (`fan-sm.pdf`, Figs. S1–S15, Tables S1–S3), user browser download 2026-12-20
+(MD5 0883c0d0…). Read: title page, SI Fig. 1 and caption, SI Table 1A header with its
+outer and nested primer columns, nested rows of Tables 1B–1D (spot-checked), table list.
+`tools/scrape_primers.py` was run on the text twin; every hit is a gene-specific panel
+primer or the nested flank below.
+
+**What it establishes for the CytoSeq generation** 🟢
+
+- SI Fig. 1 draws the bead oligo as *bead – Illumina seq primer 1 – Cell Label –
+  Molecular label – oligodT*. No bases are printed for the primer site, label or tract.
+- First PCR (15 cycles): gene-specific primer plus “a primer against the universal
+  Illumina sequencing primer 1 sequence”. Second, nested PCR (15 cycles): gene-specific
+  primers “flanked by Illumina sequencing primer 2 sequence”. Third, universal PCR
+  (8 cycles) “adds P5 and P7 and sample index”. 150 × 2 sequencing reads cell label
+  and molecular index in Read 1, gene in Read 2 and a 6-bp sample index in Index 1.
+- SI Table 1 heading “Nested Primer with Common 5' Flanking Sequence”; every nested
+  primer starts with the flank, e.g. `CAGACGTGTGCTCTTCCGATCTTTCTCCAACAAGTTGCCTCC`
+  (CD41, Table 1A). Flank, verbatim, no modifications: `CAGACGTGTGCTCTTCCGATCT` 🟢.
+
+**Interlocks** 🟡 *(computed with `lib/illumina`)*
+
+- The flank is the 3′ {{= len(rhapsody.FAN_NESTED_FLANK) }} nt of TruSeq Read 2:
+  `illumina.TRUSEQ_READ2.endswith(flank)` = {{= illumina.TRUSEQ_READ2.endswith(rhapsody.FAN_NESTED_FLANK) }}.
+  The December 2018 Alpha Randomer handle is the 3′ 23 nt of the same primer
+  ({{= illumina.TRUSEQ_READ2.endswith(rhapsody.RANDOMER_HANDLE) }}), so both BD-era
+  sources use a TruSeq Read 2 family for the gene-side read.
+- GSM2878890 places the first cell-label section at Read 1 position 1, which requires
+  the Read 1 primer to end directly 5′ of that section — the same arrangement as Fan’s
+  bead (“Illumina seq primer 1” immediately before the cell label).
+
+**What applies to Yoon’s library and what does not**
+
+- Applies as inference 🟡: the bead’s 5′ universal region carries an Illumina Read 1
+  sequencing-primer site, and the gene-side end carries a TruSeq Read 2 site and a
+  P5/P7 flow-cell pair. Under the 2026-12-20 vendor-standard rule the model now draws
+  standard TruSeq Read 1 (`illumina.TRUSEQ_READ1`, {{= len(illumina.TRUSEQ_READ1) }} nt)
+  on the bead, and P5 – Read 1 – labels – UMI – poly(dT) – transcript – Read 2′ –
+  [i7 position] – P7′ on the final library, all marked inferred.
+- Does not apply: Fan’s targeted outer and nested gene primers, the 15/15/8 cycle
+  program and MiSeq PE150 belong to the cultured-cell panel library. Yoon’s Methods
+  give a distinct second-strand, adapter-ligation, 22-cycle universal PCR and
+  random-priming PCR route with HiSeq PE101.
+- Still open 🔴: printed bases of the Yoon bead (and whether its universal region
+  extends 5′ of the Read 1 site), the ligation adapter, universal and random primer
+  orders, whether the outer P5/P7 arms enter in the random-priming PCR or in a further
+  unreported PCR, the presence and length of an i7 index, and the conflicting decoder
+  intervals. PCR geometry for both native PCRs therefore stays unavailable, with the
+  step-specific exceptions in `rhapsody.PCR_PRIMER_EXCEPTIONS`. Matching raw reads
+  (SRR6354915/6) could test the Read 1 start and adapter read-through but were not
+  sampled in this pass.
+
+## Historical and Alpha reference notes
+
+The notes below record the earlier vendor-focused diagram. Their Alpha-specific inference boundaries do not assign molecules in the historical application route above.
 
 **BD Rhapsody** (formerly BD Resolve) is a commercial BD Biosciences platform. The
 catalogue retains an application-paper key inherited from scg_lib_structs:
@@ -40,11 +96,11 @@ preparation (cached published-identity author manuscript, JATS text lines 418–
 The organoid title is therefore not evidence of an erroneous DOI join. No claim
 that this was the first use of the platform is established here.
 
-For the random-primer-extension chemistry drawn on this page, cite **BD Whole
+For the random-primer-extension chemistry in the folded comparison, cite **BD Whole
 Transcriptome Analysis Alpha Protocol, 23-21179-00, December 2018**, alongside the
 NGS 101 schematic. Cite Yoon et al. when discussing that organoid study's use of
 Rhapsody. The paper's older ligation workflow differs from the vendor RPE workflow
-drawn here; neither source should silently stand in for the other. For stochastic
+in the comparison; neither source should silently stand in for the other. For stochastic
 barcoding's development, investigate the separately identified Fan et al. 2015
 paper below rather than relabelling Yoon et al. as the development paper.
 
@@ -54,7 +110,7 @@ downstream citation tables should preserve this application-versus-chemistry
 distinction rather than flagging a wrong DOI or replacing it with another paper.
 
 (H. Christina Fan, a co-author, is first author of the CytoSeq paper below.) Papers
-this one cites for the platform (not fetched, not in the catalogue row): Fan HC,
+this one cites for the platform: Fan HC,
 Fu GK, Fodor SP, "Combinatorial labeling of single cells for gene expression cytometry",
 *Science* 347, 1258367 (2015), doi:10.1126/science.1258367 (the "stochastic barcoding" /
 CytoSeq origin, their ref. 15); Birey F et al., *Nature* 545, 54–59 (2017) (their ref. 12,
@@ -65,6 +121,14 @@ this method.
 kit. The chemistry below comes from the two BD vendor documents mirrored in the
 scg_lib_structs repository's `data/BD/` directory. Where those documents stop, this note
 stops: it does not substitute a reconstruction for a vendor statement.
+
+### Fan’s cultured-cell CytoSeq comparator
+
+Yoon cites Fan alongside Birey for the single-cell capture system. Fan’s official digital issue pp. 1258367-6 to -7 describes poly(A) capture on combinatorially labelled beads, pooled recovery and on-bead cDNA synthesis. The original Fan bead has three eight-base cell-label sections and an eight-base molecule index. Fan’s cultured K562/Ramos experiment specifies SuperScript III and Exonuclease I after reverse transcription. The Yoon sample supplies the molecule-index width independently. Its bead-label coordinates, RT reagent and post-RT digestion remain unassigned.
+
+For the cultured-cell branch, Fan amplifies gene targets on beads, performs nested PCR and appends the full Illumina adapters by a final PCR. MiSeq paired 150-base reads supply the cell and molecule labels in Read 1 and gene identity in Read 2. Yoon’s original Methods establish its distinct second-strand, ligation, universal PCR and random-priming path to HiSeq paired 101-base reads. The older CytoSeq primer and adapter reagents apply to Fan’s targeted library. The physical Yoon boundaries remain open. [Science digital issue, bead synthesis](https://www.sciencemagazinedigital.org/sciencemagazine/06_february_2015?pg=62) · [Science digital issue, cDNA and sequencing](https://www.sciencemagazinedigital.org/sciencemagazine/06_february_2015?pg=63)
+
+The inventor disclosures US20150299784A1 and US9637799B2 describe the same targeted-PCR architecture in Figure 55 and Example 15. Both compare endogenous K562 and Ramos cells using a 12-gene panel. The patent example reports a 10,000-well array and 768 retained cell labels. The Science results report about 25,000 microwells and 765 retained labels. These disclosures corroborate the CytoSeq capture and first-strand handoff without assigning stock identity across experiments. Their separate RESOLVE example uses genomic DNA. For Yoon’s RNA preparation, the original Methods independently establish capture of polyadenylated RNA, pooled on-bead RT and selection of beads representing about 67% of captured cells before second-strand synthesis. Exact native reagent orders and both library boundaries remain open. [2015 U.S. patent application PDF](https://patentimages.storage.googleapis.com/8f/85/ae/dc5d0d5db3a45b/US20150299784A1.pdf) · [2017 U.S. grant PDF](https://patentimages.storage.googleapis.com/db/62/dd/370d4cbcd6a409/US9637799.pdf)
 
 ### Sources read
 
@@ -97,7 +161,7 @@ Not obtained:
 
 | File | URL |
 |---|---|
-| Fan et al. 2015 (Science; Cloudflare/paywall) | https://doi.org/10.1126/science.1258367 |
+| Fan et al. 2015 CytoSeq article PDF and Fan-SM supplement (download request #209) | https://www.science.org/doi/pdf/10.1126/science.1258367 and https://www.science.org/doi/suppl/10.1126/science.1258367/suppl_file/Fan-SM.pdf |
 | BD Rhapsody instrument user guide Doc ID 214062 **Rev. 1.0** (the revision cited by the alpha protocol, line 21) | not fetched |
 | BD Rhapsody Express instrument guide, Doc ID 214063 (the alternative named by the alpha protocol, line 270) | not fetched |
 | BD's own bead-oligo bases and lengths, Universal Oligo, AbSeq Primer, Library Forward/Reverse primers and sequencing-primer sites | 🔴 unresolved in the BD guides checked so far; additional relevant kit documents remain unavailable |
@@ -315,3 +379,8 @@ Randomer's N₉ tail means it has no exact whole-strand state either.
 the two RPE PCR tubes, pooling, and a second SPRIselect cleanup before
 index PCR. Each PCR view uses its incoming preparation. The primer
 sequences and their exact binding sites remain unresolved.
+
+
+## Primer and adapter placeholders (2026-12-20)
+
+🔴 The native ligation adapter is not printed by Yoon 2019 or Birey 2017 (both say only "adaptor ligation"); the diagram label now states this instead of a generic unknown.

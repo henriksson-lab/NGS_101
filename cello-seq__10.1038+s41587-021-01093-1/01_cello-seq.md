@@ -17,7 +17,7 @@
 
 🟢 The later 2025 Nature Protocols article changes this design: its bottom splint uses a 50-base UMI and the article explicitly describes that as replacing the original 22-base UMI. Those oligos define a revised implementation, not missing detail that can be copied into the 2022 construct. The public schematic therefore stays with the defining paper's 22-base design and links the revised protocol separately.
 
-🟡 The published oligos determine the internal splint duplex and identifier-bearing product. The terminal Oxford Nanopore motor-loaded adapter is named by the workflow, but its bases and end geometry are not disclosed in the sources read, so that terminal part remains inferred rather than being invented.
+🟡 The published oligos determine the internal splint duplex and identifier-bearing product. The terminal Oxford Nanopore motor-loaded adapter is named by the workflow, but ONT does not publish its oligos; the duplex arm and 3′ dT are inferred from ONT's Dorado LSK109 read motifs (below), and only the motor-protein leader remains undisclosed.
 
 ## Open questions
 
@@ -57,7 +57,21 @@ the recovered library and preserves the amplicon duplex through that
 handoff. LSK109 uses AMX for the hiPSC and 2-cell blastomere libraries;
 LSK110 uses AMX-F for the mESC libraries. The guides show alternative
 wash buffers, and the study leaves the selected wash and resulting
-size preference unassigned along with the adapter strands and junction.
+size preference unassigned.
+
+🟡 AMX ends (2026-12-20). ONT does not publish AMX oligo orders. The ONT
+Dorado 2.1.0 custom-primer documentation prints the SQK-LSK109 read-start
+motif `AATGTACTTCGTTCAGTTACGTATTGCT` and read-end motif
+`AGCAATACGTAACTGAACGAAGT`. The read-end motif is one insert dA followed by
+the reverse complement of `ACTTCGTTCAGTTACGTATTGC`, which is the front motif
+without its first five bases and final T. The model therefore draws a 22-bp
+AMX duplex arm with a 3′ dT on the motor strand ligated to each dA-tailed
+amplicon end, all marked inferred, and the motor strand's read-start bases
+`AATGT`. These are vendor software recognition templates, not oligo orders.
+The motor-protein-bearing leader 5′ of those bases, the AMX 5′ terminal
+groups and which adapted strand enters the pore are not disclosed and remain
+a labelled placeholder. The same Dorado reasoning is used on the Pore-C page.
+[ONT Dorado 2.1.0 custom primers](https://software-docs.nanoporetech.com/dorado/2.1.0/barcoding/custom_primers/)
 
 ## First copy in the proxy and production PCRs
 
@@ -77,3 +91,9 @@ paired with its own original ligated strand. Both drawings retain
 the inline cell barcode and patterned UMI. The 3′ contact remains
 conditional on the copied TSO riboguanosine used by the representative
 first-copy model.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The AMX top strand now starts with the `AATGT` bases of ONT's Dorado SQK-LSK109 front template (`AATGTACTTCGTTCAGTTACGTATTGCT`, class b: Dorado v0.7.0 `AdapterDetector.cpp` l.49 and the Dorado 2.1.0 custom-primer documentation), followed by the 22-nt arm and the 3′ dT; the 22-nt partner strand comes from the rear template. Drawn inferred for the study's R9-era kit (SQK-LSK109). The AATGT read-start bases now sit on both adapted strands of the ligated view instead of a separate leader row.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

@@ -19,4 +19,26 @@ if have(c,s):
   c(f"source {orientation.lower()} native-barcode analysis context", context in text, True)
  for name,seq in M.NATIVE_BARCODES.items():
   c("source barcode row "+name, name+seq+M.revcomp(seq) in text, True)
+graph = M.protocol_graph()
+for step in ("barcode", "native_adapter_ligation"):
+    c(f"{step} has a compatible selected cohesive contact",
+      graph.steps[step].geometry.cohesive_end_compatibility(), True)
+barcode = graph.materials["barcode_adapter"].state
+c("The forward barcode arm ends in a single dT",
+  barcode.strands["forward barcode"].segs[-1].top, "T")
+c("The reverse barcode arm ends in the complementary six-base hook",
+  barcode.strands["reverse barcode"].segs[-1].top, M.revcomp(M.LA_TOP[-6:]))
+loaded = graph.materials["loaded_library"].state
+sequenced = graph.sequencing["loaded_library"].library
+c("Both published Native Adapter DNA termini are carried to loading",
+  (sequenced.top().startswith(M.LA_TOP), sequenced.top().endswith(M.NATIVE_ADAPTER_BOTTOM)),
+  (True, True))
+c("Both orientations of the same barcode survive around the genomic insert",
+  tuple(part.top for part in sequenced if part.feature == M.BARCODE_FEATURE),
+  (M.NB01, M.revcomp(M.NB01)))
+c("The library loaded through SpotON is the recovered ligation product",
+  loaded is graph.materials["library"].state, True)
+c("The loading dilution receives the post-Qubit aliquot and Elution Buffer",
+  tuple(port.material for port in graph.steps["adjust_loading_volume"].inputs),
+  ("loading_aliquot", "loading_elution_buffer"))
 c.report()

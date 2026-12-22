@@ -61,8 +61,7 @@ components of the original kit inventory.
 The local depiction uses only the stages shared by E7760 and E7770. The
 guides are reference revisions. The study's exact kit version, actual
 strand marking, ligation adapters, PCR and reading geometry remain open.
-The publisher version-of-record PDF and full-text routes still could
-not be opened in this pass. No reads were sampled.
+The publisher version-of-record PDF was later recovered (2026-12-20, below). No reads were sampled.
 [NEB E7760 manual, workflow and sections 4.4–4.5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
 [NEB E7770 manual, workflow and sections 4.4–4.5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7770.pdf?hash=A989A3888DBD4BD9618C079300F0171D&rev=e03976a8a5dd4e499832ae79efa0c105)
 
@@ -101,3 +100,65 @@ its own disclosure. The associated manuscript's library kit conflict and
 the linked final-version access problem remain unresolved.
 
 [Associated manuscript, RedaC:T-seq preparation and analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC9361928/) · [GEO GSE162043](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE162043) · [Wild-type run 1](https://www.ebi.ac.uk/ena/browser/view/SRR13119874) · [Wild-type run 2](https://www.ebi.ac.uk/ena/browser/view/SRR13119876)
+
+## (2026-12-20) recovered source: published article and supplements
+
+Recovered by browser download from the
+[publisher article page](https://www.sciencedirect.com/science/article/pii/S109727652200483X):
+`mmc1.pdf` (Supplemental information: Figure S1–S7 legends), `mmc2.xlsx`
+(Table S1), `mmc3.xlsx` and `mmc4.xlsx` (result tables) and `mmc9.pdf`, which is
+the published article PDF. The scraper finds no library oligos in any of them.
+
+- 🟢 Published STAR Methods, “NaBH4 treatment and RedaC:T-seq library
+  preparation”, matches the associated manuscript: “DNase-treated Total RNA (1 mg)
+  was ribodepleted using the NEBNext rRNA Ribodepletion step (NEB, Cat. #: E7850)”;
+  “treated with 100 mM NaBH4 in a 20 ml volume at 55 C in the dark for 1 hr. This
+  step reduces ac4C to tetrahydroacetylcytidine and fragments RNA to 100-200 bp”;
+  “NEBNext UltraII Directional RNA Library Prep Kit for Illumina (NEB, Cat. #:
+  E7760) … with the reverse transcription step performed at 48 C”; “HiSeq2500 …
+  TruSeq V4.0 chemistry and sequenced for 126 cycles in paired-end mode”. (The PDF
+  text renders µ as m.)
+- 🟢 The published Key Resources Table still lists “Cat#:E6310L” and
+  “NEBNext UltraII Directional RNA Library Prep Kit … Cat#:E7770S”. Both kit
+  discrepancies are therefore in the version of record, not only the manuscript.
+  The page discrepancy notices now cite the published version.
+- 🟢 Table S1 (mmc2) lists RedaC:T-seq samples CX1–CX4 (GSM4932136–GSM4932139)
+  as “125bp PE”. The Methods say 126 cycles and the matched SRA deposits store
+  126 bases per mate. 🟡 This is a published one-base discrepancy; the model
+  follows the Methods and deposits, and the page shows both values.
+- 🟢 The Table S1 oligonucleotide sheet lists reporter RNAs and IVT, splint,
+  Northern and qPCR oligos only. No adapter, index or library primer is given.
+
+Model change: 🟡 the adapter-ligation step now draws the NEBNext Adaptor for
+Illumina (hairpin, 5′ phosphate, 3′ T; `illumina.NEBNEXT_HAIRPIN`) as an inferred
+standard vendor component. Both candidate kits (E7760 and E7770) ligate this
+adaptor from a separately supplied NEBNext oligo kit; the study names neither.
+The ligation geometry is the vendor 3′ T facing the cDNA 3′ dA. The page now
+has visible reaction sequence.
+
+Still open: which kit (E7760 vs E7770; dUTP/USER strand marking), which
+depletion reagent (E7850 vs E6310L), the oligo kit and index set, the USER
+opening, indexed PCR and a final library with known ends. The `kit_catalogue`
+source item stays unaccounted because the published version does not settle it.
+
+## Shared NEBNext library and representative 18S fragment — 2026-12-21
+
+Sources read: the published STAR Methods and Key Resources Table, Results and the
+Figure S2B caption, NCBI RefSeq
+[NR_003286.4](https://www.ncbi.nlm.nih.gov/nuccore/NR_003286.4) and the NEB E7760/E7770
+and E7335 manuals.
+
+🟢 The Methods name E7760 (directional) and the Key Resources Table E7770S. This published
+conflict stays on the page and in the register. Figure S2B shows C:T mismatches at the 18S
+ac4C sites 1337 and 1842, and the Results report about 25 % C:T at 1842 in residual 18S reads.
+
+🟡 Both kits are standard NEBNext Ultra II RNA chemistry. Under the standard vendor chemistry
+rule (2026-12-20), the schematic draws the steps they share: random-primed RT, second-strand
+synthesis, end preparation and dA-tailing, NEBNext Adaptor ligation, USER opening and PCR with
+the NEBNext Universal and index primers. Both give the same P5–insert–index–P7 library.
+Second-strand dUTP marking and strand selection (E7760 only) remain open, as do the index
+member and index-read acquisition.
+
+🟡 The representative RNA is 18S positions 1801–1869 of NR_003286.4. Position 1842 is the C
+of UCCGU. In the wild-type route NaBH4 reduces ac4C1842, RT places A opposite it and the
+second strand carries T, which reads as C:T. The NAT10-null route keeps an unmodified C.

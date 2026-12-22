@@ -121,3 +121,18 @@ assay. The first-copy graph also retains possible unextended starting
 strands as an independent unresolved outcome. The paper's legacy
 Korf Lab data and pipeline URL was undeliverable through the checked browser
 route. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)
+
+## Wave-4 triage (2026-12-21)
+
+The two PMC "gkp802_index.html" entries are wrappers of the single
+supplementary PDF (`gkp802_1.pdf`), which is read; they are recorded as not
+relevant. No flank or primer bases appear anywhere in the bundle (scraper:
+one non-oligo hit). 🟡 The 93-nt design fits the legacy Illumina single-read
+genomic layout exactly: a 33-nt sequencing-primer site
+(`ACACTCTTTCCCTACACGACGCTCTTCCGATCT`), AA, the 3-nt barcode, N21 and the 34-nt
+complement of genomic PCR primer 2.1 (33 + 2 + 3 + 21 + 34 = 93), and the
+Methods call Pr4-f/Pr3-r "Illumina primers". That is an inference only. The
+author archive that would confirm the constant regions
+(http://korflab.ucdavis.edu/BnS) did not respond, the Internet Archive was
+offline, and the later KorfLab/Mermade repository has no constant sequences.
+The page stays disabled.

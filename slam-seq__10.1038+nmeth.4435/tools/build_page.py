@@ -5,68 +5,49 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import slam_seq as chem
-from chemdraw import MolecularState, Workflow, duplex_rows, panel, workflow_panel
+from chemdraw import protocol_graph_panels
 from page import head
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page
-from seqprimers import read_spec_table
+from protocol_views import SequencingReadout, SourceRead, assemble_page
 
 OUT = HERE.parent / "slam-seq.html"
 
 
-def retained_route(graph, library_rows):
-    extracted = graph.materials["total_rna"]
-    workflow = Workflow(MolecularState("Recovered RNA from the metabolic pulse",
-                                       tuple(extracted.state.rows())), track_graph=False)
-    alkylated = graph.materials["alkylated"]
-    workflow.react("Alkylate the incorporated 4sU", alkylated.state.rows(),
-                   name="RNA containing a modified 4sU class",
-                   note="The RNA retains a modified uridine at the affected position.")
-    copied = graph.materials["cdna"]
-    workflow.react("Copy the transcript from its poly(A) end", copied.state.rows(),
-                   name="QuantSeq first-strand cDNA",
-                   note="Reverse transcriptase can incorporate G opposite the alkylated nucleotide.")
-    duplex = graph.materials["second_strand_duplex"]
-    workflow.react("Complete the QuantSeq cDNA duplex", duplex.state.rows(),
-                   name="Inferred local double-stranded cDNA",
-                   note="The second-strand primer supplies the Read 1 handle in the FWD kit reference.")
-    workflow.react("Amplify and recover the sequencing library", library_rows,
-                   name="Recovered indexed 3′-end library",
-                   note="The study-specific kit-end sequences and index acquisition remain open.")
-    return workflow_panel(workflow, cls="long")
-
-
 def render_page():
-    graph = chem.protocol_graph().require_publishable()
-    plan = graph.sequencing["library"]
-    unknown = tuple(s.name + "'" for s in plan.library if s.is_role_token())
-    rows = duplex_rows(plan.library, label="library", unpaired=unknown)
+    graph = chem.protocol_graph()
+    readout = SequencingReadout(
+        "library", caption=chem.FINAL_CAPTION,
+        note="The HiSeq 2500 run used 50-base single reads, with 100-base reads for the "
+             "Fig. 3 transcriptional-output libraries. In RNA-sense Read 1, an alkylated "
+             "4sU can appear as C where the reference transcript carries U.",
+        reads=(SourceRead("Read 1", "50 or 100", "Transcript 3′ sequence from the random-primer "
+                          "side toward the poly(A) tail. Analysis clips adapters, trims 12 bases "
+                          "from the 5′ end and removes trailing poly(A).", "include"),),
+    )
     return assemble_page(graph, [
         head(chem.TITLE),
         f'<main class="wrap" data-protocol-complete="true"><h1>{chem.TITLE}</h1>',
         '<p>Measure pulse-labelled endogenous transcripts in mouse embryonic stem cells. '
         '<a href="https://doi.org/10.1038/nmeth.4435">Herzog et al. (2017)</a>.</p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        '<p>QuantSeq Read 1 reports the transcript 3′ region. A reference T can be read as C after '
-        'reverse transcription and copying of an alkylated 4sU site. The RNA intermediate itself '
-        'carries the alkylated uridine.</p>',
-        read_spec_table(chem.READ_SPECS),
-        panel(rows, cls="long", caption=chem.FINAL_CAPTION),
-        f'<p>{chem.SEQUENCING_INTRO}</p>',
-        AnnotationSlot.SEQUENCING,
-        '<h2>Retained molecular route</h2>',
-        retained_route(graph, rows),
-        '<details><summary>Full metabolic pulse, RNA recovery and kit workup</summary>',
-        WorkflowSection("Complete molecular preparation"),
-        '</details>',
-        '<details><summary>QuantSeq reference and native kit-end limits</summary>',
+        f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a> · '
+        '<a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2>From the metabolic pulse to a 3′-end library</h2>',
+        '<p>Alkylation modifies the RNA without replacing uridine. During copying, '
+        'reverse transcriptase can incorporate G opposite the modified nucleotide. The QuantSeq '
+        'FWD oligo(dT) primer introduces the Read 2 side and the random primer supplies the '
+        'Read 1 side. PCR completes the ends and introduces the sample index.</p>',
+        protocol_graph_panels(graph, collapse_precursors=True, first_view=(
+            ("alkylated", "total_rna"),
+            ("cdna", "recovered"),
+            ("second_strand_duplex", "cdna"),
+            ("library", "pcr_eluate"),
+        )),
+        readout.render(graph),
+        '<details><summary>QuantSeq template, primer and index evidence</summary>',
         f'<p>{chem.SOURCE}</p>',
         f'<p>{chem.CAVEAT}</p>',
-        AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-        AnnotationSlot.AFTER_WORKFLOW,
-        '</details>',
-        f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p></main>',
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW, AnnotationSlot.AFTER_WORKFLOW,
+        '</details></main>',
     ], collapse_detail_views=True)
 
 

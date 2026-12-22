@@ -30,8 +30,8 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         '<p>The reported 150- or 250-base mates enter opposite genomic tags. '
         'The internal bridge identifies a linker-bearing insert, and alignment '
-        'of the genomic tags locates the contact. Native index members, widths '
-        'and acquisition remain open.</p>',
+        'of the genomic tags locates the contact. The 8-base Nextera index pair '
+        'used for each library and the index-read cycles are not reported by Li et al.</p>',
         sp.read_spec_table(M.READ_SPECS, sp.PARTIAL_GEOMETRY_NOTE),
         panel(rows, cls="long", caption=M.FINAL_CAPTION),
         sequencing_limitation(plan),

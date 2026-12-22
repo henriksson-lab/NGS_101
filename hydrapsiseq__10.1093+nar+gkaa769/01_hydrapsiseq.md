@@ -2,10 +2,10 @@
 
 Marchand et al., *Nucleic Acids Research* (2020), [doi:10.1093/nar/gkaa769](https://doi.org/10.1093/nar/gkaa769).
 
-The initial source pass covered hydrazine and aniline treatment, recovery and end repair.
-The current graph follows those recovered fragments into the source-named small RNA
-kit workflow. Historical adapter orders, selected index and complete native library
-geometry remain unresolved.
+The current graph follows a selected yeast 18S cleavage fragment into the named
+NEBNext small-RNA library workflow. A contemporary NEB E7300 guide supports the inferred
+adapters, PCR arms and Read 1 contact. The actual kit revision, reagent stocks and index
+member remain open.
 
 ## Source identity and actual reading
 
@@ -26,21 +26,19 @@ Molecular fragments and released residue-derived products remain molecular mater
 1. 🟢 Treat 50–300 ng RNA with 50% final hydrazine on ice for 30–60 min. Stop by NaOAc/Glycoblue ethanol precipitation, incubate 30 min at −80 °C, pellet and wash twice with 80% ethanol.
 2. 🟢 Resuspend in 1 M aniline, pH 4.5; incubate in the dark for 15 min at 60 °C; ethanol-precipitate again.
 3. 🟢 Dephosphorylate RNA 3′ ends with 10 U T4 PNK for 6 h at 37 °C in 100 mM Tris-HCl pH 6.5, 100 mM magnesium acetate and 5 mM β-mercaptoethanol. ATP-free operation and preservation of 5′ phosphate are explicit in Fig. S1. Heat-inactivate 20 min at 65 °C, extract with phenol/chloroform and ethanol-precipitate.
-4. 🟢 The article names NEBNext Small RNA Library kit and manufacturer instructions, followed by BioAnalyzer/Qubit QC. It reports multiplexed HiSeq 1000 sequencing with 50-base single reads. The applicable historical kit identity/revision and oligos have not been established in this pass; no current kit is substituted.
+4. 🟢 The article names NEBNext Small RNA Library kit and manufacturer instructions, followed by BioAnalyzer/Qubit QC. It reports multiplexed HiSeq 1000 sequencing with 50-base single reads. The displayed kit-family assembly is inferred from the contemporary manufacturer guide described below.
 
 ## Readout and limitations
 
-🟢 Reads beginning at N+1 report cleavage next to the original U position. Protected sites have a reduced end count, interpreted against neighboring U cleavages and calibration controls. This is a computational relation between mapped read ends and chemical sites, not a claim that the missing U is a deletion in an intact RNA molecule. The graph does not fabricate an acquired run-primer sequence or a sample-sheet index.
+🟢 Reads beginning at N+1 report cleavage next to the original U position. Protected sites have a reduced end count, interpreted against neighboring U cleavages and calibration controls. This is a computational relation between mapped read ends and chemical sites, not a claim that the missing U is a deletion in an intact RNA molecule. The diagram distinguishes the compatible kit-family Read 1 contact from the actual loaded sequencing oligo and sample-sheet index.
 
 The source distinguishes Uscore/PsiScore and documents normalization and calibration (Methods 105–107; supplemental score description). It also identifies false protection from residual structure and 5-modified U residues, plus unexpectedly cleavable non-U modified bases (Discussion 211). The local model does not implement a quantitative scoring algorithm, call every protected position Ψ or estimate occupancy without calibration.
-
-Proposed metadata: RNA; bulk RNA; hydrazine/aniline cleavage; 3′-end repair; ligation-based commercial small-RNA library; multiplexing; HiSeq 1000 single-read 50 cycles; published instance. Retain `notes` and `pending_source_review` pending the downstream kit and read-plan curation.
 
 ## Ancestry and deferrals
 
 The paper explicitly compares its protection score with RiboMethSeq (Introduction 65; Discussion 197; supplemental score description), with a different cleavage chemistry and a U-only scoring profile. Candidate `ribomethseq-illumina__10.1093+nar+gkw547` → HydraPsiSeq should therefore be scoped to the **inferred analytical protection-score strategy**, not inherited adapters, substrate chemistry or enzymes. The precise registered predecessor directory and its directly cited versions still need lineage review. Similar endpoint sequencing does not establish molecular derivation.
 
-Deferred: identify the applicable historical NEBNext original and exact oligos; model adapter ligation/RT/PCR and acquired primers; finish remaining supplement and linked-original review; represent quantitative cleavage probabilities and scoring only in a separately justified scope. No missing-information assertion follows from this pass.
+Deferred: identify the actual study kit revision and index; finish remaining supplement and linked-original review. Quantitative cleavage and scoring are outside this molecular schematic.
 
 
 ## Source-qualified public preparation, 2026-10-30
@@ -75,14 +73,7 @@ reference uses unassigned flanks; it is not an invented biological RNA sequence,
 quantitative cleavage map or deterministic Ψ-protection prediction. The exact
 source end-state object supplies before/after PNK end chemistry.
 
-The recovered RNA3′OH/5′P classes remain distinct from the subsequent opaque
-historical NEBNext DNA-library interface. No current adapter/RT/PCR polymers or
-final primer sites are fabricated. Actual QC material, source multiplexing,
-retained stocks and selected SE50/10–12pM loading contribution are explained
-separately. Read-start/protection scoring is computational and does not further
-remove RNA residues. Downstream kit edition/oligos and full occupied molecules
-remain unassembled; this is a presentation improvement, not gold-complete chemistry
-or a confirmed missing-information audit.
+The November pass retained the recovered RNA 3′-OH and 5′-phosphate classes and recorded QC, multiplexing and the reported loading contribution. Kit-specific adapter and PCR states were left open in that pass.
 
 ## Visible selected cleavage at yeast 18S U98
 
@@ -125,10 +116,28 @@ and carries the annealed primer through 5′ adapter ligation. The study's
 exact kit edition and occupied adapter and PCR sites remain open.
 [NEB E7300 v5.0 manual, oligo table](https://s3.amazonaws.com/pr-journal/77pfw26.pdf#page=20)
 
-The ligation-ready view marks the 3′ hydroxyl on the actual
-recovered upstream fragment after ATP-free PNK. It shows the
-study 3′ adapter as a separate stock with unknown ends.
-The ordered NEB donor remains a conditional kit reference.
+The ligation-ready view marks the 3′ hydroxyl on the recovered upstream
+fragment after ATP-free PNK, with the rApp/amine-blocked NEB donor as the
+conditional kit reference. The downstream fragment supplies the 5′ phosphate
+at C99. A distal 3′ hydroxyl is required for that fragment to acquire both adapters.
+
+## Inferred NEBNext library and readout
+
+The May 2018 NEB E7300 v5.0 guide prints the 5′ SR RNA adaptor, the
+adenylated and amine-blocked 3′ adaptor, SR RT primer, SR PCR primer and
+six-base indexed primer family. The 3′ adapter and SR RT primer are exact
+complements. The displayed 5′ adapter attaches to the downstream phosphate
+at C99. The RT primer then extends through the RNA-derived interval and the
+5′ adapter, providing the 21-base SR PCR primer contact. Extension supplies
+P5 on one end and a copied RT-primer interval at the other. The indexing
+primer binds over 20 bases to add P7 and a six-base sample index.
+
+The full compatible Read 1 footprint ends at the copied 5′ adapter. It reads
+straight into C99 in the selected yeast 18S example. The diagram and PCR
+intermediates are inferred for the E7300 family preparation. The paper does
+not assign the exact kit, i7 member, sequenced index cycles or loaded Read 1
+order for this sample.
+[NEB E7300 v5.0 manual, pp. 6–9 and 18](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
 
 ### RNA and library QC scope
 

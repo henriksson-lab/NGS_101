@@ -32,8 +32,8 @@ The kit pp. 11–12 assigns the priming strand to the adapter preparation:
 the RT master mix adds ArrayScript, buffer, dNTPs and water. The model
 carries the adapter-mix priming component into RT and uses the kit’s
 subsequent RNase H treatment before PCR. The exact adapter and priming
-strand sequences, their pairing registers, and the study’s actual
-PCR primer-to-sample assignments remain open.
+strand sequences and their pairing registers are not printed in the kit
+manual. The study's PCR primer-to-sample assignment is printed (next section).
 
 The workflow on printed p. 6 shows separate splints at both RNA ends
 with five degenerate bases drawn at each RNA-pairing footprint. Page 9
@@ -53,13 +53,25 @@ its masking Ns. The study filter lacks one C relative to the manufacturer’s
 physical primer. The diagrams show the cited kit primer and tag the
 resulting physical PCR end as inferred for this study.
 
-Data File 4 also has 16 P2 masks with fixed outer regions that differ
-from the ten physical reverse primers in the manufacturer table. The
-filter’s `adaptor_primer` motif is the reverse complement of the kit
-reverse-primer annealing region. The complete filter records do not
-establish the manufactured PCR barcodes or the actual physical P1/P2
-variants. The selected barcode remains symbolic. No public sequencing
-reads were sampled.
+### Sample barcodes (2026-12-20)
+
+🟢 FragSeq Supplementary Table 1 (supplement-1 PDF p. 17) lists the six
+samples by kit barcode number: P1 nuclease UNDIFF 2 and D5NP 5, untreated
+control UNDIFF 7 and D5NP 8, PNK control UNDIFF 1 and D5NP 4 (six of ten
+barcodes in one SOLiD3 run). 🟢 ABI Appendix A p. 21 prints the complete
+3′ primers of all ten sets, e.g. set 2
+`{{= chem.P2_KIT_PRIMERS[2] }}`. The diagrams draw the UNDIFF member of
+each branch: barcode 2 (`{{= chem.p2_barcode(2) }}`), 7
+(`{{= chem.p2_barcode(7) }}`) and 1 (`{{= chem.p2_barcode(1) }}`).
+
+🟢 Data File 4 has 16 `adaptor_bcN_P2` masks. Read 3′→5′ (string
+reversed, not reverse-complemented), records 1–10 equal the kit's ten 3′
+primers, except record 5. It gives barcode `{{= chem.FILTER_BC5 }}`,
+where the kit prints `{{= chem.p2_barcode(5) }}`. That barcode belongs to
+the P1-treated D5NP sample, which is not drawn. The conflict is declared
+as a source discrepancy on the page. The filter's `adaptor_primer`
+motif is the reverse complement of the kit reverse-primer annealing
+region. No public sequencing reads were sampled.
 
 ## Construct logic
 

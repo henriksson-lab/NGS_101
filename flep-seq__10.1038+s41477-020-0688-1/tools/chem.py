@@ -1,4 +1,4 @@
-"""Private FLEP-seq preview of the source-defined RNA linker and RT handoff."""
+"""FLEP-seq: the source-defined RNA linker, cDNA handoff and MinION library."""
 from pathlib import Path
 import sys
 
@@ -6,11 +6,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+import nanopore_library as ont
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem, StepKind, Terminal
 from protocol_model import role
 from protocol_views import render_annotations
 from rt import SMART_HANDLE
@@ -88,7 +89,7 @@ def protocol_graph():
         graph.declare_reviewed_scope((kit.id,key),plant_source)
         current = retained
     qa = graph.product("plant_rna_qc_aliquot", "RNA BR assay aliquot", MaterialKind.QC)
-    rna = graph.product("rna", "Retained portion of the 6.5 µL rRNA-depleted RNA eluate",
+    rna = graph.product("rna", "Retained rRNA-depleted RNA",
                         MaterialKind.MOLECULAR, state=strand(template, mod3="OH"))
     graph.react("allocate_plant_rna_qc", "Reserve a separate RNA quantitation aliquot",
                 StepKind.SPLIT, ((current,InputRole.TEMPLATE),), (rna,qa), source=plant_source)
@@ -370,13 +371,18 @@ def protocol_graph():
     ready_bottom = ready.state.strands["bottom"].segs
     tail = ready_top[-1]
     adapter_end = Segment("Compatible AMX terminal dT", revcomp(tail.top), inferred=True)
-    adapter_body = role("AMX strand continuation")
+    # INFERRED SQK-LSK109 AMX strands from ONT's Dorado templates (class b,
+    # ref/concepts/ont_adapter_disclosure.md): the 22-nt partner continues the cDNA strand
+    # and the AATGT start + arm precede the dT; motor and leader are not published.
+    amx_strands = ont.ligation_adapter("SQK-LSK109")
+    adapter_body = ont.adapter_bottom_segments(amx_strands, prefix="AMX")[0]
     paired = Scene()
     paired.strand("cDNA", [*ready_top, adapter_body],
                   label="Selected AMX-linked cDNA end, with other contacts unassigned")
-    paired.anneal("opposite", [adapter_end, *ready_bottom], to="cDNA",
-                  pair=(adapter_end.name, tail.name),
-                  label="Local complementary interval")
+    paired.anneal("opposite", [*ont.adapter_top_segments(amx_strands, prefix="AMX", dT=False),
+                               adapter_end, *ready_bottom], to="cDNA",
+                  pair=(adapter_end.name, tail.name), mod5=ont.MOTOR_NOT_PUBLISHED,
+                  label="Local complementary interval with the AMX top strand")
     paired.junction("cDNA", tail.name, adapter_body.name, text="Inferred covalent join")
     paired.overhang("opposite", ready_bottom[-1].name, polarity="3-prime", owner="substrate",
                    text="Opposite 3′ dA in this one-junction view")
@@ -487,6 +493,30 @@ def protocol_graph():
         "nanopore", "modelled", "minion_loaded",
         "The named 2018 Lambda checklist supports end preparation, AMX ligation, cleanup and loading. "
         "The published study supplies cDNA input. Lot, exact wash alternative, and motor structure remain open."))
+    graph.annotate(SourceDiscrepancy(
+        "ligase", "Ligase variant and catalogue number",
+        (SourceClaim("Jia et al. 2020, Methods, Adapter ligation and cDNA synthesis",
+                     "T4 RNA ligase 2, truncated K227Q (NEB, M0242)."),
+         SourceClaim(f"NEB M0242 product specification ({NEB_LIGASE})",
+                     "M0242 is T4 RNA Ligase 2, truncated; the K227Q variant is a separate NEB product.")),
+        "The model uses a truncated T4 RNA ligase 2 on the preadenylated linker, which both "
+        "products support. The joined RNA–linker product is the same.",
+        "NEB lists the two enzymes separately. The NEB S1315 specification confirms the linker "
+        "order and its 5′ rApp and 3′ amine.",
+        "Which enzyme the study used remains open."))
+    graph.cover_source_item(SourceCoverage(
+        "smarter", "modelled", "amplified_cdna",
+        "Standard Clontech SMART chemistry (user rule 2026-12-20: no exact kit revision needed). "
+        "The study replaces only the CDS primer, which carries the same AAGCAGTGGTATCAACGCAGAGTAC "
+        "handle as the switch oligo. The 5′ PCR Primer II A sequence is drawn as inferred from "
+        "Clontech PT3656-1 p. 9. The switch oligo's 3′ terminal bases are an undisclosed vendor "
+        "formulation and stay a labelled open component."))
+    graph.cover_source_item(SourceCoverage(
+        "isoseq", "not applicable",
+        reason="The cited PacBio checklist only selects the PCR cycle count, a condition that does "
+               "not change the drawn molecule. The study modifies no chemistry here, so the exact "
+               "Version 05 revision (manufacturer URL HTTP 404) is not needed under the 2026-12-20 "
+               "vendor-chemistry rule. The selected cycle count is unreported."))
     graph.cover_source_item(SourceCoverage(
         "pacbio", "not applicable",
         reason="The represented route ends at MinION loading. The study's separate "
@@ -515,37 +545,42 @@ def render_page():
     ):
         output = graph.materials[key]
         retained.react(title, output.state.rows(), name=output.label, note=caption)
-    return "\n".join([
-        head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
-        '<p><a href="01_flep_seq.html">Research notes</a></p>',
-        info(SOURCE),
-        '<h2 id="sequencing-readout">MinION sequencing readout</h2>',
+    readout = "\n".join([
+        '<section id="sequencing-readout" class="sequencing-run"><h2>MinION sequencing readout</h2>',
+        panel(graph.materials["minion_loaded"].state.rows(),
+              caption="INFERRED — final MinION cDNA with the linker-derived RNA end marker and one compatible AMX end"),
         read_spec_table((ReadContent("Nanopore strand", "Variable",
                                      "One strand of the cDNA. The linker identifies the native RNA 3′ end "
                                      "and orients reads from either direction.",
                                      "Map splicing and use raw current to estimate the poly(A) or poly(T) interval."),),
                         "A motor feeds one strand into the pore."),
-        panel(graph.materials["minion_loaded"].state.rows(),
-              caption="INFERRED — final MinION cDNA with the linker-derived RNA end marker and one compatible AMX end"),
         info(plan.limitation + f' <a href="{MINION_DEPOSIT}">MinION archive run SRR10538401</a>'),
         info("The study uses the 3′ adapter to orient a read. PolyAcaller then estimates tail length "
              "from raw signal between that marker and the mapped transcript, looking for A or T "
              "according to orientation. For elongating transcripts the mapped native RNA 3′ end "
              "helps locate RNA polymerase II."),
-        info("Private preview of the MinION route. INFERRED — the representative adapter end derives from the named checklist. The displayed switch handle "
-             "is from the historical SMARTer kit manual. The study kit revision remains unassigned. The RNA body, any native poly(A), "
-             "and the switch junction are symbolic."),
-        info("The Methods name the K227Q ligase and print M0242. NEB lists M0242 as "
-             'truncated T4 RNA ligase 2 and identifies K227Q separately. The exact study '
-             f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
-             f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
+        "</section>",
+    ])
+    return "\n".join([
+        head("FLEP-seq"), '<main class="wrap" data-protocol-complete="true"><h1>FLEP-seq</h1>',
+        '<p><a href="01_flep_seq.html">Research notes</a></p>',
+        info(SOURCE),
+        info("FLEP-seq marks the native RNA 3′ end with a ligated linker, copies the RNA into "
+             "full-length cDNA and reads it on a MinION. "
+             '<a href="#sequencing-readout">Jump to the sequencing readout</a>.'),
+        info("INFERRED — the representative AMX adapter end derives from the named SQK-LSK109 checklist. "
+             "The switch handle and PCR primer come from Clontech SMART kit documentation; the study "
+             "kit revision is unassigned and the switch oligo's 3′ terminal bases are undisclosed. "
+             "The RNA body, any native poly(A) and the switch junction are symbolic."),
+        render_annotations(graph, AnnotationSlot.INTRO),
         "<h2>Preserve and copy the native RNA 3′ end</h2>",
         workflow_panel(retained),
         "<details><summary>Full cDNA preparation and MinION library assembly</summary>",
         workflow_panel(workflow_from_protocol_graph(graph, "minion_loaded")),
         "</details>",
+        readout,
         "<details><summary>Reference primer contacts on the two cDNA strands</summary>",
-        f'<p><a href="{PCR_COMPARATOR_URL}">Historical PCR primer comparator</a></p>',
+        f'<p><a href="{PCR_COMPARATOR_URL}">Clontech PCR Primer II A reference</a></p>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</details>",
         "<details><summary>Independent RNA and pilot cDNA quality checks</summary>",
@@ -570,9 +605,12 @@ def selftest():
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
     check("MinION sequencing follows physical loading",
           graph.terminals["minion_loaded"].disposition, Disposition.SEQUENCING)
-    check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
+    page = render_page()
+    check("Publishable endpoint marker", 'data-protocol-complete="true"' in page, True)
+    check("Readout follows the open workflow",
+          page.index('id="sequencing-readout"') > page.index("Preserve and copy the native RNA"), True)
     check("The compatible founding contact uses the retained production first strand",
           graph.steps["cdna_pcr"].geometry.template is graph.materials["production_cdna"].state, True)
-    check("Unresolved delegated source obligations remain explicit",
-          set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq"})
+    check("Every delegated source obligation is accounted for",
+          set(graph.source_items) - set(graph.source_coverage), set())
     check.report()

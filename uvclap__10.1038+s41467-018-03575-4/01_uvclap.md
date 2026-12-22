@@ -12,7 +12,7 @@ The selected human preparation is HEK293 F1 hDHX9 replicate A. The exact GEO sam
 
 🟢 SSIII/barcodedRT produces cDNA. Relevant condition/replicate/control cDNAs physically pool before6percent/6MureaPAA size fractionation. CircLigase circularization and restriction linearization precede joint PCR. Exact circle/RT/linker/cut-site geometry, enzyme identity for restriction, PCRcycles/catalyst, fraction/run assignments and complete final library remain unassembled. Paired-end sequencing is the declared default; no exact cycle count is inferred from genomic analysis. Background peak rejection and UMI deduplication are computational, not chemical destruction of template DNA.
 
-The selected Read 1 condition tag is `TGATA` in the archive’s first ten bases, as a 3 + 5 + 2 window. The two separated random blocks are one logical UMI. The exact GEO record gives replicate A’s `RYYR` core. The published five-base pattern `DRYYR` supplies the inferred leading degenerate base on that molecular strand. Read 2 starts with the reverse complement of the replicate tag. A separate six-position ScriptSeq PCR index identifies size fractions in the study, with its native selected sequence and acquisition open.
+The selected Read 1 condition tag is `TGATA` in the archive’s first ten bases, as a 3 + 5 + 2 window; all 200,000 sampled Read 1 records of SRR3997085 carry it at cycles 4–8. The two separated random blocks are one logical UMI. 🟡 The replicate tag on the Read 1-oriented (linker-sense) strand is drawn as `DYRRY`: Read 2 of the replicate A runs starts `RYYRH`, the reverse complement of DYRRY, and Read 1 read-through shows D-Y-R-R-Y immediately before the adapter. The GSM2258636 label `RYYR` therefore matches the core as it appears at the start of Read 2, whereas GEO’s general text says Read 2 starts with the reverse complement of the 3′ barcode. The page states this orientation instead of treating it as a published error. A separate six-position ScriptSeq PCR index identifies size fractions.
 
 Whole publishedPCRpatterns,5′→3′:
 
@@ -21,7 +21,7 @@ Whole publishedPCRpatterns,5′→3′:
 
 The model imports canonical Illumina bodies and marks the six-positionPCRsampleindex placeholder as a fixed sample identifier whose actual value is unassigned, not a UMI. Main187's line-wrap spaces were removed for comparison, not interpreted as extra bases. Source-verifiedPCRpatterns alone do not establish RT/circle/PCR landing geometry. The selected condition and replicate tags are associated with the exact archived sample. Complete native primer contacts and separate index acquisition remain open.
 
-The private graph preserves actual captured/unbound/matrix/gel fractions and source joint pooling. Source details beyond the selected outline, the full original-linked methods/vendor inventory and exact operational oligos remain ordinary unreviewed targets, not confirmed absent disclosures. No public schematic, complete-source review or two-reader absence claim is made.
+The graph preserves actual captured/unbound/matrix/gel fractions and source joint pooling. No two-reader absence claim is made: the linker, RT primer and cut-oligo orders are open questions, not confirmed absent disclosures.
 
 ## Joint PCR precursor and product
 
@@ -56,3 +56,17 @@ now distinguishes selection of the pooled cDNA fractions from
 recovery into the CircLigase reaction. The native fragment ranges,
 gel extraction conditions and circle junction remain unassigned.
 [Published human uvCLAP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5861125/)
+
+## Linker, RT primer and BamHI opening (review of 2026-12-20)
+
+Sources checked for the native oligos: the published article (PMC5861125 Methods lines 171, 185–201), MOESM1 (Fig. S1, Table 7) and MOESM2; GSM2258636 extract protocol; König et al. 2011 iCLIP §§12–14 (the method GEO cites for the post-gel steps; its oligo table is not in the text extraction and its L3/Rclip bodies differ from the uvCLAP reads); Ilik et al. 2017 *Genes Dev.* Methods "uvCLAP" and supplemental figures (PMC5710142, the defining article's ref. 13); Aktaş et al. 2017 *Nature* Supplementary Table 2 (the publication of GSE85155); and the superseded bioRxiv 158410 v1 PDF and supplementary tables. Mandatory scraper runs found only the ScriptSeq primers and the Table 7 tag list. None of these prints the 3′ linker, RT primer or cut oligo. The Aktaş 2017 online Methods are behind a subscription page and were not read; GEO and the defining article do not delegate the procedure to that paper.
+
+🟢 Ilik et al. 2017 (same laboratory, MLE uvCLAP) states two 3′ linkers L3A and L3B for biological replicates, barcoded RT primers, Circ LigaseII and BamH1 linearization before PCR. König et al. 2011 §12 uses CircLigase II, an annealed cut_oligo and FastDigest BamHI, and §13 AccuPrime Supermix 1 for PCR.
+
+🟡 Read evidence (`tools/sample_ena_reads.py`; first 200,000 pairs of SRR3997085, first 100,000 Read 1 records of SRR3997086/87, untrimmed ENA FASTQ). Read 1 read-through: insert, a D-Y-R-R-Y tag, then `AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC` and a run-specific six-base block (`GGTAGC`, `CTAGCT`, `TAATCG` in runs 85/86/87; 827/831, 7300/7306 and 1214/1215 of the reads that reach it). Read 2 read-through: insert, `NN TATCA NNN`, then `AGATCGGAAGAGCGTCGTG` and the P5-side adapter. A minority of pairs read the contiguous body `AGATCGGAAGAGCGTCGTGGATCCAGACGTGTGCTCTTCC` (Read 2; its reverse complement in Read 1), which contains the BamHI site.
+
+🟡 Inference shown on the page: RT primer `5′-p NN TATCA NNN AGATCGGAAGAGCGTCGTG GATCC AGACGTGTGCTCTTCCGATCT-3′` and linker `5′-App DYRRY AGATCGGAAGAGCACACGTCT…-3′`. This follows the König Rclip/L3 layout with TruSeq-compatible arms. The 21-base linker–RT contact is the only linker interval the reads can establish, because the printed reverse PCR primer covers the same bases. The RT primer 3′ terminus, the linker 3′ end and blocking group, and the cut-oligo sequence remain open. The PCR enzyme is drawn as the cited iCLIP AccuPrime Supermix 1 and marked inferred.
+
+The final library in Read 1 orientation is ScriptSeq P5 primer – NNN TGATA NN – insert – DYRRY – Read 2 adapter – six-base size-fraction index – P7. TruSeq Read 1 and Read 2 primers are drawn as standard vendor chemistry (inferred). The runs are already split by size fraction; no index read is deposited.
+
+Published discrepancy: Methods line 201 clips 5/10 bases from first/second mates; GSM2258636 Data processing gives 10/5. Both are shown on the page and declared as a `SourceDiscrepancy`.

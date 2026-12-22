@@ -4,15 +4,13 @@
 
 ## Sources read
 
-- 🔴 Published article text: not available (publisher page only; manual row in the source
-  manifest). Its Methods have **not** been read.
+- 🟢 Version-of-record Extended Data Fig. 1a–b, original labelled image. The figure gives the selected productive DNA and RNA library structures and both outer primer sequences. [Published figure](https://media.springernature.com/full/springer-static/esm/art%3A10.1038%2Fs41592-021-01129-z/MediaObjects/41592_2021_1129_Fig7_ESM.jpg)
+- 🟢 Luo et al., *CoTECH for single-cell joint detection of transcriptome and chromatin occupancy*, Protocol Exchange v1, DOI 10.21203/rs.3.pex-1300/v1. The original 14-page attachment confirms the shared and branch-specific preparation steps, including post-tagmentation detergent quenching in the transcript branch and the retained gel size window. [Original protocol attachment](https://assets-eu.researchsquare.com/files/pex-1300/v1/5051bf69-aad1-4bd6-9d02-456fbabe5e22.pdf)
+- 🟢 Full publisher article, *Nature Methods* 18, 652–660. The Methods identify the shared release and preamplification, the connector-primer addition, two 5 µl branches and first-round chromatin primer digestion. The selected route follows the final Methods where the v1 procedure gives a different cell count, release schedule or PCR enzyme. [Publisher PDF](https://link.springer.com/content/pdf/10.1038/s41592-021-01129-z.pdf)
 - 🟢 Published Supplementary Table 1 (Springer `MOESM3` XLSX): sheets `Custom_primers`
   (text lines 1–11), `PA-Tn5_barcodes` (12–63), `barcoded_oligo_dT` (64–162),
   `Nextera_index` (163–188), `Truseq_index` (189–).
-- Historical only (excluded from current source authority): 🟡 bioRxiv preprint 10.1101/2020.10.15.339226v1, used **provisionally** only for step
-  order because the published Methods are unreadable: Results lines 150–172 and the
-  Figure 1 legend lines 347–358. It prints no STAR Methods text. It must be replaced by
-  the published Methods when they are obtained.
+- Historical only: bioRxiv preprint 10.1101/2020.10.15.339226v1, once used provisionally for step order. The recovered published Methods establish the current preparation scope.
 
 ## Historical provisional molecular interpretation (superseded by batch09 below)
 
@@ -52,16 +50,14 @@ T7-1 `GTCTCGTGGGCTCGGCTGTCCCTGTCCCGAGTAATCACCGTCTCCGCCTCAGATGTGTATAAGAGACAG` (25
 (96 entries). Index families: Nextera i5 N501–N526, TruSeq i5 501–516, TruSeq i7 701–708.
 The self-test checks the displayed oligos against the workbook text when present.
 
-## Open questions
+## Published library molecules and read roles
 
-- 🔴 Published Methods: preamplification primers and cycling (connector A/B and IS/P2 are
-  candidates, shown INFERRED), Tn5 loading for the cDNA branch (MEA + common annealing
-  primer inferred), which i5/i7 carries the second-round RNA index, read lengths and
-  which reads cover the T5/T7 barcodes, RT barcode and UMI.
-- Predecessor CoBATCH (Wang et al., 2019) PA-Tn5 assembly not followed.
-- Exact segment boundaries in the T5/T7 adaptors (barcode window length) not modelled
-  base by base.
+- **Chromatin.** Gap-completed chromatin carries T5 at one end and T7 at the other. The first PCR uses the Table S1 connector-recognizing primers to add TruSeq arms. The second PCR adds indexed P5 and P7. The example uses printed TruSeq-502 and TruSeq-702. Read 1 enters through the T5-side connector and barcode. Read 2 enters through the T7-side connector and barcode.
+- **Transcript.** The printed oligo(dT) contributes the separate first-well RT barcode, D8 UMI and poly(dT). Template switching adds the IS landing site to the other end. The first IS copy provides the P2 footprint. MEA tagmentation gives the selected fragment a Nextera end while preserving its RT-derived end. The final example uses printed Nextera i5-N502 and TruSeq-702. Read 1 enters the MEA-side insert, and Read 2 sees the RT barcode and UMI toward the transcript's copied 3′ end.
+- Both preparations carry eight-base i5 and i7 windows installed in the finishing PCR. The paper's figure legend explicitly specifies 150 bases per mate. The examples select members from the source table. The actual run's index assignments, exact index-cycle settings, and direction of i5 processing remain open.
+- In Fig. 1a the pictured first-round DNA reverse oligo ends in `…CTGTCCCTGT`. The table's order ends in `…CTGTCCC`. The extra three bases in the figure extend the same T7 footprint and do not change the represented PCR product. The model uses the workbook order and preserves both readings here.
 
+The published Methods place the IS/P2 preamplification before addition of connector A and B. The recovered 10.5 µl common eluate supplies 5 µl to each branch. The chromatin library uses Exonuclease I after its first enrichment PCR and before sample indexing. In the transcript branch, SDS/BSA after tagmentation is followed by Triton X-100 before library PCR. Both finishes retain the 400–1000 bp gel fraction and use post-gel beads. The published analysis uses Cutadapt for both preparations and aligns transcript Read 1 alone. The opened workflow distinguishes those computational decisions from the two paired-end acquisitions shown in Extended Data Fig. 1. The native occupied contacts in the mixed preparation and relative recovery of alternative molecular products remain open. [Publisher PDF](https://link.springer.com/content/pdf/10.1038/s41592-021-01129-z.pdf)
 
 ## Bounded native migration — 2026-10-18 batch09
 

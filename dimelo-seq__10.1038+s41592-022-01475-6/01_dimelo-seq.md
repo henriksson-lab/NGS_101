@@ -99,3 +99,9 @@ historic adapter mating end and sealed junction remain open.
 ### MinION loading handoff
 
 For the selected LSK110 route, the [published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9189060/) report loading 500 ng on MinION v9.4 and washing and reloading every 24 hours. The schematic shows the initial loading aliquot separately from the remaining stock. The exact loading mix and portions used for subsequent reloads remain unassigned.
+
+## ONT adapter strands from the adapter-disclosure report, 2026-12-20
+
+🟡 The SQK-LSK110 AMX-F adapter is drawn with the `CCTGT` start of ONT's Dorado LSK110 template (class b) and the 27-nt partner printed as the Kit 14 Ligation Adapter bottom strand in CHTD_500 rev AV section 15 (class a), assumed unchanged since LSK110 and marked inferred. The earlier internal read-supported interval lies inside the new top strand.
+
+🔴 Still not published by ONT (class e): the motor protein and its loading, the leader and spacers 5′ of the drawn start, any modifications, and the partner strand's 3′ continuation or tether contact. The WO2018060740 SK007 patent adapter (class c) is not drawn as kit sequence. Evidence and locators: `ref/concepts/ont_adapter_disclosure.md`.

@@ -1,455 +1,726 @@
+"""NOIR sequencing: restriction-end barcode adapters, linear copying and three library routes.
+
+Sources: Kukita et al., DNA Research 22:269–277 (2015), PMC4535617 (Methods 2.1–2.5,
+Results 3.1–3.4) and the published supplement dsv010supp.pdf (Supplementary Methods
+pp. 1–2, Tables S1–S4). The paper's main route is the Ion Proton library made with
+linear amplification. It also makes Illumina MiSeq libraries and double-strand-labelled
+Ion libraries. The three preparations use separate DNA; one digestion specification
+(Set1 FastDigest enzymes and incubation program) connects them in the graph.
+
+Genomic bases come from hg19 at the Table S1 coordinates (UCSC Genome Browser API,
+retrieved 2026-12-21: chr17:7576941-7577140 and chr17:7577441-7577700). They place the
+published coordinates on a sequence; the module checks that each printed region-primer
+arm matches them and that each restriction end pairs with its printed adapter end.
+"""
 from pathlib import Path
 import sys
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from dataclasses import dataclass,replace
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments,
-                      feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel)
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
+from chemdraw import Construct, Scene, Segment, feature, iupac_complement, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from page import head,info
-import seqprimers as sp
-PAGE_FILE='chem.html'
-
-class Operations:
-    def __init__(self,g):self.g=g
-    def op(self,key,x,label,reagent=None,state=None,chemical_state=None):
-        g=self.g;inputs=[(x,R.TEMPLATE)]
-        if reagent:
-            y=g.input(key+'_condition',reagent,K.CONDITION);inputs.append((y,R.CONDITION))
-        y=g.product(key+'_out',label+'; preparation includes unremoved companion species',K.MOLECULAR,state=state,chemical_state=chemical_state)
-        g.react(key,label,S.GENERIC,inputs,(y,));return y
-    def join(self,key,inputs,label,state=None,chemical_state=None):
-        g=self.g;y=g.product(key+'_out',label+'; reaction components remain until an explicit separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
-        g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
-    def clean(self,key,x,label,*,state=None):
-        g=self.g;z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Source physically retained fraction: '+label,K.MOLECULAR,state=state)
-        w=g.product(key+'_removed','Source physically removed fractions; exact composition/purity unassigned',K.WASTE)
-        g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Only the source physical separation; no perfect selectivity asserted.');return y
-    def split(self,key,x,label,other_label,other=Disposition.UNRESOLVED):
-        g=self.g;y=g.product(key+'_production',label,K.MOLECULAR)
-        z=g.product(key+'_other',other_label,K.MOLECULAR)
-        g.react(key,'Source physical allocation: '+label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,other,other_label);return y,z
-    def qc(self,key,x,label):
-        g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',K.MOLECULAR)
-        z=g.product(key+'_assay',label,K.QC)
-        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,Disposition.QC,'Analytical aliquot does not become the sequencing substrate.');return y
-    def opaque(self,key,x,label):
-        g=self.g;y=g.product(key+'_out',label,K.MOLECULAR)
-        g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y
-
-def finish(g,x,readout):
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=readout))
-    g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
-    g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
-
-def render_page():
-    graph = protocol_graph()
-    _, indexed_copy = tk102u_copying_reference()
-    loaded = graph.materials['illumina_load_out']
-    plan = graph.sequencing[loaded.id]
-    reference = Construct(loaded.state.strands['top'].segs, name='Selected TK102U indexed duplex')
-    primer = sp.TRUSEQ['R1']
-    barcode, = sp.feature_spans(reference, (primer,), {'Read 1': len('AGCTA') + len(PATTERN)})
-    linear = graph.materials['illumina_linear_out']
-    route = Workflow(MolecularState('Linear TK102U copy with the ligated molecular barcode',
-                                    tuple(linear.state.rows())), track_graph=False)
-    for key, title, caption in (
-        ('illumina_pcr_out', 'Copy the tagged insert and append a sample index',
-         'The inferred example retains the 15-base molecular barcode and adds the '
-         'separate six-base sample index. Index 1 is a published oligo example.'),
-        ('illumina_load_out', 'Recover the indexed duplex for MiSeq',
-         'Bead cleanup retains the indexed DNA. The sample-index member and '
-         'technical index acquisition remain open.'),
-    ):
-        output = graph.materials[key]
-        route.react(title, output.state.rows(), name=title, note=caption)
-    return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>NOIR sequencing</h1>',
-        '<p><a href="01_chem.html">Research notes</a></p>',
-        '<h2 id="sequencing-readout">Sequencing readout</h2>',
-        sp.read_spec_table((
-            sp.read_spec('Read 1', 'unassigned', plan.read_uses['Read 1'], 'extract_then_include'),
-        ), 'For the selected single-end MiSeq library, a compatible TruSeq reference places '
-           f'the constrained molecular barcode at positions {barcode.cycles}. '
-           'The same read carries genomic sequence for consensus within each barcode family. '
-           'The six-base sample index belongs to the separate indexing primer.'),
-        '<p>5 ng TK102U run DRR027510 stores one variable-length read per spot '
-        '(mean 138.98 bases). The nominal 150-base spot does not establish a fixed '
-        'stored read length. <a href="https://www.ncbi.nlm.nih.gov/sra/DRR027510">Matched archive</a></p>',
-        '<h2>From the barcoded linear copy to the retained MiSeq library</h2>',
-        workflow_panel(route),
-        '<details><summary>Illumina adapter and primer contacts</summary>',
-        panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from Table S3'),
-        sp.diagram(reference, (primer,), caption='INFERRED — compatible TruSeq Read 1 contact'),
-        panel(indexed_copy.rows(), caption=indexed_copy.statement), '</details>',
-        '<details><summary>Full Illumina library preparation and archive scope</summary>',
-        info(plan.limitation), workflow_panel(workflow_from_protocol_graph(graph, loaded.id)), '</details>',
-        '<details><summary>Independent Ion Proton library preparation</summary>',
-        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details></main>',
-    ))
-
-
-from checks import Source,have
-from storage import sources_root
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+                            SequencingPlan, SourceItem, SourceCoverage, SourceClaim,
+                            SourceDiscrepancy, AnnotationSlot)
+from page import head, info
 import illumina as il
-TITLE='NOIR — platform-specific ligated molecular tags and linear copying'
-SOURCE='PublishedPMC4535617 Methods2.3/2.4; published dsv010supp.pdf Methodspp1–2,TablesS2/S3/footnotes'
-LIMIT='The representative Illumina adapter register is inferred from two printed orders. The conditional Ion TK102U contact uses the printed Table S2 T01 adapter as a reference. Private incomplete source graph. NOIRconsensussoftwareisnotDNAchemistry. SourceIonN12 andIllumina15-baseBDHVBDHVBDHVBDH moleculebarcodes aredifferentpreparations,notoneassumed12bpwindow. Moleculartags versus sampleindexes areseparatestructuredinventories. Doublestrand-labelreplacementexperimentbypassesthe10-cyclelinearroute. Fullcohesiveends/junctions/modifiedprimerpools andhistoricalplatformgeometryremainunassembled;no perfecteliminationofearlyPCRerrors.'
-ENDPOINT='ion_load_out'
-PATTERN='BDHVBDHVBDHVBDH'
-@dataclass(frozen=True)
-class BarcodeClass:
-    platform:str
-    pattern:str
-    def __post_init__(self):
-        if (self.platform,self.pattern) not in {('Ion','N'*12),('Illumina',PATTERN)}:raise ValueError('Keepexactsourceplatform-specificbarcodepattern')
-    @property
-    def semantic(self):return feature('noir.'+self.platform.lower()+'.molecule','umi','random' if self.platform=='Ion' else 'degenerate',note='Source-declaredmolecularbarcode;notallPCRdaughtererrorscorrectedbychemistry')
-    def copied(self):return (self.platform,self.pattern,'newDNAcopy;tagidentityretained,consensuslatercomputed')
+import seqprimers as sp
 
-def ill_adapter():
-    return Construct([Segment('sourceRead1adapter',il.TRUSEQ_READ1),Segment('sourcefixedAGCTA','AGCTA'),Segment('Illumina15baseconstrainedmolecularbarcode',PATTERN,placeholder=True,feature=BarcodeClass('Illumina',PATTERN).semantic),Segment('sourcecommonend','GTACATATTGTCGTTAGAACGCG')])
+PAGE_FILE = 'chem.html'
+TITLE = 'NOIR sequencing'
+NOTES = '01_chem.html'
+SOURCE = ('Kukita et al., DNA Research 22:269–277 (2015), doi:10.1093/dnares/dsv010, PMC4535617 '
+          'Methods 2.1–2.5; published supplement dsv010supp.pdf, Supplementary Methods pp. 1–2 '
+          'and Tables S1–S4')
+SUPP = 'Published supplement dsv010supp.pdf'
 
-def tk102u_adapter():
-    """Representative ILMadS00/ILMadA11 pairing from Table S3."""
-    read_arm, spacer, barcode, distal = ill_adapter().segments
-    lead, paired_arm = read_arm.top[:13], read_arm.top[13:]
+# ---- Printed oligos (Supplementary Tables S2 and S3), verbatim -------------------------
+ION_A = 'CCATCTCATCCCTGCGTGTCTCCGACTCAG'      # 5′ part of every Table S2 sense adapter
+T24 = 'TGACT'                                # ionBATad1S00T24 underlined individual index
+COMMON = 'GTACATATTGTCGTTAGAACGCG'           # adapter end next to the genomic DNA
+ION_AS_FILLER = 'GTAGT'                      # antisense bases opposite the index (Table S2)
+S00T24 = ION_A + T24 + 'N' * 12 + COMMON
+S01T24 = S00T24 + 'GAA'
+A11T01 = 'CCCA' + revcomp(COMMON) + 'N' * 12 + ION_AS_FILLER + revcomp(ION_A)
+A00T01 = revcomp(COMMON) + 'N' * 12 + ION_AS_FILLER + revcomp(ION_A)
+TRP1 = 'CCTCTCTATGGGCAGTCGGTGAT'               # Table S2 trP1a (universal)
+LINKER = 'CCTCAGC'
+ARM_102U = 'CCGCTTCTTGTCCTGCTTGC'
+ARM_103D = 'GCSCACTGGCCTCATCTTG'
+TRP1PE_TK102U = TRP1 + LINKER + ARM_102U       # trP1PE_TK102U.201Up
+TRP1PE_TK103D = TRP1 + LINKER + ARM_103D       # trP1PE_TK103D.301Dp
+T_PCR_A = 'CCATCTCATCCCTGCGTGTC'
+ILM_READ1_ARM = il.TRUSEQ_READ1
+ILM_SPACER = 'AGCTA'
+ILM_TAG = 'BDHVBDHVBDHVBDH'
+ILMADS00 = ILM_READ1_ARM + ILM_SPACER + ILM_TAG + COMMON
+ILMADA11 = 'CCCA' + revcomp(COMMON) + iupac_complement(ILM_TAG)[::-1] + revcomp(ILM_SPACER) \
+    + revcomp(ILM_READ1_ARM[13:])
+ILMGSP_TK102UP = il.TRUSEQ_READ2 + ARM_102U
+ILMPCR1 = il.P5 + il.TRUSEQ_READ1[4:25]
+IDX1 = 'CGTGAT'
+ILMPCRIDX1 = il.P7 + IDX1 + il.TRUSEQ_READ2[:24]
+PRINTED = {'ionBATad1S00T24': S00T24, 'ionBATad1S01T24': S01T24, 'ionBATad1A11T01': A11T01,
+           'ionBATad1A00T01': A00T01, 'trP1PE_TK102U.201Up': TRP1PE_TK102U,
+           'trP1PE_TK103D.301Dp': TRP1PE_TK103D, 'T_PCR_A': T_PCR_A, 'trP1a': TRP1,
+           'ILMadS00': ILMADS00, 'ILMadA11': ILMADA11, 'ILMGSP_TK102Up': ILMGSP_TK102UP,
+           'ILMPCR1': ILMPCR1, 'ILMPCRidx1': ILMPCRIDX1}
+
+# ---- hg19 at the Table S1 coordinates (plus strand, 5′→3′) -----------------------------
+HG19_A_START = 7576941
+HG19_A = ('AGGAAAGGTGATAAAAGTGAATCTGAGGCATAACTGCACCCTTGGTCTCCTCCACCGCTTCTTGTCCTGCTTGCTTACCTCGCTTAG'
+          'TGCTCCCTGGGGGCAGCTCGTGGTGAGGCTCCCCTTTCTTGCGGAGATTCTCTTCCTCTGTGCGCCGGTCTCTCCCAGGACAGGCA'
+          'CAAACACGCACCTCAAAGCTGTTCCGT')
+HG19_B_START = 7577441
+HG19_B = ('GGCAAGCAGAGGCTGGGGCACAGCAGGCCAGTGTGCAGGGTGGCAAGTGGCTCCTGACCTGGAGTCTTCCAGTGTGATGATGGTG'
+          'AGGATGGGCCTCCGGTTCATGCCGCCCATGCAGGAACTGTTACACATGTAGTTGTAGTGGATGGTGGTACAGTCAGAGCCAACC'
+          'TAGGAGATAACACAGGCCCAAGATGAGGCCAGTGCGCCTTGGGGAGACCTGTGGCAAGCAGGGGAGGCCTTTTTTTTTTTTTTTTGAGATG')
+
+
+def hg19(start, end):
+    """Inclusive hg19 chr17 interval, plus strand."""
+    for origin, seq in ((HG19_A_START, HG19_A), (HG19_B_START, HG19_B)):
+        if origin <= start and end < origin + len(seq):
+            return seq[start - origin:end - origin + 1]
+    raise ValueError('interval outside the stored hg19 windows')
+
+
+# TK102U (Table S1: BcoDI/Alw26I, Set1; amplified chr17:7577015-7577100; adapter at 7577101).
+# Alw26I GTCTC(1/5) sites at 7576985 (plus) and 7577095 (plus) bound the fragment.
+TK102U_LEFT_OVERHANG = hg19(7576991, 7576994)        # plus-strand 5′ overhang (TCCA)
+TK102U_PLUS = hg19(7576995, 7577100)                 # paired plus-strand interval
+TK102U_RIGHT = hg19(7577101, 7577104)                # minus-strand 5′ overhang complement (CCCA)
+# TK103D (Table S1: AlwNI, Set1; amplified chr17:7577562-7577627; adapter at 7577561).
+# AlwNI CAGNNN^CTG at 7577556 leaves 3′ overhangs; Alw26I (GAGAC at 7577653, minus) cuts right.
+TK103D_LEFT = hg19(7577559, 7577561)                 # plus bases of the minus 3′ overhang (GAA)
+TK103D_PLUS = hg19(7577562, 7577647)                 # target (plus) strand of the fragment
+TK103D_RIGHT = hg19(7577648, 7577651)                # minus-strand 5′ overhang complement
+
+
+def _consistency():
+    if hg19(7576985, 7576989) != 'GTCTC' or hg19(7577095, 7577099) != 'GTCTC':
+        raise ValueError('TK102U Alw26I sites moved')
+    if hg19(7576995, 7577014) != ARM_102U:
+        raise ValueError('Table S2/S3 TK102U arm must match hg19 7576995-7577014')
+    if hg19(7577556, 7577558) != 'CAG' or hg19(7577562, 7577564) != 'CTG':
+        raise ValueError('TK103D AlwNI site moved')
+    if hg19(7577653, 7577657) != 'GAGAC':
+        raise ValueError('TK103D right Alw26I site moved')
+    site = revcomp(hg19(7577628, 7577646))
+    if site[:2] + site[3:] != ARM_103D[:2] + ARM_103D[3:] or ARM_103D[2] != 'S' \
+            or site[2] not in 'CG':
+        raise ValueError('Table S2 TK103D arm must match hg19 7577628-7577646 (S = C/G)')
+    if revcomp(TK102U_RIGHT) != 'TGGG' or A11T01[:4] != revcomp(revcomp(TK102U_RIGHT)):
+        raise ValueError('A11 5′-CCCA must pair with the TK102U 5′-TGGG end')
+    if S01T24[-3:] != TK103D_LEFT:
+        raise ValueError('S01 3′-GAA must pair with the TK103D 3′ overhang')
+
+
+_consistency()
+
+ION_INDEX = feature('noir.ion.individual_index', 'sample_index', 'fixed',
+                    note='Table S2 T24 member as the example; sample-to-member assignment not reported')
+ION_TAG = feature('noir.ion.molecule_tag', 'umi', 'random',
+                  note='Twelve random bases; reads are grouped per tag and erroneous tags removed')
+ILM_TAG_FEATURE = feature('noir.illumina.molecule_tag', 'umi', 'degenerate',
+                          note='BDHVBDHVBDHVBDH: each position lacks one base, so that base marks an error')
+ILM_INDEX = feature('noir.illumina.sample_index', 'sample_index', 'fixed',
+                    note='ILMPCRidx1 as the example of the four printed members')
+
+
+def seg(name, seq, **kw):
+    kw.setdefault('placeholder', not set(seq) <= set('ACGT'))
+    return Segment(name, seq, **kw)
+
+
+# ---- Molecular states -------------------------------------------------------------------
+def ion_adapter_parts(tail=''):
+    parts = [seg('Ion A adapter', ION_A), seg('T24 individual index', T24, feature=ION_INDEX),
+             seg('N12 molecule tag', 'N' * 12, feature=ION_TAG), seg('Adapter common end', COMMON)]
+    if tail:
+        parts.append(seg('3′ GAA overhang', tail))
+    return parts
+
+
+def ion_antisense_parts(overhang=''):
+    parts = []
+    if overhang:
+        parts.append(seg('5′ CCCA overhang', overhang))
+    parts += [seg('Common end complement', revcomp(COMMON)),
+              seg('N12 complement', 'N' * 12),
+              seg('Filler opposite the index', ION_AS_FILLER),
+              seg('A adapter complement', revcomp(ION_A))]
+    return parts
+
+
+def ion_adapter_scene(name, tail, overhang, label):
     sc = Scene()
-    sc.strand('sense', [Segment('sense 5′ leader', lead), Segment('paired Read 1 arm', paired_arm),
-                        spacer, barcode, distal])
-    sc.anneal('antisense', [
-        Segment('antisense 5′ overhang', 'CCCA'),
-        Segment('distal complement', revcomp(distal.top)),
-        Segment('antisense barcode classes', 'DHVBDHVBDHVBDHV', placeholder=True),
-        Segment('spacer complement', revcomp(spacer.top)),
-        Segment('Read 1 complement', revcomp(paired_arm)),
-    ], to='sense', pair=('Read 1 complement', 'paired Read 1 arm'))
+    sc.strand('sense', ion_adapter_parts(tail), label=label + ' sense strand')
+    sc.anneal('antisense', ion_antisense_parts(overhang), to='sense',
+              pair=('Common end complement', 'Adapter common end'),
+              unpaired=('N12 complement', 'Filler opposite the index'),
+              label=label + ' antisense strand (no 5′ phosphate printed)')
+    if overhang:
+        sc.ligation_end('antisense', '5′ CCCA overhang', kind='cohesive', polarity='5-prime',
+                        owner='adapter', text='5′-CCCA')
+    else:
+        sc.ligation_end('sense', '3′ GAA overhang', kind='cohesive', polarity='3-prime',
+                        owner='adapter', text='3′-GAA')
     return sc
 
 
-def illumina_index1():
-    index = feature("noir.illumina.sample", "sample_index", "fixed",
-                    note="Table S3 index 1 example; study sample assignment remains open.")
-    return Construct((Segment("P7", il.P7), Segment("Table S3 index 1", "CGTGAT", feature=index),
-                      Segment("Index PCR primer annealing region", il.TRUSEQ_READ2[:24])),
-                     name="Table S3 ILMPCRidx1")
+def illumina_adapter_scene():
+    lead, arm = ILM_READ1_ARM[:13], ILM_READ1_ARM[13:]
+    sc = Scene()
+    sc.strand('sense', [seg('Sense 5′ leader', lead), seg('Read 1 adapter arm', arm),
+                        seg('AGCTA spacer', ILM_SPACER),
+                        seg('15-base molecule tag', ILM_TAG, feature=ILM_TAG_FEATURE),
+                        seg('Adapter common end', COMMON)], label='ILMadS00 sense strand')
+    sc.anneal('antisense', [seg('5′ CCCA overhang', 'CCCA'),
+                            seg('Common end complement', revcomp(COMMON)),
+                            seg('Tag complement classes', iupac_complement(ILM_TAG)[::-1]),
+                            seg('Spacer complement', revcomp(ILM_SPACER)),
+                            seg('Read 1 arm complement', revcomp(arm))],
+              to='sense', pair=('Common end complement', 'Adapter common end'),
+              label='ILMadA11 antisense strand (no 5′ phosphate printed)')
+    sc.ligation_end('antisense', '5′ CCCA overhang', kind='cohesive', polarity='5-prime',
+                    owner='adapter', text='5′-CCCA')
+    return sc
 
 
-def tk102u_copying_reference():
-    linear = Construct((
-        Segment("Linear primer universal arm", il.TRUSEQ_READ2, inferred=True),
-        Segment("TK102U linear primer target arm", "CCGCTTCTTGTCCTGCTTGC", inferred=True),
-        Segment("TK102U copied human interval", "[human target DNA]", placeholder=True),
-        *complement_segments(ill_adapter().segments),
-    ), name="Conditional TK102U linear copy through the barcoded adapter")
-    universal = Construct((Segment("ILMPCR1", il.NEBNEXT_UNIVERSAL_PRIMER[:-9]),),
-                          name="Table S3 ILMPCR1")
-    first = PrimerExtension(
-        linear, universal, len(universal.top()) - (len(il.P5) - 4),
-        "The universal PCR primer pairs to the copied ILMadS00 Read 1 arm.")
-    indexed = PrimerExtension(
-        first.product("Conditional first PCR copy"),
-        illumina_index1(), 24,
-        "Index 1 pairs to the copied region-primer arm. The six-base sample "
-        "index is separate from the carried 15-base molecular barcode.")
-    return first, indexed
+def tk102u_fragment_scene(label='INFERRED — TK102U restriction fragment'):
+    """Minus (target) strand on top, read 5′→3′ from the adapter end."""
+    sc = Scene()
+    sc.strand('target', [seg('5′ TGGG overhang', revcomp(TK102U_RIGHT), inferred=True),
+                         seg('TK102U interval (minus strand)', revcomp(TK102U_PLUS[20:]), inferred=True),
+                         seg('Region-primer site', revcomp(ARM_102U), inferred=True)],
+              label=label + ', minus strand')
+    sc.anneal('partner', [seg('5′ TCCA overhang', TK102U_LEFT_OVERHANG, inferred=True),
+                   seg('Region-primer arm sequence', ARM_102U, inferred=True),
+                   seg('TK102U interval (plus strand)', TK102U_PLUS[20:], inferred=True)],
+              to='target', pair=('TK102U interval (plus strand)', 'TK102U interval (minus strand)'),
+              label='plus strand')
+    sc.ligation_end('target', '5′ TGGG overhang', kind='cohesive', polarity='5-prime',
+                    owner='substrate', text='5′-TGGG (Alw26I)')
+    return sc
 
 
-def sample_inventory(platform):
-    sc=Scene();sc.strand('index',[Segment('source5ntindividualindex' if platform=='Ion' else 'source6ntPCRsampleindex','N'*(5 if platform=='Ion' else 6),placeholder=True,feature=feature('noir.'+platform.lower()+'.sample','sample_index','unknown',note='Memberandwholeprimerplacementunassembled'))],label='Identifierinventoryonly,notaseparatefreeindexreagent');return sc
-
-def prepare(g,o,prefix,dna,platform):
-    digestion_source = 'Published PMC4535617 §2.3 and Supplementary Methods p. 1'
-    restriction_enzymes = g.input(
-        prefix + '_restriction_enzymes', 'Source set-specific restriction enzyme mixture',
-        K.CATALYST, source=digestion_source)
-    restriction_buffer = g.input(
-        prefix + '_digest_condition', 'FastDigest buffer and set-specific digestion program',
-        K.CONDITION, source=digestion_source)
-    digested = g.product(prefix + '_digest_out', 'Restriction-cut DNA and uncut material',
-                         K.MOLECULAR)
-    g.react(prefix + '_digest', 'Create the target-specific restriction ends',
-            S.DIGESTION, ((dna, R.TEMPLATE), (restriction_enzymes, R.CATALYST),
-                          (restriction_buffer, R.CONDITION)), (digested,), source=digestion_source)
-    adapter = g.input(prefix + '_adapter', 'Source mixed target-adapter stock',
-                      K.ADAPTER, state=tk102u_adapter() if platform == 'Illumina' else None,
-                      chemical_state=BarcodeClass(platform, PATTERN if platform == 'Illumina' else 'N' * 12))
-    ligase = g.input(prefix + '_ligase', 'Source E. coli DNA ligase', K.CATALYST,
-                     source=digestion_source)
-    cofactor = g.input(prefix + '_ligation_cofactor', 'NAD ligation cofactor', K.CONDITION,
-                       source=digestion_source)
-    x = g.product(prefix + '_ligation_out', 'Adapter-bearing fragments and ligation companions',
-                  K.MOLECULAR)
-    g.react(prefix + '_ligation', 'Attach molecular-barcode adapters to the cut DNA ends',
-            S.LIGATION, ((digested, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                         (ligase, R.CATALYST), (cofactor, R.CONDITION)), (x,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The reported cohesive ligation precedes copying. Complete native target '
-                'ends, occupied adapter members and the sealed junctions remain open.'),
-            source=digestion_source)
-    x=o.clean(prefix+'_clean1',x,'Source1.2xAMPureligationcleanup1')
-    x=o.clean(prefix+'_clean2',x,'Source1.2xAMPureligationcleanup2')
-    return x
-
-ION_A_PRIMER = 'CCATCTCATCCCTGCGTGTC'  # Published Supplementary Table S2, T_PCR_A.
+def tk103d_fragment_scene(label='INFERRED — TK103D restriction fragment'):
+    """Plus (target) strand on top; the minus strand carries the 3′ AlwNI overhang."""
+    sc = Scene()
+    sc.strand('target', [seg('TK103D interval (plus strand)', TK103D_PLUS[:-20], inferred=True),
+                         seg('Region-primer site', TK103D_PLUS[-20:-1], inferred=True),
+                         seg('3′ terminal base', TK103D_PLUS[-1], inferred=True)],
+              label=label + ', plus strand')
+    sc.anneal('partner', [seg('5′ overhang (Alw26I)', revcomp(TK103D_RIGHT), inferred=True),
+                          seg('Terminal base complement', revcomp(TK103D_PLUS[-1]), inferred=True),
+                          seg('Region-primer site complement', revcomp(TK103D_PLUS[-20:-1]), inferred=True),
+                          seg('TK103D interval (minus strand)', revcomp(TK103D_PLUS[:-20]), inferred=True),
+                          seg('3′ TTC overhang', revcomp(TK103D_LEFT), inferred=True)],
+              to='target', pair=('TK103D interval (minus strand)', 'TK103D interval (plus strand)'),
+              label='minus strand')
+    sc.ligation_end('partner', '3′ TTC overhang', kind='cohesive', polarity='3-prime',
+                    owner='substrate', text='3′-TTC (AlwNI)')
+    return sc
 
 
-def ion_tk102u_copying_reference():
-    """Conditional TK102U copy using the published T01 sense-adapter body."""
-    index = feature("noir.ion.sample", "sample_index", "fixed",
-                    note="Table S2 T01 example. The selected sample member remains open.")
-    sense = (
-        Segment("T_PCR_A adapter region", ION_A_PRIMER, inferred=True),
-        Segment("Adapter spacer", "TCCGACTCAG", inferred=True),
-        Segment("T01 sample index", "ACAGT", inferred=True, feature=index),
-        Segment("Ion molecular barcode", "N" * 12, placeholder=True, inferred=True,
-                feature=BarcodeClass("Ion", "N" * 12).semantic),
-        Segment("Adapter region proximal to target", "GTACATATTGTCGTTAGAACGCG", inferred=True),
-    )
-    linear = Construct((
-        Segment("trP1PE_TK102U.201Up", "CCTCTCTATGGGCAGTCGGTGATCCTCAGCCCGCTTCTTGTCCTGCTTGC",
-                inferred=True),
-        Segment("TK102U target interval and junction", "[human target DNA; junction open]",
-                placeholder=True, inferred=True),
-        *complement_segments(sense),
-    ), name="INFERRED — TK102U linear copy through the Table S2 T01 sense adapter")
-    universal = Construct([Segment("T_PCR_A", ION_A_PRIMER)], name="Table S2 T_PCR_A")
-    return PrimerExtension(
-        linear, universal, len(universal),
-        "Table S2 T_PCR_A pairs to the copied terminal arm of the representative TK102U "
-        "linear strand. The T01 index is a source example. The native ligation junction, "
-        "opposite PCR primer assignment and complete product remain open.",
-    )
+def tk102u_ligated(adapter_parts, antisense_parts, label):
+    """Sense adapter sealed to the target strand; the antisense nick stays open."""
+    sc = Scene()
+    sc.strand('target', [*adapter_parts,
+                         seg('TGGG (joined)', revcomp(TK102U_RIGHT), inferred=True),
+                         seg('TK102U interval (minus strand)', revcomp(TK102U_PLUS[20:]), inferred=True),
+                         seg('Region-primer site', revcomp(ARM_102U), inferred=True)],
+              label=label)
+    sc.junction('target', adapter_parts[-1].name, 'TGGG (joined)', 'sealed')
+    sc.anneal('partner', [seg('5′ TCCA overhang', TK102U_LEFT_OVERHANG, inferred=True),
+                          seg('Region-primer arm sequence', ARM_102U, inferred=True),
+                          seg('TK102U interval (plus strand)', TK102U_PLUS[20:], inferred=True)],
+              to='target', pair=('TK102U interval (plus strand)', 'TK102U interval (minus strand)'),
+              label='plus strand, 3′ end at the open nick')
+    unpaired = tuple(p.name for p in antisense_parts if p.name in
+                     ('N12 complement', 'Filler opposite the index'))
+    sc.anneal('antisense', antisense_parts, to='target',
+              pair=('Common end complement', adapter_parts[-1].name), unpaired=unpaired,
+              label='antisense adapter strand, not sealed')
+    sc.same_line('partner', 'antisense', inner_ends=False)
+    return sc
 
 
+def ion_ligated_102u():
+    return tk102u_ligated(ion_adapter_parts(), ion_antisense_parts('CCCA'),
+                          'INFERRED — T24 adapter sealed to the TK102U minus strand')
 
+
+def illumina_ligated_102u():
+    sense = illumina_adapter_scene().strands['sense'].segs
+    anti = illumina_adapter_scene().strands['antisense'].segs
+    return tk102u_ligated(list(sense), list(anti),
+                          'INFERRED — ILMadS00 sealed to the TK102U minus strand')
+
+
+def ds_ligated_103d(extended=False):
+    sc = Scene()
+    sense = ion_adapter_parts('GAA')
+    sc.strand('target', [*sense,
+                         seg('TK103D interval (plus strand)', TK103D_PLUS[:-20], inferred=True),
+                         seg('Region-primer site', TK103D_PLUS[-20:-1], inferred=True),
+                         seg('3′ terminal base', TK103D_PLUS[-1], inferred=True),
+                         *([seg('Filled-in 3′ end', TK103D_RIGHT, inferred=True)] if extended else [])],
+              label='INFERRED — S01 T24 adapter sealed to the TK103D plus strand')
+    sc.junction('target', '3′ GAA overhang', 'TK103D interval (plus strand)', 'sealed')
+    minus = [seg('5′ overhang (Alw26I)', revcomp(TK103D_RIGHT), inferred=True),
+             seg('Terminal base complement', revcomp(TK103D_PLUS[-1]), inferred=True),
+             seg('Region-primer site complement', revcomp(TK103D_PLUS[-20:-1]), inferred=True),
+             seg('TK103D interval (minus strand)', revcomp(TK103D_PLUS[:-20]), inferred=True),
+             seg('TTC (paired with GAA)', revcomp(TK103D_LEFT), inferred=True)]
+    if extended:
+        minus += [seg('Copied common end', revcomp(COMMON), inferred=True),
+                  seg('Copied N12 tag', 'N' * 12, inferred=True, feature=ION_TAG),
+                  seg('Copied T24 index', revcomp(T24), inferred=True, feature=ION_INDEX),
+                  seg('Copied A adapter', revcomp(ION_A), inferred=True)]
+        sc.anneal('partner', minus, to='target',
+                  pair=('TK103D interval (minus strand)', 'TK103D interval (plus strand)'),
+                  label='minus strand extended through the adapter (same N12 tag)')
+        sc.mark('partner', 'Copied common end', 'replacement synthesis', through='Copied A adapter')
+        return sc
+    sc.anneal('partner', minus, to='target',
+              pair=('TK103D interval (minus strand)', 'TK103D interval (plus strand)'),
+              label='minus strand, 3′ end at the open nick')
+    sc.anneal('antisense', ion_antisense_parts(), to='target',
+              pair=('Common end complement', 'Adapter common end'),
+              unpaired=('N12 complement', 'Filler opposite the index'),
+              label='A00T01 antisense strand, not sealed')
+    sc.same_line('antisense', 'partner', inner_ends=False)
+    return sc
+
+
+# Library constructs in sequencing orientation (A adapter or P5 first).
+def ion_library_102u():
+    return Construct([
+        seg('Ion A adapter', ION_A[:-4]), seg('TCAG key', ION_A[-4:]),
+        seg('T24 individual index', T24, feature=ION_INDEX),
+        seg('N12 molecule tag', 'N' * 12, feature=ION_TAG), seg('Adapter common end', COMMON),
+        seg('TGGG junction', revcomp(TK102U_RIGHT), inferred=True),
+        seg('TK102U interval', revcomp(TK102U_PLUS[20:]), inferred=True),
+        seg('Region-primer arm (copy)', revcomp(ARM_102U)),
+        seg('Linker (copy)', revcomp(LINKER)), seg('trP1 (copy)', revcomp(TRP1)),
+    ], name='INFERRED — Ion TK102U library')
+
+
+def ion_linear_copy_102u():
+    return Construct([
+        seg('trP1PE_TK102U primer', TRP1 + LINKER + ARM_102U),
+        seg('Copied TK102U interval', TK102U_PLUS[20:], inferred=True),
+        seg('Copied junction', TK102U_RIGHT, inferred=True),
+        seg('Copied common end', revcomp(COMMON)), seg('Copied N12 tag', 'N' * 12, feature=ION_TAG),
+        seg('Copied T24 index', revcomp(T24), feature=ION_INDEX),
+        seg('Copied A adapter', revcomp(ION_A)),
+    ], name='INFERRED — linear copy of the barcoded TK102U strand')
+
+
+def illumina_library_102u():
+    return Construct([
+        seg('P5', il.P5), seg('Read 1 site', il.TRUSEQ_READ1[4:]),
+        seg('AGCTA spacer', ILM_SPACER), seg('15-base molecule tag', ILM_TAG, feature=ILM_TAG_FEATURE),
+        seg('Adapter common end', COMMON),
+        seg('TGGG junction', revcomp(TK102U_RIGHT), inferred=True),
+        seg('TK102U interval', revcomp(TK102U_PLUS[20:]), inferred=True),
+        seg('Region-primer arm (copy)', revcomp(ARM_102U)),
+        seg('Read 2 site (copy)', revcomp(il.TRUSEQ_READ2)),
+        seg('Index 1 (copy)', revcomp(IDX1), feature=ILM_INDEX),
+        seg('P7 (copy)', il.P7_RC),
+    ], name='INFERRED — Illumina TK102U library (ILMPCRidx1 example)')
+
+
+def illumina_linear_copy_102u():
+    return Construct([
+        seg('ILMGSP_TK102Up primer', ILMGSP_TK102UP),
+        seg('Copied TK102U interval', TK102U_PLUS[20:], inferred=True),
+        seg('Copied junction', TK102U_RIGHT, inferred=True),
+        seg('Copied common end', revcomp(COMMON)),
+        seg('Copied tag classes', iupac_complement(ILM_TAG)[::-1], feature=ILM_TAG_FEATURE),
+        seg('Copied spacer', revcomp(ILM_SPACER)),
+        seg('Copied Read 1 arm', revcomp(ILM_READ1_ARM)),
+    ], name='INFERRED — linear copy of the barcoded TK102U strand')
+
+
+def ds_library_103d():
+    return Construct([
+        seg('Ion A adapter', ION_A[:-4]), seg('TCAG key', ION_A[-4:]),
+        seg('T24 individual index', T24, feature=ION_INDEX),
+        seg('N12 molecule tag', 'N' * 12, feature=ION_TAG), seg('Adapter common end', COMMON),
+        seg('GAA junction', TK103D_LEFT, inferred=True),
+        seg('TK103D interval', TK103D_PLUS[:-20], inferred=True),
+        seg('Region-primer arm (copy)', revcomp(ARM_103D.replace('S', 'G'))),
+        seg('Linker (copy)', revcomp(LINKER)), seg('trP1 (copy)', revcomp(TRP1)),
+    ], name='INFERRED — double-strand-labelled Ion TK103D library')
+
+
+def linear_product_scene(ligated, copy, primer_name):
+    """The barcoded target strand and its new linear copy."""
+    sc = Scene()
+    target = ligated.strands['target']
+    sc.strand('target', target.segs, label=target.label)
+    sc.anneal('copy', list(copy.segments), to='target',
+              pair=(copy.segments[1].name, target.segs[-2].name),
+              unpaired=tuple(p.name for p in copy.segments
+                             if 'N12' in p.name or 'tag' in p.name),
+              label='INFERRED — linear copy; the plus strand is not copied')
+    return sc
+
+
+def fixed_end(seq):
+    """Length of the 3′ run without degenerate letters (the whole primer if none)."""
+    n = 0
+    for base in reversed(seq):
+        if base not in 'ACGT':
+            break
+        n += 1
+    return n
+
+
+def oligo(name, seq, mod5=''):
+    sc = Scene()
+    sc.strand('oligo', [seg(name, seq)], label=name, mod5=mod5)
+    return sc
+
+
+def primer(name, seq):
+    return Construct([seg(name, seq)], name=name)
+
+
+# ---- Graph ------------------------------------------------------------------------------
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
-    for platform in ('Ion','Illumina'):
-        k=platform.lower();dna=g.input(k+'_dna','Independentplatform-specificsourcegDNA/cfDNApreparation;notinventedsplitofonephysicalsample',K.MOLECULAR,primary=True)
-        x=prepare(g,o,k,dna,platform)
-        extension_source = 'Published Supplementary Methods p. 1, linear amplification'
-        primer = g.input(k + '_region_primer', 'Source region-specific linear primer pool',
-                         K.OLIGO, source=extension_source)
-        polymerase = g.input(k + '_linear_polymerase', 'Q5 Hot Start High-Fidelity polymerase',
-                             K.CATALYST, source=extension_source)
-        nucleotides = g.input(k + '_linear_dntps', 'Source nucleotide mixture', K.MOLECULAR,
-                              source=extension_source)
-        buffer = g.input(k + '_linear_buffer', 'Q5 Reaction Buffer', K.CONDITION,
-                         source=extension_source)
-        mixed = g.product(k + '_linear_mix_out', 'Linear amplification mix with purification beads',
-                          K.MOLECULAR)
-        g.react(k + '_linear_mix', 'Resuspend the purified DNA in the linear amplification mix',
-                S.GENERIC, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST),
-                            (nucleotides, R.NUCLEOTIDES), (buffer, R.CONDITION)),
-                (mixed,), changes_molecule=False, source=extension_source)
-        x = mixed
-        x=o.clean(k+'_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforethermalcycling;retainsolution,notnewselectiveDNAcleanup')
-        if platform == "Illumina":
-            first, indexed = tk102u_copying_reference()
-        else:
-            first = ion_tk102u_copying_reference()
-        linear_state = Scene()
-        linear_state.strand('TK102U linear product', first.template.segments,
-                            label=first.template.name)
-        template = g.product(k + '_linear_template', 'Adapter-tagged DNA in the same solution', K.MOLECULAR)
-        carried_primer = g.product(k + '_linear_primer', primer.label, K.OLIGO)
-        carried_polymerase = g.product(k + '_linear_catalyst', polymerase.label, K.CATALYST)
-        carried_nucleotides = g.product(k + '_linear_nucleotides', nucleotides.label, K.MOLECULAR)
-        carried_buffer = g.product(k + '_linear_conditions', buffer.label, K.CONDITION)
-        g.react(k + '_linear_components', 'Identify the template and reagents in the retained solution',
-                S.GENERIC, ((x, R.TEMPLATE),),
-                (template, carried_primer, carried_polymerase, carried_nucleotides, carried_buffer),
-                changes_molecule=False, source=extension_source)
-        x = g.product(k + '_linear_out', 'Linear copies carrying the ligated molecular barcode',
-                      K.MOLECULAR, state=linear_state, inferred=True)
-        g.react(k + '_linear', 'Extend the region primer to copy the ligated barcode',
-                S.EXTENSION, ((template, R.TEMPLATE), (carried_primer, R.STRUCTURAL),
-                              (carried_polymerase, R.CATALYST), (carried_nucleotides, R.NUCLEOTIDES),
-                              (carried_buffer, R.CONDITION)), (x,), source=extension_source)
-        x=o.clean(k+'_linear_clean',x,'Source1.2xAMPurepurificationoflinearproducts',state=x.state)
-        if platform == "Illumina":
-            f = g.input(k + "_pcr_f", "Source universal ILMPCR1 primer", K.OLIGO, state=first.primer)
-            r = g.input(k + "_pcr_r", "Source index 1 oligo example; assignment open",
-                        K.OLIGO, state=indexed.primer)
-        else:
-            f = g.input(k + "_pcr_f", "Source T_PCR_A universal Ion primer", K.OLIGO,
-                        state=first.primer,
-                        source="Published Supplementary Table S2 and Supplementary Methods pp. 1–2")
-            r = g.input(k + "_pcr_r", "Source Ion PCR primer, whole body unassigned",
-                        K.OLIGO, chemical_state=sample_inventory(platform))
-        pcr_source = "NOIR published Supplementary Methods pp. 1–2, standard final amplification."
-        enzyme_label = ('Source 0.4 units Platinum Taq High Fidelity' if platform == 'Ion'
-                        else 'Source Platinum Taq High Fidelity polymerase')
-        platinum = g.input(k+'_platinum', enzyme_label, K.CATALYST, source=pcr_source)
-        buffer_label = ('1× High Fidelity PCR Buffer with 2 mM MgSO₄'
-                        if platform == 'Ion' else 'PCR buffer and magnesium supply; concentrations open')
-        buffer = g.input(k+'_pcr_buffer', buffer_label, K.CONDITION, source=pcr_source)
-        nts_label = 'Source 0.2 mM dNTP supply' if platform == 'Ion' else 'Source dNTP supply'
-        nts = g.input(k+'_pcr_nts', nts_label, K.MOLECULAR, source=pcr_source)
-        template_dna = x.state
-        reaction = g.product(k+'_pcr_mix_out', 'Complete PCR mixture with residual purification beads',
-                             K.MOLECULAR, state=template_dna)
-        g.react(k+'_pcr_mix', 'Resuspend the post-linear cleanup material in the PCR reaction mix',
-                S.GENERIC, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
-                            (platinum,R.CATALYST),(buffer,R.CONDITION),(nts,R.STRUCTURAL)),
-                (reaction,), changes_molecule=False, source=pcr_source)
-        template_label = ('INFERRED — TK102U linear copy through the printed Illumina adapter'
-                          if platform == 'Illumina' else 'INFERRED — TK102U linear copy through the printed Ion adapter')
-        prepared = g.product(k+'_pcr_bead_remove_kept', 'PCR solution after removing the AMPure beads',
-                             K.MOLECULAR, state=template_dna, inferred=True)
-        beads = g.product(k+'_pcr_bead_remove_removed', 'Removed AMPure beads', K.WASTE)
-        g.react(k+'_pcr_bead_remove', 'Remove the AMPure beads before thermal cycling',
-                S.CLEANUP, ((reaction,R.TEMPLATE),), (prepared,beads), source=pcr_source)
-        g.discard(beads, 'The source takes the reaction solution into thermal cycling.')
-        template = g.product(k+'_pcr_template', template_label,
-                             K.MOLECULAR, state=template_dna, inferred=True,
-                             source=pcr_source + (' Table S3 supplies the conditional TK102U reference.'
-                                                  if platform == "Illumina" else
-                                                  ' Table S2 supplies the conditional TK102U reference.'))
-        forward = g.product(k + '_pcr_mixed_forward', f.label, K.OLIGO,
-                            state=f.state, chemical_state=f.chemical_state)
-        reverse = g.product(k+'_pcr_mixed_reverse', r.label, K.OLIGO, state=r.state,
-                            chemical_state=r.chemical_state)
-        enzyme = g.product(k+'_pcr_mixed_polymerase', 'Same Platinum Taq polymerase in solution', K.CATALYST)
-        in_buffer = g.product(k+'_pcr_mixed_buffer', 'Same PCR buffer in solution', K.CONDITION)
-        in_nts = g.product(k+'_pcr_mixed_nts', 'Same dNTP supply in solution', K.MOLECULAR)
-        g.react(k+'_pcr_components', 'Show the components still present in one PCR solution',
-                S.GENERIC, ((prepared,R.TEMPLATE),), (template,forward,reverse,enzyme,in_buffer,in_nts),
-                changes_molecule=False, source=pcr_source)
-        if platform == "Illumina":
-            geometry = StrandPCRGeometry(
-                template.state,
-                (PCRStrandContact('TK102U linear product', forward.id,
-                                  first.primer, first.anneal_nt),),
-                'Table S3 supports the local universal-primer contact on the retained '
-                'TK102U linear-copy class. The index-primer reference uses the daughter '
-                'of this copy. Other members and the full output remain unresolved.',
-            )
-        else:
-            geometry = StrandPCRGeometry(
-                template.state,
-                (PCRStrandContact('TK102U linear product', forward.id,
-                                  first.primer, first.anneal_nt),),
-                first.statement,
-            )
-        programme_label = ('2 min at 95 °C; 30 cycles of 15 s at 95 °C and 1 min at 60 °C '
-                           'for TP53 or 63 °C for KRAS/CTNNB1'
-                           if platform == 'Ion' else 'Study-specific Illumina cycling conditions open')
-        programme = g.input(k+'_pcr_programme', programme_label, K.CONDITION, source=pcr_source)
-        reference_duplex = None
-        if platform == "Illumina":
-            daughter = indexed.product("Conditional TK102U Index 1 PCR daughter")
-            reference_duplex = Scene.duplex(
-                [replace(part, top="X" * 24, bottom=None, inferred=True)
-                 if part.is_role_token() else replace(part, inferred=True)
-                 for part in daughter],
-                label="INFERRED — conditional TK102U indexed duplex",
-            )
-        x = g.product(k+'_pcr_out', 'Amplified library mixture before product cleanup',
-                      K.MOLECULAR, state=reference_duplex, inferred=platform == "Illumina")
-        g.react(k+'_pcr', 'Amplify the bead-cleared library with Platinum Taq High Fidelity',
-                S.PCR, ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                        (enzyme,R.CATALYST),(in_buffer,R.CONDITION),(in_nts,R.STRUCTURAL),
-                        (programme,R.CONDITION)), (x,),
-                geometry=geometry, source=pcr_source)
-        if platform == 'Ion':
-            x = o.clean(k + '_purify', x,
-                        'Recover PCR products by AMPure XP or MinElute gel extraction; '
-                        'the selected sample route is unassigned')
-        else:
-            x = o.clean('illumina_purify_first', x,
-                        'Recover the final Illumina PCR products with the first 1× AMPure XP cleanup',
-                        state=x.state)
-            x = o.clean('illumina_purify', x,
-                        'Repeat the 1× AMPure XP cleanup and elute in 20 µL nuclease-free water',
-                        state=x.state)
-        if platform == 'Ion':
-            bead_source = 'Published section 2.4 and Ion PI Template OT2 200 Kit v3 guide MAN0009133 Rev. B.0, chapters 3–4'
-            amplified_beads = o.opaque('ion_emulsion', x,
-                                      'Ion OneTouch emulsion PCR; bead-associated and untemplated classes remain unresolved')
-            enrichment = g.input('ion_es', 'Ion OneTouch ES bead enrichment preparation',
-                                 K.SELECTION, source=bead_source)
-            templated = g.product('ion_enriched_suspension', 'Enriched template-positive Ion Sphere Particle suspension',
-                                  K.LIBRARY)
-            excluded = g.product('ion_enrichment_fractions', 'Particles and solution outside the enriched output',
-                                 K.WASTE)
-            g.react('ion_enrich', 'Enrich template-positive particles after emulsion PCR',
-                    S.SELECTION, ((amplified_beads, R.TEMPLATE), (enrichment, R.SELECTION)),
-                    (templated, excluded), source=bead_source)
-            g.discard(excluded, 'The template-positive particle suspension feeds acquisition.')
-            run_source = 'Published PMC4535617 section 2.4, Sequencing'
-            instrument = g.input('ion_proton', 'Ion Proton sequencer', K.CONDITION,
-                                 source=run_source)
-            chemistry = g.input('ion_sequencing_kit', 'Ion PI Sequencing 200 Kit v2 or v3',
-                                K.CONDITION, source=run_source)
-            loaded = g.product('ion_load_out', 'Enriched particles submitted for Ion Proton sequencing',
-                               K.LIBRARY)
-            g.react('ion_submit', 'Submit the enriched particle suspension for Ion Proton sequencing',
-                    S.GENERIC, ((templated, R.TEMPLATE), (instrument, R.CONDITION),
-                                (chemistry, R.CONDITION)), (loaded,), changes_molecule=False,
-                    source=run_source)
-            g.sequence(loaded, SequencingPlan(acquisition='unspecified',
-                limitation='Source Ion Proton acquisition. Actual cycle and variant allocations remain open.'))
-        else:
-            library = g.product('illumina_load_out', 'Purified human DNA library supplied to MiSeq',
-                                K.LIBRARY, state=x.state, inferred=True)
-            run_source = 'Published PMC4535617 section 2.4, Sequencing'
-            instrument = g.input('illumina_miseq', 'Illumina MiSeq', K.CONDITION,
-                                 source=run_source)
-            g.react('illumina_load', 'Supply the recovered indexed library to MiSeq', S.GENERIC,
-                    ((x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
-                    changes_molecule=False, source=run_source)
-            g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
-                read_uses={'Read 1': 'Group the TK102U reads by molecular barcode and apply the '
-                                      'reported erroneous-tag cutoff before molecule counting.'},
-                limitation='Published MiSeq single-end acquisition. DDBJ DRA002833 links '
-                           'DRR027510, DRR027511, DRR027512 and DRR027513 to the 5, 10, '
-                           '20 and 40 ng Illumina inputs, respectively. DRR027510 stores '
-                           'one variable read per spot, mean 138.98 bases and standard '
-                           'deviation 17.37. The nominal spot description is 150 bases. Technical '
-                           'index acquisition and exact primer placement remain open.'))
-    dna=g.input('ds_dna','Independentsourceheteroduplexdouble-strand-labelvalidationexperiment;notallclinicalinput',K.MOLECULAR,primary=True)
-    x=prepare(g,o,'ds',dna,'Ion')
-    a=g.input('ds_t_pcr_a','SourceT_PCR_A',K.OLIGO,state=Construct([Segment('sourceprimer',ION_A_PRIMER)]))
-    b=g.input('ds_region','SourceDSvalidationregion-specificprimerpool;wholebodiesunassembled',K.OLIGO)
-    x=o.join('ds_replace',(x,a,b),'PlatinumTaqHighFidelitykit/PyrococcusGB-D72°C20or30minreplacement-synthesisexperiment;newstranddiffersfromnativemismatchedpartner')
-    x=o.op('ds_pcr',x,'Source30cyclesPCRwithout10-cyclelinear-amplificationstep;nativeheteroduplexbasesnotcomputationallycorrected','PlatinumTaqHighFidelity')
-    x=o.opaque('ds_finish',x,'Sourcevalidationlibraryphysicalworkup/loadingdetailsnotfullyassignedinselectedDSsection')
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Publishedheteroduplexvalidationsequenced/analyzedusingmoleculartags;completeworkup/rungeometryunassembled.'))
-    g.declare_reviewed_scope(tuple(key for key in (*g.materials, *g.steps)
-                                   if key not in {'ion_es', 'ion_enrich'}),SOURCE)
-    g.declare_reviewed_scope(('ion_es', 'ion_enrich'), bead_source)
-    g.add_source_item(SourceItem('unassembled','Remainingwholeoligos,endgeometry,platform/cleanupallocationandlinkedsourcekitrevisions',LIMIT));return g
+    g = ProtocolGraph(TITLE, authority=SOURCE, representation='published_instance')
+    methods = SUPP + ', Supplementary Methods p. 1'
+    set1 = g.input('set1_digestion', 'Set1 FastDigest digestion: AlwNI and Alw26I in 12 µL 1× FastDigest '
+                   'buffer; 10 min 30 °C, 20 min 37 °C, 10 min 45 °C, 20 min 65 °C', K.CONDITION,
+                   source=methods + '; Table S1 (TK102U and TK103D are Set1 regions)')
+
+    def cleanup(key, x, label, selection, state=None, kind=K.MOLECULAR, source=methods):
+        sel = g.input(key + '_beads', selection, K.SELECTION, source=source)
+        kept = g.product(key + '_kept', label, kind, state=state if state is not None else x.state,
+                         inferred=True, source=source)
+        waste = g.product(key + '_waste', 'Supernatant and wash fractions', K.WASTE, source=source)
+        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (sel, R.SELECTION)), (kept, waste),
+                source=source)
+        g.discard(waste, 'Bead purification; recovery is not quantified.')
+        return kept
+
+    def digest_and_ligate(k, dna, fragment, adapter_scene, adapter_label, ligated, statement, contact):
+        enzymes = g.input(k + '_enzymes', 'FastDigest AlwNI and Alw26I (Set1)', K.CATALYST,
+                          source=methods)
+        cut = g.product(k + '_cut', 'Restriction fragments with cohesive ends', K.MOLECULAR,
+                        state=fragment, inferred=True, source=methods)
+        g.react(k + '_digest', 'Cut the DNA to give the region’s cohesive end', S.DIGESTION,
+                ((dna, R.TEMPLATE), (enzymes, R.CATALYST), (set1, R.CONDITION)), (cut,),
+                source=methods)
+        adapter = g.input(k + '_adapter', adapter_label, K.ADAPTER, state=adapter_scene,
+                          source=SUPP + ', Table S2/S3 (adapter pair printed for this region)')
+        ligase = g.input(k + '_ligase', 'E. coli DNA ligase (60 U)', K.CATALYST, source=methods)
+        conditions = g.input(k + '_ligation_conditions', '24 µL with the digest, 12 nmol NAD and 12 pmol '
+                             'adapters; four cycles of 1 h each at 16 °C, 13 °C and 10 °C',
+                             K.CONDITION, source=methods)
+        out = g.product(k + '_ligated', 'Barcode adapter sealed to the target strand', K.MOLECULAR,
+                        state=ligated, inferred=True, source=methods)
+        geometry = AdapterLigationGeometry.known(
+            'cohesive', fragment, adapter_scene, statement=statement,
+            contact_pairs=((adapter_scene.ligation_ends[0], fragment.ligation_ends[0]),))
+        g.react(k + '_ligate', 'Seal the barcode adapter to the matching restriction end', S.LIGATION,
+                ((cut, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+                 (conditions, R.CONDITION)), (out,), geometry=geometry, source=methods)
+        return cleanup(k + '_ligation_cleanup', out, 'Purify the ligation products on beads',
+                       '1.2× AMPure XP, twice')
+
+    def linear_copy(k, x, primer_label, primer_seq, copy, primer_name):
+        src = methods + ', linear amplification'
+        p = g.input(k + '_region_primer', primer_label, K.OLIGO, state=primer(primer_name, primer_seq),
+                    source=SUPP + ', Tables S2/S3 and Supplementary Methods p. 1')
+        q5 = g.input(k + '_q5', 'Q5 Hot Start High-Fidelity DNA polymerase (0.4 U)', K.CATALYST, source=src)
+        nts = g.input(k + '_linear_dntps', 'dNTPs (0.2 mM)', K.MOLECULAR, source=src)
+        program = g.input(k + '_linear_program', 'Beads resuspended in 20 µL 1× Q5 buffer with 2 µM '
+                          'region-primer mix, then removed; 98 °C 30 s; 10 cycles of 98 °C 10 s, '
+                          '68 °C 10 s, 72 °C 30 s', K.CONDITION, source=src)
+        out = g.product(k + '_linear', 'Linear copies of the barcoded strand', K.MOLECULAR,
+                        state=linear_product_scene(x.state, copy, primer_name), inferred=True, source=src)
+        g.react(k + '_linear_copy', 'Copy the barcoded strand linearly from the region primer',
+                S.EXTENSION, ((x, R.TEMPLATE), (p, R.STRUCTURAL), (q5, R.CATALYST),
+                              (nts, R.NUCLEOTIDES), (program, R.CONDITION)), (out,), source=src)
+        return cleanup(k + '_linear_cleanup', out, 'Purify the linear products on beads',
+                       '1.2× AMPure XP, once')
+
+    def pcr(k, x, forward, reverse, enzyme, program, library, template, statement, src, kind=K.MOLECULAR):
+        f = g.input(k + '_pcr_forward', forward[0], K.OLIGO, state=primer(forward[0], forward[1]), source=src)
+        r = g.input(k + '_pcr_reverse', reverse[0], K.OLIGO, state=primer(reverse[0], reverse[1]), source=src)
+        pol = g.input(k + '_pcr_polymerase', enzyme, K.CATALYST, source=src)
+        nts = g.input(k + '_pcr_dntps', 'dNTPs (0.2 mM)', K.MOLECULAR, source=src)
+        cond = g.input(k + '_pcr_program', program, K.CONDITION, source=src)
+        out = g.product(k + '_amplified', library.name, kind,
+                        state=Scene.duplex(list(library), label=library.name), inferred=True, source=src)
+        g.react(k + '_pcr', 'Amplify the tagged strands into the library', S.PCR,
+                ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (pol, R.CATALYST),
+                 (nts, R.NUCLEOTIDES), (cond, R.CONDITION)), (out,),
+                geometry=PCRGeometry.exact(template, PCRPrimer(forward[0], forward[1], fixed_end(forward[1])),
+                                           PCRPrimer(reverse[0], reverse[1], fixed_end(reverse[1])),
+                                           statement=statement), source=src)
+        return out
+
+    def ion_sequencing(k, x, library, label):
+        run = SOURCE.split(';')[0] + ', Methods 2.4'
+        kit = g.input(k + '_templating', 'Ion PI Template OT2 200 Kit v2 or v3 on the Ion OneTouch '
+                      'Instrument and Ion OneTouch ES (manufacturer protocol)', K.CONDITION, source=run)
+        prepared = g.product(k + '_particles', 'Template-positive Ion Sphere particles', K.MOLECULAR,
+                             state=x.state, inferred=True, source=run)
+        g.react(k + '_template_particles', 'Clone the library onto particles and enrich them',
+                S.GENERIC, ((x, R.TEMPLATE), (kit, R.CONDITION)), (prepared,),
+                changes_molecule=False, source=run)
+        chem = g.input(k + '_proton', 'Ion PI Sequencing 200 Kit v2 or v3 on the Ion Proton; '
+                       'Torrent Suite 4.0 or 4.2', K.CONDITION, source=run)
+        loaded = g.product(k + '_loaded', label, K.LIBRARY, state=x.state, inferred=True, source=run)
+        g.react(k + '_load', 'Sequence the particles on the Ion Proton', S.GENERIC,
+                ((prepared, R.TEMPLATE), (chem, R.CONDITION)), (loaded,), changes_molecule=False,
+                source=run)
+        g.sequence(loaded, SequencingPlan(
+            library=library, primers=(ION_SEQ,), acquired_roles=('Read 1',),
+            read_uses={'Read 1': 'extract_then_include'},
+            limitation='Methods 2.4–2.5: Ion Proton single reads; reads are split by the 5-base '
+                       'individual index, the bases up to the common end are taken as the molecule '
+                       'tag, and the rest is aligned to the target. The read length, the index member '
+                       'per sample and the sequencing primer are not reported; the primer shown is '
+                       'the standard Ion A-adapter primer (inferred).'))
+        return loaded
+
+    # Ion Proton, linear amplification (main route; Fig. 2, TK102U).
+    ion_dna = g.input('ion_dna', 'Genomic DNA (Megapool reference DNA in Fig. 2) or plasma cfDNA',
+                      K.MOLECULAR, primary=True, source=SOURCE.split(';')[0] + ', Methods 2.1 and 2.3')
+    ion_adapter = ion_adapter_scene('ion', '', 'CCCA', 'ionBATad1S00T24 / A11T01')
+    x = digest_and_ligate('ion', ion_dna, tk102u_fragment_scene(), ion_adapter,
+                          'Ion barcode adapter for TK102U (S00T24 + A11T01)', ion_ligated_102u(),
+                          'Alw26I leaves a 5′-TGGG overhang on the TK102U minus strand; the printed '
+                          'A11T01 strand begins with the complementary 5′-CCCA. The digest supplies the '
+                          'genomic 5′ phosphate, so the sense adapter is sealed to the minus strand; '
+                          'no 5′ phosphate is printed on A11T01, so its nick stays open.',
+                          None)
+    x = linear_copy('ion', x, 'trP1PE_TK102U.201Up region primer (2 µM region-primer mix)',
+                    TRP1PE_TK102U, ion_linear_copy_102u(), 'trP1PE_TK102U primer')
+    pcr_src = methods + '; Table S2 universal T_PCR_A and trP1a'
+    x = pcr('ion', x, ('T_PCR_A', T_PCR_A), ('trP1a', TRP1), 'Platinum Taq High Fidelity (0.4 U)',
+            'Beads resuspended in 20 µL 1× High Fidelity PCR buffer, 2 mM MgSO4, 0.5 µM each primer, '
+            'then removed; 95 °C 2 min; 30 cycles of 95 °C 15 s and 60 °C 1 min (TP53)',
+            ion_library_102u(), Construct(list(ion_library_102u()), name='Linear copy, sequencing orientation'),
+            'T_PCR_A primes on the copied A adapter at the 3′ end of the linear copy; trP1a primes on '
+            'the trP1 tail that the region primer added. The Methods name the “PGM/Proton primers '
+            '(Table S2)”; these two are the universal Table S2 oligos for the TP53 regions.', pcr_src)
+    x = cleanup('ion_library_cleanup', x, 'Recover the library',
+                'AMPure XP beads or agarose gel with MinElute extraction (route per sample not reported)')
+    ion_sequencing('ion', x, ion_library_102u(), 'Ion TK102U library on the Ion Proton')
+
+    # Double-strand labelling (Ion; Fig. 4 DS, TK103D).
+    ds_methods = SUPP + ', Supplementary Methods p. 2 (double strand labeling)'
+    ds_dna = g.input('ds_dna', 'Megapool genomic DNA (Fig. 4 and Fig. S6)', K.MOLECULAR,
+                     primary=True, source=SOURCE.split(';')[0] + ', Fig. 4 legend; ' + ds_methods)
+    ds_adapter = ion_adapter_scene('ds', 'GAA', '', 'ionBATad1S01T24 / A00T01')
+    x = digest_and_ligate('ds', ds_dna, tk103d_fragment_scene(), ds_adapter,
+                          'Ion barcode adapter for TK103D (S01T24 + A00T01)', ds_ligated_103d(),
+                          'AlwNI leaves a 3′-TTC overhang on the TK103D minus strand; the printed S01T24 '
+                          'sense strand ends in the complementary 3′-GAA and is sealed to the plus-strand '
+                          '5′ phosphate. A00T01 has no printed 5′ phosphate, so its nick stays open.',
+                          None)
+    pt = g.input('ds_platinum', 'Platinum Taq DNA Polymerase High Fidelity kit (Taq and Pyrococcus GB-D '
+                 'polymerases)', K.CATALYST, source=ds_methods)
+    ds_nts = g.input('ds_dntps', 'dNTPs from the Platinum Taq High Fidelity PCR solution', K.MOLECULAR,
+                     source=ds_methods)
+    ds_hold = g.input('ds_replacement_program', 'Purified ligation products in 20 µL Platinum Taq High '
+                      'Fidelity PCR solution (primers already present); 72 °C for 20 or 30 min',
+                      K.CONDITION, source=ds_methods)
+    replaced = g.product('ds_replaced', 'Both strands carry the same tag', K.MOLECULAR,
+                         state=ds_ligated_103d(extended=True), inferred=True, source=ds_methods)
+    g.react('ds_replacement', 'Copy the adapter onto the partner strand by strand displacement',
+            S.EXTENSION, ((x, R.TEMPLATE), (pt, R.CATALYST), (ds_nts, R.NUCLEOTIDES),
+                          (ds_hold, R.CONDITION)), (replaced,), source=ds_methods)
+    x = pcr('ds', replaced, ('T_PCR_A', T_PCR_A), ('trP1PE_TK103D.301Dp region primer', TRP1PE_TK103D),
+            'Same Platinum Taq High Fidelity enzymes in the tube',
+            '0.5 µM T_PCR_A and 0.5 µM region-primer mix; 30 cycles of 95 °C 15 s and 60 °C 1 min '
+            '(no linear amplification)', ds_library_103d(),
+            Construct(list(ds_library_103d()), name='Double-strand-labelled TK103D template'),
+            'T_PCR_A primes on the copied A adapter at the 3′ end of the extended minus strand; the '
+            'region primer primes on the plus strand and copies through the sealed adapter. Both '
+            'original strands therefore give products with the same N12 tag.', ds_methods)
+    x = cleanup('ds_library_cleanup', x, 'Recover the library',
+                'AMPure XP beads or agarose gel with MinElute extraction (Methods 2.3; route not reported)',
+                source=SOURCE.split(';')[0] + ', Methods 2.3')
+    ion_sequencing('ds', x, ds_library_103d(), 'Double-strand-labelled TK103D library on the Ion Proton')
+
+    # Illumina MiSeq (Fig. 3, Fig. S5; TK102U).
+    ilm_src = methods + ' and p. 2; Table S3'
+    ilm_dna = g.input('illumina_dna', 'Genomic DNA (Fig. 3 and Fig. S5, TK102U)', K.MOLECULAR,
+                      primary=True, source=SOURCE.split(';')[0] + ', Results 3.3')
+    x = digest_and_ligate('illumina', ilm_dna, tk102u_fragment_scene(), illumina_adapter_scene(),
+                          'Illumina barcode adapter for TK102U (ILMadS00 + ILMadA11)',
+                          illumina_ligated_102u(),
+                          'Alw26I leaves a 5′-TGGG overhang on the TK102U minus strand; the printed '
+                          'ILMadA11 begins with the complementary 5′-CCCA. ILMadS00 is sealed to the '
+                          'minus strand; no 5′ phosphate is printed on ILMadA11.', None)
+    x = linear_copy('illumina', x, 'ILMGSP_TK102Up region primer', ILMGSP_TK102UP,
+                    illumina_linear_copy_102u(), 'ILMGSP_TK102Up primer')
+    x = pcr('illumina', x, ('ILMPCR1', ILMPCR1), ('ILMPCRidx1 (one of four indexed primers)', ILMPCRIDX1),
+            'Platinum Taq High Fidelity',
+            'Same PCR as the Ion route, with ILMPCR1 and one indexed primer per sample',
+            illumina_library_102u(),
+            Construct(list(illumina_library_102u()), name='Linear copy, sequencing orientation'),
+            'ILMPCR1 primes on the copied Read 1 arm of ILMadS00 and adds P5; ILMPCRidx1 primes on '
+            'the Read 2 tail that the region primer added and adds the six-base index and P7.', ilm_src)
+    x = cleanup('illumina_library_cleanup', x, 'Purify the indexed library on beads',
+                '1.0× AMPure XP, twice; eluted in 20 µL nuclease-free water', source=ilm_src)
+    miseq = g.input('miseq', 'Illumina MiSeq (manufacturer protocol); single-end FASTQ', K.CONDITION,
+                    source=SOURCE.split(';')[0] + ', Methods 2.4')
+    loaded = g.product('illumina_loaded', 'Illumina TK102U library on the MiSeq', K.LIBRARY,
+                       state=x.state, inferred=True, source=SOURCE.split(';')[0] + ', Methods 2.4')
+    g.react('illumina_load', 'Sequence the library on the MiSeq', S.GENERIC,
+            ((x, R.TEMPLATE), (miseq, R.CONDITION)), (loaded,), changes_molecule=False,
+            source=SOURCE.split(';')[0] + ', Methods 2.4')
+    g.sequence(loaded, SequencingPlan(
+        library=illumina_library_102u(), primers=(sp.TRUSEQ['R1'],), acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'extract_then_include'},
+        limitation='Methods 2.4: MiSeq single-end reads. Read 1 starts with AGCTA, then the 15-base '
+                   'molecule tag and the common end before the TK102U minus strand. DDBJ run DRR027510 '
+                   'stores variable-length reads, mean 138.98 bases. An index read and the '
+                   'index member per sample are not reported; TruSeq Read 1 is inferred from the '
+                   'printed Read 1 arm.'))
+
+    g.declare_reviewed_scope(tuple(k for k in (*g.materials, *g.steps)
+                                   if not k.startswith('ds_') or k == 'ds_dna'), SOURCE)
+    g.declare_reviewed_scope(tuple(k for k in (*g.materials, *g.steps)
+                                   if k.startswith('ds_') and k != 'ds_dna'), ds_methods)
+    g.add_source_item(SourceItem(
+        'platform_routes', 'Ion, double-strand-labelling and Illumina preparations',
+        'Supplementary Methods pp. 1–2 and Tables S1–S3 define the three routes; Methods 2.4 the '
+        'two instruments. Reviewed 2026-12-21 for every printed oligo, the restriction ends at the '
+        'Table S1 coordinates and the PCR primer pairs.'))
+    g.cover_source_item(SourceCoverage('platform_routes', 'modelled', target='ion_loaded'))
+    g.add_source_item(SourceItem(
+        'heteroduplex_validation', 'Heteroduplex model experiment for double-strand labelling',
+        'Supplementary Methods p. 2, Fig. S1 and Table S4: mixed and re-annealed PCR fragments '
+        'from Megapool and MIA PaCa-2 go through the same digestion, ligation and replacement '
+        'synthesis. The input differs; the library chemistry is the DS route shown.'))
+    g.cover_source_item(SourceCoverage('heteroduplex_validation', 'modelled', target='ds_replacement'))
+    g.annotate(SourceDiscrepancy(
+        'ds_dna', 'MIA PaCa-2 TP53 mutation named R280W and R248W',
+        (SourceClaim('Article Methods 2.1 and Supplementary Fig. S1 legend',
+                     'MIA PaCa-2 has an R280W mutation; the heteroduplex mix uses the R280W mutant'),
+         SourceClaim('Supplementary Fig. S3 legend and Table S4',
+                     'MIA PaCa-2 carries TP53 R248W; Table S4 counts the R248W position')),
+        'The page does not draw the heteroduplex input; the DS library chemistry is unaffected.',
+        'Both statements are in the published article and its supplement.',
+        'Which codon the heteroduplex validation scored cannot be settled from these sources; '
+        'Table S4 reports R248W counts. The mixing ratio is also printed as 100:1 (Supplementary '
+        'Methods p. 2, Fig. S1) and 99:1 (Table S4 note).'))
+    return g
+
+
+ION_SEQ = sp.custom('Read 1', 'Ion A-adapter sequencing primer (standard, inferred)',
+                    ION_A[:-4], 'Standard Ion Torrent A-adapter sequencing primer; '
+                    'drawn under the 2026-12-20 vendor-chemistry rule', min_anneal=len(ION_A) - 4)
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel, panel
+    from protocol_views import SequencingReadout, assemble_page
+
+    g = protocol_graph()
+    complete = ' data-protocol-complete="true"' if g.publishable else ''
+    return assemble_page(g, [
+        head(TITLE), '<main class="wrap"' + complete + '><h1>' + TITLE + '</h1>',
+        '<p>NOIR sequencing labels each target DNA molecule with a random tag. Restriction enzymes '
+        'cut next to the target region, and an adapter carrying the tag is joined to the cohesive '
+        'end. A region-specific primer then copies the tagged strand ten times before PCR, so an '
+        'early PCR error is not copied into a whole read family. Reads with the same tag are '
+        'combined into a consensus. The paper’s main route sequences these libraries on the Ion '
+        'Proton; it also makes double-strand-labelled Ion libraries and Illumina MiSeq libraries. '
+        '<a href="#sequencing-readout">Jump to the sequencing readout</a>.</p>',
+        '<p>In the double-strand-labelled route the linear copying is skipped. A strand-displacing '
+        'polymerase extends the partner strand from the open nick through the adapter, so both '
+        'strands of the molecule carry the same tag before PCR; the paper validated this with a '
+        'heteroduplex model experiment, and the regions it reports for this route exclude TK102U. '
+        'The Illumina adapter carries a 15-base tag in which each position lacks one base, so a '
+        'read error that produces the missing base is detected.</p>',
+        '<p><a href="https://doi.org/10.1093/dnares/dsv010">Kukita et al., DNA Research (2015)</a> · '
+        '<a href="' + NOTES + '">Research notes and source evidence</a></p>',
+        info('INFERRED — every adapter and primer is printed in Supplementary Tables S2 and S3. The '
+             'genomic bases are hg19 at the Table S1 coordinates; the restriction ends are computed '
+             'from them and checked against the printed adapter ends. The Ion and Illumina sequencing '
+             'primers are standard vendor primers, and the T24, ILMPCRidx1 and region choices are '
+             'examples: the paper does not say which index each sample used.'),
+        AnnotationSlot.INTRO,
+        '<h2>Ion Proton library with linear copying (TK102U)</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'ion_loaded')),
+        '<h2>Double-strand-labelled Ion library (TK103D)</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'ds_loaded')),
+        '<h2>Illumina MiSeq library (TK102U)</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'illumina_loaded')),
+        '<section id="sequencing-readout" class="sequencing-run"><h2>Sequencing readout</h2>',
+        '<p>Each read starts in the adapter, passes the sample index (Ion) and the molecule tag, '
+        'crosses the restriction junction and continues into the target strand. Reads are grouped '
+        'by tag; tags with too few reads are removed as errors, and each remaining family gives one '
+        'consensus molecule.</p>',
+        '<h3>Ion Proton (linear-copy route)</h3>',
+        SequencingReadout('ion_loaded', caption='INFERRED — Ion TK102U library').render_library(g),
+        '<h3>Ion Proton (double-strand labelling)</h3>',
+        SequencingReadout('ds_loaded', caption='INFERRED — Ion TK103D library').render_library(g),
+        '<h3>Illumina MiSeq</h3>',
+        SequencingReadout('illumina_loaded',
+                          caption='INFERRED — Illumina TK102U library').render_library(g),
+        '</section>',
+        '<details><summary>Printed adapter and primer orders</summary>',
+        panel(ion_adapter_scene('ion', '', 'CCCA', 'ionBATad1S00T24 / A11T01').rows(),
+              caption='Ion TK102U adapter pair (Table S2); the antisense strand has filler '
+                      'bases instead of the index'),
+        panel(illumina_adapter_scene().rows(), caption='Illumina TK102U adapter pair (Table S3)'),
+        info('Region primers: trP1PE_TK102U.201Up ' + TRP1PE_TK102U + '; trP1PE_TK103D.301Dp '
+             + TRP1PE_TK103D + '; ILMGSP_TK102Up ' + ILMGSP_TK102UP + '. PCR primers: T_PCR_A '
+             + T_PCR_A + '; trP1a ' + TRP1 + '; ILMPCR1 ' + ILMPCR1 + '; ILMPCRidx1 ' + ILMPCRIDX1
+             + ' (idx2–4 differ only in the six-base index). Several Table S2 sense adapters carry a '
+               '5′ biotin “for other experiments”; T24 has none.'),
+        '</details>',
+        '</main>',
+    ])
+
 
 def selftest():
-    from checks import Check
-    c=Check();g=protocol_graph();ion=BarcodeClass('Ion','N'*12);ill=BarcodeClass('Illumina',PATTERN)
-    c('Platformmolecularbarcodewidthsremain12and15',(len(ion.pattern),len(ill.pattern)),(12,15))
-    c.raises('CannotreinterpretIlluminaasfreeN12',lambda:BarcodeClass('Illumina','N'*12))
-    c('Copiesretaintheoriginaltagidentity',ion.copied()[:2],('Ion','N'*12))
-    c('Linear extension uses the template from the bead-free solution',
-      (g.steps['ion_linear'].inputs[0].material,
-       g.steps['ion_linear_components'].inputs[0].material),
-      ('ion_linear_template', 'ion_bead_remove_kept'))
-    c('PCRonlyafterpostlinearphysicalpurification',g.steps['ion_pcr_mix'].inputs[0].material,'ion_linear_clean_kept')
-    c('DSreplacementdoesnotrunthroughlinear10cycles','ds_linear' in g.steps,False)
-    c('IonandIlluminaoriginaltemplatesindependent',g.steps['ion_digest'].inputs[0].material!=g.steps['illumina_digest'].inputs[0].material,True)
-    reference = Construct(g.materials['illumina_load_out'].state.strands['top'].segs)
-    barcode, = sp.feature_spans(reference, (sp.TRUSEQ['R1'],), {'Read 1': len('AGCTA') + len(PATTERN)})
-    c('Compatible Read 1 reaches the molecular barcode after the five fixed bases',
-      (barcode.feature.id, barcode.cycle_start, barcode.cycle_end),
-      (BarcodeClass('Illumina', PATTERN).semantic.id, 6, 20))
-    src=Source(sources_root()/'noir-sequencing__10.1093+dnares+dsv010'/'dnares_dsv010_supp_supp_dsv010_dsv010supp.pdf.txt','PublishedSI TableS3ILMadS00andmolecularbarcodefootnote')
-    if have(c,src,label='Sourceplatformbarcodetranscription'):
-        t=src.path.read_text();c('WholeILMadS00sourcebodyretained',''.join(s.top for s in ill_adapter().segments) in t,True)
-        c('Sourceexplicitlydeclares15basedegeneratemoleculartag','"'+PATTERN+'" sequence is molecular barcode.' in t,True)
-        first = ion_tk102u_copying_reference()
-        sense = complement_segments(first.template.segments[2:])
-        c("Table S2 prints the full T01 sense-adapter body",
-          "biotin-" + "".join(part.top for part in sense).upper() in t, True)
-        c("Table S2 prints the selected Ion TK102U region primer",
-          first.template.segments[0].top in t, True)
-    c('Incompletegeometrynopromotion',g.publishable,False);c.report()
+    from checks import Check, Source, have
+    from storage import sources_root
+    c = Check()
+    g = protocol_graph()
+    c('Publication gate accounts for every source item', g.publication_problems(), [])
+    c('Three sequencing endpoints', sorted(g.sequencing), ['ds_loaded', 'illumina_loaded', 'ion_loaded'])
+    c('DS route skips linear copying', 'ds_linear_copy' in g.steps, False)
+    c('Ion PCR uses the bead-purified linear products',
+      g.steps['ion_pcr'].inputs[0].material, 'ion_linear_cleanup_kept')
+    c('Molecule tags keep their platform widths',
+      tuple(len(p.top) for c in (ion_library_102u(), illumina_library_102u())
+            for p in c.segments if p.feature in (ION_TAG, ILM_TAG_FEATURE)), (12, 15))
+    lib = illumina_library_102u()
+    tag, = [s for s in sp.feature_spans(lib, (sp.TRUSEQ['R1'],), {'Read 1': 40})
+            if s.feature.role == 'umi']
+    c('Illumina Read 1 reaches the tag after AGCTA', (tag.cycle_start, tag.cycle_end), (6, 20))
+    ion = ion_library_102u()
+    spans = sp.feature_spans(ion, (ION_SEQ,), {'Read 1': 40})
+    c('Ion read: key TCAG, then index (5–9) and N12 tag (10–21)',
+      [(s.feature.role, s.cycle_start, s.cycle_end) for s in spans],
+      [('sample_index', 5, 9), ('umi', 10, 21)])
+    src = Source(sources_root() / HERE.parent.name / 'dnares_dsv010_supp_supp_dsv010_dsv010supp.pdf.txt',
+                 'Published supplement Tables S2/S3')
+    if have(c, src, label='Printed oligo transcription'):
+        text = ''.join(src.path.read_text().split())
+        for name, seq in PRINTED.items():
+            c('Table S2/S3 prints ' + name, seq in text, True)
+        c('Table S3 calls BDHVBDHVBDHVBDH the molecular barcode',
+          '"BDHVBDHVBDHVBDH"sequenceismolecularbarcode' in text, True)
+    c('Finished page carries the completion marker', 'data-protocol-complete="true"' in render_page(), True)
+    c.report(exit_on_fail=True)
+
+
+if __name__ == '__main__':
+    selftest()

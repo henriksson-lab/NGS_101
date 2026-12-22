@@ -29,7 +29,7 @@ def render() -> str:
         '<h2 id="sequencing-readout">Sequencing readout</h2>',
         sp.read_spec_table(M.READ_SPECS, M.READ_LIMIT),
         panel(duplex_rows(library, label="library", unpaired=unpaired),
-              caption="Conditional native PCR daughter. The Read 1 side depends on the RT2 orientation."),
+              caption="INFERRED — native PCR daughter. The Read 1 side follows RT2 read from the reversed Table S7 string."),
         f'<div class="caveat">{M.CAVEAT}</div>',
         AnnotationSlot.SEQUENCING,
         '<h2>How the transcript tag acquires its identifiers</h2>',

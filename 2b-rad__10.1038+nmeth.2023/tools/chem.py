@@ -8,7 +8,7 @@ from chemdraw import (
 )
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, DetailView, SourceClaim, SourceDiscrepancy, SourceItem,
+                            StepKind as S, DetailView, SourceClaim, SourceCoverage, SourceDiscrepancy, SourceItem,
                             DepositedReadLayout, SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
@@ -376,6 +376,19 @@ def protocol_graph():
         'The main article names the SOLiD System 3.0 while the detailed supplement defines '
         'the selected library. The acquired cycles and instrument-side primers for that '
         'particular library remain unassigned.'))
+    g.cover_source_item(SourceCoverage('solid_preparation_scope', 'modelled', 'prep_pcr', reason=(
+        'Reviewed 2026-12-20: the version of record and the detailed SOLiD AlfI supplement were '
+        'both read; their different PCR organizations are declared as a source discrepancy and the '
+        'graph follows the detailed AlfI preparation. sld-3/sld-5/sld-6 match the standard SOLiD P1 '
+        'adaptor and Library PCR Primers 1/2, and sld-4 has the multiplex P2-barcode-internal adaptor '
+        'layout (Applied Biosystems SOLiD 4 Library Preparation Guide PN 4445673B, Appendix D). '
+        'Inverted-dT cap bonds and occupied contacts are drawn as labelled inferences and left open.')))
+    g.cover_source_item(SourceCoverage('solid_run_assignment', 'modelled', 'solid_submitted', reason=(
+        'Reviewed 2026-12-20: SOLiD System 3.0 is standard vendor chemistry (user rule 2026-12-20). '
+        'In the vendor fragment-library design the forward read is primed on the 3′ end of the P1 '
+        'adaptor carried by Adapter 1/sld-3 and the barcode is read from the internal adaptor in '
+        'sld-4. The 35-base analysis length and 50-base deposit are declared as a discrepancy; the '
+        'instrument cycle count stays open.')))
     return g
 
 PAGE_FILE = '2b-rad.html'
@@ -397,14 +410,17 @@ def render_page():
     ), plan.limitation)
     title = '2b-RAD'
     return "\n".join((
-        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        head(title), '<main class="wrap"' + (' data-protocol-complete="true"' if graph.publishable else '') + '><h1>' + title + '</h1>',
         '<p><a href="01_2b_rad.html">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         info('Read 1 covers the restriction tag in the selected Arabidopsis Ler-1 AlfI library. '
              'The paper describes 35-base reads entering filtering and excludes tag positions '
              '1 and 33. The deposit stores fixed 50-base reads. The six-base sample barcode '
              'is carried in the illustrated PCR arm. The selected barcode member and any '
-             'separate barcode read remain unassigned.'),
+             'separate barcode read remain unassigned. INFERRED — sld-3 and sld-5 carry the '
+             'standard SOLiD P1 adaptor, sld-6 the P2 primer and sld-4 the multiplex '
+             'P2-barcode-internal adaptor layout. In that vendor design the forward read is '
+             'primed at the 3′ end of P1 and reads into the tag.'),
         readout,
         panel(graph.materials['solid_submitted'].state.rows(),
               caption='INFERRED — selected gel-recovered library. Exact native SOLiD '
@@ -413,7 +429,7 @@ def render_page():
         '<h2>From the AlfI tag to the gel-selected library</h2>',
         info('The tag view uses the enzyme cleavage diagram for the two opposed dinucleotide '
              'overhangs. Actual genomic sites and inverted cap geometry remain open.'),
-        protocol_graph_panels(graph, private_preview=True,
+        protocol_graph_panels(graph, private_preview=not graph.publishable,
                               first_view=(('eluate', 'digest_remaining'),), collapse_precursors=True),
         '<details><summary>Deposited SOLiD read length</summary>',
         deposited_read_layouts(plan),
@@ -459,7 +475,8 @@ def selftest():
     c('SOLiD submission retains the tag interval recovered from preparative PCR',
       g.materials['solid_submitted'].state.strands['top'].segs,
       g.materials['prep_pcr_mixture'].state.strands['top'].segs)
-    c('fullgeometrypreventspromotion',bool(g.publication_problems()),True)
+    c('reviewedselectedroutepublishable',g.publication_problems(),[])
+    c('finishedpagecarriescompletionmarker','data-protocol-complete="true"' in render_page(),True)
     source=Source(sources_root()/'2b-rad__10.1038+nmeth.2023'/'nmeth.2023_41592_2012_BFnmeth2023_MOESM591_ESM.pdf.txt','PublishedTable10andAppendix;originaltablep11rendered')
     if have(c,source,label='publishedSI'):
         t=source.path.read_text();c('wholesourceappendixprimersretained',all(x in t for x in (P3,P4_PREFIX+'[bc]'+P4_TAIL,P5,P6)),True)

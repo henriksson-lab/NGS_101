@@ -6,9 +6,9 @@ import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Highlight, Disposition, Terminal)
 
 TITLE = "Human NET-seq — nascent RNA 3′ ends"
@@ -18,10 +18,9 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.03.010"
           '<a href="https://doi.org/10.1002/0471142727.mb0414s98">inherited 2012 procedure</a>; '
           '<a href="https://doi.org/10.1038/nprot.2016.047">2016 successor protocol</a>.')
 SUMMARY = ("Ligate a pre-adenylated, six-base-barcoded DNA linker to nascent RNA 3′ ends, fragment and select the linked RNA, reverse-transcribe, circularize the cDNA, deplete abundant mature-RNA products, and amplify for single-read sequencing.")
-CAVEAT = ("The selected 2015 implementation prints its N6 linker, modified RT primer and custom read primer. "
-          "The reverse-primer footprint is an inferred compatibility check on the 2015 circle. The ordered outer PCR arm and selected sample index remain unassigned model data; no exact commercial cap is supplied. "
-          "The separate 2015 Table S1 depletion-probe original is still route-blocked. The twenty probes in the 2016 successor "
-          "are not substituted for the nineteen targets in the 2015 experiment. Variable biological regions have no fixed example length. Possible primer-carryover products are represented by roles; their exact 2015 structure and residual abundance are unassigned.")
+CAVEAT = ("The inherited PCR procedure supports the inferred oMHL-family forward arm and oNTI231 reverse arm. "
+          "The original experiment’s exact forward primer, sequencer index acquisition and selected index remain open. "
+          "The 2015 Methods describes nineteen mature RNA targets. Table S1 lists twenty probe orders.")
 READ_LENGTHS = {"Read 1": 75}
 ACQUIRED_ROLES = ("Read 1",)
 READ_SPECS = (sp.read_spec("Read 1", 75, "N6 molecular barcode, then nascent-RNA-end cDNA", "include"),
@@ -37,6 +36,41 @@ RT_PRIMER_WRITTEN = ("/5Phos/" + RT_PRIMER_5 + "/iSp18/" + RT_PRIMER_MID
 REVERSE_PCR = "CAAGCAGAAGACGGCATACGA"
 SEQUENCING = "TCCGACGATCATTGATGGTGCCTACAG"
 MOLECULAR_BARCODE = feature("molecular_barcode", "umi", "random")
+FORWARD_PREFIX = "AATGATACGGCGACCACCGAGATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
+FORWARD_FOOT = "TCCGACGATCATTGATGG"
+PCR_SOURCE = ("Mayer et al. 2015, Extended Experimental Procedures; inherited "
+              "Churchman and Weissman 2012, Table 4.14.1 and PCR amplification steps.")
+FORWARD_PRIMER = Construct([
+    Segment("oMHL-family 5′ adapter arm", FORWARD_PREFIX, "p5", inferred=True),
+    Segment("Sample index", "N" * 6, "cbc", placeholder=True, inferred=True,
+            feature=feature("sample_index_region", "sample_index", "fixed",
+                            note="Six bases in the inherited primer family. The 2015 selected index is open.")),
+    Segment("oMHL 3′ PCR footprint", FORWARD_FOOT, "r1", inferred=True),
+], name="Inferred oMHL-family indexed forward primer")
+REVERSE_PRIMER = Construct([Segment("Reverse PCR primer", REVERSE_PCR, inferred=True)], name="oNTI231")
+DEPLETION_SOURCE = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415002639-mmc1.pdf"
+DEPLETION_OLIGOS = (
+    ("RNVU1-1", "CAGGGGAAAGCGCGAACGCAGTCCCCCACTACC"),
+    ("RNVU1-7", "CAGGGGAAAGCGCGGACGCAGTCCCCCACT"),
+    ("RNU2-1", "TGCACCGTTCCTGGAGGTACTGCAATACCAGGTCGATG"),
+    ("RNU4-1", "GCCTACAGCAGTCTCCGTAGAGACTGTCAAAAATTGCCA"),
+    ("RNU5B-1", "AGCCTTGTCGGAACAAGGCCTCAAAAAATTAGCTTAAGAC"),
+    ("RNU5E-1", "AGCCTTGCCAAAGCAAGGCCTCAAAAAATTGGGTTAAG"),
+    ("SNORD3D", "CCACTCAGACCGCGTTCTCTCCCTCTCACTCCCCAA"),
+    ("SNORD12B", "CAGACAGAAACTGGCTTAGAAAAGTTAGATCAACATAGTCGATC"),
+    ("SNORD12C", "CTAACTGGCAAAATATAAGACGTCAGCATTGTCGATCTGATG"),
+    ("SNORD27", "CTCAGTAGTAAGATGACATCACTTGAAAGTTCAGCCATATGC"),
+    ("SNORD29", "CTCAGGTGTTCATGTATTTTCACTGTCGGTCATAGTGAGC"),
+    ("SNORD31", "TACCTTTCAGTCACACATTGATCAGACTGGGGCGGTAT"),
+    ("SNORD80", "CATCAGATAGGAGCGAAAGACTTAATATTGCTCATCAGCG"),
+    ("SNORD81", "TTGTCATCAAGTAATCAGTGAGAGAGTTCAAGTTGG"),
+    ("SNORD118", "GGAGCAATCAGGGTGTTGCAAGACCTGATTACGCAGAG"),
+    ("RNA5S1", "CACCCGGTATTCCCAGGCGGTCTCCCATCCAAGTAC"),
+    ("RNA5-8S5", "AGCGACGCTCAGACAGGCGTAGCCCCGGGAGG"),
+    ("RNA28S5", "ACAAACCCTTGTGTCGAGGGCTGACTTTCAATAGATCGCA"),
+    ("MT-TM", "GTACGGGAAGGGTATAACCAACATTTTCGGGGTATGGG"),
+    ("MT-TV", "TGGTCAGAGCGGTCAAGTTAAGTTGAAATCTCCTAAGTG"),
+)
 
 def circular_cdna():
     linear = Construct([
@@ -53,23 +87,53 @@ def circular_cdna():
 
 CIRCLE = circular_cdna()
 
+
+def pcr_copying_reference():
+    """Derive the two copy directions across the closed cDNA and its first daughter."""
+    rt5, _, _, _, read_site, barcode, insert = CIRCLE.linear.segments
+    reverse_site = revcomp(REVERSE_PCR)
+    if not rt5.top.endswith(reverse_site):
+        raise ValueError("The reverse primer footprint must end at the RT spacer")
+    closure_bases = Segment("RT bases copied across the circle closure",
+                            rt5.top[:-len(reverse_site)])
+    window = Construct([read_site, barcode, insert, closure_bases,
+                        Segment("oNTI231 site", reverse_site)],
+                       name="Closed template segment from the spacer to the reverse-primer site")
+    reverse_copy = PrimerExtension(
+        window, REVERSE_PRIMER, len(REVERSE_PCR),
+        "oNTI231 copies across the circle closure, retaining RT-derived ATC, the insert, "
+        "the six-base barcode and the custom sequencing-primer interval. The shown copied "
+        "interval ends at the proximal spacer.",
+    )
+    forward_copy = PrimerExtension(
+        reverse_copy.product("oNTI231 daughter"), FORWARD_PRIMER, len(FORWARD_FOOT),
+        "The indexed forward primer can bind the oLSC006-derived site after the first "
+        "copy creates its complement.",
+    )
+    return reverse_copy, forward_copy
+
+
 def final_library() -> tuple[Construct, tuple]:
+    tail = revcomp(REVERSE_PCR)
     lib = Construct([
-        role("unassigned outer PCR cap/index region", molecular_feature=feature("sample_index_region", "sample_index", "unknown", note="selected ordered arm and index boundary unassigned")),
+        *FORWARD_PRIMER.segments[:2],
         Segment("custom sequencing-primer site", SEQUENCING, "r1"),
         Segment("six-base molecular barcode", "N" * 6, "umi", placeholder=True,
                 feature=MOLECULAR_BARCODE),
         role("variable nascent-RNA-end cDNA"),
-        Segment("retained RT-primer circle-junction tract", RT_PRIMER_5[:RT_PRIMER_5.index(revcomp(REVERSE_PCR))]),
-        Segment("reverse-primer complement", revcomp(REVERSE_PCR), "p7"),
+        Segment("retained RT-primer circle-junction tract", RT_PRIMER_5[:-len(tail)]),
+        Segment("reverse-primer complement", tail, "p7", inferred=True),
     ], name="human NET-seq library")
+    _, forward_copy = pcr_copying_reference()
+    if lib.top().upper() != forward_copy.product().top().upper():
+        raise ValueError("Both inferred PCR copies must account for the final library")
     primer = sp.custom("Read 1", "oLSC006", SEQUENCING, "Mayer 2015 Extended Experimental Procedures, oLSC006")
     problems = sp.verify(lib, (primer,), required_roles=("Read 1",))
     if problems: raise ValueError("invalid human NET-seq endpoint: " + "; ".join(problems))
     return lib, (primer,)
 
 FINAL_LIBRARY, SEQ_PRIMERS = final_library()
-FINAL_CAPTION = ("The custom primer reads the six-base molecular barcode first, followed immediately by cDNA copied from the nascent RNA 3′ end.")
+FINAL_CAPTION = "INFERRED — library ends from the inherited oNTI231 and oMHL primer families"
 SEQUENCING_INTRO = ("oLSC006 is the published custom sequencing primer. The run is single-read; its first genomic base marks the engaged polymerase.")
 
 def linker_state():
@@ -194,12 +258,15 @@ def protocol_graph():
                                 MaterialKind.MOLECULAR,state=circle.state)
     circle_remainder=graph.product("circle_stock_remainder", "Possible untransferred circularization stock",
                                    MaterialKind.MOLECULAR,state=circle.state)
-    graph.react("allocate_depletion","Withdraw 5 µL of the circularization reaction per depletion",
+    graph.react("allocate_depletion","Select a circular cDNA aliquot for depletion",
                 StepKind.SPLIT,((circle,InputRole.TEMPLATE),),(circle_aliquot,circle_remainder))
     graph.mark_terminal(Terminal(circle_remainder.id,Disposition.UNRESOLVED,
                                  "Total stock volume and fate of any remaining stock are unassigned."))
-    depletion=graph.input("depletion_oligos","Biotinylated oligos for the 3′ ends of 19 abundant mature RNAs (Table S1 remains inaccessible)",
-                          MaterialKind.OLIGO)
+    probe_pool = Scene()
+    for target, sequence in DEPLETION_OLIGOS:
+        probe_pool.strand(target,[Segment(target,sequence)],mod5="biotin-TEG")
+    depletion=graph.input("depletion_oligos","Table S1 pool of 5′ biotin-TEG mature-RNA depletion probes",
+                          MaterialKind.OLIGO,state=probe_pool,source=DEPLETION_SOURCE)
     hybridization=graph.input("depletion_hybridization","2x SSC (1 ul 20x in 10 ul); 99 C 90 s, ramp 0.1 C/s to 37 C, 15 min at 37 C",
                               MaterialKind.CONDITION)
     hybrids=graph.product("depletion_hybrids","Mixture of probe-hybridized and unbound cDNA circles",
@@ -214,8 +281,11 @@ def protocol_graph():
                               MaterialKind.MOLECULAR,state=hybrids.state)
     abundant=graph.product("abundant_cdna","bead-bound probe-hybridized abundant mature-RNA cDNAs",
                            MaterialKind.WASTE)
-    graph.react("deplete","Capture probe-bound circles for 15 min at 37°C and transfer supernatant",
-                StepKind.AFFINITY_CAPTURE,((hybrids,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+    capture_conditions = graph.input("depletion_capture_conditions", "15 minutes at 37 °C and 1000 rpm",
+                                     MaterialKind.CONDITION)
+    graph.react("deplete","Capture probe-bound circles and retain the supernatant",
+                StepKind.AFFINITY_CAPTURE,((hybrids,InputRole.TEMPLATE),(beads,InputRole.SELECTION),
+                                           (capture_conditions,InputRole.CONDITION)),
                 (supernatant,abundant))
     graph.discard(abundant,"Probe-hybridized material remains with the beads on the magnet. Recovery is unquantified.")
     isopropanol=graph.input("depletion_isopropanol","Isopropanol for the transferred supernatant",
@@ -228,12 +298,10 @@ def protocol_graph():
                 StepKind.CLEANUP,((supernatant,InputRole.TEMPLATE),(isopropanol,InputRole.SELECTION)),
                 (depleted,precipitation_waste))
     graph.discard(precipitation_waste,"The supernatant is removed during cDNA recovery. Carryover is unassigned.")
-    forward=graph.input("index_forward","index-forward PCR strand — actual 2015 ordered member unassigned",
-                        MaterialKind.OLIGO, source=SOURCE+" (ordered strand unassigned in this model)")
+    forward=graph.input("index_forward","Inferred oMHL-family indexed PCR primer",
+                        MaterialKind.OLIGO, state=FORWARD_PRIMER, inferred=True, source=PCR_SOURCE)
     reverse=graph.input("reverse_primer","published NET-seq reverse PCR primer",
-                        MaterialKind.OLIGO, state=Construct(
-                            [Segment("reverse PCR primer", REVERSE_PCR, inferred=True)],
-                            name="oNTI231"), inferred=True)
+                        MaterialKind.OLIGO, state=REVERSE_PRIMER, inferred=True, source=PCR_SOURCE)
     polymerase=graph.input("pcr_polymerase","Phusion DNA polymerase (inherited 2012 method)",MaterialKind.CATALYST)
     amplified=graph.product("amplified",
                             "PCR mixture with amplified NET-seq target and possible primer-derived products",
@@ -241,15 +309,20 @@ def protocol_graph():
     selected_library=graph.product("selected_library","Selected NET-seq library gel band",
                                    MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY, source=SOURCE+" (outer PCR arm unassigned)")
+                          state=FINAL_LIBRARY, source=PCR_SOURCE)
     graph.react("library_pcr","INFERRED contact — amplify and index the depleted circles",StepKind.PCR,
                 ((depleted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (amplified,),geometry=StrandPCRGeometry(
+                (amplified,),source=PCR_SOURCE,geometry=StrandPCRGeometry(
                     depleted.state,
                     (PCRStrandContact("circle", reverse.id, reverse.state, len(REVERSE_PCR)),),
                     "The inherited oNTI231 contact is compatible with the closed human cDNA. "
-                    "The selected forward strand, its native site and reciprocal copying remain open."))
+                    "Copying across the closure can create the complementary site for an oMHL-family primer."))
+    reverse_copy, forward_copy = pcr_copying_reference()
+    graph.annotate(DetailView("library_pcr", "Inferred first copy across the circle closure",
+                              reverse_copy.statement, state=reverse_copy.rows()))
+    graph.annotate(DetailView("library_pcr", "Inferred indexed copy of the reverse-primer daughter",
+                              forward_copy.statement, state=forward_copy.rows()))
     final_gel=graph.input("final_gel", "post-PCR PAGE selection in the inherited 2012 procedure", MaterialKind.SELECTION)
     rejected_pcr=graph.product("rejected_pcr", "gel-excluded PCR products, including primer carryover when present", MaterialKind.WASTE)
     graph.react("select_library", "Excise the informative PCR band; avoid primer-carryover bands", StepKind.SELECTION,
@@ -299,9 +372,10 @@ def protocol_graph():
         "That precursor uses the same oLSC006 sequencing primer but reports a "
         "different RT primer (oLSC003) and a 40-base Genome Analyser 2 read. The selected "
         "human run length and modified RNA linker come from Mayer et al. 2015. "
-        "The 2012 original prints oNTI230/oNTI231 and indexed oMHL001/002 alternatives. This does not identify the selected 2015 forward member. "
-        "Its RT primer oLSC003 carried the oNTI230 tract; the 2015 oLSC007 omits it, so oNTI230 alone has no site in the 2015 circle, whereas the oMHL001/002 3-prime ends match the oLSC006 site (sequence comparison, not a source statement). "
-        "The 2016 successor names only an Illumina Index forward primer. "
+        "The 2012 original prints oNTI230/oNTI231 and indexed oMHL001/002 alternatives. "
+        "The 2015 oLSC007 omits the precursor tract needed by oNTI230. Both oMHL primers "
+        "can pair to the reverse-primer daughter at their shared 18-base footprint. The 2016 "
+        "successor independently specifies an indexed forward primer. The selected 2015 order remains open. "
         "The inherited procedure warns about primer carryover in PCR; the 2016 successor explicitly describes empty-circle products near 120 nt. "
         "That successor size is not assigned to the 2015 branch. The retained ATC before the reverse-primer complement comes from the 2015 RT primer across circle closure."))
     platform = graph.input("nextseq", "Illumina NextSeq 500, selected single-end 75-cycle branch",
@@ -313,7 +387,11 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=qc_source)
     graph.declare_reviewed_scope((platform.id, "load_library", loaded.id), qc_source)
     graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS), acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS))
+        primers=tuple(SEQ_PRIMERS), acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
+        read_uses={"Read 1":"extract_then_include"},
+        limitation="The study also reports a 50-base HiSeq 2000 single-read run. "
+                   "The physical sample index is an inference from the inherited primer family. "
+                   "The index used and index acquisition remain open."))
     graph.annotate(Highlight("library", "Source-selected run and computational filtering",
         "This view selects NextSeq 500 single-read 75 cycles; the same 2015 methods also report HiSeq 2000 single-read 50 cycles. "
         "After removing N6, the first aligned base reports the nascent RNA 3′ end. Mispriming, PCR duplicates and exact splice-junction intermediate positions are filtered computationally; those filters do not discard physical library molecules."))
@@ -323,6 +401,7 @@ def protocol_graph():
         "bind_rt_primer","reverse_transcriptase","reverse_transcribe","rna_removal","remove_rna","cdna_neutralizer",
         "neutralize_cdna","size_rule","size_select",
         "circligase","circularize","allocate_depletion","depletion_oligos","depletion_hybridization",
-        "hybridize_depletion","streptavidin_beads","deplete","depletion_isopropanol","recover_depleted","index_forward",
+        "hybridize_depletion","streptavidin_beads","depletion_capture_conditions","deplete",
+        "depletion_isopropanol","recover_depleted","index_forward",
         "reverse_primer","pcr_polymerase","library_pcr","final_gel","select_library","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

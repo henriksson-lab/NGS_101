@@ -186,3 +186,29 @@ processing remains open. Previously observed prefix counts refer to
 individual sampled mates.
 [Paired-read filter](https://github.com/huifencao/DB-Nature_Communications-2019/blob/master/1_filter_paired.flags.pl)
 [Example wrapper](https://github.com/huifencao/DB-Nature_Communications-2019/blob/master/Filtering_extract_SSB.sh)
+
+## Source review and publication readiness (2026-12-20)
+
+🟢 The remaining Supplementary Information was checked for library chemistry.
+MOESM1 contains Supplementary Note 1 (AsiSI validation), overlap analyses,
+Supplementary Figures 1–4 and Supplementary Tables 1–5; MOESM2–MOESM20 are
+Supplementary Data 1–19 (read and break summaries, overlaps, GO enrichment);
+MOESM21 is the reporting summary. None adds a library reagent, oligo or run
+setting. The SSiNGLe-ILM Methods (linear amplification, polyC tailing,
+library construction) cite no further procedural source.
+
+🟡 Native copying geometry: the published P5G10 and P7T12 orders and the
+d(T)50-r(T)3 primer are modelled. The terminal rT contact, the G10:polyC
+contact and the conditional T12:polyA contact on a P5G10-initiated copy are
+labelled local inferences. Tail lengths, cap positions, the HN/VN register
+and the full reciprocal product stay open on the page.
+
+🟡 Run configuration: the model follows the published paired-end 150-base
+run. The SRA XML for SRR10298718 stores fixed 140- and 138-base mates, and
+the author pipeline starts from provider `clean.fq` files, so the deposited
+files were processed before submission. That leaves the processing stage
+open but does not change the Read 1 G10 or Read 2 T12 assignments. It is a
+limitation of the deposit rather than a published discrepancy.
+
+Both source items are covered and the graph is publishable. No reads were
+sampled in this pass.

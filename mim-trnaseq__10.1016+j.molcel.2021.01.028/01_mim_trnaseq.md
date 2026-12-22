@@ -83,3 +83,24 @@ reverse copy. The bounded extension preserves the published I1 adapter
 barcode and the separate PCR index. The endpoint retains both identifiers;
 the entire circle-derived sequence and native product populations remain
 unassigned.
+
+## Final library and readout (2026-12-20)
+
+🟡 The drawn library is the computed completion of the bounded PCR copies,
+not a placeholder interval: forward primer (P5 plus 5′ part of the TruSeq
+Read 1 site), the copied `TTCCGATCT` end of the Read 1 site from the RT-left
+handle, two RN-derived bases, sense tRNA ending in CCA, the 10-base I1 adapter
+barcode, the copied adapter and RT-right handle (which together form the
+TruSeq index-read / Read 2 site `AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC`), the
+six-base PCR index and P7. The module checks that this drawing equals the
+computed completed copy. Standard TruSeq Read 1, Index 1 and Read 2 primers
+land on it (inferred contacts, 2026-12-20 standard-vendor rule).
+
+🟢 The paper reports only "sequenced for 150 cycles on an Illumina NextSeq"
+(STAR Methods, JATS line 410). 🟡 Read 1 from the TruSeq Read 1 site is
+inferred from the processing (line 424–428): one FASTQ is demultiplexed with
+`cutadapt -a` on the first 10 nt of the 3′ adapters, then `-u 2` removes the
+two 5′ RN bases — the pattern expected for Read 1 reading RN, then tRNA, then
+the adapter. 🔴 Not stated: the cycle split, an index read, or a Read 2.
+Reaction conditions previously embedded in input names are now separate
+condition inputs.

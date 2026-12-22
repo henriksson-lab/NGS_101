@@ -1,17 +1,19 @@
 """Molecular construct model for scMNase-seq.
 
 The inspected supplement specifies universal adapters through a cited method.
-The delegated ligation procedure supports the end class. Exact study adapter strands remain unresolved.
+The delegated ligation procedure supports the end class. Lai et al. and the cited methods do not
+print the adapter or PCR primer orders; the model draws Illumina Multiplexing kit 1005709 parts as
+inferred references (adapter, PCR Primer 1.0/2.0 and PCR Primer Index 1 as a representative).
 """
 from __future__ import annotations
 from copy import deepcopy
 
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 
 MULTIPLEX_OLIGO_URL = (
@@ -23,6 +25,8 @@ MULTIPLEX_GUIDE_URL = (
 MULTIPLEX_OLIGO_SOURCE = "Illumina 1000000002694 v22, pp. 100–101 (kit 1005709)"
 MULTIPLEX_PHOS_STRAND = "GATCGGAAGAGCACACGTCT"
 MULTIPLEX_INDEX_NT = 6
+# Kit 1005709 "PCR Primer, Index 1" (Illumina 1000000002694 v22 p.100); representative member.
+REPRESENTATIVE_INDEX = "CGTGAT"
 
 PCR_CYCLES = 23
 SIZE_SELECTION_BP = (160, 300)
@@ -101,9 +105,9 @@ def p5_primer() -> list[Segment]:
 
 def indexed_p7_primer() -> list[Segment]:
     return [inferred("P7", il.P7, "p7"),
-            inferred("kit index (member unassigned)", "N" * MULTIPLEX_INDEX_NT, "cbc",
-                     placeholder=True, feature=feature("cell_i7", "cell_barcode", "whitelist",
-                                                       whitelist="Illumina Multiplexing indexes 1–12")),
+            inferred("kit Index 1 (representative of 12)", REPRESENTATIVE_INDEX, "cbc",
+                     feature=feature("cell_i7", "cell_barcode", "whitelist",
+                                     whitelist="Illumina Multiplexing indexes 1–12")),
             inferred("indexed primer 3′ end", il.TRUSEQ_READ2[:13], "r2")]
 
 
@@ -124,8 +128,9 @@ def final_library(insert_nt: int = 44, *, genomic_interval=None, junction=None) 
         *genomic_interval,
         junction if junction is not None else inferred("dA junction", "A"),
         inferred("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
-        inferred("Reference i7 reverse complement", "N" * MULTIPLEX_INDEX_NT, "cbc",
-                 placeholder=True, feature=feature("cell_i7", "cell_barcode", "unknown")),
+        inferred("i7 index 1, read orientation", revcomp(REPRESENTATIVE_INDEX), "cbc",
+                 feature=feature("cell_i7", "cell_barcode", "whitelist",
+                                 whitelist="Illumina Multiplexing indexes 1–12")),
         inferred("P7 reverse complement", il.P7_RC, "p7"),
     ], name="scMNase-seq library")
     for primer in SEQ_PRIMERS:
@@ -236,11 +241,17 @@ def protocol_graph():
             "The historical compatibility reference pairs its 3′ dT to this retained fragment's "
             "3′ dA. This local comparison leaves native donor identity, occupied geometry and "
             "sealed nicks unresolved.", state=local_contact))
-    p5 = g.input("p5_primer", "Source opposing PCR primer role; oligo unassigned",
-                 MaterialKind.OLIGO, source=source)
-    p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",
-                 MaterialKind.OLIGO, source=source)
-    polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
+    p5 = g.input("p5_primer", "INFERRED — Multiplexing PCR Primer 1.0 (adds P5)",
+                 MaterialKind.OLIGO, source=MULTIPLEX_OLIGO_SOURCE, inferred=True,
+                 state=Construct(p5_primer(), name="Multiplexing PCR Primer 1.0"))
+    inpe2 = g.input("preindex_primer", "INFERRED — Multiplexing PCR Primer 2.0 (extends the Read 2 arm)",
+                    MaterialKind.OLIGO, source=MULTIPLEX_OLIGO_SOURCE, inferred=True,
+                    state=Construct(p7_preindex_primer(), name="Multiplexing PCR Primer 2.0"))
+    p7 = g.input("indexed_p7_primer", "INFERRED — PCR Primer, Index 1 (adds i7 and P7; representative)",
+                 MaterialKind.OLIGO, source=MULTIPLEX_OLIGO_SOURCE, inferred=True,
+                 state=Construct(indexed_p7_primer(), name="PCR Primer, Index 1"))
+    polymerase=g.input("pcr_polymerase","index PCR polymerase (not named by Lai et al.)",MaterialKind.CATALYST)
+    g.declare_reviewed_scope((p5.id, inpe2.id, p7.id), MULTIPLEX_OLIGO_SOURCE)
     program = g.input("indexed_pcr_program", "23 cycles; 98 °C for 10 s, 67 °C for 30 s, 72 °C for 30 s",
                       MaterialKind.CONDITION, source=source)
     g.declare_reviewed_scope((program.id,), source)
@@ -252,10 +263,17 @@ def protocol_graph():
         inferred=True, source=inferred_source,
     )
     g.react("indexed_pcr","PCR copies acquire a cell index",StepKind.PCR,
-        ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+        ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(inpe2,InputRole.STRUCTURAL),
+         (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
          (program,InputRole.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The study-specific universal adapters/indexed primers and their precursor sites are unassigned. The retained adapter-ligated DNA preserves the selected dA/dT junctions; neither terminal primer footprint is resolved."))
+        geometry=PCRGeometry.exact(
+            Construct(ligated.state.strands["top"].segs, name="adapter-ligated top strand"),
+            PCRPrimer("Multiplexing PCR Primer 1.0", il.P5 + il.TRUSEQ_READ1[4:], 20, inferred=True),
+            PCRPrimer("Multiplexing PCR Primer 2.0", il.TRUSEQ_READ2, 20, inferred=True),
+            statement="Kit 1005709 reference: PCR Primer 1.0 and 2.0 land on the two ligated "
+                      "adapter arms. PCR Primer, Index 1 then anneals to the 13-base Read 2 "
+                      "start that PCR Primer 2.0 adds and contributes i7 and P7. Lai et al. "
+                      "print no primer orders; index 1 stands for the 12 kit indexes."))
     g.annotate(DetailView(amplified.id, "INFERRED — retained ligation precursor in the PCR mixture",
                           "The adapter-bearing genomic fragment supplies the copied sequence. "
                           "The final size selection does not assign recovery of the original strands.",
@@ -269,7 +287,8 @@ def protocol_graph():
                             label="INFERRED kit 1005709 indexed-primer family")
     g.annotate(DetailView("indexed_pcr", "INFERRED — three primer roles in kit 1005709",
                           "Illumina guide 1005361 Rev. D lists InPE 1.0, InPE 2.0 and one index primer. "
-                          "The study's primer orders and occupied contacts remain unresolved.",
+                          "Lai et al. and the cited Barski/Jin methods print no primer orders, so "
+                          "these kit parts are inferred references.",
                           state=primer_reference))
     selector=g.input("size_selection","E-gel 160–300 bp fraction",MaterialKind.SELECTION)
     library=g.product("library","size-selected scMNase library (conditional arms)",MaterialKind.LIBRARY,state=amplified.state,inferred=True,source=inferred_source)
@@ -287,7 +306,7 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), source)
     g.sequence(submitted,SequencingPlan(acquired_roles=("Read 1","Read 2"),
         read_uses={"Read 1":"include","Read 2":"include"},
-        limitation="Supplementary Methods specify paired-end HiSeq 2500. Run lengths/index acquisition and study adapters remain unassigned; exact reference sites do not establish an experimental run mask."))
+        limitation="Supplementary Methods specify paired-end HiSeq 2500 but give no run lengths or index-read cycles. Primer sites come from the inferred kit 1005709 reference and do not establish an experimental run mask."))
     g.declare_reviewed_scope(("cell","nuclease","digest","proteinase_k","stop_buffer","stop_digest","dna_extraction","extract_dna","dna_precipitant","recover_dna",
-        "end_repair_mix","end_prepare","adapters","ligase","adapter_ligation","p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr","size_selection","size_select","library"),source)
+        "end_repair_mix","end_prepare","adapters","ligase","adapter_ligation","pcr_polymerase","indexed_pcr","size_selection","size_select","library"),source)
     return g.require_publishable()

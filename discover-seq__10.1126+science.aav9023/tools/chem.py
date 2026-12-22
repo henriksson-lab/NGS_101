@@ -3,7 +3,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import chain, molecule, role
@@ -29,20 +29,24 @@ def discover_library() -> tuple[Construct, tuple]:
     return lib,primers
 
 
+PPC_SCOPE = ("INFERRED — the TruSeq ChIP guide (15023092 Rev B, p. 25) says the PCR Primer "
+             "Cocktail anneals to the ends of the full-length TruSeq adapters; the components are "
+             "drawn as the standard Illumina P5 and P7 ends. Illumina does not print the PPC "
+             "oligo lengths or modifications.")
+PPC_PRIMERS = (PCRPrimer("PPC P5-end primer (inferred)", il.P5, inferred=True),
+               PCRPrimer("PPC P7-end primer (inferred)", il.P7, inferred=True))
+
+
 def truseq_chip_pcr_input():
-    """Vendor-described enrichment substrate with two adapter-end regions."""
+    """Doubly ligated fragment: inferred standard full-length TruSeq adapter ends."""
     substrate = Scene()
-    substrate.strand("ligated fragment", [
-        role("left ligated adapter end"),
-        role("ChIP DNA fragment"),
-        role("right ligated adapter end"),
-    ], label="Representative doubly ligated TruSeq ChIP fragment")
-    for end in ("left", "right"):
-        substrate.mark("ligated fragment", f"{end} ligated adapter end",
-                       f"PPC binding region on the {end} adapter end")
+    substrate.strand("ligated fragment", list(FINAL_LIBRARY),
+                     label="INFERRED — doubly ligated TruSeq ChIP fragment")
+    substrate.mark("ligated fragment", "P5 overlapping Read1", "PPC P5-end contact")
+    substrate.mark("ligated fragment", "P7 reverse complement", "PPC P7-end contact")
     substrate.note("ligated fragment",
                    "TruSeq ChIP guide, p. 25. One- and zero-adapter fragments are other input classes. "
-                   "The exact primer sequences, strand contacts and footprints are unresolved.")
+                   "Adapter ends follow the standard TruSeq universal and indexed adapters.")
     return substrate
 
 
@@ -86,14 +90,15 @@ def workflow():
 
 def oligos():
     return (f"TruSeq ChIP AR001 sample index example — 5′-{DISCOVER_AR001}-3′",
-            "PCR Primer Cocktail PN15026786: physical oligo sequences not established in this model.")
+            "PCR Primer Cocktail PN15026786 — inferred components 5′-AATGATACGGCGACCACCGAGATCTACAC-3′ "
+            "(P5 end) and 5′-CAAGCAGAAGACGGCATACGAGAT-3′ (P7 end); Illumina does not print the PPC oligos.")
 
 
 TITLE = 'DISCOVER-Seq — MRE11 ChIP-seq at CRISPR cleavage sites'
 NOTES = '01_discover_seq.html'
 SOURCE = '<a href="https://doi.org/10.1126/science.aav9023">Wienert et al., Science (2019)</a>; stepwise implementation from the authors’ <a href="https://doi.org/10.1038/s41596-020-0309-5">Nature Protocols procedure</a> and the named TruSeq ChIP kit guide.'
 SUMMARY = 'MRE11 recruited to newly cut chromosomal DNA is fixed in place and immunoprecipitated; ordinary paired-end ChIP-seq then preserves the sharp genomic endpoints that BLENDER recognizes as nuclease cuts.'
-CAVEAT = 'INFERRED — canonical TruSeq library arms illustrate kit-compatible primer sites; they do not identify the supplied PCR Primer Cocktail sequences. DISCOVER-Seq does not use a custom capture oligo or UMI. Its defining implementation delegates library construction to the now-discontinued single-index TruSeq ChIP kit; index identities are public, while the exact supplied oligos remain unassigned in this model.'
+CAVEAT = 'INFERRED — canonical TruSeq library arms illustrate kit-compatible primer sites; they do not identify the supplied PCR Primer Cocktail sequences. DISCOVER-Seq does not use a custom capture oligo or UMI. Its defining implementation delegates library construction to the now-discontinued single-index TruSeq ChIP kit; index identities are public. Illumina does not print the TruSeq ChIP adapter or PCR Primer Cocktail orders; both are drawn as standard TruSeq/P5/P7 sequences.'
 FINAL_CAPTION = 'INFERRED — canonical TruSeq arm model. Either genomic orientation can be captured. One library strand is shown from a random sonication boundary through MRE11-enriched DNA to the cellular nuclease-cleavage boundary; the six-base i7 sample index comes from the historical TruSeq ChIP adapter.'
 READ_LENGTHS = {'Read 1': 100, 'Index 1 (i7)': 6, 'Read 2': 100}
 SEQUENCING_INTRO = 'The detailed protocol specifies 100-bp paired-end sequencing on a HiSeq 4000, NovaSeq or similar instrument at roughly 30–40 M read pairs per ChIP sample. Standard TruSeq Read 1, Index 1 and Read 2 primers bind the final library; paired fragment endpoints, not a barcode read, provide the cut-site signal.'
@@ -175,8 +180,10 @@ def protocol_graph():
                 "purify_dna", "repair_enzyme", "repair", "tailing_enzyme", "tail",
                 "truseq_adapter", "adapter_ligase", "ligate"]
     cocktail=graph.input("library_ppc","TruSeq ChIP PCR Primer Cocktail PPC PN15026786",MaterialKind.OLIGO)
-    forward=graph.product("library_forward","PPC forward component of the same stock",MaterialKind.OLIGO)
-    reverse=graph.product("library_reverse","PPC reverse component of the same stock",MaterialKind.OLIGO)
+    forward=graph.product("library_forward",PPC_PRIMERS[0].name,MaterialKind.OLIGO,inferred=True,
+                          state=Construct([Segment("P5 end",il.P5,"p5",inferred=True)]),source=PPC_SCOPE)
+    reverse=graph.product("library_reverse",PPC_PRIMERS[1].name,MaterialKind.OLIGO,inferred=True,
+                          state=Construct([Segment("P7 end",il.P7,"p7",inferred=True)]),source=PPC_SCOPE)
     graph.react("library_ppc_components","Represent co-delivered primer components",StepKind.GENERIC,
                 ((cocktail,InputRole.TEMPLATE),),(forward,reverse),changes_molecule=False)
     polymerase=graph.input("library_polymerase","TruSeq ChIP PCR Master Mix PMM PN15026785",MaterialKind.CATALYST)
@@ -184,9 +191,9 @@ def protocol_graph():
     graph.react("library_pcr","Enrich adapter-ligated ChIP DNA with PPC PN15026786",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
          (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-        geometry=PCRGeometry.unavailable(ligated.state,
-            reason="TruSeq ChIP guide p. 25 places both PPC contacts at ligated adapter ends. "
-                   "The physical oligo orders and exact footprints remain unresolved."))
+        geometry=PCRGeometry.exact(Construct(ligated.state.strands["ligated fragment"].segs,
+                                             name="doubly ligated TruSeq ChIP fragment"),
+                                   *PPC_PRIMERS, statement=PPC_SCOPE))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     reviewed.extend(("mre11_protein","library_ppc","library_ppc_components","library_forward","library_reverse","library_polymerase","library_pcr","library_library"))
