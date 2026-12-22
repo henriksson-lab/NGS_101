@@ -47,7 +47,7 @@ from mdfacts import expand  # noqa: E402
 from mdrender import render  # noqa: E402
 from page import head, info, site_header  # noqa: E402
 from protocol_pages import page_module  # noqa: E402
-from presentation_audit import has_sequence_step
+from presentation_audit import has_sequence_step, sequencing_end_problems
 from model_completeness import LEVELS as MODEL_LEVELS, page_level  # noqa: E402
 
 OUT = ROOT / "index.html"
@@ -257,6 +257,8 @@ def entry(r: dict, properties: dict, citation: cites.Citation | None,
             has_page = 'data-protocol-output="constructed DNA"' in page_html
     if has_page and r["section"] == "published":
         has_page = has_sequence_step(page_html)
+        if has_page and r["status"] == "documented":
+            has_page = not sequencing_end_problems(page_html)
     if has_page and r.get("representation") == "illustrative_example":
         if 'data-protocol-representation="illustrative_example"' not in page_html:
             raise ValueError(f"{d}: illustrative example page omits its representation label")

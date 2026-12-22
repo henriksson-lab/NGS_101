@@ -83,6 +83,49 @@ and source notes. With explicit user approval, add a disabled protocol to
 research note at their direct URLs with a `noindex` directive.
 Direct previews must show a visible production reaction and at least three
 consecutive known bases in every visible production reaction output.
+Sequencing schematics must show concrete sequence at both termini of the
+library in the open readout, with matching termini in the open production
+workflow. The checker requires at least three consecutive known bases at
+each end of one displayed strand. The production drawing must carry the
+entire contiguous stretch of known bases shown at each readout end. A
+shorter readout can show a supported part of the production arm. When the
+read table refers directly to
+the final workflow drawing, that drawing supplies both ends. A graph-derived
+workflow can supply ends at its declared sequencing endpoint or at the same
+retained molecular state before handling such as dilution or pooling. A
+separate preparation can support the reaction that uses its product. Each
+visible graph-derived sequencing endpoint needs boundaries appropriate to
+its topology. When the readout shows separate molecular diagrams, each
+declared endpoint must have matching boundaries in a readout diagram.
+Schematic role
+labels, sequencing-primer strands, and closed candidates cannot satisfy the
+check. When a linear diagram identifies the strands that enter sequencing,
+each identified strand must carry both ends. A companion strand cannot
+supply boundaries for an identified strand. This also applies when that strand
+shares a view with a circle, hairpin or repeat template. Source-backed inferred ends
+may qualify. For a closed dumbbell, the check compares
+both displayed hairpin junctions with the retained closed product. For an
+explicitly drawn single-strand circle, it compares the bases on both sides
+of the ligation seam with the retained circular product. Both closed
+checks use the depicted topology. On a displayed repeat template, the edges
+of the illustrated copies cannot serve as read boundaries. The source must
+establish which positions within a repeat the readout interrogates.
+Each retained repeat strand in a declared sequencing endpoint needs a
+matching internal window in the readout.
+An extension read pairs a concrete primer at the displayed site and marks
+source-defined positions from that primer end. The verifier checks the visible
+primer's bases and aligned contact on that repeat strand. A documented acquisition can
+skip internal positions, with each called interval shown separately. An optical
+dinucleotide read records the consecutive overlapping pairs established by the
+source in template order. The pairs must cover a concrete internal interval
+marked on both the readout and its retained production product. The verifier
+matches these windows to their open production outputs. For each visible
+repeat endpoint with a declared primer contact and read span, the readout
+must match the internal sequence, the primer-to-read boundary and the
+direction along the template, including any skipped positions. A declared
+production contact needs a visible primer in register. A linear view,
+hidden bases, or a range reaching a drawing edge cannot supply that
+evidence.
 For a typed tagmentation step, a single displayed strand with a canonical
 Nextera transfer arm followed by insert DNA requires an explicit description
 of its partial scope. A drawn canonical duplex with both short mosaic-end
@@ -1205,8 +1248,12 @@ outstanding requests in `geturl.txt`. This retrieval helper is excluded from ind
 navigation, protocol search data and shared navigation, and asks search engines not
 to index it. Direct access remains public. It contains source URLs, document/revision
 identity and request context, never fetched originals or the local source-root preamble.
-Removing a fulfilled ledger request removes it from the generated page. The build
-continues to prohibit publication of raw source materials and internal evidence logs.
+A recovered request stays accessible by its original anchor under the closed recovery
+list and is excluded from the outstanding count. Removing a request from the ledger
+removes its entry from the generated page. The build continues to prohibit publication of raw source materials and internal evidence logs.
+The sequencing-boundary review queue supplies an in-page shortlist of outstanding
+requests for its flagged diagrams. Each shortcut points to the existing request
+anchor with the original retrieval links and document identity.
 
 ## 2026-10-27 — Analyze restriction sites from a licensed reference snapshot
 

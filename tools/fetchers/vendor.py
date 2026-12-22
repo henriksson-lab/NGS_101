@@ -48,9 +48,13 @@ def url_filename(url: str) -> str:
     if parsed.netloc.lower() == "eutils.ncbi.nlm.nih.gov" and path == "/entrez/eutils/efetch.fcgi":
         query = dict(urllib.parse.parse_qsl(parsed.query))
         accession = query.get("id", "").upper()
-        if (query.get("db") == "sra" and query.get("rettype") == "full"
-                and query.get("retmode") == "xml" and re.fullmatch(r"[SED]R[RX]\d+", accession)):
-            return f"sra-{accession}-full.xml"
+        if query.get("db") == "sra" and query.get("retmode") == "xml":
+            record_type = query.get("rettype", "")
+            if record_type == "full" and re.fullmatch(r"[SED]R[RX]\d+", accession):
+                return f"sra-{accession}-full.xml"
+            if record_type in {"", "full"} and re.fullmatch(r"\d+(,\d+)*", accession):
+                ids = accession.replace(",", "-")
+                return f"sra-uid-{ids}-{record_type or 'default'}.xml"
         suffix = {"fasta": ".fasta", "gb": ".gb"}.get(query.get("rettype"))
         if (query.get("db") == "nuccore" and query.get("retmode") == "text"
                 and re.fullmatch(r"[A-Z]{2}_\d+\.\d+", accession) and suffix):
@@ -74,6 +78,13 @@ def url_filename(url: str) -> str:
         return parts[1] + "-" + name
     if parsed.netloc.lower() in {"ebi.ac.uk", "www.ebi.ac.uk"} and path.startswith("/ena/browser/api/xml/"):
         return name if name.lower().endswith(".xml") else name + ".xml"
+    if parsed.netloc.lower() == "db.genomics.cn":
+        scope = re.fullmatch(r"/cnsa/ajax/(run|experiment)/public_view/?", path)
+        accession = dict(urllib.parse.parse_qsl(parsed.query)).get("q", "")
+        if scope and scope[1] == "run" and re.fullmatch(r"CNR\d+", accession):
+            return f"cnsa-{accession}-run-summary.json"
+        if scope and scope[1] == "experiment" and re.fullmatch(r"CNX\d+", accession):
+            return f"cnsa-{accession}-experiment.json"
     if parsed.netloc.lower() in {"ebi.ac.uk", "www.ebi.ac.uk"}:
         study = re.fullmatch(r"/biostudies/api/v1/studies/(S-[A-Z]+[0-9]+)", path)
         if study:

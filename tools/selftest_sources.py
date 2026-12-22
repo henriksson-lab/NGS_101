@@ -60,6 +60,9 @@ check("a graph owned by a page builder enters the source transcription guard",
       [path.name for path in graph_module_paths(
           ROOT / "quartz-seq__10.1186+gb-2013-14-4-r31")],
       ["quartz_seq.py"])
+check("oxBS-seq discovers the 2012 research graph and excludes the folded 2013 reference",
+      [path.name for path in graph_module_paths(ROOT / "oxbs-seq__10.1126+science.1220671")],
+      ["oxrrbs_2012.py"])
 with tempfile.TemporaryDirectory() as folder:
     directory = Path(folder)
     tools = directory / "tools"
@@ -378,14 +381,23 @@ with tempfile.TemporaryDirectory() as tmp:
     (t / "proto" / "old_supp.pdf").write_bytes(RECAPTCHA)
     (t / "proto" / "old_supp.pdf.txt").write_text("x")
     f.rows["old_supp.pdf"] = ["old_supp.pdf", "https://pmc/x.pdf", "1", "0", "PMC supplementary file"]
+    f.keep("experiment.xml", b"<EXPERIMENT_PACKAGE_SET><EXPERIMENT_PACKAGE/>"
+           b"</EXPERIMENT_PACKAGE_SET>", "https://example.test/experiment", "original full SRA XML")
+    f.keep("article.xml", b"<article><front/></article>", "https://example.test/article",
+           "full-text JATS XML (Europe PMC)")
     f.write()
     gs.revalidate([t / "proto"])
     _quiet.close()
     g = base.Folder(t / "proto", convert=False)
     check("revalidate moves a gate page and its twin to _invalid/",
-          sorted(p.name for p in (t / "proto" / "_invalid").iterdir()), ["old_supp.pdf", "old_supp.pdf.txt"])
+          sorted(p.name for p in (t / "proto" / "_invalid").glob("old_supp.*")),
+          ["old_supp.pdf", "old_supp.pdf.txt"])
     check("...and turns its row into (manual) keeping the URL",
           (g.rows["(manual) old_supp.pdf"][1], "old_supp.pdf" in g.rows), ("https://pmc/x.pdf", False))
+    check("revalidate retains full SRA experiment metadata without a JATS body",
+          ("experiment.xml" in g.rows, (t / "proto" / "experiment.xml").exists()), (True, True))
+    check("revalidate still requires a body for full-text JATS",
+          "(manual) article.xml" in g.rows, True)
 
     # revalidate upgrades the old ambiguous paper row without mistaking a supplement
     # for the article itself.
@@ -544,6 +556,19 @@ check("SRA EFetch XML records keep the accession and type",
                            f"db=sra&id={accession}&rettype=full&retmode=xml")
        for accession in ("SRR16700957", "SRR16700958", "SRX1029475")],
       ["sra-SRR16700957-full.xml", "sra-SRR16700958-full.xml", "sra-SRX1029475-full.xml"])
+check("SRA EFetch numeric UID lists retain their record scope",
+      [vendor.url_filename("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
+                           "db=sra&retmode=xml&" + query)
+       for query in ("id=10344498,10344497&rettype=full", "id=10344499&rettype=full",
+                     "id=10344498,10344497")],
+      ["sra-uid-10344498-10344497-full.xml", "sra-uid-10344499-full.xml",
+       "sra-uid-10344498-10344497-default.xml"])
+check("CNSA run and experiment JSON files retain their record scope and accession",
+      [vendor.url_filename("https://db.genomics.cn/cnsa/ajax/" + endpoint)
+       for endpoint in ("run/public_view/?q=CNR0027082", "run/public_view/?q=CNR0027800",
+                        "experiment/public_view/?q=CNX0022468")],
+      ["cnsa-CNR0027082-run-summary.json", "cnsa-CNR0027800-run-summary.json",
+       "cnsa-CNX0022468-experiment.json"])
 check("RefSeq EFetch records keep distinct versioned accessions and formats",
       [vendor.url_filename("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?"
                            f"db=nuccore&id={accession}&rettype={format_name}&retmode=text")

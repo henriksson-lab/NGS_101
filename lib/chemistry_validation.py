@@ -667,15 +667,24 @@ def check_graph(graph: ProtocolGraph) -> tuple[Claim, ...]:
                     "this does not establish formation, enzyme behavior or source identity"))
         if isinstance(state, Digest):
             claims.append(_cut(material.id, state))
-        if isinstance(material.chemical_state, RCAProduct) and isinstance(material.state, Construct):
+        rendered_concatemer = None
+        if isinstance(material.chemical_state, RCAProduct):
+            if isinstance(material.state, Construct):
+                rendered_concatemer = material.state
+            elif isinstance(material.state, Scene):
+                repeats = [strand for strand in material.state.strands.values()
+                           if strand.repeat_template]
+                if len(repeats) == 1:
+                    rendered_concatemer = Construct(repeats[0].segs)
+        if rendered_concatemer is not None:
+            agrees = rendered_concatemer.top() == state.sequence
             claims.append(Claim(
                 material.id, "rendered concatemer agrees with chemical state",
-                (Status.CONTRADICTORY if material.state.top() != state.sequence
-                 else Status.CONDITIONAL if _uncertain_construct(material.state)
+                (Status.CONTRADICTORY if not agrees
+                 else Status.CONDITIONAL if _uncertain_construct(rendered_concatemer)
                  else Status.ESTABLISHED),
-                "drawn strand differs from derived RCA repeats"
-                if material.state.top() != state.sequence else
-                "drawn strand equals the derived repeats"))
+                "drawn strand equals the derived repeats" if agrees else
+                "drawn strand differs from derived RCA repeats"))
         if isinstance(material.state, Scene):
             claims.extend(_pairing(material.id, material.state))
         if isinstance(state, Scene) and state is not material.state:

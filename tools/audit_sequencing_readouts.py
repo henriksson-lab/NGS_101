@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare catalogue sequencing plans with primer sequences in open readout diagrams."""
+"""Audit sequencing primer contacts and terminal sequences in open readouts."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,8 @@ import sys
 from selftest_source_oligos import ROOT, graph_module_paths, load
 
 from readout_order import _output_views, put_output_views_after_reactions
-from seqprimers import locate
+from presentation_audit import sequencing_end_problems
+from seqprimers import ensure_read_content, locate
 
 
 DETAIL = re.compile(r"</?details\b[^>]*>", re.I)
@@ -123,6 +124,8 @@ def inspect(slug: str, page_file: str | None) -> list[tuple]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--ends", action="store_true",
+                        help="report the publication gate for both library ends")
     parser.add_argument("--jobs", type=int, default=10)
     parser.add_argument("--worker", nargs=2, metavar=("SLUG", "PAGE"), help=argparse.SUPPRESS)
     parser.add_argument("protocols", nargs="*")
@@ -135,11 +138,37 @@ def main() -> int:
     from build_index import diagram_out
 
     with (ROOT / "catalogue/ours.tsv").open(encoding="utf-8") as file:
-        catalogue = {row["dir"]: row["status"] for row in csv.DictReader(file, delimiter="\t")}
-    names = sorted(args.protocols or catalogue)
+        rows = list(csv.DictReader(file, delimiter="\t"))
+    catalogue = {row["dir"]: row["status"] for row in rows}
+    published = [row["dir"] for row in rows
+                 if row["status"] == "documented" and row["section"] == "published"]
+    names = sorted(args.protocols or (published if args.ends else catalogue))
     if unknown := set(names) - catalogue.keys():
         parser.error("unknown protocols: " + ", ".join(sorted(unknown)))
     paths = {name: diagram_out(name) for name in names}
+
+    if args.ends:
+        counts = Counter()
+        with contextlib.ExitStack() as stack:
+            output = stack.enter_context(args.output.open("w", encoding="utf-8", newline="")) if args.output else sys.stdout
+            writer = csv.writer(output, delimiter="\t", lineterminator="\n")
+            writer.writerow(("protocol", "catalogue_status", "finding", "details"))
+            for name, path in paths.items():
+                if path is None or not path.is_file():
+                    finding, details = "no_rendered_page", ""
+                else:
+                    try:
+                        markup = ensure_read_content(path.read_text(encoding="utf-8"),
+                                                     "sequencing end audit", require_declared=True)
+                        problems = sequencing_end_problems(markup)
+                    except ValueError as exc:
+                        problems = [str(exc)]
+                    finding = "review_required" if problems else "passes_ends_gate"
+                    details = "; ".join(problems)
+                counts[finding] += 1
+                writer.writerow((name, catalogue[name], finding, details))
+        print(f"{len(names)} catalogue entries, {dict(counts)}", file=sys.stderr)
+        return 0
 
     def run(name):
         page = paths[name]

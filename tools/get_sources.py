@@ -602,9 +602,10 @@ def revalidate(dirs: list[Path]) -> None:
             if f.name in ("MANIFEST.tsv",) or f.name.endswith(".part") or is_twin(f):
                 continue
             row = folder.rows.get(f.name)
-            need = rb"<body" if f.suffix.lower() == ".xml" and row and "full" in row[4].lower() else None
-            reason = validate(f, f.name, min_text=1500 if "article" in (row[4] if row else "").lower()
-                              else 300, need=need)
+            description = row[4].lower() if row else ""
+            full_jats = f.suffix.lower() == ".xml" and "jats" in description and "full" in description
+            reason = validate(f, f.name, min_text=1500 if "article" in description else 300,
+                              need=rb"<body" if full_jats else None)
             if reason:
                 inv = d / "_invalid"
                 inv.mkdir(exist_ok=True)

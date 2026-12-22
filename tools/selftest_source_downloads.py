@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from build_source_downloads import parse_requests, render_page, ROOT, URL
+from build_source_downloads import parse_requests, render_page, ROOT, SEQUENCING_REVIEW_QUEUE, URL
 
 FIXTURE = '''Outstanding documents
 
@@ -38,6 +38,21 @@ def run(check):
                  lambda: parse_requests('1. Broken request\n   https://example.org/file.pdf\n'))
     check.raises('unsafe destination path is rejected',
                  lambda: parse_requests(FIXTURE.replace('example__10.1+example', '../outside')))
+    recovered = FIXTURE.replace('   Official PDF:', '   Disposition: recovered\n   Official PDF:')
+    recovered_page = render_page(recovered)
+    check('recovered document stays available under the archive disclosure',
+          recovered_page.index('Recovered originals (1)') < recovered_page.index('id="request-1"'), True)
+    check('a recovered document does not count as an outstanding request',
+          'No outstanding document requests.' in recovered_page, True)
+    mixed = (FIXTURE + recovered.replace('1. Example manual,', '2. Recovered manual,')
+             + FIXTURE.replace('1. Example manual,', '3. Other manual,')
+             .replace('example__10.1+example', 'another__10.1+another'))
+    priority_page = render_page(mixed, {request.directory})
+    priority_links = Links()
+    priority_links.feed(priority_page.split('<nav id="sequencing-boundary-requests"', 1)[1]
+                        .split('</nav>', 1)[0].partition('>')[2])
+    check('the flagged sequencing list links only outstanding requests for queued protocols',
+          priority_links.hrefs, ['#request-1'])
     actual = (ROOT / 'geturl.txt').read_text()
     parser = Links(); parser.feed(render_page(actual))
     check('all curated request URLs remain available on the helper page',
@@ -46,6 +61,8 @@ def run(check):
     index, _ = build_index.build(run_checks=False)
     check('helper page stays out of public index navigation and search', 'source-downloads.html' in index, False)
     check('raw request ledger is not a publishable asset', build_site.published(ROOT / 'geturl.txt'), False)
+    check('the source downloads page omits the internal review queue path',
+          SEQUENCING_REVIEW_QUEUE.name in priority_page, False)
 
 
 if __name__ == '__main__':

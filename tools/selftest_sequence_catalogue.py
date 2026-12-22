@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Meaningful boundary/identity tests for the offline sequence component export."""
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 import json
 import subprocess
 import sys
@@ -14,12 +16,31 @@ from protocol_graph import ProtocolGraph, MaterialKind
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from build_sequence_index import public_url
+from build_sequence_index import extract_protocol, public_url
 from sequence_catalogue import combine, extract_graph, informative, index_axis, index_geometries, nonindexed_primers, template
 
 
 def main():
     check = Check()
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        local_tools = root / 'fixture' / 'tools'
+        local_tools.mkdir(parents=True)
+        (local_tools / 'active.py').write_text(
+            'from protocol_graph import ProtocolGraph\n'
+            'PAGE_FILE = "current.html"\n'
+            'def protocol_graph():\n'
+            '    return ProtocolGraph("Current study", authority="fixture source")\n'
+            'def render_page():\n'
+            '    return ""\n'
+            'def selftest():\n'
+            '    pass\n')
+        (local_tools / 'historical.py').write_text(
+            'def protocol_graph():\n'
+            '    raise AssertionError("historical graph cannot supply the public index")\n')
+        with patch('build_sequence_index.ROOT', root):
+            check('the declared page graph owns sequence export alongside archival graphs',
+                  extract_protocol('fixture')['status'], 'ok')
     seq = il.TRUSEQ_READ1
     check('short sequences excluded', informative(seq[:11]), False)
     check('homopolymers excluded', informative('T' * 30), False)

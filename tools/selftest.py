@@ -269,6 +269,15 @@ with TemporaryDirectory() as _publication_temp:
                 _preview_result = None if _preview_success else "build failed"
             check(f"site verifier handles {_label}", _preview_result, _error)
 
+        _unsupported_end = _preview_sequence.replace("ACTGACTG", "ACTGNNNN")
+        _wrong_readout = ('<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+                          '<svg aria-label="Final library">' + _unsupported_end + '</svg>'
+                          + _preview_readout + '</section>')
+        _preview_output.write_text(_complete_preview + _wrong_readout)
+        check("site verifier rejects a terminal readout with an unresolved end",
+              build_site.build_pages()["preview"],
+              (False, "Final library: no strand has known 5′ and 3′ ends"))
+
 check.section("IUPAC nucleotide-class complements")
 from chemdraw import iupac_complement  # noqa: E402
 check("all IUPAC classes complement in place and preserve case",

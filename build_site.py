@@ -7,12 +7,9 @@
 
 Steps:
 
-1. Run every legacy `*/tools/build_page.py` or wrapper-free page module. A failure is
-   reported, not fatal: in CI the
-   third-party source files (plasmid maps, supplementary tables) are absent, and those
-   build scripts exit with a "missing source" message. Such a page is left out of the site
-   -- the index does not link it, and a short stand-in page explains why, so that a link
-   to it from another page still lands somewhere.
+1. Run every legacy `*/tools/build_page.py` or wrapper-free page module and verify its
+   schematic. A build or verification failure removes the schematic from the index.
+   A stand-in page at the same path displays the recorded finding for existing links.
 2. Run `build_docs.py` (maintainer-facing rendered notes) and `build_index.py`.
 3. Assemble `_site/` from a whitelist: index.html, the diagram pages that built, each
    diagram's main research note, and files those pages link to -- provided they are ours.
@@ -51,7 +48,7 @@ from page import ASSETS, MD_STYLE, site_header  # noqa: E402
 from seqprimers import ensure_read_content  # noqa: E402
 from readout_order import DECLARED_READ_CONTENT, REACTION_LABEL, early_output_views  # noqa: E402
 from protocol_pages import page_module  # noqa: E402
-from presentation_audit import placeholder_outputs  # noqa: E402
+from presentation_audit import placeholder_outputs, sequencing_end_problems  # noqa: E402
 
 # Never published from here, whatever links to it.
 NEVER = {"_data", "pdf", ".cache", ".git", "__pycache__", "_site"}
@@ -126,6 +123,11 @@ def build_pages() -> dict[str, tuple[bool, str]]:
                     )
                 except ValueError as exc:
                     raise ValueError(f"{d}: {exc}") from exc
+                if d in sequencing and (problems := sequencing_end_problems(rendered)):
+                    last = "; ".join(problems)
+                    out[d] = (False, last)
+                    print(f"  FAIL  {d}: {last}")
+                    continue
                 page_out.write_text(rendered, encoding="utf-8")
         out[d] = (r.returncode == 0, last)
         print(f"  {'ok  ' if r.returncode == 0 else 'FAIL'}  {d}: {last[:150]}")
@@ -159,15 +161,11 @@ def placeholder(d: str, out: Path, why: str) -> str:
             f'<nav class="crumb"><a href="{up}index.html">chem</a> &nbsp;/&nbsp; '
             f"{html.escape(d)}</nav>\n<article class=\"md\">\n"
             f"<h1>{html.escape(out.name)} is not part of this build</h1>\n"
-            f"<p>This diagram page is generated from third-party source files (papers, "
-            f"supplementary tables, plasmid maps) that are not redistributed with the "
-            f"repository, so the public build cannot draw it. Build it locally once the "
-            f"files listed in the protocol's <code>ref/MANIFEST.md</code> are in place.</p>\n"
-            f"<p>The build script said: <code>{html.escape(why)}</code></p>\n"
+            f"<p><strong>Build finding</strong> <code>{html.escape(why)}</code></p>\n"
             + "</article>\n</div>\n")
     return ensure_read_content(
         page,
-        "the source material required to build this protocol page is unavailable",
+        "this build has no published diagram for this protocol",
     )
 
 

@@ -3,22 +3,27 @@
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'lib')]
 from checks import Check
 from chemdraw import (
-    Construct, MolecularState, Reaction, Scene, Segment, Workflow, duplex_rows, feature, feature_rows, panel,
-    protocol_graph_panels, workflow_from_protocol_graph, workflow_panel,
+    Construct, MolecularState, Reaction, Scene, Segment, Workflow, circle_rows, duplex_rows, feature, feature_rows, panel,
+    protocol_graph_panels, revcomp, strand_row, workflow_from_protocol_graph, workflow_panel,
 )
 from dumbbell import Dumbbell
-from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority,split_graph_flows
+from presentation_audit import (
+    has_contiguous_sequence_step, has_sequence_step, measure, priority,
+    sequencing_end_problems, split_graph_flows,
+)
 from model_completeness import SIGNALS
 from lint_pairing import lint_text
 from audit_sequencing_readouts import closed_details_removed, figures, in_figures
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_views import SequencingReadout
-from seqprimers import SeqPrimer
+from seqprimers import SeqPrimer, diagram
+from readout_order import put_output_views_after_reactions
 
 c=Check()
 def row(sequence='ACGTACGT'):
@@ -40,6 +45,124 @@ c('One sequenced reaction does not excuse a later placeholder-only product',
 c('Folded and standalone reference workflows do not enter the output check',
   measure('<details>' + weak_output + '</details>' + weak_output.replace(
       '<svg ', '<svg data-chem-reference="true" '))['visible_placeholder_outputs'], [])
+
+def sequencing_view(sequence):
+    return ('<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+            '<svg aria-label="Final library">' + row(sequence) + '</svg></section>')
+
+produces_library = workflow(('GGCA', 'ACTGNNNNGGTA'))
+c('The readout gate passes two concrete ends carried through production',
+  sequencing_end_problems(produces_library + sequencing_view('ACTGNNNNGGTA')), [])
+c('The readout gate rejects a role-only terminal figure even after a sequenced workflow',
+  sequencing_end_problems(produces_library + sequencing_view('[library role only]')),
+  ['Final library: no strand has known 5′ and 3′ ends'])
+c('One known library end can never substitute for the opposite end',
+  sequencing_end_problems(produces_library + sequencing_view('ACTGNNNN')),
+  ['Final library: no strand has known 5′ and 3′ ends'])
+c('A hidden terminal stretch cannot promote an internal sequence to a known end',
+  sequencing_end_problems(produces_library + sequencing_view('ACTGNNNNGGTA').replace(
+      'GGTA</tspan>', 'GGTA</tspan><tspan hidden>AAAA</tspan>')),
+  ['Final library: no strand has known 5′ and 3′ ends'])
+c('A concrete readout must match the retained production ends',
+  sequencing_end_problems(produces_library + sequencing_view('ACTGNNNNCCGT')),
+  ['Final library: no visible production output supports both readout ends'])
+shared_caps = 'ACGTACGTACGT', 'TGCATGCATGCA'
+cap_workflow = workflow(('GGCA', shared_caps[0] + 'AGCTNNNNCGAT' + shared_caps[1]))
+c('Matching twelve-base caps cannot hide a different known adapter arm',
+  sequencing_end_problems(cap_workflow + sequencing_view(
+      shared_caps[0] + 'ACGTNNNNCGAT' + shared_caps[1])),
+  ['Final library: no visible production output supports both readout ends'])
+c('Matching twelve-base caps cannot hide a different known opposite arm',
+  sequencing_end_problems(cap_workflow + sequencing_view(
+      shared_caps[0] + 'AGCTNNNNCCAT' + shared_caps[1])),
+  ['Final library: no visible production output supports both readout ends'])
+c('An abbreviated view can match the displayed portion of both known ends',
+  sequencing_end_problems(cap_workflow + sequencing_view(
+      shared_caps[0] + 'AGNNNNAT' + shared_caps[1])), [])
+c('Shared caps cannot certify longer readout arms absent from production',
+  sequencing_end_problems(workflow(('GGCA', shared_caps[0] + 'NNNN' + shared_caps[1]))
+                          + sequencing_view(shared_caps[0] + 'AGCTNNNNCGAT' + shared_caps[1])),
+  ['Final library: no visible production output supports both readout ends'])
+c('A folded candidate cannot supply production evidence for the open readout',
+  sequencing_end_problems(workflow(('AAAC', 'NNNN')) + '<details>' + produces_library
+                          + '</details>' + sequencing_view('ACTGNNNNGGTA')),
+  ['Final library: no visible production output supports both readout ends'])
+c('Terminal checking permits the opposite orientation of the same duplex',
+  sequencing_end_problems(produces_library + sequencing_view('TACCNNNNCAGT')), [])
+c('A read table may refer to a final workflow drawing with two known ends',
+  sequencing_end_problems(produces_library), [])
+def _raises(fn):
+    try:
+        fn()
+    except ValueError:
+        return True
+    return False
+# Narrow direct-RNA exception (user decision, 2026-12-21): native 5′ end + known 3′ adapter
+# bases + optional undisclosed vendor adapter, declared on the segments themselves.
+def direct_rna_page(*, native=True, adapter=True, bases='GGTTC', rev=False, readout_bases=None):
+    def strand(bases_here):
+        segs = [Segment('Native RNA 5′ end', '[RNA]', placeholder=True,
+                        terminus='native-5prime' if native else ''),
+                Segment('Poly(A)', 'AAAAA'), Segment('Adapter arm', bases_here),
+                Segment('Motor adapter', '[motor]', placeholder=True,
+                        terminus='undisclosed-adapter' if adapter else '')]
+        sc = Scene()
+        sc.strand('molecule', segs, label='RNA', rev=rev)
+        return sc.rows()
+    work = Workflow(MolecularState('Native RNA', tuple(strand(bases))))
+    work.react('Ligate the adapter', strand(bases), name='Adapted RNA')
+    readout = ('<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+               + panel(strand(readout_bases or bases), caption='Loaded RNA') + '</section>')
+    return workflow_panel(work) + readout
+c('A native 5′ end and drawn adapter bases before an undisclosed adapter pass the ends gate',
+  sequencing_end_problems(direct_rna_page()), [])
+c('The direct-RNA exception holds for a strand drawn 3′→5′',
+  sequencing_end_problems(direct_rna_page(rev=True)), [])
+c('Without the native 5′ declaration the strand still has no known ends',
+  sequencing_end_problems(direct_rna_page(native=False, adapter=False)) != [], True)
+c('The readout must carry the same adapter bases as production',
+  sequencing_end_problems(direct_rna_page(readout_bases='CCAAG')),
+  ['Loaded RNA: no visible production output supports both readout ends'])
+try:
+    sc = Scene(); sc.strand('x', [Segment('A', 'ACGT'), Segment('Motor', '[m]', placeholder=True,
+                                                               terminus='undisclosed-adapter')])
+    sc.rows(); stray = None
+except ValueError as e:
+    stray = str(e)
+c('An undisclosed adapter alone (no native 5′ end) is refused at construction',
+  'native 5′ end' in (stray or ''), True)
+try:
+    sc = Scene(); sc.strand('x', [Segment('A', 'ACGT'), Segment('RNA', '[r]', placeholder=True,
+                                                               terminus='native-5prime')])
+    sc.rows(); misplaced = None
+except ValueError as e:
+    misplaced = str(e)
+c('A native 5′ mark on the 3′ segment is refused at construction',
+  'first segment' in (misplaced or ''), True)
+c('A declared terminus must be a placeholder',
+  _raises(lambda: Segment('x', 'ACGT', terminus='native-5prime')), True)
+template = strand_row(Construct([Segment("open motor arm", "NNNNGGTA")]))
+companion = strand_row(Construct([Segment("other strand", "ACTGNNNNGGTA")]))
+template_markup = ('<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+                   + panel([replace(template, sequencing_template=True), companion],
+                           caption="Motor-bearing strand") + '</section>')
+c('A companion strand cannot supply the ends of the indicated sequenced strand',
+  sequencing_end_problems(produces_library + template_markup),
+  ['Motor-bearing strand: the sequenced strand needs known 5′ and 3′ ends'])
+c('A hidden sequenced strand cannot fall back to the visible companion',
+  sequencing_end_problems(produces_library + template_markup.replace(
+      ' data-chem-sequencing-template="true"', ' data-chem-sequencing-template="true" hidden')),
+  ['Motor-bearing strand: the sequenced strand needs known 5′ and 3′ ends'])
+complete_template = replace(companion, sequencing_template=True)
+c('A complete indicated template is checked against the retained output',
+  sequencing_end_problems(produces_library + '<section id="sequencing-readout">'
+                          '<h2>Sequencing readout</h2>'
+                          + panel([template, complete_template]) + '</section>'), [])
+closed_comparison = ('<details><summary>Reference geometry</summary>'
+                     '<h2>Sequencing primers</h2><figure>Candidate diagram</figure></details>')
+c('Reordering the readout preserves closed primer-only figures',
+  put_output_views_after_reactions(closed_comparison + produces_library),
+  closed_comparison + produces_library)
 flow = measure(visible + '<p>Incubate for 20 min.</p>' + hidden + '<p>Transfer.</p>' +
                workflow(label='Hold at 42 °C, step ') +
                visible.replace('<svg ', '<svg data-chem-reference="true" '))
@@ -113,11 +236,282 @@ for collapsed in (False, True):
       (0, 0, []) if collapsed else (1, 1, ['Molecular details']))
 
 
-def rendered_reaction_rows(rows, *, reference=False, note=''):
+def rendered_reaction_rows(rows, *, reference=False, note='', sequencing_endpoint=None):
     state = MolecularState('Template', tuple(rows))
     workflow = Workflow(state, track_graph=False)
     workflow.reactions.append(Reaction('Carry the displayed strand', state, state, note=note))
+    workflow.graph_sequencing_endpoint = sequencing_endpoint
     return workflow_panel(workflow, reference=reference)
+
+def closed_readout(molecule):
+    return ('<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+            + panel(molecule.rows(), caption='Closed library') + '</section>')
+
+
+closed_insert = Construct([Segment('previous insert ends', 'ACGTACGT')])
+known_bell = Dumbbell(closed_insert, 'ACCGTGGT', 'ACCTCCTG')
+unknown_bell = replace(known_bell, right_adapter='NNNNNNNN')
+c('Known insert sequences do not establish both hairpin junctions',
+  sequencing_end_problems(rendered_reaction_rows(unknown_bell.rows()) + closed_readout(unknown_bell)),
+  ['Closed library: closed template has unresolved hairpin junction sequence'])
+c('Two known hairpin boundary sequences match the retained closed production output',
+  sequencing_end_problems(rendered_reaction_rows(known_bell.rows()) + closed_readout(known_bell)), [])
+c('A resolved hairpin library cannot cover a second sequenced library with incomplete caps',
+  sequencing_end_problems(rendered_reaction_rows(known_bell.rows(), sequencing_endpoint=True)
+                          + rendered_reaction_rows(unknown_bell.rows(), sequencing_endpoint=True)
+                          + closed_readout(known_bell)),
+  ['a visible sequencing endpoint lacks two resolved hairpin junctions'])
+other_bell = replace(known_bell, right_adapter='TTGAGGCA')
+c('A second resolved dumbbell needs a corresponding sequencing readout',
+  sequencing_end_problems(rendered_reaction_rows(known_bell.rows(), sequencing_endpoint=True)
+                          + rendered_reaction_rows(other_bell.rows(), sequencing_endpoint=True)
+                          + closed_readout(known_bell)),
+  ['a visible sequencing endpoint has no readout with matching hairpin junctions'])
+c('A linear workflow with matching insert ends cannot establish a closed hairpin library',
+  sequencing_end_problems(workflow(('GGCA', 'ACGTACGT')) + closed_readout(known_bell)),
+  ['Closed library: no visible production output supports both hairpin junctions'])
+c('Hidden cap glyphs cannot turn a closed template into a linear endpoint',
+  sequencing_end_problems(rendered_reaction_rows(known_bell.rows()) + closed_readout(known_bell).replace(
+      '<polygon class="chem-routed-strand chem-hairpin-cap"', '<polygon hidden class="chem-routed-strand chem-hairpin-cap"')),
+  ['Closed library: closed template has unresolved hairpin junction sequence'])
+
+
+def circular_readout(template):
+    return ('<section id="sequencing-readout"><h2>Sequencing readout</h2>'
+            + panel(circle_rows(template), caption='Circular library') + '</section>')
+
+
+closed_strand = Construct([Segment('closure start', 'ACTG'),
+                           Segment('insert', 'NNNN', placeholder=True),
+                           Segment('closure end', 'GGTA')])
+closed_product = rendered_reaction_rows(circle_rows(closed_strand))
+c('Circular readout matches the ligation seam in the retained circular product',
+  sequencing_end_problems(closed_product + circular_readout(closed_strand)), [])
+c('A compatible-looking linear strand cannot supply the circular ligation seam',
+  sequencing_end_problems(produces_library + circular_readout(closed_strand)),
+  ['Circular library: no visible production output supports the circular ligation seam'])
+wrong_seam = Construct((*closed_strand.segments[:-1], Segment('different seam', 'CTCG')))
+c('A different circular ligation seam is rejected',
+  sequencing_end_problems(closed_product + circular_readout(wrong_seam)),
+  ['Circular library: no visible production output supports the circular ligation seam'])
+extended_circle = Construct([Segment('closure start', 'ACTGAC'),
+                             closed_strand.segments[1], closed_strand.segments[2]])
+c('The retained circle must carry all known bases displayed at its readout seam',
+  sequencing_end_problems(closed_product + circular_readout(extended_circle)),
+  ['Circular library: no visible production output supports the circular ligation seam'])
+c('A second resolved circle needs a corresponding sequencing readout',
+  sequencing_end_problems(rendered_reaction_rows(circle_rows(closed_strand), sequencing_endpoint=True)
+                          + rendered_reaction_rows(circle_rows(wrong_seam), sequencing_endpoint=True)
+                          + circular_readout(closed_strand)),
+  ['a visible sequencing endpoint has no readout with a matching circular ligation seam'])
+unknown_seam = Construct((*closed_strand.segments[:-1],
+                          Segment('unknown closure end', 'NNNN', placeholder=True)))
+c('Known sequence elsewhere on a circle cannot cover an unresolved ligation seam',
+  sequencing_end_problems(closed_product + circular_readout(unknown_seam)),
+  ['Circular library: circular template has unresolved sequence at the ligation seam'])
+c('A resolved circular route cannot cover a second sequenced library with an unknown seam',
+  sequencing_end_problems(closed_product
+                          + rendered_reaction_rows(circle_rows(unknown_seam), sequencing_endpoint=True)
+                          + circular_readout(closed_strand)),
+  ['a visible sequencing endpoint lacks a resolved circular ligation seam'])
+mixed_rows = circle_rows(closed_strand) + [complete_template]
+mixed_product = rendered_reaction_rows(mixed_rows, sequencing_endpoint=True)
+mixed_view = '<section id="sequencing-readout">' + panel(mixed_rows) + '</section>'
+c('The readout of a mixed endpoint must also cover its indicated linear strand',
+  sequencing_end_problems(mixed_product + circular_readout(closed_strand)),
+  ['a visible sequencing endpoint has no readout with matching 5′ and 3′ ends'])
+c('A circular seam cannot stand in for unknown ends on a co-retained sequenced strand',
+  sequencing_end_problems(rendered_reaction_rows(
+      circle_rows(closed_strand) + [replace(template, sequencing_template=True)],
+      sequencing_endpoint=True) + circular_readout(closed_strand)),
+  ['the sequenced strand needs known 5′ and 3′ ends'])
+c('A mixed readout can show both the retained circle and linear strand',
+  sequencing_end_problems(mixed_product + mixed_view), [])
+c('An incidental unmarked strand does not require a separate readout',
+  sequencing_end_problems(rendered_reaction_rows(circle_rows(closed_strand) + [companion],
+                                                sequencing_endpoint=True)
+                          + circular_readout(closed_strand)), [])
+
+repeat_scene = Scene()
+repeat_scene.strand('Tandem copies', [Segment('two copies', 'ACTGGGTAACTGGGTA')],
+                    repeat_template=True)
+repeat_route = rendered_reaction_rows(repeat_scene.rows())
+repeat_panel = panel(repeat_scene.rows(), caption='Repeated template')
+repeat_view = '<section id="sequencing-readout">' + repeat_panel + '</section>'
+c('The displayed bounds of tandem copies cannot serve as sequencing boundaries',
+  sequencing_end_problems(repeat_route + repeat_view),
+  ['Repeated template: the repeat template needs source-supported read boundaries within the repeat'])
+c('A read table cannot use a displayed repeat unit as a bounded library',
+  sequencing_end_problems(repeat_route),
+  ['the repeat template needs source-supported read boundaries within the repeat'])
+c('A displayed repeat edge cannot support a linear readout',
+  sequencing_end_problems(repeat_route + sequencing_view('ACTGGGTAACTGGGTA')),
+  ['Final library: no visible production output supports both readout ends'])
+
+def repeat_example(reverse=False, uncalled=(), read_bases=4):
+    scene = Scene()
+    scene.strand("repeat", [Segment("lead", "GG"), Segment("first contact", "CCGT"),
+                            Segment("first insert", "NNNN", placeholder=True),
+                            Segment("second contact", "CCGT"),
+                            Segment("second insert", "NNNN", placeholder=True),
+                            Segment("tail", "CC")], rev=reverse, repeat_template=True)
+    scene.anneal("primer", [Segment("read primer", "ACGG")], to="repeat",
+                 pair=("read primer", "second contact"))
+    scene.mark_repeat_read("repeat", "primer", read_bases, "Internal read", uncalled=uncalled)
+    return scene
+
+
+bounded_repeat = repeat_example()
+bounded_route = rendered_reaction_rows(bounded_repeat.rows())
+bounded_view = '<section id="sequencing-readout">' + panel(bounded_repeat.rows()) + '</section>'
+c('The retained repeat supports the known internal primer and a source-sized variable span',
+  sequencing_end_problems(bounded_route + bounded_view), [])
+c('Each graph-declared repeat supports an internal read span in the readout',
+  sequencing_end_problems(bounded_route
+                          + rendered_reaction_rows(repeat_scene.rows(), sequencing_endpoint=True)
+                          + bounded_view),
+  ['a visible repeat endpoint lacks matching internal read boundaries'])
+short_repeat = repeat_example(read_bases=2)
+short_route = rendered_reaction_rows(short_repeat.rows(), sequencing_endpoint=True)
+short_panel = panel(short_repeat.rows(), caption='Short internal read')
+c('A longer read on the same repeat does not cover a different declared endpoint',
+  sequencing_end_problems(short_route + bounded_view),
+  ['a visible repeat endpoint lacks matching internal read boundaries'])
+c('Both declared repeat windows can be shown at their matching boundaries',
+  sequencing_end_problems(short_route + rendered_reaction_rows(bounded_repeat.rows())
+                          + bounded_view.replace('</section>', short_panel + '</section>')), [])
+
+
+def repeat_with_split(primer_size):
+    interval = 'CCGTACC'
+    scene = Scene()
+    scene.strand('repeat', [Segment('left flank', 'GG'), Segment('contact', interval[:primer_size]),
+                            Segment('read bases', interval[primer_size:]), Segment('right flank', 'TT')],
+                 repeat_template=True)
+    scene.anneal('primer', [Segment('repeat primer', revcomp(interval[:primer_size]))],
+                 to='repeat', pair=('repeat primer', 'contact'))
+    scene.mark_repeat_read('repeat', 'primer', len(interval) - primer_size, 'Declared read',
+                           primer_end='5-prime')
+    return scene
+
+
+equal_extent_route = rendered_reaction_rows(repeat_with_split(4).rows(), sequencing_endpoint=True)
+equal_extent_view = '<section id="sequencing-readout">' + panel(repeat_with_split(5).rows()) + '</section>'
+c('The same combined sequence cannot stand in for a different contact and read split',
+  sequencing_end_problems(equal_extent_route + equal_extent_view),
+  ['a visible repeat endpoint lacks matching internal read boundaries'])
+second_product = Scene()
+second_product.strand('repeat', [Segment('retained second repeat', 'GGCCGTACCTT')],
+                      repeat_template=True)
+two_templates = rendered_reaction_rows(bounded_repeat.rows() + second_product.rows(),
+                                      sequencing_endpoint=True)
+c('One bounded strand cannot supply the read boundary for a different retained repeat strand',
+  sequencing_end_problems(two_templates + bounded_view),
+  ['a visible repeat endpoint lacks matching internal read boundaries'])
+c('Each retained repeat strand can use its own visible readout',
+  sequencing_end_problems(two_templates + bounded_view.replace(
+      '</section>', panel(repeat_with_split(4).rows()) + '</section>')), [])
+
+c('A repeat workflow can carry the full read span without redrawing the readout primer',
+  sequencing_end_problems(rendered_reaction_rows(bounded_repeat.rows(omit=("primer",)),
+                                                sequencing_endpoint=True) + bounded_view), [])
+c('An internal repeat read also matches a production strand drawn in the other orientation',
+  sequencing_end_problems(rendered_reaction_rows(repeat_example(reverse=True).rows(),
+                                                sequencing_endpoint=True) + bounded_view), [])
+c('The readout primer contact remains valid when the entire repeat is drawn leftward',
+  sequencing_end_problems(bounded_route + '<section id="sequencing-readout">'
+                          + panel(repeat_example(reverse=True).rows()) + '</section>'), [])
+c('The read table can use the repeat window drawn on the final workflow product',
+  sequencing_end_problems(bounded_route), [])
+c('One bounded workflow cannot establish an unknown repeat read in a separate workflow',
+  sequencing_end_problems(bounded_route + repeat_route),
+  ['the repeat template needs source-supported read boundaries within the repeat'])
+c('An omitted primer cannot certify the internal repeat boundaries',
+  sequencing_end_problems(bounded_route + '<section id="sequencing-readout">'
+                          + panel(bounded_repeat.rows(omit=("primer",))) + '</section>'),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+hidden_primer_view = bounded_view.replace('data-chem-strand="primer"', 'hidden data-chem-strand="primer"')
+c('Retained read metadata cannot certify a hidden repeat primer',
+  sequencing_end_problems(bounded_route + hidden_primer_view),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+c('A visible repeat primer has to pair across the declared template contact',
+  sequencing_end_problems(bounded_route + bounded_view.replace('>GGCA</tspan>', '>GGTA</tspan>')),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+shifted_primer_view = re.sub(
+    r'(data-chem-strand="primer" data-chem-partner="repeat" data-chem-sequence-start=")([0-9]+)'
+    r'(" data-chem-sequence-end=")([0-9]+)',
+    lambda m: f'{m[1]}{int(m[2]) + 1}{m[3]}{int(m[4]) + 1}', bounded_view)
+c('An identical primer shifted out of its declared repeat register is rejected',
+  sequencing_end_problems(bounded_route + shifted_primer_view),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+c('A primer associated with a different strand cannot certify a workflow-only readout',
+  sequencing_end_problems(bounded_route.replace('data-chem-partner="repeat"', 'data-chem-partner="stock"')),
+  ['the repeat template needs source-supported read boundaries within the repeat'])
+invalid_repeat_endpoint = rendered_reaction_rows(bounded_repeat.rows(), sequencing_endpoint=True)
+c('A matching readout cannot rescue an invalid declared contact on the production endpoint',
+  sequencing_end_problems(invalid_repeat_endpoint.replace('data-chem-partner="repeat"',
+                                                          'data-chem-partner="stock"') + bounded_view),
+  ['a visible repeat endpoint lacks matching internal read boundaries'])
+c('A bounded repeat read requires a corresponding repeated production output',
+  sequencing_end_problems(produces_library + bounded_view),
+  ['Molecular construct diagram: no visible repeat product supports the internal read boundaries'])
+c('A mismatching repeat register cannot supply a read merely by being a repeat',
+  sequencing_end_problems(repeat_route + bounded_view),
+  ['Molecular construct diagram: no visible repeat product supports the internal read boundaries'])
+c('The rendered repeat cannot use a forged interval touching its drawing edge',
+  sequencing_end_problems(bounded_route + bounded_view.replace('[10, 14, 6, 10, []]', '[10, 14, 0, 10, []]')),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+gapped_repeat = repeat_example(uncalled=(2, 3))
+gapped_view = '<section id="sequencing-readout">' + panel(gapped_repeat.rows()) + '</section>'
+c('Deliberately skipped internal positions retain the source-defined repeat boundaries',
+  sequencing_end_problems(bounded_route + gapped_view), [])
+gapped_endpoint = rendered_reaction_rows(gapped_repeat.rows(), sequencing_endpoint=True)
+c('A continuous read does not match an endpoint with source-declared skipped positions',
+  sequencing_end_problems(gapped_endpoint + bounded_view),
+  ['a visible repeat endpoint lacks matching internal read boundaries'])
+c('Skipped positions match in primer-relative order when the repeat is drawn leftward',
+  sequencing_end_problems(rendered_reaction_rows(repeat_example(reverse=True, uncalled=(2, 3)).rows(),
+                                                sequencing_endpoint=True) + gapped_view), [])
+c('A rendered read cannot skip a declared boundary position',
+  sequencing_end_problems(bounded_route + gapped_view.replace('[2, 3]', '[1, 3]')),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+c('Hidden template bases cannot supply the visible production repeat register',
+  sequencing_end_problems(bounded_route.replace(' data-chem-repeat-bases="true"',
+                                                ' hidden data-chem-repeat-bases="true"')
+                          + bounded_view),
+  ['Molecular construct diagram: no visible repeat product supports the internal read boundaries'])
+
+def optical_repeat(reverse=False):
+    scene = Scene()
+    scene.strand("repeat", [Segment("lead", "NN", placeholder=True),
+                            Segment("register", "GCACCGG"),
+                            Segment("tail", "NN", placeholder=True)],
+                 rev=reverse, repeat_template=True)
+    return scene
+
+
+optical = optical_repeat()
+optical_reversed = optical_repeat(reverse=True)
+for scene in (optical, optical_reversed):
+    scene.mark_repeat_dinucleotide_read("repeat", "register", "register",
+                                       ("GC", "CA", "AC", "CC", "CG", "GG"), "Optical calls")
+optical_route = rendered_reaction_rows(optical_reversed.rows(), sequencing_endpoint=True)
+optical_view = '<section id="sequencing-readout">' + panel(optical.rows()) + '</section>'
+c('Overlapping optical calls define an internal window in either template orientation',
+  sequencing_end_problems(optical_route + optical_view), [])
+c('The optical production output must declare the supported optical window',
+  sequencing_end_problems(rendered_reaction_rows(optical_repeat().rows()) + optical_view),
+  ['Molecular construct diagram: no visible repeat product supports the internal read boundaries'])
+c('Rendered optical calls must cover the entire window in register',
+  sequencing_end_problems(optical_route + optical_view.replace('&quot;AC&quot;', '&quot;AT&quot;')),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+c('An optical interval cannot reach the edge of the drawn template',
+  sequencing_end_problems(optical_route + optical_view.replace('[[2, 9,', '[[0, 9,')),
+  ['Molecular construct diagram: the repeat template needs source-supported read boundaries within the repeat'])
+c.raises('Optical calls must agree with the drawn template bases',
+         lambda: optical.mark_repeat_dinucleotide_read("repeat", "register", "register",
+                                                      ("GC", "CC"), "Wrong register"))
+
 
 pair = Scene.duplex([Segment('checked contact', 'ACGTAC')])
 pair.strand('independent', [Segment('separate stock', 'AAAAAA')])
@@ -156,8 +550,8 @@ start = graph.input('start', 'Starting DNA', MaterialKind.MOLECULAR, primary=Tru
                     state=Construct([Segment('input', 'ACGT')]))
 prior = start
 for identifier, label, bases in [
-    ('first', 'Modify the first end', 'ACGTA'),
-    ('handled', 'Handle the unchanged material', 'ACGTA'),
+    ('first', 'Modify the first end', 'ACGTACGT'),
+    ('handled', 'Handle the unchanged material', 'ACGTACGT'),
     ('second', 'Restore the second end', 'TACGTA'),
     ('library', 'Add the read site', 'TACGTAGTA'),
 ]:
@@ -181,6 +575,11 @@ last_panel = workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_
 c('Flow report records the selected graph start and endpoint',
   measure(last_panel)['visible_workflow_routes'],
   [{'caption': 'Reaction workflow', 'start': 'second', 'end': 'library'}])
+c('A workflow that stops at a graph precursor cannot certify a readout',
+  sequencing_end_problems(first_panel + sequencing_view('ACGTACGT')),
+  ['Final library: no visible production output supports both readout ends'])
+c('The retained graph endpoint can support a read table without a duplicate drawing',
+  sequencing_end_problems(first_panel + last_panel), [])
 with_prose = first_panel + '<p>Explanation of the omitted reaction.</p>' + last_panel
 c('Known sequence cannot hide a split graph route',
   (has_sequence_step(with_prose), split_graph_flows(with_prose)), (True, [('first', 'library')]))
@@ -198,6 +597,53 @@ c('Independent library routes do not trigger the split check', split_graph_flows
 c('Independent routes that share a starting state stay separate and named',
   (measure(independent)['visible_workflows'], '<h3>Independent library</h3>' in independent),
   (2, True))
+open_product = graph.product('open_ends', 'Library with open ends', MaterialKind.MOLECULAR,
+                             state=Construct([Segment('unresolved endpoint', 'NNNN')]))
+graph.react('make_open_ends', 'Recover a library with open ends', StepKind.GENERIC,
+            ((start, InputRole.TEMPLATE),), (open_product,))
+graph.sequence(open_product, SequencingPlan(limitation='Test fixture'))
+open_panel = workflow_panel(workflow_from_protocol_graph(graph, 'open_ends'))
+c('A resolved library alone cannot support a table for two open graph workflows',
+  sequencing_end_problems(last_panel + open_panel),
+  ['a visible sequencing endpoint lacks known 5′ and 3′ ends'])
+c('Identical ends in two drawings cannot hide an unresolved second endpoint',
+  sequencing_end_problems(last_panel + open_panel + sequencing_view('TACGTAGTA')
+                          + sequencing_view('TACGTAGTA')),
+  ['a visible sequencing endpoint lacks known 5′ and 3′ ends'])
+loading = ProtocolGraph('A selected library in a loading mixture')
+insert = loading.input('insert', 'Insert', MaterialKind.MOLECULAR, state=start.state)
+indexed = loading.product('indexed', 'Indexed library', MaterialKind.LIBRARY, state=prior.state)
+loading.react('index', 'Add the two library arms', StepKind.GENERIC,
+              ((insert, InputRole.TEMPLATE),), (indexed,))
+selected = loading.product('selected', 'Selected library', MaterialKind.LIBRARY, state=indexed.state)
+beads = loading.input('beads', 'Selection beads', MaterialKind.SELECTION)
+reject = loading.product('reject', 'Rejected fraction', MaterialKind.WASTE)
+loading.react('select', 'Recover a selected fraction', StepKind.SELECTION,
+              ((indexed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (selected, reject))
+mix = loading.product('mix', 'Loading mixture', MaterialKind.LIBRARY, state=open_product.state,
+                      chemical_state=(indexed.state, open_product.state))
+loading.react('load', 'Mix the library with loading material', StepKind.GENERIC,
+              ((selected, InputRole.TEMPLATE),), (mix,), changes_molecule=False)
+component = loading.product('library', 'Library in the same mixture', MaterialKind.LIBRARY,
+                            state=indexed.state)
+loading.react('identify_component', 'Identify the sequenced class in the mixture', StepKind.GENERIC,
+              ((mix, InputRole.TEMPLATE),), (component,), changes_molecule=False)
+loading.sequence(component, SequencingPlan(library=indexed.state, limitation='Test fixture'))
+c('An indexed library before size selection and mixing supplies its retained boundaries',
+  sequencing_end_problems(workflow_panel(workflow_from_protocol_graph(loading, 'indexed'))
+                          + sequencing_view('TACGTAGTA')), [])
+first_linear = Scene()
+first_linear.strand('First library', [Segment('known first strand', 'ACTGACAGGTA')])
+second_linear = Scene()
+second_linear.strand('Second library', [Segment('known second strand', 'GAACCATTCAA')])
+two_linear_routes = (rendered_reaction_rows(first_linear.rows(), sequencing_endpoint=True)
+                     + rendered_reaction_rows(second_linear.rows(), sequencing_endpoint=True))
+c('A complete linear endpoint cannot be absent from an explicit readout',
+  sequencing_end_problems(two_linear_routes + sequencing_view('ACTGACAGGTA')),
+  ['a visible sequencing endpoint has no readout with matching 5′ and 3′ ends'])
+c('Two completed linear endpoints can each have an explicit readout',
+  sequencing_end_problems(two_linear_routes + sequencing_view('ACTGACAGGTA')
+                          + sequencing_view('GAACCATTCAA')), [])
 damaged = list(rows)
 strands = list(rows[1].chunks)
 strands[1] = ('AAAAAA', strands[1][1], strands[1][2])
@@ -241,6 +687,18 @@ scene.same_line('host', 'guest')
 c('Collinear placeholder strand cannot supply known bases',
   has_sequence_step(rendered_reaction_rows(scene.rows())), False)
 read_primer = SeqPrimer("Read 1", "fixture read primer", "GATGACCTGTACGGA")
+partial_library = Construct([
+    Segment("Unknown 5′ end", "N" * 10, placeholder=True),
+    Segment("Internal read contact", read_primer.seq),
+    Segment("Unknown 3′ end", "N" * 10, placeholder=True),
+])
+c('An internal sequencing primer cannot supply the physical library ends',
+  sequencing_end_problems(
+      workflow(('GGCA', read_primer.seq))
+      + '<section id="sequencing-readout">'
+      + diagram(partial_library, (read_primer,), caption="Partial library")
+      + '</section>'),
+  ['Partial library: no strand has known 5′ and 3′ ends'])
 candidate_primer = SeqPrimer("Index 1 (i7)", "fixture compatible index primer", "TTCGCATCCGTGACT")
 readout_library = Construct([
     Segment("Read 1 site", read_primer.seq),

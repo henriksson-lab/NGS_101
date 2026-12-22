@@ -1,6 +1,6 @@
-Outstanding document requests — updated 2026-10-29
+Outstanding document requests — updated 2026-12-20
 
-Scope: inverse-PCR/cloning additions and NGS expansion rounds 01–12. This list
+Scope: inverse-PCR/cloning additions, NGS expansion rounds and sequencing readout repairs. This list
 contains actual outstanding retrieval requests; available but unread originals and
 unattempted or unidentified sources remain review tasks, not download requests. Download the identified
 published original/revision, not a preprint or a substitute protocol revision.
@@ -181,14 +181,13 @@ or separately required version-of-record Methods available.
     Directory: reap-seq__10.1038+nbt.3973
 
 18. CaBagE — Wallace et al.2021, published S1 Figure
+    Disposition: recovered
     Article identity: https://doi.org/10.1371/journal.pone.0241253
-    Exact article-linked original (pone.0241253.s001.tif):
+    Original publisher TIFF:
+    https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0241253.s001&type=supplementary
+    Earlier PMC route:
     https://pmc.ncbi.nlm.nih.gov/articles/instance/8031414/bin/pone.0241253.s001.tif
-    Status: standard retrieval stopped at the PMC preparing-download gate; no local
-    original of this figure is available. The article, guide workbook and reviewer
-    attachments are already cached and are not requested again.
-    Needed: S1 Figure, read length/quality with Short versus Long Fragment Buffer,
-    for the deferred rendered-source comparison of the cleanup branch.
+    Status: the publisher supplied the original TIFF. Both frames and both figure panels were viewed. Archived as plos_pone.0241253.s001.tif, MD5 440fa5de4390336591ee2b2502f9a5e7.
     Directory: cabage__10.1371+journal.pone.0241253
 
 19. PAR-CLIP — Hafner et al.2010, article-linked supplementary originals
@@ -1155,6 +1154,8 @@ or separately required version-of-record Methods available.
     Directory: single-molecule-nucleosome-decoding-with-on-surface-dna-sequencing__10.1126+science.aad7701
 
 157. iSeq — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Cattenoz et al. 2013 RNA PDF, Supplemental material and Table 3; installed with MANIFEST rows and revalidated.
     https://rnajournal.cshlp.org/content/19/2/257.full.html
     Needed: Exact published main standard route HTTP403; needed to establish preparation and actual supplement identities.
     Status: See source review for exact received original/version and inspected chemistry. Available supplements or associated manuscripts do not establish final-version equivalence. Ordinary unread vendor/linked sources are not access failures; no source absence claim.
@@ -1167,54 +1168,70 @@ or separately required version-of-record Methods available.
     Directory: endoviper-seq__10.1021+jacs.9b13406
 
 159. PORE-cupine — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: PORE-cupine Nature Biotechnology PDF; installed with MANIFEST rows and revalidated.
     https://www.nature.com/articles/s41587-020-0712-z
     Needed: Actual fetched publishedmainHTML is subscriptionpreview with accessiblecaptions, not fullMethods; fullbody needed for complete cellular/library preparation.
     Status: See source review for exact received original/version and inspected chemistry. Available supplements or associated manuscripts do not establish final-version equivalence. Ordinary unread vendor/linked sources are not access failures; no source absence claim.
     Directory: pore-cupine__10.1038+s41587-020-0712-z
 
 160. RedaC:T-seq — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: RedaC:T-seq supplementary mmc1–4 and mmc9 (videos not stored); installed with MANIFEST rows and revalidated.
     https://www.sciencedirect.com/science/article/pii/S109727652200483X
     Needed: Actual needed original unavailable through standard source routes.
     Status: See source review for exact received original/version and inspected chemistry. Available supplements or associated manuscripts do not establish final-version equivalence. Ordinary unread vendor/linked sources are not access failures; no source absence claim.
     Directory: redac-t-seq__10.1016+j.molcel.2022.05.016
 
 161. fCLIP-seq — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: fCLIP-seq Molecular Cell PDF; installed with MANIFEST rows and revalidated.
     https://www.cell.com/article/S1097276517302034/pdf
     Needed: Actualofficialdefining2017mainPDFreturnedHTTP403 throughstandarddeclaredsource; actualpreparationandlinkedchemistrySIunread.
     Status: See source review for exact received original/version and inspected chemistry. Available supplements or associated manuscripts do not establish final-version equivalence. Ordinary unread vendor/linked sources are not access failures; no source absence claim.
     Directory: fclip-seq__10.1016+j.molcel.2017.03.013
 
 162. PRIM-seq — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: PRIM-seq Nature Biotechnology PDF; installed with MANIFEST rows and revalidated.
     https://www.nature.com/articles/s41587-025-02780-z.pdf
     Needed: ActualofficialpublishedmainPDFstandardattemptreturnedHTMLnotPDF; full2025Methods/recipeunread, no supersededpreprintsubstitution.
     Status: See source review for exact received original/version and inspected chemistry. Available supplements or associated manuscripts do not establish final-version equivalence. Ordinary unread vendor/linked sources are not access failures; no source absence claim.
     Directory: prim-seq__10.1038+s41587-025-02780-z
 
 163. SMASH — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: SMASH supplemental material, Table S5, Figures S1–S4 and code; installed with MANIFEST rows and revalidated.
     http://genome.cshlp.org/lookup/suppl/doi:10.1101/gr.201491.115/-/DC1
     Needed: ActualpublishedSupplementalMethodslandingredirectfailure(curl47); noattachmentidentityinvented.
     Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
     Directory: smash__10.1101+gr.201491.115
 
-164. G4access — needed defining/chemistry originals
+164. G4access — publisher PDF optional, HAL copy already archived
     https://www.nature.com/articles/s41588-023-01437-4.pdf
-    Needed: Exact official defining main PDF returned HTML-notPDF through standard declared source; full preparation Methods remain unread.
-    Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
+    Status: No download needed to continue. The verified HAL-04793061 v1 copy is cached, and its G4access Library Preparation and Bioinformatic Procedures have been reviewed.
+    https://hal.science/hal-04793061/document
     Directory: g4access__10.1038+s41588-023-01437-4
 
-165. TCP-seq — needed defining/chemistry originals
-    https://www.nature.com/articles/nature18647
-    Needed: Selected publisher response contains subscriptionpreview/abstract/sourceindex, no full defining2016Methods. Need full published Methods; not a claimed source omission.
-    Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
+165. TCP-seq — original Archer et al. publisher article recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/nature18647.pdf
+    Status: verified 17-page publisher PDF, 6,375,360 bytes, MD5 b0e9c83c893caebf2b183b287f5da0c8. Archived in the external source store. No manual download needed.
+    Read: yeast SSU library PCR, post-gel recovery, capillary electrophoresis and single-end acquisition.
     Directory: tcp-seq__10.1038+nature18647
 
 166. Chem-seq — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Chem-seq Nature Biotechnology PDF; installed with MANIFEST rows and revalidated.
     https://www.nature.com/articles/nbt.2776.pdf
     Needed: ActualdeclaredpublishedmainPDFreturnedHTMLnotPDF; fullfinal/associatedAMpreparationequivalenceunverified.
     Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
     Directory: chem-seq__10.1038+nbt.2776
 
 167. SIF-seq — needed defining/chemistry originals
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: SIF-seq Nature Methods PDF; installed with MANIFEST rows and revalidated.
     https://www.nature.com/articles/nmeth.2886.pdf
     Needed: ExactofficialpublishedmainPDFreturnedHTMLnotPDF; fullfinal/associatedAMpreparationequivalenceunverified.
     Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
@@ -1234,12 +1251,14 @@ or separately required version-of-record Methods available.
     Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
     Directory: nested-patch-pcr__10.1101+gr.078204.108
 
-170. ExSeq — needed defining/chemistry originals
-    https://pmc.ncbi.nlm.nih.gov/articles/instance/7900882/bin/NIHMS1670746-supplement-Supp_Text_and_Figures.docx
-    Needed: ActualassociatedMethodsDOCXstandardroutePMCdownloadgate/noCloudTDM; detailedRNAanchoring/passivation/oligo/recoverymethodsnotread; finalpublishedapplicabilitymustbeverified.
-    https://pmc.ncbi.nlm.nih.gov/articles/instance/7900882/bin/NIHMS1670746-supplement-Supp_Tables.xlsx
-    Needed: ActualassociatedTablesXLSXstandardroutehostcooldown/downloadgatepreserved; wholeprimer/probeorderingunreviewed, noabsenceorfinalequivalenceclaim.
-    Status: Source-review record distinguishes actual inspected material and failed retrieval. Ordinary unread predecessor/vendor sources are not failed-download requests; no source absence claim.
+170. ExSeq — exact associated supplementary methods and tables recovered
+    Disposition: recovered
+    Official EMBL-EBI Methods DOCX:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC7900882/NIHMS1670746-supplement-Supp_Text_and_Figures.docx
+    Official EMBL-EBI Supplementary Tables workbook:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC7900882/NIHMS1670746-supplement-Supp_Tables.xlsx
+    Status: verified both exact NIHMS1670746 attachments against the BioStudies study record and archived them. The 22,467,878-byte Methods attachment has MD5 8ae2ab7f3fc0053bfde88111f9592def. The 2,865,867-byte workbook has MD5 e049537437b81b5e661687d9a05a1869. No manual download needed.
+    Review: Table S1 prints both untargeted sets of five phosphorylated optical primers. The Methods attachment is the associated manuscript revision. Its procedural comparison to the separate published supplement was deferred.
     Directory: exseq__10.1126+science.aax2656
 
 
@@ -1250,3 +1269,618 @@ or separately required version-of-record Methods available.
     Needed: Defining Rapture article DOI 10.1534/genetics.115.183665, including library pooling and pre-capture Methods. The current local bundle contains manual/failed original routes, so the new input-role pass cannot independently recheck prior notes against an original body.
     Status: 2026-11-02 full input-ledger review. Manifest reports challenge/host cooldown or fullTextXML HTTP 500; no original text was read in this pass. Automated cooldowns retained. The existing File S1 request is separate and still needed as listed above. No source-absence claim.
     Directory: rapture__10.1534+genetics.115.183665
+
+SEQUENCING READOUT REPAIRS (2026-12-19)
+
+173. Dip-C — original supplementary methods recovered
+    Disposition: recovered
+    Official EMBL-EBI BioStudies download:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC6360088/NIHMS1005600-supplement-All.pdf
+    Status: the exact NIHMS1005600 Supplementary Materials PDF was recovered, verified against the BioStudies record and archived. No download is needed. The 6,224,859-byte PDF has MD5 ee62c64144e5021f2c5999b0a730101c.
+    Review: the original Methods give the META tag and primer families, library PCR, cleanup and paired sequencing. The original Table S2 corroborates the per-library paired read lengths.
+    Directory: dip-c__10.1126+science.aat5641
+
+174. In situ Hi-C — publisher supplements and Illumina PCR guide recovered
+    Disposition: recovered
+    PMC author supplement ZIP (optional archival copy):
+    https://pmc.ncbi.nlm.nih.gov/articles/instance/5635824/bin/NIHMS649130-supplement-Zipped.zip
+    Status: the original published Cell extended procedures, Hi-C experiment table and delegated Illumina 1003492 Rev. A were recovered. The native indexed adapter and primer assignments remain open.
+    Published Document S1:
+    https://ars.els-cdn.com/content/image/1-s2.0-S0092867414014974-mmc1.pdf
+    Published Table S1:
+    https://ars.els-cdn.com/content/image/1-s2.0-S0092867414014974-mmc2.xlsx
+    Exact Illumina 1003492 Rev. A archived PDF:
+    https://web.archive.org/web/20150511051555id_/http://support.illumina.com/content/dam/illumina-support/documents/myillumina/ee4267b1-4dc8-4692-b7db-ac55b8637de3/genomic_dna_sample_prep_oligoonly_1003492_rev_a.pdf
+    Directory: in-situ-hi-c__10.1016+j.cell.2014.11.021
+
+175. Slide-seq — published Science supplementary methods
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Rodriques et al. 2019 Supplementary Materials; installed with MANIFEST rows and revalidated.
+    Supplement PDF:
+    https://science.sciencemag.org/content/sci/suppl/2019/03/27/363.6434.1463.DC1/aaw1219_Rodriques_SM.pdf
+    Status: the original data portal links this file. The recorded publisher routes returned HTTP 403.
+    Needed: match the final PCR and read-end oligos to the published preparation.
+    Directory: slide-seq__10.1126+science.aaw1219
+
+176. CoTECH — defining published article recovered
+    Disposition: recovered
+    Exact Springer Nature version-of-record PDF:
+    https://link.springer.com/content/pdf/10.1038/s41592-021-01129-z.pdf
+    Status: verified and archived the complete article with Methods and Extended Data. The separate Protocol Exchange v1 attachment remains request 205.
+    Directory: cotech__10.1038+s41592-021-01129-z
+
+177. TUC-seq — Riml et al. 2017 defining article, International Edition
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download; installed with a MANIFEST row and revalidated.
+    Article DOI:
+    https://doi.org/10.1002/anie.201707465
+    Exact International Edition PDF:
+    https://onlinelibrary.wiley.com/doi/pdf/10.1002/anie.201707465
+    Status: the abstract is accessible. The full article returned HTTP 403 and archived publisher captures contain the landing page. The first author's 2017 thesis covers a distinct procedure and leaves the published Experimental Section outstanding.
+    Needed: the complete International Edition article, volume 56, issue 43, pages 13479–13483, including the Experimental Section for the original barcoded amplicon preparation and downstream sequencing details. The separate supporting information is already archived.
+    Directory: tuc-seq__10.1002+anie.201707465
+
+178. FISSEQ — original 2014 Science supplementary material recovered
+    Original PMC attachment:
+    https://pmc.ncbi.nlm.nih.gov/articles/instance/4140943/bin/NIHMS574721-supplement-Supplementary_Material.docx
+    Author supplementary PDF:
+    https://www.researchgate.net/profile/Je-Lee-8/publication/267328937_1250212LeeSMrevision1/links/544af26a0cf2bcc9b1d4f309/1250212LeeSMrevision1.pdf
+    Recovered NIH manuscript supplement from EMBL-EBI BioStudies:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC4140943/NIHMS574721-supplement-Supplementary_Material.docx
+    Disposition: recovered
+    Status: verified the exact 6,796,344-byte NIHMS574721 DOCX attachment, MD5 c20e9e4d4e3ea0783e2bb492f5787f0b. The original Bowtie alignment subsection identifies the first fibroblast experiment's 27 calls at positions 1–25, 28 and 29. No download is needed.
+    Directory: fisseq__10.1126+science.1250212
+
+179. Smart-seq3 — full corrected 2020 Nature Biotechnology article recovered
+    Disposition: recovered
+    Exact Springer Nature version-of-record PDF:
+    https://link.springer.com/content/pdf/10.1038/s41587-020-0497-0.pdf
+    Status: verified and archived the complete Methods and the corrected embedded link to E-MTAB-8735. Exact custom indexing orders for the chosen sequencing run remain a separate source question.
+    Directory: smart-seq3__10.1038+s41587-020-0497-0
+
+180. END-seq — original 2016 supplemental experimental procedures and figures recovered
+    Disposition: recovered
+    Official Cell Press supplementary PDF:
+    https://ars.els-cdn.com/content/image/1-s2.0-S1097276516302921-mmc1.pdf
+    Status: verified 15-page publisher supplement, 4,412,498 bytes, MD5 badd5f03a804330d7f9db65eb3c07d0f. Archived in the external source store. No manual download needed for the supplement.
+    Read: Supplemental Experimental Procedures and figures. The selected downstream library finish and run recipe still require supporting evidence from the original methods or acquisition record.
+    Directory: end-seq__10.1016+j.molcel.2016.06.034
+
+181. oxBS-seq — original corrected Science supplement recovered
+    Disposition: recovered
+    Archived original PDF cited in the authors' 2013 protocol:
+    https://web.archive.org/web/20121021075630id_/http://www.sciencemag.org:80/content/suppl/2012/04/25/science.1220671.DC1/Booth-SOM.revision.1.pdf
+    Status: verified 28-page corrected Science supplement (10 May 2012), 2,677,326 bytes, MD5 55ad0bac302c3a3e36d681db6946e31d. The archived original is in the external source store. No manual download needed.
+    Read: oxRRBS, general genomic oxidation, sequencing and read alignment. It gives the original MspI/Klenow/Illumina workflow and 40-base single-end GAIIx acquisition.
+    Directory: oxbs-seq__10.1126+science.1220671
+
+182. sci-Space — Cao et al. 2017 sci-RNA-seq original supplement recovered
+    Disposition: recovered
+    Official EMBL-EBI BioStudies download:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC5894354/NIHMS956226-supplement-supplement_1.pdf
+    Status: the exact NIHMS956226 original was recovered and verified against record S-EPMC5894354. No download is needed. The PDF is 2,333,040 bytes and its MD5 is 75e885bda92fe95abb4a942766830b6a.
+    Review: compare the predecessor's published primer orders and applicable chronology with sci-Space's separate section-hash PCR route.
+    Directory: sci-rna-seq__10.1126+science.aam8940
+
+183. AIRR UMI 5′ RACE — Takara kit 634467 User Manual
+    Official Japanese documentation asset:
+    https://www.takarabio.com/resourcedocument/x106772
+    Status: the official kit documentation index identifies this User Manual asset. Browser and HTTP HEAD returned an access challenge.
+    Needed: confirm the printed revision and check the adapter and primer orders for the cited assay.
+    Directory: airr-umi-5-race__10.1007+978-1-0716-2115-8_19
+
+184. SPLiT-seq — Science supplemental methods recovered
+    Disposition: recovered
+    Official EMBL-EBI BioStudies download:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC7643870/NIHMS1581077-supplement-Supp_Combined.pdf
+    Status: the original 46-page supplementary methods PDF was recovered and archived. No download is needed. The 4,041,832-byte PDF has MD5 d72affb1e3db16b81450f38b51c42878. The separate original Table S12 workbook is already available.
+    Review: compare the published tagmentation, PCR steps and run metadata with the existing diagram.
+    Directory: split-seq__10.1126+science.aam8999
+
+185. VASA-seq droplet workflow — original Briggs supplement recovered
+    Disposition: recovered
+    Current PMC attachment:
+    https://pmc.ncbi.nlm.nih.gov/articles/instance/6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf
+    Archived original attachment:
+    https://web.archive.org/web/20220419014509id_/https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6038144/bin/NIHMS967693-supplement-supplemental_materials.pdf
+    Status: the original April 2018 supplement was recovered from the archived NCBI attachment. No download is needed. The bead linker and i7-side handoff are under review.
+    Directory: vasa-seq__10.1038+s41587-022-01361-8
+
+186. CH-ATAC-seq — Vazyme NM201 circularization kit manual V20.2
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): Vazyme kits make standard TruSeq-style adapters; draw them inferred with the kit named.
+    Official Vazyme download page:
+    https://bio.vazyme.com/companyfile/599.html
+    Exact V20.2 PDF:
+    https://v1.cecdn.yun300.cn/100001_2005205005/NM201-20.2.pdf
+    Status: the official landing page identifies the 433.2 kB V20.2 file. The direct PDF request returned HTTP 567, and the Internet Archive availability lookup returned no capture for the exact PDF.
+    Needed: compare the earlier vendor procedure with the available later revision and check the candidate single-strand circle and nanoball preparation. The CH-ATAC paper leaves the kit revision and occupied sequencing-primer sites unassigned.
+    Directory: ch-atac-seq__10.1016+j.devcel.2024.01.015
+
+187. ChEC-seq and CUT&RUN — cited Henikoff et al. 2011 Supporting Information recovered
+    Disposition: recovered
+    Official original:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC3215028/1110731108_pnas.201110731SI.pdf
+    Status: Exact Henikoff 2011 Supporting Information, 14 pages, MD5 e427c8b1510096f7ce3ea25be14811de. Archived in the external source store. No manual download needed.
+    Read: First-page predecessor Solexa PE library preparation.
+    Directory: chec-seq__10.1038+ncomms9733
+
+188. ARM-seq — Nature Methods version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/nmeth.3508.pdf
+    Status: Exact publisher article with Online Methods, MD5 e0920329e443065e04df6ccf86ee0d37. Archived in the external source store. No manual download needed.
+    Read: Selected yeast preparation and paired-end MiSeq.
+    Directory: arm-seq__10.1038+nmeth.3508
+
+189. Start-seq — Nechaev et al. 2010 original Supporting Online Material recovered
+    Disposition: recovered
+    Official EMBL-EBI download:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC3435875/NIHMS401007-supplement-supp_material.pdf
+    Status: verified 24-page original, 2,384,370 bytes, MD5 968ff2bde5c6d634ee16a4eead70a81e. Exact PDF archived in the external source store. No manual download needed.
+    Read: reciprocal custom adapters, PAGE selection and final library recovery. Exact individual oligo orders remain open.
+    Directory: start-seq__10.1126+science.1181421
+
+190. Ribose-seq — Nature Methods version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/nmeth.3259.pdf
+    Status: Exact 2015 article with Online Methods and appended 2019 addendum, 12 pages, MD5 b36dcb21fb06ccf9a27558f9bb1a9623. Archived in the external source store. No manual download needed.
+    Read: Library construction, 50-cycle single-end MiSeq and the coordinate correction.
+    Directory: ribose-seq__10.1038+nmeth.3259
+
+191. redBS-seq — Nature Chemistry version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/nchem.1893.pdf
+    Status: Exact publisher article and appended data notice, 7 pages, MD5 f63ab464ac0693074f602a1f880b5d64. Archived in the external source store. No manual download needed.
+    Read: General Methods and their delegation of genomic library preparation to the supplement.
+    Directory: redbs-seq__10.1038+nchem.1893
+
+192. DM-tRNA-seq — cited Katibah et al. 2014 Supporting Information
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Katibah et al. 2014 SI PDF; installed with MANIFEST rows and revalidated.
+    Original PMC attachment:
+    https://pmc.ncbi.nlm.nih.gov/articles/instance/4143023/bin/1412842111_pnas.201412842SI.pdf
+    Current publisher attachment:
+    https://www.pnas.org/doi/suppl/10.1073/pnas.1412842111/suppl_file/pnas.201412842SI.pdf
+    Publisher alternate:
+    https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1412842111/-/DCSupplemental/pnas.201412842SI.pdf?targetid=nameddest=STXT
+    Official EMBL-EBI attachment:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC4143023/1412842111_pnas.201412842SI.pdf
+    Status: the current publisher attachment and Europe PMC return HTTP 403. The EMBL-EBI attachment redirects to its FTP host, which could not be reached. The original PMC route returns a download gate.
+    Needed: compare the cited older TGIRT library preparation with the selected 2015 human tRNA workflow.
+    Directory: dm-trna-seq__10.1038+nmeth.3478
+
+193. DR-seq — February 2013 NEBNext Ultra DNA Library Prep Kit E7370 manual
+    Original legacy NEB PDF:
+    https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf
+    European Patent Register file for EP14776848, whose patent cites this original as XP055156837:
+    https://register.epo.org/application?number=EP14776848&lng=en&tab=doclist
+    Status: the legacy vendor PDF redirects to an error page. The ordinary EPO file-history request returned HTTP 403. The available 2023 manual is a different revision.
+    Archived August 2015 E7370 Ver 3.0 PDF for comparison:
+    https://web.archive.org/web/20151001044847id_/https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf
+    Needed: the exact February 2013 edition remains relevant to the historical DR-seq kit. The archive above contains the August 2015 revision. It now supports the scTrio RNA kit scope alongside the selected mouse paired-end evidence and matching E7500 oligo order.
+    Directory: dr-seq__10.1038+nbt.3129
+
+194. Pseudo-seq — cited Bakin and Ofengand 1993 original CMC method
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Bakin and Ofengand 1993 article PDF; installed with MANIFEST rows and revalidated.
+    Publisher PDF:
+    https://pubs.acs.org/doi/pdf/10.1021/bi00088a030
+    Article landing page:
+    https://pubs.acs.org/doi/10.1021/bi00088a030
+    Status: the ACS PDF endpoint returns a verification page with HTTP 403. The article page offers paid access.
+    Needed: verify the CMC treatment and reversal steps inherited by the selected Pseudo-seq preparation and distinguish the study's local changes.
+    Directory: pseudo-seq__10.1038+nature13802
+
+195. Pseudo-seq — Nature version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/nature13802.pdf
+    Status: Exact publisher article with Methods, MD5 8128e41caeb7119871596ea0a07ac674. Archived in the external source store. No manual download needed.
+    Read: Selected yeast preparation and circle-derived library. The separate CMC original is request 194.
+    Directory: pseudo-seq__10.1038+nature13802
+
+196. Next-generation Capture-C — Nature Methods version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/nmeth.3664.pdf
+    Status: Exact publisher article with Online Methods, 10 pages, MD5 09807e51f36b6acecea6b25b4e0ca323. Archived in the external source store. No manual download needed.
+    Read: TruSeq indexing before capture, post-capture PCR and P5/P7 library quantification.
+    Cited Hughes et al. 2014 predecessor, also recovered:
+    https://link.springer.com/content/pdf/10.1038/ng.2871.pdf
+    Directory: ng-capture-c__10.1038+nmeth.3664
+
+197. STARR-seq — NEB E7335S/L Index Primers Set 1 manual v2.0, February 2013
+    Historical manual mirror:
+    https://www.yumpu.com/en/document/view/11511029/manual-nebnext-multiplex-oligos-for-illumina-new-england-biolabs
+    Status: the exact manual's indexed text is readable, including the version and primer tables. The ordinary download returns HTTP 202 with an empty body.
+    Needed: save the exact PDF or complete HTML for local oligo transcription checks. The primer orders were checked against the indexed original.
+    Directory: starr-seq__10.1126+science.1232542
+
+198. Yeast Circle-Seq — cited Illumina Customer Sequence Letter recovered
+    Disposition: recovered
+    Exact archived Illumina PDF cited by the Apollo guide:
+    https://web.archive.org/web/20131202232833id_/http://supportres.illumina.com/documents/myillumina/6378de81-c0cc-47d0-9281-724878bb1c30/2012-09-18_illuminacustomersequenceletter.pdf
+    Status: verified 543,745-byte PDF, MD5 ff66dbd637a954a26c809da8ee517bd4, matching the original archive digest. The exact legacy filename carries September 18 and the letter is printed September 7. No manual download needed.
+    Review: the letter gives the named optional TruSeq family. The historical study stock and sample index still require study-specific evidence.
+    Directory: eccdna-circle-seq__10.1073+pnas.1508825112
+
+199. sci-Space — first author-released Oligo_layout.zip archive recovered
+    Disposition: recovered
+    Exact Zenodo file:
+    https://zenodo.org/records/4698159/files/Oligo_layout.zip?download=1
+    Official file API:
+    https://zenodo.org/api/records/4698159/files/Oligo_layout.zip/content
+    Status: recovered from the official file API. The 933,432-byte archive matches the listed MD5 944ed13afd6560010e82502033e5d681. The separate Oligo_layout_2.zip is also available.
+    Review: the exact grid-order workbook independently verifies oligo orders for both releases. The first and second maps are distinct.
+    Directory: sci-space__10.1126+science.abb9536
+
+200. scGRO-seq — cited Miller and Kool 2004 oligo modification paper
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download; installed with a MANIFEST row and revalidated.
+    Exact ACS publisher PDF:
+    https://pubs.acs.org/doi/pdf/10.1021/jo035765e
+    Article landing page:
+    https://pubs.acs.org/doi/10.1021/jo035765e
+    Status: the publisher PDF returned HTTP 403, and the original article page offers paid access.
+    Needed: verify the explicitly delegated oligonucleotide precursor modification before using the study’s sequencing deposit to adjudicate the library ends.
+    Directory: scgro-seq__10.1038+s41586-024-07517-7
+
+201. TLA and MC-4C — cited Splinter et al. 2012 original 4C-seq paper
+    Status: 2026-12-20 the ScienceDirect supplements (mmc1–mmc10, analysis scripts and Circos configuration) were recovered; the article PDF download returned a security-verification page, so the article itself is still needed.
+    Publisher article through institutional sign-in:
+    https://www.sciencedirect.com/science/article/abs/pii/S1046202312001144
+    Publisher PDF:
+    https://www.sciencedirect.com/science/article/pii/S1046202312001144/pdfft?isDTMRedir=true&download=true
+    KNAW bibliographic record:
+    https://pure.knaw.nl/portal/en/publications/dfeb8d4c-cebb-499e-b8f7-d5695d2e01dd
+    European Search Report identifying this exact original as XP055110274:
+    https://data.epo.org/publication-server/rest/v1.2/patents/EP3540074NWA1/document.pdf#page=52
+    EPO public file register, possible cited-literature enclosure:
+    https://register.epo.org/application?number=EP19155684&lng=en&tab=doclist
+    Status: the publisher PDF returned HTTP 403. The April 2018 archived publisher page shows the exact article's abstract and sign-in options. The archive index has no capture of the standard PDF path. Elsevier XML and institutional records supply bibliographic metadata, including Methods 58(3), pages 221–230. The EPO search report independently confirms XP055110274. The public file register returned a browser verification page here, and a downloadable enclosure has not been verified.
+    Needed: verify the explicitly delegated upstream template preparation for TLA and regular-4C template details for the selected MC-4C contact library. Their subsequent Illumina and MinION library finishes are separate.
+    Directory: tla__10.1038+nbt.2959
+
+202. Circle-damage-seq — original Jin et al. 2021 supplementary materials
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Jin et al. 2021 Supplementary Materials; installed with MANIFEST rows and revalidated.
+    Supplemental URL printed in the article:
+    https://advances.sciencemag.org/cgi/content/full/7/31/eabi6508/DC1
+    Version-of-record article and supplemental links:
+    https://www.science.org/doi/10.1126/sciadv.abi6508
+    Status: the printed supplement link returned HTTP 403. The Europe PMC supplementary archive contains only main-article figure files.
+    Needed: check supplemental coverage of endogenous human fibroblast library chemistry, including the two printed adapter variants and final indexing. The matching human GEO sample has been identified.
+    Directory: circle-damage-seq__10.1126+sciadv.abi6508
+
+203. HDST — cited Salmén et al. 2018 Spatial Transcriptomics protocol recovered
+    Disposition: recovered
+    Exact Springer Nature version-of-record PDF:
+    https://link.springer.com/content/pdf/10.1038/s41596-018-0045-2.pdf
+    Status: verified and archived all 34 pages. The delegated capture and first-strand copying steps have been reviewed alongside HDST's own tissue and bead conditions.
+    Directory: hdst__10.1038+s41592-019-0548-y
+
+204. Flyamer snHi-C — 2017 Nature version of record recovered
+    Disposition: recovered
+    Publisher article:
+    https://www.nature.com/articles/nature21711
+    Exact Springer Nature version-of-record PDF:
+    https://link.springer.com/content/pdf/10.1038/nature21711.pdf
+    Status: verified and archived the complete publisher PDF, Nature volume 544, pages 110–114, with Extended Data. The facility's study-specific library-preparation orders remain a separate unresolved question.
+    Directory: snhi-c__10.1038+nature21711
+
+205. CoTECH — original Luo et al. Protocol Exchange v1 attachment recovered
+    Disposition: recovered
+    Original Research Square attachment:
+    https://assets-eu.researchsquare.com/files/pex-1300/v1/5051bf69-aad1-4bd6-9d02-456fbabe5e22.pdf
+    Original protocol DOI:
+    https://doi.org/10.21203/rs.3.pex-1300/v1
+    Status: validated and archived the 14-page original dated May 10, 2021. Its public archive replay is byte-identical. The original journal article was also recovered under request 176.
+    Directory: cotech__10.1038+s41592-021-01129-z
+
+206. sn-m3C-seq — Nature Methods version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/s41592-019-0547-z.pdf
+    Status: Exact publisher article with final Methods and reporting summary, 13 pages, MD5 11e41b6611d22a491391fb25659e41a5. Archived in the external source store. No manual download needed.
+    Read: In situ 3C, FANS, delegated Luo finish and PE150 acquisition.
+    Cited Protocol Exchange v1 original, also recovered:
+    https://content.protocols.io/files/szrpcicn7.pdf
+    Directory: sn-m3c-seq__10.1038+s41592-019-0547-z
+
+207. RAISIN RNA-seq — original Drokhlyansky et al. supplementary Figure S1 recovered
+    Disposition: recovered
+    Official EMBL-EBI download:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S1.pdf
+    Status: verified one-page original ENS-FigS1, 224,286 bytes, MD5 66b7d4005683a7e8c73577bbd6bca2bd, byte-identical to the archived PMC attachment. No manual download needed.
+    Read: plate RAISIN extraction optimisation. Custom index oligo orders remain open.
+    Directory: raisin-rna-seq__10.1016+j.cell.2020.08.003
+
+208. HiRES — Science version of record and original supplementary methods
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: HiRES Tables S1–S2; installed with MANIFEST rows and revalidated.
+    Exact version-of-record PDF:
+    https://www.science.org/doi/pdf/10.1126/science.adg3797
+    Exact supplementary PDF:
+    https://www.science.org/doi/suppl/10.1126/science.adg3797/suppl_file/science.adg3797_sm.pdf
+    Publisher article through institutional sign-in:
+    https://www.science.org/doi/10.1126/science.adg3797
+    Status: ordinary GET returned HTTP 403 for both exact PDF URLs and the article landing page. The institutional record links the DOI. No matching archival original was located.
+    Needed: verify the defining endogenous mouse embryo preparation, variant-specific library construction and run-level settings. The authors’ separate Bio-protocol and GEO sample preparation already support the represented fixed ends with matching vendor sources.
+    Directory: hires__10.1126+science.adg3797
+
+209. BD Rhapsody — cited original Fan et al. CytoSeq paper and published methods supplement
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Fan et al. 2015 Supplementary Materials (fan2015_science.1258367_SM.pdf); the per-sample count archive was not stored; installed with MANIFEST rows and revalidated.
+    Exact Science version-of-record PDF:
+    https://www.science.org/doi/pdf/10.1126/science.1258367
+    Exact Science supplementary methods PDF:
+    https://www.science.org/doi/suppl/10.1126/science.1258367/suppl_file/Fan-SM.pdf
+    Historic publisher supplement inventory, archived HTML for source identity:
+    https://web.archive.org/web/20151008124800id_/http://www.sciencemag.org:80/content/347/6222/1258367/suppl/DC1
+    Status: ordinary GET returned HTTP 403 for both exact current PDFs. The archived full PDF returned sign-in HTML. The supplementary inventory identifies Fan-SM.pdf and a distinct supporting-data ZIP.
+    Needed: verify which early CytoSeq bead and library-preparation details apply to the historical Yoon workflow. The matching Yoon paired reads await the directly cited procedural review.
+    Directory: bd-rhapsody__10.1038+s41592-018-0255-0
+
+210. TT-seq — NuGEN M01345 v5 Ovation Human Blood RNA-Seq Library user guide
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): old NuGEN URLs return 404; draw generic Illumina ends inferred with the kit named.
+    Exact study-era manufacturer PDF URL:
+    https://www.nugen.com/sites/default/files/M01345_v5%20-%20User%20Guide%2C%20Ovation%20Human%20Blood%20RNA-Seq%20Library.pdf
+    NuGEN’s March 2016 archived catalogue page naming and linking the guide:
+    https://web.archive.org/web/20160326234046id_/http://www.nugen.com:80/products/ngs/ovation-human-blood-rna-seq-library-systems
+    Alternate exact guide URL linked in NuGEN’s December 2016 manual index:
+    http://www.nugen.com/sites/default/files/UG_v5-Ovation_Universal_Human_Blood.pdf
+    December 2016 archived NuGEN manual index naming M01345 v5:
+    https://web.archive.org/web/20161207223719id_/http://www.nugen.com:80/support/user-manuals
+    Status: live requests for both guide URLs timed out and both Wayback PDF replays returned HTTP 404. The March 2016 catalogue links M01345 v5 for parts 0337-32 and 0338-32. The December 2016 manual index links the same named revision under the alternate filename. A retained vendor copy or independent mirror would supply the original.
+    Needed: verify the study's delegated kit preparation and adapter or index provisions before sampling the matching TT-seq reads. The exact study kit box and index members remain open.
+    Directory: tt-seq__10.1126+science.aad9841
+
+211. FIND-seq — Clark et al. 2023 Nature version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/s41586-022-05613-0.pdf
+    Status: verified 30-page publisher PDF, 29,880,316 bytes, MD5 1951b652f16c532117eef8d04d37cee2. Archived in the external source store. No manual download needed.
+    Read: the 2023 endogenous mouse astrocyte library and scFIND-seq analysis, including sequential cDNA recoveries, pooling and paired-end NextSeq runs.
+    Directory: find-seq__10.1038+s41596-024-01021-y
+
+212. STARmap — Wang et al. 2018 original Tables S1 and S2
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: STARmap Supplementary Materials and Tables S1–S2; installed with MANIFEST rows and revalidated.
+    Exact AAAS supplement landing page linked in the original article:
+    https://science.sciencemag.org/content/suppl/2018/06/20/science.aat5691.DC1
+    Status: ordinary access returns HTTP 403 browser-verification HTML. BioStudies S-EPMC6339868 lists only the NIHMS text-and-figures PDF, and public web archive lookups for the original and migrated landing paths yielded no captures. Individual workbook URLs remain unverified.
+    Needed: Table S1 (Sequences of SNAIL probes) to verify the original mouse visual-cortex padlock and primer orders; Table S2 (Sequences of SEDAL probes) to establish full reader and fluorescent decoder orders.
+    Directory: starmap__10.1126+science.aat5691
+
+213. KAS-seq — Wu et al. 2020 Nature Methods version of record recovered
+    Disposition: recovered
+    Exact Springer Nature version-of-record PDF:
+    https://link.springer.com/content/pdf/10.1038/s41592-020-0797-9.pdf
+    Status: verified and archived the complete publisher Methods. The original bulk section confirms the Swift 30024 kit and single-end 80-base NextSeq 500 setting. The reason for the different archived record length remains open.
+    Directory: kas-seq__10.1038+s41592-020-0797-9
+
+214. DART-seq — Meyer 2019 Nature Methods version of record recovered
+    Disposition: recovered
+    Official original:
+    https://link.springer.com/content/pdf/10.1038/s41592-019-0570-0.pdf
+    Status: exact publisher article with Online Methods, 11 pages, 1,998,403 bytes, MD5 309c7a3143a47d25bb4f03b5398693f0. Archived in the external source store. No manual download needed.
+    Read: selected endogenous total-RNA library, HiSeq 4000 acquisition and computational processing. The exact stock and index acquisition remain open.
+    Directory: dart-seq__10.1038+s41592-019-0570-0
+
+215. VASA-drop and SpinDrop — Jaitin et al. 2014 complete Science Supplementary Material
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Jaitin-SM.pdf (35 pages) and Tables S1–S6; installed with MANIFEST rows and revalidated.
+    PMC author-manuscript supplement (PMC4412462; not in the PMC Cloud bucket, browser download gate):
+    https://pmc.ncbi.nlm.nih.gov/articles/instance/4412462/bin/NIHMS666898-supplement-Sup_Figures.pdf
+    Current publisher PDF linked by the Science article:
+    https://www.science.org/doi/suppl/10.1126/science.1247651/suppl_file/jaitin-sm.pdf
+    Original publisher PDF identified in the contemporaneous public literature citation XP002722806:
+    https://www.sciencemag.org/content/suppl/2014/02/12/343.6172.776.DC1/Jaitin-SM.pdf
+    Original publisher HighWire attachment:
+    https://science.sciencemag.org/highwire/filestream/595372/field_highwire_adjunct_files/0/Jaitin-SM.pdf
+    Coauthor Alexander Mildner's copy:
+    https://www.researchgate.net/publication/279842956_Jaitin-SM
+    Exact PDF attachment linked from the coauthor's ResearchGate listing:
+    https://www.researchgate.net/profile/Alexander-Mildner-2/publication/279842956_Jaitin-SM/data/559b95d608ae5d8f393826fe/Jaitin-SM.pdf?origin=publication_list
+    Publisher article through institutional sign-in:
+    https://www.science.org/doi/10.1126/science.1247651
+    Status: the publisher PDF and the coauthor-listed PDF both returned HTTP 403. The archived table-only excerpt contains the cover and Tables S7–S9. The recovered separate 17-page NIH manuscript figures attachment contains Figures S1–S17. The complete Methods file is still needed.
+    Needed: the complete 35-page Supplementary Material, especially the original library-preparation Methods cited by Klein 2015. The reagent tables alone cannot verify the inherited pre-IVT operations.
+    Directory: vasa-seq__10.1038+s41587-022-01361-8
+
+216. LiMCA — Wu et al. 2022 METATAC Supplementary Table S1
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: METATAC SI Appendix and Datasets S1–S3 (S1 = METATAC oligos); installed with MANIFEST rows and revalidated.
+    Original PNAS supplement page printed in the article:
+    https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.2206450119/-/DCSupplemental
+    Published article with supplement links:
+    https://www.pnas.org/doi/10.1073/pnas.2206450119
+    Status: the supplement page could not be opened here. BioStudies and PMC Cloud list the same figures PDF, which was retrieved and inspected. The published JATS links each Table S1 citation to the PNAS supplement landing page above. The figures PDF contains no Table S1; a direct table URL remains unverified.
+    Needed: the original METATAC primer table to compare the transposome assembly cited by LiMCA. LiMCA uses its own subsequent nuclear indexing chemistry.
+    Directory: limca__10.1038+s41592-024-02239-0
+
+217. R2C2 — Oxford Nanopore RAD004 RSE_9046 v1 revB, 17 November 2017
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): ONT adapter sequences are proprietary; no manual revision would supply them.
+    Exact manufacturer revision locator printed in a contemporaneous June 2018 citation:
+    https://community.nanoporetech.com/protocols/rapid-sequencing-sqk-rad004/v/rse_9046_v1_revb_17nov2017
+    Canonical vendor redirect:
+    https://community.nanoporetech.com/docs/prepare/library_prep_protocols/rapid-sequencing-sqk-rad004/v/rse_9046_v1_revb_17nov2017
+    Independent dated citation, reference 37:
+    https://researchportal.murdoch.edu.au/esploro/outputs/graduate/The-evaluation-of-in-field-whole-genome/991005539998207891
+    Status: ordinary access redirected to the exact revision and returned HTTP 500. Public Wayback availability returned no capture for either path. A historical copy from the ONT Community or an institutional collection would establish this edition.
+    Needed: compare the original vendor wording and diagrams for tag attachment, motor placement and loading scope. Danilevsky et al. corroborate FRA, RAP and loading medium for the rev B kit on a separate human genomic-DNA preparation. Volden et al. name RAD004 and leave their specific revision unassigned.
+    Directory: r2c2__10.1073+pnas.1806447115
+
+218. snmC-seq2 — Swift Accel-NGS Adaptase Module PRT-018 Rev. 2
+    Exact manufacturer PDF cited by the original scNOMe protocol:
+    https://swiftbiosci.com/wp-content/uploads/2019/11/PRT-018-Adaptase-Protocol-Rev-2.pdf
+    Original scNOMe protocol and reference list:
+    https://s3.amazonaws.com/protocols-files/public/83706ed0a7fe5af737522c77e2f080255c67f37d78b6aa199683a94917302a09/b2drbbnkx.pdf
+    Status: the Swift PDF host does not resolve here. Wayback and Arquivo searches did not locate a usable copy. The scNOMe protocol verifies the exact manufacturer URL and manual identity.
+    Needed: compare the historical module instructions and any published stub specification with the snmC-seq2 library. The study names the module family and leaves the exact revision and native ligation junction open.
+    Directory: snmc-seq2__10.1038+s41467-018-06355-2
+
+219. END-seq — Canela et al. 2016 publisher article, especially p. 909
+    Disposition: recovered
+    Status: recovered 2026-12-20 by user browser download: Canela et al. 2016 article PDF (mmc7, includes p. 909) and mmc1; installed with MANIFEST rows and revalidated.
+    Version-of-record PDF:
+    https://www.sciencedirect.com/science/article/pii/S1097276516302921/pdfft?md5=0b4d2f3c15ec93fece633ba5165b34ce&pid=1-s2.0-S1097276516302921-main.pdf
+    NIH NCI copy of the publisher PDF:
+    https://ccr.cancer.gov/sites/default/files/2021-07/Mol%20Cell%20END-seq%20Paper.pdf
+    Status: ordinary downloads returned HTML rather than the article PDF. The separate supplement is recovered in request 180.
+    Needed: inspect the printed original adapter and modification notation on p. 909, where available text representations differ.
+    Directory: end-seq__10.1016+j.molcel.2016.06.034
+
+220. TARGET-seq — Fluidigm Access Array System for Illumina Sequencing Systems User Guide PN 100-3770
+    Official Standard BioTools support page listing this exact document number:
+    https://standardbio.com/support/instrument-support/access-array-system-support/
+    Legacy manufacturer file cited in a 2019 university dissertation:
+    https://jp.fluidigm.com/binaries/content/documents/fluidigm/resources/aa-illumina-100-3770/aa-illumina-100-3770/fluidigm%3Afile
+    Status: the official support link opens a generic Salesforce input without serving the guide. The legacy manufacturer endpoint failed TLS certificate validation on 2026-12-20.
+    Needed: verify the original single-direction Access Array 100-4876 sequencing configuration and any published historical PE1/PE2 or index stock orders. TARGET-seq specifies the kit but leaves the manual revision open.
+    Directory: target-seq__10.1016+j.molcel.2019.01.009
+
+221. snRandom-seq — Vazyme ND607 VAHTS Universal DNA Library Prep Kit for Illumina V3, manual v23.1
+    Disposition: recovered
+    Verified July 2024 archive of the original manufacturer PDF:
+    https://web.archive.org/web/20240706105811id_/https://v4.cecdn.yun300.cn/100001_2005205005%2FND607%EF%BC%88%E5%8D%95%E9%A1%B5%EF%BC%89V23.1.pdf
+    Official manual page with Preview and Download controls:
+    https://bio.vazyme.com/companyfile/2417.html
+    Manufacturer PDF listed on the ND607 product page:
+    https://v4.cecdn.yun300.cn/100001_2005205005/ND607%EF%BC%88%E5%8D%95%E9%A1%B5%EF%BC%89V23.1.pdf
+    Official product page, under product documents:
+    https://bio.vazyme.com/product/171.html
+    Status: recovered the 20-page original from the July 2024 archive and verified the printed ND607 Version 23.1 cover. The live manufacturer PDF still returns HTTP 403.
+    Remaining question: the ND607-01 study library needs a linked adapter and primer order to assign its physical ends.
+    Directory: snrandom-seq__10.1038+s41467-023-38409-5
+
+222. PacBio SMRTbell Express Template Prep Kit 2.0 — optional complex-cleanup checklist PN 101-348-800
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): a bead-cleanup checklist does not change the molecule.
+    Original PacBio PDF link from the period training slides:
+    https://www.pacb.com/wp-content/uploads/Procedure-Checklist-AMPure-PB-Bead-Purification-of-Polymerase-Bound-SMRTbell-Complexes.pdf
+    Official training slide 31 identifying the checklist:
+    https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf#page=31
+    Status: PacBio's PDF returned HTTP 404. The exact archive lookup returned no successful capture.
+    Needed: verify the optional AMPure PB cleanup of polymerase-bound complexes. The diagram uses the branch without this optional cleanup. The cap and occupied primer sequences are separate evidence gaps.
+    Directory: pacbio-smrtbell-express-template-prep-kit-2-0
+
+223. Slide-tags — WO2024138050A1 original electronic sequence listing
+    WIPO PATENTSCOPE record, Documents or Sequence Listing tab:
+    https://patentscope.wipo.int/search/en/detail.jsf?docId=WO2024138050
+    EPO document list for the corresponding application:
+    https://register.epo.org/application?number=EP23908583&lng=en&tab=doclist
+    US Patent Center record for the corresponding application:
+    https://patentcenter.uspto.gov/applications/19244580
+    Published WIPO facsimile identifying the listing and Figure 2C:
+    https://patentimages.storage.googleapis.com/0c/ee/77/d8232a691d81b0/WO2024138050A1.pdf
+    Official US continuation with a clearer Fig. 2C:
+    https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/20250340864
+    Status: both facsimiles were recovered. They incorporate BROD-5740WP_ST26.xml, 26,852 bytes, created December 21, 2023. Figure 2C in the US facsimile gives the P5 hybrid and an indexed STAG primer family. WIPO and EPO file retrieval was unavailable here. The European publication XML supplied bibliographic data and the public USPTO sequence-data search returned no listing for the US publication.
+    Needed: the incorporated XML, particularly SEQ ID NOs. 13–21, to verify the exact spatial-library orders and determine whether the listing identifies the P701 index member.
+    Directory: slide-tags__10.1038+s41586-023-06837-4
+
+224. PLAC-seq — Rongxin Fang’s 2019 UC San Diego dissertation, chapter 3 supplementary methods
+    Disposition: recovered
+    Verified September 2024 archive of the institutional original:
+    https://web.archive.org/web/20240916222324id_/https://escholarship.org/content/qt4926j7s2/qt4926j7s2_noSplash_371397206dda41be241932206dcc832b.pdf
+    Official institutional record:
+    https://escholarship.org/uc/item/4926j7s2
+    Official dissertation PDF:
+    https://escholarship.org/content/qt4926j7s2/qt4926j7s2.pdf?v=lg
+    Status: recovered the complete 272-page original and checked printed pp. 187–190, section 3.7. Its library-construction paragraph agrees with the published PLAC-seq supplement.
+    Remaining question: the study-specific adapter order and original clipping are still open.
+    Directory: plac-seq__10.1038+cr.2016.137
+
+225. NEBNext Ultra II FS DNA PCR-free — E7395S/L v1 UMI adaptor stock specification
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): NEB UMI adaptor structure is documented in other NEB manuals.
+    Exact NEB specification PDF:
+    https://www.neb.com/en/-/media/catalog/specifications/e/7/e7395s_l_v1.pdf?hash=294B3A1A5FEB8913EFC5DC0143F14DB6&rev=57ac069ce845435f993dd5686d34f997
+    Alternate regional link for the same revision:
+    https://www.neb.com/en-us/-/media/catalog/specifications/e/7/e7395s_l_v1.pdf?hash=1C94979E671A0CB7C1346E1DAD1C67D4&rev=57ac069ce845435f993dd5686d34f997
+    Official NEB product page, Specifications & Change Notifications:
+    https://www.neb.com/en/products/e7395-nebnext-multiplex-oligos-for-illumina-unique-dual-index-umi-adaptors-dna-set-1
+    Status: the manufacturer lists E7395S_L_v1, but direct retrieval returned HTTP 403 here.
+    Needed: check the official adaptor stock acceptance tests for a strand or end specification that bears on the selected PCR-free preparation. Exact adaptor orders and occupied contacts remain open.
+    Directory: nebnext-ultra-ii-fs-dna-pcr-free
+
+226. CATCH Nanopore — CATCH preprint 10.1101/110163 v3 supporting information recovered
+    Disposition: recovered
+    Exact bioRxiv revision:
+    https://www.biorxiv.org/content/10.1101/110163v3
+    Supporting information PDF:
+    https://www.biorxiv.org/highwire/filestream/31793/field_highwire_adjunct_files/0/110163-1.pdf
+    Status: recovered 2026-12-20 through the pdf: fetcher (source_pdf_ffced7e1d960b7bbed05.pdf). The preprint is the CATCH authors' own (Gabrieli et al.), not Gilpatrick et al. Its Nanopore sequencing section names the low-input expansion pack with SQK-MAP007 (R9), 125 ng input, 1X AMPure with 37 °C elution and R9.4 flow cells. It prints no adapter sequences.
+    Needed: no further retrieval for this item. The historical MAP007 and low-input protocols remain separate open sources.
+    Directory: catch-nanopore__10.1093+nar+gky411
+
+227. meta3C — Illumina PE-930-1001 Paired-End Sample Preparation Guide, part 1005063
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): standard Illumina PE adapters and primers are documented elsewhere (lib/illumina.py).
+    Rev. B Caltech mirror cited in a period patent:
+    https://mmjggl.caltech.edu/sequencing/Paired-End_SamplePrep_Guide_1005063_B.pdf
+    Rev. B Berkeley mirror cited in a period methods article:
+    https://qb3.berkeley.edu/gsl/Protocols_files/Paired-End_SamplePrep_Guide_1005063_B.pdf
+    Rev. E February 2011 mirror:
+    https://doczz.net/doc/7996076/paired-end-sample-preparation-guide
+    Status: Caltech failed certificate validation, Berkeley returned HTTP 404 and the Rev. E mirror returned HTTP 403. The defining study names the kit and leaves its revision open.
+    Needed: verify what the period guide establishes for the named kit’s end preparation and PCR stocks. The study’s custom adapter and primer choices still need separate evidence.
+    Directory: meta3c__10.7554+eLife.03318
+
+228. RAISIN RNA-seq — original Figure S5
+    Disposition: recovered
+    Exact public BioStudies mirror:
+    https://www.ebi.ac.uk/biostudies/files/S-EPMC8358727/NIHMS1728589-supplement-Figure_S5.pdf
+    Exact PMC author-manuscript attachment:
+    https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Figure_S5.pdf
+    Status: recovered the complete 13,319,754-byte BioStudies original. The rendered figure compares droplet doublet calls and tissue expression profiles.
+    Remaining question: the custom mouse plate orders and archive layout remain open.
+    Directory: raisin-rna-seq__10.1016+j.cell.2020.08.003
+
+229. TeloPCR-seq — PacBio Template Preparation and Sequencing Guide 000-710-821-07, June 12, 2013
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): the SMRTbell hairpin and sequencing primer are widely published and already used in the repo.
+    Indexed period guide:
+    https://manualzilla.com/doc/5725986/guide---pacific-biosciences-template-preparation-and-sequ...
+    Original PDF download offered by the mirror:
+    https://manualzilla.com/download/5725986
+    Status: the mirror displays the manufacturer guide text and Fig. 5 references. The full PDF download returned HTTP 403 here.
+    Needed: check the manufacturer's Fig. 5 typography and exact 250 bp checklist cross-reference. The separate Pham publisher article already supplies a comparable period oligo.
+    Directory: telopcr-seq__10.1002+1873-3468.12444
+
+230. RAISIN RNA-seq — SCP1038 mouse SMART-seq2 file list and run metadata
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): portal metadata is only needed for optional read checks.
+    Official study Download tab:
+    https://singlecell.broadinstitute.org/single_cell/study/SCP1038/the-human-and-mouse-enteric-nervous-system-at-single-cell-resolution
+    Official portal data access policy:
+    https://singlecell.broadinstitute.org/single_cell/terms_of_service
+    Status: the paper identifies SCP1038 as the mouse FASTQ archive, and the file-list API returns HTTP 401. The alternate HCA mouse FASTQ index lists the separate droplet preparation.
+    Needed: after signing in, save the file listing for the mouse colon plate-based SMART-seq2 group labeled ss2. Include run identifiers, read and index mate names and any available sample sheet or trimming notes. The listing is enough for the next check.
+    Directory: raisin-rna-seq__10.1016+j.cell.2020.08.003
+
+231. snRandom-seq — Vazyme ND607 VAHTS Universal V3 manual, printed Version 8.3
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): Vazyme kits make standard TruSeq-style adapters; draw them inferred with the kit named.
+    Verified mirror entry and original PDF download control:
+    https://device.report/m/89941c7c603120c1353ad09a05ceaa143ebb6a211ca63c37656c49692678cfd6
+    Status: the mirror indexes printed Version 8.3 and dates the entry June 2019. The original PDF is unavailable from this connection.
+    Needed: save the complete original PDF to confirm the period adapter and indexed-PCR options against the later Version 23.1. The actual study stock remains open.
+    Directory: snrandom-seq__10.1038+s41467-023-38409-5
+
+232. snRandom-seq — GSA CRA010745 workbook and mouse-liver CRR820073 file metadata
+    Disposition: withdrawn
+    Status: withdrawn 2026-12-20 (user decision): portal metadata is only needed for optional read checks.
+    Official project page with CRA010745.xlsx listed under MetaData:
+    https://ngdc.cncb.ac.cn/gsa/browse/CRA010745
+    Official Liver run page:
+    https://ngdc.cncb.ac.cn/gsa/browse/CRA010745/CRR820073
+    Status: the project lists CRR820073_f1.fq.gz and CRR820073_r2.fq.gz. The run page showed browser verification here, and file-header requests to the archive host could not connect.
+    Needed: save CRA010745.xlsx or the original file table for Liver, experiment CRX737303, sample SAMC1213855. Include public mate links, sizes, checksums and any read, index or clipping fields the archive supplies.
+    Directory: snrandom-seq__10.1038+s41467-023-38409-5

@@ -196,6 +196,17 @@ def feature(identifier: str, role: str, encoding: str, **kw) -> MolecularFeature
     return MolecularFeature(identifier, role, encoding, **kw)
 
 
+# Narrow exception to the library-ends gate (user decision, 2026-12-21): a direct-RNA
+# strand has no 5′ adapter by design, and the motor adapter at its 3′ end is not fully
+# published. Such a strand may declare its 5′-terminal placeholder as the native end and
+# its 3′-terminal placeholder as the undisclosed adapter; the drawn bases next to that
+# adapter must still be known. Scene validates the positions; presentation_audit reads
+# the emitted data-chem-terminus marks.
+TERMINUS_KINDS = ("native-5prime", "undisclosed-adapter")
+TERMINUS_HOVER = {"native-5prime": "native 5′ end, no adapter attached",
+                  "undisclosed-adapter": "vendor adapter, bases not published"}
+
+
 @dataclass
 class Segment:
     """One named region of a construct.
@@ -209,6 +220,10 @@ class Segment:
     note        free text, surfaced by describe()
     feature     optional format-neutral identifier semantics; preserved through transforms
     length_bp   known molecular length when ``top`` is only a schematic stand-in
+    terminus    declared open molecular end for a placeholder: ``"native-5prime"`` (the
+                untouched biological 5′ end of a direct-RNA strand) or
+                ``"undisclosed-adapter"`` (a vendor adapter at that strand's 3′ end
+                whose bases are not published). See TERMINUS_KINDS.
     """
     name: str
     top: str
@@ -219,8 +234,13 @@ class Segment:
     note: str = ""
     feature: MolecularFeature | None = None
     length_bp: int | None = None
+    terminus: str = ""
 
     def __post_init__(self) -> None:
+        if self.terminus and self.terminus not in TERMINUS_KINDS:
+            raise ValueError(f"segment {self.name!r}: unknown terminus {self.terminus!r}")
+        if self.terminus and not self.placeholder:
+            raise ValueError(f"segment {self.name!r}: a declared open terminus must be a placeholder")
         if self.bottom is not None and len(self.bottom) != len(self.top):
             raise ValueError(
                 f"segment {self.name!r}: bottom strand length {len(self.bottom)} "
@@ -268,6 +288,8 @@ class Segment:
         if not self.name:
             return None
         parts = [self.name]
+        if self.terminus:
+            parts.append(TERMINUS_HOVER[self.terminus])
         if self.feature:
             identity = " · ".join(str(item) for item in (self.feature.label, self.feature.part) if item)
             if identity.casefold() != self.name.casefold():
@@ -397,8 +419,17 @@ class Row:
              "YAdapterVisual | CircleClosureVisual, ...] | None") = None
     chunk_titles: list[str | None] = field(default_factory=list)
     placeholder_chunks: frozenset[int] = frozenset()
+    sequencing_primer: bool = False
+    repeat_template: bool = False
+    repeat_reads: tuple[tuple[int, int, int, int, tuple[int, ...]], ...] = ()
+    repeat_dinucleotide_reads: tuple[tuple[int, int, tuple[str, ...]], ...] = ()
+    repeat_chunks: range = field(default_factory=lambda: range(0))
+    sequencing_template: bool = False
+    terminus_chunks: tuple[tuple[int, str], ...] = ()
 
     def __post_init__(self) -> None:
+        if self.sequencing_primer and self.sequencing_template:
+            raise ValueError("A sequencing primer cannot also mark the sequenced template")
         if self.chunk_titles and len(self.chunk_titles) != len(self.chunks):
             raise ValueError("chunk_titles must be empty or parallel to chunks")
         if any(not 0 <= i < len(self.chunks) for i in self.placeholder_chunks):
@@ -599,6 +630,7 @@ class Workflow:
         self.current = initial
         self.graph_lineage: tuple[str, tuple[str, ...]] | None = None
         self.graph_start: str | None = None
+        self.graph_sequencing_endpoint: bool | None = None
         # Every legacy linear workflow now has a process graph as well.  It is not
         # automatically publishable: generic transformations, authority, reagents and
         # terminal disposition still have to be made explicit.  Keeping it in lock-step
@@ -817,6 +849,44 @@ def _can_omit_handling(graph, step, output, spine):
             and _same_drawn_state(graph.materials[spine].state, graph.materials[output].state))
 
 
+def _shows_sequenced_library(state, library):
+    if _same_drawn_state(state, library):
+        return True
+    if isinstance(state, tuple):
+        return any(_same_drawn_state(component, library) for component in state)
+    return (isinstance(state, Scene) and isinstance(library, Construct)
+            and any(tuple(strand.segs) == tuple(library.segments) for strand in state.strands.values()))
+
+
+def _retained_sequencing_state(graph, material):
+    """Recognize the drawn library before handling that preserves its structure."""
+    pending = [(output, plan.library) for output, plan in graph.sequencing.items()]
+    seen = set()
+    while pending:
+        output, library = pending.pop()
+        if output == material:
+            return True
+        key = (output, id(library))
+        if key in seen:
+            continue
+        seen.add(key)
+        step = graph.producer_of(output)
+        if step is None or step.geometry is not None:
+            continue
+        for port in step.inputs:
+            if port.role is not InputRole.TEMPLATE:
+                continue
+            previous = graph.materials[port.material]
+            if _can_omit_handling(graph, step, output, port.material):
+                pending.append((port.material, library))
+            elif not step.changes_molecule or step.kind is StepKind.SELECTION:
+                previous_state = previous.chemical_state if previous.chemical_state is not None else previous.state
+                if (_same_drawn_state(previous.state, graph.materials[output].state)
+                        or _shows_sequenced_library(previous_state, library)):
+                    pending.append((port.material, library))
+    return False
+
+
 def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                                  stop_steps=frozenset(),
                                  omit_unchanged=frozenset()) -> Workflow:
@@ -844,6 +914,7 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
         origin, lineage = current, path
     workflow.graph_lineage = (graph.name, (origin, *(output for _, output, _ in lineage)))
     workflow.graph_start = current
+    workflow.graph_sequencing_endpoint = _retained_sequencing_state(graph, terminal)
     for step, output, spine_template in path:
         if step.id in omit_unchanged:
             if not _can_omit_handling(graph, step, output, spine_template):
@@ -1177,14 +1248,15 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
 
 
 def strand_row(con: Construct, strand: str = "top", indent: int = 0,
-               prefix: str | None = None, suffix: str | None = None) -> Row:
+               prefix: str | None = None, suffix: str | None = None, *,
+               repeat_template: bool = False) -> Row:
     """A full duplex strand. Defaults label top as 5'-...-3' and bottom as 3'-...-5'."""
     if strand not in ("top", "bottom"):
         raise ValueError("strand must be 'top' or 'bottom'")
     if prefix is None:
-        prefix = "5'- " if strand == "top" else "3'- "
+        prefix = "… " if repeat_template else ("5'- " if strand == "top" else "3'- ")
     if suffix is None:
-        suffix = " -3'" if strand == "top" else " -5'"
+        suffix = " …" if repeat_template else (" -3'" if strand == "top" else " -5'")
     segments = [s for s in con if len(s)]
     chunks = [
         ((s.top if strand == "top" else s.bottom_text()), s.tag, s.inferred)
@@ -1196,7 +1268,9 @@ def strand_row(con: Construct, strand: str = "top", indent: int = 0,
                                    "right" if strand == "top" else "left"),
                chunk_titles=[s.hover_text() for s in segments],
                placeholder_chunks=frozenset(i for i, s in enumerate(segments)
-                                            if s.placeholder))
+                                            if s.placeholder),
+               repeat_template=repeat_template,
+               repeat_chunks=range(len(chunks)) if repeat_template else range(0))
 
 
 def annotation_rows(con: Construct, indent: int = 0, prefix_width: int = 4,
@@ -1606,6 +1680,10 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float,
         if title:
             classes = (classes + " chem-has-tip").strip()
         attr = f' class="{classes}"' if classes else ""
+        if i in row.repeat_chunks:
+            attr += ' data-chem-repeat-bases="true"'
+        if kind := dict(row.terminus_chunks).get(i):
+            attr += f' data-chem-terminus="{kind}"'
         tooltip = f"<title>{html.escape(title)}</title>" if title else ""
         pieces.append(f"<tspan{attr}>{tooltip}{html.escape(text, quote=False)}</tspan>")
     pieces.append(html.escape(row.suffix, quote=False))
@@ -1631,7 +1709,21 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float,
         ]
         if spans:
             pairing = f' data-chem-strand-spans="{html.escape(json.dumps(spans), quote=True)}"'
-    out.append(f'<text{text_class}{pairing} x="{x:g}" y="{baseline:.2f}" xml:space="preserve">'
+    seam = (' data-chem-ligation-seam="true"' if any(
+        isinstance(visual, CircleClosureVisual) for visual in visuals
+    ) else "")
+    primer = ' data-chem-sequencing-primer="true"' if row.sequencing_primer else ""
+    template = ' data-chem-sequencing-template="true"' if row.sequencing_template else ""
+    repeat = ' data-chem-repeat-template="true"' if row.repeat_template else ""
+    if row.repeat_template and len(native) == 1 and native[0].direction == "left":
+        repeat += ' data-chem-repeat-direction="left"'
+    if row.repeat_reads:
+        ranges = html.escape(json.dumps(row.repeat_reads), quote=True)
+        repeat += f' data-chem-repeat-reads="{ranges}"'
+    if row.repeat_dinucleotide_reads:
+        ranges = html.escape(json.dumps(row.repeat_dinucleotide_reads), quote=True)
+        repeat += f' data-chem-repeat-dinucleotide-reads="{ranges}"'
+    out.append(f'<text{text_class}{pairing}{seam}{primer}{template}{repeat} x="{x:g}" y="{baseline:.2f}" xml:space="preserve">'
                + "".join(pieces) + "</text>")
     return out
 
@@ -1765,7 +1857,10 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
                     if workflow.graph_lineage else "")
     start_attr = (f' data-chem-start="{html.escape(workflow.graph_start, quote=True)}"'
                   if workflow.graph_start is not None else "")
-    svg = (f'<svg{reference_attr}{lineage_attr}{start_attr} class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
+    endpoint_attr = (f' data-chem-sequencing-endpoint="{str(workflow.graph_sequencing_endpoint).lower()}"'
+                     if workflow.graph_sequencing_endpoint is not None else "")
+    svg = (f'<svg{reference_attr}{lineage_attr}{start_attr}{endpoint_attr} '
+           f'class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
            f'height="{height:.0f}" viewBox="0 0 {width:.2f} {height:.2f}" role="img" '
            f'aria-label="{label}">\n' + "\n".join(elements) + "\n</svg>")
     return (f'<figure class="chem-panel reaction-panel"><div class="diagram-scroll">'
@@ -1936,13 +2031,43 @@ class _Strand:
     partner: str | None = None
     mod5: str = ""               # e.g. "p" -> drawn 5'-p / p-5'
     mod3: str = ""
+    repeat_template: bool = False
+    repeat_reads: list[tuple[str, tuple[int, int, int, int, tuple[int, ...]]]] = field(default_factory=list)
+    repeat_dinucleotide_reads: list[tuple[int, int, tuple[str, ...]]] = field(default_factory=list)
+    sequencing_template: bool = False
 
     def ends(self) -> tuple[str, str]:
         """(left label, right label) as drawn."""
+        if self.repeat_template:
+            return "… ", " …"
         f5 = "5'-" + self.mod5 + " " if not self.rev else " " + self.mod5 + "-5'"
         f3 = " -3'" + (" " + self.mod3 if self.mod3 else "") if not self.rev else \
             (self.mod3 + " " if self.mod3 else "") + "3'- "
         return (f5, f3) if not self.rev else (f3, f5)
+
+    def terminus_chunks(self) -> tuple[tuple[int, str], ...]:
+        """Row chunk indices (1-based after the end label) of declared open termini.
+
+        Only the 5′-terminal segment may be the native 5′ end, only the 3′-terminal one
+        the undisclosed adapter, and the adapter needs the native 5′ end as well.
+        """
+        segs = [s for s in self.segs if s.top]
+        marked = [(i, s.terminus) for i, s in enumerate(segs) if s.terminus]
+        if not marked:
+            return ()
+        kinds = dict((k, i) for i, k in marked)
+        if len(marked) != len(kinds):
+            raise ValueError(f"strand {self.name!r}: a terminus kind is declared twice")
+        if kinds.get("native-5prime", 0) != 0:
+            raise ValueError(f"strand {self.name!r}: the native 5′ end must be its first segment")
+        if "undisclosed-adapter" in kinds:
+            if "native-5prime" not in kinds:
+                raise ValueError(f"strand {self.name!r}: an undisclosed 3′ adapter is accepted "
+                                 "only on a strand with a declared native 5′ end")
+            if kinds["undisclosed-adapter"] != len(segs) - 1:
+                raise ValueError(f"strand {self.name!r}: the undisclosed adapter must be its 3′ segment")
+        n = len(segs)
+        return tuple(sorted(((n - i if self.rev else i + 1), k) for i, k in marked))
 
     def drawn(self) -> list[Segment]:
         if not self.rev:
@@ -2031,10 +2156,12 @@ class Scene:
 
     # -- placement
     def strand(self, name: str, segs: Sequence[Segment], label: str | None = None,
-               rev: bool = False, at: int = 0, mod5: str = "", mod3: str = "") -> str:
+               rev: bool = False, at: int = 0, mod5: str = "", mod3: str = "", *,
+               repeat_template: bool = False, sequencing_template: bool = False) -> str:
         """Start a free strand or the root of a separate molecular group."""
         self._add(_Strand(name, list(segs), at, rev, name if label is None else label,
-                          mod5=mod5, mod3=mod3))
+                          mod5=mod5, mod3=mod3, repeat_template=repeat_template,
+                          sequencing_template=sequencing_template))
         return name
 
     def anneal(self, name: str, segs: Sequence[Segment], to: str, pair: tuple[str, str],
@@ -2091,6 +2218,71 @@ class Scene:
         self._decor("mark", strand,
                     (s, ch * (e - s) + (" " + text if text else ""),
                      SpanVisual(s, e, text)))
+
+    def mark_repeat_read(self, strand: str, primer: str, bases: int, label: str, *,
+                         primer_end: str = "3-prime", uncalled: tuple[int, ...] = ()) -> None:
+        """Mark a primer-relative repeat read and any skipped internal positions."""
+        template, bound = self.strands[strand], self.strands[primer]
+        if (not template.repeat_template or bound.partner != strand
+                or bound.unpaired or not re.fullmatch(r"[ACGTUacgtu]+", bound.text())
+                or any(part.placeholder for part in bound.segs)):
+            raise ValueError("repeat read requires a known primer paired to the repeated strand")
+        if type(bases) is not int or bases <= 0 or primer_end not in ("3-prime", "5-prime"):
+            raise ValueError("repeat read requires a positive length and a primer end")
+        if (any(type(position) is not int or not 1 < position < bases for position in uncalled)
+                or tuple(sorted(set(uncalled))) != uncalled):
+            raise ValueError("uncalled repeat positions must be unique, ordered and internal to the read")
+        to_left = bound.rev == (primer_end == "3-prime")
+        start, stop = ((bound.col - bases, bound.col)
+                       if to_left else (bound.end(), bound.end() + bases))
+        if not template.col < min(start, bound.col) < max(stop, bound.end()) < template.end():
+            raise ValueError("repeat read and primer must be internal to the drawn copies")
+        cells = template.cells()
+        unresolved = set(template.unpaired) | {part.name for part in template.segs if part.placeholder}
+        if not all(base in "ACGTUacgtu" and name not in unresolved
+                   for base, name in (cells[pos] for pos in range(bound.col, bound.end()))):
+            raise ValueError("repeat read requires a concrete template contact")
+        for part in template.segs:
+            left, right = template.span(part.name)
+            if left < stop and start < right and part.is_role_token():
+                raise ValueError("repeat read span contains a region without basewise positions")
+        template.repeat_reads.append((primer, (bound.col - template.col, bound.end() - template.col,
+                                               start - template.col, stop - template.col,
+                                               uncalled)))
+        gaps = (*uncalled, bases + 1)
+        for left, gap in zip((0, *uncalled), gaps, strict=True):
+            right = gap - 1
+            if left == right:
+                continue
+            first, last = (stop - right, stop - left) if to_left else (start + left, start + right)
+            text = label if left == 0 else ""
+            self._decor("mark", strand, (first, "^" * (last - first) + " " + text,
+                                        SpanVisual(first, last, text)))
+
+    def mark_repeat_dinucleotide_read(self, strand: str, first: str, last: str,
+                                      pairs: tuple[str, ...], label: str) -> None:
+        """Mark consecutive optical dinucleotide calls in template 5′→3′ order."""
+        template = self.strands[strand]
+        first_start, first_stop = template.span(first)
+        last_start, last_stop = template.span(last)
+        start, stop = min(first_start, last_start), max(first_stop, last_stop)
+        if not template.repeat_template or not template.col < start < stop < template.end():
+            raise ValueError("dinucleotide read must be internal to a repeated strand")
+        window = []
+        cells = template.cells()
+        unresolved = set(template.unpaired) | {part.name for part in template.segs
+                                              if part.placeholder or part.is_role_token()}
+        for position in range(start, stop):
+            base, part = cells[position]
+            if base.upper() not in "ACGT" or part in unresolved:
+                raise ValueError("dinucleotide read must have concrete template bases")
+            window.append(base.upper())
+        sequence = "".join(reversed(window) if template.rev else window)
+        expected = tuple(sequence[index:index + 2] for index in range(len(sequence) - 1))
+        if len(pairs) < 2 or pairs != expected:
+            raise ValueError("dinucleotide calls must span the complete window in template order")
+        template.repeat_dinucleotide_reads.append((start - template.col, stop - template.col, pairs))
+        self.mark(strand, first, label, through=last)
 
     def overhang(self, strand: str, first: str, *, through: str | None = None,
                  polarity: str, owner: str = "adapter", text: str = "") -> LigationEndRecord:
@@ -2323,6 +2515,7 @@ class Scene:
                 label = "" if key in suppress_left else st.label
                 lead = label.ljust(gutter) + " " * (shift - gutter + st.col - len(l_end))
                 drawn = [s for s in st.drawn() if s.top]
+                terminus_chunks = st.terminus_chunks()
                 titles = [s.hover_text() for s in drawn]
                 if key in suppress_left and titles:
                     titles[0] = f"{titles[0]} · {st.ends()[0].strip()}"
@@ -2346,7 +2539,14 @@ class Scene:
                                chunk_titles=[None]
                                + titles + [None],
                                placeholder_chunks=frozenset(i for i, s in enumerate(drawn, 1)
-                                                            if s.placeholder)))
+                                                            if s.placeholder),
+                               repeat_template=st.repeat_template,
+                               repeat_reads=tuple(bounds for primer, bounds in st.repeat_reads
+                                                  if primer not in omit),
+                               repeat_dinucleotide_reads=tuple(st.repeat_dinucleotide_reads),
+                               repeat_chunks=range(1, len(drawn) + 1) if st.repeat_template else range(0),
+                               sequencing_template=st.sequencing_template,
+                               terminus_chunks=terminus_chunks))
                 keys.append(key)
             elif kind == "blank":
                 out.append(Row())
@@ -2386,6 +2586,8 @@ class Scene:
                 chunk_titles=host_titles + [None] + guest_titles[1:],
                 placeholder_chunks=out[hi].placeholder_chunks | frozenset(
                     len(h) + i for i in out[gi].placeholder_chunks),
+                terminus_chunks=out[hi].terminus_chunks + tuple(
+                    (len(h) + i, k) for i, k in out[gi].terminus_chunks),
             )
             out[gi] = None
         drop = {i for i, k in enumerate(keys) if k is not None and k in omit}

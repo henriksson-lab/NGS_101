@@ -111,7 +111,7 @@ class RCAProduct:
 
     def rows(self, label: str = "single-stranded rolling-circle concatemer") -> list[Row]:
         """Render the actual computed repeats rather than a prose RCA placeholder."""
-        return [strand_row(self.construct(), prefix=f"{label} 5′-", suffix="-3′")]
+        return [strand_row(self.construct(), prefix=f"{label} … ", repeat_template=True)]
 
 
 def rolling_circle(circle: ClosedCircle, primer: str, copies: int = 3) -> RCAProduct:

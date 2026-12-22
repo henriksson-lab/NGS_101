@@ -22,11 +22,17 @@ from sequence_catalogue import combine, extract_graph
 
 
 def extract_protocol(name):
+    from protocol_pages import page_module
     from selftest_source_oligos import graph_module_paths, load
     directory = ROOT / name
     if directory.parent != ROOT or not directory.is_dir():
         raise ValueError('protocol must be a direct directory under the repository root')
     paths = graph_module_paths(directory)
+    if paths and not (directory / "tools" / "build_page.py").exists():
+        # A wrapper-free publication declares its renderer and graph together.
+        # Historical graphs may still be used by separate source-review tools.
+        if declared := page_module(directory):
+            paths = [path for path in paths if path == declared[0]]
     if not paths:
         return {'status': 'missing_graph', 'occurrences': [], 'templates': []}
     if len(paths) != 1:

@@ -189,6 +189,18 @@ or unsuitable. A recurring read motif can support a sequenced interval; assign
 a complete oligo or physical junction only when the evidence establishes it.
 Keep downloaded reads and derived data outside the repository.
 
+**Standard vendor chemistry does not need an exact manual revision (user decision,
+2026-12-20).** Illumina adapters and primers, SMRTbell hairpins and sequencing primers,
+Nextera and similar widely documented components may be drawn from any authoritative
+vendor document or established reference, marked inferred, with the study's kit named.
+Request an exact revision only when the study modifies the chemistry or the revisions
+are known to differ in a way that changes the drawing. Do not queue period manuals
+whose URLs return 404 for this purpose.
+
+**Check PubMed Central before calling a paper blocked.** Look the DOI up in PMC and
+Europe PMC (author manuscripts often include supplements) and fetch it with a
+`pmccloud:` row before adding a manual download request.
+
 **Use evidence-supported inference to fill gaps.** Show an inferred sequence,
 structure, or reaction when reviewed evidence supports it for the selected
 preparation. State the supporting sources, reasoning, and remaining uncertainty
@@ -622,6 +634,11 @@ preserves the standard applied at the time.
   remains uncertain. Keep the detailed evidence in its note too. Apply this to each
   page that inherits the disputed claim. Do not call a repository transcription or
   modelling mistake a publication error, and do not silently repair a source value.
+  Every noted published error or conflict must also appear in the central register
+  `catalogue/published_discrepancies.md` (user request, 2026-12-20): declare it as a
+  `SourceDiscrepancy` in the protocol graph, or, when no page models the affected
+  chemistry, add a row to `catalogue/published_discrepancies_extra.tsv`. Regenerate with
+  `python3 tools/published_discrepancies.py` (`--check` reports a stale register).
 - **mdrender subset:** no indented code blocks (4-space indents are list continuations);
   raw HTML is escaped except `<br> <sub> <sup> <i> <b> <em> <strong>` because `<cbc>`-style
   metavariables must render literally.

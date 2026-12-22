@@ -5,6 +5,7 @@ code. Closed details are separate from the initially visible page. No browser,
 protocol imports, source downloads or chemistry execution are needed.
 """
 from collections import Counter
+from dataclasses import dataclass
 from html.parser import HTMLParser
 import json
 import re
@@ -33,13 +34,192 @@ UNCERTAINTY_CUE = re.compile(r"\b(?:unknown|unresolved|unassigned|uncertain|unve
 
 
 def _step(label=None):
-    return {'label':label,'strands':0,'fixed_bases':0,'longest_sequence':0}
+    return {'label':label,'strands':0,'fixed_bases':0,'longest_sequence':0,
+            'ends':set(),'template_ends':[],'hairpins':[],'closed_hairpin_view':False,
+            'circles':[],'closed_circle_view':False,'repeat_template_view':False,
+            'repeat_templates':[],'repeat_templates_without_declaration':[],
+            'repeat_reads':[],'repeat_dinucleotide_reads':[],
+            'invalid_repeat_declaration':False}
+
+
+_DNA_COMPLEMENT = str.maketrans("ACGT", "TGCA")
+
+
+@dataclass(frozen=True)
+class _RepeatRead:
+    extent: str
+    read_bases: int
+    primer_at_start: bool
+    uncalled: tuple[int, ...]
+
+
+def _drawn_pairing(attrs):
+    scope = attrs.get('data-chem-pairing-scope')
+    strand = attrs.get('data-chem-strand')
+    if scope is None or not strand:
+        return None
+    try:
+        start = int(attrs.get('data-chem-sequence-start'))
+        stop = int(attrs.get('data-chem-sequence-end'))
+    except (TypeError, ValueError):
+        return None
+    return scope, strand, attrs.get('data-chem-partner'), start, stop
+
+
+def _has_drawn_repeat_contact(strand, start, stop, contact, visible_contacts):
+    pairing = strand['pairing']
+    if pairing is None:
+        return False
+    scope, name, _, origin, end = pairing
+    if origin + stop > end:
+        return False
+    return (scope, name, origin + start, origin + stop,
+            contact.translate(_DNA_COMPLEMENT)) in visible_contacts
+
+
+def _record_repeat_dinucleotides(metadata, sequence, reverse, reads):
+    try:
+        records = json.loads(metadata)
+    except (TypeError, ValueError):
+        records = []
+    if not isinstance(records, list) or not records:
+        reads.append(None)
+        return
+    for fields in records:
+        if not (isinstance(fields, list) and len(fields) == 3):
+            reads.append(None)
+            continue
+        start, stop, pairs = fields
+        if not (type(start) is int and type(stop) is int
+                and 0 < start < stop < len(sequence)):
+            reads.append(None)
+            continue
+        window = sequence[start:stop]
+        if reverse:
+            window = window[::-1]
+        expected = [window[index:index + 2] for index in range(len(window) - 1)]
+        if not (len(expected) >= 2 and pairs == expected and re.fullmatch(r"[ACGT]+", window)):
+            reads.append(None)
+        else:
+            reads.append(window)
+
+
+def _record_repeat(strand, visible_contacts):
+    group = strand['group']
+    sequence = ''.join(strand['repeat_chunks']).upper().replace('U', 'T')
+    reverse = strand['repeat_direction'] == 'left'
+    template = sequence[::-1] if reverse else sequence
+    if not strand.get('hidden_repeat_bases'):
+        group['repeat_templates'].append(template)
+    if strand['repeat_ranges'] is None and strand['repeat_dinucleotide_ranges'] is None:
+        group['repeat_templates_without_declaration'].append(
+            "" if strand.get('hidden_repeat_bases') else template)
+    if strand['repeat_dinucleotide_ranges'] is not None:
+        visible = "" if strand.get('hidden_repeat_bases') else sequence
+        _record_repeat_dinucleotides(strand['repeat_dinucleotide_ranges'], visible, reverse,
+                                    group['repeat_dinucleotide_reads'])
+        if strand['repeat_ranges'] is None:
+            return
+    try:
+        records = json.loads(strand['repeat_ranges'])
+    except (TypeError, ValueError):
+        records = []
+    if not isinstance(records, list) or not records or strand.get('hidden_repeat_bases'):
+        group['repeat_reads'].append(None)
+        return
+    for fields in records:
+        if not (isinstance(fields, list) and len(fields) in (4, 5)
+                and all(type(value) is int for value in fields[:4])):
+            group['repeat_reads'].append(None)
+            continue
+        primer_start, primer_stop, start, stop = fields[:4]
+        uncalled = fields[4] if len(fields) == 5 else []
+        if (not isinstance(uncalled, list)
+                or any(type(position) is not int or not 1 < position < stop - start
+                       for position in uncalled)
+                or sorted(set(uncalled)) != uncalled):
+            group['repeat_reads'].append(None)
+            continue
+        lo, hi = min(primer_start, start), max(primer_stop, stop)
+        extent = sequence[lo:hi]
+        contact = sequence[primer_start:primer_stop]
+        if not (0 < lo < hi < len(sequence) and start < stop
+                and (primer_stop == start or stop == primer_start)
+                and primer_stop - primer_start >= MIN_PUBLISHED_SEQUENCE
+                and FIXED_RUN.fullmatch(contact)
+                and re.fullmatch(r"[ACGT?]+", extent)
+                and _has_drawn_repeat_contact(strand, primer_start, primer_stop,
+                                              contact, visible_contacts)):
+            group['repeat_reads'].append(None)
+        else:
+            group['repeat_reads'].append(
+                _RepeatRead(extent[::-1] if reverse else extent, stop - start,
+                            (primer_stop == start) != reverse, tuple(uncalled)))
+
+
+# Declared open termini (chemdraw.TERMINUS_KINDS). They stand for a strand end only in
+# _declared_open_ends; anywhere else they are unknown bases.
+NATIVE_5PRIME_MARK = '^'
+UNDISCLOSED_ADAPTER_MARK = '|'
+TERMINUS_MARKS = {'native-5prime': NATIVE_5PRIME_MARK,
+                  'undisclosed-adapter': UNDISCLOSED_ADAPTER_MARK}
+
+
+def _declared_open_ends(sequence):
+    """Ends of a direct-RNA strand: native 5′ end plus a known 3′ adapter interval.
+
+    The narrow exception (user decision, 2026-12-21) needs the native 5′ mark at one
+    drawn end. The other end must be at least MIN_PUBLISHED_SEQUENCE known bases,
+    optionally followed by one undisclosed-adapter mark. The marks stay in the
+    returned ends, so a readout matches only a production output that declares
+    the same open termini.
+    """
+    native, adapter = NATIVE_5PRIME_MARK, UNDISCLOSED_ADAPTER_MARK
+    if sequence.count(native) != 1 or sequence.count(adapter) > 1:
+        return None
+    reverse = sequence.endswith(native)
+    oriented = sequence[::-1] if reverse else sequence
+    if not oriented.startswith(native):
+        return None
+    tail = oriented[1:]
+    has_adapter = tail.endswith(adapter)
+    if adapter in tail and not has_adapter:
+        return None
+    body = tail[:-1] if has_adapter else tail
+    run = FIXED_RUN.match(body[::-1])
+    if not run or run.end() < MIN_PUBLISHED_SEQUENCE:
+        return None
+    three = run[0][::-1] + (adapter if has_adapter else '')
+    return (three[::-1], native) if reverse else (native, three)
 
 
 def _record_sequence(strand):
-    length = max(map(len, FIXED_RUN.findall(''.join(strand['chunks']))), default=0)
+    sequence = ''.join(strand['chunks']).strip().upper().replace('U', 'T')
+    length = max(map(len, FIXED_RUN.findall(sequence)), default=0)
     group = strand['group']
     group['longest_sequence'] = max(group['longest_sequence'], length)
+    left = FIXED_RUN.match(sequence)
+    right = FIXED_RUN.match(sequence[::-1])
+    ends = None
+    if (left and right and len(sequence) >= 2 * MIN_PUBLISHED_SEQUENCE
+            and min(left.end(), right.end()) >= MIN_PUBLISHED_SEQUENCE):
+        ends = left[0], right[0][::-1]
+    elif ends is None and NATIVE_5PRIME_MARK in sequence:
+        ends = _declared_open_ends(sequence)
+    if strand.get('hairpin'):
+        group['hairpins'].append(ends)
+    elif strand.get('ligation_seam'):
+        group['circles'].append(ends)
+    elif strand.get('repeat_template'):
+        group.setdefault('pending_repeats', []).append(strand)
+    elif strand.get('sequencing_template'):
+        group['template_ends'].append(ends)
+    elif ends is not None and not strand.get('sequencing_primer'):
+        group['ends'].add(ends)
+    if pairing := strand.get('pairing'):
+        scope, _, partner, start, stop = pairing
+        if partner and stop - start == len(sequence) and FIXED_RUN.fullmatch(sequence):
+            group.setdefault('visible_contacts', set()).add((scope, partner, start, stop, sequence))
 
 
 class Presentation(HTMLParser):
@@ -69,10 +249,12 @@ class Presentation(HTMLParser):
         svg=next((f['svg'] for f in reversed(self.stack) if 'svg' in f),None)
         if tag=='svg':
             svg={'hidden':hidden,'workflow':'chem-workflow' in classes,
+                 'position':self.getpos(),
                  'reference':attrs.get('data-chem-reference')=='true',
                  'caption':attrs.get('aria-label', ''),
                  'lineage':attrs.get('data-chem-lineage'),
                  'start':attrs.get('data-chem-start'),
+                 'sequencing_endpoint':attrs.get('data-chem-sequencing-endpoint'),
                  'groups':[_step()],
                  'width':0.0,'label_columns':0}
             try:
@@ -92,11 +274,33 @@ class Presentation(HTMLParser):
         if group is not None and (('chem-strand-box' in classes and tag=='polygon')
                                    or ('fold-strand' in classes and tag=='g')):
             group['strands']+=1
+        if svg is not None and 'chem-hairpin-cap' in classes:
+            svg['groups'][-1]['closed_hairpin_view'] = True
+        ligation_seam = attrs.get('data-chem-ligation-seam') == 'true'
+        if svg is not None and ('chem-circle-closure' in classes or ligation_seam):
+            svg['groups'][-1]['closed_circle_view'] = True
+        repeat_template = attrs.get('data-chem-repeat-template') == 'true'
+        if svg is not None and repeat_template and 'chem-strand-text' in classes:
+            svg['groups'][-1]['repeat_template_view'] = True
+        sequencing_template = attrs.get('data-chem-sequencing-template') == 'true'
+        if (svg is not None and not svg['hidden'] and hidden
+                and 'chem-strand-text' in classes and sequencing_template):
+            svg['groups'][-1]['template_ends'].append(None)
         row=next((f['row'] for f in reversed(self.stack) if 'row' in f),None)
         if group is not None and 'chem-strand-text' in classes:
-            row={'group':group,'svg':svg,'text':[],'chunks':[]};f['row']=row
+            row={'group':group,'svg':svg,'text':[],'chunks':[],'ligation_seam':ligation_seam,
+                 'sequencing_primer':attrs.get('data-chem-sequencing-primer')=='true',
+                 'sequencing_template':sequencing_template,
+                 'repeat_template':repeat_template,'repeat_chunks':[],
+                 'repeat_ranges':attrs.get('data-chem-repeat-reads'),
+                 'repeat_dinucleotide_ranges':attrs.get('data-chem-repeat-dinucleotide-reads'),
+                 'pairing':_drawn_pairing(attrs),
+                 'repeat_direction':attrs.get('data-chem-repeat-direction')}
+            f['row']=row
         if row is not None and tag=='tspan' and 'row' in self.stack[-1]:
             f['bases']=row
+            f['repeat_bases'] = attrs.get('data-chem-repeat-bases') == 'true'
+            f['terminus'] = attrs.get('data-chem-terminus')
         if tag=='g' and group is not None:
             f['routed_strand']={'group':group,'chunks':[],'drawn':'fold-strand' in classes}
         if classes & {'fold-base','chem-routed-base','chem-routed-strand'}:
@@ -105,6 +309,8 @@ class Presentation(HTMLParser):
             if strand is not None:
                 if 'chem-routed-strand' in classes:
                     strand['drawn'] |= group is not None
+                    if group is not None and 'chem-hairpin-cap' in classes:
+                        strand['hairpin'] = True
                 else:
                     f['routed_base']=strand
             if group is not None and classes & {'fold-base','chem-routed-base'}:
@@ -147,7 +353,7 @@ class Presentation(HTMLParser):
         if hidden_in_visible_svg and not tooltip:
             for frame in self.stack:
                 if 'bases' in frame or 'routed_base' in frame:
-                    frame['text'].append(' ')
+                    frame['text'].append('?')
         if not tooltip and not hidden_in_visible_svg:
             row=next((f['row']for f in reversed(self.stack)if 'row'in f),None)
             if row is not None:row['text'].append(data)
@@ -179,6 +385,15 @@ class Presentation(HTMLParser):
                 strand=frame['routed_strand']
                 if strand['drawn']:
                     _record_sequence(strand)
+            if 'svg' in frame:
+                # The primer row can follow its template in the SVG.
+                for group in frame['svg']['groups']:
+                    contacts = group.pop('visible_contacts', ())
+                    for strand in group.pop('pending_repeats', ()):
+                        first_read = len(group['repeat_reads'])
+                        _record_repeat(strand, contacts)
+                        if strand['repeat_ranges'] is not None and None in group['repeat_reads'][first_read:]:
+                            group['invalid_repeat_declaration'] = True
             if 'reaction' in frame:frame['reaction']['label']=' '.join(text.split())
             if text and 'prose_at' in frame:
                 self.visible_prose_blocks.append((frame['prose_at'], ' '.join(text.split())))
@@ -188,13 +403,22 @@ class Presentation(HTMLParser):
                 # A literal adapter alongside N/X insert placeholders still counts.
                 # Descriptive role tokens and tooltip lengths never become bases.
                 row=frame['bases']
+                if frame['repeat_bases']:
+                    if frame['hidden']:
+                        row['hidden_repeat_bases'] = True
+                    elif not re.fullmatch(r"[ACGTUNRYSWKMBDHVX]+", text, re.I):
+                        row['repeat_chunks'].append('!' * len(text))
+                    elif 'chem-placeholder' in frame['classes']:
+                        row['repeat_chunks'].append('?' * len(text))
+                    else:
+                        row['repeat_chunks'].append(re.sub('[^ACGTUacgtu]', '?', text))
                 if 'chem-placeholder' in frame['classes']:
-                    row['chunks'].append(' ')
+                    row['chunks'].append(TERMINUS_MARKS.get(frame.get('terminus'), '?'))
                     continue
                 if re.fullmatch('[ACGTUNRYSWKMBDHVXacgtunryswkmbdhvx]+',text):
                     row['group']['fixed_bases']+=sum(c in 'ACGTUacgtu' for c in text)
                 visible_text=''.join(frame['text'])
-                if re.fullmatch('[ACGTUNRYSWKMBDHVXacgtunryswkmbdhvx ]+',visible_text):
+                if re.fullmatch('[ACGTUNRYSWKMBDHVXacgtunryswkmbdhvx? ]+',visible_text):
                     row['chunks'].append(visible_text)
                 else:
                     row['chunks'].append(' ')
@@ -203,7 +427,7 @@ class Presentation(HTMLParser):
             if 'routed_base' in frame:
                 strand=frame['routed_base']
                 strand['chunks'].append(text if len(text)==1
-                                        and 'chem-placeholder' not in frame['classes'] else ' ')
+                                        and 'chem-placeholder' not in frame['classes'] else '?')
             if frame.get('heading'):
                 heading = ' '.join(text.casefold().split())
                 if heading in SUPPLEMENTARY_HEADINGS:
@@ -351,6 +575,213 @@ def placeholder_outputs(text: str) -> list[str]:
     presentation.feed(text)
     presentation.close()
     return presentation.placeholder_outputs()
+
+
+def _same_library_ends(readout, produced, *, require_full_readout=False):
+    """Compare termini in either strand orientation, with optional readout coverage."""
+    reverse = tuple(end.translate(_DNA_COMPLEMENT)[::-1] for end in reversed(produced))
+    prefix, suffix = readout
+    for left, right in (produced, reverse):
+        if require_full_readout:
+            if left.startswith(prefix) and right.endswith(suffix):
+                return True
+            continue
+        prefix_nt = min(len(prefix), len(left))
+        suffix_nt = min(len(suffix), len(right))
+        if prefix[:prefix_nt] == left[:prefix_nt] and suffix[-suffix_nt:] == right[-suffix_nt:]:
+            return True
+    return False
+
+
+def _closed_hairpin_pair(group):
+    hairpins = group['hairpins']
+    if len(hairpins) == 2 and all(end is not None for end in hairpins):
+        return tuple(hairpins)
+    return ()
+
+
+def _same_hairpin_pair(readout, produced, *, require_full_readout=False):
+    return any(all(_same_library_ends(a, b, require_full_readout=require_full_readout)
+                   for a, b in zip(readout, pair, strict=True))
+               for pair in (produced, produced[::-1]))
+
+
+def _checks_linear_ends(group) -> bool:
+    return bool(group['template_ends']) or not (
+        group['closed_hairpin_view'] or group['closed_circle_view'] or group['repeat_template_view'])
+
+
+def sequencing_end_problems(text: str) -> list[str]:
+    """Compare linear ends, closures or internal repeat reads with the retained product."""
+    from readout_order import output_view_spans
+
+    presentation = Presentation()
+    presentation.feed(text)
+    presentation.close()
+    route_ends = set()
+    route_hairpins = set()
+    route_circles = set()
+    route_repeats = set()
+    incomplete_template = False
+    incomplete_endpoints = []
+    sequenced_endpoints = []
+    closed_route = False
+    circular_route = False
+    repeat_route = []
+    route_dinucleotides = set()
+    for _, diagram in presentation.open_workflows():
+        if diagram['sequencing_endpoint'] == 'false':
+            continue
+        sequenced = diagram['sequencing_endpoint'] == 'true'
+        final = next(group for group in reversed(diagram['groups']) if group['label'])
+        if sequenced:
+            sequenced_endpoints.append(final)
+        if final['closed_hairpin_view']:
+            closed_route = True
+            if ends := _closed_hairpin_pair(final):
+                route_hairpins.add(ends)
+            elif sequenced:
+                incomplete_endpoints.append("a visible sequencing endpoint lacks two resolved hairpin junctions")
+        if final['closed_circle_view']:
+            circular_route = True
+            route_circles.update(seam for seam in final['circles'] if seam is not None)
+            if sequenced and (not final['circles'] or None in final['circles']):
+                incomplete_endpoints.append("a visible sequencing endpoint lacks a resolved circular ligation seam")
+        if final['repeat_template_view']:
+            route_repeats.update(final['repeat_templates'])
+            dinucleotides = final['repeat_dinucleotide_reads']
+            route_dinucleotides.update(dinucleotides)
+            reads = final['repeat_reads'] + dinucleotides
+            repeat_route.append(bool(reads) and None not in reads)
+        if _checks_linear_ends(final):
+            if templates := final['template_ends']:
+                incomplete_template |= any(ends is None for ends in templates)
+                route_ends.update(ends for ends in templates if ends is not None)
+                if sequenced and None in templates:
+                    incomplete_endpoints.append("the sequenced strand needs known 5′ and 3′ ends")
+            else:
+                route_ends.update(final['ends'])
+                if sequenced and not final['ends']:
+                    incomplete_endpoints.append("a visible sequencing endpoint lacks known 5′ and 3′ ends")
+
+    spans = output_view_spans(text)
+    line_offsets = [0, *(match.end() for match in re.finditer(r"\n", text))]
+    readout_diagrams = []
+    for diagram in presentation.diagrams:
+        if (diagram['hidden'] or diagram['reference'] or diagram['workflow']
+                or not any(group['strands'] for group in diagram['groups'])):
+            continue
+        line, column = diagram['position']
+        offset = line_offsets[line - 1] + column
+        if any(start <= offset < end for start, end in spans):
+            readout_diagrams.append(diagram)
+
+    if not readout_diagrams:
+        if incomplete_template:
+            return ["the sequenced strand needs known 5′ and 3′ ends"]
+        if incomplete_endpoints:
+            return list(dict.fromkeys(incomplete_endpoints))
+        if repeat_route:
+            return ([] if all(repeat_route) else
+                    ["the repeat template needs source-supported read boundaries within the repeat"])
+        if route_ends or route_hairpins or route_circles:
+            return []
+        if circular_route:
+            return ["no visible final library has a resolved circular ligation seam"]
+        if closed_route:
+            return ["no visible final library has two resolved hairpin junctions"]
+        return ["no visible final library has known 5′ and 3′ ends"]
+
+    problems = []
+    readout_ends = set()
+    readout_hairpins = set()
+    readout_circles = set()
+    readout_repeat_reads = set()
+    readout_dinucleotides = set()
+    for diagram in readout_diagrams:
+        group = diagram['groups'][0]
+        shown = group['ends']
+        label = diagram['caption'] or "Sequencing readout"
+        if group['closed_hairpin_view']:
+            hairpins = _closed_hairpin_pair(group)
+            if not hairpins:
+                problems.append(f"{label}: closed template has unresolved hairpin junction sequence")
+            elif not any(_same_hairpin_pair(hairpins, produced, require_full_readout=True)
+                         for produced in route_hairpins):
+                problems.append(f"{label}: no visible production output supports both hairpin junctions")
+            else:
+                readout_hairpins.add(hairpins)
+        if group['closed_circle_view']:
+            circles = group['circles']
+            if not circles or any(seam is None for seam in circles):
+                problems.append(f"{label}: circular template has unresolved sequence at the ligation seam")
+            elif any(not any(_same_library_ends(seam, produced, require_full_readout=True)
+                             for produced in route_circles)
+                     for seam in circles):
+                problems.append(f"{label}: no visible production output supports the circular ligation seam")
+            else:
+                readout_circles.update(circles)
+        if group['repeat_template_view']:
+            reads = group['repeat_reads']
+            dinucleotides = group['repeat_dinucleotide_reads']
+            if not (reads or dinucleotides) or None in reads + dinucleotides:
+                problems.append(f"{label}: the repeat template needs source-supported read boundaries within the repeat")
+            elif (any(not any(read.extent in produced[1:-1] for produced in route_repeats) for read in reads)
+                  or not route_dinucleotides.issuperset(dinucleotides)):
+                problems.append(f"{label}: no visible repeat product supports the internal read boundaries")
+            else:
+                readout_repeat_reads.update(reads)
+                readout_dinucleotides.update(dinucleotides)
+        if _checks_linear_ends(group):
+            if templates := group['template_ends']:
+                if any(ends is None for ends in templates):
+                    problems.append(f"{label}: the sequenced strand needs known 5′ and 3′ ends")
+                elif any(not any(_same_library_ends(ends, produced, require_full_readout=True)
+                                 for produced in route_ends)
+                         for ends in templates):
+                    problems.append(f"{label}: no visible production output supports both readout ends")
+                else:
+                    readout_ends.update(templates)
+            elif not shown:
+                problems.append(f"{label}: no strand has known 5′ and 3′ ends")
+            elif not any(_same_library_ends(readout, produced, require_full_readout=True)
+                         for readout in shown for produced in route_ends):
+                problems.append(f"{label}: no visible production output supports both readout ends")
+            else:
+                readout_ends.update(shown)
+    if problems or incomplete_endpoints:
+        return list(dict.fromkeys(problems or incomplete_endpoints))
+
+    for endpoint in sequenced_endpoints:
+        if endpoint['closed_hairpin_view']:
+            ends = _closed_hairpin_pair(endpoint)
+            if not any(_same_hairpin_pair(shown, ends) for shown in readout_hairpins):
+                problems.append("a visible sequencing endpoint has no readout with matching hairpin junctions")
+        if endpoint['closed_circle_view']:
+            if any(not any(_same_library_ends(shown, seam) for shown in readout_circles)
+                   for seam in endpoint['circles']):
+                problems.append("a visible sequencing endpoint has no readout with a matching circular ligation seam")
+        if endpoint['repeat_template_view']:
+            dinucleotides = endpoint['repeat_dinucleotide_reads']
+            declared_reads = {read for read in endpoint['repeat_reads'] if read is not None}
+            templates_without_declaration = endpoint['repeat_templates_without_declaration']
+            if (endpoint['invalid_repeat_declaration']
+                    or not (declared_reads or dinucleotides or templates_without_declaration)
+                    or not readout_repeat_reads.issuperset(declared_reads)
+                    or not readout_dinucleotides.issuperset(dinucleotides)
+                    or any(not any(read.extent in template[1:-1] for read in readout_repeat_reads)
+                           for template in templates_without_declaration)):
+                problems.append("a visible repeat endpoint lacks matching internal read boundaries")
+        if _checks_linear_ends(endpoint):
+            if templates := endpoint['template_ends']:
+                matches = all(any(_same_library_ends(shown, ends) for shown in readout_ends)
+                              for ends in templates)
+            else:
+                matches = any(_same_library_ends(shown, ends) for shown in readout_ends
+                              for ends in endpoint['ends'])
+            if not matches:
+                problems.append("a visible sequencing endpoint has no readout with matching 5′ and 3′ ends")
+    return list(dict.fromkeys(problems))
 
 
 def measure(text):

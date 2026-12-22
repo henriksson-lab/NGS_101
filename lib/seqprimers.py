@@ -815,6 +815,7 @@ def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the f
             assert isinstance(strand, StrandVisual)
             arrow_start = strand.end + len(row.suffix) + 2
             row.visual = (strand, ArrowVisual(arrow_start, arrow_start + 8, "right", role))
+            row.sequencing_primer = True
             return row
         # Antiparallel below the top strand.  Reverse for the left-to-right 3'->5' drawing;
         # a 5' flap consequently extends to the right of the exact match.
@@ -826,6 +827,7 @@ def diagram(lib: Construct, primers, caption: str = "Sequencing primers on the f
         arrow_start = strand.end + len(row.suffix) + 2
         row.visual = (strand, ArrowVisual(arrow_start, arrow_start + 8, "left", role,
                                           label_after=True))
+        row.sequencing_primer = True
         return row
 
     above = [primer_row(p, h) for p, h in located if h and h.strand == "bottom"]
